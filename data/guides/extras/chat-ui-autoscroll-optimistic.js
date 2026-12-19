@@ -63,7 +63,8 @@ registerGuide("chat-ui-autoscroll-optimistic", {
     ],
     [
       "Use cursor pagination (never offset pagination!)",
-      "Fetch `GET /messages?before=<oldestMessageId>&limit=30`. Offset pagination breaks the instant 2 new messages arrive while you scroll up (returning duplicate rows!)."
+      "Fetch `GET /messages?before=<oldestMessageId>&limit=30`. Offset pagination breaks the instant 2 new messages arrive while you scroll up (returning duplicate rows!).",
+      "A cursor points to a fixed message, so new messages can't move the pages while you scroll."
     ],
     [
       "Implement optimistic send with `clientTempId` reconciliation",
@@ -72,11 +73,13 @@ registerGuide("chat-ui-autoscroll-optimistic", {
     ],
     [
       "Handle failures visibly (`'failed'` + Retry + Delete)",
-      "Never silently disappear a user's paragraph! On error, keep the message in place with **`status: 'failed'`**, a clear indicator, **Retry** (sending the **exact same `clientTempId`** so the server won't double-save if attempt 1 actually landed!), and **Delete**."
+      "Never silently disappear a user's paragraph! On error, keep the message in place with **`status: 'failed'`**, a clear indicator, **Retry** (sending the **exact same `clientTempId`** so the server won't double-save if attempt 1 actually landed!), and **Delete**.",
+      "People accept a failed message if they can see it and send it again. They don't accept losing it."
     ],
     [
       "Polish composer (`Enter` / `Shift+Enter` / IME) & accessibility",
-      "Send on `Enter` (ignoring `Shift+Enter` for newline AND **`e.nativeEvent.isComposing`** for CJK IME!). Add `role='log' aria-live='polite'` on the message list, and keep message order consistent (`createdAt` / server sequence ID)."
+      "Send on `Enter` (ignoring `Shift+Enter` for newline AND **`e.nativeEvent.isComposing`** for CJK IME!). Add `role='log' aria-live='polite'` on the message list, and keep message order consistent (`createdAt` / server sequence ID).",
+      "People who write Japanese or Chinese use Enter to choose characters, and screen reader users need to hear new messages."
     ]
   ],
   detail: {

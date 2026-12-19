@@ -79,7 +79,8 @@ registerGuide("virtualisation", {
     ],
     [
       "Compare `content-visibility: auto` & libraries for variable heights",
-      "For 300–1,000 medium rows where `Ctrl+F` matters, CSS **`content-visibility: auto; contain-intrinsic-size: 64px;`** skips off-screen paint with zero JS! For variable-height 10k+ lists, use **`@tanstack/react-virtual`** (uses `ResizeObserver` + cached measurements)."
+      "For 300–1,000 medium rows where `Ctrl+F` matters, CSS **`content-visibility: auto; contain-intrinsic-size: 64px;`** skips off-screen paint with zero JS! For variable-height 10k+ lists, use **`@tanstack/react-virtual`** (uses `ResizeObserver` + cached measurements).",
+      "Virtualising has a cost, such as broken page search, so a simpler way is better when it is enough."
     ]
   ],
   detail: {

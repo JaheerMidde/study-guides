@@ -63,19 +63,23 @@ registerGuide("design-system-component-library", {
     ],
     [
       "Design composable, accessible Component APIs",
-      "Wrap **headless primitives** (Radix / React Aria) so focus traps, roving `tabIndex`, and ARIA roles come rock-solid. Prefer **compound components** (`<Dialog.Trigger>`, `<Card.Header>`), **explicit `asChild` polymorphism**, consistent controlled/uncontrolled props, and **always forward `ref`, `className`, and `...rest`**!"
+      "Wrap **headless primitives** (Radix / React Aria) so focus traps, roving `tabIndex`, and ARIA roles come rock-solid. Prefer **compound components** (`<Dialog.Trigger>`, `<Card.Header>`), **explicit `asChild` polymorphism**, consistent controlled/uncontrolled props, and **always forward `ref`, `className`, and `...rest`**!",
+      "Teams can combine small parts for cases you never planned, without asking for a new option."
     ],
     [
       "Package cleanly (Tree-shaking, CSS `@layer`, RSC)",
-      "Export ESM with **`sideEffects: false`** (never force a 300 KB bundle when importing `<Button />`!). Wrap library CSS inside **`@layer ds-tokens, ds-components`** so consumers override cleanly without `!important`. Mark interactive primitives `'use client'` properly for Next.js RSC!"
+      "Export ESM with **`sideEffects: false`** (never force a 300 KB bundle when importing `<Button />`!). Wrap library CSS inside **`@layer ds-tokens, ds-components`** so consumers override cleanly without `!important`. Mark interactive primitives `'use client'` properly for Next.js RSC!",
+      "A library that makes every app heavier, or that is hard to adjust, will not be used."
     ],
     [
       "Enforce quality & fearless upgrades (SemVer + Codemods)",
-      "Gate every PR with **TypeScript, unit/keyboard tests, `axe` a11y checks, Playwright visual regression**, and bundle-size budgets. For breaking changes: **1) `@deprecated` warning** for 1–2 quarters, **2) major SemVer bump**, **3) automated `jscodeshift` codemod** upgrading 95% of call sites automatically!"
+      "Gate every PR with **TypeScript, unit/keyboard tests, `axe` a11y checks, Playwright visual regression**, and bundle-size budgets. For breaking changes: **1) `@deprecated` warning** for 1–2 quarters, **2) major SemVer bump**, **3) automated `jscodeshift` codemod** upgrading 95% of call sites automatically!",
+      "Teams update only if they trust that nothing breaks and the work is small."
     ],
     [
       "Drive Adoption & Federated Governance (avoid ivory tower!)",
-      "Adopt a **federated model**: core team owns tokens, primitives, a11y, and review bars; product squads propose/build components via short RFCs. Track **adoption %**, **version lag**, **override hacks**, and **a11y defect count** — run office hours & pair with squads during migrations!"
+      "Adopt a **federated model**: core team owns tokens, primitives, a11y, and review bars; product squads propose/build components via short RFCs. Track **adoption %**, **version lag**, **override hacks**, and **a11y defect count** — run office hours & pair with squads during migrations!",
+      "A library without users has no value, and people support what they helped to build."
     ]
   ],
   detail: {

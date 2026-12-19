@@ -171,7 +171,7 @@ registerGuide("optimistic-add-to-cart-server-actions", {
   sources: [
     ["React Docs: useOptimistic", "https://react.dev/reference/react/useOptimistic"],
     ["React Docs: useActionState and useFormStatus", "https://react.dev/reference/react/useActionState"],
-    ["Next.js Docs: Updating Data with Server Functions", "https://nextjs.org/docs/app/getting-started/updating-data"]
+    ["Next.js Docs: Updating Data with Server Functions", "https://nextjs.org/docs/app/getting-started/mutating-data"]
   ],
   code: `// app/cart/actions.js
 'use server';

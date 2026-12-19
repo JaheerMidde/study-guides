@@ -104,11 +104,8 @@ registerGuide("mfe-design-system-distribution", {
     1: {
       how: "See how **`@layer`** makes cascade priority **100% immune to remote script/CSS load order**:",
       lang: "css",
-      title: "Shell declares @layer order ONCE (beats load-order roulette!)",
-      src: "@layer reset, tokens, ds, remote;\n\n/* Even if Remote B loads LAST inside @layer reset, @layer remote ALWAYS wins! */\n@layer ds { .ds3-btn { padding: 10px 16px; background: var(--ds-brand); } }",
-      notes: [
-        "Note: **un-layered CSS beats ALL `@layer` rules** — so enforce Stylelint keeping remote CSS inside its assigned layer!"
-      ]
+      code: "@layer reset, tokens, ds, remote;\n\n/* Even if Remote B loads LAST inside @layer reset, @layer remote ALWAYS wins! */\n@layer ds { .ds3-btn { padding: 10px 16px; background: var(--ds-brand); } }",
+      see: "Note: **un-layered CSS beats ALL `@layer` rules** — so enforce Stylelint keeping remote CSS inside its assigned layer!"
     }
   },
   staff: [

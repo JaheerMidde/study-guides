@@ -54,27 +54,33 @@ registerGuide("design-csr-ssr-ssg-isr", {
   steps: [
     [
       "Ask 3 routing questions first",
-      "1. Does it need **SEO / fast social link previews**? 2. How **fresh** must data be (hours, minutes, per-second)? 3. Is the page **identical for everyone** or **personalized per user**?"
+      "1. Does it need **SEO / fast social link previews**? 2. How **fresh** must data be (hours, minutes, per-second)? 3. Is the page **identical for everyone** or **personalized per user**?",
+      "The answers usually decide the rendering mode for you, so you don't have to argue from taste."
     ],
     [
       "Pick **SSG** for small, public, rarely changing content",
-      "Docs, marketing pages, legal terms, blog posts — build once, push to CDN, near-zero server cost and unbeatable TTFB/LCP."
+      "Docs, marketing pages, legal terms, blog posts — build once, push to CDN, near-zero server cost and unbeatable TTFB/LCP.",
+      "The work is done once, before anyone visits, so each visit is only a file download."
     ],
     [
       "Pick **ISR** for huge catalogs & CMS-driven pages",
-      "Don't build 500,000 pages at deploy time! Generate top pages (or lazily on first visit), serve from CDN instantaneously, and refresh via **`revalidate` TTL or on-demand webhook (`revalidateTag`)**."
+      "Don't build 500,000 pages at deploy time! Generate top pages (or lazily on first visit), serve from CDN instantaneously, and refresh via **`revalidate` TTL or on-demand webhook (`revalidateTag`)**.",
+      "You get the speed of static pages without rebuilding the whole site for every small change."
     ],
     [
       "Pick **SSR (+ Streaming)** for live/personalized HTML",
-      "Live prices, inventory, A/B-tested landing pages, or logged-in initial views needing fast first paint. Wrap slow secondary data in **`<Suspense>`** so the hero flushes first!"
+      "Live prices, inventory, A/B-tested landing pages, or logged-in initial views needing fast first paint. Wrap slow secondary data in **`<Suspense>`** so the hero flushes first!",
+      "The content must be right at the moment of the request, and people should still see something quickly."
     ],
     [
       "Pick **CSR** for private, highly interactive tools",
-      "Admin panels, internal CRMs, editors, calculators behind login — SEO doesn't matter, static CDN hosting is dirt cheap, and zero SSR hydration complexity!"
+      "Admin panels, internal CRMs, editors, calculators behind login — SEO doesn't matter, static CDN hosting is dirt cheap, and zero SSR hydration complexity!",
+      "Nobody finds these pages through search, so server rendering would add cost without a benefit."
     ],
     [
       "Guard SSR hydration & CDN cache headers",
-      "On **SSR** personalized pages, send **`Cache-Control: private, no-store`** so CDNs never leak User A's HTML to User B! Keep client/server initial output deterministic (no `Date.now()` / `Math.random()` in render!)."
+      "On **SSR** personalized pages, send **`Cache-Control: private, no-store`** so CDNs never leak User A's HTML to User B! Keep client/server initial output deterministic (no `Date.now()` / `Math.random()` in render!).",
+      "A mistake here can show one person's data to another, which is far worse than a slow page."
     ]
   ],
   detail: {

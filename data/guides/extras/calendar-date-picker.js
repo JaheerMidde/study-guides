@@ -63,7 +63,8 @@ registerGuide("calendar-date-picker", {
     ],
     [
       "Localize headers & labels with `Intl.DateTimeFormat`",
-      "Generate weekday headers (`Mon..Sun` or `Sun..Sat`), month title (`May 2026`), and full accessible `aria-label` per cell with zero external library bloat!"
+      "Generate weekday headers (`Mon..Sun` or `Sun..Sat`), month title (`May 2026`), and full accessible `aria-label` per cell with zero external library bloat!",
+      "Month names, weekday names and the first day of the week differ by country, and the browser already knows them."
     ],
     [
       "Implement WAI-ARIA roving `tabIndex` + keyboard navigation",
@@ -72,11 +73,13 @@ registerGuide("calendar-date-picker", {
     ],
     [
       "Add clean range selection + live hover preview",
-      "When `range.start && !range.end`, compute `[previewStart, previewEnd]` sorted ascending using `hoverKey` so picking backwards (e.g. click May 15, hover/click May 10) works naturally!"
+      "When `range.start && !range.end`, compute `[previewStart, previewEnd]` sorted ascending using `hoverKey` so picking backwards (e.g. click May 15, hover/click May 10) works naturally!",
+      "People often pick the end first, and the preview shows what they will get before they click."
     ],
     [
       "Enforce min/max & disabled dates (keyboard + mouse)",
-      "Mark disabled cells `aria-disabled='true'` (not only mouse-blocked — let arrow keys focus/read them or skip cleanly while blocking selection!). Never forget **direct typing input** too for power users."
+      "Mark disabled cells `aria-disabled='true'` (not only mouse-blocked — let arrow keys focus/read them or skip cleanly while blocking selection!). Never forget **direct typing input** too for power users.",
+      "A date that is only grey for the mouse could still be chosen with the keyboard."
     ]
   ],
   detail: {

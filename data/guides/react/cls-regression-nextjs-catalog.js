@@ -73,11 +73,13 @@ registerGuide("cls-regression-nextjs-catalog", {
     ],
     [
       "Fix #3: Web-font swap shifts (`FOUT`)",
-      "Replace manual Google Fonts `<link>` tags with **`next/font/google`** (or `next/font/local`). Next.js auto-computes CSS `size-adjust` / `ascent-override` fallback metrics so system font → custom font swaps occupy the **exact same line height and width**!"
+      "Replace manual Google Fonts `<link>` tags with **`next/font/google`** (or `next/font/local`). Next.js auto-computes CSS `size-adjust` / `ascent-override` fallback metrics so system font → custom font swaps occupy the **exact same line height and width**!",
+      "If both fonts take up the same space, the text doesn't move when the real font arrives."
     ],
     [
       "Lock in prevention with LHCI + RUM regression alert",
-      "Add a **Lighthouse CI budget** (`cumulative-layout-shift <= 0.08`, warn at `0.06`) on `/catalog`, plus a Slack alert if p75 field CLS rises `> +0.03` within 2 hours of a deploy."
+      "Add a **Lighthouse CI budget** (`cumulative-layout-shift <= 0.08`, warn at `0.06`) on `/catalog`, plus a Slack alert if p75 field CLS rises `> +0.03` within 2 hours of a deploy.",
+      "Layout shifts come back with the next banner or font, so a check has to notice them for you."
     ]
   ],
   detail: {

@@ -167,7 +167,7 @@ registerGuide("webassembly-when-it-wins", {
   },
   sources: [
     ["MDN: WebAssembly Overview & Concepts", "https://developer.mozilla.org/en-US/docs/WebAssembly"],
-    ["MDN: `WebAssembly.instantiateStreaming()`", "https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming"],
+    ["MDN: `WebAssembly.instantiateStreaming()`", "https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static"],
     ["MDN: CSP `'wasm-unsafe-eval'`", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src#wasm-unsafe-eval"]
   ],
   code: `// End-to-end decision gate: should this feature use WebAssembly?

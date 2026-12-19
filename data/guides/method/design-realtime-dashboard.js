@@ -53,11 +53,13 @@ registerGuide("design-realtime-dashboard", {
   steps: [
     [
       "Clarify scale, update SLA & directionality",
-      "Key questions: *1-way metrics (→ **SSE** over HTTP/2!) or 2-way interactive commands (→ **WebSocket**)?*, *How many widgets visible at once?*, *Max tick rate?*, *24/7 wallboard uptime?*."
+      "Key questions: *1-way metrics (→ **SSE** over HTTP/2!) or 2-way interactive commands (→ **WebSocket**)?*, *How many widgets visible at once?*, *Max tick rate?*, *24/7 wallboard uptime?*.",
+      "If data flows only one way, a simpler connection is enough."
     ],
     [
       "Layer 1: 1 multiplexed stream + initial HTTP snapshot",
-      "Load all visible widgets' baseline history in **1 batched `GET /dashboard/snapshot`** (instant first paint!). Open **1 shared SSE/WS** with a **ref-counted Subscription Manager**: when 3 widgets watch `cpu`, subscribe **once**; unsubscribe **only when ref-count hits `0`**!"
+      "Load all visible widgets' baseline history in **1 batched `GET /dashboard/snapshot`** (instant first paint!). Open **1 shared SSE/WS** with a **ref-counted Subscription Manager**: when 3 widgets watch `cpu`, subscribe **once**; unsubscribe **only when ref-count hits `0`**!",
+      "Ten connections for ten widgets waste resources, and browsers limit how many you may open."
     ],
     [
       "Layer 2: Buffer off React + fixed-size **ring buffers**",
@@ -76,7 +78,8 @@ registerGuide("design-realtime-dashboard", {
     ],
     [
       "Resilience: per-widget Error Boundary, **`STALE` state**, & jittered reconnect",
-      "Wrap every widget in **`<ErrorBoundary>`** (one bad payload isolates cleanly!). Reconnect dropped streams with **exponential backoff + full jitter** + snapshot catch-up. Display an unmistakable **`STALE — last update 18s ago`** indicator when heartbeat/data stops!"
+      "Wrap every widget in **`<ErrorBoundary>`** (one bad payload isolates cleanly!). Reconnect dropped streams with **exponential backoff + full jitter** + snapshot catch-up. Display an unmistakable **`STALE — last update 18s ago`** indicator when heartbeat/data stops!",
+      "An old number that looks current is dangerous, because people make decisions with it."
     ]
   ],
   detail: {

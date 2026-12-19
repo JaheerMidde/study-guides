@@ -78,7 +78,8 @@ registerGuide("catalog-5000-dom-gpu-heap", {
     ],
     [
       "Layer 6 — Verify all 3 budgets in Chrome DevTools",
-      "**DOM:** Elements panel / `document.querySelectorAll('*').length` stays flat (< 1,500 nodes) while scrolling! **GPU:** DevTools **Layers** panel shows small layer count. **Heap:** Memory tab snapshot confirms **zero** growing detached DOM / image retention after scrolling top → bottom → top!"
+      "**DOM:** Elements panel / `document.querySelectorAll('*').length` stays flat (< 1,500 nodes) while scrolling! **GPU:** DevTools **Layers** panel shows small layer count. **Heap:** Memory tab snapshot confirms **zero** growing detached DOM / image retention after scrolling top → bottom → top!",
+      "Each number can be fine while another is bad, so one green result proves little."
     ]
   ],
   detail: {
@@ -165,7 +166,7 @@ registerGuide("catalog-5000-dom-gpu-heap", {
   sources: [
     ["web.dev: Browser-level Image Lazy Loading & `decoding`", "https://web.dev/articles/browser-level-image-lazy-loading"],
     ["MDN: Responsive Images (`srcset` & `sizes`)", "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images"],
-    ["TanStack Virtual: Grid Virtualisation", "https://tanstack.com/virtual/latest/docs/framework/react/examples/grid"]
+    ["TanStack Virtual: Introduction", "https://tanstack.com/virtual/latest/docs/introduction"]
   ],
   code: `import { memo, useState } from 'react';
 

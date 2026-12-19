@@ -9,7 +9,7 @@ registerGuide("command-palette-cmd-k", {
   expects: "This Hard UI systems question checks whether you sweat real product ergonomics: **scoring fuzzy matches** (prefix & word-boundary bonuses beat bare `indexOf`!), **match highlighting**, **focus management (`aria-activedescendant` so typing never stops!)**, **cross-OS `metaKey || ctrlKey`**, **wrapping Arrow navigation + `scrollIntoView({ block: 'nearest' })`**, and **restoring focus to the opener on close**!",
   ask: [
     "Design a **`Cmd+K` Command Palette** with fuzzy search, match highlighting, and full keyboard control.",
-    "How do you score **fuzzy subsequence matches** so `'gco'` ranks `'Git: Checkout'` above `'Log Config Options'`?",
+    "How do you score **fuzzy subsequence matches** so `'gco'` ranks `'Git: Checkout'` above `'Toggle Incognito'`?",
     "Why use **`aria-activedescendant`** instead of moving DOM focus onto each `<li>` option when pressing `ArrowDown`?",
     "What edge cases matter for the **global `Cmd+K` shortcut** and focus restoration?"
   ],
@@ -31,7 +31,7 @@ registerGuide("command-palette-cmd-k", {
     "Spotlight / Raycast for your own web app",
     "One mental model connects fuzzy ranking, focus, and keyboard speed.",
     [
-      ["Fuzzy ranking (`gco`)", "Smart librarian rewarding **initials & consecutive runs** (`Git: Checkout`) over random scattered letters (`Log Config Options`)."],
+      ["Fuzzy ranking (`gco`)", "Smart librarian rewarding **initials & consecutive runs** (`Git: Checkout`) over random scattered letters (`Toggle Incognito`)."],
       ["`aria-activedescendant`", "Keeping your hands glued to the **typing keyboard** while a spotlight beam moves down the list below — never breaking your typing flow!"],
       ["`Cmd+K` / `Ctrl+K` toggle", "Press once to summon anywhere; press `Escape` (or `Cmd+K` again) to vanish right back where you were!"]
     ]
@@ -58,11 +58,13 @@ registerGuide("command-palette-cmd-k", {
     ],
     [
       "Write the weighted subsequence fuzzy scorer (+ `indices`)",
-      "Verify all query chars match in order. Award: **`+10` start-of-string**, **`+8` word boundary**, **`+6` consecutive match**, **`+1` base hit**, **`-gap` penalty** (distance between hits!). Return `{ score, indices }` or `null`."
+      "Verify all query chars match in order. Award: **`+10` start-of-string**, **`+8` word boundary**, **`+6` consecutive match**, **`+1` base hit**, **`-gap` penalty** (distance between hits!). Return `{ score, indices }` or `null`.",
+      "Many commands match a few letters. The score puts the one the person meant at the top."
     ],
     [
       "Highlight matches safely (NEVER `innerHTML`!)",
-      "Build React spans/marks from the returned `indices` `Set`: `chars.map((ch, i) => hitSet.has(i) ? <mark key={i}>{ch}</mark> : ch)` — 100% immune to XSS even on user-generated command labels!"
+      "Build React spans/marks from the returned `indices` `Set`: `chars.map((ch, i) => hitSet.has(i) ? <mark key={i}>{ch}</mark> : ch)` — 100% immune to XSS even on user-generated command labels!",
+      "People see why a result matched, and no text can be run as HTML."
     ],
     [
       "Keep focus in `<input>` with **`aria-activedescendant`**",
@@ -71,11 +73,13 @@ registerGuide("command-palette-cmd-k", {
     ],
     [
       "Add empty-query recents, disabled guards, & `activeIndex` reset",
-      "Reset **`activeIndex = 0`** every time `query` changes (so pressing `Enter` right after typing always runs the **top match**!). Show recent commands when `query.trim() === ''`, and ignore disabled/empty states on `Enter`."
+      "Reset **`activeIndex = 0`** every time `query` changes (so pressing `Enter` right after typing always runs the **top match**!). Show recent commands when `query.trim() === ''`, and ignore disabled/empty states on `Enter`.",
+      "People type and press Enter without looking, so the first result must always be the selected one."
     ],
     [
       "Close cleanly & handle focus restoration",
-      "Pressing `Escape` closes the palette and calls **`opener?.focus()`** (if still connected). Executing an action closes the palette first, then runs `action.run()` — letting commands like *'Focus Search'* keep their own new focus instead of overwriting it!"
+      "Pressing `Escape` closes the palette and calls **`opener?.focus()`** (if still connected). Executing an action closes the palette first, then runs `action.run()` — letting commands like *'Focus Search'* keep their own new focus instead of overwriting it!",
+      "Keyboard users continue where they were, instead of starting again at the top of the page."
     ]
   ],
   detail: {
@@ -89,7 +93,7 @@ registerGuide("command-palette-cmd-k", {
       head: ["Query `'gco'` against:", "Bare `includes()`", "Unweighted fuzzy", "Weighted fuzzy score"],
       rows: [
         ["**`Git: Checkout`**", "No match!", "Match", "**HIGH** (prefix `G` + boundary `C` + close `o`!)"],
-        ["`Log Config Options`", "No match!", "Match (tied!)", "Low (wide gaps, mid-word hits)"],
+        ["`Toggle Incognito`", "No match!", "Match (tied!)", "Low (mid-word start, wide gap)"],
         ["`Settings`", "No match!", "No match", "`null` (filtered out)"]
       ],
       note: "Always sort ties by **shorter label length** or **recent usage boost** so exact matches float straight to #1!"
@@ -99,9 +103,9 @@ registerGuide("command-palette-cmd-k", {
     2: {
       how: "Test our weighted fuzzy matcher on `'gco'` right in Node JS:",
       lang: "js",
-      code: "function fuzzyMatch(query, target) {\n  const q = query.toLowerCase(), t = target.toLowerCase();\n  let qi = 0, score = 0, prevHit = -2;\n  const indices = [];\n  for (let ti = 0; ti < t.length && qi < q.length; ti++) {\n    if (t[ti] !== q[qi]) continue;\n    score += 1;\n    if (ti === 0) score += 10;                                // prefix bonus!\n    if (ti > 0 && /[\\s:\\-/_]/.test(target[ti - 1])) score += 8; // word boundary!\n    if (ti === prevHit + 1) score += 6;                       // consecutive streak!\n    else if (prevHit >= 0) score -= Math.min(3, ti - prevHit - 1); // gap penalty\n    prevHit = ti;\n    indices.push(ti);\n    qi++;\n  }\n  return qi === q.length ? { score, indices } : null;\n}\nconsole.log('Git: Checkout ->', fuzzyMatch('gco', 'Git: Checkout'));\nconsole.log('Log Config Options ->', fuzzyMatch('gco', 'Log Config Options'));",
-      out: "Git: Checkout -> { score: 21, indices: [ 0, 5, 10 ] }\nLog Config Options -> { score: 6, indices: [ 2, 4, 5 ] }",
-      see: "**`Git: Checkout` scores `21`** vs **`Log Config Options` scoring `6`** — exact intuitive ranking plus exact character `indices` for `<mark>` highlighting!"
+      code: "function fuzzyMatch(query, target) {\n  const q = query.toLowerCase(), t = target.toLowerCase();\n  let qi = 0, score = 0, prevHit = -2;\n  const indices = [];\n  for (let ti = 0; ti < t.length && qi < q.length; ti++) {\n    if (t[ti] !== q[qi]) continue;\n    score += 1;\n    if (ti === 0) score += 10;                                // prefix bonus!\n    if (ti > 0 && /[\\s:\\-/_]/.test(target[ti - 1])) score += 8; // word boundary!\n    if (ti === prevHit + 1) score += 6;                       // consecutive streak!\n    else if (prevHit >= 0) score -= Math.min(3, ti - prevHit - 1); // gap penalty\n    prevHit = ti;\n    indices.push(ti);\n    qi++;\n  }\n  return qi === q.length ? { score, indices } : null;\n}\nconsole.log('Git: Checkout ->', fuzzyMatch('gco', 'Git: Checkout'));\nconsole.log('Toggle Incognito ->', fuzzyMatch('gco', 'Toggle Incognito'));",
+      out: "Git: Checkout -> { score: 15, indices: [ 0, 5, 10 ] }\nToggle Incognito -> { score: 6, indices: [ 2, 9, 10 ] }",
+      see: "**`Git: Checkout` scores `15`** vs **`Toggle Incognito` scoring `6`** — exact intuitive ranking plus exact character `indices` for `<mark>` highlighting!"
     }
   },
   staff: [
@@ -303,7 +307,7 @@ export function CommandPalette({ commands, open, onClose }) {
     ],
     run: v => {
       const presets = [
-        "Query <code>'gco'</code> → #1: <b><mark>G</mark>it: <mark>C</mark>heck<mark>o</mark>ut</b> (score 21) · #2: Lo<mark>g</mark> <mark>C</mark>onfig <mark>O</mark>ptions (score 6)",
+        "Query <code>'gco'</code> → #1: <b><mark>G</mark>it: <mark>C</mark>heck<mark>o</mark>ut</b> (score 15) · #2: To<mark>g</mark>gle In<mark>co</mark>gnito (score 6)",
         "Query <code>'set'</code> → #1: <b><mark>Set</mark>tings</b> (score 25) · #2: Re<mark>set</mark> Layout (score 12)",
         "Query <code>'new'</code> → #1: <b><mark>New</mark> File</b> (score 25) · #2: Open <mark>New</mark> Tab (score 23)"
       ];

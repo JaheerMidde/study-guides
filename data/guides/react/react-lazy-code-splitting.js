@@ -79,7 +79,8 @@ registerGuide("react-lazy-code-splitting", {
     ],
     [
       "Watch for lazy-loading request waterfalls",
-      "Don't nest 3 levels of lazy components (`Route → Tab → Chart`) sequentially — you get spinner → spinner → spinner! Prefetch sibling/child chunks together or keep them in the route chunk."
+      "Don't nest 3 levels of lazy components (`Route → Tab → Chart`) sequentially — you get spinner → spinner → spinner! Prefetch sibling/child chunks together or keep them in the route chunk.",
+      "Each level starts loading only after the one before it, so the waiting times add up."
     ]
   ],
   detail: {

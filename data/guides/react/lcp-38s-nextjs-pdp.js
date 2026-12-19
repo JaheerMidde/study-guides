@@ -68,15 +68,18 @@ registerGuide("lcp-38s-nextjs-pdp", {
     ],
     [
       "Step 4: Slash **Resource Load Duration** (smaller bytes, faster pipe)",
-      "Set accurate **`sizes='(max-width: 768px) 100vw, 50vw'`** so mobile doesn't download a 1920px image, serve **AVIF/WebP**, host behind an edge CDN, and add `<link rel='preconnect'>` if images sit on a separate domain."
+      "Set accurate **`sizes='(max-width: 768px) 100vw, 50vw'`** so mobile doesn't download a 1920px image, serve **AVIF/WebP**, host behind an edge CDN, and add `<link rel='preconnect'>` if images sit on a separate domain.",
+      "A phone should not download a picture made for a large screen."
     ],
     [
       "Step 5: Slash **Element Render Delay** (paint immediately!)",
-      "Remove any **`opacity: 0` fade-in** or JS-driven carousel waiting to hydrate before showing image #1! Move heavy client JS (variant configurator, reviews editor, chat widget) out of the initial critical bundle so hydration finishes fast."
+      "Remove any **`opacity: 0` fade-in** or JS-driven carousel waiting to hydrate before showing image #1! Move heavy client JS (variant configurator, reviews editor, chat widget) out of the initial critical bundle so hydration finishes fast.",
+      "The image may already be there, and the user still can't see it because the page waits for JavaScript."
     ],
     [
       "Step 6: Verify & lock budget in Lab + Field",
-      "Target healthy sub-part ratios: TTFB `≤ 40%`, Load delay `< 10%`, Load duration `≤ 40%`, Render delay `< 10%` — bringing **`3.8 s` → `~1.3–1.8 s` (Good!)** in both Lab and p75 mobile RUM!"
+      "Target healthy sub-part ratios: TTFB `≤ 40%`, Load delay `< 10%`, Load duration `≤ 40%`, Render delay `< 10%` — bringing **`3.8 s` → `~1.3–1.8 s` (Good!)** in both Lab and p75 mobile RUM!",
+      "Without a limit, the next release can quietly undo all of this work."
     ]
   ],
   detail: {

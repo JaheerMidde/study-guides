@@ -105,7 +105,7 @@ registerGuide("news-feed-client-data-layer", {
       how: "Test **in-place `clientId` reconciliation** — zero duplicate comments, stable `key`!",
       lang: "js",
       code: "function reconcileComment(list, clientId, serverRow) {\n  return list.map(c => c.clientId === clientId ? { ...serverRow, clientId, status: 'synced' } : c);\n}\nconst initial = [{ id: 'tmp-1', clientId: 'tmp-1', text: 'Nice!', status: 'pending' }];\nconsole.log(reconcileComment(initial, 'tmp-1', { id: 'c_99', text: 'Nice!' }));",
-      out: "[ { id: 'c_99', clientId: 'tmp-1', text: 'Nice!', status: 'synced' } ]",
+      out: "[ { id: 'c_99', text: 'Nice!', clientId: 'tmp-1', status: 'synced' } ]",
       see: "Real server **`id: 'c_99'`** swaps in seamlessly while **`clientId: 'tmp-1'`** stays stable for React's `key`!",
       trade: "Using `key={c.clientId || c.id}` stops React from unmounting/remounting the DOM node when `POST` returns."
     }

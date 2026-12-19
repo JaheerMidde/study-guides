@@ -53,19 +53,23 @@ registerGuide("design-video-player-hls", {
   steps: [
     [
       "Clarify scope, devices, live vs VOD & DRM",
-      "Key questions: *VOD or Live?*, *Safari/iOS support (needs HLS!)?*, *DRM required (`Widevine`/`FairPlay` via EME)?*, *Offline downloads?*."
+      "Key questions: *VOD or Live?*, *Safari/iOS support (needs HLS!)?*, *DRM required (`Widevine`/`FairPlay` via EME)?*, *Offline downloads?*.",
+      "Live video, DRM and old devices each change the architecture, so they come first."
     ],
     [
       "Architecture: CDN Segments + Manifests + Player Adapter",
-      "Encode once into **CMAF (fMP4)** keyframe-aligned `2–6 s` segments across `[360p, 480p, 720p, 1080p]` + separate audio & **WebVTT** caption tracks. Serve from edge CDN; use **native HLS on Safari** and **`hls.js` / `shaka-player` (MSE)** elsewhere — wrap behind one clean Player adapter!"
+      "Encode once into **CMAF (fMP4)** keyframe-aligned `2–6 s` segments across `[360p, 480p, 720p, 1080p]` + separate audio & **WebVTT** caption tracks. Serve from edge CDN; use **native HLS on Safari** and **`hls.js` / `shaka-player` (MSE)** elsewhere — wrap behind one clean Player adapter!",
+      "Short pieces in several qualities let the player change quality in the middle of a film."
     ],
     [
       "ABR & Buffer Management (TTFF vs Stalls vs RAM)",
-      "Start ABR **conservative** for fast **TTFF**. Maintain **forward buffer `~20–40 s`** (longer on VOD, tiny `~2–6 s` for low-latency live!). **Prune back-buffer** (`~30 s`) so 2-hour movies never crash mobile RAM. Pause auto-prefetch slightly on `saveData`!"
+      "Start ABR **conservative** for fast **TTFF**. Maintain **forward buffer `~20–40 s`** (longer on VOD, tiny `~2–6 s` for low-latency live!). **Prune back-buffer** (`~30 s`) so 2-hour movies never crash mobile RAM. Pause auto-prefetch slightly on `saveData`!",
+      "A small buffer stops often, and a large one wastes data and memory. You choose the balance."
     ],
     [
       "Fast Seeking & Thumbnail Scrub Previews",
-      "On scrub drag: update visual preview **from a single cached sprite-sheet image** (zero network spam!) and **debounce/commit the actual `video.currentTime` seek** cleanly (cancelling obsolete segment downloads via `AbortController`!)."
+      "On scrub drag: update visual preview **from a single cached sprite-sheet image** (zero network spam!) and **debounce/commit the actual `video.currentTime` seek** cleanly (cancelling obsolete segment downloads via `AbortController`!).",
+      "People move the slider a lot before they decide, and each step would otherwise start a download."
     ],
     [
       "Accessible Custom Controls, Captions & Autoplay Rules",
@@ -74,7 +78,8 @@ registerGuide("design-video-player-hls", {
     ],
     [
       "Playback Resilience, Fallbacks & QoE Telemetry",
-      "Retry transient segment `5xx` with jittered backoff, **step down bitrate automatically** on stall/slow chunk, fall back gracefully if a codec fails. Instrument **QoE metrics** via batched beacon: **TTFF**, **rebuffer ratio**, **avg bitrate**, **error rate**, **abandon-before-start %**!"
+      "Retry transient segment `5xx` with jittered backoff, **step down bitrate automatically** on stall/slow chunk, fall back gracefully if a codec fails. Instrument **QoE metrics** via batched beacon: **TTFF**, **rebuffer ratio**, **avg bitrate**, **error rate**, **abandon-before-start %**!",
+      "Viewers leave when the picture stops, so lower quality is better than waiting."
     ]
   ],
   detail: {

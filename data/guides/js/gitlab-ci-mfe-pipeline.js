@@ -168,7 +168,7 @@ registerGuide("gitlab-ci-mfe-pipeline", {
     add: "Senior/Staff engineers connect **every layer into one coherent design**: runner efficiency (`interruptible`, caching, affected-only with shared-package fan-out, DAG `needs:`), strict trustworthiness (contract tests, Sonar `wait=true`, SCA, secret scan, non-flaky sharded Playwright), and **safe delivery** (build once, immutable CDN bundles, `resource_group` atomic manifest swap, `<60s` rollback)."
   },
   sources: [
-    ["GitLab Docs: Directed Acyclic Graph (`needs:`) & `interruptible`", "https://docs.gitlab.com/ci/directed_acyclic_graph/"],
+    ["GitLab Docs: Start jobs earlier with `needs`", "https://docs.gitlab.com/ci/yaml/needs/"],
     ["GitLab Docs: `rules:changes` & Downstream/Child Pipelines", "https://docs.gitlab.com/ci/pipelines/downstream_pipelines/"],
     ["GitLab Docs: `resource_group` (Preventing Concurrent Deploys)", "https://docs.gitlab.com/ci/resource_groups/"]
   ],

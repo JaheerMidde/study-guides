@@ -167,7 +167,7 @@ registerGuide("notification-bell-realtime-tabs", {
   sources: [
     ["MDN: Web Locks API (`navigator.locks`)", "https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API"],
     ["MDN: Broadcast Channel API", "https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API"],
-    ["MDN: Server-Sent Events (`EventSource`)", "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server_sent_events"]
+    ["MDN: Server-Sent Events (`EventSource`)", "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"]
   ],
   code: `// Pure badge/dedupe + watermark notification reducer (shared across tabs!)
 function createNotifState() {

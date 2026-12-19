@@ -53,7 +53,8 @@ registerGuide("design-offline-first-app", {
   steps: [
     [
       "Layer 1: Service Worker caches the App Shell",
-      "Use **Cache-First** for content-hashed JS/CSS/fonts and **Stale-While-Revalidate / App Shell** fallback for navigation routes so opening the app in airplane mode boots in `< 200 ms`."
+      "Use **Cache-First** for content-hashed JS/CSS/fonts and **Stale-While-Revalidate / App Shell** fallback for navigation routes so opening the app in airplane mode boots in `< 200 ms`.",
+      "Without the shell, the app can't even open, and saved data would be useless."
     ],
     [
       "Layer 2: Atomic local writes (`Entity` + `Outbox` in 1 IDB transaction)",
@@ -62,19 +63,23 @@ registerGuide("design-offline-first-app", {
     ],
     [
       "Layer 3: Idempotent Push + `baseVersion` conflict detection",
-      "Drain Outbox FIFO on reconnect (and `Background Sync` API where supported, with foreground fallback for Safari!). Server dedups by `opId` and returns **`409 Conflict`** (with latest server record) if `baseVersion !== server.version`!"
+      "Drain Outbox FIFO on reconnect (and `Background Sync` API where supported, with foreground fallback for Safari!). Server dedups by `opId` and returns **`409 Conflict`** (with latest server record) if `baseVersion !== server.version`!",
+      "The network can fail after the server has saved, so the same change may arrive twice."
     ],
     [
       "Layer 4: Pick the RIGHT conflict-resolution policy",
-      "**Field-level merge** (different fields edited → keep both automatically!), **LWW** (server logical clock — simple, risky if edits matter!), **CRDT** (collaborative text), or **Manual conflict UI** (let user choose Mine / Theirs / Both for important prose!)."
+      "**Field-level merge** (different fields edited → keep both automatically!), **LWW** (server logical clock — simple, risky if edits matter!), **CRDT** (collaborative text), or **Manual conflict UI** (let user choose Mine / Theirs / Both for important prose!).",
+      "Each kind of data needs its own rule. A wrong one silently deletes someone's work."
     ],
     [
       "Layer 5: Delta Pull + **Tombstones** (avoid zombie deletes!)",
-      "`GET /sync?cursor=<lastCursor>` returns all upserts AND **`deletedAt` tombstones**. If you hard-delete on the server, offline devices never know the item vanished — and keep showing/editing a zombie record!"
+      "`GET /sync?cursor=<lastCursor>` returns all upserts AND **`deletedAt` tombstones**. If you hard-delete on the server, offline devices never know the item vanished — and keep showing/editing a zombie record!",
+      "A missing item says nothing. Only a mark tells other devices that it was deleted."
     ],
     [
       "Layer 6: Handle `401`, Logout, Quota & Visible Sync Status",
-      "**Always show an honest badge:** `'Saved locally · 3 edits pending sync'`, `'Syncing...'`, `'All synced'`, or `'Sign in to sync 3 offline edits'`! Never auto-wipe unsynced edits on `401` or tab close; warn before logout if `outbox.count > 0`; request `navigator.storage.persist()`."
+      "**Always show an honest badge:** `'Saved locally · 3 edits pending sync'`, `'Syncing...'`, `'All synced'`, or `'Sign in to sync 3 offline edits'`! Never auto-wipe unsynced edits on `401` or tab close; warn before logout if `outbox.count > 0`; request `navigator.storage.persist()`.",
+      "People trust an offline app only if they can see what is saved and what is still waiting."
     ]
   ],
   detail: {

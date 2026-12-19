@@ -63,19 +63,23 @@ registerGuide("http-caching-etag", {
     ],
     [
       "Revalidate **`index.html`** every visit (`no-cache` + `ETag`)",
-      "Because `/` and `/index.html` keep the same URL across deploys, **`no-cache`** + **`ETag`** guarantees new deploys show up **immediately** (while unchanged visits return a tiny ~200-byte **`304`**!)."
+      "Because `/` and `/index.html` keep the same URL across deploys, **`no-cache`** + **`ETag`** guarantees new deploys show up **immediately** (while unchanged visits return a tiny ~200-byte **`304`**!).",
+      "The HTML points to all other files. If it is old, users keep getting the old app."
     ],
     [
       "Walk through the exact `ETag` → `304 Not Modified` handshake",
-      "1. Req 1: `GET /index.html` → `200 OK`, `ETag: \"abc\"`, body (`20 KB`). 2. Req 2: browser sends **`If-None-Match: \"abc\"`** → unchanged? Server replies **`304 Not Modified`** (0-byte body!) → browser reuses cached `20 KB` body!"
+      "1. Req 1: `GET /index.html` → `200 OK`, `ETag: \"abc\"`, body (`20 KB`). 2. Req 2: browser sends **`If-None-Match: \"abc\"`** → unchanged? Server replies **`304 Not Modified`** (0-byte body!) → browser reuses cached `20 KB` body!",
+      "The browser still asks, but it doesn't download the same content twice."
     ],
     [
       "Use `s-maxage`, `stale-while-revalidate`, and `private` on APIs",
-      "Public catalog: `public, max-age=60, s-maxage=300, stale-while-revalidate=600` (CDN caches 5 min, serves stale up to 10 min while refreshing silently!). Auth/account: **`private, no-store`**!"
+      "Public catalog: `public, max-age=60, s-maxage=300, stale-while-revalidate=600` (CDN caches 5 min, serves stale up to 10 min while refreshing silently!). Auth/account: **`private, no-store`**!",
+      "The CDN and the browser can keep data for different times, and private data never reaches a shared cache."
     ],
     [
       "Watch `Vary` pitfalls & keep old hashed chunks alive",
-      "Use `Vary: Accept-Encoding` (gzip/brotli), **avoid `Vary: User-Agent`** (explodes cache into thousands of tiny buckets!). Always retain old hashed CDN bundles for 24–72 h post-deploy so open tabs never hit `404`."
+      "Use `Vary: Accept-Encoding` (gzip/brotli), **avoid `Vary: User-Agent`** (explodes cache into thousands of tiny buckets!). Always retain old hashed CDN bundles for 24–72 h post-deploy so open tabs never hit `404`.",
+      "Too many variants empty the cache, and deleted files break pages that are still open."
     ]
   ],
   detail: {

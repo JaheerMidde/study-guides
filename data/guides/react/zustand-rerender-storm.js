@@ -64,19 +64,23 @@ registerGuide("zustand-rerender-storm", {
     ],
     [
       "Select actions separately (0 re-renders on write-only buttons!)",
-      "`const setColor = useConfigStore((s) => s.setColor);` — action functions stay identical for the lifetime of the store, so `<ResetButton />` and `<ColorSwatch />` never re-render when `price` or `angle` changes."
+      "`const setColor = useConfigStore((s) => s.setColor);` — action functions stay identical for the lifetime of the store, so `<ResetButton />` and `<ColorSwatch />` never re-render when `price` or `angle` changes.",
+      "A button that only changes a value doesn't need to know the value."
     ],
     [
       "Use **transient `store.subscribe()`** for 60 fps live drag/3D",
-      "For continuous rotation/zoom/slider previews, subscribe **inside `useEffect`** using `subscribeWithSelector` middleware and mutate the WebGL/canvas/DOM `style.transform` directly via `ref.current` — **0 React reconciliation cycles per frame!**"
+      "For continuous rotation/zoom/slider previews, subscribe **inside `useEffect`** using `subscribeWithSelector` middleware and mutate the WebGL/canvas/DOM `style.transform` directly via `ref.current` — **0 React reconciliation cycles per frame!**",
+      "At 60 changes per second, even a fast React render is too much work."
     ],
     [
       "Avoid putting high-freq updates in the same React-level context/parent",
-      "Even with perfect selectors, if `<ConfiguratorPage />` subscribes to `s.angle`, **every child inside it still re-renders via parent cascade!** Push `s.angle` down into the tiny `<AngleReadout />` leaf component."
+      "Even with perfect selectors, if `<ConfiguratorPage />` subscribes to `s.angle`, **every child inside it still re-renders via parent cascade!** Push `s.angle` down into the tiny `<AngleReadout />` leaf component.",
+      "When a parent renders, its children do too, however carefully they select their data."
     ],
     [
       "Verify storm is gone in React DevTools Profiler",
-      "Drag the slider/rotate the 3D device for 2 seconds and confirm: **0** renders on Price, Specs, Storage, and Buttons; **only** the readout leaf (or pure WebGL ref!) updates!"
+      "Drag the slider/rotate the 3D device for 2 seconds and confirm: **0** renders on Price, Specs, Storage, and Buttons; **only** the readout leaf (or pure WebGL ref!) updates!",
+      "You see who really renders, instead of hoping that the change helped."
     ]
   ],
   detail: {
@@ -164,8 +168,8 @@ registerGuide("zustand-rerender-storm", {
     add: "Senior engineers catch **bare `useStore()`**, **`s => ({ a, b })` / `.filter()` (and Zustand v5's `getSnapshot` loop error!)**, apply **`useShallow`**, read click-only values via **`.getState()`**, push high-freq selectors to **leaves**, use **transient `subscribeWithSelector` for 60 fps**, and **hide raw `useStore` behind typed atomic hooks**."
   },
   sources: [
-    ["Zustand Docs: Prevent Rerenders with `useShallow`", "https://zustand.docs.pmnd.rs/guides/prevent-rerenders-with-use-shallow"],
-    ["Zustand Docs: Transient Updates (`subscribe`) & `subscribeWithSelector`", "https://zustand.docs.pmnd.rs/recipes/recipes#transient-updates-for-often-occurring-state-changes"],
+    ["Zustand Docs: Prevent Rerenders with `useShallow`", "https://zustand.docs.pmnd.rs/learn/guides/prevent-rerenders-with-use-shallow"],
+    ["Zustand Docs: `subscribeWithSelector`", "https://zustand.docs.pmnd.rs/reference/middlewares/subscribe-with-selector"],
     ["React Docs: `useSyncExternalStore` (`getSnapshot` caching)", "https://react.dev/reference/react/useSyncExternalStore"]
   ],
   code: `import { useEffect, useRef } from 'react';

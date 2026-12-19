@@ -74,11 +74,13 @@ registerGuide("design-method", {
     ],
     [
       "Minute 33–42: Performance, Accessibility, Security & Failure",
-      "Cover concrete **non-functional requirements**: LCP/INP/CLS budgets, virtualisation/bundle splitting, keyboard + ARIA roles/screen readers, XSS/CSRF/CSP, slow 3G, offline retries, and Error Boundaries."
+      "Cover concrete **non-functional requirements**: LCP/INP/CLS budgets, virtualisation/bundle splitting, keyboard + ARIA roles/screen readers, XSS/CSRF/CSP, slow 3G, offline retries, and Error Boundaries.",
+      "These topics separate a design that works in a demo from one that works for real users."
     ],
     [
       "Minute 42–45: Rollout, Observability & Trade-offs",
-      "Close like a Staff owner: **feature-flagged phased rollout**, **key metrics to watch** (error rate, p75 INP/LCP, drop-off), **rollback plan**, and **what would make you switch approaches later**!"
+      "Close like a Staff owner: **feature-flagged phased rollout**, **key metrics to watch** (error rate, p75 INP/LCP, drop-off), **rollback plan**, and **what would make you switch approaches later**!",
+      "You show that you would also run the system, and that you know the limits of your own design."
     ]
   ],
   detail: {

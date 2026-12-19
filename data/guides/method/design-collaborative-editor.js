@@ -53,7 +53,8 @@ registerGuide("design-collaborative-editor", {
   steps: [
     [
       "Clarify scope, rich text, offline & max collaborators",
-      "Key questions: *Plain text or rich text/blocks?*, *Offline edits required?*, *5–50 live editors or 5,000 viewers?*, *Version history & comments?* — drives **OT vs CRDT** immediately!"
+      "Key questions: *Plain text or rich text/blocks?*, *Offline edits required?*, *5–50 live editors or 5,000 viewers?*, *Version history & comments?* — drives **OT vs CRDT** immediately!",
+      "Offline editing and rich text decide which method fits, so the answers shape everything else."
     ],
     [
       "Prove convergence with the `'abc'` concurrent-edit trace",
@@ -62,19 +63,23 @@ registerGuide("design-collaborative-editor", {
     ],
     [
       "Choose **OT vs CRDT** explicitly (with trade-offs!)",
-      "Pick **CRDT (e.g. Yjs)** for **offline-first, simpler multi-writer merge correctness, fast modern ecosystem (`Tiptap`/`Lexical`)**. Pick **OT** when a **single central server** is guaranteed and **ultra-compact memory / mature server history** dominates."
+      "Pick **CRDT (e.g. Yjs)** for **offline-first, simpler multi-writer merge correctness, fast modern ecosystem (`Tiptap`/`Lexical`)**. Pick **OT** when a **single central server** is guaranteed and **ultra-compact memory / mature server history** dominates.",
+      "Both can work. The interviewer wants to hear what you give up with your choice."
     ],
     [
       "Design Ephemeral **Presence & Live Cursors**",
-      "Separate durable doc channel from **ephemeral awareness channel** (RAM/Redis, **never Postgres**!). Throttle cursor sends to **`50–100 ms`**, expire stale cursors after `10–30 s` silence, anchor selections to **relative CRDT IDs** (so typing above doesn't shift Bob's cursor!), and render cursors on a lightweight overlay via **`transform`** (zero doc re-renders!)."
+      "Separate durable doc channel from **ephemeral awareness channel** (RAM/Redis, **never Postgres**!). Throttle cursor sends to **`50–100 ms`**, expire stale cursors after `10–30 s` silence, anchor selections to **relative CRDT IDs** (so typing above doesn't shift Bob's cursor!), and render cursors on a lightweight overlay via **`transform`** (zero doc re-renders!).",
+      "Cursor positions change all the time and lose their value in seconds, so storing them is a waste."
     ],
     [
       "Solve **Per-User Undo / Redo** (NOT a global stack!)",
-      "If Alice types `'A'`, Bob types `'B'`, and Alice hits `Cmd+Z`: Alice **must undo `'A'` ONLY** and keep `'B'`! Store each user's own operations/IDs; Undo computes the **inverse op** and broadcasts it as a normal collaborative edit (so everyone converges cleanly!)."
+      "If Alice types `'A'`, Bob types `'B'`, and Alice hits `Cmd+Z`: Alice **must undo `'A'` ONLY** and keep `'B'`! Store each user's own operations/IDs; Undo computes the **inverse op** and broadcasts it as a normal collaborative edit (so everyone converges cleanly!).",
+      "Nobody expects Undo to remove another person's work."
     ],
     [
       "Compaction, Offline Storage, Permissions & Observability",
-      "Persist CRDT state updates in **IndexedDB** (offline boot!). Periodically compact **op log → binary snapshot** so loading old docs is `< 100 ms` (not replaying 500k ops!). Enforce **room-level AuthZ on the server** (viewers receive updates, writes rejected!). Track: sync latency p95, doc load time, snapshot size, reconnect convergence errors (`0`!)."
+      "Persist CRDT state updates in **IndexedDB** (offline boot!). Periodically compact **op log → binary snapshot** so loading old docs is `< 100 ms` (not replaying 500k ops!). Enforce **room-level AuthZ on the server** (viewers receive updates, writes rejected!). Track: sync latency p95, doc load time, snapshot size, reconnect convergence errors (`0`!).",
+      "A document collects changes for years, so without clean-up it opens more slowly every month."
     ]
   ],
   detail: {

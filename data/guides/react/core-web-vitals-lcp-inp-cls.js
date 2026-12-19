@@ -78,7 +78,8 @@ registerGuide("core-web-vitals-lcp-inp-cls", {
     ],
     [
       "Segment & monitor properly (no misleading averages!)",
-      "Always chart **p75** (and p95!) broken down by **route template** (`/product/:slug` vs `/`), **device class** (mobile vs desktop), and **release version** — averaging all routes hides a broken checkout page!"
+      "Always chart **p75** (and p95!) broken down by **route template** (`/product/:slug` vs `/`), **device class** (mobile vs desktop), and **release version** — averaging all routes hides a broken checkout page!",
+      "A good total can hide one page or device group where people have a bad experience."
     ]
   ],
   detail: {

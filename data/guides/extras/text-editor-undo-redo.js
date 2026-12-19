@@ -59,11 +59,13 @@ registerGuide("text-editor-undo-redo", {
     ],
     [
       "Wire `undoStack` + `redoStack` (+ clear `redo` on new edit!)",
-      "New edit -> push to `undoStack`, **`redoStack.length = 0`**! (If you forget clearing `redoStack`, hitting Redo after typing new text **corrupts** positions and garbles the document!)."
+      "New edit -> push to `undoStack`, **`redoStack.length = 0`**! (If you forget clearing `redoStack`, hitting Redo after typing new text **corrupts** positions and garbles the document!).",
+      "The redo steps were made for an older text, so their positions no longer fit."
     ],
     [
       "Implement `InsertCommand`, `DeleteCommand`, and `CompositeCommand`",
-      "`Insert(pos, text)`: `execute` inserts `text` at `pos`; `undo` removes `[pos, pos + text.length)`. `Delete(pos, deleted)`: reverse! `Composite(cmds)`: `execute` runs `0..n-1`; `undo` runs **`n-1..0` (reverse order!)**!"
+      "`Insert(pos, text)`: `execute` inserts `text` at `pos`; `undo` removes `[pos, pos + text.length)`. `Delete(pos, deleted)`: reverse! `Composite(cmds)`: `execute` runs `0..n-1`; `undo` runs **`n-1..0` (reverse order!)**!",
+      "Each command knows how to reverse itself, so undo needs no copy of the whole document."
     ],
     [
       "Add keystroke **coalescing** (word/pause grouping)",

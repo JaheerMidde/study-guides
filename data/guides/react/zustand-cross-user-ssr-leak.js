@@ -73,11 +73,13 @@ registerGuide("zustand-cross-user-ssr-leak", {
     ],
     [
       "Audit every OTHER module-level singleton in the app",
-      "Check: **Redux** (`makeStore()` per request, NOT global `store`), **TanStack Query** (`new QueryClient()` inside `useState(() => new QueryClient())`, NOT module global!), and any `let cache = new Map()` holding user/auth data!"
+      "Check: **Redux** (`makeStore()` per request, NOT global `store`), **TanStack Query** (`new QueryClient()` inside `useState(() => new QueryClient())`, NOT module global!), and any `let cache = new Map()` holding user/auth data!",
+      "The leak comes from sharing memory on the server, so every other shared object has the same problem."
     ],
     [
       "Add logout cleanup (shared browser!) + concurrent SSR test",
-      "On **client logout**, clear Zustand persisted `localStorage` keys + `queryClient.clear()` so shared-device users never see the previous user's cart! And add an **automated test** firing concurrent `Alice` + `Bob` SSR requests asserting **zero** cross-user bleed!"
+      "On **client logout**, clear Zustand persisted `localStorage` keys + `queryClient.clear()` so shared-device users never see the previous user's cart! And add an **automated test** firing concurrent `Alice` + `Bob` SSR requests asserting **zero** cross-user bleed!",
+      "The same kind of leak also happens in one browser, and only a test with two users at once can find it."
     ]
   ],
   detail: {
@@ -164,8 +166,8 @@ registerGuide("zustand-cross-user-ssr-leak", {
     add: "Senior/Staff engineers treat this as a **P0 security breach first**, explicitly reject **`reset()`**, implement the **official `zustand/vanilla` `createStore()` + `useRef` + Context** pattern, audit **Redux / `QueryClient` / CDN headers (`private, no-store`) / logout `localStorage`**, and add **ESLint + concurrent SSR tests**."
   },
   sources: [
-    ["Zustand Docs: Setup with Next.js (Per-Request Store!)", "https://zustand.docs.pmnd.rs/guides/nextjs"],
-    ["Zustand Docs: Vanilla `createStore`", "https://zustand.docs.pmnd.rs/apis/create-store"],
+    ["Zustand Docs: Setup with Next.js (Per-Request Store!)", "https://zustand.docs.pmnd.rs/learn/guides/nextjs"],
+    ["Zustand Docs: Vanilla `createStore`", "https://zustand.docs.pmnd.rs/reference/apis/create-store"],
     ["MDN: HTTP `Cache-Control: private, no-store`", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"]
   ],
   code: `// 1. store/cart-store.ts — NO module-level singleton! Export a FACTORY!

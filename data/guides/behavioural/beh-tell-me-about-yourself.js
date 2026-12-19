@@ -161,7 +161,7 @@ registerGuide("beh-tell-me-about-yourself", {
     add: "Strong candidates hit **Present→Past→Future in ~90 seconds (~210 words)**, lead with **impact metrics**, frame leaving positively (**Pull > Push**, zero badmouthing), show **1 real product/engineering hook**, and **adapt slightly for Recruiter vs HM vs Peer**."
   },
   sources: [
-    ["Harvard Business Review: How to Answer 'Tell Me About Yourself'", "https://hbr.org/2021/11/a-simple-way-to-introduce-yourself-in-an-interview"],
+    ["Indeed: How to Answer 'Tell Me About Yourself'", "https://www.indeed.com/career-advice/interviewing/interview-question-tell-me-about-yourself"],
     ["The Muse: Present-Past-Future Formula", "https://www.themuse.com/advice/tell-me-about-yourself-interview-question-answer-examples"]
   ],
   code: `// Quick sanity check on your written opener bullets (pure self-coach!)

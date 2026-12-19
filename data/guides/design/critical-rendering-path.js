@@ -58,23 +58,28 @@ registerGuide("critical-rendering-path", {
     ],
     [
       "Parse HTML → DOM & discover subresources early",
-      "HTML streams incrementally (`Bytes → Characters → Tokens → Nodes → DOM`). The **preload scanner** runs ahead fetching CSS, JS, and LCP images in parallel."
+      "HTML streams incrementally (`Bytes → Characters → Tokens → Nodes → DOM`). The **preload scanner** runs ahead fetching CSS, JS, and LCP images in parallel.",
+      "The browser can start downloading important files before it has read the whole page."
     ],
     [
       "Parse CSS → CSSOM (**render-blocking!**)",
-      "Because later CSS rules override earlier ones, painting half-parsed CSS causes **FOUC**. Keep critical CSS lean; mark non-matching stylesheets with `media='print'` or `media='(min-width: 1024px)'` so they **don't block** mobile paint!"
+      "Because later CSS rules override earlier ones, painting half-parsed CSS causes **FOUC**. Keep critical CSS lean; mark non-matching stylesheets with `media='print'` or `media='(min-width: 1024px)'` so they **don't block** mobile paint!",
+      "Nothing is painted until this CSS is ready, so every extra kilobyte delays the first view."
     ],
     [
       "Execute JS safely (`defer` / `type='module'` vs `async`)",
-      "Classic `<script>` blocks DOM construction AND waits on pending CSSOM. **`defer`** (and **`type='module'`**) downloads in parallel and executes **in order** after parse completes; **`async`** executes the instant bytes arrive (out of order!)."
+      "Classic `<script>` blocks DOM construction AND waits on pending CSSOM. **`defer`** (and **`type='module'`**) downloads in parallel and executes **in order** after parse completes; **`async`** executes the instant bytes arrive (out of order!).",
+      "A normal script stops the parser, and the user looks at an empty page while it loads and runs."
     ],
     [
       "Build **Render Tree** (DOM + CSSOM)",
-      "Includes **only visible elements**: skips `<head>`, `<script>`, `<meta>`, and **`display: none`**. **Includes** `visibility: hidden` and `opacity: 0` (they still take layout space!)."
+      "Includes **only visible elements**: skips `<head>`, `<script>`, `<meta>`, and **`display: none`**. **Includes** `visibility: hidden` and `opacity: 0` (they still take layout space!).",
+      "The browser calculates and paints only this tree, so it explains which elements cost anything."
     ],
     [
       "Run **Layout → Paint → Composite**",
-      "**Layout (Reflow)** computes exact `(x, y, w, h)` boxes; **Paint** draws pixels per layer; **Composite** combines GPU layers. Animating `width`/`top` re-runs all 3; animating **`transform`/`opacity`** skips straight to **Composite**!"
+      "**Layout (Reflow)** computes exact `(x, y, w, h)` boxes; **Paint** draws pixels per layer; **Composite** combines GPU layers. Animating `width`/`top` re-runs all 3; animating **`transform`/`opacity`** skips straight to **Composite**!",
+      "If you know which step a change triggers, you can tell whether an animation will be smooth."
     ]
   ],
   detail: {

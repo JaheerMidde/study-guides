@@ -77,7 +77,8 @@ registerGuide("split-state-dispatch-context", {
     ],
     [
       "Know when to graduate to Zustand / Redux Toolkit",
-      "Split contexts solve *read vs write*, **not** *field A vs field B* inside `state`. Once components need fine-grained selectors (`useStore(s => s.coupon)` vs `useStore(s => s.items)`), reach for **Zustand** or **Redux Toolkit**!"
+      "Split contexts solve *read vs write*, **not** *field A vs field B* inside `state`. Once components need fine-grained selectors (`useStore(s => s.coupon)` vs `useStore(s => s.items)`), reach for **Zustand** or **Redux Toolkit**!",
+      "Everyone who reads a context renders when its value changes, even if their own field stayed the same."
     ]
   ],
   detail: {

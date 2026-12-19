@@ -105,7 +105,7 @@ registerGuide("staff-rfc-design-doc", {
     2: {
       how: "Compare a **vague problem statement** vs an **approvable data-backed opening**:",
       lang: "js",
-      code: "const scoreOpening = s => ({\n  hasMetric: /\\d+/.test(s),\n  hasImpact: /LCP|incident|hour|revenue|cost/i.test(s),\n});\nconsole.log('weak:', scoreOpening('Our build setup feels outdated and we should switch tools.'));\nconsole.log('strong:', scoreOpening('CI builds hit 22 min (3 hrs/dev/wk wasted); remote cache cuts to 4 min.'));",
+      code: "const scoreOpening = s => ({\n  hasMetric: /\\d+/.test(s),\n  hasImpact: /LCP|incident|hour|hrs|revenue|cost/i.test(s),\n});\nconsole.log('weak:', scoreOpening('Our build setup feels outdated and we should switch tools.'));\nconsole.log('strong:', scoreOpening('CI builds hit 22 min (3 hrs/dev/wk wasted); remote cache cuts to 4 min.'));",
       out: "weak: { hasMetric: false, hasImpact: false }\nstrong: { hasMetric: true, hasImpact: true }",
       see: "One concrete metric (**`22 min → 4 min`**) gets approved **10× faster** than *'feels outdated'*!",
       trade: "When you don't have a number yet, spend **2 hours measuring** before writing the RFC."

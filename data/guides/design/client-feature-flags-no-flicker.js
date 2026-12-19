@@ -104,7 +104,7 @@ registerGuide("client-feature-flags-no-flicker", {
       how: "Test **deterministic hash bucketing** — same user + flag always maps to the exact same `0..99` bucket!",
       lang: "js",
       code: "function bucket(userId, flagKey) {\n  const str = userId + ':' + flagKey;\n  let h = 2166136261; // FNV-1a seed\n  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);\n  return (h >>> 0) % 100;\n}\nconsole.log('u1 checkout:', bucket('u1', 'checkout'), 'again:', bucket('u1', 'checkout'));\nconsole.log('u1 banner:', bucket('u1', 'banner'));",
-      out: "u1 checkout: 7 again: 7\nu1 banner: 55",
+      out: "u1 checkout: 59 again: 59\nu1 banner: 61",
       see: "Including **`flagKey`** in the hash salt ensures users in the 10% bucket of Experiment A aren't trapped in the 10% bucket of Experiment B (**independent tests!**)!",
       trade: "Zero database lookup needed; increasing rollout from `10% → 25%` smoothly keeps the original 10% users in `true`!"
     }

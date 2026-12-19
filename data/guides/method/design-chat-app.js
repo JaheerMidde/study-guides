@@ -53,11 +53,13 @@ registerGuide("design-chat-app", {
   steps: [
     [
       "Clarify scope, group size & real-time transport",
-      "Pick **WebSocket** for bidirectional chat (messages, ACKs, typing, presence, receipts) with HTTPS fallback / `POST` for durable sends + **file uploads directly to object storage (presigned URLs)** — never push 20 MB videos over a WebSocket!"
+      "Pick **WebSocket** for bidirectional chat (messages, ACKs, typing, presence, receipts) with HTTPS fallback / `POST` for durable sends + **file uploads directly to object storage (presigned URLs)** — never push 20 MB videos over a WebSocket!",
+      "Group size and file sending change the design more than anything else, so ask before you draw."
     ],
     [
       "Design canonical ordering (`server seq`, NOT client clock)",
-      "Every durable message gets `{ id, clientMessageId, convId, seq, senderId, body, createdAt }`. Server increments **`seq` atomically per conversation**. Client sorts strictly by `seq` (detecting any missing gaps immediately when `incoming.seq > lastSeq + 1`!)."
+      "Every durable message gets `{ id, clientMessageId, convId, seq, senderId, body, createdAt }`. Server increments **`seq` atomically per conversation**. Client sorts strictly by `seq` (detecting any missing gaps immediately when `incoming.seq > lastSeq + 1`!).",
+      "Clocks on phones are often wrong. One number from the server gives everyone the same order."
     ],
     [
       "Build the forward-only delivery state machine + watermarks",
@@ -66,15 +68,18 @@ registerGuide("design-chat-app", {
     ],
     [
       "Design Offline Storage (IndexedDB) + Persistent Outbox",
-      "Cache recent messages per conversation in **IndexedDB** (instant offline launch!). Store unsent outgoing messages in an **`outbox` object store** (survives browser close/tab crash!). When `online` / WS opens, drain outbox in FIFO order with **`UNIQUE (senderId, clientMessageId)`** dedup on the server!"
+      "Cache recent messages per conversation in **IndexedDB** (instant offline launch!). Store unsent outgoing messages in an **`outbox` object store** (survives browser close/tab crash!). When `online` / WS opens, drain outbox in FIFO order with **`UNIQUE (senderId, clientMessageId)`** dedup on the server!",
+      "People write in trains and lifts. A message must survive until the network is back."
     ],
     [
       "Handle Reconnects, Zombie Sockets & Gap Sync",
-      "Run **heartbeat `ping/pong`** (e.g. 25 s) — drop & reconnect dead half-open sockets! Reconnect using **exponential backoff + full jitter** (so 1M users don't DDoS chat servers after an outage!). Once connected, send **`lastSyncedSeq`** and fetch missing deltas (`afterSeq`), reconciling any duplicates by `id` / `clientMessageId`."
+      "Run **heartbeat `ping/pong`** (e.g. 25 s) — drop & reconnect dead half-open sockets! Reconnect using **exponential backoff + full jitter** (so 1M users don't DDoS chat servers after an outage!). Once connected, send **`lastSyncedSeq`** and fetch missing deltas (`afterSeq`), reconciling any duplicates by `id` / `clientMessageId`.",
+      "A connection can look open and still be dead, and after a break you must find what was missed."
     ],
     [
       "Close with UI Perf, Multi-Tab, Security & Metrics",
-      "UI: virtualised list + **`isNearBottom`** + **`useLayoutEffect`** prepend anchor + colocated composer (IME-safe!). Security: **escape all message bodies** (zero raw HTML XSS!), validate attachment types, sanitize URLs. Multi-tab: `BroadcastChannel` / `SharedWorker` to share 1 WS + sync unread counts. Metrics: send-to-ACK p95, reconnect time, outbox failure rate, duplicate/gap count."
+      "UI: virtualised list + **`isNearBottom`** + **`useLayoutEffect`** prepend anchor + colocated composer (IME-safe!). Security: **escape all message bodies** (zero raw HTML XSS!), validate attachment types, sanitize URLs. Multi-tab: `BroadcastChannel` / `SharedWorker` to share 1 WS + sync unread counts. Metrics: send-to-ACK p95, reconnect time, outbox failure rate, duplicate/gap count.",
+      "It shows that you think about the running product and not only about sending messages."
     ]
   ],
   detail: {

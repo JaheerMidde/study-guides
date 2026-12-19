@@ -183,7 +183,7 @@ registerGuide("server-actions-route-handlers", {
     add: "A strong answer separates the two tools by caller, shows a Server Action that authenticates, authorises, validates with a schema, saves, revalidates and returns errors as data, and uses Route Handlers for webhooks and external APIs with proper signature checks."
   },
   sources: [
-    ["Next.js Docs: Updating Data (Server Functions)", "https://nextjs.org/docs/app/getting-started/updating-data"],
+    ["Next.js Docs: Updating Data (Server Functions)", "https://nextjs.org/docs/app/getting-started/mutating-data"],
     ["Next.js Docs: Route Handlers", "https://nextjs.org/docs/app/getting-started/route-handlers-and-middleware"],
     ["Next.js Blog: How to Think About Security in Next.js", "https://nextjs.org/blog/security-nextjs-server-components-actions"]
   ],

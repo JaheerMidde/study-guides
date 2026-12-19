@@ -53,27 +53,33 @@ registerGuide("file-explorer-tree", {
   steps: [
     [
       "Normalize state: `nodesById` + `rootIds` + `expandedIds`",
-      "Each node: `{ id, name, type: 'file' | 'folder', parentId, childrenIds }`. Keeping `expandedIds` as a separate `Set<id>` lets you toggle open/close in `O(1)` without mutating nodes!"
+      "Each node: `{ id, name, type: 'file' | 'folder', parentId, childrenIds }`. Keeping `expandedIds` as a separate `Set<id>` lets you toggle open/close in `O(1)` without mutating nodes!",
+      "With a flat map you can change one item without copying every folder above it."
     ],
     [
       "Derive sorted `visibleIds` (DFS over expanded folders)",
-      "Walk `rootIds` recursively **only descending when `expandedIds.has(id)`**. Sort siblings: **folders first**, then `a.name.localeCompare(b.name, undefined, { numeric: true })` so `file2.js` precedes `file10.js`."
+      "Walk `rootIds` recursively **only descending when `expandedIds.has(id)`**. Sort siblings: **folders first**, then `a.name.localeCompare(b.name, undefined, { numeric: true })` so `file2.js` precedes `file10.js`.",
+      "Rendering, keyboard movement and virtualisation can all use the same simple list."
     ],
     [
       "Wire exact WAI-ARIA Tree View keyboard contract",
-      "Roving `tabIndex` (`0` on `focusedId`, `-1` elsewhere). **`ArrowDown`/`ArrowUp`**: move along `visibleIds`. **`ArrowRight`**: closed folder → expand; open folder → focus 1st child. **`ArrowLeft`**: open folder → collapse; closed folder/file → focus `parentId`! **`Home`/`End`**: jump to 1st/last visible. **`F2`**: start inline rename!"
+      "Roving `tabIndex` (`0` on `focusedId`, `-1` elsewhere). **`ArrowDown`/`ArrowUp`**: move along `visibleIds`. **`ArrowRight`**: closed folder → expand; open folder → focus 1st child. **`ArrowLeft`**: open folder → collapse; closed folder/file → focus `parentId`! **`Home`/`End`**: jump to 1st/last visible. **`F2`**: start inline rename!",
+      "Screen reader and keyboard users expect a tree to work exactly like this, as it does in their system."
     ],
     [
       "Handle inline rename edge cases cleanly",
-      "Validate trimmed name: reject empty, reject `/` or `\\`, reject **duplicate sibling name** (excluding self!). Guard **`Escape` vs `onBlur`** with `cancelledRef` so pressing `Escape` cancels cleanly and **never** commits! Restore focus to the treeitem after commit/cancel."
+      "Validate trimmed name: reject empty, reject `/` or `\\`, reject **duplicate sibling name** (excluding self!). Guard **`Escape` vs `onBlur`** with `cancelledRef` so pressing `Escape` cancels cleanly and **never** commits! Restore focus to the treeitem after commit/cancel.",
+      "Renaming goes wrong in small ways, such as saving when the person pressed Escape."
     ],
     [
       "Implement safe recursive delete (no orphans!)",
-      "When deleting a folder, detach `id` from `parent.childrenIds` (or `rootIds`), **DFS-collect every descendant ID**, and delete all of them from `nodesById` — plus clear `focusedId` to the nearest surviving sibling/parent!"
+      "When deleting a folder, detach `id` from `parent.childrenIds` (or `rootIds`), **DFS-collect every descendant ID**, and delete all of them from `nodesById` — plus clear `focusedId` to the nearest surviving sibling/parent!",
+      "Children that are left behind stay in memory and can appear again later."
     ],
     [
       "Bonus polish: cycle check on move & focus restoration",
-      "If supporting drag-and-drop move later, **reject moving a folder into itself or any of its own descendants** (walk `parentId` upward from target!). Also note virtualising `visibleIds` scales seamlessly to huge repos."
+      "If supporting drag-and-drop move later, **reject moving a folder into itself or any of its own descendants** (walk `parentId` upward from target!). Also note virtualising `visibleIds` scales seamlessly to huge repos.",
+      "A folder inside itself creates an endless loop, and the whole branch disappears from the tree."
     ]
   ],
   detail: {

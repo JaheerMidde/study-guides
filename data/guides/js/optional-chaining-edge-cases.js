@@ -5,11 +5,11 @@ registerGuide("optional-chaining-edge-cases", {
   level: "Hard",
   title: "Optional chaining edge cases: short-circuit scope, this, side effects, and transpiler divergence",
   concepts: ["javascript", "optional-chaining", "this", "edge-cases"],
-  goal: "You will be able to predict every tricky `?.` edge case: **how far short-circuiting reaches** (`a?.b.c()` vs `(a?.b).c()`), why `(a?.b)()` loses `this` while `a?.b()` preserves it, skipped side effects (`a?.[++i]`), `delete a?.b`, and why older Babel/TS transpilers subtly diverged from native spec.",
-  expects: "This Hard JS question checks whether you know `?.` is **not** simple find-and-replace sugar for `a && a.b`. Senior candidates nail **short-circuit scope**, **parentheses breaking both short-circuit and `this`**, **skipped side-effect arguments**, and **optional call returning `undefined`** (and NOT working with `new`, assignment or template literals!).",
+  goal: "You will be able to predict every tricky `?.` edge case: **how far short-circuiting reaches** (`a?.b.c()` vs `(a?.b).c()`), why `(a?.b)()` still keeps `this` but crashes when `a` is `null`, skipped side effects (`a?.[++i]`), `delete a?.b`, and why older Babel/TS transpilers subtly diverged from native spec.",
+  expects: "This Hard JS question checks whether you know `?.` is **not** simple find-and-replace sugar for `a && a.b`. Senior candidates nail **short-circuit scope**, **parentheses ending the short-circuit (but keeping `this`)**, **skipped side-effect arguments**, and **optional call returning `undefined`** (and NOT working with `new`, assignment or template literals!).",
   ask: [
     "How far does short-circuiting extend in `a?.b.c(d())` vs `(a?.b).c(d())`?",
-    "Why does `obj?.greet()` preserve `this`, while `(obj?.greet)()` loses it?",
+    "Does `(obj?.greet)()` keep `this` like `obj?.greet()` does, and what if `obj` is `null`?",
     "What happens to side effects like `a?.[++i]` or `a?.fn(sideEffect())` when `a` is `null`?",
     "Where is `?.` forbidden (and how can transpilers diverge on `this` or `delete`)?"
   ],
@@ -20,7 +20,7 @@ registerGuide("optional-chaining-edge-cases", {
     ["Grouping parentheses `( ... )`", "Terminate the optional chain early — `(a?.b).c` evaluates `undefined.c` and **throws TypeError**!"],
     ["Optional call (`fn?.()`)", "Calls `fn` only if non-nullish; still throws `TypeError` if `fn` is e.g. `42` (not callable!)."],
     ["Optional index (`a?.[expr]`)", "Evaluates `expr` *only* when `a` is non-nullish — side effects inside `[...]` are skipped."],
-    ["Reference preservation", "`a?.b()` keeps `a` as `this`; wrapping `(a?.b)()` strips the reference and loses `this`."],
+    ["Reference preservation", "`a?.b()` and `(a?.b)()` both keep `a` as `this`. Storing the method first, `const f = a?.b; f()`, loses it."],
     ["`delete a?.b`", "Valid! Returns `true` silently without throwing when `a` is nullish (does not crash!)."],
     ["Forbidden positions", "Invalid on left-hand side of assignment (`a?.b = 1`), with `new a?.B()`, or tagged templates ``a?.`hi` ``."],
     ["Transpiler divergence", "Subtle bugs when Babel/SWC/TS rewrite `?.` into ternary checks for older browsers (extra temp vars, `this`, `delete`)."],
@@ -33,7 +33,7 @@ registerGuide("optional-chaining-edge-cases", {
     [
       ["`a?.b.c(d())`", "is one connected pipe — shutting the valve stops `b`, stops `.c`, AND never even turns on `d()`!"],
       ["`(a?.b).c`", "is installing a **break** in the pipe (`)`): after the valve outputs `undefined`, the next pipe `.c` slams right into `undefined` and bursts (`TypeError`)."],
-      ["`a?.b()` vs `(a?.b)()`", "calling straight through the pipe keeps `a` attached as `this`; unplugging it with `(...)` drops `a` (`this` becomes `undefined`)."]
+      ["`a?.b()` vs `(a?.b)()`", "both keep `a` attached as `this`. But the bracket ends the safety valve: if `a` is `null`, the first gives `undefined` and the second throws."]
     ]
   ],
   flow: [
@@ -47,7 +47,7 @@ registerGuide("optional-chaining-edge-cases", {
   read: "Think of **`?.`** as checking *strictly* `null | undefined` — **never** 'is it truthy?' and **never** 'is it a function?'",
   explain: [
     "Optional chaining (`?.`) is governed by a precise ECMAScript rule: if the value immediately before `?.` is `null` or `undefined`, the **entire unparenthesised chain** immediately evaluates to `undefined` without evaluating *any* remaining property accesses, index expressions or function call arguments.",
-    "Wrapping part of the chain in **parentheses** — `(a?.b).c` or `(a?.greet)()` — cuts the short-circuit boundary *and* drops the `this` reference! `(a?.b).c` throws `TypeError`, and `(a?.greet)()` runs with `this === undefined` in strict mode.",
+    "Wrapping part of the chain in **parentheses** — `(a?.b).c` or `(a?.greet)()` — ends the short-circuit early. If `a` is `null`, both throw a `TypeError`. If `a` exists, both work normally, and `(a?.greet)()` still runs with `this === a`.",
     "Remember **`?.` does NOT save you from wrong types**: `(42)?.foo` gives `undefined` (numbers box cleanly), while `const x = 42; x?.()` throws **`TypeError: x is not a function`**! And older transpilers rewriting `?.` into ternaries occasionally got `this`, `delete`, or double-evaluation wrong."
   ],
   steps: [
@@ -57,9 +57,9 @@ registerGuide("optional-chaining-edge-cases", {
       "Always ask: *where does the closing `)` sit?*"
     ],
     [
-      "Remember `?.` preserves `this` — parentheses break it",
-      "`obj?.greet()` calls `greet` with `this === obj`. Writing `(obj?.greet)()` evaluates the property first to a plain function reference, detaching `obj` (`this === undefined` in strict mode).",
-      "Same rule as `(obj.greet)()` — parentheses strip the Reference base."
+      "Remember `?.` preserves `this` — storing the method loses it",
+      "`obj?.greet()` calls `greet` with `this === obj`. Parentheses alone do not change that: `(obj?.greet)()` keeps `this` too. What loses it is taking the function out first: `const f = obj?.greet; f()` runs with `this === undefined` in strict mode.",
+      "Same rule as `(obj.greet)()` — parentheses keep the link to `obj`, but a variable holds only the function."
     ],
     [
       "Trace skipped side effects inside brackets & args",
@@ -95,7 +95,8 @@ registerGuide("optional-chaining-edge-cases", {
         ["`a?.b.c(boom())`", "`undefined`", "Whole chain short-circuits (`boom` skipped!)"],
         ["`(a?.b).c`", "**Throws `TypeError`**", "Parens end short-circuit before `.c`"],
         ["`obj?.greet()` (`obj` exists)", "`this === obj`", "Method reference preserved"],
-        ["`(obj?.greet)()` (`obj` exists)", "`this === undefined`", "Parens detach `this`"],
+        ["`(obj?.greet)()` (`obj` exists)", "`this === obj`", "Parens keep the method reference"],
+        ["`(a?.greet)()` (`a` is `null`)", "**Throws `TypeError`**", "Parens end the short-circuit, so `undefined` is called"],
         ["`a?.[++i]`", "`undefined` (`i` still `0`!)", "Index expression skipped"],
         ["`delete a?.b`", "`true` (no throw)", "Spec allows optional delete"],
         ["`const x = 42; x?.()`", "**Throws `TypeError`**", "`42` is not nullish, yet not callable"],
@@ -134,7 +135,7 @@ registerGuide("optional-chaining-edge-cases", {
     after: 1,
     points: [
       ["Never put side effects inside `a?.fn(side())`", "Move side effects to their own line if they must always run."],
-      ["Never wrap `(obj?.m)()`", "Write `obj?.m()` directly so `this` stays bound."],
+      ["Never wrap `(obj?.m)()`", "Write `obj?.m()` directly, so the call is skipped when `obj` is nullish."],
       ["Validate once at boundaries", "Avoid defensive `?.` deep inside trusted typed domain code."]
     ]
   },
@@ -144,12 +145,12 @@ registerGuide("optional-chaining-edge-cases", {
       head: ["Bug", "Cause", "Fix"],
       rows: [
         ["`(user?.profile).name` crashes", "Parentheses terminated short-circuit early", "Remove parens: `user?.profile.name`"],
-        ["`(obj?.save)()` sees `this === undefined`", "Parens broke Reference base", "Call `obj?.save()` directly"],
+        ["`const save = obj?.save; save()` sees `this === undefined`", "The variable holds only the function", "Call `obj?.save()` directly"],
         ["Counter never incremented in `a?.[++i]`", "Short-circuit skipped bracket expression", "Compute index before `?.`"],
         ["`maybeFn?.()` throws `TypeError`", "Value was non-nullish non-function (e.g. `42`)", "Check `typeof maybeFn === 'function'`"],
         ["Silently shows blank UI on API rename", "Sprinkled `?.` hid missing field", "Validate API payload at boundary"]
       ],
-      note: "The easiest way to sound senior on `?.`: explain **parentheses end short-circuiting AND drop `this`**, and **transpiling to ES5 adds size + edge-case divergence**."
+      note: "The easiest way to sound senior on `?.`: explain **parentheses end short-circuiting but keep `this`**, and **transpiling to ES5 adds size + edge-case divergence**."
     },
     groups: [
       [
@@ -164,10 +165,10 @@ registerGuide("optional-chaining-edge-cases", {
     ],
     code: {
       lang: "js",
-      src: "'use strict';\nconst obj = { v: 10, get() { return this?.v; } };\nconsole.log('direct:', obj?.get(), '| grouped:', (obj?.get)());",
-      see: "`direct: 10 | grouped: undefined` — grouping parentheses drop `this`!"
+      src: "'use strict';\nconst obj = { v: 10, get() { return this?.v; } };\nconsole.log('direct:', obj?.get(), '| grouped:', (obj?.get)());\nconst get = obj?.get;\nconsole.log('stored:', get());",
+      see: "`direct: 10 | grouped: 10`, then `stored: undefined`. Parentheses keep `this`. Storing the method in a variable loses it."
     },
-    add: "Senior engineers trace short-circuit scope vs parentheses, explain `obj?.m()` vs `(obj?.m)()`, note skipped side effects in `a?.[++i]` and `a?.fn(side())`, know `42?.()` still throws, understand transpiler divergence when downleveling below ES2020, and warn against masking API bugs with endless `?.`."
+    add: "Senior engineers trace short-circuit scope vs parentheses, know that `(obj?.m)()` keeps `this` but no longer skips the call when `obj` is nullish, note skipped side effects in `a?.[++i]` and `a?.fn(side())`, know `42?.()` still throws, understand transpiler divergence when downleveling below ES2020, and warn against masking API bugs with endless `?.`."
   },
   sources: [
     ["MDN: Optional chaining (`?.`)", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining"],
@@ -198,7 +199,7 @@ try {
     "Lines 1–2 prove the entire unparenthesised chain and bracket expressions skip evaluation (`calls` stays `0`).",
     "Line 3 shows `delete empty?.prop` is valid and returns `true` safely.",
     "Line 4 proves `0` is *not* nullish — `.toFixed(1)` executes normally.",
-    "Lines 5–6 prove `obj?.greet()` keeps `this === obj` while `(obj?.greet)()` detaches `this`!",
+    "Lines 5–6 prove `obj?.greet()` and `(obj?.greet)()` both keep `this === obj`, so both print `Sam`.",
     "Line 7 proves `?.()` only guards nullish values — calling `42?.()` still throws `TypeError`."
   ],
   blocks: {
@@ -227,7 +228,7 @@ try {
         "(null?.a).b": "<b>Throws <code>TypeError</code>!</b> Closing <code>)</code> ends short-circuit early → evaluates <code>undefined.b</code>.",
         "null?.[++i]": "Result: <b><code>undefined</code></b> (<code>++i</code> is completely skipped; <code>i</code> unchanged!).",
         "obj?.greet()": "Returns <b><code>'Sam'</code></b> (preserves <code>this === obj</code>!).",
-        "(obj?.greet)()": "Returns <b><code>undefined</code></b> (grouping parens strip the Reference base and lose <code>this</code>!).",
+        "(obj?.greet)()": "Returns <b><code>'Sam'</code></b> (parens keep <code>this</code>). With <code>obj = null</code> it would throw, because the short-circuit ends at <code>)</code>.",
         "delete null?.x": "Returns <b><code>true</code></b> safely without throwing.",
         "(42)?.()": "<b>Throws <code>TypeError</code>!</b> <code>?.</code> only checks <code>null</code>/<code>undefined</code>, NOT whether it is callable.",
         "0?.toFixed(1)": "Returns <b><code>'0.0'</code></b> (<code>0</code> is falsy, NOT nullish!)."
@@ -244,9 +245,9 @@ try {
     ],
     [
       "Fix a broken `this` in optional call",
-      "Why does `(svc?.run)()` fail inside strict mode while `svc?.run()` works?",
-      "What do parentheses do to a Reference?",
-      "Parentheses evaluate `svc?.run` to a plain function value, stripping `svc` as `this`. Drop the parens: `svc?.run()`."
+      "Why does `const run = svc?.run; run()` fail in strict mode while `svc?.run()` works?",
+      "What does the variable still know about `svc`?",
+      "Nothing: it holds only the function, so `this` is `undefined`. Call `svc?.run()` directly, or use `svc?.run.bind(svc)`."
     ],
     [
       "Guard an untrusted callback properly",
@@ -259,7 +260,7 @@ try {
     ["`?.` skips falsy values like `0` and `''`.", "It checks **only** `null` and `undefined` — `0?.toFixed(1)` runs normally."],
     ["`fn?.()` silently ignores non-functions like `42` or `'abc'`.", "It still throws `TypeError` for any non-nullish non-callable value."],
     ["`(a?.b).c` safely returns `undefined` if `a` is `null`.", "Parentheses terminate short-circuiting early, so `.c` crashes on `undefined`."],
-    ["`(obj?.fn)()` is identical to `obj?.fn()`.", "Grouping parens lose `this` (becomes `undefined` in strict mode)."],
+    ["`(obj?.fn)()` is identical to `obj?.fn()`.", "Both keep `this`. But if `obj` is nullish, `obj?.fn()` gives `undefined` and `(obj?.fn)()` throws a `TypeError`."],
     ["`delete a?.b` is a SyntaxError.", "It is valid and safely returns `true` when `a` is nullish."]
   ],
   mistakes: [
@@ -268,12 +269,12 @@ try {
     "Sprinkling `?.` everywhere instead of validating API data once at entry.",
     "Downleveling `?.` to ES5 unnecessarily when targeting modern browsers."
   ],
-  say: "Optional chaining short-circuits strictly on null or undefined — never other falsy values like zero or empty string — and stops the entire unparenthesised chain immediately, skipping later property reads, bracket expressions like ++i, and function arguments. Grouping parentheses break both rules: (a?.b).c throws TypeError, and (obj?.m)() loses this while obj?.m() keeps it. It also doesn't guard non-nullish non-functions like 42?.(), forbids assignment, new and tagged templates, and works best shipped natively on ES2020+ targets to avoid transpiler bloat and subtle downlevel divergence.",
+  say: "Optional chaining short-circuits strictly on null or undefined — never other falsy values like zero or empty string — and stops the entire unparenthesised chain immediately, skipping later property reads, bracket expressions like ++i, and function arguments. Grouping parentheses end the short-circuit: (a?.b).c throws a TypeError, and so does (a?.m)() when a is null. They don't change this, though: (obj?.m)() still keeps it. Storing the method in a variable is what loses it. It also doesn't guard non-nullish non-functions like 42?.(), forbids assignment, new and tagged templates, and works best shipped natively on ES2020+ targets to avoid transpiler bloat and subtle downlevel divergence.",
   follow: [
     "In real codebases I validate external shapes once at the boundary rather than masking schema bugs with long a?.b?.c?.d chains everywhere, and combine ?. with ?? rather than || so valid 0 or empty string values survive.",
     ["Does `a?.[++i]` increment `i` if `a` is `null`?", "No — short-circuiting skips evaluating the bracket expression completely."],
     ["Why does `42?.()` throw?", "Because `42` is neither `null` nor `undefined`, so JS attempts to invoke it as a function and throws `TypeError`."],
-    ["Why does `(obj?.greet)()` lose `this`?", "Parentheses force evaluation of the property lookup into a plain function value, stripping `obj` from the call site."],
+    ["Does `(obj?.greet)()` lose `this`?", "No. Parentheses keep the reference to `obj`. Only `const f = obj?.greet; f()` or `(0, obj?.greet)()` lose it. Some older transpiler versions got this wrong."],
     ["Why target ES2020+ in Vite/TypeScript?", "It ships native `?.` directly — smaller bundles and zero transpiler divergence on `this` or `delete`."]
   ],
   check: [
@@ -283,24 +284,24 @@ try {
   quiz: [
     ["Is `delete null?.foo` valid JS?", "Yes — returns `true` without throwing."],
     ["Is `a?.b = 1` valid JS?", "No — `SyntaxError`."],
-    ["Which keeps `this`: `obj?.fn()` or `(obj?.fn)()`?", "`obj?.fn()`."],
+    ["Which keeps `this`: `obj?.fn()` or `(obj?.fn)()`?", "Both. The difference is that the second one throws when `obj` is nullish."],
     ["What happens if `x = 'hi'` and you call `x?.()`?", "Throws `TypeError: x is not a function`."]
   ],
   keys: [
     "`?.` short-circuits ONLY on `null` and `undefined` (never `0` or `''`).",
     "Skips the entire unparenthesised chain — including `[++i]` and call args.",
-    "Parentheses `)` end short-circuiting AND drop `this` binding.",
+    "Parentheses `)` end short-circuiting, but they keep `this`.",
     "`42?.()` still throws; `delete a?.b` is valid; assignment/`new`/templates are invalid."
   ],
   moreKeys: [
     "Ship native `?.` (`target: 'es2020+'`) to avoid transpiler bloat/divergence.",
     "Validate at boundaries instead of masking bugs with endless `?.`."
   ],
-  rule: "Watch the closing parenthesis — `)` stops short-circuiting AND strips `this`.",
+  rule: "Watch the closing parenthesis — `)` stops the short-circuit, while `this` stays.",
   portal: {
     good: [
       "`?.` checks only `null`/`undefined`, skipping rest of chain (incl. `[++i]` & args).",
-      "Grouping parens break both short-circuiting (`(a?.b).c` throws) and `this` (`(obj?.m)()` loses `obj`).",
+      "Grouping parens end short-circuiting (`(a?.b).c` throws) but keep `this`. Storing the method (`const f = obj?.m`) loses it.",
       "`42?.()` still throws; `delete a?.b` is valid; ship native ES2020+ to avoid transpiler divergence."
     ],
     code: {

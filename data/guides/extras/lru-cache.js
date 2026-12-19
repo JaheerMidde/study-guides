@@ -58,7 +58,8 @@ registerGuide("lru-cache", {
     ],
     [
       "Know the `put(existingKey)` subtle trap",
-      "If cache capacity is `2` (`{ a, b }`) and you call `put('a', 99)`: you **must refresh `'a'` to MRU** and **must NOT evict `'b'`**! Deleting `'a'` first (before checking `size > capacity`) nails both automatically."
+      "If cache capacity is `2` (`{ a, b }`) and you call `put('a', 99)`: you **must refresh `'a'` to MRU** and **must NOT evict `'b'`**! Deleting `'a'` first (before checking `size > capacity`) nails both automatically.",
+      "Updating an item doesn't make the cache bigger, so nothing should be removed."
     ],
     [
       "Design the Doubly Linked List + Hash Map (language-agnostic)",
@@ -72,11 +73,13 @@ registerGuide("lru-cache", {
     ],
     [
       "Watch all 4 classic interview edge cases",
-      "1. **`capacity <= 0`**: return early in `put`. 2. **Cached `undefined` / `0` / `false`**: check **`map.has(key)`**, never `if (map.get(key))`! 3. **`key` missing from DLL node**: needed for `map.delete(lru.key)` on eviction! 4. **Optional TTL**: store `expiresAt` and lazily evict expired entries on `get()`."
+      "1. **`capacity <= 0`**: return early in `put`. 2. **Cached `undefined` / `0` / `false`**: check **`map.has(key)`**, never `if (map.get(key))`! 3. **`key` missing from DLL node**: needed for `map.delete(lru.key)` on eviction! 4. **Optional TTL**: store `expiresAt` and lazily evict expired entries on `get()`.",
+      "Interviewers test exactly these, because the simple version passes all the easy examples."
     ],
     [
       "Compare LRU vs `memoize` vs WeakMap vs LFU",
-      "LRU bounds memory by *recency*; `WeakMap` auto-evicts unreachable *object* keys via GC (no numeric capacity); **LFU** evicts *least frequently* accessed keys (requires frequency-bucket DLLs)."
+      "LRU bounds memory by *recency*; `WeakMap` auto-evicts unreachable *object* keys via GC (no numeric capacity); **LFU** evicts *least frequently* accessed keys (requires frequency-bucket DLLs).",
+      "It shows that you choose a cache by how the data is used, not by habit."
     ]
   ],
   detail: {

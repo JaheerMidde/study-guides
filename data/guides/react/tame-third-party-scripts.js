@@ -59,7 +59,8 @@ registerGuide("tame-third-party-scripts", {
     ],
     [
       "Step 1 (Zero risk): Delete dead & duplicate tags",
-      "Audit GTM with Marketing: old agency pixels, retired holiday promos, **duplicate GA4 + UA + double-loaded Meta pixels**. Easy 20–30% win in one afternoon!"
+      "Audit GTM with Marketing: old agency pixels, retired holiday promos, **duplicate GA4 + UA + double-loaded Meta pixels**. Easy 20–30% win in one afternoon!",
+      "Removing something nobody uses has no downside, and it earns trust for the harder steps."
     ],
     [
       "Step 2 (Huge win): Replace heavy widgets with **Facades**",
@@ -78,7 +79,8 @@ registerGuide("tame-third-party-scripts", {
     ],
     [
       "Step 5: Governance so GTM never balloons again",
-      "Maintain a **Tag Registry** (Vendor · Owner · ROI · KB/ms · Expiry), restrict GTM publish rights (require perf check for tags > 50 ms / 50 KB), gate non-essential tags behind **consent**, and monitor **LHCI + LoAF RUM alerts**."
+      "Maintain a **Tag Registry** (Vendor · Owner · ROI · KB/ms · Expiry), restrict GTM publish rights (require perf check for tags > 50 ms / 50 KB), gate non-essential tags behind **consent**, and monitor **LHCI + LoAF RUM alerts**.",
+      "Without an owner and an end date, the tags come back within a few months."
     ]
   ],
   detail: {
@@ -168,7 +170,7 @@ registerGuide("tame-third-party-scripts", {
   sources: [
     ["web.dev: Efficiently Load Third-Party JavaScript", "https://web.dev/articles/efficiently-load-third-party-javascript"],
     ["Next.js Docs: Script Optimization (`next/script`)", "https://nextjs.org/docs/app/guides/scripts"],
-    ["web.dev: Long Animation Frames (LoAF) API", "https://web.dev/articles/long-animation-frames"]
+    ["Chrome for Developers: Long Animation Frames (LoAF) API", "https://developer.chrome.com/docs/web-platform/long-animation-frames"]
   ],
   code: `import { useState } from 'react';
 import Script from 'next/script';

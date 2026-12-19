@@ -77,7 +77,8 @@ registerGuide("custom-hooks-debounce-fetch", {
     ],
     [
       "Call out the `options` infinite-loop trap & TanStack boundary",
-      "Explain why `[url, options]` loops infinitely on inline `{ headers: ... }` literals — and clearly name **when to switch to TanStack Query/SWR** (shared cache, deduping, retries, pagination, background refetch)."
+      "Explain why `[url, options]` loops infinitely on inline `{ headers: ... }` literals — and clearly name **when to switch to TanStack Query/SWR** (shared cache, deduping, retries, pagination, background refetch).",
+      "A new object on every render looks like a change each time. And knowing when not to write your own hook is a sign of experience."
     ]
   ],
   detail: {

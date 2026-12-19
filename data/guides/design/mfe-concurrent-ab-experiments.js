@@ -104,7 +104,7 @@ registerGuide("mfe-concurrent-ab-experiments", {
       how: "Test **mutually exclusive Layer assignment** ensuring Experiment A and B never collide on the same Buy Box:",
       lang: "js",
       code: "function assignInLayer(userId, layerName, experiments) {\n  let h = 2166136261;\n  const s = userId + ':' + layerName;\n  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);\n  const b = (h >>> 0) % 100;\n  const hit = experiments.find(e => b >= e.start && b < e.end);\n  return hit ? hit.id : 'control';\n}\nconst buyboxLayer = [{ id: 'exp_btn_copy', start: 0, end: 50 }, { id: 'exp_price_layout', start: 50, end: 100 }];\nconsole.log('u1:', assignInLayer('u1', 'buybox', buyboxLayer));\nconsole.log('u2:', assignInLayer('u2', 'buybox', buyboxLayer));",
-      out: "u1: exp_btn_copy\nu2: exp_price_layout",
+      out: "u1: exp_price_layout\nu2: exp_btn_copy",
       see: "Hashing by **`userId:layerName`** partitions the 100 buckets cleanly so **no user ever receives two colliding Buy Box tests!**",
       trade: "Requires explicit layer ownership (1 domain surface = 1 layer) in your experiment registry."
     }

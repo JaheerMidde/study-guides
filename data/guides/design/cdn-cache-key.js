@@ -53,27 +53,33 @@ registerGuide("cdn-cache-key", {
   steps: [
     [
       "List everything a modern CDN gives you",
-      "Geo-distributed **edge PoPs**, fast **TLS termination + HTTP/3**, **Brotli/AVIF** compression, **DDoS/WAF** protection, **request coalescing** (stampede protection), and **Origin Shield**."
+      "Geo-distributed **edge PoPs**, fast **TLS termination + HTTP/3**, **Brotli/AVIF** compression, **DDoS/WAF** protection, **request coalescing** (stampede protection), and **Origin Shield**.",
+      "It shows you know a CDN does more than store files: it also protects the origin and shortens the connection."
     ],
     [
       "Design the **normalized Cache Key** carefully",
-      "Start with: `scheme + host + path + sortedAllowlistedQueryParams`. Explicitly **exclude tracking noise** (`utm_*`, `fbclid`, `gclid`, `ref`) from the cache key (while still forwarding them to analytics if needed!)."
+      "Start with: `scheme + host + path + sortedAllowlistedQueryParams`. Explicitly **exclude tracking noise** (`utm_*`, `fbclid`, `gclid`, `ref`) from the cache key (while still forwarding them to analytics if needed!).",
+      "Every extra parameter in the key creates another copy of the same page, so fewer visitors find a stored one."
     ],
     [
       "Check the **golden correctness rule**: every varying input goes in the key!",
-      "Does HTML change based on **country**, **locale**, **currency**, **device type (`mobile`/`desktop`)**, or **A/B experiment bucket**? Either put it in the **URL path** (`/en-IN/products/...`), include it explicitly in the **custom Cache Key**, OR mark the route **`private, no-store`**!"
+      "Does HTML change based on **country**, **locale**, **currency**, **device type (`mobile`/`desktop`)**, or **A/B experiment bucket**? Either put it in the **URL path** (`/en-IN/products/...`), include it explicitly in the **custom Cache Key**, OR mark the route **`private, no-store`**!",
+      "If an input changes the page but is missing from the key, one visitor can receive a page made for someone else."
     ],
     [
       "Avoid high-cardinality `Vary` headers",
-      "`Vary: Accept-Encoding` is great (only 2–3 buckets: gzip/br/none). **`Vary: User-Agent`** or **`Vary: Cookie`** blows cache cardinality into millions — **never** use them on public CDN responses!"
+      "`Vary: Accept-Encoding` is great (only 2–3 buckets: gzip/br/none). **`Vary: User-Agent`** or **`Vary: Cookie`** blows cache cardinality into millions — **never** use them on public CDN responses!",
+      "Each different header value gets its own copy. With millions of values, almost nobody gets a cache hit."
     ],
     [
       "Prevent cache stampedes with **Coalescing + Origin Shield + SWR**",
-      "When a hot product page expires during a flash sale, **request coalescing** collapses 5,000 waiting visitors into **1** origin fetch; **Origin Shield** collapses 200 regional PoPs into **1** origin fetch; **`stale-while-revalidate`** prevents *any* user from waiting!"
+      "When a hot product page expires during a flash sale, **request coalescing** collapses 5,000 waiting visitors into **1** origin fetch; **Origin Shield** collapses 200 regional PoPs into **1** origin fetch; **`stale-while-revalidate`** prevents *any* user from waiting!",
+      "Without this, thousands of visitors ask the origin for the same page at the same moment, and it can fall over."
     ],
     [
       "Plan instant invalidation with **`Surrogate-Key` / `Cache-Tag`**",
-      "Tag `/products/iphone-16` and `/catalog/phones` with `Cache-Tag: product-16`. When price updates, purge **that single tag** across all edge PoPs in `< 1 s` instead of purging the entire site!"
+      "Tag `/products/iphone-16` and `/catalog/phones` with `Cache-Tag: product-16`. When price updates, purge **that single tag** across all edge PoPs in `< 1 s` instead of purging the entire site!",
+      "You can then cache for a long time and still show a price change within seconds."
     ]
   ],
   detail: {

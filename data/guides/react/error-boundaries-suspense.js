@@ -78,7 +78,8 @@ registerGuide("error-boundaries-suspense", {
     ],
     [
       "Explain why it's still a class (or `react-error-boundary`)",
-      "React still exposes `getDerivedStateFromError` and `componentDidCatch` **only on class components** — in modern apps, import `<ErrorBoundary>` from **`react-error-boundary`** (and in Next.js App Router, `error.tsx` + `loading.tsx` wire this automatically!)."
+      "React still exposes `getDerivedStateFromError` and `componentDidCatch` **only on class components** — in modern apps, import `<ErrorBoundary>` from **`react-error-boundary`** (and in Next.js App Router, `error.tsx` + `loading.tsx` wire this automatically!).",
+      "It answers the usual follow-up question, and a tested package saves you from writing the class yourself."
     ]
   ],
   detail: {

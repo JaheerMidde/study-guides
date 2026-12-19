@@ -77,7 +77,8 @@ registerGuide("tabs-compound-components", {
     ],
     [
       "Attach subcomponents cleanly (and note tree-shaking)",
-      "`Tabs.List = TabsList; Tabs.Trigger = TabsTrigger; Tabs.Panel = TabsPanel;` — super clean DX! Bonus note: in design-system libraries, exporting named `TabsList`, `TabsTrigger`, `TabsPanel` too enables optimal tree-shaking and RSC compatibility."
+      "`Tabs.List = TabsList; Tabs.Trigger = TabsTrigger; Tabs.Panel = TabsPanel;` — super clean DX! Bonus note: in design-system libraries, exporting named `TabsList`, `TabsTrigger`, `TabsPanel` too enables optimal tree-shaking and RSC compatibility.",
+      "One import gives people all the parts, and named exports help tools remove what isn't used."
     ]
   ],
   detail: {

@@ -73,11 +73,13 @@ registerGuide("retry-backoff-jitter", {
     ],
     [
       "Beware retrying **non-idempotent** writes (`POST`)",
-      "If `POST /orders` succeeded on the server right before the Wi-Fi dropped, retrying **charges the customer twice**! Require an **`Idempotency-Key`** UUID generated once before the retry loop (so the server deduplicates retries!)."
+      "If `POST /orders` succeeded on the server right before the Wi-Fi dropped, retrying **charges the customer twice**! Require an **`Idempotency-Key`** UUID generated once before the retry loop (so the server deduplicates retries!).",
+      "The browser can't know whether a lost answer means 'not done' or 'done, but you didn't hear it'."
     ],
     [
       "Protect the whole system with sensible caps",
-      "Default small budgets for interactive UI (`retries: 2–3`, `baseDelay: 200 ms`, `maxDelay: 5_000 ms`) — don't leave a user staring at a spinner for 60 seconds! Surface clear error + manual Retry button once exhausted."
+      "Default small budgets for interactive UI (`retries: 2–3`, `baseDelay: 200 ms`, `maxDelay: 5_000 ms`) — don't leave a user staring at a spinner for 60 seconds! Surface clear error + manual Retry button once exhausted.",
+      "Retries help with short problems. With long ones, they only make people wait and add load."
     ]
   ],
   detail: {

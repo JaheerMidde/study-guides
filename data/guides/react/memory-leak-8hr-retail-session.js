@@ -63,19 +63,23 @@ registerGuide("memory-leak-8hr-retail-session", {
     ],
     [
       "Step 3: Filter delta & sort by **Retained Size**",
-      "Select S3 → choose **`Objects allocated between Snapshot 1 and Snapshot 2`** (or filter **`Detached`** directly!). Always inspect **Retained size** (total subtree freed!), not Shallow size."
+      "Select S3 → choose **`Objects allocated between Snapshot 1 and Snapshot 2`** (or filter **`Detached`** directly!). Always inspect **Retained size** (total subtree freed!), not Shallow size.",
+      "It shows which objects stay alive and how much memory you would really get back."
     ],
     [
       "Step 4: Read the **Retainers** tree back to `GC Root`",
-      "Ignore noise from `DevTools` console (don't `console.log(hugeObj)` — DevTools console retains logged objects in memory!). Follow the yellow/red retainer path to the exact variable/listener/global `Map` holding it."
+      "Ignore noise from `DevTools` console (don't `console.log(hugeObj)` — DevTools console retains logged objects in memory!). Follow the yellow/red retainer path to the exact variable/listener/global `Map` holding it.",
+      "The object itself is not the problem. What still holds it is, and this path leads you there."
     ],
     [
       "Step 5: Fix the top 5 retail-SPA leak culprits",
-      "1. **`useEffect` cleanup** (`removeEventListener`, `clearInterval`, `AbortController`, `ResizeObserver.disconnect()`, `ws.close()`). 2. **Third-party `.destroy()`** (maps, barcode SDKs, charts). 3. **Unbounded caches/logs** (replace with bounded **LRU / TTL / ring buffer**). 4. **Module-level arrays** (`eventLog.push()`). 5. **Detached DOM refs** (clear refs/callbacks holding old nodes)."
+      "1. **`useEffect` cleanup** (`removeEventListener`, `clearInterval`, `AbortController`, `ResizeObserver.disconnect()`, `ws.close()`). 2. **Third-party `.destroy()`** (maps, barcode SDKs, charts). 3. **Unbounded caches/logs** (replace with bounded **LRU / TTL / ring buffer**). 4. **Module-level arrays** (`eventLog.push()`). 5. **Detached DOM refs** (clear refs/callbacks holding old nodes).",
+      "A handful of causes explain most leaks, so checking them first saves hours."
     ],
     [
       "Step 6: Verify flat sawtooth + add production guardrails",
-      "Re-run 50× cycles confirming **baseline returns flat**! In retail/kiosk ops, add: (a) **Playwright soak test** checking heap growth across 30 loops in CI, (b) **memory telemetry** alerting early, and (c) clean **off-hours / overnight maintenance reload** as an operational backstop (never as the *only* fix!)."
+      "Re-run 50× cycles confirming **baseline returns flat**! In retail/kiosk ops, add: (a) **Playwright soak test** checking heap growth across 30 loops in CI, (b) **memory telemetry** alerting early, and (c) clean **off-hours / overnight maintenance reload** as an operational backstop (never as the *only* fix!).",
+      "Leaks grow slowly. Without a long test, nobody notices until the end of a working day."
     ]
   ],
   detail: {

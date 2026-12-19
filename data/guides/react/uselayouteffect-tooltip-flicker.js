@@ -77,7 +77,8 @@ registerGuide("uselayouteffect-tooltip-flicker", {
     ],
     [
       "Mention modern zero-hack alternatives",
-      "In real production apps, reach for **Floating UI** (formerly Popper.js) / **Radix Tooltip** — or modern **CSS Anchor Positioning** + Popover API as browser support widens."
+      "In real production apps, reach for **Floating UI** (formerly Popper.js) / **Radix Tooltip** — or modern **CSS Anchor Positioning** + Popover API as browser support widens.",
+      "Screen edges, scrolling and nested layers are hard to get right, and these tools have solved them."
     ]
   ],
   detail: {

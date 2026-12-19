@@ -53,7 +53,8 @@ registerGuide("resizable-split-pane", {
   steps: [
     [
       "Build crisp visuals + generous hit target",
-      "Keep the visible divider `1–2 px`, yet expand the interactive target to `8–12 px` wide (`cursor: col-resize`, `touch-action: none`!) so both mice and thumbs grab it easily."
+      "Keep the visible divider `1–2 px`, yet expand the interactive target to `8–12 px` wide (`cursor: col-resize`, `touch-action: none`!) so both mice and thumbs grab it easily.",
+      "A thin line looks good but is hard to hit, especially with a finger."
     ],
     [
       "Capture pointer cleanly on `pointerdown`",
@@ -62,7 +63,8 @@ registerGuide("resizable-split-pane", {
     ],
     [
       "Shield panes (`pointer-events: none`) & block text selection",
-      "While `data-dragging='true'`, apply **`user-select: none`** on `body` and **`pointer-events: none`** on both panes (stops `<iframe>`s from swallowing pointer events and stops ugly blue text selection!)."
+      "While `data-dragging='true'`, apply **`user-select: none`** on `body` and **`pointer-events: none`** on both panes (stops `<iframe>`s from swallowing pointer events and stops ugly blue text selection!).",
+      "Otherwise an iframe catches the pointer, and the drag stops in the middle."
     ],
     [
       "Drive 60 fps resizing via CSS variable (0 React renders!)",
@@ -71,11 +73,13 @@ registerGuide("resizable-split-pane", {
     ],
     [
       "Add WAI-ARIA Window Splitter keyboard control",
-      "On the handle: `tabIndex={0}`, `role='separator'`, `aria-orientation='vertical'`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow={Math.round(pct)}`. Wire `ArrowLeft`/`ArrowRight` (`±2%`, `Shift` = `±10%`), `Home`/`End` (min/max), `Enter` (collapse/expand restoring last non-collapsed size!)."
+      "On the handle: `tabIndex={0}`, `role='separator'`, `aria-orientation='vertical'`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow={Math.round(pct)}`. Wire `ArrowLeft`/`ArrowRight` (`±2%`, `Shift` = `±10%`), `Home`/`End` (min/max), `Enter` (collapse/expand restoring last non-collapsed size!).",
+      "Dragging is impossible for some people. The arrow keys give them the same control."
     ],
     [
       "Handle RTL, window resize clamping, & double-click reset",
-      "In `dir='rtl'`, flip horizontal drag delta (`dx = isRtl ? -rawDx : rawDx`)! Re-clamp on window resize with `ResizeObserver`, and reset to `defaultPct` on double-click."
+      "In `dir='rtl'`, flip horizontal drag delta (`dx = isRtl ? -rawDx : rawDx`)! Re-clamp on window resize with `ResizeObserver`, and reset to `defaultPct` on double-click.",
+      "The size that was fine in a large window can hide a whole pane in a small one."
     ]
   ],
   detail: {

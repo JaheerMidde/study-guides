@@ -167,7 +167,7 @@ registerGuide("star", {
   },
   sources: [
     ["MIT Career Advising: The STAR Method for Behavioral Interviews", "https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews/"],
-    ["Amazon Leadership Principles: Behavioral Interview Prep", "https://www.amazon.jobs/content/en/how-we-hire/interview-prep"]
+    ["Amazon: Interviewing at Amazon", "https://www.amazon.jobs/content/en/how-we-hire/interviewing-at-amazon"]
   ],
   code: `// Simple 2-minute STAR timing checker (target: ~50% Action!)
 function checkStarTiming({ s, t, a, r, l }) {

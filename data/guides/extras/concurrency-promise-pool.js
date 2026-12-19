@@ -62,7 +62,8 @@ registerGuide("concurrency-promise-pool", {
     ],
     [
       "Spawn `Math.min(limit, items.length)` async workers",
-      "Don't spawn 20 workers when there are only 3 items! Calling `Array.from({ length: workerCount }, worker)` starts all workers synchronously up to their first `await`."
+      "Don't spawn 20 workers when there are only 3 items! Calling `Array.from({ length: workerCount }, worker)` starts all workers synchronously up to their first `await`.",
+      "The number of workers is the limit. Extra workers would have nothing to do."
     ],
     [
       "Fail fast cleanly with `stopped = true` (+ optional `AbortController`)",
@@ -71,11 +72,13 @@ registerGuide("concurrency-promise-pool", {
     ],
     [
       "Know when to use `mapLimitSettled` instead",
-      "For batch uploads or independent analytics jobs, failing item #3 shouldn't abort items #4–20! Catch each task into `{ status: 'fulfilled', value } | { status: 'rejected', reason }`."
+      "For batch uploads or independent analytics jobs, failing item #3 shouldn't abort items #4–20! Catch each task into `{ status: 'fulfilled', value } | { status: 'rejected', reason }`.",
+      "One bad file should not throw away the work of all the others."
     ],
     [
       "Double-check the batch-chunking speedup math",
-      "Say out loud why a sliding pool beats sequential chunks: when 1 task takes `10 s` and 5 tasks take `1 s`, chunks take `10 + 1 = 11 s`; a sliding pool finishes in **`10 s`** (or even better with 2 slow tasks!)."
+      "Say out loud why a sliding pool beats sequential chunks: when 1 task takes `10 s` and 5 tasks take `1 s`, chunks take `10 + 1 = 11 s`; a sliding pool finishes in **`10 s`** (or even better with 2 slow tasks!).",
+      "The numbers show that fixed batches waste time waiting for their slowest task."
     ]
   ],
   detail: {

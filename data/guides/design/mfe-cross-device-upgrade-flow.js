@@ -103,7 +103,7 @@ registerGuide("mfe-cross-device-upgrade-flow", {
       how: "Test the **server-side optimistic concurrency + idempotent commit** state machine:",
       lang: "js",
       code: "function applyStep(session, expectedVersion, nextStep, patch) {\n  if (session.committed) return { status: 409, reason: 'already_committed' };\n  if (session.version !== expectedVersion) return { status: 409, reason: 'stale_device_version' };\n  return {\n    status: 200,\n    session: { ...session, step: nextStep, version: session.version + 1, data: { ...session.data, ...patch } }\n  };\n}\nconst s = { step: 'PLAN', version: 2, committed: false, data: { plan: 'max' } };\nconsole.log('laptop stale v1:', applyStep(s, 1, 'TRADE_IN', {}));\nconsole.log('tablet fresh v2:', applyStep(s, 2, 'TRADE_IN', { model: 'iPhone15' }).status);",
-      out: "{ status: 409, reason: 'stale_device_version' }\n200",
+      out: "laptop stale v1: { status: 409, reason: 'stale_device_version' }\ntablet fresh v2: 200",
       see: "Stale laptop (`v1`) gets **`409 Conflict`** immediately — **never** overwriting the store tablet's fresh **`v2`** inspection!",
       trade: "On `409`, UI refetches `GET /upgrades/:id` and shows a friendly *'Updated on your tablet — synced!'* banner."
     }

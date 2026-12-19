@@ -79,7 +79,8 @@ registerGuide("inp-5000-filter-optimization", {
     ],
     [
       "Verify in **both Lab (DevTools) & Field (p75 RUM)**",
-      "Confirm throttled DevTools INP drops **`620 ms → < 120 ms`**, then monitor **p75 field INP** via `web-vitals/attribution` segmented by `/catalog` and mobile vs desktop for 1–2 weeks post-deploy!"
+      "Confirm throttled DevTools INP drops **`620 ms → < 120 ms`**, then monitor **p75 field INP** via `web-vitals/attribution` segmented by `/catalog` and mobile vs desktop for 1–2 weeks post-deploy!",
+      "Your machine shows that the fix works. Only real visits show that it helped people."
     ]
   ],
   detail: {
@@ -105,7 +106,7 @@ registerGuide("inp-5000-filter-optimization", {
       how: "Benchmark pre-normalized substring matching vs repeated lowercasing across 5,000 products in Node JS:",
       lang: "js",
       code: "const products = Array.from({ length: 5000 }, (_, i) => ({\n  id: i,\n  title: `Wireless Headphones Model ${i}`,\n  brand: 'AcmeAudio',\n  tags: ['bluetooth', 'audio', 'usb-c']\n}));\n// Pre-compute ONCE on load:\nconst index = products.map((p) => ({ ...p, searchKey: `${p.title} ${p.brand} ${p.tags.join(' ')}`.toLowerCase() }));\nconst q = 'model 499';\nconst hits = index.filter((p) => p.searchKey.includes(q));\nconsole.log('Hits:', hits.length, '| Sample:', hits[0].title);",
-      out: "Hits: 10 | Sample: Wireless Headphones Model 499",
+      out: "Hits: 11 | Sample: Wireless Headphones Model 499",
       see: "One flat `.includes()` scan over pre-normalized `searchKey` — **zero** regex allocation, **zero** per-keystroke `.toLowerCase()` or `.join()`!"
     }
   },

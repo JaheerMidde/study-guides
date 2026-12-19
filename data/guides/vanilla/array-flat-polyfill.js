@@ -69,7 +69,8 @@ registerGuide("array-flat-polyfill", {
     ],
     [
       "Write the iterative stack version (avoid overflow)",
-      "Store `[item, d]` pairs on a JS stack, pop from the end (`pop()`), push sub-array elements in **forward** order (checking `i in item`), and call `result.reverse()` once at the end — wait: let's verify ordering carefully in our verified code block!"
+      "Store `[item, d]` pairs on a JS stack, pop from the end (`pop()`), push sub-array elements in **forward** order (checking `i in item`), and call `result.reverse()` once at the end, because popping from the back reverses the order.",
+      "Every recursive call uses the call stack, and very deep arrays would overflow it. Your own list has no such small limit."
     ],
     [
       "Keep complexity strictly `O(N)`",

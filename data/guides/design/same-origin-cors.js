@@ -53,27 +53,33 @@ registerGuide("same-origin-cors", {
   steps: [
     [
       "Check the exact 3-part Origin match",
-      "`https://app.com` vs `http://app.com` (different **scheme**), vs `https://api.app.com` (different **host**), vs `https://app.com:8443` (different **port**) — **all three are cross-origin!**"
+      "`https://app.com` vs `http://app.com` (different **scheme**), vs `https://api.app.com` (different **host**), vs `https://app.com:8443` (different **port**) — **all three are cross-origin!**",
+      "People often compare only the domain, and then wonder why another port is blocked."
     ],
     [
       "Explain why it works in Postman/`curl` yet fails in Chrome",
-      "The server received and executed the request — **the browser withheld the response** from JavaScript because required `Access-Control-*` headers were missing or mismatched!"
+      "The server received and executed the request — **the browser withheld the response** from JavaScript because required `Access-Control-*` headers were missing or mismatched!",
+      "It shows that CORS is a rule of the browser and not of the server, so you look in the right place."
     ],
     [
       "Know when **Preflight `OPTIONS`** fires (+ cache it!)",
-      "Triggers for `PUT`/`PATCH`/`DELETE`, `Content-Type: application/json`, or custom headers (`Authorization`, `X-Trace-Id`). Server responds **`204 No Content`** with `Allow-Origin`, `Allow-Methods`, `Allow-Headers`, and **`Access-Control-Max-Age: 86400`** (avoids doubling RTT on every API call!)."
+      "Triggers for `PUT`/`PATCH`/`DELETE`, `Content-Type: application/json`, or custom headers (`Authorization`, `X-Trace-Id`). Server responds **`204 No Content`** with `Allow-Origin`, `Allow-Methods`, `Allow-Headers`, and **`Access-Control-Max-Age: 86400`** (avoids doubling RTT on every API call!).",
+      "A failing or slow preflight blocks the real request, and caching it saves a round trip."
     ],
     [
       "Fix **authenticated / cookie** requests safely",
-      "Client: `fetch(url, { credentials: 'include' })`. Server: **`Access-Control-Allow-Credentials: true`** + **exact allowlisted origin** (NEVER `*` — browsers reject `*` + credentials!). Always include **`Vary: Origin`** so CDNs don't mix origins!"
+      "Client: `fetch(url, { credentials: 'include' })`. Server: **`Access-Control-Allow-Credentials: true`** + **exact allowlisted origin** (NEVER `*` — browsers reject `*` + credentials!). Always include **`Vary: Origin`** so CDNs don't mix origins!",
+      "Cookies identify a user, so the browser demands that the server names exactly who may read the answer."
     ],
     [
       "Reject the 3 dangerous/broken 'fixes'",
-      "1. **`mode: 'no-cors'`** -> returns unreadable opaque response (`status: 0`, broken!). 2. **Blindly echoing `req.headers.origin` with `Allow-Credentials: true`** -> **catastrophic security hole** (lets `evil.com` steal every user's API data!). 3. **Chrome disable-CORS extension** -> works only on your laptop!"
+      "1. **`mode: 'no-cors'`** -> returns unreadable opaque response (`status: 0`, broken!). 2. **Blindly echoing `req.headers.origin` with `Allow-Credentials: true`** -> **catastrophic security hole** (lets `evil.com` steal every user's API data!). 3. **Chrome disable-CORS extension** -> works only on your laptop!",
+      "These appear in many search results. One hides the error, and the others open a security hole."
     ],
     [
       "Consider the cleanest architecture: **Same-Origin Proxy / BFF**",
-      "Proxy `/api/*` from `app.example.com/api/*` (via CDN, Nginx, Vite dev `server.proxy`, or Next.js rewrites). Now requests are **100% same-origin** — zero CORS errors, zero preflight `OPTIONS` latency, and easy **`SameSite=Lax` `HttpOnly` cookies**!"
+      "Proxy `/api/*` from `app.example.com/api/*` (via CDN, Nginx, Vite dev `server.proxy`, or Next.js rewrites). Now requests are **100% same-origin** — zero CORS errors, zero preflight `OPTIONS` latency, and easy **`SameSite=Lax` `HttpOnly` cookies**!",
+      "If everything comes from one origin, there is no CORS problem left to solve."
     ]
   ],
   detail: {

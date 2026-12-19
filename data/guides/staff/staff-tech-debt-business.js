@@ -165,7 +165,7 @@ registerGuide("staff-tech-debt-business", {
   },
   sources: [
     ["Martin Fowler: Technical Debt Quadrant", "https://martinfowler.com/bliki/TechnicalDebtQuadrant.html"],
-    ["Adam Tornhill: Your Code as a Crime Scene (Hotspots)", "https://pragprog.com/titles/atcrime2/software-design-x-rays/"]
+    ["Adam Tornhill: Your Code as a Crime Scene (Hotspots)", "https://pragprog.com/titles/atcrime2/your-code-as-a-crime-scene-second-edition/"]
   ],
   code: `// Quick debt prioritization matrix (Hotspot x Pain vs Effort)
 const items = [

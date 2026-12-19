@@ -59,7 +59,8 @@ registerGuide("design-autocomplete-e2e", {
     ],
     [
       "Design the Client (input, LRU, debounce, abort, highlight)",
-      "1. Normalize query (`trim`, collapse spaces, lowercase). 2. Check **client LRU** (`max 100`, TTL `60s`) — Backspace is `0 ms`! 3. Debounce `150 ms` (respect **`isComposing`**!). 4. Cancel prior call via **`AbortController`**. 5. Render safe JSX highlight (`<mark>` / `<b>`, never `innerHTML`)."
+      "1. Normalize query (`trim`, collapse spaces, lowercase). 2. Check **client LRU** (`max 100`, TTL `60s`) — Backspace is `0 ms`! 3. Debounce `150 ms` (respect **`isComposing`**!). 4. Cancel prior call via **`AbortController`**. 5. Render safe JSX highlight (`<mark>` / `<b>`, never `innerHTML`).",
+      "Most of the speed people feel comes from requests that are never sent."
     ],
     [
       "Design the API contract & cache headers",
@@ -73,11 +74,13 @@ registerGuide("design-autocomplete-e2e", {
     ],
     [
       "Design the Asynchronous Data-Collection & Rebuild Pipeline",
-      "**Never** mutate Trie weights synchronously on every search keystroke! Emit **sampled analytics events** (final submitted query + clicked suggestion!) → Kafka/stream → batch job computes decayed counts (trending!) → builds new **immutable Trie snapshot** → atomic blue/green swap across read replicas!"
+      "**Never** mutate Trie weights synchronously on every search keystroke! Emit **sampled analytics events** (final submitted query + clicked suggestion!) → Kafka/stream → batch job computes decayed counts (trending!) → builds new **immutable Trie snapshot** → atomic blue/green swap across read replicas!",
+      "Reading must stay fast, so counting and rebuilding happen somewhere else."
     ],
     [
       "Close with Accessibility, Failure Degradation & Observability",
-      "A11y: **WAI-ARIA Combobox (`aria-activedescendant`)** + polite `aria-live` count (*'8 suggestions available'*). Failures: keep **stale previous suggestions** or fall back to empty cleanly (typing & pressing `Enter` to full search MUST **always work even if Suggest is down!**). Metrics: p95 latency, cache hit rate (client/CDN/Redis), zero-result rate, **CTR on suggestion #1–#3**, abort rate."
+      "A11y: **WAI-ARIA Combobox (`aria-activedescendant`)** + polite `aria-live` count (*'8 suggestions available'*). Failures: keep **stale previous suggestions** or fall back to empty cleanly (typing & pressing `Enter` to full search MUST **always work even if Suggest is down!**). Metrics: p95 latency, cache hit rate (client/CDN/Redis), zero-result rate, **CTR on suggestion #1–#3**, abort rate.",
+      "Suggestions are a help. If they fail, people must still be able to type and search."
     ]
   ],
   detail: {
