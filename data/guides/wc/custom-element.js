@@ -1,9 +1,10 @@
 registerGuide("custom-element", {
   id: "custom-element",
   track: "wc",
+  order: 1,
   level: "Medium",
   title: "What is a web component?",
-  concepts: ["browser APIs", "styling"],
+  concepts: ["browser APIs", "styling", "web components"],
   goal: "You will be able to write a small custom element and say when it is the right tool.",
   expects: "They want the main parts, custom elements, shadow DOM and slots, plus an honest view of the limits.",
   ask: [
@@ -18,7 +19,12 @@ registerGuide("custom-element", {
     ["Lifecycle method", "A method the browser calls at set moments, such as when the element is added."],
     ["Slot", "A gap in a component that the user fills with their own content."],
     ["Custom element", "Your own HTML tag backed by a class."],
-    ["Shadow DOM", "A private subtree whose styles do not leak out."]
+    ["Shadow DOM", "A private subtree whose styles do not leak out."],
+    ["Property", "A value on the JavaScript object of the element. It can be a list or an object, not only text."],
+    ["Custom event", "Your own event, such as `rating-change`, that tells the page what happened."],
+    ["Custom element registry", "The browser's list of your tag names. `customElements.define` adds one."],
+    ["Template", "A piece of HTML that is not shown until you copy it into the page."],
+    ["Framework", "A larger tool for building apps, such as React or Vue."]
   ],
   like: [
     "A vending machine",
@@ -38,8 +44,9 @@ registerGuide("custom-element", {
   ],
   read: "You write the first two boxes once. The last two happen for every tag on the page.",
   explain: [
-    "Web components are browser features, so the tag works in plain HTML and in any framework.",
-    "Attributes pass values in, events send news out, and slots let the user supply content."
+    "HTML gives you tags such as `button` and `video`. A web component is a tag you make yourself. You write a class that describes what it does, give it a name with a hyphen, and then use it like any other tag. Because this is a browser feature, it works in plain HTML and in any framework.",
+    "Three browser features work together. Custom elements connect a tag name to your class. Shadow DOM gives the element a private inside, so page styles do not break it. Slots are gaps where the user puts their own content. You can use each one alone.",
+    "Think of `<video>`. You set `src` (an attribute), you hear about `ended` (an event), and you do not care about the buttons inside. Your own element should work the same way: values go in through attributes and properties, news comes out through events, and slots let the user supply content."
   ],
   steps: [
     ["Write the class", "Extend `HTMLElement`.", "Your element gets everything a normal one can do."],
@@ -57,6 +64,16 @@ registerGuide("custom-element", {
       "Talk to the page",
       "Read attributes and send events.",
       "Any framework can use that, because it is plain browser behaviour."
+    ],
+    [
+      "Add a private inside if you need it",
+      "Call `attachShadow` and put the structure and styles there, with a `<slot>` for the user's content.",
+      "The component then looks the same on every page."
+    ],
+    [
+      "Clean up",
+      "Remove outside listeners and timers in `disconnectedCallback`.",
+      "An element that has left the page should not keep working in the background."
     ]
   ],
   detail: {
@@ -88,13 +105,13 @@ registerGuide("custom-element", {
     }
   },
   staff: [
-    "Forms ignore inputs inside shadow DOM unless the element is form-associated with `ElementInternals`.",
+    "Once you're comfortable with the basics, look at forms. They ignore inputs inside shadow DOM unless the element is form-associated with `ElementInternals`.",
     "ARIA links by id do not cross the shadow boundary, so plan labels carefully.",
     "Server rendering needs declarative shadow DOM, or users may see a flash before scripts load."
   ],
   deeper: {
     titles: ["Forms", "Labels across the border", "Server rendering"],
-    next: ["container-queries", "event-emitter", "specificity"],
+    next: ["custom-element-lifecycle", "shadow-dom-slots-a11y", "web-components-production"],
     fails: [
       ["It is defined twice", "An error when the page loads", "Check `customElements.get` first"],
       ["An event stays inside", "The page never hears it", "Send it with `bubbles` and `composed`"],
@@ -117,13 +134,36 @@ registerGuide("custom-element", {
       "The size of each component’s script.",
       "Keyboard, form and screen reader tests in every framework that uses it."
     ],
+    layers: {
+      title: "First problems and their fixes",
+      head: ["Symptom", "Cause", "Fix"],
+      rows: [
+        ["'is not a valid custom element name'", "The name has no hyphen", "`user-card`, not `usercard`"],
+        ["Error when the element is moved", "`attachShadow` was called twice", "Reuse `this.shadowRoot`"],
+        ["Changing an attribute does nothing", "It is not observed", "Add it to `observedAttributes`"],
+        ["Everything after the tag disappears inside it", "It was written as `<my-tag />`", "Always write the closing tag"]
+      ],
+      note: "In JSX `<my-tag />` is fine, because React writes the closing tag for you."
+    },
+    groups: [["Web component or React component?", [
+      ["Several frameworks, or other people's pages", "Web component."],
+      ["One React app", "React component."],
+      ["Mostly text with a little behaviour", "A custom element without shadow DOM."]
+    ]]],
+    code: {
+      lang: "js",
+      src: "const valid = (name) => /^[a-z][a-z0-9]*(-[a-z0-9]+)+$/.test(name);\nconsole.log(['hello-box', 'hellobox', 'Hello-Box'].map(valid).join(' '));",
+      see: "`true false false`. A simplified check: lower case, with at least one hyphen."
+    },
     add: "They treat the tag as a public contract with versions, documents and a careful plan for breaking changes."
   },
   sources: [
     [
       "MDN: Using custom elements",
       "https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements"
-    ]
+    ],
+    ["MDN: Web Components", "https://developer.mozilla.org/en-US/docs/Web/API/Web_components"],
+    ["web.dev: Custom Elements", "https://web.dev/articles/custom-elements-v1"]
   ],
   code: "class HelloBox extends HTMLElement {\n  connectedCallback() {\n    const root = this.shadowRoot ?? this.attachShadow({ mode: 'open' });\n    root.textContent = 'Hello, ' + (this.getAttribute('name') ?? 'friend');\n  }\n}\ncustomElements.define('hello-box', HelloBox);",
   walk: [
@@ -184,6 +224,14 @@ registerGuide("custom-element", {
     [
       "Nothing outside can change the styling.",
       "Inherited values and custom properties pass through, and `::part()` opens chosen parts."
+    ],
+    [
+      "Every web component needs shadow DOM.",
+      "It is optional. Without it, the page's styles apply as usual."
+    ],
+    [
+      "You need a library to write one.",
+      "The browser is enough. A small library such as Lit saves work when the content changes often."
     ]
   ],
   mistakes: [
@@ -216,13 +264,21 @@ registerGuide("custom-element", {
       "You add a listener in `connectedCallback`. What must you also do?",
       "Remove it in `disconnectedCallback`, above all when it is on `window` or `document`."
     ],
+    ["Which three features make up web components?", "Custom elements, shadow DOM and slots with templates."],
     [
       "An event sent inside the shadow DOM never reaches the page. Why?",
       "It needs `bubbles: true` and `composed: true` to cross the boundary."
     ]
   ],
   keys: ["The tag name needs a hyphen.", "Attributes in, events out.", "Best for parts shared across frameworks."],
-  moreKeys: [],
+  moreKeys: ["Shadow DOM is optional.", "Always write the closing tag."],
   rule: "Build one when several frameworks must share it. Otherwise use your framework.",
-  portal: {}
+  portal: {
+    good: [
+      "A web component is your own HTML tag: a custom element, often with shadow DOM (private structure and styles) and slots (the user's content).",
+      "Attributes and properties go in, events come out. The name needs a hyphen.",
+      "Choose it to share between frameworks. Inside one React app, write a React component."
+    ],
+    code: { lang: "js", tags: ["web components"], src: "customElements.define('hello-box', class extends HTMLElement {\n  connectedCallback() { this.textContent = 'Hello, ' + (this.getAttribute('name') ?? 'friend'); }\n});" }
+  }
 });
