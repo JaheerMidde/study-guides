@@ -1,6 +1,7 @@
 registerGuide("let-var", {
   id: "let-var",
   track: "rapid",
+  order: 1,
   level: "Easy",
   title: "var, let and const in one minute",
   concepts: ["language"],
@@ -18,7 +19,12 @@ registerGuide("let-var", {
     ["Block", "Code between `{` and `}`."],
     ["Closure", "A function together with the variables it can still see."],
     ["Scope", "Where a name can be used."],
-    ["Hoisting", "Declarations being known before their line runs."]
+    ["Hoisting", "Declarations being known before their line runs."],
+    ["Temporal dead zone (TDZ)", "The time from the start of a block until the `let` or `const` line runs. The name exists, but you cannot use it yet."],
+    ["Reassign", "Giving an existing name a new value."],
+    ["Mutate", "Changing the inside of an object or array, while the name stays the same."],
+    ["Function scope", "The name works in the whole function, even outside the block where it was written. `var` does this."],
+    ["Block scope", "The name works only between the nearest `{` and `}`."]
   ],
   like: [
     "Where a name badge works",
@@ -33,8 +39,9 @@ registerGuide("let-var", {
   plain: true,
   read: "These are choices. Read from the top and stop at the first that fits.",
   explain: [
-    "`var` belongs to the whole function and starts as `undefined`. `let` and `const` belong to the nearest block and cannot be used before their line.",
-    "`const` stops reassignment. It does not freeze an object."
+    "All three words create a name for a value. They differ in two things: where the name can be used, and whether it can be given a new value. `var` is the old word. It belongs to the whole function and starts as `undefined`. `let` and `const` belong to the nearest block, which is the code between two curly brackets, and cannot be used before their line.",
+    "`const` stops reassignment. It does not freeze an object. Think of a label glued to a box: you cannot move the label to another box, but you can still put things into the box.",
+    "The famous loop question is about sharing. With `var`, the whole loop has one variable, so functions that run later all see its last value. With `let`, every turn of the loop gets its own variable. If you understand this one sentence, you also understand closures."
   ],
   steps: [
     [
@@ -51,6 +58,21 @@ registerGuide("let-var", {
       "Know `var` for old code",
       "Remember that it ignores blocks.",
       "It explains the loop question and many old bugs."
+    ],
+    [
+      "Explain the loop",
+      "Say: one shared variable with `var`, one for each turn with `let`.",
+      "This is the follow-up in almost every interview, and it shows that you understand closures."
+    ],
+    [
+      "Explain the dead zone",
+      "Say: the name exists from the start of the block, but using it before its line is an error.",
+      "It corrects the common claim that `let` is not hoisted."
+    ],
+    [
+      "Let a tool enforce it",
+      "Turn on the lint rules `no-var` and `prefer-const`.",
+      "The team never has to discuss it again."
     ]
   ],
   detail: {
@@ -82,7 +104,7 @@ registerGuide("let-var", {
     }
   },
   staff: [
-    "A `var` at the top of a classic script becomes a property of `window`. In a module it does not.",
+    "Once you're comfortable with the three words, know the global case. A `var` at the top of a classic script becomes a property of `window`. In a module it does not.",
     "For real immutability use `Object.freeze`, which is shallow, or `readonly` types.",
     "Let a lint rule settle this, so reviews do not have to."
   ],
@@ -111,10 +133,32 @@ registerGuide("let-var", {
       "Lint results for `no-var` and `prefer-const`, which should be zero in new code.",
       "Bugs caused by shared values that changed by surprise."
     ],
+    layers: {
+      title: "Surprises and their reasons",
+      head: ["You see", "Reason", "Fix"],
+      rows: [
+        ["`3 3 3` from a loop with timers", "One shared `var`", "Use `let`"],
+        ["`undefined` instead of an error", "`var` was read before its line", "Use `const`, and declare it first"],
+        ["'Cannot access before initialization'", "The dead zone of `let` or `const`", "Move the declaration up"],
+        ["'Assignment to constant variable'", "A `const` was reassigned", "Use `let` if it really changes"]
+      ],
+      note: "The last two are helpful errors. `var` would have stayed silent."
+    },
+    groups: [["If they ask for more", [
+      ["Global names", "A top-level `var` in a classic script becomes a property of `window`. `let` and `const` do not."],
+      ["`const` in loops", "`for (const item of list)` works, because each turn creates a new name."]
+    ]]],
+    code: {
+      lang: "js",
+      src: "const user = { name: 'Ana' };\nuser.name = 'Bo';\ntry { user = {}; } catch (error) { console.log(user.name, error.name); }",
+      see: "`Bo TypeError`. Changing the content worked. Reassigning the name did not."
+    },
     add: "They explain why each rule exists in one line, and then spend the time on design, because a tool can enforce the rest."
   },
   sources: [
-    ["MDN: let", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let"]
+    ["MDN: let", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let"],
+    ["MDN: const", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const"],
+    ["MDN: Closures", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures"]
   ],
   code: "for (var i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 3 3 3\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j)); // 0 1 2",
   walk: [
@@ -182,6 +226,14 @@ registerGuide("let-var", {
     [
       "`const` makes programs faster.",
       "Do not expect a difference you can notice. Choose it because it tells the reader something."
+    ],
+    [
+      "`var` inside an `if` stays inside the `if`.",
+      "It belongs to the whole function. Only `let` and `const` stay in the block."
+    ],
+    [
+      "A `let` loop works because timers are faster.",
+      "Timing has nothing to do with it. Every turn gets its own variable."
     ]
   ],
   mistakes: [
@@ -213,6 +265,7 @@ registerGuide("let-var", {
       "What does `typeof x` do inside a block, above `let x = 1`?",
       "It throws a `ReferenceError`. `x` exists in that block but cannot be used yet."
     ],
+    ["How many `i` variables does a `var` loop with three turns have?", "One. All callbacks share it."],
     ["Can you add an item to a `const` array?", "Yes. Only giving the name a new value is forbidden."]
   ],
   keys: [
@@ -220,7 +273,14 @@ registerGuide("let-var", {
     "`var`: function scope. `let` and `const`: block scope.",
     "`const` fixes the name, not the contents."
   ],
-  moreKeys: [],
+  moreKeys: ["A `let` loop gives each turn its own variable.", "The dead zone turns silent bugs into clear errors."],
   rule: "Use `const` until you have a reason not to.",
-  portal: {}
+  portal: {
+    good: [
+      "`var` is function-scoped and starts as `undefined`. `let` and `const` are block-scoped and cannot be used before their line.",
+      "Use `const` by default and `let` when the value changes. `const` does not freeze objects.",
+      "A `var` loop shares one variable between all callbacks. A `let` loop gives each turn its own."
+    ],
+    code: { lang: "js", tags: ["language", "closures"], src: "for (var i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 3 3 3\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j)); // 0 1 2" }
+  }
 });
