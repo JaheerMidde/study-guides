@@ -1,255 +1,315 @@
 registerGuide("streaming", {
   id: "streaming",
   track: "ai",
+  order: 2,
   level: "Medium",
   title: "How do you stream a model’s reply into the page?",
-  concepts: ["async", "networking", "security"],
-  goal: "You will be able to show a model’s reply as it arrives, safely, with a way to stop it.",
-  expects: "They want the full path, browser to your server to model, and the awkward parts: stop, errors halfway, and unsafe output.",
-  ask: ["Why stream at all?", "How do you stop a reply?", "How do you show formatted output safely?"],
+  concepts: ["ai", "async", "networking", "security"],
+  goal: "You will be able to **stream an LLM reply smoothly into the DOM token by token** — using **`fetch()` + `ReadableStream` + `TextDecoder({ stream: true })`**, handling **split UTF-8 & SSE chunk boundaries**, **cancelling upstream via `AbortController`**, **throttling renders (`rAF`)**, **keeping partial text on mid-stream errors**, and **rendering safely**!",
+  expects: "Must-know AI frontend implementation question! Interviewers watch for **why `fetch` + `ReadableStream` beats native `EventSource` (`POST` + custom headers + `AbortController`!)**, **buffering incomplete SSE lines across chunks**, **`TextDecoder` `{ stream: true }` for split multi-byte UTF-8 emojis**, **propagating client abort upstream to stop billing**, and **keeping partial answers on error**!",
+  ask: [
+    "How do you **stream a model's reply** into a web page in real time?",
+    "What **subtle chunk-splitting bugs** happen when reading `response.body.getReader()`?",
+    "Why use **`fetch()` streaming** instead of **`EventSource`**, and how does **Stop** work?"
+  ],
   words: [
-    ["Model", "A program that writes text one piece at a time from what came before."],
-    ["Prompt", "The text you send to the model."],
-    ["API key", "A secret that identifies and bills your app. It must stay on the server."],
-    ["Chunk", "One piece of a response. It can end in the middle of a word."],
-    ["Decode", "Turning bytes into text."],
-    ["Token", "A small piece of text a model produces."],
-    ["Stream", "Data that arrives in pieces over one response."]
+    ["`ReadableStream` + `getReader()`", "Web Streams API letting you read HTTP response **bytes as they arrive** chunk by chunk!"],
+    ["`TextDecoder` **`{ stream: true }`**", "Decodes UTF-8 bytes safely — holds **half an emoji / CJK byte sequence** until the next chunk arrives (prevents `` garbling!)."],
+    ["Chunk boundary ≠ message boundary", "A single TCP chunk can hold **half of an SSE line** or **3 JSON lines stuck together** — **always buffer until `\\n\\n` / `\\n`!**"],
+    ["SSE framing (`data: ...`)", "Simple text-stream format (`data: {\"text\":\"Hi\"}\\n\\n` ending with `[DONE]`) parsed line-by-line from the buffer."],
+    ["`fetch()` vs `EventSource`", "`EventSource` is **`GET`-only** & has **no custom `Authorization` headers**. **`fetch()`** handles `POST` prompt bodies, auth headers & `AbortController`!"],
+    ["`AbortController` (Stop button)", "Cancels the browser stream **AND** closes the connection so the **server aborts the upstream LLM call** (stops billing!)."],
+    ["Render batching (`rAF` / `50ms`)", "Buffering fast 100-token/sec bursts and flushing once per **`requestAnimationFrame` (~16ms)** so React & markdown parsing don't stutter!"],
+    ["TTFT (Time to First Token)", "Time from clicking Send to seeing the **very first token** — reason #1 we stream instead of buffering!"],
+    ["Partial preservation", "If the stream dies at 60%, **keep the partial text** + show a calm inline **Retry / Error** banner — **never wipe it blank!**"],
+    ["Clean `res.ok` check first", "If your server returns **`429` or `500` JSON** before streaming starts, handle it *before* calling `getReader()`!"],
+    ["Terminal states", "Explicit finite states: **`idle → streaming → done | stopped | error`** (never ambiguous boolean soup!)."],
+    ["`aria-live` restraint", "Do **NOT** wrap a 100-token/s streaming message in raw `aria-live='polite'` (screams every word!) — announce *start* and *done* calmly!"]
   ],
   like: [
-    "Live subtitles",
-    "You read along while the speaker is still talking.",
+    "Live closed-captions on a broadcast instead of emailing a transcript tomorrow",
+    "Never wait 15 seconds staring at a spinning wheel when the first sentence is ready in 400 ms!",
     [
-      ["Streaming", "is words appearing as they are spoken."],
-      ["Not streaming", "is a transcript sent after the speech."],
-      ["Your server", "is the interpreter in the middle, who holds the pass to the event."]
+      ["`TextDecoder({ stream: true })`", "Holding the **first half of a split emoji** until the second half arrives in the next truck!"],
+      ["Line buffer (`\\n\\n`)", "Pasting torn strips of ticker-tape back together before reading each complete message!"],
+      ["`AbortController` → upstream cancel", "Hanging up the phone so the **consultant stops talking** and stops billing you by the minute!"]
     ]
   ],
   flow: [
-    "Send prompt to your server",
-    "Server calls the model and streams",
-    "Browser reads chunks",
-    "Append text; allow stop"
+    "**POST `/api/chat`** with `{ signal: controller.signal }` (checks **`res.ok`** for `429`/`500` first!)",
+    "**Read bytes:** `reader.read()` loop → **`decoder.decode(value, { stream: true })`** (no `` broken emojis!)",
+    "**Parse lines safely:** append to **`buffer`**, split on **`\\n\\n`** / **`\\n`**, keep trailing **incomplete fragment** for next chunk!",
+    "**Batch UI updates:** flush accumulated delta on **`requestAnimationFrame`** (or ~30–50ms) → smooth 60 fps!",
+    "**Finish cleanly:** handle **`done`**, **`stopped` (`AbortError`!)**, **`error`** — **keep partial text!** + **cancel upstream!**"
   ],
-  read: "Text flows through the last two boxes many times for each question.",
+  who: ["`fetch` + `getReader()`", "`{ stream: true }`", "Buffer split lines", "Batch w/ `rAF`", "Keep partial text"],
+  read: "Use **`fetch()` + `ReadableStream`**, decode with **`{ stream: true }`**, **buffer incomplete lines**, **batch renders**, **forward aborts upstream**, and **always preserve partial text**!",
   explain: [
-    "Waiting for a whole answer feels slow. Streaming shows words as they are produced.",
-    "Read the response body in chunks, decode them, and append. Offer a Stop button, and handle a stream that breaks halfway."
+    "Streaming doesn't make the *total* reply finish faster — it cuts **perceived wait (TTFT)** from 12 seconds down to **`~400 ms`**, and lets users click **Stop** early when the answer heads in the wrong direction. Use **`fetch()` + `res.body.getReader()`** (NOT native `EventSource`, which is `GET`-only and blocks custom `Authorization` headers!). First check **`if (!res.ok)`** so a `429`/`500` JSON error is handled cleanly before reading a stream.",
+    "**Two classic streaming bugs break naive demos:** **(1) Split multi-byte UTF-8** — an emoji (`🚀` = 4 bytes) or CJK char can split across two TCP chunks; calling `decoder.decode(chunk)` without **`{ stream: true }`** corrupts it into ``! **(2) Split SSE/NDJSON frames** — a chunk can arrive as `'data: {\"t\":\"hel'` with the closing brace in the *next* chunk! Always keep a **`buffer` string**, split on `\\n`, keep the **incomplete last piece** (`lines.pop()`) in `buffer`, and only `JSON.parse()` complete lines!",
+    "**Finish like a pro:** fast models emit 100+ tokens/sec — calling React `setState` + re-parsing full markdown on every token tanks **INP/frame rate**! Accumulate text in a ref and flush to UI once per **`requestAnimationFrame` (~16–50ms)**. When the user hits **Stop**, call `controller.abort()`, **ignore `AbortError`**, **keep partial text**, and ensure your **server listens to `req.signal` / `close` to cancel the upstream LLM API** so billing stops immediately!"
   ],
   steps: [
     [
-      "Send it through your server",
-      "The browser calls your endpoint, and your server calls the model.",
-      "The key stays secret, and you can set limits."
+      "Use **`fetch()` `POST` + `AbortController`** (skip `EventSource`)",
+      "Pass `{ method: 'POST', body, signal: ctrl.signal }`; check **`if (!res.ok)`** (handle `429`/`500`!) before touching `res.body`.",
+      "`fetch()` supports `POST` JSON bodies, custom headers, and clean abort — `EventSource` cannot!"
     ],
     [
-      "Read pieces as they come",
-      "Take chunks from the body and decode them.",
-      "The reader starts within moments, not after the full answer."
+      "Decode bytes with **`new TextDecoder()` + `{ stream: true }`**",
+      "Inside the `while (true)` `reader.read()` loop, call **`decoder.decode(value, { stream: true })`** — and flush remaining bytes with `decoder.decode()` at `done`!",
+      "Guarantees multi-byte emojis (`🚀`) and non-Latin characters never corrupt into ``!"
     ],
     [
-      "Show it safely",
-      "Add text as text, or sanitise formatted output.",
-      "A model can repeat harmful markup that it was given."
+      "Buffer **incomplete SSE / NDJSON lines** across chunks",
+      "Append decoded text to `buffer`, split on `'\\n'`, keep the trailing fragment (`buffer = lines.pop() ?? ''`), then parse only complete `data: ` lines.",
+      "Eliminates random `SyntaxError: Unexpected end of JSON input` crashes on slow mobile networks!"
     ],
     [
-      "Handle the ending",
-      "Cover done, stopped and failed. Keep the partial text.",
-      "Half an answer is still useful. A blank screen is not."
+      "Throttle React / Markdown updates (`rAF` or `30–50ms`)",
+      "Append token deltas into a mutable buffer ref; commit to React state at most once per animation frame (or 30–50ms).",
+      "Stops heavy markdown parsing from freezing the Stop button at 150 tokens/sec!"
+    ],
+    [
+      "Wire **Stop** end-to-end (`Browser → Server → Model`)",
+      "On Stop click: `controller.abort()`. In `catch`: if `err.name === 'AbortError'`, transition cleanly to **`'stopped'`** (no red error!). Server aborts upstream LLM SDK!",
+      "Prevents wasting real money generating 2,000 unwanted tokens after the user closed the tab or clicked Stop!"
+    ],
+    [
+      "Preserve **partial text** & handle **accessible announcements**",
+      "On mid-stream error or stop, **keep everything already streamed** + show inline *Retry / Continue*. Announce `'Generating…'` and `'Response complete'` calmly instead of spamming every token into `aria-live`!",
+      "Half a useful answer beats a wiped blank bubble every single time!"
     ]
   ],
   detail: {
-    gives: "Something to read almost at once, and the chance to stop early.",
-    not: "It does not make the full answer finish sooner, and it does not make the answer correct.",
-    seq: {
-      at: 2,
-      lanes: ["Browser", "Your server", "Model"],
-      rows: [
-        ["Ask", 0, 1, "Question, no key"],
-        ["Ask", 1, 2, "Question with the key"],
-        ["Stream", 2, 1, "“The”"],
-        ["Stream", 1, 0, "“The”"],
-        ["Stream", 2, 1, "“ answer is…”"],
-        ["Stream", 1, 0, "“ answer is…”"],
-        ["Stop", 0, 1, "Connection closed"],
-        ["Stop", 1, 2, "Cancel"]
-      ],
-      read: "Your server passes pieces along as they come. When the browser leaves, your server should cancel too, or you keep paying for text nobody reads."
-    }
+    gives: "Sub-second TTFT, silky 60 fps streaming, zero garbled emojis or JSON split crashes, and clean cancellation saving API spend.",
+    not: "Streaming does **NOT** reduce total generation time or eliminate hallucinations — and **always sanitise streamed markdown**!"
   },
   tables: [
     {
-      at: 4,
-      title: "Every way it can end",
-      head: ["What happened", "What to show"],
+      at: 1,
+      title: "Why `fetch()` + `ReadableStream` wins over `EventSource` for AI",
+      head: ["Capability", "Native `EventSource`", "**`fetch()` + `ReadableStream`**"],
       rows: [
-        ["It finished", "The full answer, with copy and retry"],
-        ["The person stopped it", "The partial answer, marked as stopped"],
-        ["The connection dropped", "The partial answer and a retry button"],
-        ["Too many requests", "A clear message with when to try again"],
-        ["Nothing came back", "A short apology, not an empty box"]
+        ["HTTP method", "`GET` only (tiny URL limit!)", "**`POST` (full prompt JSON!)**"],
+        ["Custom `Authorization` headers", "**No ❌**", "**Yes ✅**"],
+        ["Explicit Stop (`AbortController`)", "Manual `.close()`", "**Clean `AbortController`**"],
+        ["Handle `429`/`500` JSON body", "Opaque `onerror`", "**Full `res.status` + JSON!**"],
+        ["Auto-reconnect on drop", "Built-in (`Last-Event-ID`)", "Manual (usually desired — **don't auto-rerun billable prompt!**)"]
       ],
-      note: "Design these before the happy path. They are what people remember."
+      note: "Auto-reconnecting a **`POST /api/chat`** silently would **double-bill and re-run the prompt** — another reason **`fetch()`** wins!"
     }
   ],
   more: {
-    "2": {
-      how: "Press F12 (or right-click and choose Inspect), open the Console tab, paste this and press Enter. If Chrome blocks the paste, type `allow pasting` first.",
+    3: {
+      how: "Test this **chunk-safe line buffer parser** proving split JSON lines never crash:",
       lang: "js",
-      code: "const bytes = new TextEncoder().encode('Hi 👋');\nconst parts = [bytes.slice(0, 5), bytes.slice(5)]; // cuts the emoji in half\nconsole.log(parts.map(p => new TextDecoder().decode(p)).join('') === 'Hi 👋');\nconst d = new TextDecoder();\nconsole.log(parts.map(p => d.decode(p, { stream: true })).join('') === 'Hi 👋');",
-      out: "false\ntrue",
-      see: "Network chunks can split a character. A streaming decoder waits for the rest.",
-      trade: "Streaming feels faster, but errors can come after text is already on screen, so plan for half an answer."
+      code: "function createLineParser(onData) {\n  let buffer = '';\n  return chunk => {\n    buffer += chunk;\n    const lines = buffer.split('\\n');\n    buffer = lines.pop() ?? ''; // keep incomplete tail!\n    for (const line of lines) {\n      if (line.startsWith('data: ') && line !== 'data: [DONE]') {\n        onData(JSON.parse(line.slice(6)));\n      }\n    }\n  };\n}\nconst got = [];\nconst feed = createLineParser(d => got.push(d.t));\nfeed('data: {\"t\":\"Hel'); // split mid-JSON!\nfeed('lo\"}\\ndata: {\"t\":\"!\"}\\ndata: [DONE]\\n');\nconsole.log(got.join(''));",
+      out: "Hello!",
+      see: "The incomplete first chunk stayed buffered safely until the closing `\"}\\n` arrived — **zero JSON crashes!**",
+      trade: "Wrap `JSON.parse` in `try/catch` in production so a malformed proxy frame degrades cleanly."
     }
   },
   staff: [
-    "Group updates per animation frame. Rendering on every token can jam the main thread.",
-    "Half-finished Markdown is normal while streaming. Use a parser that copes, and sanitise the result.",
-    "Watch time to first token, stop rate and cost per conversation, and limit use per person."
+    "**Server-side proxy MUST disable response buffering!** Nginx (`X-Accel-Buffering: no`), compression proxies (gzip), and CDNs love buffering responses until 4 KB/EOF — making your 'stream' dump all at once at the end! Send `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, and `X-Accel-Buffering: no`!",
+    "**Don't forget `reader.releaseLock()` / `finally` cleanup** and unmounting abort — navigating away mid-stream should immediately abort and save billing!",
+    "**Never auto-retry a mid-stream failure blindly!** Unlike a safe `GET`, re-running a half-finished prompt burns double tokens and changes the answer mid-read — keep partial text and offer an explicit **Retry** button!",
+    "**Use `transform` / `requestAnimationFrame` batching** so re-parsing markdown on a 2,000-word reply doesn't peg CPU at 100% and make the **Stop** button unresponsive!"
   ],
   deeper: {
-    titles: ["Smooth updates", "Half-finished formatting", "Watch the numbers"],
-    next: ["xss", "event-loop", "rendering-modes"],
-    fails: [
-      ["A proxy collects the stream", "All the text arrives at once", "Turn off buffering on that route"],
-      ["The page scrolls by itself", "People cannot read earlier text", "Follow only when they are at the bottom"],
-      ["The answer is wrong", "Confident but false text", "Show sources and make it easy to report"]
-    ]
+    titles: [
+      "`TextDecoder({ stream: true })` & split multi-byte UTF-8 emojis",
+      "Proxy buffering traps (`X-Accel-Buffering: no`, `no-transform`)",
+      "Propagating **`AbortController`** from browser → server → model SDK",
+      "Batching fast token bursts with **`requestAnimationFrame`**"
+    ],
+    next: ["ai-feature-basics-frontend", "ai-chat-ui-state-scroll", "rendering-model-output-safely"]
   },
   practice: {
-    title: "How teams build it",
+    title: "Streaming checklist",
+    after: 1,
     points: [
-      [
-        "Keep the key on the server",
-        "Anything sent to the browser can be copied. Your server should make the call."
-      ],
-      [
-        "Announce calmly",
-        "Screen readers should not hear every token. Announce the start and the end, or whole sentences."
-      ],
-      ["Save as you go", "Store the partial answer, so a reload does not lose it."]
+      ["`fetch()` + `AbortController`", "Check `res.ok`, use `POST`, cancel **upstream** on Stop."],
+      ["Chunk-safe decoding", "**`decoder.decode(v, { stream: true })`** + line **buffer (`lines.pop()`)**."],
+      ["Smooth & resilient", "Batch via **`rAF`**, **keep partial text** on stop/error, `X-Accel-Buffering: no`!"]
     ]
   },
   senior: {
-    measure: ["Time to first token, and time to the full answer.", "How often people stop, retry or lose the connection."],
-    add: "They design for stopping, failing and wrong answers from the start, and they know what each conversation costs."
+    layers: {
+      title: "Streaming pipeline & failure modes",
+      head: ["Bug", "Cause", "Exact fix"],
+      rows: [
+        ["`` garbled emojis", "Multi-byte UTF-8 split across chunks", "**`decoder.decode(v, { stream: true })`**"],
+        ["Random `JSON.parse` crash", "SSE line split mid-packet", "**`buffer += chunk; buffer = lines.pop()`**"],
+        ["Reply dumps all at once", "Nginx/CDN buffering stream", "`Cache-Control: no-transform` + **`X-Accel-Buffering: no`**"],
+        ["Stop button freezes / bills", "Unbatched renders or no server abort", "**`rAF` batch** + server cancels upstream on `close`"],
+        ["Blank bubble on error", "Resetting text in `catch`", "**Keep partial text** + inline Retry!"]
+      ],
+      note: "Do **NOT** wrap rapid streaming text directly in `aria-live='polite'` — announce calmly at start/end!"
+    },
+    groups: [
+      [
+        "Non-obvious infra trap",
+        [
+          ["Proxy / gzip buffering", "Your React code can be spotless, yet **Nginx or Cloudflare gzip** buffers chunks until the stream finishes! Always set **`no-transform` + `X-Accel-Buffering: no`**!"]
+        ]
+      ]
+    ],
+    measure: [
+      "**Track:** **TTFT** (`p50`/`p95`), mid-stream abort/error rate, **main-thread long tasks during streaming**, and upstream token cancellation rate."
+    ],
+    code: {
+      lang: "js",
+      src: "const decoder = new TextDecoder();\nwhile (true) {\n  const { value, done } = await reader.read();\n  if (done) { processText(decoder.decode()); break; }\n  processText(decoder.decode(value, { stream: true }));\n}",
+      see: "`{ stream: true }` + final flush `decoder.decode()` prevents broken emojis and lost trailing bytes!"
+    },
+    add: "Senior engineers pick **`fetch()` + `ReadableStream` over `EventSource`** (noting auto-reconnect would double-bill!), handle **UTF-8 `{ stream: true }` & SSE line buffering**, **batch UI updates w/ `rAF`**, catch **Nginx/gzip `X-Accel-Buffering: no`**, **cancel upstream on Stop**, **keep partial text**, and **avoid screaming `aria-live` per token**."
   },
   sources: [
-    [
-      "MDN: Using readable streams",
-      "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams"
-    ]
+    ["MDN: Using Readable Streams (`getReader`)", "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams"],
+    ["MDN: `TextDecoder.decode()` (`{ stream: true }`)", "https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/decode"],
+    ["MDN: `AbortController`", "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"]
   ],
-  code: "const res = await fetch('/chat', { method: 'POST', body, signal });\nif (!res.ok) throw new Error('Chat failed');\nconst reader = res.body\n  .pipeThrough(new TextDecoderStream()).getReader();\nfor (;;) {\n  const { value, done } = await reader.read();\n  if (done) break;\n  out.textContent += value;\n}",
+  code: `// Chunk-safe SSE stream reader skeleton (works in browsers & Node 20+!)
+async function consumeSseStream(stream, onDelta) {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const lines = buffer.split("\\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (line.startsWith("data: ") && line !== "data: [DONE]") {
+          onDelta(JSON.parse(line.slice(6)).t);
+        }
+      }
+      if (done) break;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+const enc = new TextEncoder();
+const fake = new ReadableStream({
+  start(c) {
+    c.enqueue(enc.encode('data: {"t":"Hi '));
+    c.enqueue(enc.encode('there!"}\\ndata: [DONE]\\n'));
+    c.close();
+  },
+});
+let out = "";
+consumeSseStream(fake, t => { out += t; }).then(() => console.log("streamed:", out));`,
   walk: [
-    "`signal` lets a Stop button abort the request.",
-    "`TextDecoderStream` joins characters that were split between chunks.",
-    "The loop adds each piece with `textContent`, so nothing is parsed as HTML."
+    "`decoder.decode(value, { stream: true })` preserves split multi-byte UTF-8 characters (emojis, accented/CJK text).",
+    "`buffer = lines.pop() ?? ''` holds incomplete lines across TCP chunks until the next `\\n` arrives.",
+    "`finally { reader.releaseLock(); }` cleans up cleanly on completion, error, or abort.",
+    "Pair with **`AbortController`** passed to `fetch()` + **`rAF` render batching** in React!"
   ],
   blocks: {
-    main: ["javascript", "read the stream"],
-    intro: "The first block needs a server. The second imitates one, so you can watch the text grow.",
+    main: ["js", "Chunk-safe SSE ReadableStream consumer"],
+    intro: "And remember the **exact 3 server response headers** that prevent proxy buffering:",
     blocks: [
       "main",
       {
-        lang: "javascript",
-        title: "watch it grow",
-        src: "async function* answer() {\n  for (const piece of ['Boots', ' are in', ' aisle 4.']) yield piece;\n}\n(async () => {\n  let text = '';\n  for await (const piece of answer()) {\n    text += piece;\n    console.log(text);\n  }\n})();",
-        out: "Boots\nBoots are in\nBoots are in aisle 4.",
+        lang: "http",
+        title: "Headers required so proxies stream immediately instead of buffering",
+        src: "Content-Type: text/event-stream; charset=utf-8\nCache-Control: no-cache, no-transform\nX-Accel-Buffering: no",
         notes: [
-          "`async function*` hands out values one at a time, like a stream.",
-          "Keep the whole text so far, so you can always redraw it correctly."
+          "`no-transform` stops CDNs/gzip from holding small chunks waiting for a compression block!"
         ]
       }
     ]
   },
   demo: {
     controls: [
-      {
-        id: "len",
-        label: "Answer length (tokens)",
-        min: 50,
-        max: 2000,
-        step: 50,
-        value: 500
-      },
-      {
-        id: "rate",
-        label: "Tokens per second",
-        min: 10,
-        max: 200,
-        step: 10,
-        value: 50
-      }
+      { id: "streamUtf", label: "TextDecoder { stream: true }? (0=off, 1=on)", min: 0, max: 1, value: 1 },
+      { id: "buffered", label: "Line buffer across chunks? (0=parse raw chunk, 1=buffered)", min: 0, max: 1, value: 1 },
+      { id: "stop", label: "User hits Stop? (0=complete, 1=aborted at 40%)", min: 0, max: 1, value: 0 }
     ],
-    run: v => `Without streaming the user sees nothing for <b>${(v.len / v.rate).toFixed(1)} s</b>. With streaming, reading can start as soon as the first tokens arrive.`
+    run: v => {
+      if (!v.streamUtf) return "<b style='color:#f87171'>GARBLED EMOJIS (``)!</b> Split 4-byte UTF-8 characters corrupted — always pass <code>{ stream: true }</code>!";
+      if (!v.buffered) return "<b style='color:#f87171'>JSON SYNTAX ERROR!</b> TCP chunk split mid-line — always buffer until <code>\\n</code>!";
+      return v.stop
+        ? "<b style='color:#fbbf24'>STOPPED CLEANLY:</b> Partial text <b>preserved</b>, <code>AbortError</code> ignored, upstream LLM call cancelled (no wasted billing!)!"
+        : "<b style='color:#4ade80'>SILKY 60 FPS STREAM:</b> Fast TTFT, zero garbled text, <code>rAF</code>-batched renders, clean terminal state!";
+    }
   },
-  demos: [],
   exercises: [
     [
-      "Split a character",
-      "Why can decoding each chunk on its own turn “é” into strange symbols?",
-      "How many bytes does “é” use in UTF-8?",
-      "It uses two bytes, and a chunk can end between them. `TextDecoderStream` keeps the first byte until the second arrives."
+      "Why does **`new TextDecoder().decode(chunk)`** (with no options) occasionally output **``** inside streamed emojis?",
+      "How many bytes is an emoji in UTF-8?",
+      "Split multi-byte char.",
+      "Emojis take **4 bytes** — a TCP chunk boundary can split them in half! Passing **`{ stream: true }`** tells `TextDecoder` to hold trailing incomplete bytes for the next chunk."
     ],
     [
-      "Design the stop",
-      "A reader presses Stop halfway. What happens in the page and on the server?",
-      "Both sides must hear about it.",
-      "The page aborts the request, keeps the partial text and marks it as stopped. The server notices and cancels the call to the model, so you stop paying."
+      "Everything looks streamed in localhost, yet in production **the entire reply appears all at once after 10 seconds**. What's the usual culprit?",
+      "What sits between your Node server and the user's browser?",
+      "Proxy buffering!",
+      "**Nginx / CDN / gzip buffering**! Set **`Cache-Control: no-cache, no-transform`** and **`X-Accel-Buffering: no`**."
+    ],
+    [
+      "Why is **`fetch()`** better than **`EventSource`** for LLM chat streaming?",
+      "Name 3 things `EventSource` lacks or gets wrong.",
+      "POST, headers, auto-retry.",
+      "`EventSource` is **`GET`-only**, forbids **custom `Authorization` headers**, and **auto-reconnects** (which could silently **double-bill** a `POST` prompt!)."
     ]
   ],
   myths: [
-    [
-      "Streaming makes the answer arrive sooner.",
-      "The first words arrive sooner. The full answer takes about as long."
-    ],
-    [
-      "Each chunk holds one word.",
-      "Chunks can end anywhere, even inside a character. Decode and join them properly."
-    ],
-    [
-      "The model’s answer is safe to insert as HTML.",
-      "Treat it like text from a stranger. Escape it, or sanitise the formatted version."
-    ]
+    ["Streaming makes the model generate the full answer faster.", "False — same total generation time; it drastically cuts **perceived wait (TTFT)** and lets users Stop early!"],
+    ["Each `reader.read()` chunk equals exactly one JSON event or token.", "False — TCP splits/coalesces arbitrarily! Always **buffer until newline**."],
+    ["Clicking Stop only needs to stop appending text in React.", "False — **abort the fetch AND cancel the upstream model call** on the server or you keep paying for tokens!"],
+    ["Wrap the streaming message in `aria-live='polite'` so screen readers read every token.", "False — interrupts constantly! Announce calmly at **start** and **completion**."],
+    ["Erase partial streamed text when a mid-stream error happens.", "False — **keep the partial answer** and offer inline Retry/Continue!"]
   ],
   mistakes: [
-    "Putting the API key in browser code.",
-    "Rendering model output as raw HTML.",
-    "Forcing auto-scroll while the user is reading above."
+    "Forgetting `if (!res.ok)` before calling `res.body.getReader()`.",
+    "Calling `setState` + full markdown re-parse on every single token (freezes Stop button!).",
+    "Not ignoring `err.name === 'AbortError'` when the user clicks Stop.",
+    "Forgetting to set `X-Accel-Buffering: no` behind Nginx."
   ],
-  say: "The browser posts to my server, which holds the key and streams the model reply. I read chunks from the body, append safely, support stop with AbortController, keep partial text on errors, and announce updates politely to screen readers.",
+  say: "To stream a model's reply into the page cleanly, I use fetch with POST and ReadableStream rather than native EventSource, because EventSource is GET-only, blocks custom headers, and auto-reconnects in ways that could double-bill a prompt. After checking res.ok so 429 or 500 JSON errors surface properly, I read chunks with getReader(), decode with TextDecoder passing stream: true so split multi-byte emojis never garble, and buffer incoming text until full newline boundaries before parsing SSE data lines — because TCP chunks never align with JSON messages. On the server side I disable proxy buffering with Cache-Control: no-transform and X-Accel-Buffering: no. To keep the UI smooth at high token rates I accumulate deltas in a ref and flush to React once per requestAnimationFrame, and when the user clicks Stop I trigger AbortController, ignore AbortError, keep the partial answer, and propagate the abort upstream on the server so billing stops immediately. Finally, I announce start and completion calmly for screen readers rather than spamming every token into aria-live.",
   follow: [
-    "The ending needs as much care as the streaming. An answer can finish, be stopped, lose its connection or hit a limit, and each case needs its own message. I keep the partial text in every case. I also group the updates once per frame, so a fast answer does not freeze the page. And I show the text as unverified, because a model can be wrong and sound sure.",
-    [
-      "Server-sent events or `fetch`?",
-      "`EventSource` is simple and reconnects by itself, but it only sends `GET` requests. A chat usually needs a `POST`, so I read the stream from `fetch`."
-    ],
-    [
-      "How do you render Markdown that is only half there?",
-      "Render the whole text so far each time with a parser that accepts open blocks, and sanitise the result."
-    ],
-    [
-      "How do you keep costs down?",
-      "Limit length and use per person on the server, cancel when the reader leaves, and reuse answers where that is safe."
-    ]
+    "And if a user navigates away mid-stream, I run the same AbortController cleanup inside unmount so background fetches never leak state updates or spend tokens nobody sees.",
+    ["Why call **`decoder.decode()`** one final time when **`done === true`**?", "Flushes any remaining buffered bytes at the end of the stream so no final character gets lost."],
+    ["How do you handle a **`429 Rate Limit`** when streaming?", "Check **`if (!res.ok)`** *before* `getReader()`, parse `Retry-After` / JSON message, and render a friendly retry notice."],
+    ["Should you **auto-retry** a prompt that failed 60% through streaming?", "**No!** Keep the partial reply and let the user explicitly click **Retry** (avoiding surprise double billing & conflicting answers)."],
+    ["What if a fast stream makes the **Stop button laggy**?", "Batch UI renders via **`rAF` / `30–50ms`** (and memoize completed blocks!) so heavy markdown parsing stops starving clicks!"]
   ],
   check: [
-    ["Why go through your own server?", "To keep the key secret and apply limits."],
-    ["How do you stop a reply?", "Abort the fetch with `AbortController`, and cancel on the server too."]
+    ["What option prevents **`TextDecoder`** from corrupting split emojis across TCP chunks?", "**`{ stream: true }`** (plus a final `decoder.decode()` at `done`!)."],
+    ["Why shouldn't a **mid-stream error** wipe out already-received text?", "Half an answer is still useful — **preserve partial text** and offer an inline **Retry**!"]
   ],
   quiz: [
-    [
-      "Which number gets better with streaming, and which does not?",
-      "Time to the first words gets better. Time to the full answer stays about the same."
-    ],
-    [
-      "The connection drops halfway. What do you show?",
-      "The text so far, a clear note that it is incomplete, and a way to try again."
-    ]
+    ["Which server header stops **Nginx** from buffering your SSE stream?", "**`X-Accel-Buffering: no`** (plus `Cache-Control: no-cache, no-transform`!)."],
+    ["Why does **`fetch()`** beat **`EventSource`** for LLM chat prompts?", "Supports **`POST` bodies, custom headers, `res.ok` checks, and `AbortController`** (no accidental double-bill auto-reconnect!)."],
+    ["What stops fast **100-token/s bursts** from freezing React markdown rendering?", "Batching deltas into a ref and flushing via **`requestAnimationFrame`** (or `30–50ms`)."],
+    ["Why must **Stop** also cancel the **upstream model call** on your server?", "Otherwise the model keeps generating and **billing you** for tokens nobody reads!"]
   ],
-  keys: ["The key stays on your server.", "Always offer Stop.", "Treat model output as untrusted."],
-  moreKeys: [],
-  rule: "Plan how it stops and how it fails before you plan how it looks.",
-  portal: {}
+  keys: [
+    "**`fetch()` + `ReadableStream` > `EventSource`** (`POST`, headers, `res.ok`, `AbortController`, no double-bill!).",
+    "**Chunk-safe parsing:** **`TextDecoder({ stream: true })`** + **line buffer (`lines.pop()`)**.",
+    "**Smooth & cheap:** **`rAF` batching**, **`X-Accel-Buffering: no`**, **cancel upstream on Stop**!",
+    "**Resilient UX:** explicit states (`streaming|done|stopped|error`), **keep partial text**, calm `aria-live`!"
+  ],
+  moreKeys: [
+    "Always call `reader.releaseLock()` in `finally`.",
+    "Never blindly auto-retry a half-finished billable prompt."
+  ],
+  rule: "Stream with `fetch`, decode with `{ stream: true }`, buffer partial lines, batch renders, and cancel upstream when the user stops.",
+  portal: {
+    good: [
+      "Use **`fetch()` + `getReader()`** (not `EventSource`), **`TextDecoder({ stream: true })`**, line buffer (`lines.pop()`), **`X-Accel-Buffering: no`**.",
+      "Batch renders via **`rAF`**, cancel **upstream** on Stop (`AbortController`), **keep partial text** on error/stop, calm `aria-live`."
+    ],
+    code: {
+      lang: "js",
+      tags: ["ai", "async", "networking"],
+      src: "buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });\nconst lines = buffer.split('\\n'); buffer = lines.pop() ?? '';"
+    }
+  }
 });
