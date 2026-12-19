@@ -1,211 +1,299 @@
 registerGuide("intersection", {
   id: "intersection",
   track: "platform",
+  order: 1,
   level: "Easy",
   title: "How do you know when something scrolls into view?",
-  concepts: ["performance", "browser APIs"],
-  goal: "You will be able to react to elements entering the screen without scroll listeners.",
-  expects: "They want to know why this beats a scroll handler, and that you clean up.",
+  concepts: ["performance", "browser-apis", "dom"],
+  goal: "You will be able to **detect when elements enter or leave the viewport cleanly** using **`IntersectionObserver`** — mastering **`root`, `rootMargin`, `threshold`**, **why it crushes `scroll` event listeners**, **one-shot `unobserve()` for lazy loading**, and **its exact limitations (`occlusion`, `0` vs `1` tall elements)**!",
+  expects: "Classic Easy browser-API question! Interviewers listen for **why `scroll` listeners + `getBoundingClientRect()` cause layout thrashing & INP jank**, exact **`rootMargin` (prefetch!) vs `threshold` (tall-element trap!)**, **one observer watching 100 items**, and **cleaning up with `unobserve()` / `disconnect()`**!",
   ask: [
-    "How would you lazy-load images?",
-    "What do `threshold` and `rootMargin` do?",
-    "Why not listen to `scroll`?"
+    "How do you know when an element **scrolls into view** without wrecking performance?",
+    "What do **`root`**, **`rootMargin`**, and **`threshold`** do?",
+    "Why is **`IntersectionObserver`** way faster than a **`scroll` event listener**?"
   ],
   words: [
-    ["Scroll event", "A signal that fires many times a second while the page moves."],
-    ["Observer", "An object that watches something for you and reports changes."],
-    ["Lazy loading", "Fetching something only when it is about to be needed."],
-    ["Root", "The area that visibility is measured against. By default this is the viewport."],
-    ["Viewport", "The part of the page you can see."],
-    ["Threshold", "How much of an element must be visible to count."]
+    ["`IntersectionObserver`", "Async browser API that notifies you **only when an element crosses a visibility threshold** — off the hot scroll loop!"],
+    ["Scroll listener trap", "Running `getBoundingClientRect()` on every `scroll` tick forces **synchronous Layout (reflow)** repeatedly — instant jank!"],
+    ["Layout thrashing", "Forcing the browser to recalculate geometry mid-frame by reading layout (`getBoundingClientRect`) during rapid updates."],
+    ["`root`", "Container element visibility is measured against (defaults to `null` = **browser viewport**; set for inner scroll panels!)."],
+    ["`rootMargin`", "CSS-like margin (`'200px 0px'`) that **grows or shrinks the root box** — positive values trigger **early prefetch before entering screen**!"],
+    ["`threshold`", "Visibility fraction (`0` = any 1 pixel, `0.5` = 50%, `1` = 100%, or array `[0, 0.5, 1]`)."],
+    ["Tall-element `threshold: 1` bug", "If an element is **taller than the viewport** (`1200px` on a `700px` phone), `intersectionRatio` **never reaches `1.0`** — callback NEVER fires!"],
+    ["`unobserve(el)`", "Stops watching *one* element right after it loads (saves CPU for one-shot lazy images/animations!)."],
+    ["`disconnect()`", "Stops watching **every** element — always call on React unmount to prevent memory leaks!"],
+    ["`entry.isIntersecting`", "Boolean: `true` when crossing into view — check this first (**remember callback also fires once on initial `observe()`!**)."],
+    ["Occlusion blind spot", "`IntersectionObserver` checks **box geometry overlap**, NOT whether a **sticky modal or `z-index` overlay covers it**!"],
+    ["One observer, many targets", "Reuse **one** `IntersectionObserver` instance across 100 cards instead of creating 100 separate observers!"]
   ],
   like: [
-    "A doorbell",
-    "You could look outside every minute, or wait for the bell.",
+    "A doorbell sensor vs running to the window every 2 seconds",
+    "Let the browser do the watching for you!",
     [
-      ["A scroll handler", "is checking the window again and again."],
-      ["The observer", "is the bell."],
-      ["`rootMargin`", "is a gate sensor that rings before the visitor reaches the door."]
+      ["`scroll` listener", "Staring out the window **60 times per second** measuring how close every car is with a tape measure!"],
+      ["`IntersectionObserver`", "A **doorbell** that rings *only* when someone actually steps onto the porch."],
+      ["`rootMargin: '200px'`", "A **driveway sensor** ringing 20 feet early so the door opens right as they arrive (**prefetch!**)!"]
     ]
   ],
   flow: [
-    "Create an observer",
-    "Observe the element",
-    "Browser calls you when it crosses the threshold",
-    "Disconnect when finished"
+    "**Create 1 observer:** `new IntersectionObserver(cb, { root: null, rootMargin: '200px', threshold: 0 })`",
+    "**Attach targets:** `io.observe(el1); io.observe(el2);` (**initial callback fires right away!**)",
+    "**React on cross:** `if (entry.isIntersecting) { load(entry.target); io.unobserve(entry.target); }`",
+    "**Cleanup on unmount:** `io.disconnect()` (zero leaked references!)"
   ],
-  read: "You write the first two boxes and the last. The browser takes care of the third.",
+  who: ["No scroll thrash!", "`rootMargin` prefetch", "`threshold: 1` trap", "1 IO → many els", "`unobserve`/`disconnect`"],
+  read: "**Let the browser notify you asynchronously** — reuse **one observer**, use **`rootMargin`** to load early, avoid **`threshold: 1` on tall boxes**, and **clean up with `unobserve` / `disconnect`**!",
   explain: [
-    "Listening to every scroll event and measuring elements is wasteful. `IntersectionObserver` lets the browser tell you when visibility changes.",
-    "Common uses are lazy loading, infinite scroll and analytics."
+    "The naive way to detect visibility — attaching `window.addEventListener('scroll', ...)` and calling `el.getBoundingClientRect()` — fires constantly on the main thread and triggers **forced synchronous layout (reflow)**, turning silky scrolling into stuttery jank! **`IntersectionObserver`** hands that math straight to the browser's rendering engine, invoking your callback **asynchronously only when an element crosses a threshold**!",
+    "Master the **3 options**: **`root`** picks the scroll box (`null` = viewport, or a specific overflow-scroll `<div>`). **`rootMargin`** expands or shrinks that box using CSS margin syntax — e.g. **`'400px 0px'`** starts loading images/infinite-scroll pages **400px before they appear**! **`threshold`** controls *how much* must be visible (`0` = first pixel, `[0, 0.5, 1]` = progress milestones). **Watch the classic trap:** **`threshold: 1`** on an element *taller than the viewport* never fires because 100% can never fit on screen at once!",
+    "**Two more production details:** **(1)** Create **one** observer instance for 100 list items and use **`entry.target`** + `io.unobserve(entry.target)` for one-shot work (lazy images, reveal animations). **(2)** Always check **`entry.isIntersecting`** (the callback fires *once immediately* on `observe()` even when off-screen!), call **`io.disconnect()`** on React unmount, and remember `IntersectionObserver` does **NOT** tell you whether another element visually covers your target (`z-index` modal occlusion)!"
   ],
   steps: [
     [
-      "Describe what to watch for",
-      "Create an observer with a threshold and margin.",
-      "You say it once, and the browser does the measuring."
+      "Pick `IntersectionObserver` (not `scroll` listeners!)",
+      "Use for **infinite-scroll sentinels**, **reveal animations**, **sticky-header detection**, **pausing off-screen `<video>`**, and **viewability analytics**.",
+      "Zero synchronous layout thrashing during rapid scrolling!"
     ],
-    ["Choose the elements", "Call `observe` on each one.", "One observer can handle many elements."],
     [
-      "Act, then stop",
-      "Do the work when `isIntersecting` is true, then stop watching.",
-      "Watching for longer than you need wastes work."
+      "Configure **`root`, `rootMargin`, and `threshold`**",
+      "Use `rootMargin: '400px 0px'` for prefetching early, `threshold: 0` (or `0.5` for ad impressions). Remember units (`px` or `%`, **never unitless `200`!**).",
+      "Unitless numbers inside `rootMargin` silently throw a **`SyntaxError`**!"
+    ],
+    [
+      "Avoid **`threshold: 1`** on tall elements",
+      "An `1100px` article card inside an `800px` phone screen maxes out at ratio `0.72` — **`threshold: 1` never triggers!**",
+      "Use `threshold: 0` or a smaller ratio (`0.1–0.25`) for variable-height content."
+    ],
+    [
+      "Reuse **one observer** across many elements",
+      "Pass a single callback looping over `entries` — branch on `entry.target` (e.g., `dataset.id`).",
+      "Far cheaper memory and setup than instantiating 100 separate observers in a feed."
+    ],
+    [
+      "Check **`entry.isIntersecting`**, then **`unobserve()`** one-shot work",
+      "The callback fires **once immediately** when `observe()` starts (reporting initial state) — guard with `if (!entry.isIntersecting) continue;`. Unobserve once loaded!",
+      "Prevents firing analytics twice or wasting observer checks after an image already loaded."
+    ],
+    [
+      "Always **`disconnect()`** on unmount (+ know `loading='lazy'`!)",
+      "For plain below-the-fold `<img>` tags, native **`<img loading='lazy'>`** beats JS completely! Use `IntersectionObserver` when you need custom prefetch, video pause, or JS triggers.",
+      "Zero leaked DOM nodes and less JS to ship!"
     ]
   ],
   detail: {
-    gives: "A message when visibility changes, without measuring anything yourself.",
-    not: "It does not tell you whether something covers the element, or report every pixel of movement."
+    gives: "Silky 60 fps visibility tracking, early prefetch via `rootMargin`, and clean multi-element watching with tiny code.",
+    not: "Does **not** detect visual occlusion (covered by a modal/sticky bar) — and is overkill for simple images where **`<img loading='lazy'>`** already works!"
   },
   tables: [
     {
-      at: 1,
-      title: "The options",
-      head: ["Option", "Meaning", "Example"],
+      at: 2,
+      title: "`IntersectionObserver` options at a glance",
+      head: ["Option", "Default", "Example", "Classic gotcha"],
       rows: [
-        ["`root`", "The area to measure against", "A scrolling list; the viewport if left out"],
-        ["`rootMargin`", "Grow or shrink that area", "`200px` to load early"],
-        ["`threshold`", "How much must be visible", "`0` for any part, `1` for all of it"]
+        ["**`root`**", "`null` (viewport)", "`scrollBoxEl`", "Target must be a **descendant** of `root`!"],
+        ["**`rootMargin`**", "`'0px'`", "`'400px 0px'`", "Must include **`px` or `%`** (no unitless `400`!)"],
+        ["**`threshold`**", "`[0]`", "`0.25` or `[0, 0.5, 1]`", "`1` **never fires** if target > root height!"]
       ],
-      note: "With a threshold of `1`, an element taller than the area can never count as fully visible."
+      note: "Want `IntersectionObserver` to know if a target is actually **occluded** (v2 `trackVisibility`)? Still limited — don't rely on it for security!"
     }
   ],
   more: {
-    "3": {
-      how: "Press F12 (or right-click and choose Inspect), open the Console tab, paste this and press Enter. If Chrome blocks the paste, type `allow pasting` first. Then scroll to the end of the page.",
+    3: {
+      how: "Press F12 (Inspect → Console), paste and scroll down to see **one-shot `IntersectionObserver`** fire:",
       lang: "js",
-      code: "const io = new IntersectionObserver(([e]) => console.log('end visible:', e.isIntersecting));\nio.observe(document.querySelector('#done'));\n// io.disconnect() stops it",
-      see: "One message at once, then another each time the “finished” button on this page enters or leaves the screen.",
-      trade: "A large `rootMargin` avoids waiting, but downloads things the reader may never reach."
+      code: "const io = new IntersectionObserver(entries => {\n  for (const e of entries) console.log('visible:', e.isIntersecting, 'ratio:', e.intersectionRatio.toFixed(2));\n}, { threshold: [0, 0.5] });\nio.observe(document.body);",
+      see: "Fires **once right away** with the initial state, then only when crossing **`0`** or **`0.5`**!",
+      trade: "Remember **`io.disconnect()`** to stop watching when you're done."
     }
   },
   staff: [
-    "Never lazy-load the main image at the top. It delays LCP.",
-    "Share one observer among many elements instead of making one for each.",
-    "Callbacks arrive a little late by design, so do not use it for pixel-exact effects."
+    "**Check native `<img loading='lazy'>` first:** don't ship custom `IntersectionObserver` JS just to lazy-load basic images when HTML handles it natively (and remember **never** lazy-load the LCP hero!).",
+    "**Don't forget `rootMargin` units:** `'200'` throws `SyntaxError`; write **`'200px'`** (all 4 CSS sides work: `'100px 0px 400px 0px'`).",
+    "**Viewability analytics rule:** ad/analytics impressions usually require `threshold: 0.5` **held for >= 1 second** (`setTimeout` started on enter, cleared on exit!) — not a 1-pixel flash while scrolling fast!",
+    "**Don't trust `IntersectionObserver` for security / anti-clickjacking:** basic IO doesn't report `z-index` overlays or `opacity: 0` ancestors covering the target."
   ],
   deeper: {
-    titles: ["Not the main image", "Share one observer", "Late by design"],
-    next: ["feed", "virtualisation", "vitals"],
-    fails: [
-      ["The target has no size", "The callback behaves strangely", "Give it a height"],
-      ["It is never disconnected", "Work continues after leaving", "Disconnect during clean-up"],
-      ["The wrong root is used", "It never fires in a scrolling box", "Set `root` to that box"]
-    ]
+    titles: [
+      "Why **`scroll` + `getBoundingClientRect()`** thrashes layout",
+      "The **`threshold: 1` tall-element trap** & **`rootMargin` unit rule**",
+      "Native **`<img loading='lazy'>`** vs custom `IntersectionObserver`",
+      "Viewability timers (`50%` visible for `>= 1s`) & occlusion blind spot"
+    ],
+    next: ["observer-apis-four", "feed", "responsive-product-image-gallery"]
   },
   practice: {
-    title: "How teams use it",
+    title: "3 common `IntersectionObserver` uses",
+    after: 1,
     points: [
-      ["Try the built-in way", "`loading=\"lazy\"` handles images and iframes with no script at all."],
-      ["Stop after the first time", "For a one-time effect, call `unobserve` as soon as it has run."],
-      ["Keep content reachable", "Text that appears on scroll must still be there if the script fails."]
+      ["Infinite scroll sentinel", "`rootMargin: '600px'` + in-flight lock fetches next page early."],
+      ["Pause off-screen video", "Play on `isIntersecting`, pause on exit (saves battery & CPU!)."],
+      ["One-shot reveal / analytics", "Guard `entry.isIntersecting`, act once, then **`unobserve(target)`**."]
     ]
   },
   senior: {
-    measure: ["Bytes saved on the first load.", "How often people see an empty space before the content arrives."],
-    add: "They reach for built-in lazy loading first, and they protect the main image and people without a working script."
+    layers: {
+      title: "Scroll-visibility checklist",
+      head: ["Concern", "Best practice"],
+      rows: [
+        ["Plain below-fold `<img>`", "Native **`loading='lazy'`** (never on LCP hero!)"],
+        ["Prefetch infinite feed", "1 sentinel + **`rootMargin: '600px'`**"],
+        ["100 cards / animations", "**1 shared observer** + `io.unobserve()` once done"],
+        ["Tall elements", "Avoid **`threshold: 1`** (use `0` / `0.1`)"],
+        ["React unmount", "Always call **`io.disconnect()`** in cleanup"]
+      ],
+      note: "Check **`entry.isIntersecting`** because the callback runs **once immediately on `observe()`**!"
+    },
+    groups: [
+      [
+        "Non-obvious gotcha",
+        [
+          ["CSS `transform` / `overflow` clipping", "`root` must be an **ancestor** of every observed target — observing a sibling container silently fails to intersect!"]
+        ]
+      ]
+    ],
+    measure: [
+      "**DevTools check:** Performance tab during fast scroll — verify **zero repeated Layout/Recalculate Style** bars compared to a `scroll` handler!"
+    ],
+    code: {
+      lang: "js",
+      src: "const io = new IntersectionObserver(entries => {\n  for (const e of entries) {\n    if (e.isIntersecting) { reveal(e.target); io.unobserve(e.target); }\n  }\n}, { rootMargin: '200px 0px', threshold: 0 });",
+      see: "One observer, early prefetch margin, zero layout thrash, auto-unobserve after trigger!"
+    },
+    add: "Senior engineers contrast **async `IntersectionObserver` vs synchronous `scroll` layout thrashing**, catch **`rootMargin` unit requirements, `threshold: 1` tall-element bugs, and initial-fire `isIntersecting` checks**, reuse **1 observer**, know when **native `<img loading='lazy'>`** beats JS, and note **occlusion blind spots**."
   },
   sources: [
-    ["MDN: Intersection Observer", "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"]
+    ["MDN: Intersection Observer API", "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"],
+    ["MDN: Lazy loading images (`loading='lazy'`)", "https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Lazy_loading"]
   ],
-  code: "const io = new IntersectionObserver(([entry]) => {\n  if (entry.isIntersecting) {\n    img.src = img.dataset.src;\n    io.disconnect();\n  }\n});\nio.observe(img);",
+  code: `// One-shot lazy-trigger controller (easy to test + clean unmount!)
+function handleIntersections(entries, io, onEnter) {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    onEnter(entry.target);
+    io.unobserve(entry.target); // stop watching once triggered!
+  }
+}
+
+const unobserved = [];
+const entered = [];
+const fakeIo = { unobserve: el => unobserved.push(el.id) };
+handleIntersections(
+  [
+    { isIntersecting: false, target: { id: "card-1" } },
+    { isIntersecting: true, target: { id: "card-2" } },
+  ],
+  fakeIo,
+  el => entered.push(el.id)
+);
+console.log({ entered, unobserved });`,
   walk: [
-    "The callback gets a list of entries. This example watches one image.",
-    "The real address waits in `data-src` until the image is needed.",
-    "`disconnect` stops watching once the job is done."
+    "Skips `card-1` cleanly because `isIntersecting` is **`false`** (important since `observe()` fires once immediately!).",
+    "Runs `onEnter` for `card-2` **and immediately calls `unobserve`** so finished items cost zero future work.",
+    "One shared observer handles **hundreds of cards** effortlessly.",
+    "Inside React `useEffect`, return **`() => io.disconnect()`** to prevent leaked DOM observers!"
   ],
   blocks: {
-    main: ["javascript", "with the observer"],
-    intro: "The first block shows how it works. For images, the second does the same with one attribute.",
+    main: ["js", "One-shot IntersectionObserver handler"],
+    intro: "Compare the **tall-element `threshold: 1` math bug**:",
     blocks: [
       "main",
       {
-        lang: "html",
-        title: "the built-in way",
-        src: "<img src=\"/boots.jpg\" alt=\"Brown boots\"\n     width=\"600\" height=\"400\" loading=\"lazy\">",
+        lang: "js",
+        title: "Why threshold: 1 never fires on tall cards",
+        src: "const maxRatio = (viewportH, elH) => Math.min(1, viewportH / elH);\nconsole.log('short 300px card in 700px view:', maxRatio(700, 300));\nconsole.log('tall 1200px card in 700px view:', maxRatio(700, 1200).toFixed(2));",
+        out: "short 300px card in 700px view: 1\ntall 1200px card in 700px view: 0.58",
         notes: [
-          "`width` and `height` let the browser keep the space free, so nothing jumps.",
-          "Leave `loading=\"lazy\"` off the main image at the top."
+          "The tall card maxes out at **`0.58`** — so **`threshold: 1`** stays dead forever!"
         ]
       }
     ]
   },
   demo: {
     controls: [
-      {
-        id: "v",
-        label: "Element visible (%)",
-        min: 0,
-        max: 100,
-        step: 5,
-        value: 30
-      },
-      {
-        id: "t",
-        label: "Threshold (%)",
-        min: 0,
-        max: 100,
-        step: 5,
-        value: 50
-      }
+      { id: "elH", label: "Element height (px)", min: 100, max: 1400, step: 100, value: 1100 },
+      { id: "viewH", label: "Viewport height (px)", min: 400, max: 1000, step: 100, value: 700 },
+      { id: "thresh", label: "Threshold % (0, 50, 100)", min: 0, max: 100, step: 50, value: 100 }
     ],
-    run: v => v.v > 0 && v.v >= v.t ? '<b>Intersecting:</b> the threshold is met.' : '<b>Not yet:</b> the threshold is not met.'
+    run: v => {
+      const maxR = Math.min(1, v.viewH / v.elH);
+      const t = v.thresh / 100;
+      const fires = t === 0 ? true : maxR >= t;
+      return fires
+        ? `<b style='color:#4ade80'>FIRES!</b> Max visible ratio <b>${maxR.toFixed(2)}</b> reaches threshold <b>${t.toFixed(2)}</b>!`
+        : `<b style='color:#f87171'>NEVER FIRES!</b> Max visible ratio is <b>${maxR.toFixed(2)}</b> — element is taller than viewport threshold <b>${t.toFixed(2)}</b>! Lower threshold!`;
+    }
   },
-  demos: [],
   exercises: [
     [
-      "Load earlier",
-      "Images appear a moment too late. Which option do you change, and to what?",
-      "Make the watched area larger than the screen.",
-      "`rootMargin`, for example `\"300px 0px\"`. Try it on a slow network, because the right distance depends on it."
+      "Why did **`rootMargin: '200'`** crash in Chrome?",
+      "Check valid CSS margin syntax.",
+      "Units required.",
+      "`rootMargin` requires **`px` or `%`** (e.g., **`'200px'`** or `'200px 0px'`) — unitless numbers throw a `SyntaxError`!"
     ],
     [
-      "Find the bug",
-      "A “seen” event for a tall article with `threshold: 1` never fires on phones. Why?",
-      "Can all of it fit on the screen at once?",
-      "The article is taller than the screen, so it is never 100% visible. Use a small threshold, or watch an element at the end of it."
+      "Why does an **`IntersectionObserver`** fire **once on page load** even before the user scrolls?",
+      "What does the spec report right after `observe()`?",
+      "Initial state.",
+      "It always reports the target's **initial visibility** (`isIntersecting: false` if off-screen) — always guard with **`if (entry.isIntersecting)`**!"
+    ],
+    [
+      "A `1500px`-tall article card sits on a `700px` laptop. Will **`threshold: 1.0`** ever trigger?",
+      "What's the maximum fraction visible at once?",
+      "Tall-element bug.",
+      "**No!** At most `700/1500 = 0.47` (47%) fits on screen at once — use `threshold: 0` or `0.1`!"
     ]
   ],
   myths: [
-    [
-      "The callback first runs when you scroll.",
-      "It also runs soon after you start observing, to report the starting position."
-    ],
-    ["It reports every pixel of movement.", "It reports only when a threshold is crossed."],
-    [
-      "All images should load lazily.",
-      "Images visible at once should load straight away, above all the main one."
-    ]
+    ["Create one `IntersectionObserver` per card in a 100-item list.", "False — reuse **one observer** watching all 100 targets (much leaner!)."],
+    ["`IntersectionObserver` only fires after the user starts scrolling.", "False — fires **once immediately** on `observe()` with initial visibility!"],
+    ["`threshold: 1` means 'whenever the element enters the screen'.", "False — means **100% visible**; breaks completely on elements taller than the viewport!"],
+    ["`isIntersecting: true` proves no modal or banner covers the element.", "False — basic IO checks **box overlap only**, NOT visual `z-index` occlusion."],
+    ["Always write custom JS `IntersectionObserver` for plain lazy images.", "False — use native **`<img loading='lazy'>`** for plain below-fold images (never on LCP hero!)."]
   ],
-  mistakes: ["Never disconnecting.", "Using it for images when `loading=\"lazy\"` is enough."],
-  say: "I use IntersectionObserver with a threshold and rootMargin, and disconnect when done. It powers lazy loading and infinite scroll without expensive scroll handlers.",
+  mistakes: [
+    "Writing unitless `rootMargin: '300'` (throws `SyntaxError`).",
+    "Forgetting `io.disconnect()` in React `useEffect` cleanup.",
+    "Forgetting `if (!entry.isIntersecting)` and triggering loads when items *exit* the screen.",
+    "Using `scroll` listeners + `getBoundingClientRect()` on every scroll event."
+  ],
+  say: "To know when something scrolls into view without causing layout thrashing, I use IntersectionObserver instead of scroll listeners calling getBoundingClientRect. It lets the browser notify me asynchronously only when elements cross a threshold. I configure root for custom scroll containers (or null for the viewport), rootMargin with explicit px or percent units like '400px 0px' to prefetch before elements arrive, and threshold — avoiding threshold: 1 on tall elements that can never fit 100 percent on screen. In production I reuse one observer across many elements, guard with entry.isIntersecting since observe() fires once immediately with initial state, call unobserve() after one-shot triggers, and always disconnect() on unmount. For plain below-the-fold images I prefer native loading='lazy', and remember basic IntersectionObserver checks box geometry rather than visual z-index occlusion.",
   follow: [
-    "For images I would first use the built-in lazy attribute, and leave it off the main image so it does not load late. I use the observer for other things: loading more items, starting an animation or recording that something was seen. One observer can watch many elements, which is cheaper than one each. And I make sure the content is still reachable if the script never runs.",
-    [
-      "Why might the callback never fire?",
-      "The target is not inside the chosen root, the threshold cannot be reached, or the element is hidden with `display: none`."
-    ],
-    [
-      "How would you track which section is being read?",
-      "Observe each section with a root margin that leaves a thin band near the top, and mark the one inside it."
-    ],
-    [
-      "Can it tell whether the user really saw it?",
-      "No. It knows position, not attention. Combine it with a minimum time and check that the tab is visible."
-    ]
+    "For viewability analytics like counting an ad or card impression, I pair threshold: 0.5 with a 1-second timer started on enter and cancelled on exit so fast scroll-bys don't falsely count.",
+    ["Why does `scroll` + `getBoundingClientRect()` cause **jank**?", "Runs synchronously on every scroll tick, forcing repeated **Layout (reflow)** calculations inside the main thread!"],
+    ["What does **`rootMargin: '0px 0px 400px 0px'`** do?", "Extends the detection zone **400px below the viewport**, starting fetches/loads *before* the user actually scrolls to them."],
+    ["When should you use **`<img loading='lazy'>`** instead of JS?", "For straightforward **below-the-fold images** — zero JS needed! (Remember: **never** put `loading='lazy'` on the LCP hero image.)"],
+    ["Does `IntersectionObserver` detect whether a **modal covers the element**?", "No — it measures geometric overlap with `root`, not visual occlusion from higher `z-index` overlays."]
   ],
   check: [
-    ["What does `rootMargin` do?", "Grows or shrinks the watched area, so you can load early."],
-    ["Why is it cheaper than scroll handlers?", "You are called only on changes, without measuring yourself."]
+    ["Why is **`IntersectionObserver`** faster than a **`scroll` event + `getBoundingClientRect()`**?", "Runs **asynchronously** when thresholds cross, avoiding repeated **forced synchronous Layout (reflow)** on every scroll tick!"],
+    ["Why does **`threshold: 1`** break on a card **taller than the viewport**?", "Its `intersectionRatio` can **never reach `1.0`** — use `0` or a lower ratio!"]
   ],
   quiz: [
-    ["You want images ready 200 px before they appear. Which option?", "`rootMargin: \"200px 0px\"`."],
-    [
-      "When does the callback run for the first time?",
-      "Soon after `observe`, even without scrolling, to report the starting position."
-    ]
+    ["Which option triggers loading **`400px` before** an element enters the screen?", "**`rootMargin: '400px'`** (must include `px` or `%`!)."],
+    ["What should you call after a **one-shot lazy load** completes for an item?", "**`io.unobserve(entry.target)`** (and **`io.disconnect()`** on unmount!)."],
+    ["Does the `IntersectionObserver` callback fire **immediately** on `observe()`?", "**Yes** — reporting initial state (always check **`entry.isIntersecting`**!)."],
+    ["What built-in HTML attribute replaces JS IO for simple **below-fold images**?", "**`loading='lazy'`**."]
   ],
-  keys: ["The browser tells you. You do not poll.", "`rootMargin` loads early.", "Disconnect when finished."],
-  moreKeys: [],
-  rule: "Let the browser tell you when something becomes visible, and stop listening when you are done.",
-  portal: {}
+  keys: [
+    "**`IntersectionObserver` > `scroll` listeners:** async, zero forced synchronous Layout/reflow!",
+    "**3 options:** **`root`** (ancestor box), **`rootMargin`** (needs `px`/`%`!), **`threshold`** (avoid `1` on tall boxes!).",
+    "**Lifecycle:** reuse **1 observer**, check **`isIntersecting`**, **`unobserve()`** one-shot, **`disconnect()`** on unmount.",
+    "**Know limits:** no `z-index` occlusion check; prefer native **`<img loading='lazy'>`** for plain images."
+  ],
+  moreKeys: [
+    "Viewability analytics: require e.g. `50%` visible **held >= 1s**.",
+    "Remember `root` must be an **ancestor** of every observed target."
+  ],
+  rule: "Let the browser ring the doorbell when elements cross the margin — never stare out the scroll window.",
+  portal: {
+    good: [
+      "Async **`IntersectionObserver`** beats `scroll` + `getBoundingClientRect()`. Options: `root`, **`rootMargin`** (`px`/`%`!), `threshold` (no `1` on tall boxes!).",
+      "Reuse 1 observer, guard **`isIntersecting`**, **`unobserve()`** one-shot, **`disconnect()`** on unmount; use native `<img loading='lazy'>` for plain images."
+    ],
+    code: {
+      lang: "js",
+      tags: ["performance", "browser-apis", "dom"],
+      src: "const io = new IntersectionObserver(es => es.forEach(e => {\n  if (e.isIntersecting) { load(e.target); io.unobserve(e.target); }\n}), { rootMargin: '400px 0px' });"
+    }
+  }
 });
