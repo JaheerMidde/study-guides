@@ -85,7 +85,20 @@ registerGuide("rendering-modes", {
   ],
   detail: {
     gives: "Pages that are as fast and cheap as possible while still being as fresh and personal as they need to be.",
-    not: "No mode is best everywhere. The right answer depends on each page's data, and a single site normally uses several modes."
+    not: "No mode is best everywhere. The right answer depends on each page's data, and a single site normally uses several modes.",
+    seq: {
+      at: 4,
+      lanes: ["Browser", "Server", "Database"],
+      rows: [
+        ["SSR request", 0, 1, "GET /account"],
+        ["SSR request", 1, 2, "Load this person’s data"],
+        ["SSR request", 2, 1, "Rows"],
+        ["SSR request", 1, 0, "Finished HTML"],
+        ["Hydration", 0, 1, "GET the JavaScript"],
+        ["Hydration", 1, 0, "Code that makes buttons work"]
+      ],
+      read: "This is server rendering. With SSG, the two database messages happen once, at build time, so the visitor never waits for them."
+    }
   },
   tables: [
     {

@@ -82,7 +82,18 @@ registerGuide("xss", {
   ],
   detail: {
     gives: "Data stays harmless text across every rendering context, with CSP and `HttpOnly` catching unexpected mistakes.",
-    not: "XSS defense does **not** prevent CSRF (forged cross-site requests) or supply-chain attacks inside compromised npm packages."
+    not: "XSS defense does **not** prevent CSRF (forged cross-site requests) or supply-chain attacks inside compromised npm packages.",
+    seq: {
+      at: 2,
+      lanes: ["Attacker", "Your site", "Victim"],
+      rows: [
+        ["Plant", 0, 1, "Comment with hidden code"],
+        ["Visit", 2, 1, "Opens the page"],
+        ["Visit", 1, 2, "Page with the comment as HTML"],
+        ["Harm", 2, 0, "Private data sent away"]
+      ],
+      read: "The victim did nothing wrong. Escaping the comment when the page is built stops the attack at the third message."
+    }
   },
   tables: [
     {

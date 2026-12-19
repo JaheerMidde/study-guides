@@ -83,7 +83,22 @@ registerGuide("streaming", {
   ],
   detail: {
     gives: "Sub-second TTFT, silky 60 fps streaming, zero garbled emojis or JSON split crashes, and clean cancellation saving API spend.",
-    not: "Streaming does **NOT** reduce total generation time or eliminate hallucinations — and **always sanitise streamed markdown**!"
+    not: "Streaming does **NOT** reduce total generation time or eliminate hallucinations — and **always sanitise streamed markdown**!",
+    seq: {
+      at: 5,
+      lanes: ["Browser", "Your server", "Model"],
+      rows: [
+        ["Ask", 0, 1, "Question, no key"],
+        ["Ask", 1, 2, "Question with the key"],
+        ["Stream", 2, 1, "“The”"],
+        ["Stream", 1, 0, "“The”"],
+        ["Stream", 2, 1, "“ answer is…”"],
+        ["Stream", 1, 0, "“ answer is…”"],
+        ["Stop", 0, 1, "Connection closed"],
+        ["Stop", 1, 2, "Cancel"]
+      ],
+      read: "Your server passes pieces along as they come. When the browser leaves, your server should cancel too, or you keep paying for text nobody reads."
+    }
   },
   tables: [
     {

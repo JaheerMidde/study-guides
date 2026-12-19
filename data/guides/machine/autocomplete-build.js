@@ -85,7 +85,21 @@ registerGuide("autocomplete-build", {
   ],
   detail: {
     gives: "A fast, correct autocomplete that never shows results for an old query, handles slow and failing networks, and works with keyboard and screen readers.",
-    not: "Debouncing alone does not prevent races; you still need to abort or ignore stale responses."
+    not: "Debouncing alone does not prevent races; you still need to abort or ignore stale responses.",
+    seq: {
+      at: 3,
+      lanes: ["User", "Page", "Server"],
+      rows: [
+        ["First search", 0, 1, "Types “a”"],
+        ["First search", 1, 2, "Search “a” (slow)"],
+        ["Second search", 0, 1, "Types “ap”"],
+        ["Second search", 1, 2, "Search “ap”"],
+        ["Second search", 2, 1, "Results for “ap”"],
+        ["Second search", 1, 0, "Shows them"],
+        ["Too late", 2, 1, "Results for “a”: ignore"]
+      ],
+      read: "The older reply arrives last. Without a cancel or a check, it would replace the right results."
+    }
   },
   tables: [
     {
