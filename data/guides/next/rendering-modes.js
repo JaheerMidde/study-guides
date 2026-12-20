@@ -217,7 +217,7 @@ export default async function Laptop({ params }) {
   const laptop = await res.json();
   return <h1>{laptop.name}</h1>;
 }
-// elsewhere, when the laptop is edited: revalidateTag(\`laptop-\${id}\`)
+// elsewhere, when the laptop is edited: revalidateTag(\`laptop-\${id}\`, 'max')
 
 // SSR: app/orders/page.js — personal, rendered on every request
 import { cookies } from 'next/headers';

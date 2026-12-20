@@ -236,7 +236,7 @@ async function Reviews({ id }) {
 // app/api/catalog-updated/route.js — called by the catalogue service on edits
 export async function POST(req) {
   const { id } = await req.json();
-  revalidateTag(\`product-\${id}\`); // replace the cached description now
+  revalidateTag(\`product-\${id}\`, 'max'); // refresh the cached description in the background
   return Response.json({ ok: true });
 }`,
   walk: [

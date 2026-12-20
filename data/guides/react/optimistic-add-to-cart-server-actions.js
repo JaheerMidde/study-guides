@@ -143,7 +143,7 @@ registerGuide("optimistic-add-to-cart-server-actions", {
         ["Count jumps back with no explanation", "Error not surfaced", "Return an error result and show it with useActionState"],
         ["Two items added on double click", "No pending state, no idempotency", "useFormStatus disable plus server idempotency key"],
         ["Count wrong after several quick adds", "Responses applied out of order", "Sequential actions, sequence numbers or set-quantity operations"],
-        ["Preview never matches server", "No revalidation after the action", "revalidateTag('cart') in the action"],
+        ["Preview never matches server", "No revalidation after the action", "updateTag('cart') in the action"],
         ["Another user's cart affected", "User id taken from form data", "Read the user from the session on the server"]
       ],
       note: "Every Server Action is a public endpoint. Check who the user is and validate input inside it."
@@ -175,7 +175,7 @@ registerGuide("optimistic-add-to-cart-server-actions", {
   ],
   code: `// app/cart/actions.js
 'use server';
-import { revalidateTag } from 'next/cache';
+import { updateTag } from 'next/cache';
 import { getUserId } from '@/lib/session';
 import { db, seenKey } from '@/lib/db';
 
@@ -190,7 +190,7 @@ export async function addToCart(prevState, formData) {
   if (!inStock) return { ok: false, error: 'Sorry, this item just sold out.' };
 
   await db.addItem(userId, productId, key);
-  revalidateTag('cart');                          // re-read the real cart
+  updateTag('cart');                              // re-read the real cart
   return { ok: true };
 }
 

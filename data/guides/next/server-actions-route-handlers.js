@@ -297,7 +297,7 @@ export async function POST(request) {
       "Why does the new item not appear?",
       "An action saves a product, but the product list still shows old data. What is missing?",
       "Cached data must be refreshed.",
-      "Call revalidatePath('/products') or revalidateTag('products') after saving."
+      "Call revalidatePath('/products') or updateTag('products') after saving."
     ]
   ],
   myths: [
