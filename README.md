@@ -41,3 +41,8 @@ Your notes and finished marks are stored in your browser only. **Study guides â†
 `scripts/depth.js` defines the minimum for a full guide.
 
 Found a wrong fact? Open an issue with the guide's name and a source.
+
+## Scope notes
+
+- **Offline first, zero dependencies:** Everything runs directly over `file://` with no build step for readers.
+- **Not included by choice:** A live React/TypeScript playground, light theme toggle, service worker/PWA, and GitHub Pages deployment are intentionally left out until needed. See `CONTRIBUTING.md` for how to propose changes.

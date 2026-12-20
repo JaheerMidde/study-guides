@@ -181,6 +181,11 @@ const bullets = list => `<ul>${items(list)}</ul>`;
 const spoken = (say, [more, ...questions]) => `<div class="block good"><p class="muted">About ${Math.round((say + ' ' + more).split(/\s+/).length / 150 * 12) * 5} seconds at a calm pace. Use your own words, not these.</p><p>${rich(say)}</p><p>${rich(more)}</p></div>
   <h3>Likely follow-up questions</h3>${questions.map(([q, a]) => `<details><summary>${rich(q)}</summary><p>${rich(a)}</p></details>`).join('')}`;
 
+const guideConceptLinks = g => {
+  const hits = CONCEPTS.filter(([, tracks, titles]) => tracks.includes(g.track) || titles.test(g.title)).slice(0, 4);
+  return hits.length ? `<p><b>Browse by concept:</b> ${hits.map(([name]) => `<a class="tag" href="#/concepts/${slug(name)}">${esc(name)}</a>`).join('')}</p>` : '';
+};
+
 const sections = (g, e) => [
   ['The question in plain English', `${scenario(e.scenario)}<div class="card"><ol>${items(e.ask)}</ol></div>
     <div class="block staff"><h4>What a hiring team expects</h4><p>${rich(e.expects)}</p></div>`],
@@ -206,7 +211,7 @@ const sections = (g, e) => [
   ['Check your understanding', `${quizBox(g)}<p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
     ${[...g.check, ...e.quiz].map(([q, a], i) => `<details class="quiz"><summary><b class="q-num">Q${i + 1}</b> ${rich(q)}</summary><h4>Answer</h4><p>${rich(a)}</p></details>`).join('')}`],
   ['Key takeaways', `<div class="block good keys">${bullets([...e.keys, ...e.moreKeys])}<p><b>The one rule to remember:</b> ${rich(e.rule)}</p></div>
-    <div class="block good"><h4>Keep learning</h4><p><b>Related guides</b></p><ul>${e.deeper.next.map(id => GUIDES.find(x => x.id === id)).map(x => `<li><a href="#/guide/${x.id}">${rich(x.title)}</a> <span class="tag ${x.level}">${x.level}</span></li>`).join('')}</ul><p><a href="#/concepts">Browse all guides by concept</a></p></div>`]
+    <div class="block good"><h4>Keep learning</h4><p><b>Related guides</b></p><ul>${e.deeper.next.map(id => GUIDES.find(x => x.id === id)).map(x => `<li><a href="#/guide/${x.id}">${rich(x.title)}</a> <span class="tag ${x.level}">${x.level}</span></li>`).join('')}</ul>${guideConceptLinks(g)}<p><a href="#/concepts">Browse all guides by concept</a></p></div>`]
 ];
 
 function guide(id) {
