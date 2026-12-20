@@ -33,7 +33,7 @@ const total = routes.length;
         const wide = `const w = document.documentElement; return w.scrollWidth > w.clientWidth ? [...document.querySelectorAll('#app *')].filter(x => x.getBoundingClientRect().right > w.clientWidth + 1 && !x.closest('.scroll,pre,.http')).slice(0, 2).map(x => x.tagName + '.' + x.className) .join(', ') || 'page' : '';`;
         const desktop = await page.run(wide);
         await page.size(375, 800, true);
-        const phone = await page.run(wide);
+        const phone = await page.run(`void document.documentElement.offsetHeight; ${wide}`);
         if (desktop) bad('scrolls sideways on desktop: ' + desktop);
         if (phone) bad('scrolls sideways on a phone: ' + phone);
         const html = await page.run(`return document.getElementById('app').innerHTML`);

@@ -11,16 +11,25 @@ async function openBrowser() {
   if (!CHROME) throw new Error('Chrome not found. Set CHROME to its path.');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-check-'));
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--no-first-run', '--disable-ipc-flooding-protection', '--no-default-browser-check', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox', '--disable-setuid-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    '--no-first-run', '--disable-ipc-flooding-protection', '--no-default-browser-check', '--disable-gpu', '--disable-dev-shm-usage',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+    '--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox', '--disable-setuid-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let chromeLog = '';
+  chrome.stderr.on('data', d => { chromeLog = (chromeLog + d).slice(-4000); });
   const url = await new Promise((resolve, reject) => {
-    let log = '';
-    chrome.stderr.on('data', d => { log += d; const m = log.match(/ws:\/\/\S+/); if (m) resolve(m[0]); });
-    chrome.on('exit', () => reject(new Error('Chrome stopped: ' + log.slice(-300))));
+    const onData = d => { const m = (chromeLog + d).match(/ws:\/\/\S+/); if (m) { chrome.stderr.off('data', onData); resolve(m[0]); } };
+    chrome.stderr.on('data', onData);
+    chrome.once('exit', code => reject(new Error(`Chrome exited (${code}): ${chromeLog.slice(-400)}`)));
   });
   const socket = new WebSocket(url);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   let id = 0;
   const waiting = new Map(), listeners = new Map();
+  chrome.once('exit', code => {
+    const err = new Error(`Chrome exited unexpectedly (code ${code}): ${chromeLog.slice(-400)}`);
+    for (const { reject } of waiting.values()) reject(err);
+    waiting.clear();
+  });
   socket.onmessage = ({ data }) => {
     const m = JSON.parse(data);
     if (m.id) { if (!waiting.has(m.id)) return; const { resolve, reject } = waiting.get(m.id); waiting.delete(m.id); m.error ? reject(new Error(m.error.message)) : resolve(m.result); }
