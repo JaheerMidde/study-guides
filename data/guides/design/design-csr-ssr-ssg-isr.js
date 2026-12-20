@@ -84,6 +84,45 @@ registerGuide("design-csr-ssr-ssg-isr", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "Choosing SSG, ISR, SSR or CSR",
+      boxes: {
+        q: ["Same for all users?", 0, 1],
+        ssg: ["SSG (build once)", 1, 0],
+        isr: ["ISR (revalidate)", 1, 1],
+        ssr: ["SSR (per request)", 1, 2],
+        csr: ["CSR (private app)", 2, 2]
+      },
+      arrows: [["q", "ssg"], ["q", "isr"], ["q", "ssr"], ["ssr", "csr"]],
+      frames: [
+        {
+          caption: "Start with two questions: is the content public/SEO-critical, and how often does it change?",
+          on: ["q"],
+          hide: ["ssg", "isr", "ssr", "csr"]
+        },
+        {
+          caption: "Small, rarely changing public pages (docs, landing pages): **SSG** serves pure HTML from the CDN.",
+          on: ["q", "ssg"],
+          hide: ["isr", "ssr", "csr"]
+        },
+        {
+          caption: "Huge catalogs or frequently edited public pages: **ISR** caches static HTML and refreshes stale keys in the background.",
+          on: ["q", "isr"],
+          hide: ["ssg", "ssr", "csr"]
+        },
+        {
+          caption: "Personalized or strictly live public pages: **SSR + Streaming** flushes fast chrome first and streams slow panels.",
+          on: ["q", "ssr"],
+          hide: ["ssg", "isr", "csr"]
+        },
+        {
+          caption: "Authenticated internal dashboards that need no SEO: **CSR** keeps server load near zero and feels snappy after boot.",
+          on: ["ssr", "csr"],
+          hide: ["ssg", "isr"]
+        }
+      ]
+    },
     gives: "Exact framework-agnostic decision tree matching every route to its fastest, cheapest, safest rendering strategy.",
     not: "SSR does **not** automatically make a page *faster* than CSR — slow backend DB queries can make SSR TTFB terrible while a giant hydrated bundle still lags INP."
   },

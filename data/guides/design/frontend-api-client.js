@@ -82,6 +82,38 @@ registerGuide("frontend-api-client", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "Resilient API client request lifecycle",
+      boxes: {
+        call: ["App call + timeout", 0, 1],
+        http: ["fetch + AbortSignal", 1, 1],
+        ref: ["Single-flight refresh", 2, 0],
+        ret: ["Backoff retry (safe)", 2, 2]
+      },
+      arrows: [["call", "http"], ["http", "ref", "401"], ["http", "ret", "429/5xx"]],
+      frames: [
+        {
+          caption: "Every request gets a hard timeout joined with any caller `AbortSignal` so hung connections never stall the UI.",
+          on: ["call", "http"],
+          hide: ["ref", "ret"]
+        },
+        {
+          caption: "On `401`, five parallel requests share one single-flight token refresh promise instead of firing five refresh calls.",
+          on: ["http", "ref"],
+          hide: ["ret"]
+        },
+        {
+          caption: "On `429` or `503`, retry only safe/idempotent methods with jittered exponential backoff and honor `Retry-After`.",
+          on: ["http", "ret"],
+          hide: ["ref"]
+        },
+        {
+          caption: "Parse error bodies defensively and attach correlation IDs so support can trace failures from UI click to backend log.",
+          on: ["call", "http"]
+        }
+      ]
+    },
     gives: "Resilient, debuggable, double-charge-proof network layer shared across every screen and hook.",
     not: "Frontend `Idempotency-Key` only works if the **backend** persists and deduplicates that key."
   },

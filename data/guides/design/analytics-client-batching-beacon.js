@@ -81,6 +81,37 @@ registerGuide("analytics-client-batching-beacon", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 4,
+      title: "Batching and reliable exit flush",
+      boxes: {
+        ev: ["track() event", 0, 1],
+        gate: ["Consent + PII scrub", 1, 1],
+        buf: ["Bounded queue", 2, 1],
+        flush: ["sendBeacon / keepalive", 3, 1]
+      },
+      arrows: [["ev", "gate"], ["gate", "buf"], ["buf", "flush"]],
+      frames: [
+        {
+          caption: "Events hit a consent gate *first* — no tracking fires before consent, and emails/tokens are scrubbed before queuing.",
+          on: ["ev", "gate"],
+          hide: ["buf", "flush"]
+        },
+        {
+          caption: "Valid events push in `O(1)` into a capped in-memory queue with a unique `eventId` for server deduplication.",
+          on: ["gate", "buf"],
+          hide: ["flush"]
+        },
+        {
+          caption: "Flush when the batch hits `batchSize` (for example 20) OR the timer fires (5 s) — keeping HTTP quiet on the hot path.",
+          on: ["buf", "flush"]
+        },
+        {
+          caption: "On `visibilitychange` (hidden) or `pagehide`, send remaining bytes with `sendBeacon` (≤ 64 KB) or `fetch(..., { keepalive: true })`.",
+          on: ["buf", "flush"]
+        }
+      ]
+    },
     gives: "Sub-3 KB, zero-jank, GDPR-clean analytics with near-100% delivery even on tab close.",
     not: "Even with `sendBeacon` + `keepalive`, **ad blockers and abrupt OS kills** mean browser analytics is always *best-effort* — never bill customers or track revenue strictly from client beacons."
   },

@@ -82,6 +82,42 @@ registerGuide("oauth-pkce-sso-logout", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "Authorization Code + PKCE flow",
+      boxes: {
+        app: ["Client app", 0, 1],
+        idp: ["IdP /authorize", 1, 0],
+        tok: ["IdP /token", 1, 2],
+        ok: ["Verify state + PKCE", 2, 1]
+      },
+      arrows: [["app", "idp", "challenge"], ["idp", "app", "code+state"], ["app", "tok", "verifier"], ["tok", "ok"]],
+      frames: [
+        {
+          caption: "Before redirecting, create a random `code_verifier`, hash it to `code_challenge`, and store a random `state` nonce.",
+          on: ["app"],
+          hide: ["idp", "tok", "ok"]
+        },
+        {
+          caption: "Send the user to `/authorize` with `code_challenge` and `state` — the secret `code_verifier` never leaves the client.",
+          on: ["app", "idp"],
+          hide: ["tok", "ok"]
+        },
+        {
+          caption: "On callback, verify `state` matches exactly to stop login CSRF before using the one-time `code`.",
+          on: ["idp", "app"],
+          hide: ["tok", "ok"]
+        },
+        {
+          caption: "Exchange `code` + raw `code_verifier` at `/token`. The IdP hashes the verifier; a stolen code alone is useless.",
+          on: ["app", "tok", "ok"]
+        },
+        {
+          caption: "Strip `code` and `state` from the URL immediately with `history.replaceState` so Referer headers never leak them.",
+          on: ["ok"]
+        }
+      ]
+    },
     gives: "OAuth 2.1–compliant login, zero password handling, SSO convenience, and clean shared-device logout.",
     not: "OAuth is **authorization**, **OIDC** is **authentication** (`id_token`) — never use an `id_token` as an API `access_token`!"
   },

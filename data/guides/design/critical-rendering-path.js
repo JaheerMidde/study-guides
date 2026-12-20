@@ -83,6 +83,39 @@ registerGuide("critical-rendering-path", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 5,
+      title: "From HTML bytes to pixels on screen",
+      boxes: {
+        html: ["HTML -> DOM", 0, 0],
+        css: ["CSS -> CSSOM", 0, 2],
+        rt: ["Render Tree", 1, 1],
+        lay: ["Layout", 2, 1],
+        pnt: ["Paint & Composite", 3, 1]
+      },
+      arrows: [["html", "rt"], ["css", "rt"], ["rt", "lay"], ["lay", "pnt"]],
+      frames: [
+        {
+          caption: "The parser streams HTML bytes into the DOM while the preload scanner requests stylesheets and scripts early.",
+          on: ["html"],
+          hide: ["css", "rt", "lay", "pnt"]
+        },
+        {
+          caption: "CSS is render-blocking: the browser builds the CSSOM before painting so users never see an unstyled flash.",
+          on: ["html", "css"],
+          hide: ["rt", "lay", "pnt"]
+        },
+        {
+          caption: "DOM and CSSOM merge into the Render Tree, skipping hidden nodes like `display: none` and `<head>`.",
+          on: ["html", "css", "rt"],
+          hide: ["lay", "pnt"]
+        },
+        {
+          caption: "Layout computes exact box sizes and coordinates; Paint draws layers and the compositor combines them on the GPU.",
+          on: ["rt", "lay", "pnt"]
+        }
+      ]
+    },
     gives: "Exact mental map to diagnose slow first paint, render-blocking CSS/JS, FOUC, and janky animations.",
     not: "`display: none` removes an element from the Render Tree, **not** from the DOM — it still sits in JS/DOM memory and can still trigger network fetches (e.g. `<img>` unless `lazy`!)."
   },

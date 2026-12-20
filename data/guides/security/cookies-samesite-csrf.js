@@ -81,6 +81,39 @@ registerGuide("cookies-samesite-csrf", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "How SameSite and CSRF tokens block forged POSTs",
+      boxes: {
+        evil: ["evil.example form", 0, 0],
+        good: ["shop.example page", 0, 2],
+        browser: ["Browser cookie jar", 1, 1],
+        server: ["shop.example API", 2, 1]
+      },
+      arrows: [["evil", "browser"], ["good", "browser"], ["browser", "server"]],
+      frames: [
+        {
+          caption: "A malicious page submits a hidden POST form straight to `shop.example/transfer`.",
+          on: ["evil", "browser"],
+          hide: ["good", "server"]
+        },
+        {
+          caption: "With `SameSite=Lax` (or `Strict`), the browser refuses to send the session cookie on cross-site POSTs.",
+          on: ["evil", "browser", "server"],
+          hide: ["good"]
+        },
+        {
+          caption: "For defence in depth, the server also checks `Sec-Fetch-Site` / `Origin` and validates an unpredictable per-session CSRF token.",
+          on: ["good", "browser", "server"],
+          hide: ["evil"]
+        },
+        {
+          caption: "State changes are never allowed on `GET` requests, keeping top-level link navigations safe.",
+          on: ["good", "server"],
+          hide: ["evil"]
+        }
+      ]
+    },
     gives: "Rock-solid protection against cross-site forged mutations without breaking normal email/Slack login links.",
     not: "`SameSite` does **NOT** stop **XSS** (same-origin) or **sibling-subdomain attacks** (same-site) — pair with CSP & `__Host-`!"
   },

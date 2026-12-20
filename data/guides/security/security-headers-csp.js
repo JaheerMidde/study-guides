@@ -81,6 +81,38 @@ registerGuide("security-headers-csp", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 4,
+      title: "Rolling out a strict CSP without breaking prod",
+      boxes: {
+        base: ["1. Base headers", 0, 1],
+        ro: ["2. Report-Only CSP", 1, 1],
+        fix: ["3. Fix violations", 2, 1],
+        enf: ["4. Enforce CSP", 3, 1]
+      },
+      arrows: [["base", "ro"], ["ro", "fix"], ["fix", "enf"]],
+      frames: [
+        {
+          caption: "Start with low-risk headers everywhere: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `frame-ancestors`, and staged `HSTS`.",
+          on: ["base"],
+          hide: ["ro", "fix", "enf"]
+        },
+        {
+          caption: "Deploy strict nonce-based CSP under `Content-Security-Policy-Report-Only` so nothing breaks while real traffic sends violation reports.",
+          on: ["base", "ro"],
+          hide: ["fix", "enf"]
+        },
+        {
+          caption: "Group reports, remove inline scripts/handlers, and verify third-party tags match `'strict-dynamic'` or explicit nonces.",
+          on: ["ro", "fix"],
+          hide: ["enf"]
+        },
+        {
+          caption: "Switch to enforcing `Content-Security-Policy` once noise drops near zero, and keep reporting enabled for regressions.",
+          on: ["fix", "enf"]
+        }
+      ]
+    },
     gives: "Blocks unapproved scripts, clickjacking, MIME sniffing, URL referrer leaks, and HTTP downgrades — massive defense-in-depth.",
     not: "CSP does **NOT** fix XSS inside your own allowed JS, **CSRF**, or **backend authorization bugs** — always escape output too."
   },

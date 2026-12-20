@@ -82,6 +82,38 @@ registerGuide("supply-chain-third-party-sri", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Protecting builds from tampered packages and CDNs",
+      boxes: {
+        ci: ["npm ci --ignore", 0, 1],
+        lock: ["Locked SHA hashes", 1, 1],
+        sri: ["SRI integrity attr", 2, 0],
+        box: ["Sandboxed iframe", 2, 2]
+      },
+      arrows: [["ci", "lock"], ["lock", "sri"], ["lock", "box"]],
+      frames: [
+        {
+          caption: "Install from the lockfile with `--ignore-scripts` in CI where possible so postinstall malware cannot grab secrets.",
+          on: ["ci"],
+          hide: ["lock", "sri", "box"]
+        },
+        {
+          caption: "The lockfile pins exact resolved versions and cryptographic integrity hashes for every transitive package.",
+          on: ["ci", "lock"],
+          hide: ["sri", "box"]
+        },
+        {
+          caption: "For immutable CDN assets, add `integrity=\"sha384-...\" crossorigin=\"anonymous\"` so browsers refuse tampered files.",
+          on: ["lock", "sri"],
+          hide: ["box"]
+        },
+        {
+          caption: "For mutable vendor widgets that cannot use SRI, isolate untrusted UI inside a tightly restricted sandboxed `<iframe>`.",
+          on: ["lock", "box"]
+        }
+      ]
+    },
     gives: "Dramatically smaller attack surface, tamper-proof CI installs, Magecart protection on checkout, and signal-rich vuln triage.",
     not: "Lockfiles & `npm audit` only check **known** CVEs — **`--ignore-scripts`, release cooldowns, CSP, and sandboxing** are what catch **brand-new zero-day takeovers**."
   },

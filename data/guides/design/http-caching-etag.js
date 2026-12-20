@@ -83,6 +83,38 @@ registerGuide("http-caching-etag", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 4,
+      title: "Immutable assets vs ETag revalidation",
+      boxes: {
+        html: ["index.html", 0, 0],
+        js: ["app.a8f3.js", 0, 2],
+        cdn: ["Browser / CDN", 1, 1],
+        srv: ["Origin server", 2, 1]
+      },
+      arrows: [["html", "cdn"], ["js", "cdn"], ["cdn", "srv", "304 check"]],
+      frames: [
+        {
+          caption: "Content-hashed JS/CSS uses `max-age=31536000, immutable` — the browser skips the network completely for a year.",
+          on: ["js", "cdn"],
+          hide: ["html", "srv"]
+        },
+        {
+          caption: "`index.html` uses `no-cache` (meaning revalidate, not do not store!) so deploys propagate immediately.",
+          on: ["html", "cdn"],
+          hide: ["js", "srv"]
+        },
+        {
+          caption: "On reload, the browser sends `If-None-Match: \"v1\"`. If unchanged, the server answers `304 Not Modified` with zero body.",
+          on: ["cdn", "srv"],
+          hide: ["js"]
+        },
+        {
+          caption: "If a new deploy changed the hash, `index.html` returns `200` pointing to `app.b91c.js` while old bundles remain cache-safe.",
+          on: ["html", "cdn", "srv"]
+        }
+      ]
+    },
     gives: "Zero-latency repeat loads, instant deploy rollouts without telling users 'hard refresh', and massive origin bandwidth savings.",
     not: "Setting `immutable` on an **unhashed** file (like `/config.json` or `/index.html`) is a disaster — you cannot remotely wipe users' browser caches."
   },

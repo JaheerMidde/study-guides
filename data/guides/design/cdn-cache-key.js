@@ -83,6 +83,38 @@ registerGuide("cdn-cache-key", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "Designing a safe CDN cache key",
+      boxes: {
+        req: ["Incoming request", 0, 1],
+        norm: ["Normalize key", 1, 1],
+        hit: ["Shared cache hit", 2, 0],
+        miss: ["Origin render", 2, 2]
+      },
+      arrows: [["req", "norm"], ["norm", "hit"], ["norm", "miss"]],
+      frames: [
+        {
+          caption: "Strip tracking params (`utm_*`, `fbclid`) and normalize query order so equivalent requests share one cache entry.",
+          on: ["req", "norm"],
+          hide: ["hit", "miss"]
+        },
+        {
+          caption: "Include only dimensions that change the HTML bytes (path, locale, currency, device bucket) — never raw `User-Agent` or cookies.",
+          on: ["norm"],
+          hide: ["hit", "miss"]
+        },
+        {
+          caption: "A lean, low-cardinality key turns fragmented misses into high CDN hit rates and protects origin CPUs.",
+          on: ["norm", "hit"],
+          hide: ["miss"]
+        },
+        {
+          caption: "On a miss, coalesce concurrent requests for the same key so a traffic spike triggers one origin render instead of a stampede.",
+          on: ["norm", "miss"]
+        }
+      ]
+    },
     gives: "`> 90%` cache hit ratios, `~15 ms` global TTFB, origin protection during traffic spikes, and zero cross-locale / cross-user leaks.",
     not: "A CDN is **not** a magic privacy shield — one wrong `public` header on a personalized response serves **Customer A's data globally**."
   },

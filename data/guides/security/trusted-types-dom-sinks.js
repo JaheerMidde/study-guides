@@ -82,6 +82,38 @@ registerGuide("trusted-types-dom-sinks", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "Trusted Types guarding dangerous DOM sinks",
+      boxes: {
+        raw: ["Untrusted string", 0, 1],
+        pol: ["Sanitizer policy", 1, 0],
+        sink: ["innerHTML sink", 2, 1],
+        blk: ["TypeError blocked", 1, 2]
+      },
+      arrows: [["raw", "blk"], ["raw", "pol"], ["pol", "sink"]],
+      frames: [
+        {
+          caption: "When Trusted Types are enforced, assigning a raw string straight to `element.innerHTML` throws a `TypeError` immediately.",
+          on: ["raw", "blk"],
+          hide: ["pol", "sink"]
+        },
+        {
+          caption: "Only values created by a named, audited policy (for example running DOMPurify) return a `TrustedHTML` wrapper.",
+          on: ["raw", "pol"],
+          hide: ["blk", "sink"]
+        },
+        {
+          caption: "The DOM sink accepts the `TrustedHTML` object and rejects every unreviewed code path across the whole app.",
+          on: ["pol", "sink"],
+          hide: ["blk"]
+        },
+        {
+          caption: "Lock `trusted-types` in CSP to list only your audited policy names so attackers cannot register their own bypass policy.",
+          on: ["pol", "sink"]
+        }
+      ]
+    },
     gives: "Reduces DOM-XSS auditing from **500k lines** down to **1–3 tiny Security-owned policies**, catching even **zero-day library bugs** at runtime.",
     not: "Trusted Types **does NOT block server-side reflected/stored HTML** (pair with **nonce CSP + SSR escaping**) or **`href='javascript:'` clicks** (allowlist URLs)."
   },

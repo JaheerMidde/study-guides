@@ -81,6 +81,38 @@ registerGuide("auth-token-storage", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "BFF + HttpOnly cookie auth flow",
+      boxes: {
+        browser: ["Browser (no tokens)", 0, 1],
+        bff: ["BFF / edge server", 1, 1],
+        api: ["Resource API", 2, 1],
+        idp: ["Identity Provider", 1, 0]
+      },
+      arrows: [["browser", "bff", "cookie"], ["bff", "idp", "OAuth"], ["bff", "api", "token"]],
+      frames: [
+        {
+          caption: "The browser never sees access or refresh tokens in JS — it only sends an opaque `HttpOnly; Secure; SameSite` session cookie.",
+          on: ["browser", "bff"],
+          hide: ["api", "idp"]
+        },
+        {
+          caption: "The BFF exchanges the OAuth code with the Identity Provider and stores real tokens encrypted server-side.",
+          on: ["bff", "idp"],
+          hide: ["api"]
+        },
+        {
+          caption: "On each API call, the browser attaches the cookie automatically and the BFF forwards the short-lived bearer token upstream.",
+          on: ["browser", "bff", "api"]
+        },
+        {
+          caption: "If XSS ever runs in the tab, attackers cannot read `HttpOnly` cookies or exfiltrate a refresh token from `localStorage`.",
+          on: ["browser"],
+          arrows: [["browser", "bff", "XSS blocked"]]
+        }
+      ]
+    },
     gives: "Eliminates XSS token exfiltration, gives instant session revocation, and avoids multi-tab `localStorage` exposure.",
     not: "No browser storage option can stop a live **active XSS** script from making requests as the victim while the tab is open — keep **XSS defenses** strong."
   },
