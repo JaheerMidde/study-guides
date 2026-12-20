@@ -84,6 +84,58 @@ registerGuide("playwright-gitlab-ci", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "Four shards merge into one report",
+      boxes: {
+        push: ["MR push", 0, 1],
+        s1: ["Shard 1/4", 1, 0],
+        s2: ["Shard 2/4 (fail)", 1, 1],
+        s3: ["Shard 3/4", 1, 2],
+        s4: ["Shard 4/4", 1, 3],
+        blobs: ["blob-report/*.zip", 2, 1],
+        merge: ["merge-reports", 3, 1],
+        html: ["One HTML report", 4, 1]
+      },
+      arrows: [
+        ["push", "s1"],
+        ["push", "s2"],
+        ["push", "s3"],
+        ["push", "s4"],
+        ["s1", "blobs"],
+        ["s2", "blobs"],
+        ["s3", "blobs"],
+        ["s4", "blobs"],
+        ["blobs", "merge"],
+        ["merge", "html"]
+      ],
+      frames: [
+        {
+          caption: "A push starts four identical jobs via `parallel: 4`. GitLab sets `CI_NODE_INDEX` from 1 to 4 and `CI_NODE_TOTAL` to 4.",
+          on: ["push", "s1", "s2", "s3", "s4"],
+          hide: ["blobs", "merge", "html"]
+        },
+        {
+          caption: "Each shard runs only its slice of the tests using `--shard=$CI_NODE_INDEX/$CI_NODE_TOTAL` and the pinned Playwright Docker image.",
+          on: ["s1", "s2", "s3", "s4"],
+          hide: ["blobs", "merge", "html"]
+        },
+        {
+          caption: "Shard 2 fails. Because `artifacts.when: always` is set, every shard still uploads its blob ZIP — including traces and failure screenshots.",
+          on: ["s2", "blobs"],
+          hide: ["merge", "html"]
+        },
+        {
+          caption: "The `merge-reports` job also has `when: always`. Without it, GitLab skips the report job whenever any shard fails.",
+          on: ["blobs", "merge"],
+          hide: ["html"]
+        },
+        {
+          caption: "`npx playwright merge-reports --reporter=html ./all-blob-reports` produces one report with all 120 tests and the shard 2 trace.",
+          on: ["merge", "html"]
+        }
+      ]
+    },
     gives: "Sub-5-minute sharded Playwright CI with one unified HTML report, GitLab JUnit widget integration and zero browser-install bloat.",
     not: "Sharding does **not** fix slow per-test setup or mega-spec imbalance — always keep individual tests fast and split giant spec files."
   },
@@ -164,6 +216,52 @@ registerGuide("playwright-gitlab-ci", {
     },
     add: "Senior engineers tie the **Playwright Docker tag** tightly to `package-lock.json`, calculate the **Amdahl's-law knee** for shard counts, use **`blob` reports + `when: always` merge**, expose **JUnit inline in GitLab MRs**, and expire duplicate trace storage aggressively."
   },
+  scenario: {
+    title: "the merge request queue that ate the afternoon",
+    text: [
+      "Your team has 120 Playwright tests. They run one after another in a single GitLab CI job, taking 19 minutes on every push. Developers wait, context-switch, and merge late in the day.",
+      "Someone turns on `parallel: 4` and opens a merge request. Now all four jobs pass in 5 minutes — except the HTML report artifact only shows the last shard's 30 tests, and when shard 2 fails, nobody gets a report at all."
+    ],
+    code: {
+      lang: "yaml",
+      src: "e2e:\n  parallel: 4\n  script:\n    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL --reporter=html\n  artifacts:\n    paths: [playwright-report/]   # only uploads on success, and overwrites per shard"
+    },
+    asks: [
+      "Why does each shard need `--reporter=blob` instead of `--reporter=html`?",
+      "What happens to `merge-reports` when shard 2 fails, and which flag prevents that?",
+      "How do you keep browser downloads fast and runner memory stable?"
+    ]
+  },
+  prereqs: ["playwright-network-mocking", "playwright-flaky-e2e", "test-what"],
+  edge: [
+    {
+      q: "One shard takes 9 minutes while the other three finish in 3. What happened?",
+      a: "Playwright splits tests evenly by file or test count, not by wall-clock time. One slow spec file (or `test.describe.serial` block) dominates a shard. Enable `fullyParallel: true` where safe, split huge spec files, or keep timings balanced across files."
+    },
+    {
+      q: "Why does `--ipc=host` show up in Playwright's Docker docs?",
+      a: "Chromium uses `/dev/shm` shared memory. Docker's default 64 MB limit can crash large pages or tabs. Running with `--ipc=host` (or a larger `shm_size`) stops random renderer crashes in CI."
+    },
+    {
+      q: "What if you upgrade `@playwright/test` in `package.json` but forget the Docker image tag?",
+      a: "The browser revisions won't match. Either tests refuse to launch or Playwright falls back to downloading hundreds of megabytes on every shard. Pin both versions in the same commit and renovate them together."
+    },
+    {
+      q: "Can a merge job distinguish a real failure from a pipeline where blob reports are missing?",
+      a: "Yes. Check that at least `CI_NODE_TOTAL` blob ZIPs exist before merging, otherwise a runner OOM on shard 3 could quietly produce an incomplete green-looking HTML report."
+    },
+    {
+      q: "How do you stop old trace ZIPs from filling GitLab storage?",
+      a: "Use short `expire_in` on shard blobs (for example `2 days`), keep the merged HTML report a bit longer (`7 days`), and record `trace: 'on-first-retry'` instead of `'on'` so passing runs stay small."
+    },
+    {
+      q: "How do you check shard splitting locally before pushing?",
+      a: "Run Playwright with `--list` or inspect a deterministic partition helper. That shows right away whether one folder or tag is empty.",
+      code: "function shard(items, index, total) {\n  return items.filter((_, i) => i % total === index - 1);\n}\nconst specs = ['a.spec', 'b.spec', 'c.spec', 'd.spec', 'e.spec', 'f.spec'];\nconsole.log('1/2:', shard(specs, 1, 2));\nconsole.log('2/2:', shard(specs, 2, 2));",
+      out: "1/2: [ 'a.spec', 'c.spec', 'e.spec' ]\n2/2: [ 'b.spec', 'd.spec', 'f.spec' ]"
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Playwright Docs: Sharding & `merge-reports`", "https://playwright.dev/docs/test-sharding"],
     ["Playwright Docs: Docker Images", "https://playwright.dev/docs/docker"],
@@ -216,6 +314,16 @@ merge-playwright-reports:
         src: "export default defineConfig({\n  workers: process.env.CI ? 2 : undefined,\n  retries: process.env.CI ? 1 : 0,\n  reporter: process.env.CI ? [['list'], ['blob']] : [['html']],\n  use: { trace: 'on-first-retry', screenshot: 'only-on-failure' }\n});",
         notes: [
           "Pairing `list` with `blob` gives readable live CI logs *and* a mergeable full trace report."
+        ]
+      },
+      {
+        lang: "yaml",
+        title: "production GitLab CI with blob check, junit summary and safe expiry",
+        src: "variables:\n  PW_IMAGE: mcr.microsoft.com/playwright:v1.58.0-noble # keep in sync with package-lock.json\n\ne2e:\n  stage: test\n  image: $PW_IMAGE\n  interruptible: true\n  parallel: 4\n  script:\n    - npm ci --cache .npm --prefer-offline\n    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL --reporter=blob\n  artifacts:\n    when: always\n    expire_in: 2 days\n    paths:\n      - blob-report/\n\nmerge-playwright-reports:\n  stage: report\n  image: $PW_IMAGE\n  needs:\n    - job: e2e\n      artifacts: true\n  when: always\n  script:\n    - npm ci --cache .npm --prefer-offline\n    - ls -la blob-report/\n    - npx playwright merge-reports --reporter=html ./blob-report\n  artifacts:\n    when: always\n    expire_in: 7 days\n    paths:\n      - playwright-report/",
+        notes: [
+          "One `PW_IMAGE` variable keeps the test and merge jobs on the same Playwright version.",
+          "`when: always` on both `artifacts` and `merge-playwright-reports` ensures failing runs still produce debuggable traces.",
+          "With `needs:` and `artifacts: true`, the merge job skips unrelated jobs and downloads only the shard blobs."
         ]
       }
     ]

@@ -47,7 +47,7 @@ registerGuide("vite-dev-works-build-breaks", {
   who: ["rehearsal", "real shipping", "triage list", "zero surprises", "complete gate"],
   read: "Always treat `vite build && vite preview` as the **real** app under test in CI — never trust `vite dev` alone.",
   explain: [
-    "Because Vite deliberately runs **two different engines** — esbuild + native ESM in dev, Rollup + minification in prod — rare but nasty differences sneak between them.",
+    "In **Vite 7 and earlier**, dev used esbuild + native ESM while prod used Rollup + minification. **Vite 8** unifies bundling on **Rolldown + Oxc**, which cuts drift and introduces consistent CommonJS interop, yet **dev is still unbundled** while **prod is bundled, statically replaced and minified** — so the same five failure modes still matter.",
     "Almost every 'works in dev, breaks in prod' bug comes from five exact causes: (1) **CJS/ESM default-export interop** (`pkg` is `{ default: fn }` in Rollup), (2) **env var replacement** (dynamic `import.meta.env[k]` returns `undefined`, or secrets/staging URLs baked into `dist/`), (3) **unanalysable dynamic `import(path)`**, (4) **minification mangling `fn.name` / `constructor.name`**, and (5) **circular ESM TDZ** exposed by chunk concatenation.",
     "The permanent fix is simple: run **`npx tsc --noEmit && npm run build`** plus Playwright smoke/E2E tests directly against **`vite preview`** (or the real built container) in CI."
   ],
@@ -84,6 +84,45 @@ registerGuide("vite-dev-works-build-breaks", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "Why dev hides what prod breaks",
+      boxes: {
+        src: ["Your source file", 0, 1],
+        dev: ["vite dev (ESM)", 1, 0],
+        prod: ["vite build (bundle)", 1, 2],
+        env: ["env[key] -> undefined", 2, 1],
+        min: ["fn.name mangled", 2, 2],
+        prev: ["vite preview + E2E", 3, 2]
+      },
+      arrows: [["src", "dev"], ["src", "prod"], ["prod", "env"], ["prod", "min"], ["min", "prev"]],
+      frames: [
+        {
+          caption: "The same file enters two very different pipelines: unbundled files in dev, bundled chunks in prod.",
+          on: ["src", "dev", "prod"],
+          hide: ["env", "min", "prev"]
+        },
+        {
+          caption: "`vite dev` serves modules one by one without minifying names or concatenating scopes.",
+          on: ["dev"],
+          hide: ["env", "min", "prev"]
+        },
+        {
+          caption: "`vite build` replaces literal `import.meta.env.VITE_*` references at build time. Dynamic `env[key]` misses the replacement.",
+          on: ["prod", "env"],
+          hide: ["min", "prev"]
+        },
+        {
+          caption: "Minification renames functions and classes to single letters like `a` or `t`. Checks on `err.constructor.name` break silently.",
+          on: ["prod", "min"],
+          hide: ["prev"]
+        },
+        {
+          caption: "Running Playwright smoke tests against `vite preview` tests the real built chunks before deployment.",
+          on: ["prev"]
+        }
+      ]
+    },
     gives: "A sharp 5-point diagnostic checklist resolves 'works in vite dev, breaks in vite build' bugs in minutes instead of hours.",
     not: "`vite dev` and `vite preview` still differ slightly from real CDNs (compression, headers, CSP, caching) — smoke-test staging too."
   },
@@ -164,6 +203,48 @@ registerGuide("vite-dev-works-build-breaks", {
     },
     add: "Senior engineers tie dev-vs-prod bugs directly to Vite's dual-engine architecture (esbuild vs Rollup+minify), diagnose fast with `vite preview` + `minify: false`, know `import.meta.env` literal replacement and runtime config for Docker, catch `import.meta.glob` / `vite:preloadError` deploy skew, and test the real built bundle in CI."
   },
+  scenario: {
+    title: "green on localhost, blank screen on staging",
+    text: [
+      "A new feature works without a single warning in `vite dev`. You push it, CI runs `vitest` and `eslint`, everything is green, and the staging deploy shows a blank page.",
+      "The console says `TypeError: formatPrice is not a function` — and on a second page, clicking a tab silently fails because `import.meta.env[envKey]` returned `undefined`."
+    ],
+    code: {
+      lang: "js",
+      src: "const envKey = 'VITE_' + region + '_API';\nconst apiUrl = import.meta.env[envKey];     // undefined after build replacement\n\nasync function loadPanel(name) {\n  return import('./panels/' + name);        // bundler cannot see every target file\n}"
+    },
+    asks: [
+      "Why does `vite dev` behave differently from `vite build` even when both are fast?",
+      "Why can't you read `import.meta.env[dynamicKey]` after a build?",
+      "What is the cheapest CI step that catches these bugs before they reach staging?"
+    ]
+  },
+  prereqs: ["vite-dev-vs-prod", "esm-vs-cjs", "esm-cycles-tdz-prod"],
+  edge: [
+    {
+      q: "How do you safely look up an env var by region or mode?",
+      a: "Map literal accesses once in a config file so the build can statically replace every property.",
+      code: "const API_BY_REGION = {\n  EU: 'https://eu.example.com',\n  US: 'https://us.example.com',\n};\nconst pickApi = (region) => API_BY_REGION[region] ?? API_BY_REGION.EU;\nconsole.log(pickApi('EU'), pickApi('UNKNOWN'));",
+      out: "https://eu.example.com https://eu.example.com"
+    },
+    {
+      q: "What happens when you put a secret in `VITE_STRIPE_SECRET_KEY`?",
+      a: "Vite embeds every `VITE_*` variable straight into the browser bundle as plain text. Only public configuration belongs there. Secrets stay on the server."
+    },
+    {
+      q: "A user keeps a tab open across a deploy and clicks a lazy route. What happens?",
+      a: "The old HTML asks for a chunk hash that no longer exists on the CDN, causing a dynamic import error. Listen for `vite:preloadError` and reload once (with a `sessionStorage` guard so a broken deploy doesn't loop forever)."
+    },
+    {
+      q: "Did Vite 8 completely remove CJS/ESM interop bugs?",
+      a: "No, it made them consistent and predictable. If an old package fails with `x is not a function`, check its `exports`/`default` shape or inspect the built chunk rather than guessing."
+    },
+    {
+      q: "Does `base: '/app/'` break hardcoded `/logo.png` paths?",
+      a: "Yes. Root-relative strings in JSX/HTML bypass the `base` prefix when served under a subpath. Import assets (`import logo from './logo.png'`) or prefix with `import.meta.env.BASE_URL`."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Vite Docs: Env Variables and Modes", "https://vite.dev/guide/env-and-mode.html"],
     ["Vite Docs: Glob Import (`import.meta.glob`)", "https://vite.dev/guide/features.html#glob-import"],
@@ -207,6 +288,15 @@ console.log(err.code === 'VALIDATION_ERROR');
         src: "npm ci\nnpx tsc --noEmit\nnpm run build\n# Point Playwright baseURL at vite preview (NOT vite dev!)\nnpx vite preview --port 4173",
         notes: [
           "Testing the compiled `dist/` bundle catches interop, env, chunking and minification issues automatically."
+        ]
+      },
+      {
+        lang: "js",
+        title: "loop-safe vite:preloadError recovery on deploy skew",
+        src: "window.addEventListener('vite:preloadError', (event) => {\n  const key = 'vite-preload-reloaded';\n  if (sessionStorage.getItem(key) === '1') return; // avoid infinite reload loop\n  sessionStorage.setItem(key, '1');\n  event.preventDefault();\n  window.location.reload();\n});\n\n// Clear the guard once the app boots cleanly\nwindow.addEventListener('load', () => {\n  sessionStorage.removeItem('vite-preload-reloaded');\n});",
+        notes: [
+          "Without the `sessionStorage` guard, a genuinely missing asset causes an endless reload loop for every user.",
+          "Calling `event.preventDefault()` stops the unhandled rejection noise while the page refreshes to the new `index.html`."
         ]
       }
     ]

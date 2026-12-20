@@ -83,6 +83,33 @@ registerGuide("vitest-sonarqube-coverage", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "How coverage drops from 86% to 0% to 61%",
+      lanes: ["Vitest", "lcov.info", "SonarQube"],
+      frames: [
+        {
+          caption: "Vitest runs tests and calculates 86% across only the files those tests imported.",
+          lanes: [["86% (imported)"], [], []]
+        },
+        {
+          caption: "If `lcov` isn't listed in `reporter` or the artifact isn't passed to the Sonar job, Sonar reads nothing and shows 0%.",
+          lanes: [["text only"], ["missing"], ["0%"]]
+        },
+        {
+          caption: "Even when `lcov.info` exists, absolute `SF:` paths from another folder fail to match Sonar's `sonar.sources` root.",
+          lanes: [["writes lcov"], ["wrong SF: path"], ["0%"]]
+        },
+        {
+          caption: "Once `SF:` matches `src/...`, Sonar includes untouched files at 0% and blends line + branch coverage.",
+          lanes: [["all src files"], ["SF:src/..."], ["61%"]]
+        },
+        {
+          caption: "Aligning `coverage.include`, `exclude` and `sonar.coverage.exclusions` brings both tools onto the same denominator.",
+          lanes: [["aligned list"], ["SF:src/..."], ["matches"]]
+        }
+      ]
+    },
     gives: "Exact artifact wiring, aligned file lists and New Code Quality Gates turn coverage from confusing noise into a trustworthy signal.",
     not: "Matching Vitest and Sonar to the exact decimal does **not** prove tests actually assert meaningful behaviour — always pair with good code review."
   },
@@ -172,6 +199,48 @@ registerGuide("vitest-sonarqube-coverage", {
     },
     add: "Senior engineers debug coverage mismatches systematically in two phases (`0%` = wiring/artifacts/`SF:` path mismatch; `61%` vs `86%` = untested files, exclusions, blended line+branch formula, and `v8` vs `istanbul`), keep `coverage.exclusions` separate from `sonar.exclusions`, and gate on **New Code** coverage."
   },
+  scenario: {
+    title: "86% locally, 0% in SonarQube, then 61%",
+    text: [
+      "Your pull request prints a proud `86%` coverage summary from Vitest. You open SonarQube and it says `0.0%`, blocking the merge gate.",
+      "After a teammate fixes the artifact path, SonarQube stops saying `0%` — and now prints `61%`. Everyone thinks the coverage tool is broken."
+    ],
+    code: {
+      lang: "text",
+      src: "# Inside coverage/lcov.info generated on runner A:\nSF:/builds/org/shop/apps/web/src/cart.ts\n\n# SonarQube runs in a different working directory:\nsonar.sources=src\nsonar.javascript.lcov.reportPaths=coverage/lcov.info"
+    },
+    asks: [
+      "Why does SonarQube report `0%` even when Vitest clearly printed `86%`?",
+      "Once paths match, what three things explain the drop from `86%` to `61%`?",
+      "Why is gating on New Code better than chasing an overall `80%` number?"
+    ]
+  },
+  prereqs: ["test-what", "rtl-jest-vitest-behaviour", "sonarqube-quality-gates-security"],
+  edge: [
+    {
+      q: "Does Vitest include untested files in coverage by default?",
+      a: "No. According to the Vitest docs, `coverage.include` defaults to files that were imported during the test run. Setting `coverage.include: ['src/**/*.{ts,tsx}']` explicitly stops your percentage from looking artificially high."
+    },
+    {
+      q: "How does SonarQube compute its combined coverage percentage?",
+      a: "It blends line and branch (condition) coverage: `(coveredConditions + coveredLines) / (totalConditions + totalLines)`. A file with 90% lines and 40% branches looks much lower in Sonar than a line-only printout.",
+      code: "function sonarCoverage(linesHit, linesTotal, branchesHit, branchesTotal) {\n  return Math.round(((linesHit + branchesHit) / (linesTotal + branchesTotal)) * 1000) / 10;\n}\nconsole.log('line-only:', Math.round((86 / 100) * 100) + '%');\nconsole.log('combined :', sonarCoverage(86, 100, 36, 100) + '%');",
+      out: "line-only: 86%\ncombined : 61%"
+    },
+    {
+      q: "Why do `v8` and `istanbul` disagree by a few percent?",
+      a: "`v8` reads native V8 bytecode coverage and remaps it back through source maps, while `istanbul` instruments the AST before running. If exact parity matters across JS/TS and SonarQube, `istanbul` avoids occasional source-map edge cases."
+    },
+    {
+      q: "Should you exclude `src/utils/` or complex hooks just to turn the gate green?",
+      a: "No. Only exclude non-logic files: generated code, stories, mocks, type declarations, and thin entrypoints. Excluding real logic hides bugs and destroys trust in the metric."
+    },
+    {
+      q: "How do you sanity-check `lcov.info` in one CI line?",
+      a: "Print the first few `SF:` lines and fail fast if the file is empty or missing. You immediately see path mismatches without waiting for a full Sonar scan."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Vitest Docs: Coverage (`v8` vs `istanbul`)", "https://vitest.dev/guide/coverage.html"],
     ["SonarQube Docs: JS/TS Test Coverage (`lcov`)", "https://docs.sonarsource.com/sonarqube-server/latest/analyzing-source-code/test-coverage/javascript-typescript-test-coverage/"],
@@ -214,6 +283,15 @@ export default defineConfig({
         src: "sonar.sources=src\nsonar.javascript.lcov.reportPaths=coverage/lcov.info\nsonar.coverage.exclusions=**/*.test.*,**/*.stories.*,**/__mocks__/**,**/generated/**,src/main.tsx",
         notes: [
           "Notice **`reportPaths`** is plural, and we use **`sonar.coverage.exclusions`** so Sonar still checks mocks/stories for bugs and secrets!"
+        ]
+      },
+      {
+        lang: "bash",
+        title: "quick CI check before invoking sonar-scanner",
+        src: "test -s coverage/lcov.info || { echo \"Missing or empty coverage/lcov.info\"; exit 1; }\ngrep '^SF:' coverage/lcov.info | head -n 5\n# Expect paths relative to repo root, e.g. SF:src/cart/total.ts",
+        notes: [
+          "Failing in 1 second when `lcov.info` is empty saves a 4-minute Sonar job returning a confusing `0%`.",
+          "Inspecting the first `SF:` entries catches monorepo prefix mismatches immediately."
         ]
       }
     ]

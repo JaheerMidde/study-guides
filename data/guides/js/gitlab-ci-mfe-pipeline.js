@@ -84,6 +84,45 @@ registerGuide("gitlab-ci-mfe-pipeline", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Strict stages vs DAG pipeline",
+      boxes: {
+        bCart: ["build-cart", 0, 0],
+        bSlow: ["build-search (slow)", 0, 2],
+        uCart: ["unit-cart", 1, 0],
+        eCart: ["e2e-cart", 2, 0],
+        up: ["upload /v142/", 3, 0],
+        map: ["flip import-map", 4, 0]
+      },
+      arrows: [["bCart", "eCart"], ["uCart", "eCart"], ["eCart", "up"], ["up", "map"]],
+      frames: [
+        {
+          caption: "Strict stages force `e2e-cart` to wait for `build-search` even though cart does not depend on search.",
+          on: ["bCart", "bSlow", "eCart"],
+          hide: ["uCart", "up", "map"]
+        },
+        {
+          caption: "Adding `needs: [build-cart, unit-cart]` turns the pipeline into a DAG. `e2e-cart` starts the second cart's own jobs finish.",
+          on: ["bCart", "uCart", "eCart"],
+          hide: ["bSlow", "up", "map"]
+        },
+        {
+          caption: "When `packages/ui-kit` changes, affected-only rules fan out to every MFE that imports it — never skipping transitive consumers.",
+          on: ["bCart", "bSlow"],
+          hide: ["uCart", "eCart", "up", "map"]
+        },
+        {
+          caption: "After tests pass, CI uploads the exact tested `dist/` bundle to an immutable versioned CDN path (`/cdn/mfe-cart/v142/`).",
+          on: ["eCart", "up"],
+          hide: ["bSlow", "map"]
+        },
+        {
+          caption: "Deploy updates the import-map pointer inside a `resource_group` so two deploys cannot overwrite each other. Rollback flips it back to `v141`.",
+          on: ["up", "map"]
+        }
+      ]
+    },
     gives: "Sub-10-minute MR feedback, strong cross-MFE safety, zero surprise runtime breaks and 60-second immutable rollbacks.",
     not: "Affected-only CI is **not** a substitute for integration testing — always mount the changed MFE against the real shell (or pinned contract) and run nightly full verification!"
   },
@@ -167,6 +206,46 @@ registerGuide("gitlab-ci-mfe-pipeline", {
     },
     add: "Senior/Staff engineers connect **every layer into one coherent design**: runner efficiency (`interruptible`, caching, affected-only with shared-package fan-out, DAG `needs:`), strict trustworthiness (contract tests, Sonar `wait=true`, SCA, secret scan, non-flaky sharded Playwright), and **safe delivery** (build once, immutable CDN bundles, `resource_group` atomic manifest swap, `<60s` rollback)."
   },
+  scenario: {
+    title: "a 35-minute pipeline for a one-line cart fix",
+    text: [
+      "Ten micro-frontends live in one monorepo. A developer changes one typo in `apps/mfe-cart`, pushes, and GitLab CI rebuilds and tests all ten apps in strict stages: `lint -> unit -> build -> e2e -> deploy`.",
+      "Total wait: 35 minutes. Worse, when a teammate edits `packages/ui-kit`, nobody re-tested the nine other apps that depend on it — and a broken production release takes 20 minutes to roll back because it has to rebuild."
+    ],
+    code: {
+      lang: "yaml",
+      src: "stages: [lint, unit, build, e2e, deploy]\n\n# Problem 1: every app runs even when only mfe-cart changed\n# Problem 2: e2e-cart waits for ALL 10 builds to finish\n# Problem 3: deploy-prod rebuilds instead of promoting the tested artifact"
+    },
+    asks: [
+      "How do you select only affected MFEs without missing shared-package changes?",
+      "Why does `needs:` cut wall-clock time dramatically compared to strict stages?",
+      "How do you promote once and roll back a bad release in under a minute?"
+    ]
+  },
+  prereqs: ["monorepos", "playwright-gitlab-ci", "mfe-independent-deploys-canaries"],
+  edge: [
+    {
+      q: "How do you stop two simultaneous merges from clobbering the shared import map?",
+      a: "Give the manifest-flip job a GitLab `resource_group` (for example `resource_group: prod-manifest`). GitLab guarantees only one job in that group runs at a time across pipelines."
+    },
+    {
+      q: "Should `rules: changes:` alone handle a shared package five levels deep?",
+      a: "No, manually listing deep dependencies drifts quickly. For more than a handful of packages, generate the affected list with Nx or Turborepo (or a small graph walk) and pass it into a dynamic child pipeline."
+    },
+    {
+      q: "Why must the CDN cache headers differ between bundles and the import map?",
+      a: "Versioned JS/CSS files never change, so cache them for a year with `immutable`. The import map pointer changes on every deploy and rollback, so give it a short TTL (`max-age=30, must-revalidate`) or users stay stuck on the old version."
+    },
+    {
+      q: "What stops an old merge-request push from wasting runners?",
+      a: "`default: { interruptible: true }` combined with GitLab's auto-cancel redundant pipelines setting. A new commit cancels the superseded MR pipeline automatically."
+    },
+    {
+      q: "If every MR runs only affected apps, how do you catch subtle cross-MFE breakage?",
+      a: "Run contract tests between host and remote on every MR (checking shared singleton versions and exported signatures), plus a scheduled nightly pipeline that builds and tests everything."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["GitLab Docs: Start jobs earlier with `needs`", "https://docs.gitlab.com/ci/yaml/needs/"],
     ["GitLab Docs: `rules:changes` & Downstream/Child Pipelines", "https://docs.gitlab.com/ci/pipelines/downstream_pipelines/"],
@@ -237,6 +316,16 @@ deploy-cart-prod:
         src: "/cdn/mfe-cart/v142/main.a8f31c.js  -> Cache-Control: public, max-age=31536000, immutable\n/cdn/import-map.json                -> Cache-Control: public, max-age=30, must-revalidate",
         notes: [
           "Bundles are cached **forever** (safe because SHA changes); the tiny import-map manifest expires fast so flipping `v142 → v141` takes effect immediately!"
+        ]
+      },
+      {
+        lang: "js",
+        title: "finding all transitively affected MFEs from changed files",
+        src: "function affectedApps(deps, changedPackages) {\n  const reverse = {};\n  for (const [pkg, list] of Object.entries(deps)) {\n    for (const d of list) (reverse[d] ||= []).push(pkg);\n  }\n  const seen = new Set(changedPackages);\n  const queue = [...changedPackages];\n  while (queue.length) {\n    const cur = queue.shift();\n    for (const parent of reverse[cur] || []) {\n      if (!seen.has(parent)) { seen.add(parent); queue.push(parent); }\n    }\n  }\n  return [...seen].filter((p) => p.startsWith('mfe-')).sort();\n}\n\nconst deps = {\n  'mfe-cart': ['ui-kit', 'pricing'],\n  'mfe-search': ['ui-kit'],\n  'mfe-profile': ['auth'],\n  'pricing': ['money'],\n};\nconsole.log('ui-kit changed:', affectedApps(deps, ['ui-kit']));\nconsole.log('money changed :', affectedApps(deps, ['money']));",
+        out: "ui-kit changed: [ 'mfe-cart', 'mfe-search' ]\nmoney changed : [ 'mfe-cart' ]",
+        notes: [
+          "Walking the reverse dependency graph catches indirect consumers (`money -> pricing -> mfe-cart`) that hand-written `changes:` globs often miss.",
+          "In real repos, let Nx or Turborepo compute this graph from `package.json` workspaces."
         ]
       }
     ]

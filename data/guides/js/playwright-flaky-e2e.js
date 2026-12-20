@@ -83,6 +83,54 @@ registerGuide("playwright-flaky-e2e", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "What Playwright checks before clicking",
+      boxes: {
+        find: ["Locator matches 1", 0, 1],
+        vis: ["Visible", 1, 0],
+        stable: ["Stable box", 1, 1],
+        recv: ["Receives events", 1, 2],
+        en: ["Enabled", 1, 3],
+        click: ["Click dispatched", 2, 1]
+      },
+      arrows: [
+        ["find", "vis"],
+        ["find", "stable"],
+        ["find", "recv"],
+        ["find", "en"],
+        ["vis", "click"],
+        ["stable", "click"],
+        ["recv", "click"],
+        ["en", "click"]
+      ],
+      frames: [
+        {
+          caption: "When you call `await locator.click()`, Playwright runs actionability checks automatically until the timeout.",
+          on: ["find"],
+          hide: ["vis", "stable", "recv", "en", "click"]
+        },
+        {
+          caption: "It waits until the element is visible (non-empty box, not `visibility: hidden`).",
+          on: ["vis"],
+          hide: ["stable", "recv", "en", "click"]
+        },
+        {
+          caption: "It checks the bounding box is the same across two animation frames — catching buttons sliding during CSS transitions.",
+          on: ["stable"],
+          hide: ["recv", "en", "click"]
+        },
+        {
+          caption: "It checks no sticky header, cookie banner or spinner intercepts pointer events at the click point.",
+          on: ["recv"],
+          hide: ["en", "click"]
+        },
+        {
+          caption: "It checks the element is enabled (not `disabled`). Passing `{ force: true }` skips all four checks and hides real UX bugs.",
+          on: ["en", "click"]
+        }
+      ]
+    },
     gives: "Fast, boring, trustworthy E2E CI where a red build means a **real regression**, not 're-run it and pray'.",
     not: "Setting `retries: 5` or adding `force: true` to clicks does **not** fix flakes — `force: true` skips actionability checks and hides real UI overlap bugs!"
   },
@@ -165,6 +213,48 @@ registerGuide("playwright-flaky-e2e", {
     },
     add: "Senior engineers show the **compounding flake math (`0.93^30 = 11.3%`)**, distinguish **web-first vs non-retrying assertions**, note that **actionability doesn't detect SSR hydration**, enforce **data isolation**, and treat **retries** as telemetry — not a hiding place."
   },
+  scenario: {
+    title: "a 'mostly green' suite that nobody trusts",
+    text: [
+      "Your Playwright suite has 30 end-to-end tests. Each test passes 93% of the time on the first try — a 7% flake rate sounds harmless. To keep deploys moving, someone set `retries: 2`.",
+      "Three months later, CI is 'green' almost every day, yet checkout bugs keep reaching production. Developers click Re-run automatically whenever a job goes yellow or red."
+    ],
+    code: {
+      lang: "ts",
+      src: "test('checkout completes', async ({ page }) => {\n  await page.goto('/checkout');\n  await page.waitForTimeout(500);                       // arbitrary sleep\n  expect(await page.getByText('Pay now').isVisible()).toBe(true); // no retry!\n  await page.getByText('Pay now').click({ force: true }); // bypasses checks\n});"
+    },
+    asks: [
+      "With 7% flake per test across 30 tests, how often is a run clean on the first try?",
+      "What is the exact difference between `expect(await loc.isVisible()).toBe(true)` and `await expect(loc).toBeVisible()`?",
+      "How do you use retries without letting flaky tests hide forever?"
+    ]
+  },
+  prereqs: ["playwright-gitlab-ci", "playwright-network-mocking", "test-what"],
+  edge: [
+    {
+      q: "How bad is a 7% per-test flake rate mathematically?",
+      a: "It compounds exponentially. `0.93^30` is roughly 11.3% clean runs — almost 9 out of 10 CI pipelines fail or need a retry.",
+      code: "for (const flake of [0.07, 0.02, 0.005]) {\n  const clean = ((1 - flake) ** 30 * 100).toFixed(1);\n  console.log((flake * 100).toFixed(1) + '% per test -> ' + clean + '% clean 30-test runs');\n}",
+      out: "7.0% per test -> 11.3% clean 30-test runs\n2.0% per test -> 54.5% clean 30-test runs\n0.5% per test -> 86.0% clean 30-test runs"
+    },
+    {
+      q: "Why doesn't actionability catch a hydration gap on SSR pages?",
+      a: "A server-rendered button can be visible, stable, uncovered and enabled before React attaches its click listener. Wait for an observable ready state (or keep the control disabled until interactive) instead of sleeping."
+    },
+    {
+      q: "What Playwright CLI flag stops retries from hiding flaky tests on `main`?",
+      a: "`--fail-on-flaky-tests`. A test that fails once and passes on retry still triggers a failure in that job so the team sees and fixes it right away."
+    },
+    {
+      q: "What does `reducedMotion: 'reduce'` in `playwright.config.ts` fix?",
+      a: "It emulates `prefers-reduced-motion: reduce` in the browser context, calming CSS transitions and keyframe animations that otherwise shift elements mid-click."
+    },
+    {
+      q: "Why is `page.waitForTimeout(500)` worse than a long assertion timeout?",
+      a: "It wastes 500 ms even when the app responds in 40 ms, and still fails when CI is slow and takes 650 ms. Web-first assertions finish the moment the condition is true and wait up to the configured timeout when needed."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Playwright Docs: Actionability (Auto-waiting)", "https://playwright.dev/docs/actionability"],
     ["Playwright Docs: Web-first Assertions", "https://playwright.dev/docs/test-assertions"],
@@ -209,6 +299,16 @@ test('adds item to an isolated cart (no flakes)', async ({ page }, testInfo) => 
         src: "export default defineConfig({\n  retries: process.env.CI ? 1 : 0,\n  use: {\n    trace: 'on-first-retry',\n    screenshot: 'only-on-failure',\n    reducedMotion: 'reduce',\n  },\n  reporter: [['html', { open: 'never' }], ['json', { outputFile: 'results.json' }]],\n});",
         notes: [
           "Exporting `results.json` lets CI count **`flaky` (passed on retry)** tests separately and alert on regressions!"
+        ]
+      },
+      {
+        lang: "js",
+        title: "measuring true flake rate from Playwright JSON output",
+        src: "function summarizeFlakes(report) {\n  let passed = 0, flaky = 0, failed = 0;\n  const walk = (suite) => {\n    for (const spec of suite.specs || []) {\n      for (const t of spec.tests || []) {\n        if (t.status === 'flaky') flaky++;\n        else if (t.status === 'expected') passed++;\n        else failed++;\n      }\n    }\n    for (const child of suite.suites || []) walk(child);\n  };\n  walk(report);\n  const total = passed + flaky + failed;\n  return { total, passed, flaky, failed, flakePct: total ? +(flaky / total * 100).toFixed(1) : 0 };\n}\n\nconsole.log(summarizeFlakes({\n  specs: [{ tests: [{ status: 'expected' }, { status: 'expected' }, { status: 'flaky' }, { status: 'unexpected' }] }]\n}));",
+        out: "{ total: 4, passed: 2, flaky: 1, failed: 1, flakePct: 25 }",
+        notes: [
+          "Count `status === 'flaky'` separately from `'expected'`. If you only check the exit code, flaky tests look green.",
+          "Post the weekly top 5 flaky specs and give quarantined tests a ticket and an expiry date."
         ]
       }
     ]
