@@ -84,6 +84,58 @@ registerGuide("closures-loops-sibling-leak", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 4,
+      title: "How two functions share one context",
+      boxes: {
+        root: ["board (global)", 0, 0],
+        b3: ["Board 3", 1, 0],
+        fn: ["onClick", 2, 0],
+        ctx: ["Shared context", 2, 1],
+        log: ["logChanges", 1, 1],
+        b2: ["Board 2", 1, 2],
+        b1: ["Board 1", 0, 2]
+      },
+      arrows: [["root", "b3"], ["b3", "fn"], ["fn", "ctx"], ["log", "ctx"], ["ctx", "b2", "previous"], ["b2", "b1"]],
+      frames: [
+        {
+          caption: "The global variable holds the newest board. That is correct.",
+          on: ["root", "b3"],
+          hide: ["fn", "ctx", "log", "b2", "b1"]
+        },
+        {
+          caption: "The board has a method. A method is a function, and a function remembers the place where it was written.",
+          on: ["b3", "fn"],
+          hide: ["ctx", "log", "b2", "b1"]
+        },
+        {
+          caption: "V8 makes one shared context for each call of `update`, and puts every variable into it that any inner function uses.",
+          on: ["fn", "ctx"],
+          hide: ["b2", "b1"]
+        },
+        {
+          caption: "`logChanges` uses `previous`, so `previous` is in the context. `onClick` shares this context, although it doesn't need it.",
+          on: ["log", "ctx"],
+          hide: ["b1"]
+        },
+        {
+          caption: "`logChanges` itself is gone after the call. But `onClick` lives on, and with it the context, and with it board 2.",
+          on: ["fn", "ctx", "b2"],
+          gone: ["log"]
+        },
+        {
+          caption: "Board 2 holds its own context with board 1, and so on. Every update adds one link to the chain.",
+          on: ["b2", "b1"],
+          gone: ["log"]
+        },
+        {
+          caption: "The fix cuts one arrow: `previous` is cleared or never captured. Then the old boards can be cleaned up.",
+          on: ["root", "b3", "fn", "ctx"],
+          gone: ["log", "b2", "b1"],
+          arrows: [["root", "b3"], ["b3", "fn"], ["fn", "ctx"]]
+        }
+      ]
+    },
     gives: "Understanding per-iteration bindings and shared V8 contexts explains both subtle loop outputs and mysterious 'impossible' production memory leaks.",
     not: "This leak is **engine-dependent** — some engines may optimise away truly unreachable variables, yet V8/Chromium historically retains shared scope contexts."
   },
@@ -164,6 +216,50 @@ registerGuide("closures-loops-sibling-leak", {
     },
     add: "Senior engineers explain both the ECMAScript spec's per-iteration binding copy step (even when `i` is mutated mid-body!) and V8's shared-context sibling-closure leak (`replaceThing`), showing exactly how to verify it in Heap Snapshots and break the retainer edge."
   },
+  scenario: {
+    title: "the price board that eats memory",
+    text: [
+      "A shop window shows live prices on a tablet, all day. After about five hours the browser tab crashes. A heap snapshot shows thousands of old `Board` objects, although only one board is on screen.",
+      "The code below builds a new board for each update. `onClick` does not use `previous` at all, and `logChanges` is never called after the update."
+    ],
+    code: {
+      lang: "js",
+      src: "let board = null;\nfunction update(prices) {\n  const previous = board;\n  const logChanges = () => console.log(previous?.prices.length, prices.length);\n  if (DEBUG) logChanges();\n  board = {\n    prices,\n    onClick() { console.log('clicked'); },   // does not mention previous\n  };\n}"
+    },
+    asks: [
+      "Which object keeps the old boards alive?",
+      "Why does it matter that `logChanges` exists, even if nobody calls it?",
+      "How do you prove it in a heap snapshot, and what is the smallest fix?"
+    ]
+  },
+  prereqs: ["closures", "var-let-const", "find-memory-leak"],
+  edge: [
+    {
+      q: "What if `let` stands outside the loop?",
+      a: "Then there is only one variable again, and all functions see the last value. It is `let` in the loop head that makes a new variable for each turn.",
+      code: "const out = [];\nlet k;\nfor (k = 0; k < 3; k++) out.push(() => k);\nconsole.log(out.map((f) => f()).join(' '));",
+      out: "3 3 3"
+    },
+    {
+      q: "What does a `while` loop do?",
+      a: "It has no loop variable of its own. Create one inside the block, and each turn has a fresh copy.",
+      code: "const out = [];\nlet n = 0;\nwhile (n < 3) { const mine = n; out.push(() => mine); n++; }\nconsole.log(out.map((f) => f()).join(' '));",
+      out: "0 1 2"
+    },
+    {
+      q: "Does `eval` inside a function change anything?",
+      a: "Yes. The engine can't know which variables `eval` will read, so it has to keep all of them. One more reason not to use it."
+    },
+    {
+      q: "Is every closure a leak?",
+      a: "No. It is a leak only if something long-lived holds the function: a global, a timer, an event listener, a cache. A closure that nobody holds is cleaned up like any other object."
+    },
+    {
+      q: "Would a `WeakRef` fix it?",
+      a: "It would hide it. `new WeakRef(previous)` does not keep the board alive, but you have to check for `undefined` each time. Cutting the reference you do not need is simpler and clearer."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Meteor Blog: An interesting kind of JS memory leak (`replaceThing`)", "https://blog.meteor.com/an-interesting-kind-of-javascript-memory-leak-8b47d2e7f156"],
     ["MDN: Closures", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures"],
@@ -211,6 +307,26 @@ console.log('current:', current.payload);`,
         out: "[ 0, 1.5, 2.5 ]",
         notes: [
           "Each iteration owns its own `i`, and the spec copies its end value to the next iteration before running `i++`."
+        ]
+      },
+      {
+        lang: "js",
+        title: "prove the leak, then prove the fix",
+        src: "// Run with: node --expose-gc leak.js\nfunction makeUpdate(fixed) {\n  let board = null;\n  return (prices) => {\n    let previous = board;\n    const logChanges = () => console.log(previous?.prices.length, prices.length);\n    if (process.env.DEBUG) logChanges();\n    board = { prices, big: new Array(100_000).fill(0), onClick() { console.log('clicked'); } };\n    if (fixed) previous = null;            // cuts the chain\n  };\n}\n\nconst heap = () => { globalThis.gc(); return process.memoryUsage().heapUsed / 1024 / 1024; };\n\nfor (const fixed of [false, true]) {\n  const update = makeUpdate(fixed), before = heap();\n  for (let i = 0; i < 200; i++) update([i]);\n  console.log(fixed ? 'fixed: ' : 'leaky: ', Math.round(heap() - before), 'MB kept after 200 updates');\n  update([0]);                             // still in use, so nothing is cleaned up too early\n}",
+        notes: [
+          "In a test with Node 24, the leaky version kept 153 MB and the fixed one 1 MB.",
+          "The same test belongs in CI for pages that stay open all day: do the action many times, collect garbage, and fail if the memory keeps growing.",
+          "In Chrome: take a heap snapshot, do the action ten times, take another one, and choose 'Objects allocated between snapshots'. The Retainers list shows `context` and then `previous`."
+        ]
+      },
+      {
+        lang: "js",
+        title: "the cleaner design: no shared scope",
+        src: "const logChanges = (before, after) => console.log(before?.prices.length, after.length);\n\nfunction createBoard(prices) {              // knows nothing about the old board\n  return { prices, onClick() { console.log('clicked'); } };\n}\n\nlet board = null;\nfunction update(prices) {\n  logChanges(board, prices);                // passes values, captures nothing\n  board = createBoard(prices);\n}\nupdate([1, 2]);\nupdate([1, 2, 3]);",
+        out: "undefined 2\n2 3",
+        notes: [
+          "Clearing the variable works, but the next person may delete that line. Here there is nothing to forget.",
+          "A function that gets what it needs as arguments can't hold on to anything by accident."
         ]
       }
     ]

@@ -83,6 +83,38 @@ registerGuide("promise-internals", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Why `return Promise.resolve(4)` arrives after 3",
+      lanes: ["Running now", "Microtasks waiting", "Console"],
+      frames: [
+        {
+          caption: "Two chains start together. A will return a promise from its first callback, B returns plain values.",
+          lanes: [[], ["A1", "B1"], []]
+        },
+        {
+          caption: "A1 prints 0 and returns `Promise.resolve(4)`. JavaScript can't use that promise directly. It queues a job that will call its `then`.",
+          lanes: [["A1"], ["B1", "call then"], ["0"]]
+        },
+        {
+          caption: "B1 prints 1. Its plain result is ready at once, so B2 is queued.",
+          lanes: [["B1"], ["call then", "B2"], ["0", "1"]]
+        },
+        {
+          caption: "The job runs and calls `then` on the inner promise. This is the first extra step. The inner promise is done, so its callback is queued.",
+          lanes: [["call then"], ["B2", "pass 4 on"], ["0", "1"]]
+        },
+        { caption: "B2 prints 2 and queues B3.", lanes: [["B2"], ["pass 4 on", "B3"], ["0", "1", "2"]] },
+        {
+          caption: "Only now does the outer promise receive 4. This is the second extra step. A2 is queued behind B3.",
+          lanes: [["pass 4 on"], ["B3", "A2"], ["0", "1", "2"]]
+        },
+        {
+          caption: "B3 prints 3, then A2 prints 4. With a plain `return 4`, A2 would have run right after B1.",
+          lanes: [["A2"], ["B4"], ["0", "1", "2", "3", "4"]]
+        }
+      ]
+    },
     gives: "Spec-level Promise intuition lets you debug subtle ordering shifts, `.finally()` overrides, lost rejections and async wrapper overhead confidently.",
     not: "`try/catch` around `new Promise(() => setTimeout(() => { throw e; }, 0))` will **never** catch the async timer throw — call `reject(e)` inside the timer instead."
   },
@@ -165,6 +197,60 @@ registerGuide("promise-internals", {
     },
     add: "Senior engineers distinguish *resolved* from *fulfilled*, trace the exact 2 extra microtask ticks from `PromiseResolveThenableJob` (`0 1 2 3 4 5 6`), compare `Promise.resolve(p)` vs `new Promise(r => r(p))`, know `.finally()` pass-through/override rules, and catch `.then(ok, err)` and async-executor-throw bugs."
   },
+  scenario: {
+    title: "one small change flips the order",
+    text: [
+      "A page runs two independent promise chains. One fills the cart badge, the other a list of offers. A test checks that the badge is drawn first, and it has passed for a year.",
+      "A colleague tidies up one line: `return total` becomes `return Promise.resolve(total)`. It looks like the same thing. Now the offers are drawn first, and the test fails every time."
+    ],
+    code: {
+      lang: "js",
+      src: "loadCart()\n  .then((cart) => Promise.resolve(cart.total))  // was: cart.total\n  .then(drawBadge);\n\nloadOffers()\n  .then(sortOffers)\n  .then(pickThree)\n  .then(drawOffers);"
+    },
+    asks: [
+      "Why does wrapping a value in a promise change the order?",
+      "How many steps later does `drawBadge` run, and where do they come from?",
+      "Is it safe to rely on this order? What would you write instead?"
+    ]
+  },
+  prereqs: ["event-loop", "promise-combinators", "async-js"],
+  edge: [
+    {
+      q: "What happens with `resolve(anotherPromise)` when the other one fails?",
+      a: "The outer promise follows it and fails too. Calling `resolve` means 'my fate is decided', not 'I succeeded'.",
+      code: "new Promise((resolve) => resolve(Promise.reject(new Error('no stock'))))\n  .then(() => console.log('fine'), (e) => console.log('failed:', e.message));",
+      out: "failed: no stock"
+    },
+    {
+      q: "Is `then(ok, fail)` the same as `then(ok).catch(fail)`?",
+      a: "No. In the first form, `fail` does not see an error thrown inside `ok`, because both belong to the same step. In the second form it does.",
+      code: "const broken = () => { throw new Error('in ok'); };\nPromise.resolve().then(broken, () => console.log('same step: not called')).catch((e) => console.log('later catch:', e.message));",
+      out: "later catch: in ok"
+    },
+    {
+      q: "What if the function passed to `new Promise` throws?",
+      a: "The promise is rejected, as if you had called `reject`. But if it had already been resolved, the error is ignored without any message. And an error inside a `setTimeout` in there is not caught at all, because it happens later, outside the function.",
+      code: "new Promise(() => { throw new Error('early'); }).catch((e) => console.log(e.message));\nnew Promise((resolve) => { resolve('done'); throw new Error('lost'); }).then(console.log);",
+      out: "early\ndone"
+    },
+    {
+      q: "When does `return await` make a difference?",
+      a: "Inside `try`. Without `await`, the function has already left the `try` block when the promise fails, so `catch` never runs.",
+      code: "const fail = () => Promise.reject(new Error('x'));\nasync function without() { try { return fail(); } catch { return 'caught'; } }\nasync function withAwait() { try { return await fail(); } catch { return 'caught'; } }\nwithout().catch((e) => console.log('without await: escaped', e.message));\nwithAwait().then((v) => console.log('with await:', v));",
+      out: "with await: caught\nwithout await: escaped x"
+    },
+    {
+      q: "Can a promise wait for itself?",
+      a: "It would wait forever, so JavaScript detects it and rejects with a TypeError.",
+      code: "const p = Promise.resolve().then(() => p);\np.catch((e) => console.log(e.name));",
+      out: "TypeError"
+    },
+    {
+      q: "When does a failed promise count as 'unhandled'?",
+      a: "When the microtasks are finished and nobody has attached a handler. Browsers then send `unhandledrejection` on `window`, and Node stops the process by default. Attaching `catch` later, for example after an `await` on something else, can be too late. Start several promises and wait for them with `Promise.all` to avoid this."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: `Promise.prototype.finally()`", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/finally"],
     ["ECMAScript Spec: `PromiseResolveThenableJob`", "https://tc39.es/ecma262/#sec-newpromiseresolvethenablejob"],
@@ -206,6 +292,18 @@ Promise.resolve('hello').then(999).then(v => console.log('non-fn then:', v));`,
         out: "0\n1\n2\n3\n4\n5\n6",
         notes: [
           "Returning `Promise.resolve(4)` costs **2 extra microtask ticks** (`PromiseResolveThenableJob` + `.then` unwrap), placing `4` after `3`!"
+        ]
+      },
+      {
+        lang: "js",
+        title: "a small Promise written from scratch",
+        src: "class MiniPromise {\n  #state = 'pending';\n  #value;\n  #waiting = [];\n\n  constructor(run) {\n    let decided = false;                         // only the first call counts\n    const once = (f) => (v) => { if (!decided) { decided = true; f(v); } };\n    const reject = once((e) => this.#settle('rejected', e));\n    const resolve = once((v) => this.#follow(v));\n    try { run(resolve, reject); } catch (e) { reject(e); }\n  }\n\n  #follow(v) {\n    if (v === this) return this.#settle('rejected', new TypeError('A promise cannot wait for itself'));\n    if (typeof v?.then !== 'function') return this.#settle('fulfilled', v);\n    // Someone else's promise: adopt its result in a later microtask\n    queueMicrotask(() => new MiniPromise((res, rej) => v.then(res, rej))\n      .then((x) => this.#settle('fulfilled', x), (e) => this.#settle('rejected', e)));\n  }\n\n  #settle(state, value) {\n    this.#state = state;\n    this.#value = value;\n    this.#waiting.splice(0).forEach((job) => queueMicrotask(job));\n  }\n\n  then(ok, fail) {\n    return new MiniPromise((resolve, reject) => {\n      const job = () => {\n        const handler = this.#state === 'fulfilled' ? ok : fail;\n        if (typeof handler !== 'function') {      // no handler: pass the result on\n          return this.#state === 'fulfilled' ? resolve(this.#value) : reject(this.#value);\n        }\n        try { resolve(handler(this.#value)); } catch (e) { reject(e); }\n      };\n      if (this.#state === 'pending') this.#waiting.push(job);\n      else queueMicrotask(job);                   // never at once, even if it is ready\n    });\n  }\n\n  catch(fail) { return this.then(undefined, fail); }\n}\n\nnew MiniPromise((resolve) => { resolve('A'); resolve('ignored'); })\n  .then((v) => v + 'B')\n  .then((v) => new MiniPromise((r) => setTimeout(() => r(v + 'C'), 5)))\n  .then((v) => { console.log(v); throw new Error('stop'); })\n  .then(() => console.log('skipped'))\n  .catch((e) => console.log('caught:', e.message));\nconsole.log('first: plain code');",
+        out: "first: plain code\nABC\ncaught: stop",
+        notes: [
+          "`decided` is the settle-once lock. It closes when `resolve` is called, even if the final result comes later.",
+          "`then` always returns a new promise. That is what makes chains possible.",
+          "The handlers run through `queueMicrotask`, so they never run in the middle of your code.",
+          "Real promises also have `finally`, the combinators and the exact number of steps from the specification. This version shows the idea."
         ]
       }
     ]

@@ -59,7 +59,7 @@ registerGuide("routing-and-proxy", {
     ],
     [
       "Build independent panels with parallel routes",
-      "Create `app/dashboard/@revenue/page.js` and `app/dashboard/@orders/page.js`. The dashboard layout receives `revenue` and `orders` props and places them. Add `default.js` in each slot so full page loads of sub-URLs do not 404.",
+      "Create `app/dashboard/@revenue/page.js` and `app/dashboard/@orders/page.js`. The dashboard layout receives `revenue` and `orders` props and places them. Every slot needs a `default.js`: since Next.js 16 the build fails without it. It is what the slot shows when the URL has no page for it.",
       "Each slot can have its own `loading.js` and `error.js`, so a slow or broken panel does not block the others."
     ],
     [
@@ -178,6 +178,7 @@ registerGuide("routing-and-proxy", {
     },
     add: "A strong answer picks the right segment and routing feature for each product need, distinguishes redirects from rewrites, keeps proxy.ts fast with tight matchers, and never relies on it as the only authorisation check."
   },
+  verified: "2026-12-20",
   sources: [
     ["Next.js Docs: Parallel Routes", "https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes"],
     ["Next.js Docs: Intercepting Routes", "https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes"],

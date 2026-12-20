@@ -75,7 +75,7 @@ registerGuide("gssp-to-app-router", {
     ],
     [
       "Refresh caches when data changes, not on a timer only",
-      "When the catalogue service updates a product, call a route handler or Server Action that runs `revalidateTag('product-' + id)`. Then cached descriptions are replaced straight away instead of waiting for the timer.",
+      "When the catalogue service updates a product, call a route handler or Server Action that runs `revalidateTag('product-' + id, 'max')`. Then cached descriptions are replaced straight away instead of waiting for the timer.",
       "Time-based revalidation is a safety net; tag-based revalidation is what keeps data correct."
     ],
     [

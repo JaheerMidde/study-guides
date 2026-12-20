@@ -54,7 +54,7 @@ registerGuide("optimistic-add-to-cart-server-actions", {
   steps: [
     [
       "Start with a plain Server Action",
-      "Write `async function addToCart(formData)` with `'use server'`. It reads the product id, saves the item for the current user (from the session cookie, never from the form), and calls `revalidateTag('cart')`. Use it as `<form action={addToCart}>` so it works even before JavaScript loads.",
+      "Write `async function addToCart(formData)` with `'use server'`. It reads the product id, saves the item for the current user (from the session cookie, never from the form), and calls `updateTag('cart')`. Use it as `<form action={addToCart}>` so it works even before JavaScript loads.",
       "Why first: get the correct, slow version working before you make it feel fast."
     ],
     [
@@ -312,7 +312,7 @@ export function AddToCart({ productId, count }) {
     ["Which hook lets a submit button know its form is pending?", "`useFormStatus` (from react-dom)."],
     ["What makes repeated requests harmless on the server?", "An idempotency key that the server remembers."],
     ["Where should a Server Action get the user id from?", "The session on the server, never from form data."],
-    ["Which function refreshes the cached cart after a change?", "`revalidateTag('cart')` (or `revalidatePath`)."]
+    ["Which function refreshes the cached cart after a change?", "`updateTag('cart')` (or `revalidatePath`)."]
   ],
   keys: [
     "useOptimistic shows a preview; the server stays the source of truth.",

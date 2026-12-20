@@ -83,6 +83,33 @@ registerGuide("optional-chaining-edge-cases", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "`order.customer?.address.street` for a guest",
+      lanes: ["Looking at", "Value so far", "Skipped"],
+      frames: [
+        {
+          caption: "JavaScript reads from left to right. `order` exists.",
+          lanes: [["order"], ["{ customer: null }"], []]
+        },
+        {
+          caption: "`order.customer` is `null`. The next sign is `?.`, so JavaScript checks the value in front of it.",
+          lanes: [[".customer"], ["null"], []]
+        },
+        {
+          caption: "`null` in front of `?.` ends the whole chain. `.address` and `.street` are not even looked at.",
+          lanes: [["?."], ["undefined"], [".address", ".street"]]
+        },
+        {
+          caption: "With brackets, the chain ends at the bracket. The part inside gives `undefined`, as before.",
+          lanes: [["(order.customer?.address)"], ["undefined"], [".address"]]
+        },
+        {
+          caption: "`.street` is now outside the chain. It reads from `undefined`, and that is a TypeError.",
+          lanes: [[".street"], ["TypeError"], []]
+        }
+      ]
+    },
     gives: "Native `?.` removes repetitive `a && a.b && a.b.c` guards while preserving short-circuiting, skipped side effects and `this` binding.",
     not: "`?.` does **not** guard against non-callable values like `42?.()`, invalid JSON shapes, or chains broken by grouping parentheses."
   },
@@ -170,6 +197,58 @@ registerGuide("optional-chaining-edge-cases", {
     },
     add: "Senior engineers trace short-circuit scope vs parentheses, know that `(obj?.m)()` keeps `this` but no longer skips the call when `obj` is nullish, note skipped side effects in `a?.[++i]` and `a?.fn(side())`, know `42?.()` still throws, understand transpiler divergence when downleveling below ES2020, and warn against masking API bugs with endless `?.`."
   },
+  scenario: {
+    title: "the crash that a tidy-up caused",
+    text: [
+      "A checkout page shows the customer's street. For guests there is no customer, and that has worked for months, because the code uses `?.`.",
+      "After a small clean-up the page goes blank for every guest. The error monitor shows `Cannot read properties of undefined (reading 'street')`. The change looks harmless: someone added brackets 'to make it easier to read'."
+    ],
+    code: {
+      lang: "js",
+      src: "// before: guests see nothing, customers see their street\nconst street = order.customer?.address.street;\n\n// after: crashes for guests\nconst street = (order.customer?.address).street;"
+    },
+    asks: [
+      "What do the brackets change?",
+      "What does `order.customer?.address.street` do if there is a customer without an address?",
+      "Where would you put `?.`, and where would you rather check the data once?"
+    ]
+  },
+  prereqs: ["js-objects-arrays", "this-rules", "equality-coercion"],
+  edge: [
+    {
+      q: "Does `a?.b.c` protect you if `b` is missing?",
+      a: "No. `?.` checks only the value directly in front of it. If `a` exists and `b` does not, `.c` crashes. Write `a?.b?.c` if `b` may really be missing.",
+      code: "const order = { customer: {} };\ntry { console.log(order.customer?.address.street); } catch (e) { console.log(e.name); }\nconsole.log(order.customer?.address?.street);",
+      out: "TypeError\nundefined"
+    },
+    {
+      q: "Is `a?.b` the same as `a && a.b`?",
+      a: "Not for `0`, `''` or `false`. `&&` gives you back that value, while `?.` goes on, because these are not `null` or `undefined`.",
+      code: "const text = '';\nconsole.log([text && text.length, text?.length]);",
+      out: "[ '', 0 ]"
+    },
+    {
+      q: "Can `?.` protect a variable that was never declared?",
+      a: "No. Looking up the name fails before `?.` gets a chance. Use `globalThis.name?.x` for something that may not exist.",
+      code: "try { settings?.theme; } catch (e) { console.log(e.name); }\nconsole.log(globalThis.settings?.theme);",
+      out: "ReferenceError\nundefined"
+    },
+    {
+      q: "Why does `price?.5:1` work, although it looks like `?.`?",
+      a: "It is a normal condition: `price ? .5 : 1`. JavaScript does not read `?.` as an operator when a digit follows, so old code keeps working.",
+      code: "const price = 10;\nconsole.log(price?.5:1);",
+      out: "0.5"
+    },
+    {
+      q: "Where is `?.` not allowed?",
+      a: "On the left side of `=`, after `new`, and before a template string: `a?.b = 1`, `new a?.B()` and the tag form are all syntax errors. `delete a?.b` is allowed, and so is a private field: `a?.#b`."
+    },
+    {
+      q: "What does `?.` do to a type in TypeScript?",
+      a: "It adds `undefined` to the result. If the value in front can never be `null` or `undefined`, the lint rule `no-unnecessary-condition` reports it. That is useful: a needless `?.` tells the next reader that something may be missing."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: Optional chaining (`?.`)", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining"],
     ["ECMAScript Spec: Optional Chains", "https://tc39.es/ecma262/#sec-optional-chains"],
@@ -214,6 +293,17 @@ try {
         out: "TypeError: Cannot read properties of undefined (reading 'name')",
         notes: [
           "The `)` stops the optional chain early, returning `undefined` — then `.name` immediately throws!"
+        ]
+      },
+      {
+        lang: "js",
+        title: "check once at the border, then read without fear",
+        src: "// Turns whatever the API sends into the shape the app relies on\nfunction readOrder(raw) {\n  if (typeof raw?.id !== 'string') throw new TypeError('order.id is missing');\n  const address = raw.customer?.address;\n  return {\n    id: raw.id,\n    isGuest: !raw.customer,\n    street: address?.street ?? null,        // missing is allowed here, and only here\n    total: Number(raw.total ?? 0),\n  };\n}\n\nconst label = (order) => order.isGuest ? 'Guest' : order.street ?? 'No address yet';\n\nconst answers = [\n  { id: 'A1', total: '12.50', customer: { address: { street: 'Main St 1' } } },\n  { id: 'A2', total: 0 },\n  { id: 'A3', customer: {} },\n  null,\n];\nfor (const raw of answers) {\n  try { const order = readOrder(raw); console.log(order.id, label(order), order.total); }\n  catch (e) { console.log('rejected:', e.message); }\n}",
+        out: "A1 Main St 1 12.5\nA2 Guest 0\nA3 No address yet 0\nrejected: order.id is missing",
+        notes: [
+          "All the doubt about the data is in one function. The rest of the app reads `order.street` without any `?.`.",
+          "A wrong answer from the API gives a clear message at once, and not an empty page three components later.",
+          "In a larger project, use a schema library such as Zod for the same job."
         ]
       }
     ]

@@ -84,6 +84,52 @@ registerGuide("esm-cycles-tdz-prod", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "Who starts first decides",
+      boxes: {
+        main: ["main.js", 0, 0],
+        perm: ["permissions.js", 1, 0],
+        user: ["user.js", 2, 0],
+        roles: ["ROLES: not ready", 1, 1]
+      },
+      arrows: [["main", "perm"], ["perm", "user"], ["user", "roles", "reads"]],
+      frames: [
+        {
+          caption: "`main.js` imports `permissions.js` first. Before that file may run, everything it imports has to run.",
+          on: ["main", "perm"],
+          hide: ["roles"]
+        },
+        {
+          caption: "`permissions.js` imports `user.js`, so `user.js` runs first. `permissions.js` is paused before its first line.",
+          on: ["perm", "user"],
+          hide: ["roles"]
+        },
+        {
+          caption: "`user.js` imports `permissions.js` too. That one has already been started, so JavaScript does not start it again. It just goes on.",
+          on: ["user"],
+          arrows: [["main", "perm"], ["perm", "user"], ["user", "perm"]],
+          hide: ["roles"]
+        },
+        {
+          caption: "`user.js` reads `ROLES[0]` while loading. The name exists, but its line has not run: ReferenceError.",
+          on: ["user", "roles"],
+          gone: ["roles"]
+        },
+        {
+          caption: "In the other order it works. If `user.js` is imported first, `permissions.js` runs to the end before `user.js` starts.",
+          on: ["main", "user"],
+          text: { roles: "ROLES: ready" },
+          arrows: [["main", "user"], ["user", "perm"], ["perm", "roles", "creates"]]
+        },
+        {
+          caption: "A test that imports only `user.js` takes the good order. The real app takes the other one.",
+          on: ["main"],
+          text: { roles: "ROLES: depends" },
+          arrows: [["main", "perm"], ["main", "user"], ["perm", "user"], ["user", "perm"]]
+        }
+      ]
+    },
     gives: "Understanding DFS evaluation order and TDZ turns terrifying 'prod-only ReferenceError' crashes into a fast 3-step root-cause fix.",
     not: "Switching `export const fn = () => {}` to `export function fn() {}` masks a cycle only if nothing runs `fn` calling uninitialised constants — **breaking the cycle structurally is always better**."
   },
@@ -163,6 +209,50 @@ registerGuide("esm-cycles-tdz-prod", {
     },
     add: "Senior engineers trace DFS module evaluation order and TDZ live bindings clearly, decode minified names via source maps, catch hidden barrel-file and `class extends` cycles, use `import type` to erase type-only edges, and enforce zero cycles via `madge`/`dependency-cruiser` in CI."
   },
+  scenario: {
+    title: "white page after the Friday release",
+    text: [
+      "All tests are green, and the app works on every laptop. After the release, customers see a white page and `Cannot access 'ROLES' before initialization`. Rolling back helps.",
+      "The release contained one new line: `permissions.js` now imports a helper from `user.js`. And `user.js` has always imported from `permissions.js`."
+    ],
+    code: {
+      lang: "js",
+      src: "// permissions.js\nimport { isInternal } from './user.js';          // the new line\nexport const ROLES = ['viewer', 'editor', 'admin'];\nexport const canEdit = (user) => isInternal(user) || user.role !== 'viewer';\n\n// user.js\nimport { ROLES } from './permissions.js';\nexport const DEFAULT_ROLE = ROLES[0];            // runs while loading\nexport const isInternal = (user) => user.email.endsWith('@shop.com');"
+    },
+    asks: [
+      "Why is this an error in one order and fine in the other?",
+      "Why did neither the tests nor the dev server show it?",
+      "What do you change, and how do you stop the next cycle?"
+    ]
+  },
+  prereqs: ["esm-vs-cjs", "var-let-const", "vite-dev-vs-prod"],
+  edge: [
+    {
+      q: "Is a cycle always a bug?",
+      a: "No. If both files use each other only inside functions that run later, everything is ready by then. It becomes a bug when something is read while loading: a constant, `class A extends B`, a decorator, or a call at the top of the file."
+    },
+    {
+      q: "Why do functions often survive a cycle?",
+      a: "`export function f() {}` is ready before the file runs, because function declarations are hoisted. `export const f = () => {}` is not."
+    },
+    {
+      q: "Does it matter how the default export is written?",
+      a: "Yes. `export default function load() {}` is hoisted. `export default createStore()` is an expression, so it has no value until its line has run."
+    },
+    {
+      q: "Can `import type` cause a cycle?",
+      a: "No. Types are removed before the code runs, so `import type { User } from './user'` leaves nothing behind. It is the easiest fix if you only need the type."
+    },
+    {
+      q: "Why are `index.js` files with re-exports so risky?",
+      a: "A file inside the folder imports from its own `index.js`, which imports all its neighbours, including the file that is loading. Inside a folder, import from the file itself. The `index.js` is for the others."
+    },
+    {
+      q: "What happens with the same cycle in CommonJS?",
+      a: "No error, but a half-finished object. `require` returns what has been exported so far, so you get `undefined` and a strange bug later. The ESM error is the better result."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: JavaScript modules (circular refs)", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules"],
     ["Rollup Docs: Troubleshooting circular dependency", "https://rollupjs.org/troubleshooting/#warning-treating-module-as-external-dependency"],
@@ -207,6 +297,26 @@ try {
         src: "// Zero runtime import emitted — cannot ever create a runtime TDZ cycle!\nimport type { User } from './user';",
         notes: [
           "TypeScript's `verbatimModuleSyntax` enforces explicit `import type` automatically."
+        ]
+      },
+      {
+        lang: "js",
+        title: "a cycle finder for CI",
+        src: "// graph: file -> files it imports (types are left out, they can't cause this)\nfunction findCycles(graph) {\n  const cycles = new Map(), done = new Set();\n  const visit = (file, path) => {\n    const at = path.indexOf(file);\n    if (at >= 0) {\n      const loop = path.slice(at);\n      const start = loop.indexOf([...loop].sort()[0]);          // the same loop always gets the same name\n      const name = [...loop.slice(start), ...loop.slice(0, start)];\n      cycles.set(name.join(), [...name, name[0]].join(' -> '));\n      return;\n    }\n    if (done.has(file)) return;\n    for (const next of graph[file] ?? []) visit(next, [...path, file]);\n    done.add(file);\n  };\n  Object.keys(graph).forEach((file) => visit(file, []));\n  return [...cycles.values()];\n}\n\nconst before = { main: ['permissions', 'user'], permissions: ['user'], user: ['permissions'] };\nconst after = { main: ['permissions', 'user'], permissions: ['roles', 'user'], user: ['roles'], roles: [] };\nconsole.log('before:', findCycles(before));\nconsole.log('after: ', findCycles(after));",
+        out: "before: [ 'permissions -> user -> permissions' ]\nafter:  []",
+        notes: [
+          "The fix is a third file, `roles.js`, with no imports. Both others import from it, and the arrows go one way only.",
+          "You don't have to write this yourself. `npx madge --circular src` prints the loops, and the ESLint rule `import/no-cycle` shows them in the editor.",
+          "Make it fail the build. A warning that nobody reads would not have saved this Friday."
+        ]
+      },
+      {
+        lang: "js",
+        title: "the repaired files",
+        src: "// roles.js: a leaf, it imports nothing\nexport const ROLES = ['viewer', 'editor', 'admin'];\nexport const DEFAULT_ROLE = ROLES[0];\n\n// user.js\nexport const isInternal = (user) => user.email.endsWith('@shop.com');\n\n// permissions.js\nimport { isInternal } from './user.js';\nexport const canEdit = (user) => isInternal(user) || user.role !== 'viewer';",
+        notes: [
+          "Now every order works, so tests, dev server and production can't disagree.",
+          "If you can't move the code today, read the value later: `export const defaultRole = () => ROLES[0];` is safe in both orders."
         ]
       }
     ]

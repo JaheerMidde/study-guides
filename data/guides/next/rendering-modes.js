@@ -64,7 +64,7 @@ registerGuide("rendering-modes", {
     ],
     [
       "Use ISR for content that changes sometimes",
-      "Product details or a news page: add `export const revalidate = 300` to the route, or `fetch(url, { next: { revalidate: 300, tags: ['product-42'] } })`, and call `revalidateTag('product-42')` when the content is edited.",
+      "Product details or a news page: add `export const revalidate = 300` to the route, or `fetch(url, { next: { revalidate: 300, tags: ['product-42'] } })`, and call `revalidateTag('product-42', 'max')` when the content is edited.",
       "Visitors always get a fast static page, and edits appear without a full rebuild."
     ],
     [

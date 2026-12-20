@@ -84,6 +84,47 @@ registerGuide("cancellation-abort-backpressure", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "One signal stops everything",
+      boxes: {
+        user: ["User leaves the page", 0, 1],
+        ctl: ["AbortController", 1, 1],
+        fetch: ["fetch", 2, 0],
+        loop: ["Export loop", 2, 1],
+        timer: ["Retry timer", 2, 2],
+        server: ["Server", 3, 0]
+      },
+      arrows: [["ctl", "fetch"], ["ctl", "loop"], ["ctl", "timer"], ["fetch", "server"]],
+      frames: [
+        { caption: "All three jobs receive the same `signal`. Nobody needs to know the others.", on: ["ctl"] },
+        {
+          caption: "The user leaves, and the page calls `controller.abort()` once.",
+          on: ["user", "ctl"],
+          arrows: [["user", "ctl"], ["ctl", "fetch"], ["ctl", "loop"], ["ctl", "timer"], ["fetch", "server"]]
+        },
+        {
+          caption: "`fetch` rejects with an AbortError, and the browser closes the download. An answer that is still on its way is thrown away.",
+          on: ["fetch"],
+          gone: ["fetch"]
+        },
+        {
+          caption: "The loop checks `signal.throwIfAborted()` before the next page, so page 38 is never requested.",
+          on: ["loop"],
+          gone: ["fetch", "loop"]
+        },
+        {
+          caption: "The retry timer is cleared by its own abort listener. Nothing is left running in the browser.",
+          on: ["timer"],
+          gone: ["fetch", "loop", "timer"]
+        },
+        {
+          caption: "The server may still finish what it started. Aborting stops waiting for the answer. It does not undo the work.",
+          on: ["server"],
+          gone: ["fetch", "loop", "timer"]
+        }
+      ]
+    },
     gives: "Cooperative `AbortSignal` + `for await` async generators + pull backpressure actually close sockets, stop timers, free memory and survive early `break` cleanly.",
     not: "Calling `controller.abort()` does **not** magically interrupt a synchronous `while (true)` loop — your code must check `signal.aborted` / `throwIfAborted()` cooperatively."
   },
@@ -164,6 +205,50 @@ registerGuide("cancellation-abort-backpressure", {
     },
     add: "Senior engineers deliver *real* cooperative cancellation: composing `AbortSignal.any` + `timeout`, detaching abort listeners to prevent leaks on long-lived signals, using `try/finally` inside async generators so `break` invokes `.return()`, and applying pull-based backpressure."
   },
+  scenario: {
+    title: "the search page that never stops working",
+    text: [
+      "A shop has a search box, and an 'Export all orders' button that loads 400 pages of data. Support reports two problems. Typing fast sometimes shows results for an older word. And after leaving the export page, the laptop fan keeps running.",
+      "The Network panel shows why: 12 search requests run to the end, although only the last one matters. The export keeps loading pages for a screen that is gone. A teammate suggests an `isCancelled` flag."
+    ],
+    code: {
+      lang: "js",
+      src: "let isCancelled = false;\nasync function exportOrders() {\n  for (let page = 1; page <= 400; page++) {\n    const rows = await (await fetch('/api/orders?page=' + page)).json();\n    if (!isCancelled) addRows(rows);   // hides the result, the work goes on\n  }\n}"
+    },
+    asks: [
+      "What does the flag fix, and what does it not fix?",
+      "How do you stop the request, the loop and the listeners with one signal?",
+      "The table can't draw rows as fast as they arrive. How do you slow the loading down?"
+    ]
+  },
+  prereqs: ["async-js", "event-loop", "fix-fetch-race"],
+  edge: [
+    {
+      q: "How do you tell a timeout from a user who cancelled?",
+      a: "By the name of the error. `AbortSignal.timeout()` gives a `TimeoutError`, and a plain `abort()` gives an `AbortError`. Show a message for the first and stay silent for the second.",
+      code: "const wait = (signal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));\nconst user = new AbortController();\nwait(AbortSignal.any([user.signal, AbortSignal.timeout(5)])).catch((e) => console.log(e.name));\nconst other = new AbortController();\nwait(AbortSignal.any([other.signal, AbortSignal.timeout(5000)])).catch((e) => { console.log(e.name); process.exit(); });\nsetTimeout(() => other.abort(), 20);",
+      out: "TimeoutError\nAbortError"
+    },
+    {
+      q: "The headers have arrived, then you abort. What happens?",
+      a: "`fetch` itself has already succeeded, but reading the body fails: `await res.json()` rejects with the abort error. So put both lines inside the same `try`."
+    },
+    {
+      q: "You cancel a POST that creates an order. Is the order gone?",
+      a: "You can't know. The server may have received it. Send an idempotency key with the request, so that a second try does not create a second order, and ask the server for the state before you tell the user anything."
+    },
+    {
+      q: "What happens to a generator when the consumer uses `break`?",
+      a: "JavaScript calls its `return()` method, and the `finally` block runs. That is the right place to release things. If you step through a generator by hand with `next()`, you must call `return()` yourself.",
+      code: "async function* rows() {\n  try { yield 1; yield 2; yield 3; } finally { console.log('released'); }\n}\n(async () => {\n  for await (const row of rows()) { console.log(row); if (row === 2) break; }\n})();",
+      out: "1\n2\nreleased"
+    },
+    {
+      q: "Why can an app-wide signal leak memory?",
+      a: "Each `addEventListener('abort', fn)` stays in its list until the signal aborts. If the signal lives as long as the app, thousands of finished jobs stay in memory. Remove the listener when the job is done, or give each job its own controller."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: `AbortSignal.any()`", "https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static"],
     ["MDN: `async function*` & `return()`", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function*"],
@@ -207,6 +292,26 @@ async function* pagedItems(fetchPage, { signal } = {}) {
         src: "function delay(ms, signal) {\n  return new Promise((resolve, reject) => {\n    if (signal?.aborted) return reject(signal.reason);\n    const onAbort = () => { clearTimeout(timer); reject(signal.reason); };\n    const timer = setTimeout(() => {\n      signal?.removeEventListener('abort', onAbort); // CRITICAL: prevents signal leak!\n      resolve('ok');\n    }, ms);\n    signal?.addEventListener('abort', onAbort, { once: true });\n  });\n}\nconst ac = new AbortController();\nac.abort(new Error('user left'));\ndelay(5000, ac.signal).catch(e => console.log('clean cancel:', e.message));",
         notes: [
           "Always remove the `'abort'` listener when the timer finishes normally, or a shared signal pins every completed timer closure forever."
+        ]
+      },
+      {
+        lang: "js",
+        title: "a request helper for real projects",
+        src: "export class HttpError extends Error {\n  constructor(status, url) {\n    super('Request failed with ' + status);\n    this.name = 'HttpError';\n    this.status = status;\n    this.url = url;\n  }\n}\n\n// One place decides about timeouts, cancelling and status codes\nexport async function getJson(url, { signal, timeout = 8000, ...options } = {}) {\n  const limit = AbortSignal.timeout(timeout);\n  const both = signal ? AbortSignal.any([signal, limit]) : limit;\n  const res = await fetch(url, { ...options, signal: both });\n  if (!res.ok) throw new HttpError(res.status, url);\n  return res.json();                 // still inside the same signal\n}\n\n// What should the user see?\nexport function explain(error) {\n  if (error.name === 'AbortError') return null;             // they asked for it: say nothing\n  if (error.name === 'TimeoutError') return 'This takes longer than usual. Try again.';\n  if (error instanceof HttpError && error.status >= 500) return 'We have a problem. Try again in a minute.';\n  return 'Could not load this. Check your connection.';\n}\n\n// React: a new search cancels the one before it, and so does leaving the page\nfunction useSearch(query) {\n  const [state, setState] = useState({ items: [], message: null });\n  useEffect(() => {\n    const controller = new AbortController();\n    getJson('/api/search?q=' + encodeURIComponent(query), { signal: controller.signal })\n      .then((items) => setState({ items, message: null }))\n      .catch((error) => {\n        const message = explain(error);\n        if (message) setState((old) => ({ ...old, message }));\n      });\n    return () => controller.abort();\n  }, [query]);\n  return state;\n}",
+        notes: [
+          "The caller's signal and the time limit are joined with `AbortSignal.any`. Whichever comes first wins.",
+          "A cancelled request is not an error for the user, so `explain` returns nothing.",
+          "The effect's cleanup cancels the old search before the next one starts. This fixes both the wrong results and the wasted work."
+        ]
+      },
+      {
+        lang: "js",
+        title: "backpressure you can count",
+        src: "const pause = (ms) => new Promise((r) => setTimeout(r, ms));\nlet loaded = 0, shown = 0, most = 0;\n\nasync function* pages(total) {\n  for (let page = 1; page <= total; page++) {\n    await pause(1);                       // a fast server\n    loaded++;\n    most = Math.max(most, loaded - shown);\n    yield page;                           // waits here until the consumer wants more\n  }\n}\n\n(async () => {\n  for await (const page of pages(20)) {\n    await pause(4);                       // a slow table\n    shown++;\n  }\n  console.log('pull, one at a time: at most', most, 'page waiting');\n\n  loaded = shown = most = 0;\n  const queue = [];\n  const producer = (async () => {         // push: loads without asking\n    for (let page = 1; page <= 20; page++) { await pause(1); loaded++; queue.push(page); most = Math.max(most, queue.length); }\n  })();\n  while (shown < 20) { if (queue.length) { queue.shift(); shown++; } await pause(4); }\n  await producer;\n  console.log('push without limit: more than 8 pages waiting:', most > 8);\n})();",
+        out: "pull, one at a time: at most 1 page waiting\npush without limit: more than 8 pages waiting: true",
+        notes: [
+          "With a generator, the slow side sets the speed. Memory stays flat, whether there are 20 pages or 20,000.",
+          "The price is that nothing is prepared in advance. A small buffer of two or three pages is a good middle way."
         ]
       }
     ]

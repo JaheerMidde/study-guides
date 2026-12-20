@@ -69,7 +69,7 @@ registerGuide("seo-metadata-assets", {
     ],
     [
       "Use next/image correctly",
-      "`<Image src={laptop.image} alt={laptop.name} width={800} height={600} sizes=\"(max-width: 768px) 100vw, 50vw\" priority />` for the main product image; leave other images lazy (the default).",
+      "`<Image src={laptop.image} alt={laptop.name} width={800} height={600} sizes=\"(max-width: 768px) 100vw, 50vw\" preload fetchPriority=\"high\" />` for the main product image; leave other images lazy (the default).",
       "Always write meaningful `alt` text: it helps accessibility and image search."
     ],
     [
@@ -180,6 +180,7 @@ registerGuide("seo-metadata-assets", {
     },
     add: "A strong answer covers route-level and data-driven metadata with templates, canonicals, social images, sitemap, robots and structured data, and explains how next/image, next/font and next/script protect Core Web Vitals."
   },
+  verified: "2026-12-20",
   sources: [
     ["Next.js Docs: Metadata and OG images", "https://nextjs.org/docs/app/getting-started/metadata-and-og-images"],
     ["Next.js Docs: Image Optimization", "https://nextjs.org/docs/app/getting-started/images"],
@@ -236,7 +237,8 @@ export default async function LaptopPage({ params }) {
         width={800}
         height={600}
         sizes="(max-width: 768px) 100vw, 50vw"
-        priority                                          // main LCP image only
+        preload                                           // main LCP image only (called priority before Next.js 16)
+        fetchPriority="high"
       />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Script src="https://chat.example/widget.js" strategy="lazyOnload" />

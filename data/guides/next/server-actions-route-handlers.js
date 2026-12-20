@@ -22,7 +22,7 @@ registerGuide("server-actions-route-handlers", {
     ["Validation", "Checking that input has the right shape and values before using it, such as 'rating is a number from 1 to 5'."],
     ["Schema", "A description of valid data, often written with a library such as Zod, used to validate and parse input."],
     ["safeParse", "A Zod method that returns either the valid data or a list of errors, without throwing."],
-    ["revalidatePath / revalidateTag", "Functions that tell Next.js to refresh cached data for a page or tag after a mutation, so the UI shows the change."],
+    ["revalidatePath / updateTag / revalidateTag", "Functions that refresh cached data after a change. `updateTag` (Server Actions only) does it at once. `revalidateTag(tag, 'max')` does it in the background."],
     ["redirect()", "Sends the user to another page after an action, for example to the new item's page."],
     ["Public endpoint", "Anything reachable over HTTP. Server Actions get an internal URL that anyone could call, so they need the same protection as an API."],
     ["Progressive enhancement", "A form using a Server Action can submit even before JavaScript loads, because it is a normal HTML form post."]
@@ -40,7 +40,7 @@ registerGuide("server-actions-route-handlers", {
   flow: [
     "Your own form or button changes data: Server Action",
     "Inside it: authenticate, authorise, validate with a schema",
-    "Save, then revalidatePath or revalidateTag (and maybe redirect)",
+    "Save, then revalidatePath or updateTag (and maybe redirect)",
     "Return errors as data for the form to show",
     "Outside callers, webhooks, public APIs or file downloads: Route Handler"
   ],
@@ -48,7 +48,7 @@ registerGuide("server-actions-route-handlers", {
   read: "Use Server Actions for mutations from your own UI: they work with forms, return results and can refresh cached data. Use Route Handlers when something outside your UI needs an HTTP endpoint. In both, check who the user is, validate input with a schema, and never trust the browser.",
   explain: [
     "Before Server Actions, saving a form in Next.js meant creating an API route, writing `fetch('/api/reviews', { method: 'POST', body: ... })` in the component, handling loading and errors, and then refreshing the page data. A Server Action removes most of that. You write `async function addReview(formData) { 'use server'; ... }` or put it in a file starting with `'use server'`, and pass it to a form: `<form action={addReview}>`. When the form is submitted, Next.js sends the data to the server, runs your function, and updates the page. With React 19's `useActionState` you also get the returned result and a pending flag.",
-    "Because the function runs on the server, it can talk to the database directly. After saving, call `revalidatePath('/laptops/p1')` or `revalidateTag('reviews-p1')` so cached data is refreshed and the new review appears. But remember what is really happening: Next.js gives the action an endpoint that receives POST requests. Anyone can call it with any data, not just your form. So every action must check the session, check that this user may do this, and validate the input with a schema such as Zod, returning friendly errors instead of trusting what the browser sent.",
+    "Because the function runs on the server, it can talk to the database directly. After saving, call `revalidatePath('/laptops/p1')` or `updateTag('reviews-p1')` so cached data is refreshed and the new review appears. But remember what is really happening: Next.js gives the action an endpoint that receives POST requests. Anyone can call it with any data, not just your form. So every action must check the session, check that this user may do this, and validate the input with a schema such as Zod, returning friendly errors instead of trusting what the browser sent.",
     "Route Handlers are the other tool. A `route.js` file exports `GET`, `POST` and other methods using the standard Web Request and Response objects. Choose them when the caller is not your own React UI: a payment provider's webhook, a mobile app, a partner integration, a public JSON API, a file download or a streamed response. They have stable URLs and full control over status codes and headers. A simple rule: if your own component is changing data, use a Server Action; if something else needs a URL, use a Route Handler."
   ],
   steps: [
@@ -69,7 +69,7 @@ registerGuide("server-actions-route-handlers", {
     ],
     [
       "Save, refresh and optionally redirect",
-      "Write to the database, then call `revalidateTag('reviews-' + id)` or `revalidatePath(...)`. If the user should go somewhere else, call `redirect('/laptops/' + id + '#reviews')` last (it throws to stop execution).",
+      "Write to the database, then call `updateTag('reviews-' + id)` or `revalidatePath(...)`. If the user should go somewhere else, call `redirect('/laptops/' + id + '#reviews')` last (it throws to stop execution).",
       "Without revalidation, cached pages keep showing old data."
     ],
     [
@@ -110,7 +110,7 @@ registerGuide("server-actions-route-handlers", {
         ["2. Are they allowed?", "`if (!canReview(session, id)) return { error: 'Not allowed' }`"],
         ["3. Is the input valid?", "`ReviewSchema.safeParse(...)`"],
         ["4. Do the work", "`await db.review.create(...)`"],
-        ["5. Refresh and respond", "`revalidateTag(...)`, return result or `redirect(...)`"]
+        ["5. Refresh and respond", "`updateTag(...)`, return result or `redirect(...)`"]
       ],
       note: "Skipping step 1 or 2 is the most common real-world Server Action vulnerability."
     }
@@ -155,7 +155,7 @@ registerGuide("server-actions-route-handlers", {
       rows: [
         ["Anyone can edit any review", "Action trusts a userId from the form", "Read the user from the session"],
         ["Crash page on bad input", "Throwing on validation errors", "Return field errors as data"],
-        ["New review does not appear", "No revalidation", "revalidateTag or revalidatePath after saving"],
+        ["New review does not appear", "No revalidation", "updateTag or revalidatePath after saving"],
         ["Webhook signature always fails", "Body parsed as JSON before verifying", "Verify using the raw text body"],
         ["Using an action to load page data", "Wrong tool", "Load data in Server Components"]
       ],
@@ -189,7 +189,7 @@ registerGuide("server-actions-route-handlers", {
   code: `// app/laptops/[id]/actions.js
 'use server';
 import { z } from 'zod';
-import { revalidateTag } from 'next/cache';
+import { updateTag } from 'next/cache';
 import { verifySession } from '@/lib/dal';
 import { db } from '@/lib/db';
 
@@ -210,7 +210,7 @@ export async function addReview(prevState, formData) {
     return { message: 'Only buyers can review this laptop.' };  // 2. allowed?
   }
   await db.review.create({ userId: session.userId, laptopId, rating, text }); // 4. work
-  revalidateTag(\`reviews-\${laptopId}\`);                // 5. refresh cached reviews
+  updateTag(\`reviews-\${laptopId}\`);                    // 5. the author sees the review at once
   return { message: 'Thanks for your review!' };
 }
 

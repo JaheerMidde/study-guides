@@ -180,6 +180,7 @@ registerGuide("caching-revalidation-next16", {
     },
     add: "A strong answer names each cache and where it lives, explains how defaults changed in 15 and 16, uses 'use cache' with cacheLife and cacheTag for shared data, keeps personal data dynamic, and invalidates with updateTag or revalidateTag driven by the systems that own the data."
   },
+  verified: "2026-12-20",
   sources: [
     ["Next.js Docs: Caching and Revalidating", "https://nextjs.org/docs/app/getting-started/caching-and-revalidating"],
     ["Next.js Docs: use cache directive", "https://nextjs.org/docs/app/api-reference/directives/use-cache"],
