@@ -660,9 +660,6 @@ function applyTheme(mode) {
   if (meta) meta.content = light ? '#f8fafc' : '#0a0c14';
 }
 applyTheme(store.get('theme') === 'light' ? 'light' : 'dark');
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
 menu.addEventListener('click', () => openMenu(true));
 document.addEventListener('click', e => {
   if (e.target.closest('[data-close-menu]')) openMenu(false);

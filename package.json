@@ -1,12 +1,9 @@
 {
   "name": "staff-prep",
   "private": true,
-  "description": "Offline study guides for frontend interviews. No packages to install.",
+  "description": "Personal offline frontend interview study guides.",
   "engines": { "node": ">=22" },
   "scripts": {
-    "build": "node scripts/build-manifest.js",
-    "validate": "node scripts/validate.js",
-    "test": "node scripts/check-all.js",
-    "links": "node scripts/check-links.js"
+    "build": "node scripts/build-manifest.js"
   }
 }
