@@ -30,7 +30,7 @@ const total = routes.length;
         await page.size(1440, 900);
         await page.run(`location.hash = ${JSON.stringify('#/' + route)}; await new Promise(r => setTimeout(r));`);
         await page.until(id ? `document.querySelector('#done')?.dataset.id === ${JSON.stringify(id)}` : `document.querySelector('#app h1')`);
-        const wide = `const w = document.documentElement; return w.scrollWidth > w.clientWidth ? [...document.querySelectorAll('#app *')].filter(x => x.getBoundingClientRect().right > w.clientWidth + 1 && !x.closest('.scroll,pre,.http')).slice(0, 2).map(x => x.tagName + '.' + x.className) .join(', ') || 'page' : '';`;
+        const wide = `const w = document.documentElement; return w.scrollWidth > w.clientWidth ? [...document.querySelectorAll('body *')].filter(x => x.getBoundingClientRect().right > w.clientWidth + 1 && !x.closest('.scroll,pre,.http')).slice(0, 2).map(x => x.tagName + '.' + String(x.className)).join(', ') || ('page ' + w.scrollWidth + '>' + w.clientWidth) : '';`;
         const desktop = await page.run(wide);
         await page.size(375, 800, true);
         const phone = await page.run(`void document.documentElement.offsetHeight; ${wide}`);
