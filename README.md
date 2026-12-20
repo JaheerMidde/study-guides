@@ -44,5 +44,7 @@ Found a wrong fact? Open an issue with the guide's name and a source.
 
 ## Scope notes
 
-- **Offline first, zero dependencies:** Everything runs directly over `file://` with no build step for readers.
-- **Not included by choice:** A live React/TypeScript playground, light theme toggle, service worker/PWA, and GitHub Pages deployment are intentionally left out until needed. See `CONTRIBUTING.md` for how to propose changes.
+- **Canonical repository:** `study-guides` is the maintained offline portal (`interview-portal` is not present locally and is superseded by this repo).
+- **Offline first, zero dependencies:** Everything runs directly over `file://` with no build step for readers. Over HTTPS or localhost, `sw.js` adds cache-first offline support.
+- **License:** MIT (`LICENSE`).
+- **Deferred:** A live React/TypeScript playground is intentionally omitted while keeping the portal dependency-free. See `CONTRIBUTING.md` to propose changes.

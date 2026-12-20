@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jaheermidde.github.io/study-guides/sitemap.xml

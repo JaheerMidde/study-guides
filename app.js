@@ -640,8 +640,29 @@ app.addEventListener('keydown', e => {
   all[to].focus();
 });
 document.querySelector('.tools').addEventListener('click', e => {
+  if (e.target.id === 'theme') {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    store.set('theme', next === 'dark' ? '' : next);
+    return;
+  }
   if (e.target.dataset.open !== undefined) document.querySelectorAll('#list details').forEach(d => { d.open = !!e.target.dataset.open; });
 });
+function applyTheme(mode) {
+  const light = mode === 'light';
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  const btn = document.getElementById('theme');
+  if (btn) {
+    btn.textContent = light ? 'Dark' : 'Light';
+    btn.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = light ? '#f8fafc' : '#0a0c14';
+}
+applyTheme(store.get('theme') === 'light' ? 'light' : 'dark');
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 menu.addEventListener('click', () => openMenu(true));
 document.addEventListener('click', e => {
   if (e.target.closest('[data-close-menu]')) openMenu(false);

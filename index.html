@@ -3,17 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0a0c14">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="311 offline study guides for frontend interviews: plain-English explanations, diagrams, runnable code, live demos, quizzes and spoken answers.">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Staff Prep: frontend interview study guides">
 <meta property="og:description" content="311 offline study guides for frontend interviews covering JavaScript, React, Next.js, CSS, performance, accessibility, system design and staff leadership.">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://jaheermidde.github.io/study-guides/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jaheermidde.github.io/study-guides/og-image.png">
+<link rel="manifest" href="site.webmanifest">
 <title>Staff Prep: frontend interview study guides</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=1.0.0">
 </head>
 <body>
 <a class="skip" href="#app" data-skip>Skip to the content</a>
@@ -22,15 +28,15 @@
   <a class="brand" href="#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline interview portal</small></span></a>
   <nav aria-label="Main"><a href="#/">All questions</a><a href="#/guides">Study guides</a><a href="#/concepts">Concepts</a>
     <span class="find"><input id="search" type="search" placeholder="Search questions, answers, code, tags…" aria-label="Search" autocomplete="off"><button id="clear" aria-label="Clear search" hidden>×</button></span></nav>
-  <div class="tools"><span id="count" aria-live="polite"></span><button data-open="1">Expand all</button><button data-open="">Collapse all</button></div>
+  <div class="tools"><span id="count" aria-live="polite"></span><button id="theme" aria-label="Switch to light theme" title="Toggle light or dark theme">Light</button><button data-open="1">Expand all</button><button data-open="">Collapse all</button></div>
 </header>
 <div class="backdrop" data-close-menu></div>
 <main id="app" tabindex="-1"></main>
-<script src="data/tracks.js"></script>
-<script src="data/manifest.js"></script>
-<script src="data/concepts.js"></script>
-<script src="highlight.js"></script>
-<script src="learn.js"></script>
-<script src="app.js"></script>
+<script src="data/tracks.js?v=1.0.0"></script>
+<script src="data/manifest.js?v=1.0.0"></script>
+<script src="data/concepts.js?v=1.0.0"></script>
+<script src="highlight.js?v=1.0.0"></script>
+<script src="learn.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
 </body>
 </html>

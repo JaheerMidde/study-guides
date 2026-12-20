@@ -1,0 +1,17 @@
+{
+  "name": "Staff Prep — Frontend Interview Study Guides",
+  "short_name": "Staff Prep",
+  "description": "311 offline study guides for frontend interviews.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0c14",
+  "theme_color": "#0a0c14",
+  "icons": [
+    {
+      "src": "og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}
