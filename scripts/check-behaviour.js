@@ -120,6 +120,41 @@ const tests = {
     await p.run(`document.getElementById('menu').click(); document.querySelector('.cats a').click()`);
     await p.until(`location.hash === '#/portal/web' && !document.body.classList.contains('menu-open') && !document.querySelector('.bar').inert`);
   },
+  async 'a step-through moves forward, back and to the start'(p) {
+    await p.open(index + '#/guide/event-loop');
+    await p.until(`document.querySelector('#done')`);
+    const at = () => p.run(`return [...document.querySelectorAll('.stepper .frame')].findIndex(f => !f.hidden)`);
+    const press = n => p.run(`const b = document.querySelector('[data-step="${n}"]'); b.focus(); b.click();`);
+    const last = await p.count('.stepper .frame') - 1;
+    for (let i = 0; i < last; i++) await press(1);
+    assert.equal(await at(), last);
+    assert.equal(await p.run(`return document.querySelector('[data-step="1"]').disabled && document.activeElement.dataset.step`), '-1');
+    assert.match(await p.text('.stepper [aria-live]'), /Only then/);
+    await press(-1);
+    assert.equal(await at(), last - 1);
+    await press(0);
+    assert.equal(await at(), 0);
+  },
+  async 'a full quiz counts right and wrong answers'(p) {
+    for (const id of ['let-var', 'js-output-prediction', 'js-rapid-fire', 'react-rapid-fire', 'html-css-browser-rapid-fire']) {
+      await p.open(index + '#/guide/' + id);
+      await p.until(`document.querySelector('#done')?.dataset.id === '${id}'`);
+      // Answer the first two questions wrong and the rest right.
+      const result = await p.run(`document.querySelector('[data-quiz=start]').click();
+        for (let i = 0; i < 15; i++) {
+          const right = quiz.list[i].options[0];
+          document.querySelector('[data-pick="' + quiz.order[i].findIndex(o => (o === right) === (i > 1)) + '"]').click();
+          if (document.activeElement.dataset.quiz !== 'next') throw new Error('focus is not on Next');
+          if (!document.querySelector('.verdict').textContent.startsWith(i > 1 ? 'Right' : 'Not quite')) throw new Error('wrong verdict at ' + i);
+          document.querySelector('[data-pick="0"]').click();   // a second answer must not count
+          document.querySelector('[data-quiz=next]').click();
+        }
+        const score = document.querySelector('#quiz-run h3').textContent, missed = document.querySelectorAll('#quiz-run .myth').length;
+        document.querySelector('[data-quiz=missed]').click();
+        return score + ' | ' + missed + ' | ' + quiz.list.length;`);
+      assert.equal(result, 'You got 13 of 15 | 2 | 2', id);
+    }
+  },
   async 'copy gives the exact source'(p) {
     await p.open(index + '#/guide/event-loop');
     await p.until(`document.querySelector('#done')`);

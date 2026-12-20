@@ -270,6 +270,85 @@ const Message = memo(function Message({ text }) {  // skips renders when text is
     ["14. What is an error boundary?", "A component that shows a fallback when its children fail while rendering. It does not catch errors in event handlers."],
     ["15. Controlled or uncontrolled input?", "Controlled: React state holds the value. Uncontrolled: the DOM holds it, and you read it when needed."]
   ],
+  runner: [
+    {
+      q: "What can make a component render?",
+      options: ["Its state, its parent, or a context it reads", "Only a change of its props", "Any change in the DOM"],
+      why: "When a parent renders, its children do too, even with the same props, unless they are memoised."
+    },
+    {
+      q: "Why is the index a risky key?",
+      options: ["After a delete, state and inputs stick to the wrong row", "It is slower than an id", "React ignores it"],
+      why: "React matches rows by key. If the index moves to another item, so does the typed text."
+    },
+    {
+      q: "The count is 0. What is it after this click?",
+      code: "// onClick\nsetCount(count + 1);\nsetCount(count + 1);\nsetCount(count + 1);",
+      words: true,
+      options: ["1", "3", "0"],
+      why: "Every line says \"set it to 0 + 1\", because `count` belongs to this render. Use `c => c + 1` to add three times."
+    },
+    {
+      q: "What is batching?",
+      options: ["Several state updates lead to one render", "Several components render in parallel", "Requests are sent together"],
+      why: "Since React 18 this also works inside timers and promises."
+    },
+    {
+      q: "A value must survive renders but never shows on screen. Where does it go?",
+      options: ["`useRef`", "`useState`", "A normal variable in the component"],
+      why: "Changing a ref causes no render. A normal variable is created again each time."
+    },
+    {
+      q: "How do you show a full name from two state fields?",
+      options: ["Calculate it while rendering", "Store it in state with an effect", "Use `useMemo` with an effect"],
+      why: "A calculated value can never be out of date. The effect adds a second render and a chance for mistakes."
+    },
+    {
+      q: "What is `useEffect` for?",
+      options: ["Keeping something outside React in sync", "Reacting to clicks", "Calculating values from props"],
+      why: "Connections, timers and other libraries. Clicks belong in event handlers."
+    },
+    {
+      q: "Why does your effect run twice in development?",
+      options: ["Strict Mode checks that your cleanup works", "The dependency list is wrong", "React is broken"],
+      why: "It connects, disconnects and connects again. Production runs it once."
+    },
+    {
+      q: "When does the cleanup function run?",
+      options: ["Before the next run of the effect, and on removal", "Only when the component is removed", "After every render"],
+      why: "So an old chat room is left before the new one is joined."
+    },
+    {
+      q: "A context value is `{ user, theme }`, created inline. What happens?",
+      options: ["Every reader renders each time the provider renders", "Only readers of the changed field render", "Nothing, context is free"],
+      why: "The object is new each time. Keep it stable with `useMemo`, or split the context."
+    },
+    {
+      q: "When does `memo` help?",
+      options: ["When the parent renders often and the props stay the same", "Always, use it everywhere", "When the component has a lot of state"],
+      why: "A new object or function as a prop makes it useless. Measure first."
+    },
+    {
+      q: "What does an error boundary not catch?",
+      options: ["Errors in event handlers", "Errors while a child renders", "Errors in a child's effect"],
+      why: "Handlers and async code need their own `try/catch`."
+    },
+    {
+      q: "Who holds the value in a controlled input?",
+      options: ["React state", "The DOM", "The browser's form data"],
+      why: "You pass `value` and `onChange`. In an uncontrolled input the DOM holds it."
+    },
+    {
+      q: "How do you reset a form when the user id changes?",
+      options: ["Give it `key={userId}`", "Clear every field in an effect", "Reload the page"],
+      why: "A new key means a new component, with fresh state."
+    },
+    {
+      q: "Where should state live that two siblings need?",
+      options: ["In their closest common parent", "In both of them", "Always in a global store"],
+      why: "Lift it as far as needed and no further, so fewer components render."
+    }
+  ],
   keys: [
     "Set state, render, compare, commit, effects.",
     "Each render is a snapshot.",

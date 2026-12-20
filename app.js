@@ -101,7 +101,10 @@ const walkthrough = (g, e) => `<p>${rich(e.code.intro)}</p>${e.code.blocks.map((
     ${x.cont ? '<p class="muted">This block needs the one above it.</p>' : ''}${x.out === undefined ? '' : `<p><b>Output:</b></p><pre class="result"><samp>${esc(x.out)}</samp></pre>`}
     <div class="notes">${x.notes.map(n => `<p>${rich(n)}</p>`).join('')}</div>`;
 }).join('')}`;
-const sources = list => list ? `<div class="block good"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul>${list.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${rich(name)}</a></li>`).join('')}</ul></div>` : '';
+const longDate = day => new Date(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const sources = (list, verified) => list ? `<div class="block good"><h4>Check the source</h4><p>${verified
+  ? `The facts in this guide were checked against these pages on <b>${longDate(verified)}</b>. If they have changed since, trust the pages:`
+  : 'This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:'}</p><ul>${list.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${rich(name)}</a></li>`).join('')}</ul></div>` : '';
 
 const named = points => `<ul>${points.map(([name, text]) => `<li><b>${rich(name)}.</b> ${rich(text)}</li>`).join('')}</ul>`;
 const senior = q => `${(q.groups || []).map(([title, points]) => `<h3>${rich(title)}</h3>${named(points)}`).join('')}
@@ -135,7 +138,12 @@ const place = (after, list) => Math.min(Math.max(0, after ?? list.length - 1), l
 const deeper = e => `<p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
   ${e.staff.map((p, i) => `<h3>${rich(e.deeper.titles[i])}</h3><p>${rich(p)}</p>${i === 0 && e.detail.bars ? bars(e.detail.bars) : ''}${i === place(e.practice.after, e.staff) ? practice(e.practice) : ''}${e.practice.more && i === place(e.practice.more.after, e.staff) ? more(e.practice.more) : ''}`).join('')}
   ${table(e.senior.layers || { title: 'What can go wrong', head: ['Problem', 'How you notice', 'What you do'], rows: e.deeper.fails, note: 'Naming a failure before you are asked is one of the clearest senior signals.' })}
-  ${senior(e.senior)}${sources(e.sources)}`;
+  ${e.edge ? `<h3>Edge cases you may be asked about</h3>${e.edge.map(x => `<details class="edge"><summary>${rich(x.q)}</summary><p>${rich(x.a)}</p>${x.code ? `<div class="block code">${codeBox(x.lang || 'js', x.code)}</div>${x.out ? `<p><b>Output:</b></p><pre class="result"><samp>${esc(x.out)}</samp></pre>` : ''}` : ''}</details>`).join('')}` : ''}
+  ${senior(e.senior)}${sources(e.sources, e.verified)}`;
+// A concrete situation, told the way an interviewer tells it.
+const scenario = x => x ? `<div class="block scene"><h4>The situation: ${rich(x.title)}</h4>${x.text.map(p => `<p>${rich(p)}</p>`).join('')}
+  ${x.code ? `</div><div class="block code">${codeBox(x.code.lang, x.code.src)}</div><div class="block scene">` : ''}<p><b>You are asked:</b></p><ol>${items(x.asks)}</ol></div>` : '';
+const buildsOn = ids => ids ? `<div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul>${ids.map(id => GUIDES.find(x => x.id === id)).map(x => `<li><a href="#/guide/${x.id}">${rich(x.title)}</a> <span class="tag ${x.level}">${x.level}</span></li>`).join('')}</ul></div>` : '';
 const table = t => `<h4>${rich(t.title)}</h4><div class="scroll" tabindex="0" role="region" aria-label="${plain(t.title)}"><table>
   <thead><tr>${t.head.map(h => h ? `<th scope="col">${rich(h)}</th>` : '<td></td>').join('')}</tr></thead>
   <tbody>${t.rows.map(([first, ...rest]) => `<tr><th scope="row">${rich(first)}</th>${rest.map(c => `<td>${rich(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -161,7 +169,7 @@ const stepDetail = (d, n) => `${d.points?.[n] ? `<ol>${items(d.points[n])}</ol>`
   ${d.raw?.[n] ? `${message(d.raw[n].text)}${bullets(d.raw[n].notes)}` : ''}
   ${d.code?.[n] ? `<div class="block code">${codeBox(d.code[n].lang, d.code[n].src)}</div>` : ''}
   ${d.cards?.[n] ? `<figure class="card"><div class="flow plain">${d.cards[n].rows.map(([big, name, text]) => `<div><b>${rich(big)}</b><br><strong>${rich(name)}</strong><small>${rich(text)}</small></div>`).join('')}</div><figcaption>${rich(d.cards[n].read)}</figcaption></figure>` : ''}
-  ${d.seq?.at === n ? diagram(d.seq) : ''}`;
+  ${d.seq?.at === n ? diagram(d.seq) : ''}${d.stepper?.at === n ? stepper(d.stepper) : ''}`;
 const tryIt = m => !m ? '' : `${m.how ? `<div class="block try code"><h4>Try it now</h4><p>${rich(m.how)}</p>
   ${m.code ? codeBox(m.lang, m.code) : ''}
   ${m.out ? `<p class="muted">You should see:</p><pre class="result">${esc(m.out)}</pre>` : ''}<p>${rich(m.see)}</p></div>` : ''}
@@ -174,9 +182,9 @@ const spoken = (say, [more, ...questions]) => `<div class="block good"><p class=
   <h3>Likely follow-up questions</h3>${questions.map(([q, a]) => `<details><summary>${rich(q)}</summary><p>${rich(a)}</p></details>`).join('')}`;
 
 const sections = (g, e) => [
-  ['The question in plain English', `<div class="card"><ol>${items(e.ask)}</ol></div>
+  ['The question in plain English', `${scenario(e.scenario)}<div class="card"><ol>${items(e.ask)}</ol></div>
     <div class="block staff"><h4>What a hiring team expects</h4><p>${rich(e.expects)}</p></div>`],
-  ['Words you need first', `<p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+  ['Words you need first', `${buildsOn(e.prereqs)}<p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
     <dl class="words">${g.words.map(([w, d]) => `<div><dt>${rich(w)}</dt><dd>${rich(d)}</dd></div>`).join('')}</dl>`],
   ['The big picture', `<div class="block like"><h4>Everyday analogy: ${rich(e.like[0])}</h4><p>${rich(e.like[1])}</p>
     <ul>${e.like[2].map(([a, b]) => `<li><b>${rich(a)}</b> ${rich(b)}</li>`).join('')}</ul></div>
@@ -195,7 +203,7 @@ const sections = (g, e) => [
       <details><summary>Show a hint</summary><p>${rich(hint)}</p></details><details><summary>Show the answer</summary><p>${rich(answer)}</p></details></div>`).join('')}`],
   ['Common mistakes and misconceptions', `${e.myths.map(([myth, truth]) => `<div class="myth"><p><b>Myth:</b> ${rich(myth)}</p><p><b>Reality:</b> ${rich(truth)}</p></div>`).join('')}<h3>Mistakes to avoid</h3>${bullets(g.mistakes)}`],
   ['Saying it in the interview', spoken(g.say, e.follow)],
-  ['Check your understanding', `<p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+  ['Check your understanding', `${quizBox(g)}<p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
     ${[...g.check, ...e.quiz].map(([q, a], i) => `<details class="quiz"><summary><b class="q-num">Q${i + 1}</b> ${rich(q)}</summary><h4>Answer</h4><p>${rich(a)}</p></details>`).join('')}`],
   ['Key takeaways', `<div class="block good keys">${bullets([...e.keys, ...e.moreKeys])}<p><b>The one rule to remember:</b> ${rich(e.rule)}</p></div>
     <div class="block good"><h4>Keep learning</h4><p><b>Related guides</b></p><ul>${e.deeper.next.map(id => GUIDES.find(x => x.id === id)).map(x => `<li><a href="#/guide/${x.id}">${rich(x.title)}</a> <span class="tag ${x.level}">${x.level}</span></li>`).join('')}</ul><p><a href="#/concepts">Browse all guides by concept</a></p></div>`]
@@ -578,6 +586,8 @@ app.addEventListener('click', e => {
     const all = [...document.querySelectorAll('.quiz')], open = all.some(d => !d.open);
     all.forEach(d => { d.open = open; });
   }
+  if ('step' in data) moveStep(button);
+  if ('quiz' in data || 'pick' in data) quizClick(button, GUIDE_CACHE[location.hash.split('/')[2]]);
   if (data.jump) {
     if (document.body.classList.contains('menu-open')) openMenu(false, false);
     const heading = document.querySelector(`#s${data.jump} h2`);

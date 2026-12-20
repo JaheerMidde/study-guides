@@ -56,8 +56,9 @@ async function openBrowser() {
       },
       async open(address) {
         const loaded = new Promise(resolve => events.set('Page.loadEventFired', resolve));
-        await call('Page.navigate', { url: address });
-        await loaded;
+        const { loaderId, errorText } = await call('Page.navigate', { url: address });
+        if (errorText) throw new Error(`${errorText}: ${address}`);
+        if (loaderId) await loaded; // no loaderId: only the part after # changed, so nothing loads
       },
       // Resolves as soon as the condition is true, and fails after ten seconds.
       until: condition => page.run(`const end = performance.now() + 10000;

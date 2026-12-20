@@ -268,6 +268,94 @@ registerGuide("let-var", {
     ["How many `i` variables does a `var` loop with three turns have?", "One. All callbacks share it."],
     ["Can you add an item to a `const` array?", "Yes. Only giving the name a new value is forbidden."]
   ],
+  runner: [
+    {
+      q: "What does this print?",
+      code: "const fns = [];\nfor (var i = 0; i < 3; i++) fns.push(() => i);\nconsole.log(fns.map((f) => f()).join(' '));",
+      options: ["3 3 3", "0 1 2", "0 0 0"],
+      why: "All three functions share one `var i`. When they run, the loop has ended and `i` is 3."
+    },
+    {
+      q: "What does this print?",
+      code: "const fns = [];\nfor (let i = 0; i < 3; i++) fns.push(() => i);\nconsole.log(fns.map((f) => f()).join(' '));",
+      options: ["0 1 2", "3 3 3", "1 2 3"],
+      why: "`let` gives every turn of the loop its own `i`, so each function remembers a different one."
+    },
+    {
+      q: "What does this print?",
+      code: "console.log(price);\nvar price = 5;",
+      options: ["undefined", "5", "ReferenceError"],
+      why: "The name `price` is known from the start, but its value is set only on its own line."
+    },
+    {
+      q: "What does this print?",
+      code: "try {\n  console.log(price);\n  let price = 5;\n} catch (e) {\n  console.log(e.name);\n}",
+      options: ["ReferenceError", "undefined", "5"],
+      why: "`let` names exist from the start of the block too, but using one before its line is an error. That time is the temporal dead zone."
+    },
+    {
+      q: "What does this print?",
+      code: "var a = 1;\nlet b = 1;\n{ var a = 2; let b = 2; }\nconsole.log(a, b);",
+      options: ["2 1", "1 1", "2 2"],
+      why: "`var` ignores the block, so both `a` are the same variable. The inner `b` is a separate one."
+    },
+    {
+      q: "What does this print?",
+      code: "const list = [1];\nlist.push(2);\nconsole.log(list);",
+      options: ["[ 1, 2 ]", "[ 1 ]", "TypeError"],
+      why: "`const` stops the name from pointing to something else. The array itself can still change."
+    },
+    {
+      q: "What does this print?",
+      code: "const n = 1;\ntry { n = 2; console.log(n); } catch (e) { console.log(e.name); }",
+      options: ["TypeError", "2", "undefined"],
+      why: "A `const` name cannot be given a new value."
+    },
+    {
+      q: "What does this print?",
+      code: "var name = 'outer';\nfunction show() {\n  console.log(name);\n  var name = 'inner';\n}\nshow();",
+      options: ["undefined", "outer", "ReferenceError"],
+      why: "The inner `var name` is hoisted to the top of the function and hides the outer one, before it has a value."
+    },
+    {
+      q: "What does this print?",
+      code: "function f() {\n  if (true) { var status = 'ok'; }\n  return status;\n}\nconsole.log(f());",
+      options: ["ok", "undefined", "ReferenceError"],
+      why: "`var` belongs to the whole function, so it leaves the `if` block."
+    },
+    {
+      q: "What does this print?",
+      code: "let result;\ntry { result = typeof later; let later; } catch (e) { result = e.name; }\nconsole.log(typeof nowhere, result);",
+      options: ["undefined ReferenceError", "undefined undefined", "ReferenceError ReferenceError"],
+      why: "`typeof` is safe for a name that does not exist at all, but not for a `let` name in its dead zone."
+    },
+    {
+      q: "What does this print?",
+      code: "const out = [];\nfor (const x of ['a', 'b']) out.push(x);\nconsole.log(out.join(' '));",
+      options: ["a b", "b b", "TypeError"],
+      why: "Each turn of `for...of` creates a new `const`, so nothing is reassigned."
+    },
+    {
+      q: "Which keyword should you reach for first?",
+      options: ["`const`", "`let`", "`var`"],
+      why: "`const` tells the reader that the name always means the same thing. Change it to `let` when you really reassign."
+    },
+    {
+      q: "How do you stop the inside of an object from being changed?",
+      options: ["`Object.freeze(obj)`, for its first level", "Declare it with `const`", "Declare it with `let`"],
+      why: "`const` protects the name only. `freeze` protects the first level of the content. Deeper objects need freezing too."
+    },
+    {
+      q: "Where does a top-level `var` in a classic script end up?",
+      options: ["As a property of `window`", "Only in that script file", "Nowhere, it is an error"],
+      why: "That is one way scripts overwrite each other's names. `let`, `const` and modules do not do this."
+    },
+    {
+      q: "Are `let` and `const` hoisted?",
+      options: ["Yes, but you cannot use them before their line", "No, they do not exist before their line", "Yes, with the value `undefined`"],
+      why: "The engine knows the name from the start of the block. Using it early gives an error instead of `undefined`."
+    }
+  ],
   keys: [
     "`const` first, `let` if needed, `var` never.",
     "`var`: function scope. `let` and `const`: block scope.",

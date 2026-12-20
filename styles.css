@@ -198,3 +198,23 @@ pre .c{color:#8089a6;font-style:italic}pre .s{color:#a5d99c}pre .k{color:#c4a7ff
   pre,.block,.block.like,.card,code,.flow div,.parts code,.http div{background:#fff!important;color:#111}pre{white-space:pre-wrap}pre span{color:inherit!important}
   .block,.card,figure,tr,pre,details{break-inside:avoid}h2,h3,h4{break-after:avoid}a{color:inherit}
 }
+
+/* Step-through diagrams */
+.scroll.plain{border:0;border-radius:0;margin:12px 0 0}.stepper svg{display:block;width:100%;margin:0 auto}
+.stepper line{stroke:var(--muted);stroke-width:1.6}.stepper marker path{fill:var(--muted)}
+.stepper text{fill:var(--text);font:13px system-ui,sans-serif;text-anchor:middle}.stepper .label{fill:var(--muted);font-size:11.5px}
+.box rect{fill:#171b2b;stroke:#3a4262;stroke-width:1.5}.box.on rect{fill:#20274a;stroke:var(--accent);stroke-width:2.5}
+.box.gone rect{fill:none;stroke:var(--bad);stroke-dasharray:5 4}.box.gone text{fill:var(--bad)}
+.stepper .frame>p{min-height:3.2em;margin:12px 0 8px}.controls{display:flex;gap:8px}.controls button,.options button{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.controls button:hover:not(:disabled),.options button:hover:not([aria-disabled]){border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+.lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}.seq .lanes{margin-top:0;gap:0}
+.stepper .lanes>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:118px;min-width:0;font-size:13.5px}.stepper .lanes b{display:block;color:var(--accent);font-size:12px;margin-bottom:6px}
+.stepper .lanes span{display:block;background:#20274a;border-radius:6px;padding:3px 8px;margin:4px 0;overflow-wrap:anywhere}.stepper .lanes em{color:var(--muted)}
+.scene{border-left:3px solid #f2a65e}.scene h4{color:#f2a65e}.edge p{margin:8px 0}
+/* Quiz */
+.dots{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 14px}.dots li{width:20px;height:8px;border-radius:4px;background:#333a55}
+.dots .now{outline:2px solid var(--accent);outline-offset:2px}.dots .right{background:var(--good)}.dots .wrong{background:var(--bad)}
+.quiz-q{font-weight:600}.options{display:grid;gap:8px;margin:12px 0}.options button{text-align:left;font-weight:500;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.options .right{border-color:var(--good);background:#12291f}.options .wrong{border-color:var(--bad);background:#2e171b}.options [aria-disabled]{cursor:default}.options button span{font-size:13px;color:var(--muted)}
+.lines{white-space:pre-wrap;background:none;padding:0}.quiz-run h3:focus{outline:none}.quiz-run .myth p:first-child b,.quiz-run .myth p:last-child b{color:inherit}
+@media print{.frame[hidden]{display:block!important}.controls,.quiz-run{display:none!important}.box rect{fill:none!important}.stepper text{fill:#111}}

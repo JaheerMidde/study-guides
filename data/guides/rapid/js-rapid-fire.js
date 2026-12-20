@@ -257,6 +257,89 @@ console.log(price.call(item, 0.5, 10), price.apply(item, [0.5, 10]), price.bind(
     ["14. `null` or `undefined`?", "`undefined` means no value was given. `null` means 'empty on purpose'. `typeof null` is 'object', an old mistake in the language."],
     ["15. `Promise.all`, `allSettled`, `race` or `any`?", "All must succeed, wait for every result, first to finish, or first success."]
   ],
+  runner: [
+    {
+      q: "What is special about a WeakMap?",
+      options: ["It does not keep its keys alive in memory", "It can only hold a few entries", "It is a faster Map"],
+      why: "When nothing else uses the key object, its entry can be cleaned up. Good for caches about DOM elements."
+    },
+    {
+      q: "What does this print?",
+      code: "function* ids() { let n = 1; while (true) yield n++; }\nconst it = ids();\nconsole.log(it.next().value, it.next().value);",
+      options: ["1 2", "1 1", "undefined undefined"],
+      why: "A generator pauses at each `yield` and continues from there on the next call."
+    },
+    {
+      q: "What does `bind` do?",
+      options: ["Returns a new function with a fixed `this`", "Calls the function at once with another `this`", "Changes the original function"],
+      why: "`call` and `apply` run the function now. `bind` gives you a new one for later."
+    },
+    {
+      q: "What does this print?",
+      code: "const volume = 0;\nconsole.log(volume || 10, volume ?? 10);",
+      options: ["10 0", "0 0", "10 10"],
+      why: "`||` replaces every falsy value. `??` replaces only `null` and `undefined`."
+    },
+    {
+      q: "When do you use a Map instead of an object?",
+      options: ["When keys are added and removed often, or are not text", "Always, objects are outdated", "When you need JSON"],
+      why: "A Map takes any key, knows its size and keeps the order. Objects fit records with known fields, and JSON."
+    },
+    {
+      q: "What does this print?",
+      code: "console.log(null == undefined, null == 0);",
+      options: ["true false", "true true", "false false"],
+      why: "`==` treats `null` and `undefined` as equal to each other, but to nothing else."
+    },
+    {
+      q: "What is a Symbol good for?",
+      options: ["A property key that can never clash with another", "Making a property secret", "Faster property access"],
+      why: "Two symbols are never equal. They are not private, though: use `#field` for that."
+    },
+    {
+      q: "One of five requests may fail, and you want all the results. Which do you use?",
+      options: ["`Promise.allSettled`", "`Promise.all`", "`Promise.race`"],
+      why: "`all` gives up at the first failure. `allSettled` waits and gives you a status for each."
+    },
+    {
+      q: "What does this print?",
+      code: "const animal = { eats: true };\nconst cat = Object.create(animal);\nconsole.log(cat.eats, Object.hasOwn(cat, 'eats'));",
+      options: ["true false", "true true", "false true"],
+      why: "`cat` finds `eats` on its prototype, but does not own it."
+    },
+    {
+      q: "What is currying?",
+      options: ["Turning `f(a, b)` into `f(a)(b)`", "Remembering earlier results", "Running functions in parallel"],
+      why: "It lets you fix the first argument now and pass the rest later. Remembering results is memoisation."
+    },
+    {
+      q: "What does this print?",
+      code: "const o = Object.freeze({ list: [1] });\no.list.push(2);\nconsole.log(o.list.length);",
+      options: ["2", "1", "TypeError"],
+      why: "`freeze` protects only the first level. The array inside can still grow."
+    },
+    {
+      q: "What makes `for...of` work on your own object?",
+      options: ["A method under `Symbol.iterator`", "A `length` property", "Extending Array"],
+      why: "`for...of` and spread look for this method. A generator is the shortest way to write it."
+    },
+    {
+      q: "How does Vue notice that you changed an object?",
+      options: ["It wraps the object in a Proxy", "It compares the object every second", "It uses WeakMap events"],
+      why: "A Proxy can react to every read and write. React works differently: you tell it with a state setter."
+    },
+    {
+      q: "Which copy keeps dates and also copies nested objects?",
+      options: ["`structuredClone(obj)`", "`{ ...obj }`", "`JSON.parse(JSON.stringify(obj))`"],
+      why: "Spread copies one level, and JSON turns dates into text. `structuredClone` cannot copy functions."
+    },
+    {
+      q: "What does this print?",
+      code: "console.log(typeof null, typeof undefined);",
+      options: ["object undefined", "null undefined", "object object"],
+      why: "`typeof null` is an old mistake in the language that can no longer be changed."
+    }
+  ],
   keys: [
     "What, why, where, limit.",
     "WeakMap is about memory, Symbol about clashes, Proxy about reacting.",

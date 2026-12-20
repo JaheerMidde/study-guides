@@ -51,6 +51,31 @@ function checkGuide(g, render, get) {
   for (const k of ['points', 'raw', 'code', 'cards']) for (const n of Object.keys(g.detail[k] || {})) at(Number(n), `detail.${k}`);
   for (const k of ['seq', 'stepper']) if (g.detail[k]) at(g.detail[k].at, `detail.${k}`);
 
+  const st = g.detail.stepper;
+  if (st) {
+    if (st.frames.length < 3) add('stepper', 'a step-through needs at least 3 frames');
+    for (const [i, f] of st.frames.entries()) {
+      const used = [...(f.on || []), ...(f.gone || []), ...(f.hide || []), ...Object.keys(f.text || {}), ...(f.arrows || st.arrows || []).flatMap(a => a.slice(0, 2))];
+      const unknown = st.boxes && used.find(id => !st.boxes[id]);
+      if (unknown) add('stepper', `frame ${i + 1} uses an unknown box: ${unknown}`);
+      if (st.lanes && f.lanes?.length !== st.lanes.length) add('stepper', `frame ${i + 1} needs ${st.lanes.length} lanes`);
+      if (!f.caption) add('stepper', `frame ${i + 1} has no caption`);
+      for (const [id, [text]] of Object.entries(st.boxes || {})) {
+        const lines = get('wrap')(f.text?.[id] ?? text);
+        if (lines.length > 3 || lines.some(l => l.length > 21)) add('stepper', `the text in box "${id}" does not fit: ${lines.join(' / ')}`);
+      }
+    }
+  }
+  if (g.runner) {
+    if (g.runner.length !== 15) add('quiz', `${g.runner.length} questions instead of 15`);
+    g.runner.forEach((q, i) => {
+      if (!q.q || !q.why) add('quiz', `question ${i + 1} has no ${q.q ? 'reason' : 'text'}`);
+      if (q.options.length < 3 || new Set(q.options).size !== q.options.length) add('quiz', `question ${i + 1} needs 3 or more different options`);
+    });
+  }
+  if (g.scenario && !(g.scenario.title && g.scenario.text?.length && g.scenario.asks?.length)) add('scenario', 'needs title, text and asks');
+  if (g.verified && !/^\d{4}-\d\d-\d\d$/.test(g.verified)) add('verified', 'must be a date like 2026-12-20');
+
   let html = '';
   try { html = render(g.id); } catch (e) { add('render', `the page crashes: ${e.message}`); return out; }
   const mark = marks(html), broken = nesting(html);

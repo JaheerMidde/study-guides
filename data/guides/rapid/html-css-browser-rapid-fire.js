@@ -258,6 +258,83 @@ registerGuide("html-css-browser-rapid-fire", {
     ["14. Cookies, `localStorage` or `sessionStorage`?", "Cookies are sent to the server and are small. `localStorage` stays until it is deleted. `sessionStorage` ends with the tab."],
     ["15. What is the same-origin policy?", "A page cannot freely read data from another origin (scheme, host and port). CORS lets a server allow it."]
   ],
+  runner: [
+    {
+      q: "What does `<!doctype html>` do?",
+      options: ["Turns on the browser's modern rules", "Loads HTML version 5", "Nothing, it is a comment"],
+      why: "Without it, pages can fall back to old layout behaviour."
+    },
+    {
+      q: "What do you lose with `<div onclick>` instead of `<button>`?",
+      options: ["Keyboard use, focus and the right name for screen readers", "Only the default style", "Nothing"],
+      why: "You would have to rebuild all of it by hand."
+    },
+    {
+      q: "What is the right `alt` for a purely decorative image?",
+      options: ["`alt=\"\"`", "No `alt` at all", "`alt=\"image\"`"],
+      why: "An empty `alt` tells screen readers to skip it. Without `alt`, they may read the file name."
+    },
+    {
+      q: "A link or a button?",
+      options: ["A link goes somewhere, a button does something", "They are the same", "A link is for text, a button for forms"],
+      why: "People also expect it: links open in new tabs, and buttons react to Space."
+    },
+    {
+      q: "`width: 300px; padding: 20px; box-sizing: border-box`. How wide is the box?",
+      options: ["300 px", "340 px", "260 px"],
+      why: "With `border-box` the width includes padding and border. With `content-box` it would be 340."
+    },
+    {
+      q: "Which one can still be clicked?",
+      options: ["`opacity: 0`", "`visibility: hidden`", "`display: none`"],
+      why: "It is only see-through. The other two cannot be clicked or focused."
+    },
+    {
+      q: "What does `position: absolute` measure from?",
+      options: ["The nearest positioned ancestor", "The browser window", "Its normal place"],
+      why: "That is why the parent often gets `position: relative`."
+    },
+    {
+      q: "Which rule wins?",
+      options: ["`#nav`", "`.a.b.c.d`", "`nav ul li a`"],
+      why: "One id beats any number of classes, and one class beats any number of elements."
+    },
+    {
+      q: "Why can `z-index: 9999` stay behind something?",
+      options: ["Its stacking context is below the other one", "9999 is above the limit", "It needs `!important`"],
+      why: "`z-index` only compares elements in the same group. Raise the parent."
+    },
+    {
+      q: "Which unit follows the reader's font size setting?",
+      options: ["`rem`", "`px`", "`vh`"],
+      why: "`rem` is based on the root font size, which people can change in their browser."
+    },
+    {
+      q: "Your own script needs the page and must run in order. What do you use?",
+      options: ["`defer`", "`async`", "Neither, put it in the head"],
+      why: "`defer` runs after the HTML is read, in order. `async` runs whenever it is ready."
+    },
+    {
+      q: "Why does CSS block the first paint?",
+      options: ["So that nobody sees an unstyled page", "Because CSS is slow to run", "It does not"],
+      why: "Keep it small, because everything waits for it."
+    },
+    {
+      q: "Which change is cheapest to animate?",
+      options: ["`transform`", "`top`", "`width`"],
+      why: "It usually needs no new layout and no new paint."
+    },
+    {
+      q: "Where should a login session be kept?",
+      options: ["In an `HttpOnly` cookie", "In `localStorage`", "In the URL"],
+      why: "Scripts cannot read an `HttpOnly` cookie, so injected code cannot steal it."
+    },
+    {
+      q: "Is `https://shop.com` the same origin as `https://api.shop.com`?",
+      options: ["No, the host is different", "Yes, the domain is the same", "Only with HTTPS"],
+      why: "An origin is scheme, host and port together. CORS lets a server allow others."
+    }
+  ],
   keys: [
     "Point, reason, stop.",
     "The right HTML element gives you accessibility for free.",

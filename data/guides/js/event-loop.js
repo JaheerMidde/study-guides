@@ -93,6 +93,20 @@ registerGuide("event-loop", {
   detail: {
     gives: "Single-threaded run-to-completion means your variables never mutate mid-line from another JS thread, eliminating classic mutex/lock bugs.",
     not: "`async`/`await` and `setTimeout` do **not** create parallel JS threads — one heavy synchronous function still freezes the entire tab.",
+    stepper: {
+      at: 5,
+      title: "Where each piece of `log(1); setTimeout(B); promise.then(C); log(2)` waits",
+      lanes: ["Call stack", "Microtasks", "Tasks", "Console"],
+      frames: [
+        { caption: "The script itself runs first. Nothing else can start until it is finished.", lanes: [["script"], [], [], []] },
+        { caption: "`log(1)` is a plain line, so it prints at once.", lanes: [["script", "log(1)"], [], [], ["1"]] },
+        { caption: "`setTimeout(B)` runs nothing now. After 0 ms, B waits in the task queue.", lanes: [["script"], [], ["B"], ["1"]] },
+        { caption: "The promise is already finished, so its callback C waits with the microtasks.", lanes: [["script"], ["C"], ["B"], ["1"]] },
+        { caption: "`log(2)` prints. B and C are both ready, but the script is still on the stack.", lanes: [["script", "log(2)"], ["C"], ["B"], ["1", "2"]] },
+        { caption: "The stack is empty, so all microtasks run now. C goes before B, although B was written first.", lanes: [["C"], [], ["B"], ["1", "2", "C"]] },
+        { caption: "Only then does the loop take one task: B.", lanes: [["B"], [], [], ["1", "2", "C", "B"]] }
+      ]
+    },
     seq: {
       at: 2,
       lanes: ["Call Stack", "Microtasks", "Task Queue"],

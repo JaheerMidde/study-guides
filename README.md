@@ -20,7 +20,7 @@ Your notes and finished marks are stored in your browser only. **Study guides â†
 | --- | --- |
 | `data/guides/<track>/<id>.js` | One guide. This is the content you edit |
 | `data/tracks.js`, `data/concepts.js` | The 25 topics, and the lists on the Concepts page |
-| `app.js`, `highlight.js`, `styles.css` | Turn guide data into pages |
+| `app.js`, `learn.js`, `highlight.js`, `styles.css` | Turn guide data into pages |
 | `data/manifest.js`, `data/portal-index.js` | Written by `npm run build`. Do not edit by hand |
 
 ## Change or add a guide

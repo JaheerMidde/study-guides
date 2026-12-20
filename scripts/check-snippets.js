@@ -28,7 +28,9 @@ for (const f of files) {
   for (const [n, m] of Object.entries(g.more || {})) if (m.out && isJs(m.lang)) add({ id: g.id, at: `step ${n}`, src: m.code, out: m.out });
   // Senior samples may be fragments, so only compare the ones that run: "see" must mention the first line printed.
   if (isJs(g.senior.code?.lang)) add({ id: g.id, at: 'senior code', src: g.senior.code.src, see: g.senior.code.see });
-  for (const [i, q] of (g.runner || []).entries()) if (q.out !== undefined) add({ id: g.id, at: `quiz ${i + 1}`, src: q.code, out: q.out });
+  // In a quiz about output, the first option is the right one, so it must be what the code prints.
+  for (const [i, q] of (g.runner || []).entries()) if (q.code && !q.words && isJs(q.lang || 'js')) add({ id: g.id, at: `quiz ${i + 1}`, src: q.code, out: q.options[0] });
+  for (const x of g.edge || []) if (x.out !== undefined && isJs(x.lang || 'js')) add({ id: g.id, at: `edge case "${x.q}"`, src: x.code, out: x.out });
 }
 
 const total = jobs.length;

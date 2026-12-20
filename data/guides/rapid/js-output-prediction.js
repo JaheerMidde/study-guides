@@ -266,6 +266,98 @@ try { console.log(x); let x = 1; } catch (e) { console.log(e.name); }`,
     ["What is `[10, 9, 1].sort()`?", "`[1, 10, 9]`, because values are compared as text."],
     ["What does `'5' - 2` give?", "The number 3."]
   ],
+  runner: [
+    {
+      q: "What does this print?",
+      code: "console.log(typeof a, typeof b);\nvar a = 1;\nfunction b() {}",
+      options: ["undefined function", "number function", "undefined undefined"],
+      why: "`a` is known but empty. A function declaration is completely ready from the start."
+    },
+    {
+      q: "What does this print?",
+      code: "try { greet(); } catch (e) { console.log(e.name); }\nvar greet = () => console.log('hi');",
+      options: ["TypeError", "hi", "ReferenceError"],
+      why: "The name `greet` exists with the value `undefined`, and calling `undefined` is a TypeError."
+    },
+    {
+      q: "What does this print?",
+      code: "const counter = () => { let n = 0; return () => ++n; };\nconst a = counter(), b = counter();\na(); a();\nconsole.log(a(), b());",
+      options: ["3 1", "3 3", "1 1"],
+      why: "Every call to `counter` creates a new `n`. The two counters do not know each other."
+    },
+    {
+      q: "What does this print?",
+      code: "let name = 'Ana';\nconst hello = () => 'Hi ' + name;\nname = 'Bo';\nconsole.log(hello());",
+      options: ["Hi Bo", "Hi Ana", "Hi undefined"],
+      why: "A function remembers the variable, not the value it had. It is read when the function runs."
+    },
+    {
+      q: "What does this print?",
+      code: "'use strict';\nconst user = { name: 'Ana', hi() { return this?.name; } };\nconst hi = user.hi;\nconsole.log(user.hi(), hi());",
+      options: ["Ana undefined", "Ana Ana", "undefined undefined"],
+      why: "`hi()` has nothing to the left of a dot, so in strict mode `this` is `undefined`."
+    },
+    {
+      q: "What does this print?",
+      code: "function who() { return this.id; }\nconst bound = who.bind({ id: 1 });\nconsole.log(bound.call({ id: 2 }), bound.bind({ id: 3 })());",
+      options: ["1 1", "2 3", "1 3"],
+      why: "A bound function keeps its first `this`. Neither `call` nor a second `bind` changes it."
+    },
+    {
+      q: "What does this print?",
+      code: "const first = { tags: ['a'] };\nconst second = { ...first };\nsecond.tags.push('b');\nconsole.log(first.tags.length, first === second);",
+      options: ["2 false", "1 false", "2 true"],
+      why: "Spread copies one level. The two objects are different, but they share the same inner array."
+    },
+    {
+      q: "What does this print?",
+      code: "console.log('5' + 2, '5' - 2);",
+      options: ["52 3", "7 3", "52 52"],
+      why: "`+` joins as soon as one side is text. `-` always calculates."
+    },
+    {
+      q: "What does this print?",
+      code: "console.log([10, 9, 1].sort().join(' '));",
+      options: ["1 10 9", "1 9 10", "10 9 1"],
+      why: "Without a compare function, `sort` compares the values as text, and \"10\" comes before \"9\"."
+    },
+    {
+      q: "What does this print?",
+      code: "console.log('A');\nsetTimeout(() => console.log('B'), 0);\nPromise.resolve().then(() => console.log('C'));\nconsole.log('D');",
+      options: ["A D C B", "A B C D", "A C D B"],
+      why: "Plain code first (A, D), then microtasks (C), then timers (B)."
+    },
+    {
+      q: "What does this print?",
+      code: "new Promise((resolve) => { console.log(1); resolve(); console.log(2); })\n  .then(() => console.log(3));\nconsole.log(4);",
+      options: ["1 2 4 3", "1 4 2 3", "4 1 2 3"],
+      why: "The inside of `new Promise` runs at once, and `resolve` does not stop it. Only `then` waits."
+    },
+    {
+      q: "What does this print?",
+      code: "async function load() { console.log('start'); await null; console.log('after'); }\nload();\nconsole.log('end');",
+      options: ["start end after", "start after end", "end start after"],
+      why: "An async function runs normally until its first `await`. The rest continues as a microtask."
+    },
+    {
+      q: "What does this print?",
+      code: "Promise.reject(new Error('x'))\n  .catch(() => console.log('caught'))\n  .then(() => console.log('done'));",
+      options: ["caught done", "done", "caught"],
+      why: "`catch` returns a normal value again, so the next `then` runs."
+    },
+    {
+      q: "What does this print?",
+      code: "function f() {\n  try { return 'try'; } finally { return 'finally'; }\n}\nconsole.log(f());",
+      options: ["finally", "try", "try finally"],
+      why: "A `return` in `finally` replaces the earlier one. That is why you should not return there."
+    },
+    {
+      q: "What does this print?",
+      code: "console.log(['1', '2', '3'].map(parseInt));",
+      options: ["[ 1, NaN, NaN ]", "[ 1, 2, 3 ]", "[ 1, 2, NaN ]"],
+      why: "`map` passes the index as a second argument, and `parseInt` reads it as the number base: base 1 does not exist, and \"3\" is not a base 2 digit."
+    }
+  ],
   keys: [
     "Names, closures, `this`, order: ask them one by one.",
     "Closures keep variables, not values.",
