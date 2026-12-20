@@ -93,6 +93,33 @@ registerGuide("toast-notification-system", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Pausable toast timer math",
+      lanes: ["State", "Remaining ms", "Timer"],
+      frames: [
+        {
+          caption: "A toast starts at `t = 0` with `duration = 4000 ms`. We record `startedAt = 0` and schedule a single timeout.",
+          lanes: [["open"], ["4000"], ["running"]]
+        },
+        {
+          caption: "At `t = 1500 ms`, the user hovers over the toast. We compute `elapsed = 1500`, save `remaining = 2500`, and clear the timeout.",
+          lanes: [["paused"], ["2500"], ["cleared"]]
+        },
+        {
+          caption: "The user reads the message for 10 seconds. Because the timer is cleared, the toast stays put.",
+          lanes: [["paused"], ["2500"], ["idle"]]
+        },
+        {
+          caption: "The pointer leaves (and no child has focus). Resume records a new `startedAt` and schedules a timeout for only `2500 ms`.",
+          lanes: [["open"], ["2500"], ["running"]]
+        },
+        {
+          caption: "2.5 seconds later it dismisses cleanly — never abruptly disappearing on mouse leave.",
+          lanes: [["dismissed"], ["0"], ["done"]]
+        }
+      ]
+    },
     gives: "A consistent, app-wide notification system that is easy to call, readable for everyone, accessible to screen readers and never overwhelms the screen.",
     not: "Toasts are not for critical information users must act on; use inline errors or dialogs for those."
   },
@@ -175,6 +202,46 @@ registerGuide("toast-notification-system", {
     },
     add: "A strong answer offers a global toast() backed by a provider or store, queues with a visible limit and deduplication, uses pausable timers with remaining time, announces through persistent polite or assertive live regions without stealing focus, makes actions reachable and cleans up timers."
   },
+  scenario: {
+    title: "20 toasts stack off-screen and vanish before anyone can read them",
+    text: [
+      "A bulk import fails for 20 rows. Your app calls `toast.error(...)` inside the loop, spawning 20 stacked banners that cover the whole viewport and auto-dismiss after 3 seconds — right while the user hovers to copy an error message.",
+      "A screen reader user hears only 'toast' once and misses the critical failure completely."
+    ],
+    code: {
+      lang: "js",
+      src: "function showToast(msg) {\n  setToasts((t) => [...t, { id: Date.now(), msg }]);  // duplicate IDs in same ms!\n  setTimeout(() => dismiss(msg), 3000);               // never pauses on hover\n}"
+    },
+    asks: [
+      "How do you make `toast.error(...)` callable from outside React (such as an API interceptor)?",
+      "How do you pause a toast's timer on hover/focus and resume with only the remaining time?",
+      "Which `aria-live` politeness should success vs error toasts use?"
+    ]
+  },
+  prereqs: ["accessible-modal-component", "countdown-timer", "optimistic-add-to-cart-server-actions"],
+  edge: [
+    {
+      q: "Why shouldn't errors auto-dismiss on the same 3-second timer as 'Copied'?",
+      a: "Users may need time to read an error, copy a request ID, or press Undo. Keep success/info toasts short (3–5 s), make warnings longer or sticky, and make actionable errors persistent (or generous with a visible Close button)."
+    },
+    {
+      q: "What happens when 20 identical 'Network error' toasts fire at once?",
+      a: "Support a `dedupeKey` (or match message + type) to update/refresh the existing toast instead of flooding the screen, and cap visible toasts (for example `MAX_VISIBLE = 3`) while queueing the rest."
+    },
+    {
+      q: "Why is `Date.now()` a bug for toast IDs?",
+      a: "Two calls inside the same millisecond loop produce the same key, causing React key collisions and dismissing the wrong toast. Use `crypto.randomUUID()` or an incrementing module counter."
+    },
+    {
+      q: "Why do screen readers sometimes stay silent when a toast renders inside a new `aria-live` div?",
+      a: "The live region container must already exist in the DOM before the text is inserted. Render empty `role=\"status\"` (polite) and `role=\"alert\"` (assertive, for urgent errors) regions up front, then mount toast messages inside them."
+    },
+    {
+      q: "What if the user pauses by focusing an Undo button with Tab, not hovering with a mouse?",
+      a: "Pause on both `onMouseEnter`/`onFocus` and resume only when the mouse has left AND `!container.contains(document.activeElement)` so keyboard users get the same breathing room."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: ARIA live regions", "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions"],
     ["MDN: ARIA status role", "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role"],
@@ -266,6 +333,16 @@ function Toast({ id, message, action, duration, onDismiss }) {
         out: "while paused: 3000 ms left\nat 10 s: 2000 ms left",
         notes: [
           "The component does the same with Date.now() and setTimeout."
+        ]
+      },
+      {
+        lang: "js",
+        title: "external toast store with max visible cap and dedupe (pure JS)",
+        src: "function createToastStore(maxVisible = 3) {\n  let seq = 0;\n  let visible = [];\n  let queue = [];\n  const subs = new Set();\n  const emit = () => subs.forEach((fn) => fn(visible));\n\n  const promote = () => {\n    while (visible.length < maxVisible && queue.length) visible.push(queue.shift());\n  };\n\n  return {\n    push(msg, { type = 'info', dedupeKey = type + ':' + msg } = {}) {\n      if (visible.some((t) => t.key === dedupeKey) || queue.some((t) => t.key === dedupeKey)) return null;\n      const item = { id: ++seq, key: dedupeKey, type, msg };\n      if (visible.length < maxVisible) visible = [...visible, item];\n      else queue = [...queue, item];\n      emit();\n      return item.id;\n    },\n    dismiss(id) {\n      visible = visible.filter((t) => t.id !== id);\n      queue = queue.filter((t) => t.id !== id);\n      promote();\n      emit();\n    },\n    getSnapshot() { return visible; },\n    getQueueLength() { return queue.length; },\n  };\n}\n\nconst store = createToastStore(2);\nconst a = store.push('Saved');\nstore.push('Saved');                          // deduped\nstore.push('Uploaded');\nstore.push('Exported');                       // waits in queue\nconsole.log('visible:', store.getSnapshot().map((t) => t.msg), 'queued:', store.getQueueLength());\nstore.dismiss(a);\nconsole.log('after dismiss:', store.getSnapshot().map((t) => t.msg), 'queued:', store.getQueueLength());",
+        out: "visible: [ 'Saved', 'Uploaded' ] queued: 1\nafter dismiss: [ 'Uploaded', 'Exported' ] queued: 0",
+        notes: [
+          "Deduplicating against both `visible` and `queue` stops a failing retry loop from stacking 20 identical alerts.",
+          "With `useSyncExternalStore(store.subscribe, store.getSnapshot)`, any API helper can call `toast.error(...)` without prop drilling or Context."
         ]
       }
     ]

@@ -93,6 +93,56 @@ registerGuide("file-uploader", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "File lifecycle in a bounded queue",
+      boxes: {
+        pick: ["Pick / drop files", 0, 1],
+        val: ["Validate type & size", 1, 1],
+        bad: ["rejected (show why)", 1, 2],
+        q: ["queued", 2, 1],
+        up: ["uploading (max 3)", 3, 1],
+        done: ["done", 4, 0],
+        err: ["failed -> retry", 4, 1],
+        can: ["cancelled", 4, 2]
+      },
+      arrows: [
+        ["pick", "val"],
+        ["val", "bad"],
+        ["val", "q"],
+        ["q", "up"],
+        ["up", "done"],
+        ["up", "err"],
+        ["up", "can"],
+        ["err", "q"]
+      ],
+      frames: [
+        {
+          caption: "Both drag-and-drop and the native `<input type=\"file\" multiple>` feed the same `addFiles` function.",
+          on: ["pick", "val"],
+          hide: ["bad", "q", "up", "done", "err", "can"]
+        },
+        {
+          caption: "Validation rejects oversized files or disallowed types immediately before consuming network bandwidth. The server must still verify magic bytes.",
+          on: ["val", "bad", "q"],
+          hide: ["up", "done", "err", "can"]
+        },
+        {
+          caption: "Valid files enter `queued`. A scheduler checks how many items are currently `uploading` and starts only until `active === 3`.",
+          on: ["q", "up"],
+          hide: ["bad", "done", "err", "can"]
+        },
+        {
+          caption: "While uploading, XHR `upload.onprogress` reports `loaded / total` only when `event.lengthComputable` is true.",
+          on: ["up", "done"],
+          hide: ["bad", "err", "can"]
+        },
+        {
+          caption: "A failed upload moves to `failed` with a Retry button (which puts it back in `queued`). Cancel calls `xhr.abort()` and frees the slot right away.",
+          on: ["up", "err", "can", "q"]
+        }
+      ]
+    },
     gives: "An uploader that is easy to use with mouse, keyboard or touch, protects users from obvious mistakes, keeps the network efficient with a concurrency limit, and gives control with progress, cancel and retry.",
     not: "Client-side validation is not security. File types can be faked; the server must verify content and enforce limits."
   },
@@ -188,6 +238,46 @@ registerGuide("file-uploader", {
     },
     add: "A strong answer combines a native input with a drop zone, validates type, size and count, models per-file status in a queue with a concurrency limit, uses XHR for progress and abort for cancel, supports retry with backoff, announces results, and relies on the server for real validation and direct-to-storage uploads."
   },
+  scenario: {
+    title: "12 photos dropped at once freeze the tab and lose errors",
+    text: [
+      "A user drags 12 high-resolution photos onto a product form. Your uploader calls `fetch` on all 12 files simultaneously. On mobile Wi-Fi, requests starve each other, three fail with no error message, and the user clicks Upload again — duplicating the 9 files that already succeeded.",
+      "Security also flags that the form only checks `file.name.endsWith('.jpg')`, so renaming an `.html` file slips straight through."
+    ],
+    code: {
+      lang: "js",
+      src: "function onDrop(files) {\n  for (const f of files) {\n    if (!f.name.endsWith('.jpg')) continue;        // trivially bypassed\n    fetch('/api/upload', { method: 'POST', body: f }); // no limit, no progress, no cancel\n  }\n}"
+    },
+    asks: [
+      "Why do we use `XMLHttpRequest` (or chunked uploads) instead of plain `fetch` for upload progress?",
+      "How do you cap active uploads at 3 and start the next queued file the moment one finishes?",
+      "Which checks belong in the browser for fast feedback, and which must happen on the server?"
+    ]
+  },
+  prereqs: ["progress-bar", "tags-chips-input", "accessible-modal-component"],
+  edge: [
+    {
+      q: "Why does drag-over flicker when hovering over text or an icon inside the drop zone?",
+      a: "`dragenter` and `dragleave` fire on child elements too. Track a `depth` counter (increment on `dragenter`, decrement on `dragleave`, clear highlight only at `0`) instead of toggling a boolean."
+    },
+    {
+      q: "The user picks `photo.jpg`, deletes it, and picks the same `photo.jpg` again. Why doesn't `onChange` fire?",
+      a: "The browser sees the `<input>` value did not change. Reset `input.value = ''` after reading `input.files` so re-selecting the same file works every time."
+    },
+    {
+      q: "What if `file.type` is empty or spoofed by renaming `shell.sh` to `avatar.png`?",
+      a: "Browser `file.type` comes from the file extension and OS metadata. Always validate the extension, real MIME type, and file header (magic bytes) on the server, store uploads under generated UUIDs, and serve user files from a separate domain with `Content-Disposition: attachment`."
+    },
+    {
+      q: "A file finishes uploading while the component is unmounting or the user clicks Remove. What happens?",
+      a: "Abort the active `XMLHttpRequest` immediately and ignore late `onload` or `onprogress` callbacks for removed IDs so you don't leak state updates or show stale counts."
+    },
+    {
+      q: "How do you prevent duplicate previews and memory leaks for image thumbnails?",
+      a: "If you call `URL.createObjectURL(file)`, pair it with `URL.revokeObjectURL(url)` when the item is removed or unmounted. Blob URLs pin the file bytes in memory until revoked."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: Using files from web applications", "https://developer.mozilla.org/en-US/docs/Web/API/File_API/Using_files_from_web_applications"],
     ["MDN: XMLHttpRequestUpload progress event", "https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequestUpload/progress_event"],
@@ -295,6 +385,16 @@ export function Uploader({ url }) {
         out: "start a, start b, done a, start c, done b, start d, done c, start e",
         notes: [
           "In React, the effect on items plays the role of pump()."
+        ]
+      },
+      {
+        lang: "js",
+        title: "concurrency-limited queue scheduler (pure JS, runnable)",
+        src: "function createScheduler(limit, startTask) {\n  const queue = [];\n  const active = new Map();\n  const log = [];\n\n  const pump = () => {\n    while (active.size < limit && queue.length) {\n      const item = queue.shift();\n      const ctrl = { cancelled: false };\n      active.set(item.id, ctrl);\n      log.push('start:' + item.id + ' (active=' + active.size + ')');\n      startTask(item, ctrl).finally(() => {\n        active.delete(item.id);\n        log.push('end:' + item.id + ' (active=' + active.size + ')');\n        pump();\n      });\n    }\n  };\n\n  return {\n    enqueue(items) { queue.push(...items); pump(); },\n    cancel(id) {\n      const i = queue.findIndex((x) => x.id === id);\n      if (i >= 0) { queue.splice(i, 1); log.push('dropped:' + id); return; }\n      const ctrl = active.get(id);\n      if (ctrl) { ctrl.cancelled = true; }\n    },\n    log,\n  };\n}\n\nlet peak = 0, running = 0;\nconst sched = createScheduler(2, (item) => {\n  running++; peak = Math.max(peak, running);\n  return new Promise((res) => setTimeout(() => { running--; res(); }, item.ms));\n});\nsched.enqueue([{ id: 'a', ms: 10 }, { id: 'b', ms: 5 }, { id: 'c', ms: 5 }, { id: 'd', ms: 5 }]);\nsched.cancel('d');\nsetTimeout(() => console.log('peak:', peak, 'dropped d:', sched.log.includes('dropped:d')), 40);",
+        out: "peak: 2 dropped d: true",
+        notes: [
+          "`pump()` refills the freed slot inside `.finally()`, so active uploads never exceed `limit` even when tasks fail or abort.",
+          "Cancelling a queued item removes it before it ever touches the network; cancelling an active item calls `xhr.abort()` in the real uploader."
         ]
       }
     ]

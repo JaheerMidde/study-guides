@@ -93,6 +93,44 @@ registerGuide("data-table", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "The data-table derivation pipeline",
+      boxes: {
+        raw: ["Raw rows (480)", 0, 1],
+        filt: ["1. Filter (120)", 1, 1],
+        sort: ["2. Sort (copy!)", 2, 1],
+        page: ["3. Slice page (20)", 3, 1],
+        sel: ["Header checkbox state", 3, 2]
+      },
+      arrows: [["raw", "filt"], ["filt", "sort"], ["sort", "page"], ["page", "sel"]],
+      frames: [
+        {
+          caption: "Never mutate or discard raw rows. Store only UI state: `query`, `sort`, `page`, `pageSize` and `selectedIds`.",
+          on: ["raw"],
+          hide: ["filt", "sort", "page", "sel"]
+        },
+        {
+          caption: "Filter first. It cuts work for sorting and ensures the page count matches the search results.",
+          on: ["raw", "filt"],
+          hide: ["sort", "page", "sel"]
+        },
+        {
+          caption: "Sort a shallow copy (`[...filtered].sort(...)`) across ALL matching rows so page 1 truly shows the global top 20.",
+          on: ["filt", "sort"],
+          hide: ["page", "sel"]
+        },
+        {
+          caption: "Paginate last with `slice(start, end)`. When `query` or `sort` changes, reset `page` back to `1` so users don't land on an empty page.",
+          on: ["sort", "page"],
+          hide: ["sel"]
+        },
+        {
+          caption: "Compute header checkbox state from the visible page rows: `none` unchecked, `some` indeterminate, `all` checked. Show a clear banner if offering 'Select all 120 matching'.",
+          on: ["page", "sel"]
+        }
+      ]
+    },
     gives: "A responsive, accessible table where sorting, filtering, paging and selection always agree, and a clear path to server-side data.",
     not: "Client-side processing does not scale indefinitely; past a few thousand rows, move the work to the server or a worker."
   },
@@ -186,6 +224,46 @@ registerGuide("data-table", {
     },
     add: "A strong answer keeps minimal UI state, derives filter → sort → paginate with useMemo, uses typed comparisons and aria-sort, selects by id with a derived indeterminate header, resets pages on filter changes, and moves work to the server and URL for large data."
   },
+  scenario: {
+    title: "sorting only the current page and breaking select-all",
+    text: [
+      "Your orders table shows 20 rows per page out of 480 orders. A support agent searches for `'pending'`, sorts by Amount descending, and notices the highest order is on page 3 instead of page 1 — because the code sliced the page before sorting.",
+      "Then they click 'Select all' on page 1 and hit Delete, expecting to delete 20 visible orders, and the confirmation modal says 'Delete 480 orders?'."
+    ],
+    code: {
+      lang: "js",
+      src: "const pageRows = rows.slice(page * 20, (page + 1) * 20);  // WRONG ORDER\nconst sorted = pageRows.sort((a, b) => b.amount - a.amount); // mutates AND misses other pages"
+    },
+    asks: [
+      "In what exact order must filter, sort and paginate run — and why?",
+      "How do you make a sortable column header accessible to screen readers?",
+      "How do you compute the tri-state (`checked` vs `indeterminate`) header checkbox?"
+    ]
+  },
+  prereqs: ["pagination-ellipsis", "nested-checkbox-tree", "virtualized-list-dynamic-heights"],
+  edge: [
+    {
+      q: "How do you set the `indeterminate` dash state on a React checkbox?",
+      a: "`indeterminate` is a DOM property, not an HTML attribute. Attach a `ref` and set `el.indeterminate = someSelected && !allSelected` inside an effect."
+    },
+    {
+      q: "Why should sorting use a `<button>` inside `<th>` and `aria-sort` on the `<th>`?",
+      a: "Putting `onClick` directly on `<th>` breaks keyboard focus and activation. A real `<button>` handles Enter/Space natively, while `aria-sort=\"ascending\"` or `\"descending\"` on the `<th>` announces the sort direction to screen readers."
+    },
+    {
+      q: "Why does `a.name < b.name` sort `'apple'` after `'Zebra'`?",
+      a: "Code-point order puts all uppercase letters before lowercase letters. Use `a.name.localeCompare(b.name)` (or a reused `Intl.Collator` for large arrays) for human-friendly string sorting."
+    },
+    {
+      q: "A row is deleted while selected, or filtered out. What should happen to `selectedIds`?",
+      a: "Prune deleted IDs immediately. For filtered-out rows, either clear selection on filter change or explicitly show 'N selected (M hidden by filter)' so bulk actions never surprise the user."
+    },
+    {
+      q: "At what row count should you move filter/sort/paginate to the server?",
+      a: "Once downloading the full dataset hurts load time or memory (typically >5,000–10,000 rows, or any sensitive multi-tenant table). Keep the same UI state shape, sync it to URL search params, and send it to the API with cursor or offset pagination."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: aria-sort", "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-sort"],
     ["W3C WAI: Sortable Table Example", "https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/"],
@@ -291,6 +369,16 @@ export function OrdersTable({ rows, pageSize = 20 }) {
         out: "page: o1 | pages: 2 | header: checked",
         notes: [
           "Pagination is always the last step."
+        ]
+      },
+      {
+        lang: "js",
+        title: "pure filter -> sort -> paginate + tri-state header checkbox (runnable)",
+        src: "function deriveTable(rows, { query = '', sort = { key: 'id', dir: 'asc' }, page = 1, pageSize = 2, selected = new Set() }) {\n  const q = query.trim().toLowerCase();\n  const filtered = q ? rows.filter((r) => r.customer.toLowerCase().includes(q)) : rows;\n  const mul = sort.dir === 'desc' ? -1 : 1;\n  const sorted = [...filtered].sort((a, b) => {\n    const va = a[sort.key], vb = b[sort.key];\n    return typeof va === 'number' ? (va - vb) * mul : String(va).localeCompare(String(vb)) * mul;\n  });\n  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));\n  const safePage = Math.min(Math.max(1, page), totalPages);\n  const pageRows = sorted.slice((safePage - 1) * pageSize, safePage * pageSize);\n  const selectedOnPage = pageRows.filter((r) => selected.has(r.id)).length;\n  return {\n    pageRows,\n    totalMatching: filtered.length,\n    safePage,\n    checked: pageRows.length > 0 && selectedOnPage === pageRows.length,\n    indeterminate: selectedOnPage > 0 && selectedOnPage < pageRows.length,\n  };\n}\n\nconst orders = [\n  { id: 1, customer: 'Maya', amount: 40 },\n  { id: 2, customer: 'Arjun', amount: 180 },\n  { id: 3, customer: 'maya Lin', amount: 95 },\n];\nconst view = deriveTable(orders, {\n  query: 'maya',\n  sort: { key: 'amount', dir: 'desc' },\n  selected: new Set([3]),\n});\nconsole.log(view.pageRows.map((r) => r.id + ':' + r.amount), 'checked:', view.checked, 'indeterminate:', view.indeterminate);",
+        out: "[ '3:95', '1:40' ] checked: false indeterminate: true",
+        notes: [
+          "Notice `safePage` clamps out-of-range page numbers so deleting the last item on page 5 never strands the user on an empty view.",
+          "Cloning with `[...filtered]` keeps the original `orders` array untouched, which React memoization relies on."
         ]
       }
     ]

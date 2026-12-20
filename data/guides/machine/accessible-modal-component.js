@@ -93,6 +93,45 @@ registerGuide("accessible-modal-component", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "Opening, stacking and closing safely",
+      boxes: {
+        btn: ["Opener button", 0, 1],
+        m1: ["Modal 1 (showModal)", 1, 1],
+        m2: ["Modal 2 (top layer)", 2, 1],
+        lock: ["scrollLocks = 2", 2, 2],
+        back: ["Background inert", 1, 0]
+      },
+      arrows: [["btn", "m1"], ["m1", "back"], ["m1", "m2"], ["m2", "lock"]],
+      frames: [
+        {
+          caption: "When `open` flips true, save `document.activeElement` (the opener button) in a ref before calling `dialog.showModal()`.",
+          on: ["btn", "m1"],
+          hide: ["m2", "lock", "back"]
+        },
+        {
+          caption: "The browser places the dialog in the top layer and makes the rest of the page inert automatically — no fragile z-index wars or manual focus trap.",
+          on: ["m1", "back"],
+          hide: ["m2", "lock"]
+        },
+        {
+          caption: "A second modal opens on top. Body scroll lock increments a reference counter (`1 -> 2`) instead of toggling a boolean.",
+          on: ["m1", "m2", "lock"],
+          text: { lock: "scrollLocks = 2" }
+        },
+        {
+          caption: "Pressing Escape fires `cancel` on only the top dialog. Call `e.preventDefault()` so React stays the single source of truth via `onClose`.",
+          on: ["m2", "lock"],
+          text: { lock: "scrollLocks = 1" }
+        },
+        {
+          caption: "When Modal 2 closes, `scrollLocks` drops to `1` so scrolling stays locked for Modal 1. Focus returns to the element that opened Modal 2.",
+          on: ["btn", "m1", "lock"],
+          text: { lock: "scrollLocks = 1" }
+        }
+      ]
+    },
     gives: "A reusable modal that every team can use safely: correct focus, no background interaction, nested dialogs that work, no scroll glitches and no accidental closing during saves.",
     not: "A good component does not make modals the right UX everywhere; avoid stacking many dialogs and prefer inline editing when possible."
   },
@@ -187,6 +226,45 @@ registerGuide("accessible-modal-component", {
     },
     add: "A strong answer builds a controlled modal over native dialog, syncs open with showModal and close, routes cancel and backdrop through onClose with a busy guard, restores focus, locks scroll with a counter for nested modals, and tests keyboard behaviour."
   },
+  scenario: {
+    title: "a custom modal div that traps keyboard users out — and breaks inside modals",
+    text: [
+      "Your checkout team built `<Modal>` with `position: fixed`, a dark backdrop `<div>`, and a `keydown` handler for Escape. QA files three bugs before launch: pressing Tab escapes behind the dialog into the checkout button, closing the modal drops focus back to `<body>`, and opening a 'Confirm delete' modal on top of an 'Edit address' modal unlocks body scrolling when the top one closes."
+    ],
+    code: {
+      lang: "jsx",
+      src: "function Modal({ open, onClose, children }) {\n  if (!open) return null;\n  return (\n    <div className=\"backdrop\" onClick={onClose}>\n      <div className=\"box\" onClick={(e) => e.stopPropagation()}>{children}</div>\n    </div>\n  );\n}"
+    },
+    asks: [
+      "Which accessibility problems does the native `<dialog>` element with `showModal()` solve for free?",
+      "Why must you listen to `onCancel` and prevent default when a save is in progress?",
+      "How do you keep body scrolling locked when two modals are stacked?"
+    ]
+  },
+  prereqs: ["accessible-modal-dialog-element", "keyboard-navigation-focus", "dropdown-menu-button"],
+  edge: [
+    {
+      q: "How do you close a `<dialog>` on backdrop click without closing on clicks inside it?",
+      a: "The backdrop is part of the `<dialog>` element itself, so check `event.target === dialogRef.current` — or even better, verify the click coordinates fall outside `dialog.getBoundingClientRect()` so keyboard clicks and child padding quirks never misfire."
+    },
+    {
+      q: "The user drags text inside the modal and releases the mouse button on the backdrop. Should it close?",
+      a: "No! Track `pointerdown` starting on the backdrop (not just `click`). If the press started inside the dialog box, ignore the backdrop release."
+    },
+    {
+      q: "What if the opener button was removed from the DOM before the modal closed (for example, 'Delete item')?",
+      a: "Calling `opener.focus()` on a detached element drops focus to `<body>`. Check `opener.isConnected` first and fall back to the parent heading or container with `tabIndex={-1}`."
+    },
+    {
+      q: "Why shouldn't `autoFocus` always go to the destructive 'Delete' button?",
+      a: "A user hitting Enter by reflex could delete data permanently. Put initial focus on Cancel, the first form field, or the dialog heading (`tabIndex={-1}`) for destructive confirmations."
+    },
+    {
+      q: "Does `<dialog>` still need `aria-labelledby`?",
+      a: "Yes. Always link `aria-labelledby` to the visible heading ID inside the modal (or `aria-label` if there is no visible title) so screen readers announce what dialog opened."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: HTMLDialogElement", "https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement"],
     ["MDN: HTMLDialogElement cancel event", "https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/cancel_event"],
@@ -265,6 +343,16 @@ export function Modal({ open, onClose, title, children, busy = false }) {
         out: "after closing B: hidden (locks 1)\nafter closing A: scrollable (locks 0)",
         notes: [
           "A naive implementation would make the page scrollable after closing B."
+        ]
+      },
+      {
+        lang: "js",
+        title: "reference-counted scroll lock for stacked modals",
+        src: "function createScrollLock(target) {\n  let count = 0;\n  let savedOverflow = '';\n  return {\n    lock() {\n      if (count === 0) {\n        savedOverflow = target.style.overflow;\n        target.style.overflow = 'hidden';\n      }\n      count++;\n      return count;\n    },\n    unlock() {\n      if (count === 0) return 0;\n      count--;\n      if (count === 0) target.style.overflow = savedOverflow;\n      return count;\n    },\n    get count() { return count; },\n  };\n}\n\nconst body = { style: { overflow: 'auto' } };\nconst locker = createScrollLock(body);\nlocker.lock();                  // modal 1 opens\nlocker.lock();                  // modal 2 opens on top\nlocker.unlock();                // modal 2 closes -> STILL locked\nconsole.log('after 1 close:', body.style.overflow, 'count:', locker.count);\nlocker.unlock();                // modal 1 closes -> restored\nconsole.log('after 2 close:', body.style.overflow, 'count:', locker.count);",
+        out: "after 1 close: hidden count: 1\nafter 2 close: auto count: 0",
+        notes: [
+          "Restoring `savedOverflow` instead of forcing `''` preserves any existing inline style on `<body>`.",
+          "Guarding `if (count === 0) return 0` stops an extra cleanup call in React Strict Mode from making the counter negative."
         ]
       }
     ]

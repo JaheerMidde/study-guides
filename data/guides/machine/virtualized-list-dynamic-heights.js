@@ -93,6 +93,40 @@ registerGuide("virtualized-list-dynamic-heights", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 5,
+      title: "Scroll anchoring when a row above grows",
+      boxes: {
+        r0: ["Row 0: est 60 -> 180", 0, 0],
+        r1: ["Row 1 (top of view)", 1, 0],
+        st: ["scrollTop: 60 -> 180", 2, 0],
+        d: ["delta = +120 px", 1, 1]
+      },
+      arrows: [["r0", "d"], ["d", "st"], ["st", "r1"]],
+      frames: [
+        {
+          caption: "Before measuring, Row 0 was estimated at 60 px. `scrollTop` is 60 px, so the user is looking right at the top of Row 1.",
+          on: ["r0", "r1", "st"],
+          text: { r0: "Row 0: est 60 px", st: "scrollTop: 60 px" },
+          hide: ["d"]
+        },
+        {
+          caption: "Row 0 finishes rendering/loading an image. `ResizeObserver` reports its real height is 180 px.",
+          on: ["r0", "d"],
+          text: { r0: "Row 0: real 180 px", st: "scrollTop: 60 px" }
+        },
+        {
+          caption: "Because Row 0 starts above the viewport (`offset < scrollTop`), Row 1 gets pushed down by `delta = +120 px`.",
+          on: ["d", "r1"],
+          text: { st: "scrollTop: 60 px" }
+        },
+        {
+          caption: "Adding `delta` (`+120 px`) to `scrollTop` keeps Row 1 pinned to the exact same screen pixel.",
+          on: ["st", "r1"],
+          text: { st: "scrollTop: 180 px" }
+        }
+      ]
+    },
     gives: "Smooth scrolling through huge lists with variable content, a small DOM, accurate scrollbars and no jumping content.",
     not: "Virtualisation removes off-screen rows from the DOM, so find-in-page, printing and some assistive technology behaviours change; consider pagination or content-visibility when those matter more."
   },
@@ -176,6 +210,46 @@ registerGuide("virtualized-list-dynamic-heights", {
     },
     add: "A strong answer explains spacer plus rendered range, handles unknown heights with estimates, ResizeObserver measurement and prefix sums, finds the start with binary search, uses overscan, corrects scroll position for rows above the viewport, and weighs accessibility trade-offs and library use."
   },
+  scenario: {
+    title: "a chat view that jumps backwards every time you scroll up",
+    text: [
+      "Your app renders 10,000 chat messages of varying heights (one-liners, images, code blocks). You estimate 60 px per row so the DOM only mounts 20 nodes.",
+      "Scrolling down feels smooth — until you scroll up into taller 180 px messages. As each row mounts and gets measured, the whole viewport lurches downward by 120 px and users lose their place."
+    ],
+    code: {
+      lang: "js",
+      src: "function onMeasure(index, realHeight) {\n  heights[index] = realHeight;     // updates offsets below it\n  // missing: if index is ABOVE scrollTop, adjust scrollTop by delta!\n}"
+    },
+    asks: [
+      "Why do dynamic heights need a prefix-sum array + binary search instead of `Math.floor(scrollTop / rowHeight)`?",
+      "When a measured row grows from 60 px to 180 px above the viewport, how much must `scrollTop` move?",
+      "How do you avoid thrashing layout when 15 rows resize in the same frame?"
+    ]
+  },
+  prereqs: ["virtualisation", "catalog-5000-dom-gpu-heap", "infinite-scroll-feed"],
+  edge: [
+    {
+      q: "How fast is finding the first visible row with prefix sums and binary search?",
+      a: "`O(log n)` per scroll event. For 100,000 rows that is at most 17 comparisons instead of scanning 100,000 entries."
+    },
+    {
+      q: "Should you rebuild the full prefix-sum array on every single `ResizeObserver` callback?",
+      a: "No! Only recompute offsets starting from the earliest resized index `minIndex`, and batch updates once per `ResizeObserver` delivery (which already fires with an array of all resized entries)."
+    },
+    {
+      q: "What if a user scrolls fast with the scrollbar thumb?",
+      a: "Add an overscan buffer (for example 3–5 extra rows above and below the viewport) so fast scrolling rarely flashes blank space before rows mount."
+    },
+    {
+      q: "What happens to `position: absolute` rows if their content includes `<img>` without dimensions?",
+      a: "Images report 0 px height until loaded, then jump when they finish decoding. Always reserve `width`/`height` or `aspect-ratio` so measurements settle quickly."
+    },
+    {
+      q: "How does keyboard `Ctrl+F` (find in page) interact with virtualized lists?",
+      a: "Browsers can only match mounted DOM nodes, so offscreen rows won't be found by native `Ctrl+F`. If in-page search matters, offer a dedicated search input that filters/scrolls to the matching index."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["TanStack Virtual: Dynamic sizes", "https://tanstack.com/virtual/latest/docs/framework/react/examples/dynamic"],
     ["MDN: ResizeObserver", "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver"],
@@ -270,6 +344,16 @@ export function VirtualList({ items, estimate = 80, height = 600, overscan = 3, 
         out: "offsets: 0,40,160,220,420,500,550 | visible rows: 3-5",
         notes: [
           "Binary search makes this fast even for hundreds of thousands of rows."
+        ]
+      },
+      {
+        lang: "js",
+        title: "prefix sums + binary search + scroll anchor delta (runnable)",
+        src: "function createOffsets(heights) {\n  const offsets = new Array(heights.length + 1);\n  offsets[0] = 0;\n  for (let i = 0; i < heights.length; i++) offsets[i + 1] = offsets[i] + heights[i];\n  return offsets;\n}\n\nfunction findStartIndex(offsets, scrollTop) {\n  let lo = 0, hi = offsets.length - 2;\n  while (lo < hi) {\n    const mid = (lo + hi + 1) >> 1;\n    if (offsets[mid] <= scrollTop) lo = mid;\n    else hi = mid - 1;\n  }\n  return lo;\n}\n\nfunction applyMeasurement(heights, offsets, scrollTop, index, realHeight) {\n  const delta = realHeight - heights[index];\n  if (delta === 0) return { offsets, scrollTop };\n  const nextHeights = heights.slice();\n  nextHeights[index] = realHeight;\n  const nextOffsets = createOffsets(nextHeights);\n  const nextScrollTop = offsets[index] < scrollTop ? scrollTop + delta : scrollTop;\n  return { heights: nextHeights, offsets: nextOffsets, scrollTop: nextScrollTop };\n}\n\nlet heights = [60, 60, 60, 60, 60];\nlet offsets = createOffsets(heights);\nlet scrollTop = 60; // looking at top of row 1\nconsole.log('start idx:', findStartIndex(offsets, scrollTop));\nconst res = applyMeasurement(heights, offsets, scrollTop, 0, 180);\nconsole.log('new scrollTop:', res.scrollTop, 'still at idx:', findStartIndex(res.offsets, res.scrollTop));",
+        out: "start idx: 1\nnew scrollTop: 180 still at idx: 1",
+        notes: [
+          "The user stays locked on Row 1 even though Row 0 tripled in height above them.",
+          "With `offsets.length = n + 1`, `offsets[n]` holds the total scroll spacer height automatically."
         ]
       }
     ]
