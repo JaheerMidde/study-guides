@@ -207,11 +207,11 @@ console.log(shouldUseWasm({ isHeavyNumericOrCodec: false, reusesCppOrRust: false
       { id: "worker", label: "Run in Web Worker? (0=main thread, 1=worker)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.kind === 0) return "<b style='color:#fbbf24'>STAY ON JS:</b> WASM has no direct DOM access — bouncing to JS for UI is slower &amp; bloats LCP!";
-      if (v.kind === 1) return "<b style='color:#fbbf24'>STAY ON JS:</b> 100k tiny UTF-16↔UTF-8 calls drown out WASM speed — batch coarsely first!";
+      if (v.kind === 0) return "<b class='is-warn'>STAY ON JS:</b> WASM has no direct DOM access — bouncing to JS for UI is slower &amp; bloats LCP!";
+      if (v.kind === 1) return "<b class='is-warn'>STAY ON JS:</b> 100k tiny UTF-16↔UTF-8 calls drown out WASM speed — batch coarsely first!";
       return v.worker
-        ? "<b style='color:#4ade80'>WASM SWEET SPOT!</b> Coarse call in <b>Web Worker</b> + <code>instantiateStreaming</code> + <code>'wasm-unsafe-eval'</code> = blazing 60 fps!"
-        : "<b style='color:#f87171'>UI FREEZE WARNING:</b> WASM is fast, <b>NOT non-blocking</b> — move it off the main thread into a <b>Web Worker!</b>";
+        ? "<b class='is-good'>WASM SWEET SPOT!</b> Coarse call in <b>Web Worker</b> + <code>instantiateStreaming</code> + <code>'wasm-unsafe-eval'</code> = blazing 60 fps!"
+        : "<b class='is-bad'>UI FREEZE WARNING:</b> WASM is fast, <b>NOT non-blocking</b> — move it off the main thread into a <b>Web Worker!</b>";
     }
   },
   exercises: [

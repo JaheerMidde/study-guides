@@ -334,10 +334,10 @@ export function AddButton() {
     ],
     run: v => {
       const msgs = [
-        "<b style='color:#f87171'>STORM!</b> Spinning 3D angle 60×/s triggers <b>60 full re-renders/s on EVERY component!</b>",
-        "<b style='color:#f87171'>STORM / CRASH!</b> Fresh <code>{}</code> fails <code>Object.is</code> every check -> infinite loop error in Zustand v5!",
-        "<b style='color:#4ade80'>CALM!</b> <code>SummaryBar</code> & <code>Price</code> stay at <b>0 re-renders</b> when angle spins!",
-        "<b style='color:#4ade80'>ZERO REACT RENDERS!</b> <code>boxRef.current.style.transform</code> updates directly at <b>60 fps!</b>"
+        "<b class='is-bad'>STORM!</b> Spinning 3D angle 60×/s triggers <b>60 full re-renders/s on EVERY component!</b>",
+        "<b class='is-bad'>STORM / CRASH!</b> Fresh <code>{}</code> fails <code>Object.is</code> every check -> infinite loop error in Zustand v5!",
+        "<b class='is-good'>CALM!</b> <code>SummaryBar</code> & <code>Price</code> stay at <b>0 re-renders</b> when angle spins!",
+        "<b class='is-good'>ZERO REACT RENDERS!</b> <code>boxRef.current.style.transform</code> updates directly at <b>60 fps!</b>"
       ];
       return msgs[v.pattern];
     }

@@ -206,11 +206,11 @@ console.log(auditDisagreeCommit({
       { id: "gloat", label: "Risk hit later -> 'I told you so'? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (!v.spoke) return "<b style='color:#fbbf24'>MISSING BACKBONE:</b> Staying silent isn't committing — voice concrete risks clearly <b>before</b> the call!";
-      if (!v.backed) return "<b style='color:#f87171'>RED FLAG (SABOTAGE):</b> Complaining downward or slow-walking destroys team trust!";
+      if (!v.spoke) return "<b class='is-warn'>MISSING BACKBONE:</b> Staying silent isn't committing — voice concrete risks clearly <b>before</b> the call!";
+      if (!v.backed) return "<b class='is-bad'>RED FLAG (SABOTAGE):</b> Complaining downward or slow-walking destroys team trust!";
       return v.gloat
-        ? "<b style='color:#f87171'>EGO LEAK:</b> Never say <i>'I told you so!'</i> — pivot calmly using the safeguard/metric you wired!"
-        : "<b style='color:#4ade80'>STRONG HIRE SIGNAL!</b> Principled objection + wholehearted execution + calm safeguard + zero ego!";
+        ? "<b class='is-bad'>EGO LEAK:</b> Never say <i>'I told you so!'</i> — pivot calmly using the safeguard/metric you wired!"
+        : "<b class='is-good'>STRONG HIRE SIGNAL!</b> Principled objection + wholehearted execution + calm safeguard + zero ego!";
     }
   },
   exercises: [

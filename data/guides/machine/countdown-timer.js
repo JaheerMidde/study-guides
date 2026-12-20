@@ -262,7 +262,7 @@ export function SaleBanner({ endAt, serverOffset }) {
       const throttledTicks = Math.floor(v.away / 10);   // hidden tabs may tick rarely
       const shown = v.method ? correct : start - throttledTicks;
       const ok = shown === correct;
-      return `After ${v.away}s hidden, the timer shows <b style='color:${ok ? '#4ade80' : '#f87171'}'>${Math.floor(shown / 60)}:${String(shown % 60).padStart(2, '0')}</b> (correct: ${Math.floor(correct / 60)}:${String(correct % 60).padStart(2, '0')}).`;
+      return `After ${v.away}s hidden, the timer shows <b class='${ok ? "is-good" : "is-bad"}'>${Math.floor(shown / 60)}:${String(shown % 60).padStart(2, '0')}</b> (correct: ${Math.floor(correct / 60)}:${String(correct % 60).padStart(2, '0')}).`;
     }
   },
   exercises: [

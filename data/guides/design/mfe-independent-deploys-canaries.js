@@ -209,9 +209,9 @@ console.log("rolled back:", resolveRemoteSha("u-12", "reviews", cfg));`,
       { id: "errSpike", label: "Canary error spike? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.errSpike && v.pct > 0) return `<b style='color:#f87171'>AUTO-ROLLBACK TRIGGERED!</b> Error spike detected at ${v.pct}% → Edge KV flips <code>canaryPct: 0</code> (back to warm <code>v41</code> in <b>seconds!</b>)`;
-      if (v.pct === 0) return "<b style='color:#fbbf24'>ROLLED BACK (0%):</b> 100% traffic safely served from warm immutable <code>v41</code> (0 rebuild!).";
-      return `<b style='color:#4ade80'>CANARY HEALTHY (${v.pct}%):</b> Sticky users on <code>v42</code>; SLOs green (errors, 404s, LCP, conversion) — ready to advance!`;
+      if (v.errSpike && v.pct > 0) return `<b class='is-bad'>AUTO-ROLLBACK TRIGGERED!</b> Error spike detected at ${v.pct}% → Edge KV flips <code>canaryPct: 0</code> (back to warm <code>v41</code> in <b>seconds!</b>)`;
+      if (v.pct === 0) return "<b class='is-warn'>ROLLED BACK (0%):</b> 100% traffic safely served from warm immutable <code>v41</code> (0 rebuild!).";
+      return `<b class='is-good'>CANARY HEALTHY (${v.pct}%):</b> Sticky users on <code>v42</code>; SLOs green (errors, 404s, LCP, conversion) — ready to advance!`;
     }
   },
   exercises: [

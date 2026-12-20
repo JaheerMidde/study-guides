@@ -209,8 +209,8 @@ console.log("poisoned cache:", checkSrm5050(5400, 4600));`,
       { id: "edge", label: "Mode (0=flags in CDN key, 1=Edge inject + base cache)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.edge) return `<b style='color:#f87171'>CACHE EXPLOSION!</b> ${v.flags} flags in CDN key = <b>${(2 ** Math.min(v.flags, 30)).toLocaleString()} keys</b> → ~0% cache hit rate!`;
-      return `<b style='color:#4ade80'>EDGE INJECT + BASE CACHE:</b> <b>${v.flags} concurrent tests</b>, <b>0 flicker</b>, <b>&gt;90% CDN hit rate</b>, mutual-exclusion Layers + SRM monitoring!`;
+      if (!v.edge) return `<b class='is-bad'>CACHE EXPLOSION!</b> ${v.flags} flags in CDN key = <b>${(2 ** Math.min(v.flags, 30)).toLocaleString()} keys</b> → ~0% cache hit rate!`;
+      return `<b class='is-good'>EDGE INJECT + BASE CACHE:</b> <b>${v.flags} concurrent tests</b>, <b>0 flicker</b>, <b>&gt;90% CDN hit rate</b>, mutual-exclusion Layers + SRM monitoring!`;
     }
   },
   exercises: [

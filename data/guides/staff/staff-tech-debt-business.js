@@ -208,9 +208,9 @@ console.log(ranked.map(r => \`\${r.name}: ROI \${r.roi}\`).join("\\n"));`,
     ],
     run: v => {
       const roi = (v.churn * v.pain) / v.effort;
-      if (roi >= 6) return `<b style='color:#4ade80'>HIGH ROI (${roi.toFixed(1)}): PAY FIRST!</b> Bundle w/ next feature or dedicated 1–2 wk slice + share before/after metrics!`;
-      if (roi >= 2.5) return `<b style='color:#60a5fa'>MEDIUM ROI (${roi.toFixed(1)}):</b> Fund via steady <b>15–20% health allocation</b> or incremental slices!`;
-      return `<b style='color:#fbbf24'>LOW ROI (${roi.toFixed(1)}): LEAVE IT ALONE!</b> Cold / high-effort code rarely repays rewrite cost — document &amp; move on!`;
+      if (roi >= 6) return `<b class='is-good'>HIGH ROI (${roi.toFixed(1)}): PAY FIRST!</b> Bundle w/ next feature or dedicated 1–2 wk slice + share before/after metrics!`;
+      if (roi >= 2.5) return `<b class='is-info'>MEDIUM ROI (${roi.toFixed(1)}):</b> Fund via steady <b>15–20% health allocation</b> or incremental slices!`;
+      return `<b class='is-warn'>LOW ROI (${roi.toFixed(1)}): LEAVE IT ALONE!</b> Cold / high-effort code rarely repays rewrite cost — document &amp; move on!`;
     }
   },
   exercises: [

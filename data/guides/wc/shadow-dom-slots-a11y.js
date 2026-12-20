@@ -219,8 +219,8 @@ customElements.define('info-card', InfoCard);
       { id: "input", label: "Input (0 = in the page or slotted, 1 = inside the component)", min: 0, max: 1, value: 1 }
     ],
     run: v => v.label === v.input
-      ? "<b style='color:#4ade80'>Connected.</b> Both are in the same tree, so `for` and `id` find each other.".replace(/`(.*?)`/g, "<code>$1</code>")
-      : "<b style='color:#f87171'>Not connected.</b> The screen reader announces a field without a name."
+      ? "<b class='is-good'>Connected.</b> Both are in the same tree, so `for` and `id` find each other.".replace(/`(.*?)`/g, "<code>$1</code>")
+      : "<b class='is-bad'>Not connected.</b> The screen reader announces a field without a name."
   },
   exercises: [
     ["Which hook?", "A team wants rounded corners on the inner button of your component. What do you offer?", "One value, or free styling?", "If it is one value, a custom property such as `--button-radius`. If they need more freedom, expose the button as a part."],

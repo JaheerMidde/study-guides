@@ -183,9 +183,9 @@ Lesson     Now I ask 'what is the date for?' in the first meeting,
       { id: "have", label: "Weeks available", min: 2, max: 12, value: 4 }
     ],
     run: v => {
-      if (v.need <= v.have) return "<b style='color:#4ade80'>It fits.</b> Say yes, and agree how you will report progress.";
+      if (v.need <= v.have) return "<b class='is-good'>It fits.</b> Say yes, and agree how you will report progress.";
       const part = Math.round((v.have / v.need) * 100);
-      return `<b style='color:#facc15'>Gap: ${v.need - v.have} weeks.</b> Offer the most valuable ${part}% by the date, or everything ${v.need - v.have} weeks later, and recommend one.`;
+      return `<b class='is-warn'>Gap: ${v.need - v.have} weeks.</b> Offer the most valuable ${part}% by the date, or everything ${v.need - v.have} weeks later, and recommend one.`;
     }
   },
   exercises: [

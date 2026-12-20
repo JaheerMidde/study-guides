@@ -234,7 +234,7 @@ function Cart({ count }) {
     ],
     run: v => {
       const kb = v.lazy ? v.kb : v.kb * v.langs;
-      return `Each user downloads <b style='color:${kb > 300 ? "#f87171" : "#4ade80"}'>${kb} KB</b> of messages. ${v.lazy ? "Only their own language." : `They can read only ${v.kb} KB of it.`}`;
+      return `Each user downloads <b class='${kb > 300 ? "is-bad" : "is-good"}'>${kb} KB</b> of messages. ${v.lazy ? "Only their own language." : `They can read only ${v.kb} KB of it.`}`;
     }
   },
   exercises: [

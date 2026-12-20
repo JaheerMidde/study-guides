@@ -235,7 +235,7 @@ function handleComposerKeyDown(e, onSend) {
     run: v => {
       const shouldScroll = v.isOwn === 1 || v.distFromBottom < 100;
       return shouldScroll
-        ? `<b style="color:#4ade80">AUTO-SCROLL to bottom!</b> (${v.isOwn ? "User sent it themselves" : `Already near bottom: ${v.distFromBottom}px < 100px`})`
+        ? `<b class="is-good">AUTO-SCROLL to bottom!</b> (${v.isOwn ? "User sent it themselves" : `Already near bottom: ${v.distFromBottom}px < 100px`})`
         : `<b>KEEP SCROLL POSITION!</b> User is reading history (${v.distFromBottom}px up) → show floating <b><code>↓ 1 new message</code></b> pill!`;
     }
   },

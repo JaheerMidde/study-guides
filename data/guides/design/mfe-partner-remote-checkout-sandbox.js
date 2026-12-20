@@ -222,10 +222,10 @@ console.log(typeof mountPartnerBridge);`,
       { id: "webhook", label: "Verify payment server-side? (0=trust postMessage, 1=webhook)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.embed === 0) return "<b style='color:#f87171'>CRITICAL RISK!</b> Module Federation hands partner JS full DOM, cookies, keystrokes &amp; PCI scope — <b>NEVER do this on checkout!</b>";
-      if (v.embed === 1) return "<b style='color:#f87171'>SANDBOX ESCAPE RISK!</b> Same-origin iframe w/ <code>allow-scripts</code> + <code>allow-same-origin</code> can strip its own sandbox!";
-      if (!v.webhook) return "<b style='color:#fbbf24'>FRAUD RISK!</b> Forged client <code>postMessage({ paid: true })</code> tricks checkout — ALWAYS verify via signed server webhook!";
-      return "<b style='color:#4ade80'>STRIPE-GRADE SECURE:</b> Separate-origin sandboxed <code>&lt;iframe&gt;</code>, strict <code>postMessage</code>, CSP <code>frame-src</code>, &amp; server webhook truth!";
+      if (v.embed === 0) return "<b class='is-bad'>CRITICAL RISK!</b> Module Federation hands partner JS full DOM, cookies, keystrokes &amp; PCI scope — <b>NEVER do this on checkout!</b>";
+      if (v.embed === 1) return "<b class='is-bad'>SANDBOX ESCAPE RISK!</b> Same-origin iframe w/ <code>allow-scripts</code> + <code>allow-same-origin</code> can strip its own sandbox!";
+      if (!v.webhook) return "<b class='is-warn'>FRAUD RISK!</b> Forged client <code>postMessage({ paid: true })</code> tricks checkout — ALWAYS verify via signed server webhook!";
+      return "<b class='is-good'>STRIPE-GRADE SECURE:</b> Separate-origin sandboxed <code>&lt;iframe&gt;</code>, strict <code>postMessage</code>, CSP <code>frame-src</code>, &amp; server webhook truth!";
     }
   },
   exercises: [

@@ -202,9 +202,9 @@ console.log(chooseAuthStorage({ canUseBff: false, needsCrossOriginBearer: true, 
       { id: "xss", label: "Attacker triggers XSS? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.store <= 1) return v.xss ? "<b style='color:#f87171'>TOKEN STOLEN!</b> XSS reads Web Storage in 1 line &amp; exfiltrates token forever!" : "<b style='color:#fbbf24'>EXPOSED RISK:</b> Any future XSS, extension, or bad npm dep reads this token instantly!";
-      if (v.store === 2) return v.xss ? "<b style='color:#fbbf24'>SHORT-LIVED EXPOSURE:</b> No token on disk, refresh cookie safe from theft, live XSS can still call APIs — enforce CSP!" : "<b style='color:#60a5fa'>GOOD HYBRID:</b> 5-min memory access token + rotating HttpOnly refresh cookie!";
-      return v.xss ? "<b style='color:#4ade80'>NO TOKEN EXFILTRATED!</b> <code>HttpOnly</code> hides session cookie (live XSS can still make requests — pair w/ CSP!)." : "<b style='color:#4ade80'>GOLD STANDARD!</b> BFF holds tokens server-side; instant revocation + SameSite + CSRF defense!";
+      if (v.store <= 1) return v.xss ? "<b class='is-bad'>TOKEN STOLEN!</b> XSS reads Web Storage in 1 line &amp; exfiltrates token forever!" : "<b class='is-warn'>EXPOSED RISK:</b> Any future XSS, extension, or bad npm dep reads this token instantly!";
+      if (v.store === 2) return v.xss ? "<b class='is-warn'>SHORT-LIVED EXPOSURE:</b> No token on disk, refresh cookie safe from theft, live XSS can still call APIs — enforce CSP!" : "<b class='is-info'>GOOD HYBRID:</b> 5-min memory access token + rotating HttpOnly refresh cookie!";
+      return v.xss ? "<b class='is-good'>NO TOKEN EXFILTRATED!</b> <code>HttpOnly</code> hides session cookie (live XSS can still make requests — pair w/ CSP!)." : "<b class='is-good'>GOLD STANDARD!</b> BFF holds tokens server-side; instant revocation + SameSite + CSRF defense!";
     }
   },
   exercises: [

@@ -267,7 +267,7 @@ export function partition(arr, test) {
       { id: "size", label: "Chunk size", min: 0, max: 6, value: 3 }
     ],
     run: v => {
-      if (v.size < 1) return "<b style='color:#f87171'>RangeError</b>: size must be a positive integer (otherwise the loop never advances).";
+      if (v.size < 1) return "<b class='is-bad'>RangeError</b>: size must be a positive integer (otherwise the loop never advances).";
       const chunks = Math.ceil(v.length / v.size);
       const last = v.length % v.size || (v.length ? v.size : 0);
       return `<b>${chunks}</b> chunk(s); last chunk has ${last} item(s).`;

@@ -220,9 +220,9 @@ Promise.all([loadProfileREST(fakeApi, 1), loadProfileGQL(fakeGql, 1)]).then(cons
       { id: "nesting", label: "Graph nesting depth (1=flat CRUD, 5=deep graph)", min: 1, max: 5, value: 4 }
     ],
     run: v => {
-      if (v.publicCache && v.nesting <= 2) return "Strong pick: <b style='color:#4ade80'>REST + CDN <code>Cache-Control</code></b> (fast edge cache, zero query complexity!)";
-      if (v.clients >= 2 || v.nesting >= 3) return "Strong pick: <b style='color:#60a5fa'>GraphQL (+ APQ <code>GET</code> for caching!)</b> — avoids over/under-fetching across clients!";
-      return "Strong pick: <b style='color:#fbbf24'>REST + OpenAPI</b> (or BFF) — simpler ops, native HTTP semantics!";
+      if (v.publicCache && v.nesting <= 2) return "Strong pick: <b class='is-good'>REST + CDN <code>Cache-Control</code></b> (fast edge cache, zero query complexity!)";
+      if (v.clients >= 2 || v.nesting >= 3) return "Strong pick: <b class='is-info'>GraphQL (+ APQ <code>GET</code> for caching!)</b> — avoids over/under-fetching across clients!";
+      return "Strong pick: <b class='is-warn'>REST + OpenAPI</b> (or BFF) — simpler ops, native HTTP semantics!";
     }
   },
   exercises: [

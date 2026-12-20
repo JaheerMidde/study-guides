@@ -215,11 +215,11 @@ console.log(auditRfc({
       { id: "options", label: "Options compared (incl. do-nothing)", min: 1, max: 4, value: 3 }
     ],
     run: v => {
-      if (v.pages > 6) return `<b style='color:#fbbf24'>TOO LONG (${v.pages} pages):</b> Trim prose to 2–4 pages + TL;DR — link deep appendices separately!`;
-      if (v.options < 2) return "<b style='color:#f87171'>PITCHES 1 FOREGONE CONCLUSION:</b> Add at least 2 real alternatives (incl. 'do nothing')!";
+      if (v.pages > 6) return `<b class='is-warn'>TOO LONG (${v.pages} pages):</b> Trim prose to 2–4 pages + TL;DR — link deep appendices separately!`;
+      if (v.options < 2) return "<b class='is-bad'>PITCHES 1 FOREGONE CONCLUSION:</b> Add at least 2 real alternatives (incl. 'do nothing')!";
       return v.prewired
-        ? `<b style='color:#4ade80'>FAST APPROVAL LIKELY!</b> Crisp ${v.pages}-page doc, ${v.options} options, pre-wired skeptics — ready for async review!`
-        : "<b style='color:#fbbf24'>AMBUSH RISK:</b> Talk 1:1 with the 2–3 toughest skeptics BEFORE dropping in a big group channel!";
+        ? `<b class='is-good'>FAST APPROVAL LIKELY!</b> Crisp ${v.pages}-page doc, ${v.options} options, pre-wired skeptics — ready for async review!`
+        : "<b class='is-warn'>AMBUSH RISK:</b> Talk 1:1 with the 2–3 toughest skeptics BEFORE dropping in a big group channel!";
     }
   },
   exercises: [

@@ -223,7 +223,7 @@ export function navigate(url, router) {
     run: v => {
       const hit = Math.round(v.users * 1000 * v.percent / 100 * v.minutes / 60);
       const all = Math.round(v.users * 1000 * v.minutes / 60);
-      return `If the change is broken, about <b style='color:${hit > 10000 ? "#f87171" : hit > 1000 ? "#facc15" : "#4ade80"}'>${hit.toLocaleString("en")} people</b> are affected. At 100% it would be ${all.toLocaleString("en")}.`;
+      return `If the change is broken, about <b class='${hit > 10000 ? "is-bad" : hit > 1000 ? "is-warn" : "is-good"}'>${hit.toLocaleString("en")} people</b> are affected. At 100% it would be ${all.toLocaleString("en")}.`;
     }
   },
   exercises: [

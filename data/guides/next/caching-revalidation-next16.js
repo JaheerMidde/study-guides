@@ -261,11 +261,11 @@ export async function CartCount() {
       { id: "invalidate", label: "On price edit (0 = nothing, 1 = revalidateTag, 2 = updateTag)", min: 0, max: 2, value: 0 }
     ],
     run: v => {
-      if (!v.cached) return "<b style='color:#facc15'>Always fresh, but every request hits the database.</b> Fine for live data; costly for shared product details.";
+      if (!v.cached) return "<b class='is-warn'>Always fresh, but every request hits the database.</b> Fine for live data; costly for shared product details.";
       return [
-        "<b style='color:#f87171'>Stale.</b> The old price shows until cacheLife expires, possibly hours.",
-        "<b style='color:#4ade80'>Refreshed in the background.</b> The next visitors may briefly see the old price, then the new one.",
-        "<b style='color:#4ade80'>Immediate.</b> The editor sees the new price on the very next load."
+        "<b class='is-bad'>Stale.</b> The old price shows until cacheLife expires, possibly hours.",
+        "<b class='is-good'>Refreshed in the background.</b> The next visitors may briefly see the old price, then the new one.",
+        "<b class='is-good'>Immediate.</b> The editor sees the new price on the very next load."
       ][v.invalidate];
     }
   },

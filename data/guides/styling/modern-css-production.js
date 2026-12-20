@@ -224,8 +224,8 @@ body:has(dialog[open]) { overflow: hidden; }
     ],
     run: v => {
       const without = 100 - v.support;
-      if (!v.essential) return `<b style='color:#4ade80'>Ship it with @supports.</b> ${without}% of users see the simpler version, and it is complete.`;
-      return v.support >= 97 ? `<b style='color:#4ade80'>Reasonable to ship.</b> Check what the last ${without}% see.` : `<b style='color:#f87171'>Wait or compile.</b> ${without}% of users would see a broken page.`;
+      if (!v.essential) return `<b class='is-good'>Ship it with @supports.</b> ${without}% of users see the simpler version, and it is complete.`;
+      return v.support >= 97 ? `<b class='is-good'>Reasonable to ship.</b> Check what the last ${without}% see.` : `<b class='is-bad'>Wait or compile.</b> ${without}% of users would see a broken page.`;
     }
   },
   exercises: [

@@ -222,8 +222,8 @@ export function SafeProfile({ user, autoRefresh }) {
       { id: "skipMiddle", label: "Skip Hook #2 in an if()? (1=yes/bug, 0=no/safe)", min: 0, max: 1, value: 1 }
     ],
     run: v => v.skipMiddle
-      ? `<b style="color:#f87171">SLOT SHIFT BUG!</b> Render 1: <code>[0: 'Alice', 1: 'VIP', 2: effect]</code><br>Render 2: <code>[0: 'Alice', 1: effect (WRONG SLOT!)]</code> → <b>crashes: Rendered fewer hooks than expected!</b>`
-      : `<b style="color:#4ade80">SAFE!</b> Render 1 & 2 both call <code>[0: name, 1: vip, 2: effect]</code> — every slot aligns perfectly!`
+      ? `<b class="is-bad">SLOT SHIFT BUG!</b> Render 1: <code>[0: 'Alice', 1: 'VIP', 2: effect]</code><br>Render 2: <code>[0: 'Alice', 1: effect (WRONG SLOT!)]</code> → <b>crashes: Rendered fewer hooks than expected!</b>`
+      : `<b class="is-good">SAFE!</b> Render 1 & 2 both call <code>[0: name, 1: vip, 2: effect]</code> — every slot aligns perfectly!`
   },
   exercises: [
     [

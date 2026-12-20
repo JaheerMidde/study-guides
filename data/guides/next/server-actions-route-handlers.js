@@ -274,10 +274,10 @@ export async function POST(request) {
       { id: "auth", label: "Action checks the session (0 = no, 1 = yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.caller > 0) return "<b style='color:#60a5fa'>Route Handler.</b> A stable URL with standard HTTP; verify signatures or tokens inside.";
+      if (v.caller > 0) return "<b class='is-info'>Route Handler.</b> A stable URL with standard HTTP; verify signatures or tokens inside.";
       return v.auth
-        ? "<b style='color:#4ade80'>Server Action, safe.</b> Session verified, input validated, data revalidated."
-        : "<b style='color:#f87171'>Server Action, unsafe.</b> Anyone can call its endpoint directly with crafted data.";
+        ? "<b class='is-good'>Server Action, safe.</b> Session verified, input validated, data revalidated."
+        : "<b class='is-bad'>Server Action, unsafe.</b> Anyone can call its endpoint directly with crafted data.";
     }
   },
   exercises: [

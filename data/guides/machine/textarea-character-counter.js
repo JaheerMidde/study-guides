@@ -261,9 +261,9 @@ export function LimitedTextarea({ label = 'Your review', max = 280 }) {
     run: v => {
       const count = v.soft ? v.typed : Math.min(v.typed, 280);
       const left = 280 - count;
-      if (left < 0) return `<b style='color:#f87171'>${-left} characters over the limit</b>; submit disabled; aria-invalid=true.`;
-      if (!v.soft && v.typed > 280) return `<b style='color:#facc15'>0 characters left</b>; ${v.typed - 280} pasted characters were cut (tell the user).`;
-      return `<b style='color:${left <= 20 ? '#facc15' : '#4ade80'}'>${left} characters left</b>.`;
+      if (left < 0) return `<b class='is-bad'>${-left} characters over the limit</b>; submit disabled; aria-invalid=true.`;
+      if (!v.soft && v.typed > 280) return `<b class='is-warn'>0 characters left</b>; ${v.typed - 280} pasted characters were cut (tell the user).`;
+      return `<b class='${left <= 20 ? "is-warn" : "is-good"}'>${left} characters left</b>.`;
     }
   },
   exercises: [

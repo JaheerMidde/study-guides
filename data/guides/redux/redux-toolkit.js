@@ -209,9 +209,9 @@ export const store = configureStore({ reducer: { cart: cartSlice.reducer } });`,
     ],
     run: v => [
       "<b>idle</b>: the button says 'Place order'.",
-      "<b style='color:#facc15'>loading</b>: the button is disabled and says 'Placing order…'.",
-      "<b style='color:#4ade80'>succeeded</b>: show the order number and empty the cart.",
-      "<b style='color:#f87171'>failed</b>: show the message and a 'Try again' button. The cart is kept."
+      "<b class='is-warn'>loading</b>: the button is disabled and says 'Placing order…'.",
+      "<b class='is-good'>succeeded</b>: show the order number and empty the cart.",
+      "<b class='is-bad'>failed</b>: show the message and a 'Try again' button. The cart is kept."
     ][v.stage]
   },
   exercises: [

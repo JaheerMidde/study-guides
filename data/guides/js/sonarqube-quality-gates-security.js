@@ -221,8 +221,8 @@ sonarqube-check:
       if (v.hotspotsPct < 100) reasons.push(`Hotspots reviewed ${v.hotspotsPct}% (<100%)`);
       if (v.newCov < 80) reasons.push(`New Code coverage ${v.newCov}% (<80%)`);
       return reasons.length === 0
-        ? `<b style="color:var(--ok,#4ade80)">QUALITY GATE: PASSED</b> — safe to merge!`
-        : `<b style="color:var(--bad,#f87171)">QUALITY GATE: FAILED</b> — blocked by: ${reasons.join(", ")}`;
+        ? `<b class="is-good">QUALITY GATE: PASSED</b> — safe to merge!`
+        : `<b class="is-bad">QUALITY GATE: FAILED</b> — blocked by: ${reasons.join(", ")}`;
     }
   },
   exercises: [

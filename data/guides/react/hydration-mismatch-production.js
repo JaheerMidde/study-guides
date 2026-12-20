@@ -228,9 +228,9 @@ export function OrderDate({ isoDate }) {
       const local = v.hour + v.offset;
       const dayShift = local >= 24 ? 1 : local < 0 ? -1 : 0;
       if (dayShift === 0) {
-        return "<b style='color:#4ade80'>Same day on both sides.</b> This user would not see the bug, which is why it looks random.";
+        return "<b class='is-good'>Same day on both sides.</b> This user would not see the bug, which is why it looks random.";
       }
-      return `<b style='color:#f87171'>Mismatch.</b> The server writes Jan 1 but this user's browser writes Jan ${1 + dayShift || 31}. React reports a hydration error for this user only.`;
+      return `<b class='is-bad'>Mismatch.</b> The server writes Jan 1 but this user's browser writes Jan ${1 + dayShift || 31}. React reports a hydration error for this user only.`;
     }
   },
   exercises: [

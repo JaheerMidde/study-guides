@@ -222,8 +222,8 @@ console.log("exposures sent:", exposures.length);`,
       { id: "pct", label: "Rollout percentage", min: 0, max: 100, value: 25 }
     ],
     run: v => {
-      if (v.outage) return `<b style='color:#fbbf24'>OUTAGE SAFE DEFAULT:</b> Falls back to hardcoded <code>DEFAULT_FLAGS</code> (no crash, 0 flicker!).`;
-      const flick = v.mode ? "<b style='color:#4ade80'>0 ms flicker, 0 hydration mismatch!</b>" : "<b style='color:#f87171'>FLICKER RISK!</b> Variant A flashes before switching to Variant B!";
+      if (v.outage) return `<b class='is-warn'>OUTAGE SAFE DEFAULT:</b> Falls back to hardcoded <code>DEFAULT_FLAGS</code> (no crash, 0 flicker!).`;
+      const flick = v.mode ? "<b class='is-good'>0 ms flicker, 0 hydration mismatch!</b>" : "<b class='is-bad'>FLICKER RISK!</b> Variant A flashes before switching to Variant B!";
       return `Delivery: ${flick}<br>Rollout: <b>${v.pct}%</b> via monotonic <code>hash(userId:flagKey) % 100 &lt; ${v.pct}</code>!`;
     }
   },

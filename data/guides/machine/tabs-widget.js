@@ -267,7 +267,7 @@ export function Tabs({ tabs, label, manual = false }) {
       const n = 3;
       const next = [ (v.i + 1) % n, (v.i - 1 + n) % n, 0, n - 1 ][v.key];
       const names = ['Specs', 'Reviews', 'Shipping'];
-      return `From <b>${names[v.i]}</b>, focus moves to <b style='color:#4ade80'>${names[next]}</b> (tabindex 0 moves with it).`;
+      return `From <b>${names[v.i]}</b>, focus moves to <b class='is-good'>${names[next]}</b> (tabindex 0 moves with it).`;
     }
   },
   exercises: [

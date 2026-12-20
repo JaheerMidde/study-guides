@@ -210,8 +210,8 @@ async function testPlaceOrder() {
       { id: "inject", label: "Is it injected? (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => v.inject
-      ? `To replace it you change <b style='color:#4ade80'>1 place</b>. The other ${v.files} files only know <code>track(event)</code>.`
-      : `To replace it you change <b style='color:#f87171'>${v.files} file${v.files > 1 ? "s" : ""}</b>.`
+      ? `To replace it you change <b class='is-good'>1 place</b>. The other ${v.files} files only know <code>track(event)</code>.`
+      : `To replace it you change <b class='is-bad'>${v.files} file${v.files > 1 ? "s" : ""}</b>.`
   },
   exercises: [
     ["Make it testable", "`const isExpired = (token) => token.exp < Date.now();` How would you change it?", "What is hidden inside?", "`const isExpired = (token, now = Date.now()) => token.exp < now;`. Tests pass a fixed number."],

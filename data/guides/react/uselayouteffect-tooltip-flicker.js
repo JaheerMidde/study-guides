@@ -258,8 +258,8 @@ export function InfoButton({ tip, children }) {
     run: v => {
       const placement = v.triggerTop >= 44 ? "above button" : "flipped BELOW button";
       return v.hook
-        ? `<b style="color:#4ade80">useLayoutEffect:</b> Frame 1 paints <b>directly ${placement}</b> — <b>0 flicker!</b>`
-        : `<b style="color:#f87171">useEffect:</b> Frame 1 paints tooltip at <b>(0, 0) corner!</b> Frame 2 jumps ${placement} — <b>visible flicker!</b>`;
+        ? `<b class="is-good">useLayoutEffect:</b> Frame 1 paints <b>directly ${placement}</b> — <b>0 flicker!</b>`
+        : `<b class="is-bad">useEffect:</b> Frame 1 paints tooltip at <b>(0, 0) corner!</b> Frame 2 jumps ${placement} — <b>visible flicker!</b>`;
     }
   },
   exercises: [

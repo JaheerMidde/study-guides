@@ -270,10 +270,10 @@ export function Accordion({ title, children }) {
     run: v => {
       const needsBrowser = v.state || v.events;
       if (needsBrowser && v.db) {
-        return "<b style='color:#facc15'>Split it.</b> Load data in a Server Component, and move the interactive part into a small Client Component that receives plain props.";
+        return "<b class='is-warn'>Split it.</b> Load data in a Server Component, and move the interactive part into a small Client Component that receives plain props.";
       }
-      if (needsBrowser) return "<b style='color:#60a5fa'>Client Component.</b> Add \"use client\" to this small file only.";
-      return "<b style='color:#4ade80'>Server Component.</b> No \"use client\" needed; zero JavaScript shipped for it.";
+      if (needsBrowser) return "<b class='is-info'>Client Component.</b> Add \"use client\" to this small file only.";
+      return "<b class='is-good'>Server Component.</b> No \"use client\" needed; zero JavaScript shipped for it.";
     }
   },
   exercises: [

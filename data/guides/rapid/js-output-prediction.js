@@ -223,10 +223,10 @@ try { console.log(x); let x = 1; } catch (e) { console.log(e.name); }`,
       { id: "others", label: "Microtasks already waiting", min: 0, max: 5, value: 2 }
     ],
     run: v => {
-      if (v.kind === 0) return "<b style='color:#4ade80'>Now.</b> It runs before everything that is waiting.";
+      if (v.kind === 0) return "<b class='is-good'>Now.</b> It runs before everything that is waiting.";
       const m = v.others === 1 ? "1 waiting microtask" : `${v.others} waiting microtasks`;
-      if (v.kind === 1) return `<b style='color:#facc15'>Next.</b> After the current code${v.others ? ` and after ${m}` : ""}, but before any timer.`;
-      return `<b style='color:#f87171'>Later.</b> After the current code${v.others ? ` and after ${m}` : " and all microtasks"}.`;
+      if (v.kind === 1) return `<b class='is-warn'>Next.</b> After the current code${v.others ? ` and after ${m}` : ""}, but before any timer.`;
+      return `<b class='is-bad'>Later.</b> After the current code${v.others ? ` and after ${m}` : " and all microtasks"}.`;
     }
   },
   exercises: [

@@ -254,8 +254,8 @@ export function Switch({ label, checked: controlled, defaultChecked = false, onC
       { id: "checked", label: "State (0 = off, 1 = on)", min: 0, max: 1, value: 1 }
     ],
     run: v => v.element
-      ? `<b style='color:#4ade80'>"Email notifications, switch, ${v.checked ? 'on' : 'off'}"</b> — focusable, Space toggles.`
-      : "<b style='color:#f87171'>Not focusable, no role, no state.</b> Keyboard and screen reader users cannot use it."
+      ? `<b class='is-good'>"Email notifications, switch, ${v.checked ? 'on' : 'off'}"</b> — focusable, Space toggles.`
+      : "<b class='is-bad'>Not focusable, no role, no state.</b> Keyboard and screen reader users cannot use it."
   },
   exercises: [
     [

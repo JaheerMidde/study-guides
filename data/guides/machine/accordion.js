@@ -266,7 +266,7 @@ export function Accordion({ items, allowMultiple = false, defaultOpen = [] }) {
     run: v => {
       const order = ['A', 'B', 'C'].slice(0, v.clicks);
       const open = v.multi ? order : [order[order.length - 1]];
-      return `Open after clicking ${order.join(', ')}: <b style='color:#4ade80'>${open.join(', ')}</b>.`;
+      return `Open after clicking ${order.join(', ')}: <b class='is-good'>${open.join(', ')}</b>.`;
     }
   },
   exercises: [

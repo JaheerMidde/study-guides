@@ -237,10 +237,10 @@ async function drainOutbox(idb, sendOp, resolveConflict) {
       { id: "strategy", label: "Policy (0=LWW, 1=3-way field merge, 2=Manual prompt)", min: 0, max: 2, value: 1 }
     ],
     run: v => {
-      if (v.strategy === 0) return "<b>LWW:</b> Picks newest server timestamp — " + (v.sameField ? "<span style='color:#f87171'>silently drops loser's edit!</span>" : "<span style='color:#f87171'>risks clobbering unrelated field!</span>");
+      if (v.strategy === 0) return "<b>LWW:</b> Picks newest server timestamp — " + (v.sameField ? "<span class='is-bad'>silently drops loser's edit!</span>" : "<span class='is-bad'>risks clobbering unrelated field!</span>");
       if (v.strategy === 1) return v.sameField
         ? "<b>3-way merge:</b> Detects true clash on same field → escalates to <b>manual prompt</b> (or policy fallback)!"
-        : "<b style='color:#4ade80'>3-way merge:</b> Keeps <b>BOTH</b> Alice's and Bob's non-overlapping edits automatically (0 conflict!)!";
+        : "<b class='is-good'>3-way merge:</b> Keeps <b>BOTH</b> Alice's and Bob's non-overlapping edits automatically (0 conflict!)!";
       return "<b>Manual prompt:</b> User sees <i>Local vs Server</i> side-by-side and chooses cleanly (zero silent loss!).";
     }
   },

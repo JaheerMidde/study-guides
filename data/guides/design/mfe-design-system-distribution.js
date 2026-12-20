@@ -205,10 +205,10 @@ console.log(lintRemoteCss("@layer remote { .cartBtn_a8f2 { background: var(--ds-
       { id: "layered", label: "Scoped + @layer + no remote reset? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.layered) return "<b style='color:#f87171'>CSS WAR!</b> Duplicate Tailwind Preflight / late-loaded remote CSS overrides Host buttons unpredictably!";
+      if (!v.layered) return "<b class='is-bad'>CSS WAR!</b> Duplicate Tailwind Preflight / late-loaded remote CSS overrides Host buttons unpredictably!";
       return v.delivery
-        ? "<b style='color:#4ade80'>HYBRID WINNER:</b> Instant theme/brand updates via Shell <code>--ds-*</code> vars, <b>zero blast radius</b>, <code>v2</code> &amp; <code>v3</code> coexist safely!"
-        : "<b style='color:#fbbf24'>FEDERATED DS WARNING:</b> Smallest JS bundle, <b>BUT</b> 1 buggy DS deploy can break all 6 remotes at once!";
+        ? "<b class='is-good'>HYBRID WINNER:</b> Instant theme/brand updates via Shell <code>--ds-*</code> vars, <b>zero blast radius</b>, <code>v2</code> &amp; <code>v3</code> coexist safely!"
+        : "<b class='is-warn'>FEDERATED DS WARNING:</b> Smallest JS bundle, <b>BUT</b> 1 buggy DS deploy can break all 6 remotes at once!";
     }
   },
   exercises: [

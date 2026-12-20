@@ -220,8 +220,8 @@ function showDetails(card, render) {
     ],
     run: v => {
       const ms = v.cheap ? 0 : 12 + v.work;
-      if (v.cheap) return `<b style='color:#4ade80'>Smooth.</b> The compositor moves the layer, so ${v.work} ms of other work does not disturb it.`;
-      return ms <= 16 ? `<b style='color:#4ade80'>About ${ms} ms.</b> It just fits in a frame.` : `<b style='color:#f87171'>About ${ms} ms.</b> Frames are missed, and the movement stutters.`;
+      if (v.cheap) return `<b class='is-good'>Smooth.</b> The compositor moves the layer, so ${v.work} ms of other work does not disturb it.`;
+      return ms <= 16 ? `<b class='is-good'>About ${ms} ms.</b> It just fits in a frame.` : `<b class='is-bad'>About ${ms} ms.</b> Frames are missed, and the movement stutters.`;
     }
   },
   exercises: [

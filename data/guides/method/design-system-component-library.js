@@ -231,8 +231,8 @@ Card.Body = function CardBody({ className = '', ...rest }) {
       { id: "tier", label: "Theme change method (0=JS Context + CSS-in-JS, 1=Semantic CSS var tokens)", min: 0, max: 1, value: 1 }
     ],
     run: v => v.tier
-      ? `<b style="color:#4ade80">Semantic CSS variables (<code>[data-theme='dark']</code>):</b> <b>0 React re-renders</b>, <b>0 KB runtime JS</b>, instant SSR-safe switch!`
-      : `<b style="color:#f87171">JS Context + runtime CSS-in-JS:</b> Re-renders <b>every styled component</b> in the tree, adds JS bundle cost & flash risks during SSR!`
+      ? `<b class="is-good">Semantic CSS variables (<code>[data-theme='dark']</code>):</b> <b>0 React re-renders</b>, <b>0 KB runtime JS</b>, instant SSR-safe switch!`
+      : `<b class="is-bad">JS Context + runtime CSS-in-JS:</b> Re-renders <b>every styled component</b> in the tree, adds JS bundle cost & flash risks during SSR!`
   },
   exercises: [
     [

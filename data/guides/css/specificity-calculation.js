@@ -252,7 +252,7 @@ input[type="email"]:focus { outline: 2px solid blue; }
       let winner = 'tie: the later rule wins';
       if (a[0] !== b[0]) winner = a[0] > b[0] ? 'Selector A wins (more IDs)' : 'Selector B wins (more IDs)';
       else if (a[1] !== b[1]) winner = a[1] > b[1] ? 'Selector A wins (more classes)' : 'Selector B wins (more classes)';
-      return `A = (${a[0]}, ${a[1]}, 0), B = (${b[0]}, ${b[1]}, 0): <b style='color:#4ade80'>${winner}</b>.`;
+      return `A = (${a[0]}, ${a[1]}, 0), B = (${b[0]}, ${b[1]}, 0): <b class='is-good'>${winner}</b>.`;
     }
   },
   exercises: [

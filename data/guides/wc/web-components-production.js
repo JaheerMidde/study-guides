@@ -224,8 +224,8 @@ declare global { interface HTMLElementTagNameMap { 'shop-button': ShopButton } }
     run: v => {
       if (v.frameworks === 1) return "<b>Use your framework's components.</b> There is nobody to share with, so you would only pay the cost.";
       return v.ssr
-        ? "<b style='color:#facc15'>Web Components, with a plan.</b> Keep the content in the light DOM, and test Declarative Shadow DOM early."
-        : `<b style='color:#4ade80'>Web Components are a good fit.</b> One implementation instead of ${v.frameworks}.`;
+        ? "<b class='is-warn'>Web Components, with a plan.</b> Keep the content in the light DOM, and test Declarative Shadow DOM early."
+        : `<b class='is-good'>Web Components are a good fit.</b> One implementation instead of ${v.frameworks}.`;
     }
   },
   exercises: [

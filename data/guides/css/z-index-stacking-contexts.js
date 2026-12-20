@@ -264,9 +264,9 @@ registerGuide("z-index-stacking-contexts", {
       { id: "fix", label: "Fix (0 none, 1 portal or popover)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.fix) return "<b style='color:#4ade80'>Visible.</b> The dropdown is outside the card (portal) or in the top layer (popover).";
-      if (v.parent) return `<b style='color:#f87171'>Hidden.</b> z-index ${v.z} only competes inside the card; the next card paints on top.`;
-      return `<b style='color:#4ade80'>Visible.</b> No trapping context, so z-index ${v.z} competes with the other cards directly.`;
+      if (v.fix) return "<b class='is-good'>Visible.</b> The dropdown is outside the card (portal) or in the top layer (popover).";
+      if (v.parent) return `<b class='is-bad'>Hidden.</b> z-index ${v.z} only competes inside the card; the next card paints on top.`;
+      return `<b class='is-good'>Visible.</b> No trapping context, so z-index ${v.z} competes with the other cards directly.`;
     }
   },
   exercises: [

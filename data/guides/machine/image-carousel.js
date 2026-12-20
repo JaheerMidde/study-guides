@@ -287,7 +287,7 @@ export function Carousel({ slides, interval = 5000, label = 'Featured products' 
     ],
     run: v => {
       const reasons = [v.hover && 'hover', v.focus && 'focus', v.user && 'user pause', v.reduced && 'reduced motion'].filter(Boolean);
-      return reasons.length ? `<b style='color:#facc15'>Autoplay paused</b> (${reasons.join(', ')}).` : "<b style='color:#4ade80'>Autoplaying</b> every 5 seconds.";
+      return reasons.length ? `<b class='is-warn'>Autoplay paused</b> (${reasons.join(', ')}).` : "<b class='is-good'>Autoplaying</b> every 5 seconds.";
     }
   },
   exercises: [

@@ -189,8 +189,8 @@ Lesson     I should have asked that first question in week one,
       if (!v.support) gaps.push("show how you stepped back");
       if (!v.result) gaps.push("end with something they did");
       return gaps.length
-        ? `<b style='color:#facc15'>Nearly there.</b> To improve: ${gaps.join("; ")}.`
-        : "<b style='color:#4ade80'>Strong story.</b> You were curious, you stepped back, and the win is theirs.";
+        ? `<b class='is-warn'>Nearly there.</b> To improve: ${gaps.join("; ")}.`
+        : "<b class='is-good'>Strong story.</b> You were curious, you stepped back, and the win is theirs.";
     }
   },
   exercises: [

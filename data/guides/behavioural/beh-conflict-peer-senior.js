@@ -209,11 +209,11 @@ console.log(auditConflict({
       { id: "tone", label: "Other dev framed as (0=stubborn villain, 1=steelman fair view)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.tone) return "<b style='color:#f87171'>LOW-EQ RED FLAG:</b> Villainizing teammates makes interviewers nervous to hire you — <b>steelman their valid view!</b>";
-      if (!v.private) return "<b style='color:#fbbf24'>PUBLIC EGO TRAP:</b> Long PR/Slack wars harden positions — move to a <b>calm private 1:1 call!</b>";
+      if (!v.tone) return "<b class='is-bad'>LOW-EQ RED FLAG:</b> Villainizing teammates makes interviewers nervous to hire you — <b>steelman their valid view!</b>";
+      if (!v.private) return "<b class='is-warn'>PUBLIC EGO TRAP:</b> Long PR/Slack wars harden positions — move to a <b>calm private 1:1 call!</b>";
       return v.method
-        ? "<b style='color:#4ade80'>TEXTBOOK SENIOR/STAFF:</b> Steelman + 1:1 + shared goal + evidence → strong technical win <b>and</b> stronger trust!"
-        : "<b style='color:#fbbf24'>OPINION STALEMATE:</b> Tie-break w/ a <b>1-day benchmark, prototype, or flagged trial!</b>";
+        ? "<b class='is-good'>TEXTBOOK SENIOR/STAFF:</b> Steelman + 1:1 + shared goal + evidence → strong technical win <b>and</b> stronger trust!"
+        : "<b class='is-warn'>OPINION STALEMATE:</b> Tie-break w/ a <b>1-day benchmark, prototype, or flagged trial!</b>";
     }
   },
   exercises: [

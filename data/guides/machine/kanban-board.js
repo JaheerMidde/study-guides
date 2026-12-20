@@ -412,8 +412,8 @@ export function Board({ cards, initialColumns, order, titles, api }) {
       { id: "api", label: "Implementation (0 HTML5 draggable only, 1 pointer events + keyboard)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.api === 1) return "<b style='color:#4ade80'>Works</b> for every input, with announcements.";
-      return ["<b style='color:#facc15'>Works with a mouse.</b>", "<b style='color:#f87171'>Fails on most touch devices.</b>", "<b style='color:#f87171'>Not possible with the keyboard.</b>"][v.input];
+      if (v.api === 1) return "<b class='is-good'>Works</b> for every input, with announcements.";
+      return ["<b class='is-warn'>Works with a mouse.</b>", "<b class='is-bad'>Fails on most touch devices.</b>", "<b class='is-bad'>Not possible with the keyboard.</b>"][v.input];
     }
   },
   exercises: [

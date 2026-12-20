@@ -211,7 +211,7 @@ console.log(realisticWeeks({ happyPathDevDays: 20, devs: 2 }));`,
       const hidden = v.uncert ? 0.5 : 0.35;
       const wks = (v.happy * (1 + hidden)) / (v.devs * 5 * 0.65);
       const lo = (wks * 0.9).toFixed(1), hi = (wks * (v.uncert ? 1.45 : 1.25)).toFixed(1);
-      return `Realistic range: <b style='color:#4ade80'>${lo}–${hi} weeks</b> (${v.uncert ? "Low/Med confidence → run 1–3d spike FIRST!" : "High confidence w/ explicit assumptions"})!`;
+      return `Realistic range: <b class='is-good'>${lo}–${hi} weeks</b> (${v.uncert ? "Low/Med confidence → run 1–3d spike FIRST!" : "High confidence w/ explicit assumptions"})!`;
     }
   },
   exercises: [

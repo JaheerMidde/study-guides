@@ -248,11 +248,11 @@ type FormSetters = Setters<{ email: string; age: number }>;
       { id: "tool", label: "Tool (0 conditional, 1 distributive, 2 infer, 3 mapped, 4 template literal)", min: 0, max: 4, value: 2 }
     ],
     run: v => [
-      "<b style='color:#4ade80'>Conditional:</b> <code>T extends Error ? Failure : Success</code> picks a shape.",
-      "<b style='color:#4ade80'>Distributive:</b> <code>Exclude&lt;'S'|'M'|'XL', 'XL'&gt;</code> = 'S' | 'M' (never vanishes).",
-      "<b style='color:#4ade80'>infer:</b> <code>F extends (...a) =&gt; infer R ? R : never</code> extracts the return type.",
-      "<b style='color:#4ade80'>Mapped:</b> <code>{ [K in keyof T]?: T[K] }</code> makes every property optional (Partial).",
-      "<b style='color:#4ade80'>Template literal:</b> <code>`on${Capitalize&lt;'click'&gt;}`</code> = 'onClick'."
+      "<b class='is-good'>Conditional:</b> <code>T extends Error ? Failure : Success</code> picks a shape.",
+      "<b class='is-good'>Distributive:</b> <code>Exclude&lt;'S'|'M'|'XL', 'XL'&gt;</code> = 'S' | 'M' (never vanishes).",
+      "<b class='is-good'>infer:</b> <code>F extends (...a) =&gt; infer R ? R : never</code> extracts the return type.",
+      "<b class='is-good'>Mapped:</b> <code>{ [K in keyof T]?: T[K] }</code> makes every property optional (Partial).",
+      "<b class='is-good'>Template literal:</b> <code>`on${Capitalize&lt;'click'&gt;}`</code> = 'onClick'."
     ][v.tool]
   },
   exercises: [

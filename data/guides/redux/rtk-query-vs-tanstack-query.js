@@ -209,8 +209,8 @@ export const { useGetProductsQuery, useAddProductMutation } = api;`,
     run: v => {
       if (!v.owner) return "<b>Client state:</b> use <code>useState</code>, or a slice if many distant parts need it.";
       return v.redux
-        ? "<b style='color:#4ade80'>RTK Query</b> fits best: same store, same DevTools, no extra library."
-        : "<b style='color:#4ade80'>TanStack Query</b> fits best: it needs no Redux store.";
+        ? "<b class='is-good'>RTK Query</b> fits best: same store, same DevTools, no extra library."
+        : "<b class='is-good'>TanStack Query</b> fits best: it needs no Redux store.";
     }
   },
   exercises: [

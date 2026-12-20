@@ -262,9 +262,9 @@ export function PriceList({ items, currency }) {
       { id: "approach", label: "Hide tab with (0 = conditional render, 1 = CSS, 2 = Activity)", min: 0, max: 2, value: 0 }
     ],
     run: v => [
-      "<b style='color:#f87171'>State lost.</b> Switching back resets scroll, typed text and reloads data.",
-      "<b style='color:#facc15'>State kept, but effects keep running</b> (polling, subscriptions) and updates use normal priority.",
-      "<b style='color:#4ade80'>State kept, effects cleaned up,</b> hidden updates run at low priority. Switching back is instant."
+      "<b class='is-bad'>State lost.</b> Switching back resets scroll, typed text and reloads data.",
+      "<b class='is-warn'>State kept, but effects keep running</b> (polling, subscriptions) and updates use normal priority.",
+      "<b class='is-good'>State kept, effects cleaned up,</b> hidden updates run at low priority. Switching back is instant."
     ][v.approach]
   },
   exercises: [

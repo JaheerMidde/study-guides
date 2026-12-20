@@ -226,7 +226,7 @@ GROUP BY page, device, release HAVING count(*) > 300 ORDER BY p75 DESC; */`,
     ],
     run: v => {
       const n = Math.round(v.visits * 1000 * v.rate / 100);
-      return `You store <b>${n.toLocaleString("en")}</b> visits a day. ${n < 1000 ? "<b style='color:#f87171'>That is little once you split it by page and device.</b>" : n > 100000 ? "<b style='color:#facc15'>Probably more than you need.</b> A lower rate costs less." : "<b style='color:#4ade80'>A good amount</b> for percentiles in several groups."}`;
+      return `You store <b>${n.toLocaleString("en")}</b> visits a day. ${n < 1000 ? "<b class='is-bad'>That is little once you split it by page and device.</b>" : n > 100000 ? "<b class='is-warn'>Probably more than you need.</b> A lower rate costs less." : "<b class='is-good'>A good amount</b> for percentiles in several groups."}`;
     }
   },
   exercises: [

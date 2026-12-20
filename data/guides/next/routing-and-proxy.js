@@ -259,11 +259,11 @@ export const config = {
       { id: "need", label: "Need (0 moved page, 1 A/B test, 2 photo modal, 3 dashboard panels, 4 protect account)", min: 0, max: 4, value: 2 }
     ],
     run: v => [
-      "<b style='color:#4ade80'>Permanent redirect</b> (next.config redirects with permanent: true, or permanentRedirect).",
-      "<b style='color:#4ade80'>Rewrite</b> in proxy.ts based on a cookie: same URL, different content.",
-      "<b style='color:#4ade80'>Intercepting route</b> (.)photo/[id] in a @modal slot, plus a normal photo/[id] page for direct visits.",
-      "<b style='color:#4ade80'>Parallel routes</b> (@revenue, @orders) with their own loading/error and a default.js each.",
-      "<b style='color:#facc15'>Proxy for a quick cookie check,</b> plus verifySession() in every page, action and route handler that reads account data."
+      "<b class='is-good'>Permanent redirect</b> (next.config redirects with permanent: true, or permanentRedirect).",
+      "<b class='is-good'>Rewrite</b> in proxy.ts based on a cookie: same URL, different content.",
+      "<b class='is-good'>Intercepting route</b> (.)photo/[id] in a @modal slot, plus a normal photo/[id] page for direct visits.",
+      "<b class='is-good'>Parallel routes</b> (@revenue, @orders) with their own loading/error and a default.js each.",
+      "<b class='is-warn'>Proxy for a quick cookie check,</b> plus verifySession() in every page, action and route handler that reads account data."
     ][v.need]
   },
   exercises: [

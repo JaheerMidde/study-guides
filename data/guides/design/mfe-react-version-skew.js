@@ -208,9 +208,9 @@ console.log("Remote:", createReactShared({ isHost: false }).react);`,
       { id: "hostMajor", label: "Host React major (18 or 19)", min: 18, max: 19, value: 19 }
     ],
     run: v => {
-      if (!v.singleton) return "<b style='color:#f87171'>CRASH: Invalid hook call!</b> Two React copies loaded — Hooks &amp; Context break across Host/Remote boundary!";
-      if (v.remoteMajor !== v.hostMajor) return `<b style='color:#fbbf24'>MAJOR SKEW (Host ${v.hostMajor} vs Remote ${v.remoteMajor}):</b> Verify dual-compat CI matrix — or temporarily isolate remote via <code>mount(el)</code> / <code>iframe</code>!`;
-      return `<b style='color:#4ade80'>CLEAN SINGLETON (React ${v.hostMajor}):</b> 1 React instance shared across Host &amp; Remote — Hooks &amp; Context work seamlessly!`;
+      if (!v.singleton) return "<b class='is-bad'>CRASH: Invalid hook call!</b> Two React copies loaded — Hooks &amp; Context break across Host/Remote boundary!";
+      if (v.remoteMajor !== v.hostMajor) return `<b class='is-warn'>MAJOR SKEW (Host ${v.hostMajor} vs Remote ${v.remoteMajor}):</b> Verify dual-compat CI matrix — or temporarily isolate remote via <code>mount(el)</code> / <code>iframe</code>!`;
+      return `<b class='is-good'>CLEAN SINGLETON (React ${v.hostMajor}):</b> 1 React instance shared across Host &amp; Remote — Hooks &amp; Context work seamlessly!`;
     }
   },
   exercises: [

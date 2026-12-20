@@ -207,8 +207,8 @@ console.log(price.call(item, 0.5, 10), price.apply(item, [0.5, 10]), price.bind(
       { id: "n", label: "Elements removed from the page", min: 0, max: 1000, value: 400 }
     ],
     run: v => v.weak
-      ? "<b style='color:#4ade80'>Nothing is held back.</b> When an element is gone, its entry can be cleaned up as well."
-      : `<b style='color:${v.n ? "#f87171" : "#4ade80"}'>${v.n} old element${v.n === 1 ? "" : "s"}</b> stay${v.n === 1 ? "s" : ""} in memory, because the Map still refers to ${v.n === 1 ? "it" : "them"}.`
+      ? "<b class='is-good'>Nothing is held back.</b> When an element is gone, its entry can be cleaned up as well."
+      : `<b class='${v.n ? "is-bad" : "is-good"}'>${v.n} old element${v.n === 1 ? "" : "s"}</b> stay${v.n === 1 ? "s" : ""} in memory, because the Map still refers to ${v.n === 1 ? "it" : "them"}.`
   },
   exercises: [
     ["Pick the collection", "You want to remember the last known size of many DOM elements, which come and go. What do you use?", "Who should keep the elements alive?", "A WeakMap with the element as the key. When the element is removed, the cache does not hold it back."],

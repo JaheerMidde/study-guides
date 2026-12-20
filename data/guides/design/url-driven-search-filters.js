@@ -220,7 +220,7 @@ console.log(serializeFilters(next));`,
     ],
     run: v => {
       const hist = v.typing ? "replaceState (debounced 250ms — NO Back trap!)" : "pushState (Back undoes filter!)";
-      return `History: <b style='color:#60a5fa'>${hist}</b><br>Page reset: <b>${v.oldPage} → 1</b> (prevents empty stranded page!)<br>Network: <b>AbortController</b> cancels prior request!`;
+      return `History: <b class='is-info'>${hist}</b><br>Page reset: <b>${v.oldPage} → 1</b> (prevents empty stranded page!)<br>Network: <b>AbortController</b> cancels prior request!`;
     }
   },
   exercises: [

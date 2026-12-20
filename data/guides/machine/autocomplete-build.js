@@ -323,8 +323,8 @@ export function Autocomplete({ onSelect }) {
       { id: "slowFirst", label: "Reply for 'lap' arrives (0 = first, 1 = after 'laptop')", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.slowFirst && !v.abort) return "<b style='color:#f87171'>Shows results for 'lap'</b> while the input says 'laptop': the race bug.";
-      return "<b style='color:#4ade80'>Shows results for 'laptop'</b>, matching the input.";
+      if (v.slowFirst && !v.abort) return "<b class='is-bad'>Shows results for 'lap'</b> while the input says 'laptop': the race bug.";
+      return "<b class='is-good'>Shows results for 'laptop'</b>, matching the input.";
     }
   },
   exercises: [

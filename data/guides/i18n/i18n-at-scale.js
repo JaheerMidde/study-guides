@@ -227,9 +227,9 @@ export default async function Layout({ children, params }) {
       { id: "cdn", label: "Pages cached on a CDN? (0 = no, 1 = yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.where.startsWith("the path")) return "<b style='color:#4ade80'>Good base.</b> Links, search engines and caches all work with the address alone.";
+      if (v.where.startsWith("the path")) return "<b class='is-good'>Good base.</b> Links, search engines and caches all work with the address alone.";
       const cache = v.cdn ? " The CDN may also serve one person's language to everyone, unless the language is in the cache key." : "";
-      return (v.where === "a cookie" ? "<b style='color:#f87171'>Weak.</b> Search engines see only one language, and a shared link can look different for a friend." : "<b style='color:#f87171'>Risky.</b> Travellers get the wrong language, and crawlers see only one version.") + cache;
+      return (v.where === "a cookie" ? "<b class='is-bad'>Weak.</b> Search engines see only one language, and a shared link can look different for a friend." : "<b class='is-bad'>Risky.</b> Travellers get the wrong language, and crawlers see only one version.") + cache;
     }
   },
   exercises: [

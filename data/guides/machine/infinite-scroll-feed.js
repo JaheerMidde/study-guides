@@ -370,8 +370,8 @@ export function Feed({ fetchPage }) {         // fetchPage(cursor) -> { items, n
       { id: "triggers", label: "Sentinel triggers during one slow request", min: 1, max: 6, value: 3 }
     ],
     run: v => v.guard
-      ? `<b style='color:#4ade80'>1 request</b> sent for ${v.triggers} triggers.`
-      : `<b style='color:#f87171'>${v.triggers} identical requests</b> sent; duplicates likely without dedupe.`
+      ? `<b class='is-good'>1 request</b> sent for ${v.triggers} triggers.`
+      : `<b class='is-bad'>${v.triggers} identical requests</b> sent; duplicates likely without dedupe.`
   },
   exercises: [
     [

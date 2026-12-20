@@ -204,7 +204,7 @@ console.log(estimateTurnCost({ inputChars: 4000, outputChars: 1200 }));`,
     run: v => {
       const sent = v.trim ? Math.min(6, v.turns) : v.turns;
       const tokens = sent * 350;
-      const warn = tokens > 5000 ? "<b style='color:#f87171'>HIGH COST &amp; SLOW TTFT!</b>" : "<b style='color:#4ade80'>LEAN &amp; FAST!</b>";
+      const warn = tokens > 5000 ? "<b class='is-bad'>HIGH COST &amp; SLOW TTFT!</b>" : "<b class='is-good'>LEAN &amp; FAST!</b>";
       return `Sending <b>${sent}</b> of ${v.turns} turns (~<b>${tokens}</b> input tokens) — ${warn} (remember API is stateless!)`;
     }
   },

@@ -227,10 +227,10 @@ console.log(typeof createReconnectingSocket);`,
       { id: "bearer", label: "Needs custom Auth header / POST? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.twoWay && v.sec <= 5) return "Pick: <b style='color:#60a5fa'>WebSockets (<code>wss://</code>)</b> + heartbeat + jittered backoff + REST catch-up!";
-      if (v.sec >= 15) return `Pick: <b style='color:#4ade80'>Short Polling (${v.sec}s)</b> + <code>visibilitychange</code> pause (simplest &amp; stateless!)`;
-      if (v.bearer) return "Pick: <b style='color:#a78bfa'><code>fetch()</code> + <code>ReadableStream</code> (SSE framing)</b> — supports <code>POST</code>, <code>Bearer</code> auth &amp; <code>AbortController</code>!";
-      return "Pick: <b style='color:#fbbf24'>Server-Sent Events (<code>EventSource</code>)</b> over <b>HTTP/2+</b> (built-in auto-reconnect + <code>Last-Event-ID</code>!)";
+      if (v.twoWay && v.sec <= 5) return "Pick: <b class='is-info'>WebSockets (<code>wss://</code>)</b> + heartbeat + jittered backoff + REST catch-up!";
+      if (v.sec >= 15) return `Pick: <b class='is-good'>Short Polling (${v.sec}s)</b> + <code>visibilitychange</code> pause (simplest &amp; stateless!)`;
+      if (v.bearer) return "Pick: <b class='is-accent'><code>fetch()</code> + <code>ReadableStream</code> (SSE framing)</b> — supports <code>POST</code>, <code>Bearer</code> auth &amp; <code>AbortController</code>!";
+      return "Pick: <b class='is-warn'>Server-Sent Events (<code>EventSource</code>)</b> over <b>HTTP/2+</b> (built-in auto-reconnect + <code>Last-Event-ID</code>!)";
     }
   },
   exercises: [

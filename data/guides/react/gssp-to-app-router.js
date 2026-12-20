@@ -283,7 +283,7 @@ export async function POST(req) {
       const total = v.stream ? core : (v.parallel ? 400 : 900);
       const origin = v.swr ? 1 : 2000;
       const good = total <= 300 && v.swr;
-      return `<b style='color:${good ? '#4ade80' : '#f87171'}'>Useful content after about ${total} ms.</b><br>` +
+      return `<b class='${good ? "is-good" : "is-bad"}'>Useful content after about ${total} ms.</b><br>` +
         `When the cache expires during a 2,000 requests/s spike: <b>${origin} origin request${origin === 1 ? '' : 's'}</b>.`;
     }
   },

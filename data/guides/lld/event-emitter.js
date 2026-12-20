@@ -217,7 +217,7 @@ cart.emit('added', 'mouse');                    // nobody is listening now`,
     ],
     run: v => {
       const n = v.cleanup ? 1 : v.visits;
-      return `<b style='color:${n > 1 ? "#f87171" : "#4ade80"}'>${n} listener${n > 1 ? "s" : ""}</b> now run on each event. ${n > 1 ? `${n - 1} belong to pages that are already closed.` : "Nothing is left behind."}`;
+      return `<b class='${n > 1 ? "is-bad" : "is-good"}'>${n} listener${n > 1 ? "s" : ""}</b> now run on each event. ${n > 1 ? `${n - 1} belong to pages that are already closed.` : "Nothing is left behind."}`;
     }
   },
   exercises: [

@@ -211,10 +211,10 @@ loadRemoteManifest(async () => { throw new Error("503"); }, lkg)
       { id: "broken", label: "Remote v42 has prod bug? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.overwrite) return "<b style='color:#f87171'>OUTAGE RISK!</b> Overwriting <code>/latest/remoteEntry.js</code> causes CDN/chunk hash <code>404</code>s and requires a slow <b>15-min rebuild</b> to roll back!";
+      if (!v.overwrite) return "<b class='is-bad'>OUTAGE RISK!</b> Overwriting <code>/latest/remoteEntry.js</code> causes CDN/chunk hash <code>404</code>s and requires a slow <b>15-min rebuild</b> to roll back!";
       return v.broken
-        ? "<b style='color:#4ade80'>1-SECOND ROLLBACK!</b> Flip <code>manifest.json</code> pointer from <code>v42</code> → <b><code>v41</code></b> (still warm on CDN!). Zero rebuild, zero <code>404</code>s!"
-        : "<b style='color:#4ade80'>SAFE CANARY!</b> Immutable <code>v42</code> passes CI contract gate → ramps <code>5% → 100%</code> cleanly!";
+        ? "<b class='is-good'>1-SECOND ROLLBACK!</b> Flip <code>manifest.json</code> pointer from <code>v42</code> → <b><code>v41</code></b> (still warm on CDN!). Zero rebuild, zero <code>404</code>s!"
+        : "<b class='is-good'>SAFE CANARY!</b> Immutable <code>v42</code> passes CI contract gate → ramps <code>5% → 100%</code> cleanly!";
     }
   },
   exercises: [

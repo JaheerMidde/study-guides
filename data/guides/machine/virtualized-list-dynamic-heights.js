@@ -368,8 +368,8 @@ export function VirtualList({ items, estimate = 80, height = 600, overscan = 3, 
       const diff = v.actual - v.estimate;
       if (diff === 0) return 'Estimate was exact: nothing moves.';
       return v.anchor
-        ? `<b style='color:#4ade80'>scrollTop adjusted by ${diff}px</b>: visible content stays still.`
-        : `<b style='color:#f87171'>Visible content jumps ${Math.abs(diff)}px ${diff > 0 ? 'down' : 'up'}</b> when the row is measured.`;
+        ? `<b class='is-good'>scrollTop adjusted by ${diff}px</b>: visible content stays still.`
+        : `<b class='is-bad'>Visible content jumps ${Math.abs(diff)}px ${diff > 0 ? 'down' : 'up'}</b> when the row is measured.`;
     }
   },
   exercises: [

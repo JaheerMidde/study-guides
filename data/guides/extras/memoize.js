@@ -242,8 +242,8 @@ export function memoizeByObject(fn) {
     run: v => {
       const entries = v.max ? Math.min(v.max, v.distinct) : v.distinct * 60;
       return v.max
-        ? `<b style='color:#4ade80'>Cache stays at ~${entries}k entries</b> (oldest evicted).`
-        : `<b style='color:#f87171'>~${entries}k entries after an hour</b>; memory keeps growing.`;
+        ? `<b class='is-good'>Cache stays at ~${entries}k entries</b> (oldest evicted).`
+        : `<b class='is-bad'>~${entries}k entries after an hour</b>; memory keeps growing.`;
     }
   },
   exercises: [

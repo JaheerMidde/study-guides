@@ -202,9 +202,9 @@ function OrderPage({ id }) {
       { id: "growth", label: "New variants expected this year", min: 0, max: 8, value: 0 }
     ],
     run: v => {
-      if (v.kinds <= 2 && v.growth === 0) return "<b style='color:#4ade80'>Keep the if.</b> A pattern would only add reading.";
-      if (v.kinds <= 3 && v.growth <= 1) return "<b style='color:#facc15'>Borderline.</b> A small map of functions is fine. Avoid anything bigger.";
-      return `<b style='color:#4ade80'>Use a strategy map.</b> ${v.growth} new variants mean ${v.growth} new entries and no edits to existing logic.`;
+      if (v.kinds <= 2 && v.growth === 0) return "<b class='is-good'>Keep the if.</b> A pattern would only add reading.";
+      if (v.kinds <= 3 && v.growth <= 1) return "<b class='is-warn'>Borderline.</b> A small map of functions is fine. Avoid anything bigger.";
+      return `<b class='is-good'>Use a strategy map.</b> ${v.growth} new variants mean ${v.growth} new entries and no edits to existing logic.`;
     }
   },
   exercises: [

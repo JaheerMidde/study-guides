@@ -255,7 +255,7 @@ registerGuide("container-queries-product-card", {
       const wide = v.mode ? v.slot >= 420 : v.screen >= 768;
       const fits = wide ? v.slot >= 420 : true;
       const layout = wide ? 'image beside text' : 'image on top';
-      return `<b style='color:${fits ? '#4ade80' : '#f87171'}'>${layout}</b> in a ${v.slot}px slot${fits ? '' : ' (squashed: the screen is wide but the slot is not)'}.`;
+      return `<b class='${fits ? "is-good" : "is-bad"}'>${layout}</b> in a ${v.slot}px slot${fits ? '' : ' (squashed: the screen is wide but the slot is not)'}.`;
     }
   },
   exercises: [

@@ -259,7 +259,7 @@ export function setIn(obj, path, value) {
       "get → <b>'Pune'</b>.",
       "get → <b>120</b>.",
       "get → <b>default (0)</b>: orders[3] does not exist.",
-      "<b style='color:#f87171'>Rejected</b>: '__proto__' would pollute Object.prototype."
+      "<b class='is-bad'>Rejected</b>: '__proto__' would pollute Object.prototype."
     ][v.path]
   },
   exercises: [

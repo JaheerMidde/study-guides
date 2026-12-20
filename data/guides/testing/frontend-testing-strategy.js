@@ -210,8 +210,8 @@ console.log("Ice-cream cone:", auditSuite({ unit: 10, integration: 15, e2e: 120 
       const mins = (v.integration * 0.015 + v.e2e * 0.35).toFixed(1);
       const isCone = v.e2e > v.integration * 0.4;
       return isCone
-        ? `<b style='color:#f87171'>ICE-CREAM CONE (~${mins}m unsharded)!</b> Too many slow E2E tests — push flows down into <b>RTL + MSW integration</b>!`
-        : `<b style='color:#4ade80'>HEALTHY TROPHY (~${mins}m unsharded)!</b> Fast PR feedback, strong integration core, lean Playwright peak!`;
+        ? `<b class='is-bad'>ICE-CREAM CONE (~${mins}m unsharded)!</b> Too many slow E2E tests — push flows down into <b>RTL + MSW integration</b>!`
+        : `<b class='is-good'>HEALTHY TROPHY (~${mins}m unsharded)!</b> Fast PR feedback, strong integration core, lean Playwright peak!`;
     }
   },
   exercises: [

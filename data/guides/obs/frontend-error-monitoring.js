@@ -236,7 +236,7 @@ find dist -name '*.map' -delete                   # do not publish them`,
       "while rendering": "<b>Error boundary.</b> Show a fallback and report the error.",
       "in a click handler": "<b>The global `error` event.</b> The boundary does not see it.".replace(/`(.*?)`/, "<code>$1</code>"),
       "in an async function": "<b><code>unhandledrejection</code></b>, unless you catch it yourself.",
-      "fetch returns 500": "<b style='color:#f87171'>Nobody.</b> Check <code>res.ok</code> and throw your own error."
+      "fetch returns 500": "<b class='is-bad'>Nobody.</b> Check <code>res.ok</code> and throw your own error."
     }[v.where])
   },
   exercises: [

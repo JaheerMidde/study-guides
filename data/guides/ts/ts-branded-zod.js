@@ -271,7 +271,7 @@ export const env = z.object({
       const data = v.mode ? 'A changed API field fails <b>at the boundary</b> with a clear error.' : 'A changed API field <b>spreads silently</b> and crashes somewhere else.';
       const ids = v.brand ? 'Passing a user id to getOrder is a <b>compile error</b>.' : 'Passing a user id to getOrder <b>compiles</b> (bug).';
       const good = v.mode && v.brand;
-      return `<span style='color:${good ? '#4ade80' : '#f87171'}'>${data}<br>${ids}</span>`;
+      return `<span class='${good ? "is-good" : "is-bad"}'>${data}<br>${ids}</span>`;
     }
   },
   exercises: [

@@ -255,7 +255,7 @@ export function QuantityStepper({ min = 1, max = 10, step = 1, defaultValue = mi
     ],
     run: v => {
       const val = Math.min(v.max, Math.max(1, v.value));
-      return `Shown: <b>${val}</b> (min 1, max ${v.max}). Minus ${val <= 1 ? '<b style=\"color:#f87171\">disabled</b>' : 'enabled'}, plus ${val >= v.max ? '<b style=\"color:#f87171\">disabled</b>' : 'enabled'}.`;
+      return `Shown: <b>${val}</b> (min 1, max ${v.max}). Minus ${val <= 1 ? '<b class=\"is-bad\">disabled</b>' : 'enabled'}, plus ${val >= v.max ? '<b class=\"is-bad\">disabled</b>' : 'enabled'}.`;
     }
   },
   exercises: [

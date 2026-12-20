@@ -268,10 +268,10 @@ export function WebVitals() {
       { id: "shared", label: "Shared cache handler (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.target === 0) return "<b style='color:#4ade80'>Managed:</b> all features; caching across regions is handled by the platform.";
-      if (v.target === 2) return "<b style='color:#facc15'>Static export:</b> cheap and fast, but no SSR, Server Actions, ISR or proxy.";
-      if (v.instances > 1 && !v.shared) return `<b style='color:#f87171'>${v.instances} instances, ${v.instances} separate caches.</b> Users may see different data after an edit.`;
-      return `<b style='color:#4ade80'>${v.instances} instance${v.instances > 1 ? 's' : ''}, consistent cache.</b> Remember images, build ID and version skew.`;
+      if (v.target === 0) return "<b class='is-good'>Managed:</b> all features; caching across regions is handled by the platform.";
+      if (v.target === 2) return "<b class='is-warn'>Static export:</b> cheap and fast, but no SSR, Server Actions, ISR or proxy.";
+      if (v.instances > 1 && !v.shared) return `<b class='is-bad'>${v.instances} instances, ${v.instances} separate caches.</b> Users may see different data after an edit.`;
+      return `<b class='is-good'>${v.instances} instance${v.instances > 1 ? 's' : ''}, consistent cache.</b> Remember images, build ID and version skew.`;
     }
   },
   exercises: [

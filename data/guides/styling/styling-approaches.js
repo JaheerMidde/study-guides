@@ -199,7 +199,7 @@ export const button = recipe({
     ],
     run: v => {
       const pick = v.types ? "A zero-runtime tool" : v.utility ? "Tailwind" : "CSS Modules";
-      return `<b style='color:#4ade80'>${pick}</b> is a good start. ${v.rsc ? "Avoid runtime CSS-in-JS here, because it does not work inside Server Components." : "Runtime CSS-in-JS would work, but it costs time in the browser."}`;
+      return `<b class='is-good'>${pick}</b> is a good start. ${v.rsc ? "Avoid runtime CSS-in-JS here, because it does not work inside Server Components." : "Runtime CSS-in-JS would work, but it costs time in the browser."}`;
     }
   },
   exercises: [

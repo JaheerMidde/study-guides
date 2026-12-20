@@ -264,11 +264,11 @@ export function SalesChart() {
       { id: "seo", label: "Needs SEO (0 = no, 1 = yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.personal && !v.seo) return "<b style='color:#60a5fa'>SSR or CSR.</b> Personal and private: render on request, or load in the browser for highly interactive screens.";
-      if (v.personal) return "<b style='color:#60a5fa'>SSR.</b> Personal content must be rendered per request (or the personal part loaded separately).";
-      return ["<b style='color:#4ade80'>SSG.</b> Build once, serve from a CDN.",
-        "<b style='color:#4ade80'>ISR.</b> Static and fast, refreshed by time or on edit.",
-        "<b style='color:#facc15'>SSR</b> for the live part, or a static page with the live value fetched separately."][v.fresh];
+      if (v.personal && !v.seo) return "<b class='is-info'>SSR or CSR.</b> Personal and private: render on request, or load in the browser for highly interactive screens.";
+      if (v.personal) return "<b class='is-info'>SSR.</b> Personal content must be rendered per request (or the personal part loaded separately).";
+      return ["<b class='is-good'>SSG.</b> Build once, serve from a CDN.",
+        "<b class='is-good'>ISR.</b> Static and fast, refreshed by time or on edit.",
+        "<b class='is-warn'>SSR</b> for the live part, or a static page with the live value fetched separately."][v.fresh];
     }
   },
   exercises: [

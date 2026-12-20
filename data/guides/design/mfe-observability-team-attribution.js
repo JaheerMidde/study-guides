@@ -216,10 +216,10 @@ console.log("observer helper:", typeof observeSlowRemotes);`,
       { id: "issue", label: "Issue (0=JS render crash, 1=async error, 2=slow INP)", min: 0, max: 2, value: 2 }
     ],
     run: v => {
-      if (!v.cors && v.issue !== 0) return "<b style='color:#f87171'>BLIND ('Script error.' 0:0)!</b> Missing <code>crossorigin</code>/<code>TAO</code> masks stack URLs &amp; LoAF script attribution!";
-      if (v.issue === 0) return "<b style='color:#4ade80'>ErrorBoundary attributed!</b> Tagged <code>{ remote, releaseSha, team }</code> → routed straight to owning Slack channel!";
-      if (v.issue === 1) return "<b style='color:#60a5fa'>Stack-URL attributed!</b> Parsed non-vendor frame → <code>ownerMap</code> → private source map unminifies exact line!";
-      return "<b style='color:#a78bfa'>LoAF INP attributed!</b> <code>scripts[].sourceURL</code> → <code>ownerMap</code> pinpoints exact remote blocking the click!";
+      if (!v.cors && v.issue !== 0) return "<b class='is-bad'>BLIND ('Script error.' 0:0)!</b> Missing <code>crossorigin</code>/<code>TAO</code> masks stack URLs &amp; LoAF script attribution!";
+      if (v.issue === 0) return "<b class='is-good'>ErrorBoundary attributed!</b> Tagged <code>{ remote, releaseSha, team }</code> → routed straight to owning Slack channel!";
+      if (v.issue === 1) return "<b class='is-info'>Stack-URL attributed!</b> Parsed non-vendor frame → <code>ownerMap</code> → private source map unminifies exact line!";
+      return "<b class='is-accent'>LoAF INP attributed!</b> <code>scripts[].sourceURL</code> → <code>ownerMap</code> pinpoints exact remote blocking the click!";
     }
   },
   exercises: [

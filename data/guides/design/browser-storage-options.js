@@ -228,10 +228,10 @@ console.log(readPref("missing", "light"));`,
       { id: "tab", label: "Single tab only? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.secret) return "Pick: <b style='color:#4ade80'>HttpOnly; Secure; SameSite=Lax Cookie</b> (invisible to JS, keep &lt;4 KB!)";
-      if (v.size > 100) return `Pick: <b style='color:#60a5fa'>IndexedDB</b> (${v.size} KB is async &amp; avoids blocking main thread!)`;
-      if (v.tab) return "Pick: <b style='color:#fbbf24'>sessionStorage</b> (isolated to this tab, cleared on close!)";
-      return "Pick: <b style='color:#a78bfa'>localStorage</b> (tiny persistent UI pref — wrap in try/catch!)";
+      if (v.secret) return "Pick: <b class='is-good'>HttpOnly; Secure; SameSite=Lax Cookie</b> (invisible to JS, keep &lt;4 KB!)";
+      if (v.size > 100) return `Pick: <b class='is-info'>IndexedDB</b> (${v.size} KB is async &amp; avoids blocking main thread!)`;
+      if (v.tab) return "Pick: <b class='is-warn'>sessionStorage</b> (isolated to this tab, cleared on close!)";
+      return "Pick: <b class='is-accent'>localStorage</b> (tiny persistent UI pref — wrap in try/catch!)";
     }
   },
   exercises: [

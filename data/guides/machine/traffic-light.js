@@ -251,7 +251,7 @@ export function TrafficLight() {
     run: v => {
       const pos = v.t % 8;
       const light = pos < 4 ? 'red' : pos < 7 ? 'green' : 'yellow';
-      const note = v.cleanup ? '' : ' <b style=\"color:#f87171\">In StrictMode, two timers run, so lights skip states.</b>';
+      const note = v.cleanup ? '' : ' <b class=\"is-bad\">In StrictMode, two timers run, so lights skip states.</b>';
       return `At ${v.t}s the light is <b>${light}</b>.${note}`;
     }
   },

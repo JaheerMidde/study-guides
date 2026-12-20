@@ -210,11 +210,11 @@ console.log(adoptionSummary([
       { id: "ratchet", label: "Enforce on (0=all legacy day 1, 1=new code ratchet)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.dx) return "<b style='color:#f87171'>STALLS OUT!</b> A mandate doc with high switching cost triggers silent workarounds — build <b>codemods + templates!</b>";
-      if (!v.pilot) return "<b style='color:#fbbf24'>SLOW ADOPTION:</b> Peer teams wait to see proof — partner with <b>1 respected pilot team first!</b>";
+      if (!v.dx) return "<b class='is-bad'>STALLS OUT!</b> A mandate doc with high switching cost triggers silent workarounds — build <b>codemods + templates!</b>";
+      if (!v.pilot) return "<b class='is-warn'>SLOW ADOPTION:</b> Peer teams wait to see proof — partner with <b>1 respected pilot team first!</b>";
       return v.ratchet
-        ? "<b style='color:#4ade80'>HIGH ORGANIC ADOPTION!</b> Proven pilot, easy Golden Path, gentle ratchet on new code — teams pull it in willingly!"
-        : "<b style='color:#fbbf24'>FRICTION WARNING:</b> Blocking legacy files on Day 1 derails sprints — <b>ratchet new code only first!</b>";
+        ? "<b class='is-good'>HIGH ORGANIC ADOPTION!</b> Proven pilot, easy Golden Path, gentle ratchet on new code — teams pull it in willingly!"
+        : "<b class='is-warn'>FRICTION WARNING:</b> Blocking legacy files on Day 1 derails sprints — <b>ratchet new code only first!</b>";
     }
   },
   exercises: [

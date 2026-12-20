@@ -188,7 +188,7 @@ Lesson     In the review we asked why nothing caught it.
     ],
     run: v => {
       const minutes = v.first ? v.mitigate : v.diagnose;
-      return `Customers are affected for <b style='color:${v.first ? "#4ade80" : "#f87171"}'>${minutes} minutes</b>. ${v.first ? "You can now look for the cause calmly." : "They waited while you investigated."}`;
+      return `Customers are affected for <b class='${v.first ? "is-good" : "is-bad"}'>${minutes} minutes</b>. ${v.first ? "You can now look for the cause calmly." : "They waited while you investigated."}`;
     }
   },
   exercises: [

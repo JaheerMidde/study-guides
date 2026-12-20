@@ -206,10 +206,10 @@ console.log("drifted:", validateUserDto({ id: "u1", fullName: "Ada" }));`,
       { id: "thresh", label: "Diff threshold % (1=tight, 10=loose)", min: 1, max: 10, value: 1 }
     ],
     run: v => {
-      if (!v.sameOs) return "<b style='color:#f87171'>FALSE-POSITIVE STORM!</b> macOS vs Linux font anti-aliasing diffs <b>every screenshot!</b> Pin one Docker image!";
-      if (!v.freeze) return "<b style='color:#fbbf24'>FLAKY VISUALS!</b> Moving clocks, spinners &amp; late fonts cause random pixel diffs on every run!";
-      if (v.thresh >= 5) return `<b style='color:#fbbf24'>DANGEROUSLY LOOSE (${v.thresh}%):</b> A missing button or broken icon can hide inside a ${v.thresh}% threshold!`;
-      return "<b style='color:#4ade80'>ROCK-SOLID VISUAL GATE:</b> Same Docker, frozen clock, fonts ready, tight 1% threshold — catches real CSS bugs cleanly!";
+      if (!v.sameOs) return "<b class='is-bad'>FALSE-POSITIVE STORM!</b> macOS vs Linux font anti-aliasing diffs <b>every screenshot!</b> Pin one Docker image!";
+      if (!v.freeze) return "<b class='is-warn'>FLAKY VISUALS!</b> Moving clocks, spinners &amp; late fonts cause random pixel diffs on every run!";
+      if (v.thresh >= 5) return `<b class='is-warn'>DANGEROUSLY LOOSE (${v.thresh}%):</b> A missing button or broken icon can hide inside a ${v.thresh}% threshold!`;
+      return "<b class='is-good'>ROCK-SOLID VISUAL GATE:</b> Same Docker, frozen clock, fonts ready, tight 1% threshold — catches real CSS bugs cleanly!";
     }
   },
   exercises: [

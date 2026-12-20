@@ -203,11 +203,11 @@ console.log(coachOpener({ words: 215, hasMetric: true, blamesOldCo: false, hasCo
       { id: "neg", label: "Mentions bad boss/company? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.neg) return "<b style='color:#f87171'>RED FLAG!</b> Never badmouth current teams — switch to positive <b>Pull</b> framing!";
-      if (v.sec > 150) return `<b style='color:#fbbf24'>TOO LONG (${v.sec}s)!</b> Interviewers lose focus — trim to <b>75–105s (~210 words)</b>!`;
+      if (v.neg) return "<b class='is-bad'>RED FLAG!</b> Never badmouth current teams — switch to positive <b>Pull</b> framing!";
+      if (v.sec > 150) return `<b class='is-warn'>TOO LONG (${v.sec}s)!</b> Interviewers lose focus — trim to <b>75–105s (~210 words)</b>!`;
       return v.hook
-        ? `<b style='color:#4ade80'>MEMORABLE OPENER (${v.sec}s):</b> Crisp scope, metric, positive pull, genuine company hook — passes the baton smoothly!`
-        : "<b style='color:#fbbf24'>GENERIC 'WHY US':</b> Spend 10 min using their product/reading their blog to add <b>1 real detail!</b>";
+        ? `<b class='is-good'>MEMORABLE OPENER (${v.sec}s):</b> Crisp scope, metric, positive pull, genuine company hook — passes the baton smoothly!`
+        : "<b class='is-warn'>GENERIC 'WHY US':</b> Spend 10 min using their product/reading their blog to add <b>1 real detail!</b>";
     }
   },
   exercises: [

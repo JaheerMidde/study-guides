@@ -235,10 +235,10 @@ saver.flush().then(() => console.log(statuses.join(" -> ")));`,
       { id: "offline", label: "Network offline? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.offline) return "<b style='color:#fbbf24'>OFFLINE:</b> Keep <b>IndexedDB local draft</b>, show <code>'Offline — saved locally'</code>, retry automatically on <code>online</code>!";
-      if (v.conflict) return "<b style='color:#f87171'>409 CONFLICT:</b> Pause autosave! Show <code>'Keep Mine / Load Server / Compare'</code> modal — never clobber!";
+      if (v.offline) return "<b class='is-warn'>OFFLINE:</b> Keep <b>IndexedDB local draft</b>, show <code>'Offline — saved locally'</code>, retry automatically on <code>online</code>!";
+      if (v.conflict) return "<b class='is-bad'>409 CONFLICT:</b> Pause autosave! Show <code>'Keep Mine / Load Server / Compare'</code> modal — never clobber!";
       const extra = v.typing > 0 ? `coelesces ${v.typing} mid-flight edits into <b>1 trailing PATCH</b>!` : "marks <b><code>Saved</code></b>, clears local draft safely!";
-      return `<b style='color:#4ade80'>SINGLE-FLIGHT OK:</b> Sends current PATCH, then ${extra}`;
+      return `<b class='is-good'>SINGLE-FLIGHT OK:</b> Sends current PATCH, then ${extra}`;
     }
   },
   exercises: [

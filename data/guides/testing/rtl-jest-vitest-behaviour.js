@@ -213,7 +213,7 @@ console.log("checks role+label+async:", exampleTest.includes("getByRole") && exa
     ],
     run: v => {
       const q = v.target === 0 ? "getByRole(...)" : v.target === 1 ? "queryByRole(...) + .not.toBeInTheDocument()" : "await findByRole(...)";
-      const ev = v.action ? "<b style='color:#4ade80'>await userEvent.setup()</b> (realistic focus/type/disabled checks!)" : "<b style='color:#fbbf24'>fireEvent</b> (raw single event — skips focus &amp; disabled checks!)";
+      const ev = v.action ? "<b class='is-good'>await userEvent.setup()</b> (realistic focus/type/disabled checks!)" : "<b class='is-warn'>fireEvent</b> (raw single event — skips focus &amp; disabled checks!)";
       return `Query: <b>${q}</b><br>Action: ${ev}`;
     }
   },

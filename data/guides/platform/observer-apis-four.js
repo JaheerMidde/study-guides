@@ -210,10 +210,10 @@ console.log(pickObserver("cwv-metrics"));`,
       { id: "task", label: "Use case (0=lazy scroll, 1=chart resize, 2=3rd-party DOM, 3=LCP/INP)", min: 0, max: 3, value: 3 }
     ],
     run: v => {
-      if (v.task === 0) return "<b style='color:#4ade80'>IntersectionObserver:</b> Async visibility + <code>rootMargin</code> prefetch (use native <code>loading='lazy'</code> for plain imgs!).";
-      if (v.task === 1) return "<b style='color:#60a5fa'>ResizeObserver</b> (or <b>CSS <code>@container</code></b> if pure styling!): catches sidebar/flex resizes missed by <code>window.resize</code>!";
-      if (v.task === 2) return "<b style='color:#fbbf24'>MutationObserver:</b> Scope tightly w/ <code>attributeFilter</code> — guard against self-mutation loops!";
-      return "<b style='color:#a78bfa'>PerformanceObserver:</b> Use <code>{ type, buffered: true }</code> + check <code>supportedEntryTypes</code> (prefer <code>web-vitals</code> lib!).";
+      if (v.task === 0) return "<b class='is-good'>IntersectionObserver:</b> Async visibility + <code>rootMargin</code> prefetch (use native <code>loading='lazy'</code> for plain imgs!).";
+      if (v.task === 1) return "<b class='is-info'>ResizeObserver</b> (or <b>CSS <code>@container</code></b> if pure styling!): catches sidebar/flex resizes missed by <code>window.resize</code>!";
+      if (v.task === 2) return "<b class='is-warn'>MutationObserver:</b> Scope tightly w/ <code>attributeFilter</code> — guard against self-mutation loops!";
+      return "<b class='is-accent'>PerformanceObserver:</b> Use <code>{ type, buffered: true }</code> + check <code>supportedEntryTypes</code> (prefer <code>web-vitals</code> lib!).";
     }
   },
   exercises: [

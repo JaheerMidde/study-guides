@@ -286,7 +286,7 @@ export default async function sitemap() {
       const lcp = v.early ? 'LCP fast' : 'LCP slow: main image waits';
       const inp = v.script ? 'INP good' : 'INP and LCP hurt by the blocking script';
       const good = v.dims && v.early && v.script;
-      return `<b style='color:${good ? '#4ade80' : '#f87171'}'>${cls} · ${lcp} · ${inp}</b>`;
+      return `<b class='${good ? "is-good" : "is-bad"}'>${cls} · ${lcp} · ${inp}</b>`;
     }
   },
   exercises: [

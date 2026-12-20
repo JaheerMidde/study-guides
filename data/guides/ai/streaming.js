@@ -247,11 +247,11 @@ consumeSseStream(fake, t => { out += t; }).then(() => console.log("streamed:", o
       { id: "stop", label: "User hits Stop? (0=complete, 1=aborted at 40%)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (!v.streamUtf) return "<b style='color:#f87171'>GARBLED EMOJIS (<code>�</code>)!</b> Split 4-byte UTF-8 characters corrupted — always pass <code>{ stream: true }</code>!";
-      if (!v.buffered) return "<b style='color:#f87171'>JSON SYNTAX ERROR!</b> TCP chunk split mid-line — always buffer until <code>\\n</code>!";
+      if (!v.streamUtf) return "<b class='is-bad'>GARBLED EMOJIS (<code>�</code>)!</b> Split 4-byte UTF-8 characters corrupted — always pass <code>{ stream: true }</code>!";
+      if (!v.buffered) return "<b class='is-bad'>JSON SYNTAX ERROR!</b> TCP chunk split mid-line — always buffer until <code>\\n</code>!";
       return v.stop
-        ? "<b style='color:#fbbf24'>STOPPED CLEANLY:</b> Partial text <b>preserved</b>, <code>AbortError</code> ignored, upstream LLM call cancelled (no wasted billing!)!"
-        : "<b style='color:#4ade80'>SILKY 60 FPS STREAM:</b> Fast TTFT, zero garbled text, <code>rAF</code>-batched renders, clean terminal state!";
+        ? "<b class='is-warn'>STOPPED CLEANLY:</b> Partial text <b>preserved</b>, <code>AbortError</code> ignored, upstream LLM call cancelled (no wasted billing!)!"
+        : "<b class='is-good'>SILKY 60 FPS STREAM:</b> Fast TTFT, zero garbled text, <code>rAF</code>-batched renders, clean terminal state!";
     }
   },
   exercises: [

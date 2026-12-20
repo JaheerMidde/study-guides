@@ -252,9 +252,9 @@ registerGuide("box-model", {
       const extra = 2 * v.padding + 2 * v.border;
       if (v.sizing) {
         const content = v.width - extra;
-        return `<b style='color:#4ade80'>Total ${v.width}px</b>, content area ${content}px${content < 0 ? ' (too small: padding and border exceed width)' : ''}.`;
+        return `<b class='is-good'>Total ${v.width}px</b>, content area ${content}px${content < 0 ? ' (too small: padding and border exceed width)' : ''}.`;
       }
-      return `<b style='color:#facc15'>Total ${v.width + extra}px</b> (${v.width} content + ${extra} padding and border).`;
+      return `<b class='is-warn'>Total ${v.width + extra}px</b> (${v.width} content + ${extra} padding and border).`;
     }
   },
   exercises: [

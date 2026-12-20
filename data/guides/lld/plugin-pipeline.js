@@ -230,9 +230,9 @@ export function createHost(api) {
       { id: "required", label: "Is this plugin required? (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (!v.fails) return "<b style='color:#4ade80'>Everything runs.</b> Try making a plugin fail.";
-      if (!v.isolated) return "<b style='color:#f87171'>The whole app stops</b>, and nobody can see which plugin caused it.";
-      return v.required ? "<b style='color:#facc15'>Start-up stops on purpose</b>, with the plugin's name in the message." : "<b style='color:#4ade80'>The app continues</b> without it. The error is reported with the plugin's name.";
+      if (!v.fails) return "<b class='is-good'>Everything runs.</b> Try making a plugin fail.";
+      if (!v.isolated) return "<b class='is-bad'>The whole app stops</b>, and nobody can see which plugin caused it.";
+      return v.required ? "<b class='is-warn'>Start-up stops on purpose</b>, with the plugin's name in the message." : "<b class='is-good'>The app continues</b> without it. The error is reported with the plugin's name.";
     }
   },
   exercises: [

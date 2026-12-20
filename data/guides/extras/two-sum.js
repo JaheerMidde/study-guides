@@ -231,7 +231,7 @@ export function twoSumSorted(sorted, target) {
     run: v => {
       const n = v.n * 1000;
       const pairs = (n * (n - 1)) / 2;
-      return `Brute force: up to <b style='color:#f87171'>${pairs.toLocaleString('en-US')}</b> checks · Map: <b style='color:#4ade80'>${n.toLocaleString('en-US')}</b> steps.`;
+      return `Brute force: up to <b class='is-bad'>${pairs.toLocaleString('en-US')}</b> checks · Map: <b class='is-good'>${n.toLocaleString('en-US')}</b> steps.`;
     }
   },
   exercises: [

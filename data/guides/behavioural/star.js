@@ -212,9 +212,9 @@ console.log("backstory-heavy:", checkStarTiming({ s: 65, t: 25, a: 20, r: 10, l:
     run: v => {
       const total = v.setupSec + v.actionSec + (v.hasLesson ? 30 : 0);
       const pct = Math.round((v.actionSec / total) * 100);
-      if (v.setupSec > 45) return `<b style='color:#f87171'>TOO MUCH BACKSTORY (${v.setupSec}s)!</b> Trim S+T to ~25–30s so Action gets <b>~50%!</b>`;
-      if (!v.hasLesson) return "<b style='color:#fbbf24'>MISSING ENDING:</b> Add a crisp metric <b>Result</b> + 1 honest <b>Lesson learned!</b>";
-      return `<b style='color:#4ade80'>CRISP STAR+L (${total}s, Action ${pct}%):</b> Punchy setup, clear ownership, real outcome + growth!`;
+      if (v.setupSec > 45) return `<b class='is-bad'>TOO MUCH BACKSTORY (${v.setupSec}s)!</b> Trim S+T to ~25–30s so Action gets <b>~50%!</b>`;
+      if (!v.hasLesson) return "<b class='is-warn'>MISSING ENDING:</b> Add a crisp metric <b>Result</b> + 1 honest <b>Lesson learned!</b>";
+      return `<b class='is-good'>CRISP STAR+L (${total}s, Action ${pct}%):</b> Punchy setup, clear ownership, real outcome + growth!`;
     }
   },
   exercises: [

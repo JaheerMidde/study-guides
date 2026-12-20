@@ -263,11 +263,11 @@ registerGuide("semantic-html-landmarks", {
       { id: "user", label: "User (0 mouse, 1 keyboard, 2 screen reader)", min: 0, max: 2, value: 1 }
     ],
     run: v => {
-      if (v.el === 1) return "<b style='color:#4ade80'>Works.</b> Focusable, activates with Enter/Space, announced as 'Add to cart, button'.";
+      if (v.el === 1) return "<b class='is-good'>Works.</b> Focusable, activates with Enter/Space, announced as 'Add to cart, button'.";
       return [
-        "<b style='color:#facc15'>Works with a mouse only.</b>",
-        "<b style='color:#f87171'>Broken.</b> Tab skips it; Enter and Space do nothing.",
-        "<b style='color:#f87171'>Broken.</b> Announced as plain text 'Add to cart'; the user does not know it can be activated."
+        "<b class='is-warn'>Works with a mouse only.</b>",
+        "<b class='is-bad'>Broken.</b> Tab skips it; Enter and Space do nothing.",
+        "<b class='is-bad'>Broken.</b> Announced as plain text 'Add to cart'; the user does not know it can be activated."
       ][v.user];
     }
   },

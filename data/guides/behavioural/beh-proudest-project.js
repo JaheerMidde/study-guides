@@ -211,11 +211,11 @@ console.log(auditShowcase({
       { id: "hindsight", label: "1 hindsight lesson? (0=none, 1=included)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.metric) return "<b style='color:#fbbf24'>VAGUE IMPACT:</b> Add a real before/after metric (latency, errors, CI mins, tickets, or safe %) !";
-      if (!v.tradeoff) return "<b style='color:#fbbf24'>SOUNDS LIKE A TOOL LIST:</b> Explain <b>what you chose vs rejected</b> and the hardest constraint!";
+      if (!v.metric) return "<b class='is-warn'>VAGUE IMPACT:</b> Add a real before/after metric (latency, errors, CI mins, tickets, or safe %) !";
+      if (!v.tradeoff) return "<b class='is-warn'>SOUNDS LIKE A TOOL LIST:</b> Explain <b>what you chose vs rejected</b> and the hardest constraint!";
       return v.hindsight
-        ? "<b style='color:#4ade80'>FLAGSHIP SHOWCASE!</b> Clear stakes, real judgment, honest metrics, lasting impact &amp; self-awareness!"
-        : "<b style='color:#60a5fa'>ALMOST PERFECT:</b> Add 1 crisp sentence on <b>what you'd do differently next time!</b>";
+        ? "<b class='is-good'>FLAGSHIP SHOWCASE!</b> Clear stakes, real judgment, honest metrics, lasting impact &amp; self-awareness!"
+        : "<b class='is-info'>ALMOST PERFECT:</b> Add 1 crisp sentence on <b>what you'd do differently next time!</b>";
     }
   },
   exercises: [

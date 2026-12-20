@@ -228,9 +228,9 @@ off();`,
       { id: "crossTab", label: "Also sync sibling tabs? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.shareable) return "<b style='color:#4ade80'>USE URL PARAMS:</b> Zero coupling, survives refresh &amp; Back/Forward, shareable!";
-      if (v.durable) return "<b style='color:#60a5fa'>SERVER API + TINY INVALIDATION EVENT:</b> Durable truth on backend + emit <code>mfe:domain:updated:v1</code>!";
-      return `<b style='color:#a78bfa'>VERSIONED <code>CustomEvent</code>${v.crossTab ? " + <code>BroadcastChannel</code>" : ""}:</b> Thin immutable JSON fact, validated + seq-guarded, zero global Redux!`;
+      if (v.shareable) return "<b class='is-good'>USE URL PARAMS:</b> Zero coupling, survives refresh &amp; Back/Forward, shareable!";
+      if (v.durable) return "<b class='is-info'>SERVER API + TINY INVALIDATION EVENT:</b> Durable truth on backend + emit <code>mfe:domain:updated:v1</code>!";
+      return `<b class='is-accent'>VERSIONED <code>CustomEvent</code>${v.crossTab ? " + <code>BroadcastChannel</code>" : ""}:</b> Thin immutable JSON fact, validated + seq-guarded, zero global Redux!`;
     }
   },
   exercises: [

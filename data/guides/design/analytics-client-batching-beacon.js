@@ -234,11 +234,11 @@ console.log("batches sent:", sent, "pending:", sdk.pending());`,
       { id: "exit", label: "User closing tab? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.consent) return "<b style='color:#fbbf24'>CONSENT DENIED:</b> Event dropped immediately — 0 IDs created, 0 bytes sent!";
+      if (!v.consent) return "<b class='is-warn'>CONSENT DENIED:</b> Event dropped immediately — 0 IDs created, 0 bytes sent!";
       const capped = Math.min(200, v.queued);
       const dropped = v.queued > 200 ? ` (${v.queued - 200} oldest dropped to cap RAM!)` : "";
-      if (v.exit) return `<b style='color:#4ade80'>EXIT FLUSH (visibilitychange/pagehide):</b> Chunks ${capped} events into &lt;=60 KB <code>sendBeacon</code> / <code>keepalive</code> beacons${dropped}!`;
-      return capped >= 20 ? `<b style='color:#60a5fa'>BATCH FLUSH:</b> Threshold hit — posts ${capped} events asynchronously${dropped}!` : `<b style='color:#a78bfa'>QUEUED:</b> Holding ${capped}/20 events in memory until timer (5s) or exit!`;
+      if (v.exit) return `<b class='is-good'>EXIT FLUSH (visibilitychange/pagehide):</b> Chunks ${capped} events into &lt;=60 KB <code>sendBeacon</code> / <code>keepalive</code> beacons${dropped}!`;
+      return capped >= 20 ? `<b class='is-info'>BATCH FLUSH:</b> Threshold hit — posts ${capped} events asynchronously${dropped}!` : `<b class='is-accent'>QUEUED:</b> Holding ${capped}/20 events in memory until timer (5s) or exit!`;
     }
   },
   exercises: [

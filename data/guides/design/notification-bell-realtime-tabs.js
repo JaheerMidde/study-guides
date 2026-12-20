@@ -227,7 +227,7 @@ console.log("after 1 read:", bell.getBadge());`,
     run: v => {
       const sockets = v.leader ? 1 : v.tabs;
       const badge = v.unread === 0 ? "(hidden)" : v.unread > 99 ? "99+" : String(v.unread);
-      return `Open SSE sockets: <b style='color:${sockets === 1 ? "#4ade80" : "#f87171"}'>${sockets}</b> (for ${v.tabs} tabs!)<br>Displayed badge: <b>${badge}</b> (real count: ${v.unread})<br>Cross-tab read sync: <b>BroadcastChannel</b>`;
+      return `Open SSE sockets: <b class='${sockets === 1 ? "is-good" : "is-bad"}'>${sockets}</b> (for ${v.tabs} tabs!)<br>Displayed badge: <b>${badge}</b> (real count: ${v.unread})<br>Cross-tab read sync: <b>BroadcastChannel</b>`;
     }
   },
   exercises: [

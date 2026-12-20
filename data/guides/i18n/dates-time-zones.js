@@ -213,8 +213,8 @@ console.log(toInstant('2026-01-05T09:00', 'Europe/Berlin'));
     run: v => {
       const good = { "a payment": "UTC", "a birthday": "the plain day, 2026-03-04", "a weekly meeting in Berlin": "09:00 and Europe/Berlin" }[v.kind];
       const bad = { "a birthday": "It can appear one day early in America.", "a weekly meeting in Berlin": "It moves by an hour when the clocks change." }[v.kind];
-      if (v.utc && bad) return `<b style='color:#f87171'>Problem.</b> ${bad}<br>Better: ${good}.`;
-      return `<b style='color:#4ade80'>${v.utc ? "Correct." : "Store this:"}</b> ${good}.`;
+      if (v.utc && bad) return `<b class='is-bad'>Problem.</b> ${bad}<br>Better: ${good}.`;
+      return `<b class='is-good'>${v.utc ? "Correct." : "Store this:"}</b> ${good}.`;
     }
   },
   exercises: [

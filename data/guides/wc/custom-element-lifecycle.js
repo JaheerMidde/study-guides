@@ -243,7 +243,7 @@ if (!customElements.get('star-rating')) customElements.define('star-rating', Sta
     run: v => {
       const element = !v.shadow || (v.bubbles && v.composed) || v.composed;
       const parent = v.bubbles && (!v.shadow || v.composed);
-      return `A listener on the element: <b style='color:${element ? "#4ade80" : "#f87171"}'>${element ? "called" : "not called"}</b><br>A listener on its parent: <b style='color:${parent ? "#4ade80" : "#f87171"}'>${parent ? "called" : "not called"}</b>`;
+      return `A listener on the element: <b class='${element ? "is-good" : "is-bad"}'>${element ? "called" : "not called"}</b><br>A listener on its parent: <b class='${parent ? "is-good" : "is-bad"}'>${parent ? "called" : "not called"}</b>`;
     }
   },
   exercises: [

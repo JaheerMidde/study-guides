@@ -261,7 +261,7 @@ export function Collapsible({ label, children }) {
       const js = [40, 95, 210, 320][v.level];
       const html = v.props ? 180 : 95;
       const ok = v.level === 0 && v.props === 0;
-      return `<b style='color:${ok ? '#4ade80' : '#f87171'}'>About ${js} kB of JavaScript</b> and <b>${html} kB of HTML</b> for this route.<br>` +
+      return `<b class='${ok ? "is-good" : "is-bad"}'>About ${js} kB of JavaScript</b> and <b>${html} kB of HTML</b> for this route.<br>` +
         (ok ? 'Only the button ships code, and each piece of data travels once.' : 'Move the boundary down and pass fewer props to shrink both numbers.');
     }
   },

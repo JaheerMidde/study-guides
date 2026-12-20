@@ -215,10 +215,10 @@ console.log("same promise:", p1 === p2);`,
       { id: "usedPct", label: "% of visitors who open it", min: 5, max: 100, value: 15 }
     ],
     run: v => {
-      if (v.isLcp) return "Strategy: <b style='color:#4ade80'>EAGER + <code>fetchpriority='high'</code></b> (NEVER lazy-load LCP!)";
-      if (v.sizeKB >= 80 && v.usedPct <= 40) return `Strategy: <b style='color:#60a5fa'>Code split + prefetch on hover</b> (${v.sizeKB} KB used by only ${v.usedPct}%!)`;
-      if (v.sizeKB < 20) return `Strategy: <b style='color:#fbbf24'>Keep bundled</b> (${v.sizeKB} KB is too tiny — splitting adds request overhead!)`;
-      return `Strategy: <b style='color:#a78bfa'>Route/feature split + ErrorBoundary</b> (good ROI for ${v.sizeKB} KB chunk!)`;
+      if (v.isLcp) return "Strategy: <b class='is-good'>EAGER + <code>fetchpriority='high'</code></b> (NEVER lazy-load LCP!)";
+      if (v.sizeKB >= 80 && v.usedPct <= 40) return `Strategy: <b class='is-info'>Code split + prefetch on hover</b> (${v.sizeKB} KB used by only ${v.usedPct}%!)`;
+      if (v.sizeKB < 20) return `Strategy: <b class='is-warn'>Keep bundled</b> (${v.sizeKB} KB is too tiny — splitting adds request overhead!)`;
+      return `Strategy: <b class='is-accent'>Route/feature split + ErrorBoundary</b> (good ROI for ${v.sizeKB} KB chunk!)`;
     }
   },
   exercises: [

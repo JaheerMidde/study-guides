@@ -212,11 +212,11 @@ console.log(depStatus([
       { id: "flag", label: "Feature-flag fallback ready? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.mocked) return "<b style='color:#f87171'>IDLE WAIT!</b> Freeze the OpenAPI/JSON contract &amp; build UI/tests in parallel using <b>typed MSW mocks!</b>";
-      if (!v.shrunk) return "<b style='color:#fbbf24'>STALLED IN QUEUE:</b> Trim your wishlist to the <b>minimal MVP contract</b> they can fit in 2 days!";
+      if (!v.mocked) return "<b class='is-bad'>IDLE WAIT!</b> Freeze the OpenAPI/JSON contract &amp; build UI/tests in parallel using <b>typed MSW mocks!</b>";
+      if (!v.shrunk) return "<b class='is-warn'>STALLED IN QUEUE:</b> Trim your wishlist to the <b>minimal MVP contract</b> they can fit in 2 days!";
       return v.flag
-        ? "<b style='color:#4ade80'>PROACTIVE LAUNCH-READY:</b> Zero idle time, fast MVP unblock, early integration swap, safe flag fallback!"
-        : "<b style='color:#60a5fa'>GOOD — ADD SAFETY NET:</b> Gate dependent slice behind a <b>feature flag</b> so core launch ships even if they slip!";
+        ? "<b class='is-good'>PROACTIVE LAUNCH-READY:</b> Zero idle time, fast MVP unblock, early integration swap, safe flag fallback!"
+        : "<b class='is-info'>GOOD — ADD SAFETY NET:</b> Gate dependent slice behind a <b>feature flag</b> so core launch ships even if they slip!";
     }
   },
   exercises: [

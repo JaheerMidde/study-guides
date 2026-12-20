@@ -231,7 +231,7 @@ h1   { font-size: var(--step-3); line-height: 1.1; }
       const fluidPx = Math.min(20, Math.max(16, 14.43 + 0.004348 * cssWidth));
       const onScreenFluid = (fluidPx * v.zoom / 100).toFixed(1);
       const pure = (cssWidth * 0.02 * v.zoom / 100).toFixed(1);
-      return `rem + vw clamp: <b style='color:#4ade80'>${onScreenFluid}px on screen</b> · pure 2vw: <b style='color:#facc15'>${pure}px on screen</b> (does not grow with zoom).`;
+      return `rem + vw clamp: <b class='is-good'>${onScreenFluid}px on screen</b> · pure 2vw: <b class='is-warn'>${pure}px on screen</b> (does not grow with zoom).`;
     }
   },
   exercises: [

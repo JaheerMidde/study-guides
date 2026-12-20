@@ -249,12 +249,12 @@ figure { width: min-content; }                   /* caption as wide as the image
         const total = 1 + v.growB;
         const wa = v.a + (total ? free * 1 / total : 0);
         const wb = v.b + (total ? free * v.growB / total : 0);
-        return `<b style='color:#4ade80'>Growing:</b> free ${free}px → A ${Math.round(wa)}px, B ${Math.round(wb)}px.`;
+        return `<b class='is-good'>Growing:</b> free ${free}px → A ${Math.round(wa)}px, B ${Math.round(wb)}px.`;
       }
       const over = -free;
       const wa = v.a - over * v.a / (v.a + v.b);
       const wb = v.b - over * v.b / (v.a + v.b);
-      return `<b style='color:#facc15'>Shrinking:</b> overflow ${over}px removed by basis → A ${Math.round(wa)}px, B ${Math.round(wb)}px.`;
+      return `<b class='is-warn'>Shrinking:</b> overflow ${over}px removed by basis → A ${Math.round(wa)}px, B ${Math.round(wb)}px.`;
     }
   },
   exercises: [

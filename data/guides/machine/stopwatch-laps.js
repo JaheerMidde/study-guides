@@ -264,10 +264,10 @@ export function Stopwatch() {
       { id: "method", label: "Method (0 = count ticks, 1 = timestamps)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.method) return `<b style='color:#4ade80'>Shows ${v.seconds.toFixed(2)} s</b>: correct regardless of late frames.`;
+      if (v.method) return `<b class='is-good'>Shows ${v.seconds.toFixed(2)} s</b>: correct regardless of late frames.`;
       const ticks = (v.seconds * 1000) / (10 + v.lateMs);
       const shown = (ticks * 10) / 1000;
-      return `<b style='color:#f87171'>Shows ${shown.toFixed(2)} s</b> after ${v.seconds} real seconds (drifted ${(v.seconds - shown).toFixed(2)} s).`;
+      return `<b class='is-bad'>Shows ${shown.toFixed(2)} s</b> after ${v.seconds} real seconds (drifted ${(v.seconds - shown).toFixed(2)} s).`;
     }
   },
   exercises: [

@@ -186,10 +186,10 @@ Lesson     The decision was right even if the cause had been different.
       { id: "delay", label: "Cost of waiting (1 = low, 10 = high)", min: 1, max: 10, value: 8 }
     ],
     run: v => {
-      if (v.undo && v.delay >= 5) return `<b style='color:#4ade80'>Act now.</b> ${v.sure}% sure is enough when you can undo it. Set a tripwire.`;
-      if (!v.undo && v.sure < 80) return "<b style='color:#f87171'>Slow down.</b> Find a version you can undo, or get one more fact.";
-      if (v.delay < 5) return "<b style='color:#facc15'>You can afford a short time-box.</b> Decide when it ends, not when you feel certain.";
-      return "<b style='color:#facc15'>Decide, with help.</b> Tell others the risk and prepare a fallback.";
+      if (v.undo && v.delay >= 5) return `<b class='is-good'>Act now.</b> ${v.sure}% sure is enough when you can undo it. Set a tripwire.`;
+      if (!v.undo && v.sure < 80) return "<b class='is-bad'>Slow down.</b> Find a version you can undo, or get one more fact.";
+      if (v.delay < 5) return "<b class='is-warn'>You can afford a short time-box.</b> Decide when it ends, not when you feel certain.";
+      return "<b class='is-warn'>Decide, with help.</b> Tell others the risk and prepare a fallback.";
     }
   },
   exercises: [

@@ -263,11 +263,11 @@ registerGuide("flexbox-grid-centering", {
       { id: "layout", label: "Layout (0 navbar, 1 gallery, 2 page shell, 3 card internals, 4 centered spinner)", min: 0, max: 4, value: 1 }
     ],
     run: v => [
-      "<b style='color:#4ade80'>Flexbox:</b> <code>display:flex; align-items:center; gap</code> and <code>margin-left:auto</code> for the links.",
-      "<b style='color:#4ade80'>Grid:</b> <code>repeat(auto-fill, minmax(220px, 1fr))</code> with <code>gap</code>.",
-      "<b style='color:#4ade80'>Grid:</b> template areas for header, sidebar, main and footer.",
-      "<b style='color:#4ade80'>Flexbox column:</b> <code>margin-top:auto</code> on the footer.",
-      "<b style='color:#4ade80'>Grid:</b> <code>display:grid; place-items:center</code> on the parent."
+      "<b class='is-good'>Flexbox:</b> <code>display:flex; align-items:center; gap</code> and <code>margin-left:auto</code> for the links.",
+      "<b class='is-good'>Grid:</b> <code>repeat(auto-fill, minmax(220px, 1fr))</code> with <code>gap</code>.",
+      "<b class='is-good'>Grid:</b> template areas for header, sidebar, main and footer.",
+      "<b class='is-good'>Flexbox column:</b> <code>margin-top:auto</code> on the footer.",
+      "<b class='is-good'>Grid:</b> <code>display:grid; place-items:center</code> on the parent."
     ][v.layout]
   },
   exercises: [

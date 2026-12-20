@@ -219,7 +219,7 @@ const Message = memo(function Message({ text }) {  // skips renders when text is
       { id: "derived", label: "Can it be calculated from other state? (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.derived) return "<b style='color:#4ade80'>Neither.</b> Calculate it while rendering, so it can never be out of date.";
+      if (v.derived) return "<b class='is-good'>Neither.</b> Calculate it while rendering, so it can never be out of date.";
       return v.visible ? "<b>useState.</b> Changing it renders the component again." : "<b>useRef.</b> It keeps the value without a render.";
     }
   },

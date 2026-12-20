@@ -298,11 +298,11 @@ export function SearchBox() {
       { id: "pattern", label: "Pattern (0 plain props, 1 extend native, 2 generic, 3 polymorphic, 4 safe context)", min: 0, max: 4, value: 2 }
     ],
     run: v => [
-      "<b style='color:#4ade80'>Plain props:</b> <code>type CardProps = { title: string; children: ReactNode }</code>. Use for most components.",
-      "<b style='color:#4ade80'>Extend native:</b> <code>ComponentProps&lt;'button'&gt; &amp; { variant?: ... }</code>. All button attributes pass through.",
-      "<b style='color:#4ade80'>Generic:</b> <code>List&lt;T&gt;</code> keeps the item type through getKey and renderItem.",
-      "<b style='color:#facc15'>Polymorphic:</b> powerful for design-system primitives; harder to read, so use sparingly.",
-      "<b style='color:#4ade80'>Safe context:</b> default undefined plus a hook that throws, so consumers never handle undefined."
+      "<b class='is-good'>Plain props:</b> <code>type CardProps = { title: string; children: ReactNode }</code>. Use for most components.",
+      "<b class='is-good'>Extend native:</b> <code>ComponentProps&lt;'button'&gt; &amp; { variant?: ... }</code>. All button attributes pass through.",
+      "<b class='is-good'>Generic:</b> <code>List&lt;T&gt;</code> keeps the item type through getKey and renderItem.",
+      "<b class='is-warn'>Polymorphic:</b> powerful for design-system primitives; harder to read, so use sparingly.",
+      "<b class='is-good'>Safe context:</b> default undefined plus a hook that throws, so consumers never handle undefined."
     ][v.pattern]
   },
   exercises: [

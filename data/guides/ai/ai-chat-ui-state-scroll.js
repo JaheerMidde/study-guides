@@ -239,11 +239,11 @@ console.log("count:", chat.getMessages().length, "reply:", chat.getMessages()[1]
       { id: "stale", label: "Old cancelled stream chunk? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.stale) return "<b style='color:#4ade80'>DROPPED!</b> <code>targetRun !== activeRunId</code> — old chunk cannot corrupt the new reply or thread!";
-      if (v.ime) return "<b style='color:#fbbf24'>IME GUARDED:</b> <code>Enter</code> confirms IME word instead of prematurely firing the prompt!";
+      if (v.stale) return "<b class='is-good'>DROPPED!</b> <code>targetRun !== activeRunId</code> — old chunk cannot corrupt the new reply or thread!";
+      if (v.ime) return "<b class='is-warn'>IME GUARDED:</b> <code>Enter</code> confirms IME word instead of prematurely firing the prompt!";
       return v.distBottom <= 80
-        ? `<b style='color:#4ade80'>STICK-TO-BOTTOM (${v.distBottom}px):</b> Follows streamed tokens smoothly!`
-        : `<b style='color:#60a5fa'>PAUSED (${v.distBottom}px up):</b> Respects reader's spot &amp; shows floating <code>↓ Jump to latest</code> button!`;
+        ? `<b class='is-good'>STICK-TO-BOTTOM (${v.distBottom}px):</b> Follows streamed tokens smoothly!`
+        : `<b class='is-info'>PAUSED (${v.distBottom}px up):</b> Respects reader's spot &amp; shows floating <code>↓ Jump to latest</code> button!`;
     }
   },
   exercises: [

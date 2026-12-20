@@ -266,9 +266,9 @@ registerGuide("accessible-modal-dialog-element", {
     ],
     run: v => {
       const base = [
-        "<b style='color:#f87171'>Custom div:</b> background still focusable, no Escape, z-index fights unless you build it all.",
-        "<b style='color:#facc15'>show():</b> non-modal; the page stays interactive and focusable.",
-        "<b style='color:#4ade80'>showModal():</b> top layer, inert background, Escape closes, focus moves in."
+        "<b class='is-bad'>Custom div:</b> background still focusable, no Escape, z-index fights unless you build it all.",
+        "<b class='is-warn'>show():</b> non-modal; the page stays interactive and focusable.",
+        "<b class='is-good'>showModal():</b> top layer, inert background, Escape closes, focus moves in."
       ][v.method];
       const ret = v.returnFocus ? ' Focus returns to the trigger.' : ' After closing, focus may be lost.';
       return base + ret;

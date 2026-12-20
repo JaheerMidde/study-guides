@@ -231,8 +231,8 @@ export const App = () => <RouterProvider router={router} />;`,
     ],
     run: v => {
       if (v.page === 0) return "The login page is shown. No check is needed.";
-      if (!v.user) return "The parent loader runs first and <b style='color:#facc15'>redirects to /login</b>. The private page is never shown.";
-      return v.page === 1 ? "The layout is shown with the <b>index route</b> in the outlet." : "The layout stays, the orders code is downloaded if needed, and <b style='color:#4ade80'>orders appear in the outlet</b>.";
+      if (!v.user) return "The parent loader runs first and <b class='is-warn'>redirects to /login</b>. The private page is never shown.";
+      return v.page === 1 ? "The layout is shown with the <b>index route</b> in the outlet." : "The layout stays, the orders code is downloaded if needed, and <b class='is-good'>orders appear in the outlet</b>.";
     }
   },
   exercises: [

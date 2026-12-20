@@ -252,10 +252,10 @@ function fail(message: string): never {
       { id: "checked", label: "Code checks the value first (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.type === 0 && !v.checked) return "<b style='color:#f87171'>Compiles, may crash at runtime.</b> any lets you call anything without checks.";
-      if (v.type === 0) return "<b style='color:#facc15'>Works, but nothing forced you to check.</b> The next developer may forget.";
-      if (!v.checked) return "<b style='color:#60a5fa'>Compile error.</b> TypeScript refuses to let you use an unknown value unchecked: good.";
-      return "<b style='color:#4ade80'>Safe.</b> unknown plus narrowing: TypeScript helps you inside the checked branch.";
+      if (v.type === 0 && !v.checked) return "<b class='is-bad'>Compiles, may crash at runtime.</b> any lets you call anything without checks.";
+      if (v.type === 0) return "<b class='is-warn'>Works, but nothing forced you to check.</b> The next developer may forget.";
+      if (!v.checked) return "<b class='is-info'>Compile error.</b> TypeScript refuses to let you use an unknown value unchecked: good.";
+      return "<b class='is-good'>Safe.</b> unknown plus narrowing: TypeScript helps you inside the checked branch.";
     }
   },
   exercises: [

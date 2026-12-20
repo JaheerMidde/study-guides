@@ -263,7 +263,7 @@ function reach(c: Contact) {
       const states = v.model ? 'Only 4 valid states can be written.' : '16 combinations possible, 12 of them invalid (spinner + error, data + error...).';
       const check = v.never ? 'Adding a new status causes compile errors where it is not handled.' : 'A new status silently renders nothing.';
       const good = v.model && v.never;
-      return `<b style='color:${good ? '#4ade80' : '#f87171'}'>${states}</b><br>${check}`;
+      return `<b class='${good ? "is-good" : "is-bad"}'>${states}</b><br>${check}`;
     }
   },
   exercises: [

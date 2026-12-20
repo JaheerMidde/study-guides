@@ -209,11 +209,11 @@ console.log(planMigration(25, 0.3));`,
       { id: "ratchet", label: "Ratchet ON (block new legacy)? (0=off, 1=on)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.pct === 100) return "<b style='color:#4ade80'>100% READY TO FINISH:</b> <b>Delete old packages, configs, flags &amp; allowlists</b> → publish before/after ROI!";
-      if (!v.ratchet) return `<b style='color:#f87171'>LEAKING BUCKET (${v.pct}%):</b> New PRs keep adding legacy code faster than you migrate — turn on a <b>CI ratchet!</b>`;
+      if (v.pct === 100) return "<b class='is-good'>100% READY TO FINISH:</b> <b>Delete old packages, configs, flags &amp; allowlists</b> → publish before/after ROI!";
+      if (!v.ratchet) return `<b class='is-bad'>LEAKING BUCKET (${v.pct}%):</b> New PRs keep adding legacy code faster than you migrate — turn on a <b>CI ratchet!</b>`;
       return v.pct >= 60 && v.pct < 90
-        ? `<b style='color:#fbbf24'>60–80% STALL ZONE (${v.pct}%):</b> Easy wins done — run a <b>dedicated tail sweep</b> &amp; align EM capacity to finish deleting old path!`
-        : `<b style='color:#60a5fa'>HEALTHY RAMP (${v.pct}%):</b> Ratchet holding, burn-down shrinking — keep slices small &amp; reversible!`;
+        ? `<b class='is-warn'>60–80% STALL ZONE (${v.pct}%):</b> Easy wins done — run a <b>dedicated tail sweep</b> &amp; align EM capacity to finish deleting old path!`
+        : `<b class='is-info'>HEALTHY RAMP (${v.pct}%):</b> Ratchet holding, burn-down shrinking — keep slices small &amp; reversible!`;
     }
   },
   exercises: [

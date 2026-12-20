@@ -239,7 +239,7 @@ export function ProductBrowser({ products }) {
     run: v => {
       if (!v.hasMemo) return "Parent re-renders -> <b>Child RE-RENDERS</b> (<code>useCallback</code>/<code>useMemo</code> alone do NOT stop child re-renders!).";
       if (!v.stableProps) return "Parent re-renders -> <b>Child RE-RENDERS</b> (1 inline <code>{}</code> or <code>() => {}</code> prop broke <code>React.memo</code>!).";
-      return "<b style='color:#4ade80'>Parent re-renders -> Child SKIPPED!</b> <code>React.memo</code> + stable props held.";
+      return "<b class='is-good'>Parent re-renders -> Child SKIPPED!</b> <code>React.memo</code> + stable props held.";
     }
   },
   exercises: [

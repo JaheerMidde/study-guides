@@ -254,9 +254,9 @@ function HomePage() {
       { id: "chunkDeleted", label: "Old chunk deleted by deploy? (1=yes, 0=no)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.chunkDeleted) return `<b style="color:#f87171">ChunkLoadError!</b> Caught by ErrorBoundary / <code>vite:preloadError</code> -> <b>1-time guarded reload</b> fetches fresh HTML manifest (CDN retention prevents this completely!).`;
+      if (v.chunkDeleted) return `<b class="is-bad">ChunkLoadError!</b> Caught by ErrorBoundary / <code>vite:preloadError</code> -> <b>1-time guarded reload</b> fetches fresh HTML manifest (CDN retention prevents this completely!).`;
       return v.prefetched
-        ? `<b style="color:#4ade80">Prefetched on hover:</b> chunk already in browser cache -> <b>instant navigation (0 spinner!)</b>.`
+        ? `<b class="is-good">Prefetched on hover:</b> chunk already in browser cache -> <b>instant navigation (0 spinner!)</b>.`
         : `<b>Lazy fetch on click:</b> downloads chunk after click (<code>startTransition</code> keeps previous route visible instead of flashing!).`;
     }
   },

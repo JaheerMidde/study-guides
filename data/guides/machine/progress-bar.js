@@ -246,9 +246,9 @@ registerGuide("progress-bar", {
       { id: "value", label: "Value", min: -10, max: 130, value: 40 }
     ],
     run: v => {
-      if (!v.known) return "<b style='color:#60a5fa'>Indeterminate:</b> moving stripe, no aria-valuenow; announced as busy.";
+      if (!v.known) return "<b class='is-info'>Indeterminate:</b> moving stripe, no aria-valuenow; announced as busy.";
       const pct = Math.min(100, Math.max(0, v.value));
-      return `<b style='color:#4ade80'>Determinate: ${pct}%</b> (input ${v.value}, clamped). aria-valuenow=${pct}.`;
+      return `<b class='is-good'>Determinate: ${pct}%</b> (input ${v.value}, clamped). aria-valuenow=${pct}.`;
     }
   },
   exercises: [

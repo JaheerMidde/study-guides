@@ -205,10 +205,10 @@ console.log(incidentMetrics({ startedMin: 0, detectedMin: 4, mitigatedMin: 15 })
     ],
     run: v => {
       if (v.phase === 0) return v.hasRollback
-        ? "<b style='color:#4ade80'>MITIGATE FIRST:</b> IC coordinates, Comms updates every 15m, Ops flips <b>rollback/kill-switch NOW</b> (debug AFTER recovery!)!"
-        : "<b style='color:#f87171'>SLOW RECOVERY RISK:</b> Disable broken feature/route via edge flag; add 1-click rollback as <b>P0 postmortem action!</b>";
-      if (v.phase === 1) return "<b style='color:#60a5fa'>VERIFY RECOVERY:</b> Watch error rate, <code>404</code>s, conversion &amp; latency settle; capture logs; announce RESOLVED!";
-      return "<b style='color:#a78bfa'>BLAMELESS POSTMORTEM (48h):</b> Factual UTC timeline, <code>5 Whys</code>, <i>'where we got lucky'</i>, owned P0/P1 automated guardrails!";
+        ? "<b class='is-good'>MITIGATE FIRST:</b> IC coordinates, Comms updates every 15m, Ops flips <b>rollback/kill-switch NOW</b> (debug AFTER recovery!)!"
+        : "<b class='is-bad'>SLOW RECOVERY RISK:</b> Disable broken feature/route via edge flag; add 1-click rollback as <b>P0 postmortem action!</b>";
+      if (v.phase === 1) return "<b class='is-info'>VERIFY RECOVERY:</b> Watch error rate, <code>404</code>s, conversion &amp; latency settle; capture logs; announce RESOLVED!";
+      return "<b class='is-accent'>BLAMELESS POSTMORTEM (48h):</b> Factual UTC timeline, <code>5 Whys</code>, <i>'where we got lucky'</i>, owned P0/P1 automated guardrails!";
     }
   },
   exercises: [

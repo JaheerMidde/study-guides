@@ -227,7 +227,7 @@ console.log("EUR:", formatCurrency("de-DE", "EUR", 99.5));`,
       const dir = loc === "ar" ? "rtl" : "ltr";
       const cat = new Intl.PluralRules(loc).select(v.count);
       const num = new Intl.NumberFormat(loc).format(1234.56);
-      return `<code>&lt;html lang="${loc}" dir="${dir}"&gt;</code><br>Plural category for <b>${v.count}</b>: <b style='color:#4ade80'>${cat}</b><br>Formatted 1234.56: <b>${num}</b>`;
+      return `<code>&lt;html lang="${loc}" dir="${dir}"&gt;</code><br>Plural category for <b>${v.count}</b>: <b class='is-good'>${cat}</b><br>Formatted 1234.56: <b>${num}</b>`;
     }
   },
   exercises: [

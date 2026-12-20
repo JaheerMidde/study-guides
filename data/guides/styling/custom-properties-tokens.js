@@ -220,8 +220,8 @@ registerGuide("custom-properties-tokens", {
       { id: "semantic", label: "Do components use semantic tokens? (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => v.semantic
-      ? "A dark theme changes <b style='color:#4ade80'>1 block of tokens</b> and 0 components."
-      : `A dark theme may change <b style='color:#f87171'>up to ${v.components} components</b>, because each one chose its own colours.`
+      ? "A dark theme changes <b class='is-good'>1 block of tokens</b> and 0 components."
+      : `A dark theme may change <b class='is-bad'>up to ${v.components} components</b>, because each one chose its own colours.`
   },
   exercises: [
     ["Find the problem", "`.button { background: var(--blue-600); }` and the new brand is green. What would you change?", "What does the button want to say?", "Use `--color-action` in the button, and let each brand set it. The name then stays true."],

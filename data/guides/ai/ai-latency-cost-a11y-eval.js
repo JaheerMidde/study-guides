@@ -210,8 +210,8 @@ console.log(canShipPromptChange({ baselinePass: 0.88, candidatePass: 0.84, p95Tt
       { id: "evals", label: "CI golden evals? (0=vibe-check, 1=50-500 cases)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      const cost = v.routing ? "<b style='color:#4ade80'>~6–10× cheaper &amp; faster TTFT</b> (small models + cached prefixes!)" : "<b style='color:#f87171'>10× pricier &amp; slower</b> (flagship model for simple tags!)";
-      const qual = v.evals ? "<b style='color:#4ade80'>Measurable quality</b> (eval gate + human-calibrated judge + Regen %)" : "<b style='color:#fbbf24'>Vibe-check risk!</b> Silent regressions slip straight to prod!";
+      const cost = v.routing ? "<b class='is-good'>~6–10× cheaper &amp; faster TTFT</b> (small models + cached prefixes!)" : "<b class='is-bad'>10× pricier &amp; slower</b> (flagship model for simple tags!)";
+      const qual = v.evals ? "<b class='is-good'>Measurable quality</b> (eval gate + human-calibrated judge + Regen %)" : "<b class='is-warn'>Vibe-check risk!</b> Silent regressions slip straight to prod!";
       return `Cost/Speed: ${cost}<br>Quality: ${qual}`;
     }
   },

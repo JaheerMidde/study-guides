@@ -208,11 +208,11 @@ console.log("Strict subdomain:", willSendCookie({ sameSite: "Strict", secure: tr
       { id: "req", label: "Cross-site req (0=GET link click, 1=hidden POST form, 2=fetch POST)", min: 0, max: 2, value: 1 }
     ],
     run: v => {
-      if (v.sameSite === 2) return "<b style='color:#f87171'>COOKIE SENT!</b> <code>SameSite=None; Secure</code> attaches cookies cross-site — <b>MUST verify CSRF token + Origin!</b>";
-      if (v.sameSite === 0) return "<b style='color:#4ade80'>BLOCKED!</b> <code>Strict</code> never sends cross-site (trade-off: email link clicks appear logged out!).";
+      if (v.sameSite === 2) return "<b class='is-bad'>COOKIE SENT!</b> <code>SameSite=None; Secure</code> attaches cookies cross-site — <b>MUST verify CSRF token + Origin!</b>";
+      if (v.sameSite === 0) return "<b class='is-good'>BLOCKED!</b> <code>Strict</code> never sends cross-site (trade-off: email link clicks appear logged out!).";
       return v.req === 0
-        ? "<b style='color:#fbbf24'>COOKIE SENT (Lax top-level GET)!</b> Great UX for email links — <b>just NEVER mutate state on GET!</b>"
-        : "<b style='color:#4ade80'>BLOCKED (Lax)!</b> Cross-site POST form / fetch drops the cookie — still layer <code>Origin</code> + CSRF token!";
+        ? "<b class='is-warn'>COOKIE SENT (Lax top-level GET)!</b> Great UX for email links — <b>just NEVER mutate state on GET!</b>"
+        : "<b class='is-good'>BLOCKED (Lax)!</b> Cross-site POST form / fetch drops the cookie — still layer <code>Origin</code> + CSRF token!";
     }
   },
   exercises: [

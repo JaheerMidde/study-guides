@@ -208,10 +208,10 @@ console.log(buildStrictCsp("r4nd0mB64==", "/api/csp-report"));`,
       { id: "strict", label: "CSP style (0=unsafe-inline allowlist, 1=nonce + strict-dynamic)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.strict) return "<b style='color:#f87171'>WEAK CSP!</b> <code>'unsafe-inline'</code> allows injected XSS scripts to run freely — switch to <b>nonce + strict-dynamic</b>!";
-      if (v.mode === 0) return "<b style='color:#fbbf24'>PHASE 1 (Report-Only):</b> Zero blocking, 0% outage risk — collect real violations &amp; filter extension noise for 1–2 weeks!";
-      if (v.mode === 1) return "<b style='color:#60a5fa'>PHASE 2 (Canary Enforce):</b> Blocks unapproved scripts on canary slice while monitoring errors &amp; checkout conversion!";
-      return "<b style='color:#4ade80'>PHASE 3 (Full Enforce):</b> Strong XSS defense-in-depth live — keep <code>report-to</code> ON permanently!";
+      if (!v.strict) return "<b class='is-bad'>WEAK CSP!</b> <code>'unsafe-inline'</code> allows injected XSS scripts to run freely — switch to <b>nonce + strict-dynamic</b>!";
+      if (v.mode === 0) return "<b class='is-warn'>PHASE 1 (Report-Only):</b> Zero blocking, 0% outage risk — collect real violations &amp; filter extension noise for 1–2 weeks!";
+      if (v.mode === 1) return "<b class='is-info'>PHASE 2 (Canary Enforce):</b> Blocks unapproved scripts on canary slice while monitoring errors &amp; checkout conversion!";
+      return "<b class='is-good'>PHASE 3 (Full Enforce):</b> Strong XSS defense-in-depth live — keep <code>report-to</code> ON permanently!";
     }
   },
   exercises: [

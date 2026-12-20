@@ -198,7 +198,7 @@ function CategoryList({ category }) {
     ],
     run: v => {
       const renders = 1 + v.related + (v.memo ? 0 : v.other);
-      return `The component renders <b style='color:${v.memo ? "#4ade80" : "#f87171"}'>${renders} times</b>. ${v.memo ? "Unrelated actions are ignored." : `${v.other} of them were for nothing.`}`;
+      return `The component renders <b class='${v.memo ? "is-good" : "is-bad"}'>${renders} times</b>. ${v.memo ? "Unrelated actions are ignored." : `${v.other} of them were for nothing.`}`;
     }
   },
   exercises: [

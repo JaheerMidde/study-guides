@@ -239,9 +239,9 @@ export function QuickLoginForm({ onLogin }) {
     run: v => {
       const initUncontrolled = v.initVal === 0;
       const nextControlled = v.nextVal === 1;
-      if (initUncontrolled && nextControlled) return "<b style='color:#f87171'>WARNING!</b> Started <b>uncontrolled</b> (<code>undefined</code>), switched to <b>controlled</b> (<code>'a'</code>)! Fix with <code>?? ''</code>.";
-      if (!initUncontrolled && !nextControlled) return "<b style='color:#f87171'>WARNING!</b> Started <b>controlled</b>, switched to <b>uncontrolled</b> (<code>undefined</code>)! Reset with <code>''</code>.";
-      return `<b style='color:#4ade80'>CLEAN!</b> Stayed ${nextControlled ? "<b>controlled</b>" : "<b>uncontrolled</b>"} for its whole lifetime.`;
+      if (initUncontrolled && nextControlled) return "<b class='is-bad'>WARNING!</b> Started <b>uncontrolled</b> (<code>undefined</code>), switched to <b>controlled</b> (<code>'a'</code>)! Fix with <code>?? ''</code>.";
+      if (!initUncontrolled && !nextControlled) return "<b class='is-bad'>WARNING!</b> Started <b>controlled</b>, switched to <b>uncontrolled</b> (<code>undefined</code>)! Reset with <code>''</code>.";
+      return `<b class='is-good'>CLEAN!</b> Stayed ${nextControlled ? "<b>controlled</b>" : "<b>uncontrolled</b>"} for its whole lifetime.`;
     }
   },
   exercises: [

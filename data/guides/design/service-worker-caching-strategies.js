@@ -223,10 +223,10 @@ console.log(typeof handleFetch);`,
       { id: "online", label: "Network status (0=offline, 1=online)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.reqType === 3) return v.online ? "<b style='color:#60a5fa'>Network-Only:</b> Hits server live (never cached!)" : "<b style='color:#fbbf24'>Network-Only (Offline):</b> Queue in **IndexedDB outbox** + show `'Will send when online'`!";
-      if (v.reqType === 0) return "<b style='color:#4ade80'>Cache-First:</b> Served in ~0 ms straight from Cache API (immutable hashed URL!).";
-      if (v.reqType === 1) return v.online ? "<b style='color:#4ade80'>Network-First (Online):</b> Fresh HTML returned &amp; cached!" : "<b style='color:#fbbf24'>Network-First (Offline):</b> Falls back to cached page or **`/offline.html`**!";
-      return v.online ? "<b style='color:#a78bfa'>Stale-While-Revalidate:</b> Instant cached copy + silent background refresh!" : "<b style='color:#fbbf24'>Stale-While-Revalidate (Offline):</b> Serves last cached avatar cleanly!";
+      if (v.reqType === 3) return v.online ? "<b class='is-info'>Network-Only:</b> Hits server live (never cached!)" : "<b class='is-warn'>Network-Only (Offline):</b> Queue in **IndexedDB outbox** + show `'Will send when online'`!";
+      if (v.reqType === 0) return "<b class='is-good'>Cache-First:</b> Served in ~0 ms straight from Cache API (immutable hashed URL!).";
+      if (v.reqType === 1) return v.online ? "<b class='is-good'>Network-First (Online):</b> Fresh HTML returned &amp; cached!" : "<b class='is-warn'>Network-First (Offline):</b> Falls back to cached page or **`/offline.html`**!";
+      return v.online ? "<b class='is-accent'>Stale-While-Revalidate:</b> Instant cached copy + silent background refresh!" : "<b class='is-warn'>Stale-While-Revalidate (Offline):</b> Serves last cached avatar cleanly!";
     }
   },
   exercises: [

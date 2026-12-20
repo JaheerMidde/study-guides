@@ -254,7 +254,7 @@ export function AddToCart({ productId, count }) {
     ],
     run: v => {
       if (v.fail) {
-        return "<b style='color:#facc15'>Rolled back.</b> The count showed +1, then returned to the real value, with the message 'Sorry, this item just sold out.'";
+        return "<b class='is-warn'>Rolled back.</b> The count showed +1, then returned to the real value, with the message 'Sorry, this item just sold out.'";
       }
       const added = v.key ? 1 : v.clicks;
       const colour = added === 1 ? '#4ade80' : '#f87171';

@@ -244,7 +244,7 @@ registerGuide("gpu-layers-will-change-containment", {
     ],
     run: v => {
       const mb = Math.round(v.promoted * 2.5);
-      const mem = v.promoted > 10 ? `<b style='color:#f87171'>~${mb} MB of GPU memory</b> for layers` : `<b style='color:#4ade80'>~${mb} MB</b> for layers`;
+      const mem = v.promoted > 10 ? `<b class='is-bad'>~${mb} MB of GPU memory</b> for layers` : `<b class='is-good'>~${mb} MB</b> for layers`;
       const render = v.cv ? 'Initial render skips off-screen sections.' : 'All 30 sections laid out and painted at load.';
       return `${mem}. ${render}`;
     }

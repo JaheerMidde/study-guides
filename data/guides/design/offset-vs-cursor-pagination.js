@@ -225,7 +225,7 @@ console.log("merged:", mergePage({ p4: { id: "p4" } }, ["p4"], [{ id: "p4" }, { 
       for (let i = 0; i < v.newPosts; i++) db.unshift(6 + i);
       const p2 = v.cursorMode ? db.filter(x => x < 4).slice(0, 2) : db.slice(2, 4);
       const dupes = p2.filter(x => x === 5 || x === 4);
-      const status = dupes.length ? `<b style='color:#f87171'>DUPLICATES: ${dupes.join(", ")}!</b>` : `<b style='color:#4ade80'>Clean continuation! (0 duplicates, 0 skips)</b>`;
+      const status = dupes.length ? `<b class='is-bad'>DUPLICATES: ${dupes.join(", ")}!</b>` : `<b class='is-good'>Clean continuation! (0 duplicates, 0 skips)</b>`;
       return `Page 1 was: <b>[5, 4]</b><br>DB now: [${db.join(", ")}]<br>Page 2 returns: <b>[${p2.join(", ")}]</b> — ${status}`;
     }
   },

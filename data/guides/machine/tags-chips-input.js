@@ -285,7 +285,7 @@ export function InviteInput({ name = 'emails' }) {
       { id: "invalid", label: "Invalid entries pasted", min: 0, max: 5, value: 1 },
       { id: "dupes", label: "Duplicates of existing chips", min: 0, max: 5, value: 2 }
     ],
-    run: v => `<b style='color:#4ade80'>${v.valid} valid chips</b>, <b style='color:#f87171'>${v.invalid} invalid (shown for fixing)</b>, ${v.dupes} duplicates ignored. Submit ${v.invalid ? 'disabled until fixed' : 'enabled'}.`
+    run: v => `<b class='is-good'>${v.valid} valid chips</b>, <b class='is-bad'>${v.invalid} invalid (shown for fixing)</b>, ${v.dupes} duplicates ignored. Submit ${v.invalid ? 'disabled until fixed' : 'enabled'}.`
   },
   exercises: [
     [

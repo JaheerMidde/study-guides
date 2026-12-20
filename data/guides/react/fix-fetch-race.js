@@ -242,8 +242,8 @@ export function OrderDetails({ orderId }) {
       const race = v.d101 > t102;
       if (!race) return `No race this time: #101 finishes (${v.d101}ms) before #102 (${t102}ms) — <b>but real networks aren't predictable!</b>`;
       return v.guarded
-        ? `<b style="color:#4ade80">SAFE!</b> #101 aborted at 100ms; #102 renders at ${t102}ms and stays displayed.`
-        : `<b style="color:#f87171">BUG!</b> #102 renders at ${t102}ms, then slow #101 arrives at ${v.d101}ms and <b>OVERWRITES UI with Order #101!</b>`;
+        ? `<b class="is-good">SAFE!</b> #101 aborted at 100ms; #102 renders at ${t102}ms and stays displayed.`
+        : `<b class="is-bad">BUG!</b> #102 renders at ${t102}ms, then slow #101 arrives at ${v.d101}ms and <b>OVERWRITES UI with Order #101!</b>`;
     }
   },
   exercises: [

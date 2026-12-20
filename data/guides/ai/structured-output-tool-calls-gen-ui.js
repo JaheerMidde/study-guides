@@ -212,11 +212,11 @@ console.log("rogue:", decideToolExecution("__proto__"));`,
       { id: "validZod", label: "Passes Zod schema? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.toolKind === 2) return "<b style='color:#f87171'>BLOCKED!</b> Unknown / prototype key rejected by <code>Map</code> allowlist → safe text fallback!";
-      if (!v.validZod) return "<b style='color:#fbbf24'>SCHEMA FAILED:</b> <code>Zod.safeParse()</code> rejected malformed props → renders calm fallback (no crash!)";
+      if (v.toolKind === 2) return "<b class='is-bad'>BLOCKED!</b> Unknown / prototype key rejected by <code>Map</code> allowlist → safe text fallback!";
+      if (!v.validZod) return "<b class='is-warn'>SCHEMA FAILED:</b> <code>Zod.safeParse()</code> rejected malformed props → renders calm fallback (no crash!)";
       return v.toolKind === 0
-        ? "<b style='color:#4ade80'>AUTO-RUN (read-only):</b> Server verifies RBAC, returns real DB data → renders allowlisted <code>&lt;WeatherCard /&gt;</code>!"
-        : "<b style='color:#fbbf24'>HITL PAUSED (write):</b> Renders <b>Confirm / Cancel</b> card w/ exact amount &amp; <code>Idempotency-Key: toolCallId</code>!";
+        ? "<b class='is-good'>AUTO-RUN (read-only):</b> Server verifies RBAC, returns real DB data → renders allowlisted <code>&lt;WeatherCard /&gt;</code>!"
+        : "<b class='is-warn'>HITL PAUSED (write):</b> Renders <b>Confirm / Cancel</b> card w/ exact amount &amp; <code>Idempotency-Key: toolCallId</code>!";
     }
   },
   exercises: [

@@ -211,10 +211,10 @@ console.log(checkInstallCommand("npm ci --ignore-scripts"));`,
       { id: "protected", label: "Controls enabled? (0=none, 1=hardened)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.protected) return "<b style='color:#f87171'>EXPOSED!</b> Compromised CDN or vendor tag gets full origin DOM, cookies &amp; keystrokes (Magecart risk!).";
-      if (v.target === 0) return "<b style='color:#fbbf24'>NO SRI (mutable!):</b> Ban off <code>/checkout</code> &amp; <code>/login</code>, enforce strict CSP, restrict GTM editor access!";
-      if (v.target === 1) return "<b style='color:#4ade80'>SRI PROTECTED!</b> <code>sha384</code> + <code>crossorigin='anonymous'</code> blocks 1-byte CDN tampering (self-hosting is even safer!).";
-      return "<b style='color:#4ade80'>SANDBOXED!</b> Separate-origin <code>&lt;iframe&gt;</code> keeps partner code physically off your checkout origin!";
+      if (!v.protected) return "<b class='is-bad'>EXPOSED!</b> Compromised CDN or vendor tag gets full origin DOM, cookies &amp; keystrokes (Magecart risk!).";
+      if (v.target === 0) return "<b class='is-warn'>NO SRI (mutable!):</b> Ban off <code>/checkout</code> &amp; <code>/login</code>, enforce strict CSP, restrict GTM editor access!";
+      if (v.target === 1) return "<b class='is-good'>SRI PROTECTED!</b> <code>sha384</code> + <code>crossorigin='anonymous'</code> blocks 1-byte CDN tampering (self-hosting is even safer!).";
+      return "<b class='is-good'>SANDBOXED!</b> Separate-origin <code>&lt;iframe&gt;</code> keeps partner code physically off your checkout origin!";
     }
   },
   exercises: [

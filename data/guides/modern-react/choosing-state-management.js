@@ -274,7 +274,7 @@ export function ProductsPage() {
         v.freq ? "Zustand with selectors, or Redux Toolkit for large teams." : "Context is enough for rarely changing values.",
         "A state machine: useReducer with a status, or XState."
       ];
-      return `<b style='color:#4ade80'>Best home:</b> ${answers[v.kind]}`;
+      return `<b class='is-good'>Best home:</b> ${answers[v.kind]}`;
     }
   },
   exercises: [

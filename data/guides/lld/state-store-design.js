@@ -212,10 +212,10 @@ function CartBadge() {
       { id: "factory", label: "Store (0 = one shared, 1 = one for each request)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.factory) return `<b style='color:#4ade80'>${v.users} separate store${v.users > 1 ? "s" : ""}.</b> Each person sees only their own cart.`;
+      if (v.factory) return `<b class='is-good'>${v.users} separate store${v.users > 1 ? "s" : ""}.</b> Each person sees only their own cart.`;
       return v.users > 1
-        ? `<b style='color:#f87171'>1 store shared by ${v.users} people.</b> One visitor's cart can appear on another visitor's page.`
-        : "<b style='color:#facc15'>It looks fine with one visitor.</b> The problem appears only under real traffic.";
+        ? `<b class='is-bad'>1 store shared by ${v.users} people.</b> One visitor's cart can appear on another visitor's page.`
+        : "<b class='is-warn'>It looks fine with one visitor.</b> The problem appears only under real traffic.";
     }
   },
   exercises: [

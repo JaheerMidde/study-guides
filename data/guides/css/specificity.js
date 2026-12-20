@@ -241,10 +241,10 @@ registerGuide("specificity", {
       { id: "seen", label: "DevTools shows (0 rule missing, 1 warning icon, 2 crossed out, 3 active)", min: 0, max: 3, value: 2 }
     ],
     run: v => [
-      "<b style='color:#f87171'>Not matching.</b> Check class names, parent selectors, media queries and whether the file loaded.",
-      "<b style='color:#f87171'>Invalid declaration.</b> Fix the property name or value (typo, unit with a space, unsupported value).",
-      "<b style='color:#facc15'>Lost the cascade.</b> Find the active rule: importance, layer, specificity, then source order.",
-      "<b style='color:#4ade80'>Applied.</b> If it still looks wrong, check inheritance, a child element, or context (display, positioning)."
+      "<b class='is-bad'>Not matching.</b> Check class names, parent selectors, media queries and whether the file loaded.",
+      "<b class='is-bad'>Invalid declaration.</b> Fix the property name or value (typo, unit with a space, unsupported value).",
+      "<b class='is-warn'>Lost the cascade.</b> Find the active rule: importance, layer, specificity, then source order.",
+      "<b class='is-good'>Applied.</b> If it still looks wrong, check inheritance, a child element, or context (display, positioning)."
     ][v.seen]
   },
   exercises: [

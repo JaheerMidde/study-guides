@@ -238,8 +238,8 @@ export function useCartStore(selector) {
       { id: "mode", label: "Store architecture (0=module singleton, 1=createStore+Context+useRef)", min: 0, max: 1, value: 0 }
     ],
     run: v => v.mode
-      ? `<b style="color:#4ade80">ISOLATED!</b><br>Request A (Alice): Store #1 → <code>['iPhone']</code><br>Request B (Bob): Store #2 → <code>['Charger']</code> (0 cross-user bleed!)`
-      : `<b style="color:#f87171">P0 DATA BREACH!</b><br>Request A (Alice) writes <code>['iPhone']</code> into global singleton.<br>Request B (Bob) renders 3 ms later → <b>receives Alice's <code>['iPhone']</code>!</b>`
+      ? `<b class="is-good">ISOLATED!</b><br>Request A (Alice): Store #1 → <code>['iPhone']</code><br>Request B (Bob): Store #2 → <code>['Charger']</code> (0 cross-user bleed!)`
+      : `<b class="is-bad">P0 DATA BREACH!</b><br>Request A (Alice) writes <code>['iPhone']</code> into global singleton.<br>Request B (Bob) renders 3 ms later → <b>receives Alice's <code>['iPhone']</code>!</b>`
   },
   exercises: [
     [

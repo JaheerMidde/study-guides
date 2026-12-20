@@ -283,8 +283,8 @@ export function CheckoutWizard({ onSubmit }) {
     run: v => {
       if (v.step === 2) return "Review step: 'Place order' submits once with an idempotency key.";
       return v.valid
-        ? `<b style='color:#4ade80'>Continue → step ${v.step + 2}</b>; focus moves to its heading.`
-        : "<b style='color:#f87171'>Stays on this step</b>; error summary shown and focused.";
+        ? `<b class='is-good'>Continue → step ${v.step + 2}</b>; focus moves to its heading.`
+        : "<b class='is-bad'>Stays on this step</b>; error summary shown and focused.";
     }
   },
   exercises: [

@@ -222,9 +222,9 @@ tracker.settle({ id, result: { rows: 50000 } });`,
       { id: "transfer", label: "Use Transferable [buf]? (0=copy, 1=transfer)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.ms < 15) return `<b style='color:#fbbf24'>STAY ON MAIN THREAD (${v.ms} ms):</b> Worker startup/messaging overhead outweighs a tiny task!`;
-      if (v.mb >= 10 && !v.transfer) return `<b style='color:#f87171'>COPY BOTTLENECK!</b> Structured Clone deep-copies <b>${v.mb} MB</b> — pass <code>[buf]</code> in transfer list for O(1) zero-copy!`;
-      return `<b style='color:#4ade80'>OFFLOAD TO DEDICATED WORKER (${v.ms} ms):</b> Main thread stays 60 fps! ${v.mb ? `Transferred <b>${v.mb} MB</b> in O(1) (sender detached).` : ""}`;
+      if (v.ms < 15) return `<b class='is-warn'>STAY ON MAIN THREAD (${v.ms} ms):</b> Worker startup/messaging overhead outweighs a tiny task!`;
+      if (v.mb >= 10 && !v.transfer) return `<b class='is-bad'>COPY BOTTLENECK!</b> Structured Clone deep-copies <b>${v.mb} MB</b> — pass <code>[buf]</code> in transfer list for O(1) zero-copy!`;
+      return `<b class='is-good'>OFFLOAD TO DEDICATED WORKER (${v.ms} ms):</b> Main thread stays 60 fps! ${v.mb ? `Transferred <b>${v.mb} MB</b> in O(1) (sender detached).` : ""}`;
     }
   },
   exercises: [

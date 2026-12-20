@@ -213,10 +213,10 @@ console.log(handleOAuthCallback({ urlSearch: "?code=abc&state=s123", storedState
       { id: "param", label: "Missing check (0=none, 1=no PKCE, 2=no state, 3=no IdP logout)", min: 0, max: 3, value: 0 }
     ],
     run: v => {
-      if (v.param === 1) return "<b style='color:#f87171'>CODE INTERCEPTION RISK!</b> Stolen <code>?code=</code> can be exchanged at <code>/token</code> without <code>code_verifier</code>!";
-      if (v.param === 2) return "<b style='color:#f87171'>LOGIN CSRF RISK!</b> Attacker forces victim into attacker's account without <code>state</code> verification!";
-      if (v.param === 3) return "<b style='color:#fbbf24'>LOCAL-ONLY LOGOUT!</b> IdP SSO cookie stays alive — next user clicking Login re-enters User A's account!";
-      return "<b style='color:#4ade80'>OAUTH 2.1 HARDENED!</b> PKCE <code>S256</code> + <code>state</code> + <code>nonce</code> + BFF <code>HttpOnly</code> cookie + RP-Initiated &amp; tab logout!";
+      if (v.param === 1) return "<b class='is-bad'>CODE INTERCEPTION RISK!</b> Stolen <code>?code=</code> can be exchanged at <code>/token</code> without <code>code_verifier</code>!";
+      if (v.param === 2) return "<b class='is-bad'>LOGIN CSRF RISK!</b> Attacker forces victim into attacker's account without <code>state</code> verification!";
+      if (v.param === 3) return "<b class='is-warn'>LOCAL-ONLY LOGOUT!</b> IdP SSO cookie stays alive — next user clicking Login re-enters User A's account!";
+      return "<b class='is-good'>OAUTH 2.1 HARDENED!</b> PKCE <code>S256</code> + <code>state</code> + <code>nonce</code> + BFF <code>HttpOnly</code> cookie + RP-Initiated &amp; tab logout!";
     }
   },
   exercises: [

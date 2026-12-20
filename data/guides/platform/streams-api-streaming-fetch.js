@@ -223,8 +223,8 @@ const s = new ReadableStream({ start(c) { c.enqueue('{"n":1}\\n{"n":2}'); c.clos
       { id: "stream", label: "Method (0=await res.text(), 1=Web Streams pipeThrough)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.stream) return `<b style='color:#f87171'>RAM SPIKE (~${v.sizeMb * 2} MB)!</b> <code>res.text()</code> buffers the entire file before parsing row 1 — mobile tabs crash OOM!`;
-      return `<b style='color:#4ade80'>FLAT MEMORY (~0.1 MB buffer)!</b> <code>pipeThrough(TextDecoderStream)</code> processes row 1 immediately w/ automatic <b>backpressure</b>!`;
+      if (!v.stream) return `<b class='is-bad'>RAM SPIKE (~${v.sizeMb * 2} MB)!</b> <code>res.text()</code> buffers the entire file before parsing row 1 — mobile tabs crash OOM!`;
+      return `<b class='is-good'>FLAT MEMORY (~0.1 MB buffer)!</b> <code>pipeThrough(TextDecoderStream)</code> processes row 1 immediately w/ automatic <b>backpressure</b>!`;
     }
   },
   exercises: [

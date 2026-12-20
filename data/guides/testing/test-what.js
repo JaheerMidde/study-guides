@@ -209,11 +209,11 @@ assertEq("100% off", applyDiscount(500, 100), 0);`,
       { id: "pure", label: "Pure math/logic? (0=UI flow, 1=pure function)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.risk === 1) return "<b style='color:#fbbf24'>SKIP OR SNAPSHOT LIGHTLY:</b> Let TypeScript/visual checks handle trivial static UI — save test time for real risk!";
-      if (v.pure) return `<b style='color:#4ade80'>UNIT TEST (risk ${v.risk}/5):</b> Fast millisecond tests covering happy + boundary + error inputs!`;
+      if (v.risk === 1) return "<b class='is-warn'>SKIP OR SNAPSHOT LIGHTLY:</b> Let TypeScript/visual checks handle trivial static UI — save test time for real risk!";
+      if (v.pure) return `<b class='is-good'>UNIT TEST (risk ${v.risk}/5):</b> Fast millisecond tests covering happy + boundary + error inputs!`;
       return v.risk >= 4
-        ? `<b style='color:#60a5fa'>INTEGRATION + E2E (risk ${v.risk}/5):</b> RTL + MSW for all states (loading/error/success) + 1 Playwright happy-path journey!`
-        : `<b style='color:#a78bfa'>INTEGRATION TEST (risk ${v.risk}/5):</b> RTL + MSW testing observable roles, inputs &amp; server errors!`;
+        ? `<b class='is-info'>INTEGRATION + E2E (risk ${v.risk}/5):</b> RTL + MSW for all states (loading/error/success) + 1 Playwright happy-path journey!`
+        : `<b class='is-accent'>INTEGRATION TEST (risk ${v.risk}/5):</b> RTL + MSW testing observable roles, inputs &amp; server errors!`;
     }
   },
   exercises: [

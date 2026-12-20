@@ -281,10 +281,10 @@ export async function cancelOrder(id) {
       { id: "owner", label: "Checks ownership, not just login (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.where < 2) return "<b style='color:#f87171'>Bypassable.</b> Direct calls to actions or handlers, or a misconfigured proxy, reach the data unchecked.";
+      if (v.where < 2) return "<b class='is-bad'>Bypassable.</b> Direct calls to actions or handlers, or a misconfigured proxy, reach the data unchecked.";
       return v.owner
-        ? "<b style='color:#4ade80'>Protected.</b> Every read and write verifies the session and that this user owns the item."
-        : "<b style='color:#facc15'>Half protected.</b> Logged-in users can still read other users' items by changing the id.";
+        ? "<b class='is-good'>Protected.</b> Every read and write verifies the session and that this user owns the item."
+        : "<b class='is-warn'>Half protected.</b> Logged-in users can still read other users' items by changing the id.";
     }
   },
   exercises: [

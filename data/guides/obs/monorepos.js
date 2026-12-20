@@ -323,7 +323,7 @@ pnpm turbo run lint test build --affected`,
     ],
     run: v => {
       const all = v.packages * v.min, some = Math.max(1, Math.round(v.packages * v.affected / 100)) * v.min;
-      return `Everything: <b style='color:#f87171'>${all} minutes of work</b>. Only what is affected: <b style='color:${some > all / 2 ? "#facc15" : "#4ade80"}'>${some} minutes</b>. ${v.affected > 50 ? "Most packages depend on each other, so the tool can't help much." : "Good boundaries keep this number small."}`;
+      return `Everything: <b class='is-bad'>${all} minutes of work</b>. Only what is affected: <b class='${some > all / 2 ? "is-warn" : "is-good"}'>${some} minutes</b>. ${v.affected > 50 ? "Most packages depend on each other, so the tool can't help much." : "Good boundaries keep this number small."}`;
     }
   },
   exercises: [

@@ -244,7 +244,7 @@ export function watchLayoutShifts() {
     ],
     run: v => {
       const cls = 0.04 + (v.bannerPush ? 0.27 : 0) + (v.unsizedImg ? 0.14 : 0) + (v.fontSwap ? 0.05 : 0);
-      const label = cls <= 0.1 ? "<b style='color:#4ade80'>GOOD (≤ 0.10)</b>" : cls <= 0.25 ? "<b style='color:#fbbf24'>NEEDS WORK</b>" : "<b style='color:#f87171'>POOR (> 0.25!)</b>";
+      const label = cls <= 0.1 ? "<b class='is-good'>GOOD (≤ 0.10)</b>" : cls <= 0.25 ? "<b class='is-warn'>NEEDS WORK</b>" : "<b class='is-bad'>POOR (> 0.25!)</b>";
       return `Estimated catalog CLS: <b>${cls.toFixed(2)}</b> — ${label}`;
     }
   },

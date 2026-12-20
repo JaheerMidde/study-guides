@@ -267,11 +267,11 @@ export function Comments({ initial }) {
       { id: "optimistic", label: "useOptimistic (0 = off, 1 = on)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.valid) return "<b style='color:#facc15'>Validation:</b> the action returns <code>{ error: 'Please write something first.' }</code> and nothing is sent.";
+      if (!v.valid) return "<b class='is-warn'>Validation:</b> the action returns <code>{ error: 'Please write something first.' }</code> and nothing is sent.";
       const instant = v.optimistic ? 'The comment appears instantly (faded), the button shows Posting…' : 'The button shows Posting…, the comment appears after the server replies';
       return v.server
-        ? `<b style='color:#4ade80'>Saved.</b> ${instant}, then it turns solid.`
-        : `<b style='color:#f87171'>Failed.</b> ${instant}; then it disappears and 'Could not post' is shown.`;
+        ? `<b class='is-good'>Saved.</b> ${instant}, then it turns solid.`
+        : `<b class='is-bad'>Failed.</b> ${instant}; then it disappears and 'Could not post' is shown.`;
     }
   },
   exercises: [

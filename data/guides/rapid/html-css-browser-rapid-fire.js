@@ -208,8 +208,8 @@ registerGuide("html-css-browser-rapid-fire", {
       { id: "bb", label: "box-sizing (0 = content-box, 1 = border-box)", min: 0, max: 1, value: 0 }
     ],
     run: v => v.bb
-      ? `The box is <b style='color:#4ade80'>${Math.max(v.width, 2 * v.padding)} px</b> wide. The content gets ${Math.max(0, v.width - 2 * v.padding)} px.`
-      : `The box is <b style='color:${v.padding ? "#facc15" : "#4ade80"}'>${v.width + 2 * v.padding} px</b> wide: ${v.width} for the content and ${2 * v.padding} for the padding.`
+      ? `The box is <b class='is-good'>${Math.max(v.width, 2 * v.padding)} px</b> wide. The content gets ${Math.max(0, v.width - 2 * v.padding)} px.`
+      : `The box is <b class='${v.padding ? "is-warn" : "is-good"}'>${v.width + 2 * v.padding} px</b> wide: ${v.width} for the content and ${2 * v.padding} for the padding.`
   },
   exercises: [
     ["Shorten it", "Someone answers 'What is semantic HTML?' with a three-minute speech. Write a two-sentence version.", "Point first, then a reason.", "Semantic HTML means choosing elements that describe the content, such as `nav` or `button`. Browsers, screen readers and search engines can then understand the page, and you get keyboard support for free."],

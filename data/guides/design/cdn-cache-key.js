@@ -211,10 +211,10 @@ Cache-Control: public, max-age=60, s-maxage=3600, stale-while-revalidate=600
       { id: "keyLocale", label: "Include locale in path/key? (1=yes, 0=missing)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.keyLocale) return "<b style='color:#f87171'>WRONG-CONTENT / LEAK BUG!</b> First visitor sets cache — French shoppers receive <b>English HTML</b> (or wrong currency)!";
+      if (!v.keyLocale) return "<b class='is-bad'>WRONG-CONTENT / LEAK BUG!</b> First visitor sets cache — French shoppers receive <b>English HTML</b> (or wrong currency)!";
       return v.stripUtm
-        ? "<b style='color:#4ade80'>OPTIMAL (~95% hit rate):</b> Ad clicks share 1 entry; locales cleanly isolated!"
-        : "<b style='color:#fbbf24'>LOW HIT RATE (~5%):</b> Every unique <code>?fbclid=</code> hits your origin server directly!";
+        ? "<b class='is-good'>OPTIMAL (~95% hit rate):</b> Ad clicks share 1 entry; locales cleanly isolated!"
+        : "<b class='is-warn'>LOW HIT RATE (~5%):</b> Every unique <code>?fbclid=</code> hits your origin server directly!";
     }
   },
   exercises: [

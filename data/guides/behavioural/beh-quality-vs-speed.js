@@ -185,10 +185,10 @@ Lesson     The refund screen slipped to February. Now I book the
       { id: "agreed", label: "Agreed with others? (0 = no, 1 = yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.harm) return "<b style='color:#f87171'>Protect this.</b> Cut something else instead.";
-      if (!v.undo) return "<b style='color:#facc15'>Slow down a little.</b> Add a flag or a rollback first.";
-      if (!v.agreed) return "<b style='color:#facc15'>Good candidate, but say it out loud.</b> A hidden shortcut is a trap for someone else.";
-      return "<b style='color:#4ade80'>Good shortcut.</b> Simplify it, write the follow-up ticket, and ship.";
+      if (v.harm) return "<b class='is-bad'>Protect this.</b> Cut something else instead.";
+      if (!v.undo) return "<b class='is-warn'>Slow down a little.</b> Add a flag or a rollback first.";
+      if (!v.agreed) return "<b class='is-warn'>Good candidate, but say it out loud.</b> A hidden shortcut is a trap for someone else.";
+      return "<b class='is-good'>Good shortcut.</b> Simplify it, write the follow-up ticket, and ship.";
     }
   },
   exercises: [

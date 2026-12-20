@@ -246,8 +246,8 @@ registerGuide("cascade-layers-third-party", {
       { id: "spec", label: "Library selector specificity (classes)", min: 1, max: 6, value: 3 }
     ],
     run: v => v.vendorLayered
-      ? `<b style='color:#4ade80'>Your .title wins.</b> The library's ${v.spec}-class selector is in an earlier layer, so specificity never gets compared.`
-      : `<b style='color:#f87171'>The library wins.</b> Unlayered CSS beats all layered styles; your only options would be hacks or !important.`
+      ? `<b class='is-good'>Your .title wins.</b> The library's ${v.spec}-class selector is in an earlier layer, so specificity never gets compared.`
+      : `<b class='is-bad'>The library wins.</b> Unlayered CSS beats all layered styles; your only options would be hacks or !important.`
   },
   exercises: [
     [

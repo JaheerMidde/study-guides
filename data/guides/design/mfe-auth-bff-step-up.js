@@ -224,9 +224,9 @@ Promise.all([auth.refreshOnce(), auth.refreshOnce(), auth.refreshOnce()])
       { id: "tabs", label: "Open tabs", min: 1, max: 6, value: 3 }
     ],
     run: v => {
-      if (v.action === 0) return `<b style='color:#4ade80'>SINGLE-FLIGHT + WEB LOCKS:</b> ${v.tabs} tabs &amp; 6 remotes trigger <b>EXACTLY 1 refresh</b> (no reuse-detection logout!)`;
-      if (v.action === 1) return "<b style='color:#fbbf24'>STEP-UP MFA:</b> <code>403 STEP_UP_REQUIRED</code> → Shell MFA modal → replay <b>once</b> with same <code>Idempotency-Key</code>!";
-      return `<b style='color:#60a5fa'>GLOBAL LOGOUT:</b> BFF revokes cookie + <code>BroadcastChannel</code> wipes caches across all <b>${v.tabs} tabs &amp; 6 remotes</b>!`;
+      if (v.action === 0) return `<b class='is-good'>SINGLE-FLIGHT + WEB LOCKS:</b> ${v.tabs} tabs &amp; 6 remotes trigger <b>EXACTLY 1 refresh</b> (no reuse-detection logout!)`;
+      if (v.action === 1) return "<b class='is-warn'>STEP-UP MFA:</b> <code>403 STEP_UP_REQUIRED</code> → Shell MFA modal → replay <b>once</b> with same <code>Idempotency-Key</code>!";
+      return `<b class='is-info'>GLOBAL LOGOUT:</b> BFF revokes cookie + <code>BroadcastChannel</code> wipes caches across all <b>${v.tabs} tabs &amp; 6 remotes</b>!`;
     }
   },
   exercises: [

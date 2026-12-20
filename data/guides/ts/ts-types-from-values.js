@@ -256,7 +256,7 @@ type Product = (typeof products)[number];             // { id: string; name: str
       const union = v.asConst ? "<code>(typeof SIZES)[number]</code> is <b>'S' | 'M' | 'L'</b>" : "<code>(typeof SIZES)[number]</code> is just <b>string</b>";
       const typo = v.satisfies ? 'theme.primry is a <b>compile error</b>' : 'theme.primry <b>compiles</b> (typo missed)';
       const good = v.asConst && v.satisfies;
-      return `<span style='color:${good ? '#4ade80' : '#facc15'}'>${union}; ${typo}.</span>`;
+      return `<span class='${good ? "is-good" : "is-warn"}'>${union}; ${typo}.</span>`;
     }
   },
   exercises: [

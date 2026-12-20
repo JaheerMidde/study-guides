@@ -232,8 +232,8 @@ console.log("synced comment:", store.getState().comments["tmp-1"]);`,
       { id: "strategy", label: "Rollback (0=whole snapshot, 1=per-entity delta)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.overlap && !v.strategy) return "<b style='color:#f87171'>BUG!</b> Rolling back whole store snapshot on Post A <b>erased</b> the user's successful like on Post B!";
-      return "<b style='color:#4ade80'>SAFE!</b> Per-entity delta rollback undoes only the failed action — all concurrent likes/comments stay intact!";
+      if (v.overlap && !v.strategy) return "<b class='is-bad'>BUG!</b> Rolling back whole store snapshot on Post A <b>erased</b> the user's successful like on Post B!";
+      return "<b class='is-good'>SAFE!</b> Per-entity delta rollback undoes only the failed action — all concurrent likes/comments stay intact!";
     }
   },
   exercises: [

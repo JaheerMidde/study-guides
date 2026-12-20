@@ -340,12 +340,12 @@ export function BfcacheFriendly({ refreshCart }) {
     run: v => {
       if (v.kind === 0) {
         return v.link
-          ? "<b style='color:#4ade80'>Instant.</b> The router cache reuses the page and restores scroll. No server request."
-          : "<b style='color:#f87171'>Slow.</b> Plain <code>&lt;a&gt;</code> links reload the whole document, so the router cache never helps.";
+          ? "<b class='is-good'>Instant.</b> The router cache reuses the page and restores scroll. No server request."
+          : "<b class='is-bad'>Slow.</b> Plain <code>&lt;a&gt;</code> links reload the whole document, so the router cache never helps.";
       }
       return v.unload
-        ? "<b style='color:#f87171'>Slow.</b> The unload listener makes the page ineligible for bfcache, so the browser loads it again from scratch."
-        : "<b style='color:#4ade80'>Instant.</b> The browser restores the frozen page from bfcache, including scroll and form state.";
+        ? "<b class='is-bad'>Slow.</b> The unload listener makes the page ineligible for bfcache, so the browser loads it again from scratch."
+        : "<b class='is-good'>Instant.</b> The browser restores the frozen page from bfcache, including scroll and form state.";
     }
   },
   exercises: [

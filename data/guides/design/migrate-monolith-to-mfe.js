@@ -212,8 +212,8 @@ console.log("after rollback:", pickOrigin({ path: "/account/profile", userId: "u
       { id: "canary", label: "Pilot slice canary %", min: 0, max: 100, value: 10 }
     ],
     run: v => {
-      if (v.devs < 30 && !v.blocked) return `<b style='color:#4ade80'>STAY ON MODULAR MONOLITH (${v.devs} devs)!</b> Use monorepo + strict boundaries + remote CI cache — avoid MFE tax!`;
-      return `<b style='color:#60a5fa'>STRANGLER FIG MFE (${v.devs} devs):</b> Route low-risk leaf slice via edge seam at <b>${v.canary}% canary</b> with &lt;60s rollback to legacy!`;
+      if (v.devs < 30 && !v.blocked) return `<b class='is-good'>STAY ON MODULAR MONOLITH (${v.devs} devs)!</b> Use monorepo + strict boundaries + remote CI cache — avoid MFE tax!`;
+      return `<b class='is-info'>STRANGLER FIG MFE (${v.devs} devs):</b> Route low-risk leaf slice via edge seam at <b>${v.canary}% canary</b> with &lt;60s rollback to legacy!`;
     }
   },
   exercises: [

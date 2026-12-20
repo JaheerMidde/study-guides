@@ -216,7 +216,7 @@ registerGuide("rtl-layout", {
       { id: "rtl", label: "Direction (0 = LTR, 1 = RTL)", min: 0, max: 1, value: 1 },
       { id: "logical", label: "CSS (0 = padding-left, 1 = padding-inline-start)", min: 0, max: 1, value: 0 }
     ],
-    run: v => `<div dir="${v.rtl ? "rtl" : "ltr"}" style="border:1px dashed #8ea2ff;padding-block:12px;${v.logical ? "padding-inline-start" : "padding-left"}:48px;${v.logical ? "border-inline-start" : "border-left"}:6px solid #8ea2ff">${v.rtl ? "مرحبا" : "Hello"}</div>${v.rtl && !v.logical ? "<b style='color:#f87171'>The space and the line are on the wrong side.</b>" : "<b style='color:#4ade80'>The space and the line are where reading begins.</b>"}`
+    run: v => `<div dir="${v.rtl ? "rtl" : "ltr"}" style="border:1px dashed #8ea2ff;padding-block:12px;${v.logical ? "padding-inline-start" : "padding-left"}:48px;${v.logical ? "border-inline-start" : "border-left"}:6px solid #8ea2ff">${v.rtl ? "مرحبا" : "Hello"}</div>${v.rtl && !v.logical ? "<b class='is-bad'>The space and the line are on the wrong side.</b>" : "<b class='is-good'>The space and the line are where reading begins.</b>"}`
   },
   exercises: [
     ["Convert it", "`.badge { position: absolute; top: 8px; right: 8px; }` How do you write it for both directions?", "Which side changes?", "`.badge { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }`"],

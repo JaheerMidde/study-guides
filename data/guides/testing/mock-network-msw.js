@@ -208,11 +208,11 @@ console.log("strict + reset:", setupSnippet.includes("onUnhandledRequest: 'error
       { id: "unhandled", label: "MSW onUnhandledRequest='error'? (0=bypass, 1=error)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.mode === 0) return "<b style='color:#f87171'>LOW CONFIDENCE:</b> Skips API client, headers, caching, retries &amp; error parsing completely!";
-      if (v.mode === 1) return "<b style='color:#fbbf24'>BRITTLE:</b> Coupled to <code>fetch</code> — breaks on <code>fetch → axios</code> &amp; fakes incomplete Response objects!";
+      if (v.mode === 0) return "<b class='is-bad'>LOW CONFIDENCE:</b> Skips API client, headers, caching, retries &amp; error parsing completely!";
+      if (v.mode === 1) return "<b class='is-warn'>BRITTLE:</b> Coupled to <code>fetch</code> — breaks on <code>fetch → axios</code> &amp; fakes incomplete Response objects!";
       return v.unhandled
-        ? "<b style='color:#4ade80'>GOLD STANDARD MSW:</b> Real HTTP flow, lib-agnostic, catches stray URLs loudly, reusable in Storybook/dev!"
-        : "<b style='color:#fbbf24'>WARNING:</b> Without <code>onUnhandledRequest: 'error'</code>, typo'd endpoints silently leak to the real internet!";
+        ? "<b class='is-good'>GOLD STANDARD MSW:</b> Real HTTP flow, lib-agnostic, catches stray URLs loudly, reusable in Storybook/dev!"
+        : "<b class='is-warn'>WARNING:</b> Without <code>onUnhandledRequest: 'error'</code>, typo'd endpoints silently leak to the real internet!";
     }
   },
   exercises: [

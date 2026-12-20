@@ -222,10 +222,10 @@ export function corsMiddleware(req, res, next) {
       { id: "withCreds", label: "credentials: 'include'? (1=yes, 0=no)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.allowOrigin === 0) return "<b style='color:#f87171'>BLOCKED by browser!</b> Missing <code>Access-Control-Allow-Origin</code> header.";
-      if (v.allowOrigin === 1 && v.withCreds) return "<b style='color:#f87171'>BLOCKED by browser!</b> <code>Allow-Origin: *</code> is FORBIDDEN when sending cookies/credentials!";
-      if (v.allowOrigin === 1) return "<b style='color:#4ade80'>ALLOWED</b> (public unauthenticated data only — no cookies!).";
-      return "<b style='color:#4ade80'>ALLOWED & SAFE!</b> Exact allowlisted origin + <code>Allow-Credentials: true</code> + <code>Vary: Origin</code>.";
+      if (v.allowOrigin === 0) return "<b class='is-bad'>BLOCKED by browser!</b> Missing <code>Access-Control-Allow-Origin</code> header.";
+      if (v.allowOrigin === 1 && v.withCreds) return "<b class='is-bad'>BLOCKED by browser!</b> <code>Allow-Origin: *</code> is FORBIDDEN when sending cookies/credentials!";
+      if (v.allowOrigin === 1) return "<b class='is-good'>ALLOWED</b> (public unauthenticated data only — no cookies!).";
+      return "<b class='is-good'>ALLOWED & SAFE!</b> Exact allowlisted origin + <code>Allow-Credentials: true</code> + <code>Vary: Origin</code>.";
     }
   },
   exercises: [

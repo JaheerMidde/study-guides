@@ -208,10 +208,10 @@ console.log("new regression:", checkA11yRatchet(["color-contrast:#old-btn"], [
       { id: "manual", label: "Keyboard + manual SR check? (0=axe only, 1=layered)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.env) return "<b style='color:#fbbf24'>BLIND TO CONTRAST:</b> jsdom lacks real CSS rendering — <code>axe</code> skips color contrast &amp; clipped focus rings! Run in <b>Playwright</b>!";
+      if (!v.env) return "<b class='is-warn'>BLIND TO CONTRAST:</b> jsdom lacks real CSS rendering — <code>axe</code> skips color contrast &amp; clipped focus rings! Run in <b>Playwright</b>!";
       return v.manual
-        ? "<b style='color:#4ade80'>COMPLETE A11Y GATE:</b> Lint + Playwright <code>axe</code> (contrast, modals, dark mode) + scripted keyboard tests + manual VoiceOver/NVDA &amp; zoom!"
-        : "<b style='color:#fbbf24'>ONLY ~30–50% COVERED:</b> Green <code>axe</code> alone misses <b>focus return, tab order, meaningful alt text &amp; screen-reader UX!</b>";
+        ? "<b class='is-good'>COMPLETE A11Y GATE:</b> Lint + Playwright <code>axe</code> (contrast, modals, dark mode) + scripted keyboard tests + manual VoiceOver/NVDA &amp; zoom!"
+        : "<b class='is-warn'>ONLY ~30–50% COVERED:</b> Green <code>axe</code> alone misses <b>focus return, tab order, meaningful alt text &amp; screen-reader UX!</b>";
     }
   },
   exercises: [

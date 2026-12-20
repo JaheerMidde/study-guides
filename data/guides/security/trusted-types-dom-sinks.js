@@ -218,10 +218,10 @@ console.log("approved:", scriptUrlPolicy.createScriptURL("https://cdn.example.co
       { id: "policy", label: "Policy (0=raw string, 1=passthrough x=>x, 2=DOMPurify)", min: 0, max: 2, value: 2 }
     ],
     run: v => {
-      if (v.tt === 0) return "<b style='color:#f87171'>UNPROTECTED SINKS:</b> Any dev or npm lib writing <code>el.innerHTML = str</code> introduces DOM-XSS!";
-      if (v.policy === 1) return "<b style='color:#f87171'>BYPASS ANTI-PATTERN:</b> Passthrough <code>createHTML: x =&gt; x</code> defeats Trusted Types completely! Lock with CODEOWNERS!";
-      if (v.policy === 0) return v.tt === 2 ? "<b style='color:#4ade80'>BLOCKED BY BROWSER!</b> Raw string threw <code>TypeError</code> at DOM sink!" : "<b style='color:#fbbf24'>REPORTED (Report-Only):</b> Raw string sink logged for migration without breaking prod!";
-      return "<b style='color:#4ade80'>STRUCTURALLY HARDENED!</b> Only DOMPurify-stamped <code>TrustedHTML</code> reaches sinks — zero blind spots!";
+      if (v.tt === 0) return "<b class='is-bad'>UNPROTECTED SINKS:</b> Any dev or npm lib writing <code>el.innerHTML = str</code> introduces DOM-XSS!";
+      if (v.policy === 1) return "<b class='is-bad'>BYPASS ANTI-PATTERN:</b> Passthrough <code>createHTML: x =&gt; x</code> defeats Trusted Types completely! Lock with CODEOWNERS!";
+      if (v.policy === 0) return v.tt === 2 ? "<b class='is-good'>BLOCKED BY BROWSER!</b> Raw string threw <code>TypeError</code> at DOM sink!" : "<b class='is-warn'>REPORTED (Report-Only):</b> Raw string sink logged for migration without breaking prod!";
+      return "<b class='is-good'>STRUCTURALLY HARDENED!</b> Only DOMPurify-stamped <code>TrustedHTML</code> reaches sinks — zero blind spots!";
     }
   },
   exercises: [

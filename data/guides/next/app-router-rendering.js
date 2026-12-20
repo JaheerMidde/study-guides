@@ -270,7 +270,7 @@ export default function Loading() {
       { id: "suspense", label: "Reviews in Suspense (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      const mode = v.layoutCookies ? "<b style='color:#f87171'>Every route dynamic</b> (rendered per request)" : "<b style='color:#4ade80'>Product route static</b> (served from cache)";
+      const mode = v.layoutCookies ? "<b class='is-bad'>Every route dynamic</b> (rendered per request)" : "<b class='is-good'>Product route static</b> (served from cache)";
       const first = v.suspense ? 'Title visible at about 50 ms; reviews stream in at 1200 ms.' : 'Nothing visible until reviews finish at about 1200 ms.';
       return `${mode}.<br>${first}`;
     }

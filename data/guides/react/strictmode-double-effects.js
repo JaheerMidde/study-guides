@@ -229,7 +229,7 @@ export function BuyButton({ productId }) {
       if (v.env === 1) return "Production build: effect runs <b>1×</b> (StrictMode disabled). Missing cleanup still leaks on real route/tab switches!";
       return v.hasCleanup
         ? "Dev StrictMode: <code>setup → cleanup → setup</code> → <b>1 active resource</b> (PASS — resilient!)"
-        : "<b style='color:#f87171'>Dev StrictMode:</b> <code>setup → (no cleanup!) → setup</code> → <b>2 active resources (BUG CAUGHT!)</b>";
+        : "<b class='is-bad'>Dev StrictMode:</b> <code>setup → (no cleanup!) → setup</code> → <b>2 active resources (BUG CAUGHT!)</b>";
     }
   },
   exercises: [

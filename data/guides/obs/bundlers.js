@@ -230,7 +230,7 @@ const icons = { cart: Cart, user: User };                      // not: import * 
     ],
     run: v => {
       const kb = v.module ? Math.max(1, Math.round(v.size * v.used / 100)) : v.size;
-      return `About <b style='color:${kb > 100 ? "#f87171" : "#4ade80"}'>${kb} KB</b> end up in the bundle. ${v.module ? "Unused exports can be left out, if there are no side effects." : "The bundler usually keeps everything, to be safe."}`;
+      return `About <b class='${kb > 100 ? "is-bad" : "is-good"}'>${kb} KB</b> end up in the bundle. ${v.module ? "Unused exports can be left out, if there are no side effects." : "The bundler usually keeps everything, to be safe."}`;
     }
   },
   exercises: [

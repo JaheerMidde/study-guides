@@ -263,12 +263,12 @@ const ResultsList = memo(function ResultsList({ products, query }) {
     run: v => {
       if (v.mode === 0) {
         const lag = v.cost;
-        return `<b style='color:${lag > 50 ? '#f87171' : '#4ade80'}'>Each letter appears after about ${lag} ms.</b> The list blocks the input.`;
+        return `<b class='${lag > 50 ? "is-bad" : "is-good"}'>Each letter appears after about ${lag} ms.</b> The list blocks the input.`;
       }
       if (v.mode === 1) {
-        return `<b style='color:#4ade80'>Letters appear immediately.</b> Results follow after about ${v.cost} ms, and half-done renders are thrown away when you keep typing.`;
+        return `<b class='is-good'>Letters appear immediately.</b> Results follow after about ${v.cost} ms, and half-done renders are thrown away when you keep typing.`;
       }
-      return `<b style='color:#facc15'>Letters appear immediately,</b> but results always wait at least 300 ms, then the ${v.cost} ms render can still block the next key.`;
+      return `<b class='is-warn'>Letters appear immediately,</b> but results always wait at least 300 ms, then the ${v.cost} ms render can still block the next key.`;
     }
   },
   exercises: [

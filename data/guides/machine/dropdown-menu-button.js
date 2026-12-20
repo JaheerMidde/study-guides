@@ -303,10 +303,10 @@ export function MenuButton({ label = 'More actions', items }) {
       { id: "close", label: "Closed by (0 Escape, 1 choosing an item, 2 Tab, 3 outside click)", min: 0, max: 3, value: 0 }
     ],
     run: v => [
-      "<b style='color:#4ade80'>Escape:</b> menu closes, focus returns to the 'More actions' button.",
-      "<b style='color:#4ade80'>Item chosen:</b> action runs, menu closes, focus returns to the button.",
-      "<b style='color:#60a5fa'>Tab:</b> menu closes and focus continues to the next element on the page.",
-      "<b style='color:#60a5fa'>Outside click:</b> menu closes; focus goes where the user clicked."
+      "<b class='is-good'>Escape:</b> menu closes, focus returns to the 'More actions' button.",
+      "<b class='is-good'>Item chosen:</b> action runs, menu closes, focus returns to the button.",
+      "<b class='is-info'>Tab:</b> menu closes and focus continues to the next element on the page.",
+      "<b class='is-info'>Outside click:</b> menu closes; focus goes where the user clicked."
     ][v.close]
   },
   exercises: [

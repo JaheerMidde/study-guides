@@ -219,8 +219,8 @@ console.log({ entered, unobserved });`,
       const t = v.thresh / 100;
       const fires = t === 0 ? true : maxR >= t;
       return fires
-        ? `<b style='color:#4ade80'>FIRES!</b> Max visible ratio <b>${maxR.toFixed(2)}</b> reaches threshold <b>${t.toFixed(2)}</b>!`
-        : `<b style='color:#f87171'>NEVER FIRES!</b> Max visible ratio is <b>${maxR.toFixed(2)}</b> — element is taller than viewport threshold <b>${t.toFixed(2)}</b>! Lower threshold!`;
+        ? `<b class='is-good'>FIRES!</b> Max visible ratio <b>${maxR.toFixed(2)}</b> reaches threshold <b>${t.toFixed(2)}</b>!`
+        : `<b class='is-bad'>NEVER FIRES!</b> Max visible ratio is <b>${maxR.toFixed(2)}</b> — element is taller than viewport threshold <b>${t.toFixed(2)}</b>! Lower threshold!`;
     }
   },
   exercises: [

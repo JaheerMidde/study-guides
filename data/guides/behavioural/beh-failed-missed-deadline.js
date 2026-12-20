@@ -209,11 +209,11 @@ console.log(checkOwnership("I assumed the schema matched without verifying it in
       { id: "proof", label: "Shows lasting guardrail + later proof? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.real) return "<b style='color:#f87171'>INSTANT EYE-ROLL:</b> Drop the humble-brag! Pick a real miss (bad estimate, unflagged bug, skipped spike)!";
-      if (!v.own) return "<b style='color:#f87171'>RED FLAG:</b> Sounds defensive / blame-shifting — drop <i>'to be fair'</i> &amp; own <b>your</b> missed check/comms!";
+      if (!v.real) return "<b class='is-bad'>INSTANT EYE-ROLL:</b> Drop the humble-brag! Pick a real miss (bad estimate, unflagged bug, skipped spike)!";
+      if (!v.own) return "<b class='is-bad'>RED FLAG:</b> Sounds defensive / blame-shifting — drop <i>'to be fair'</i> &amp; own <b>your</b> missed check/comms!";
       return v.proof
-        ? "<b style='color:#4ade80'>HIGH-TRUST HIRE SIGNAL!</b> Honest ownership + calm recovery + permanent fix + proof it stuck!"
-        : "<b style='color:#fbbf24'>ADD THE PAYOFF:</b> End w/ the <b>concrete guardrail</b> you built + 1 later win where it prevented a repeat!";
+        ? "<b class='is-good'>HIGH-TRUST HIRE SIGNAL!</b> Honest ownership + calm recovery + permanent fix + proof it stuck!"
+        : "<b class='is-warn'>ADD THE PAYOFF:</b> End w/ the <b>concrete guardrail</b> you built + 1 later win where it prevented a repeat!";
     }
   },
   exercises: [

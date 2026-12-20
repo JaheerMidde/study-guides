@@ -329,7 +329,7 @@ async function ReviewsSection({ productId }) {
       const dur = v.sized ? 260 : 650;
       const render = v.noFade ? 110 : 1100;
       const total = ttfb + delay + dur + render;
-      const tag = total <= 2500 ? "<b style='color:#4ade80'>GOOD (≤ 2.5 s!)</b>" : total <= 4000 ? "<b style='color:#fbbf24'>NEEDS WORK</b>" : "<b style='color:#f87171'>POOR</b>";
+      const tag = total <= 2500 ? "<b class='is-good'>GOOD (≤ 2.5 s!)</b>" : total <= 4000 ? "<b class='is-warn'>NEEDS WORK</b>" : "<b class='is-bad'>POOR</b>";
       return `TTFB <b>${ttfb}</b> + Load delay <b>${delay}</b> + Load dur <b>${dur}</b> + Render delay <b>${render} ms</b><br>
         Total LCP: <b>${(total / 1000).toFixed(2)} s</b> — ${tag}`;
     }

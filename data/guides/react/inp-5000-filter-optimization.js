@@ -266,7 +266,7 @@ export function CatalogFilter({ rawProducts }) {
       const proc = v.hasIndex ? 18 : 310;
       const pres = v.hasCap ? 12 : 230;
       const total = input + proc + pres;
-      const status = total <= 200 ? "<b style='color:#4ade80'>GOOD (≤ 200 ms!)</b>" : total <= 500 ? "<b style='color:#fbbf24'>NEEDS WORK</b>" : "<b style='color:#f87171'>POOR (> 500 ms!)</b>";
+      const status = total <= 200 ? "<b class='is-good'>GOOD (≤ 200 ms!)</b>" : total <= 500 ? "<b class='is-warn'>NEEDS WORK</b>" : "<b class='is-bad'>POOR (> 500 ms!)</b>";
       return `Input: <b>${input}ms</b> + Processing: <b>${proc}ms</b> + Presentation: <b>${pres}ms</b><br>Total INP: <b>${total} ms</b> — ${status}`;
     }
   },

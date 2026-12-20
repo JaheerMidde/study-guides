@@ -244,9 +244,9 @@ function equaliseHeightsGood(cards) {
       { id: "prop", label: "Animated property (0 width/left, 1 background/box-shadow, 2 transform/opacity)", min: 0, max: 2, value: 0 }
     ],
     run: v => [
-      "<b style='color:#f87171'>Layout + paint + composite</b> every frame: likely to stutter on busy pages.",
-      "<b style='color:#facc15'>Paint + composite</b> every frame: cheaper, but large areas can still be slow.",
-      "<b style='color:#4ade80'>Composite only</b> (usually): smooth, even when the main thread is busy."
+      "<b class='is-bad'>Layout + paint + composite</b> every frame: likely to stutter on busy pages.",
+      "<b class='is-warn'>Paint + composite</b> every frame: cheaper, but large areas can still be slow.",
+      "<b class='is-good'>Composite only</b> (usually): smooth, even when the main thread is busy."
     ][v.prop]
   },
   exercises: [

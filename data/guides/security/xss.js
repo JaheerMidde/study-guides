@@ -222,11 +222,11 @@ console.log("script json:", safeJsonScript({ name: "</script><b>hi</b>" }));`,
       { id: "scheme", label: "Link check (0=raw href, 1=https:/mailto: allowlist)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.sink === 0) return "<b style='color:#f87171'>VULNERABLE!</b> <code>innerHTML</code> executes <code>&lt;img onerror=...&gt;</code> straight inside victim's origin!";
-      if (v.sink === 1) return "<b style='color:#f87171'>BYPASSABLE!</b> Regex filters miss <code>&lt;svg onload&gt;</code>, nesting &amp; encoding tricks — use <b>DOMPurify</b>!";
+      if (v.sink === 0) return "<b class='is-bad'>VULNERABLE!</b> <code>innerHTML</code> executes <code>&lt;img onerror=...&gt;</code> straight inside victim's origin!";
+      if (v.sink === 1) return "<b class='is-bad'>BYPASSABLE!</b> Regex filters miss <code>&lt;svg onload&gt;</code>, nesting &amp; encoding tricks — use <b>DOMPurify</b>!";
       return v.scheme
-        ? "<b style='color:#4ade80'>DEFENSE-IN-DEPTH SAFE!</b> Text escaped / DOMPurify allowlisted, URL scheme checked, CSP backstops mistakes!"
-        : "<b style='color:#fbbf24'>PARTIAL GAP!</b> Text is safe, <b>BUT</b> raw <code>href={userUrl}</code> still allows <code>javascript:</code> XSS clicks!";
+        ? "<b class='is-good'>DEFENSE-IN-DEPTH SAFE!</b> Text escaped / DOMPurify allowlisted, URL scheme checked, CSP backstops mistakes!"
+        : "<b class='is-warn'>PARTIAL GAP!</b> Text is safe, <b>BUT</b> raw <code>href={userUrl}</code> still allows <code>javascript:</code> XSS clicks!";
     }
   },
   exercises: [

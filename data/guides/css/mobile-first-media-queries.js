@@ -254,8 +254,8 @@ input, select, textarea { font-size: 1rem; }  /* 16px avoids iOS zoom on focus *
       const reported = v.viewport ? v.width : 980;
       const mobile = reported < 768;
       return v.viewport
-        ? `<b style='color:#4ade80'>Browser reports ${reported}px.</b> Mobile styles apply; text is readable.`
-        : `<b style='color:#f87171'>Browser pretends ${reported}px.</b> Desktop layout shrunk to fit; media queries for phones never match (mobile = ${mobile}).`;
+        ? `<b class='is-good'>Browser reports ${reported}px.</b> Mobile styles apply; text is readable.`
+        : `<b class='is-bad'>Browser pretends ${reported}px.</b> Desktop layout shrunk to fit; media queries for phones never match (mobile = ${mobile}).`;
     }
   },
   exercises: [

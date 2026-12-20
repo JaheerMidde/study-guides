@@ -224,7 +224,7 @@ function applyAliceUndo(aliceUndoStack, emitOp) {
       { id: "rich", label: "Rich text / blocks? (1=yes, 0=plain)", min: 0, max: 1, value: 1 }
     ],
     run: v => v.offline
-      ? `<b style="color:#4ade80">Recommend CRDT (e.g. Yjs + ${v.rich ? "Tiptap/ProseMirror" : "CodeMirror"}):</b> native offline merges, commutative convergence, built-in UndoManager & Awareness — pair with <b>periodic snapshot compaction</b> to manage tombstones!`
+      ? `<b class="is-good">Recommend CRDT (e.g. Yjs + ${v.rich ? "Tiptap/ProseMirror" : "CodeMirror"}):</b> native offline merges, commutative convergence, built-in UndoManager & Awareness — pair with <b>periodic snapshot compaction</b> to manage tombstones!`
       : `<b>Both viable:</b> <b>OT</b> (leaner memory, single central server) OR <b>CRDT (Yjs)</b> (simpler concurrency & rich library ecosystem!).`
   },
   exercises: [

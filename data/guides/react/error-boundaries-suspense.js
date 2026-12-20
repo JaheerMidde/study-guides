@@ -253,8 +253,8 @@ export function SafeWidget({ name, resetKey, onReset, children }) {
       if (v.state === 1) return "<b>Caught by inner <code>&lt;Suspense&gt;</code>:</b> shows local Skeleton while rest of page stays interactive!";
       if (v.state === 3) return "<b>NOT caught by Error Boundary!</b> Handle <code>onClick</code> errors with <code>try/catch</code> + local alert state.";
       return v.hasBoundary
-        ? "<b style='color:#4ade80'>Caught by outer <code>&lt;ErrorBoundary&gt;</code>:</b> shows local <b>Retry</b> card + logs to Sentry; <b>rest of page stays alive!</b>"
-        : "<b style='color:#f87171'>UNCAUGHT!</b> React unmounts the <b>entire app (blank white screen!)</b>.";
+        ? "<b class='is-good'>Caught by outer <code>&lt;ErrorBoundary&gt;</code>:</b> shows local <b>Retry</b> card + logs to Sentry; <b>rest of page stays alive!</b>"
+        : "<b class='is-bad'>UNCAUGHT!</b> React unmounts the <b>entire app (blank white screen!)</b>.";
     }
   },
   exercises: [

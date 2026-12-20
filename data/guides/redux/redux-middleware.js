@@ -207,9 +207,9 @@ function* root() { yield takeLatest(queryChanged.type, onSearch); } */`,
       { id: "call", label: "In the middleware (0 = nothing, 1 = next(action), 2 = store.dispatch(action))", min: 0, max: 2, value: 1 }
     ],
     run: v => [
-      "<b style='color:#f87171'>The action stops here.</b> The reducer never sees it.",
-      "<b style='color:#4ade80'>It moves one step</b> to the following middleware, then to the reducer.",
-      "<b style='color:#f87171'>It starts again from the beginning</b>, reaches this line again, and loops forever."
+      "<b class='is-bad'>The action stops here.</b> The reducer never sees it.",
+      "<b class='is-good'>It moves one step</b> to the following middleware, then to the reducer.",
+      "<b class='is-bad'>It starts again from the beginning</b>, reaches this line again, and loops forever."
     ][v.call]
   },
   exercises: [

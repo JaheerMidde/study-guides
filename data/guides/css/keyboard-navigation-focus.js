@@ -258,7 +258,7 @@ main:focus { outline: none; }
       const presses = v.skip ? 2 : v.navLinks + 1;
       const visible = v.outline ? 'Focus is clearly visible.' : '<b>Focus is invisible</b>: users cannot tell where they are.';
       const good = v.outline && v.skip;
-      return `<span style='color:${good ? '#4ade80' : '#f87171'}'>${presses} Tab presses to reach the main content. ${visible}</span>`;
+      return `<span class='${good ? "is-good" : "is-bad"}'>${presses} Tab presses to reach the main content. ${visible}</span>`;
     }
   },
   exercises: [

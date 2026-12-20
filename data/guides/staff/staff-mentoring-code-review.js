@@ -205,10 +205,10 @@ console.log(reviewReadiness({ linesChanged: 950, ciGreen: false, hasDescription:
       { id: "replies", label: "Back-and-forth comments on 1 thread", min: 1, max: 15, value: 2 }
     ],
     run: v => {
-      if (v.replies >= 6) return `<b style='color:#fbbf24'>CALL RULE (${v.replies} replies)!</b> Stop typing — jump on a <b>5-min live pairing call</b> to align kindly &amp; summarize in 2 lines!`;
+      if (v.replies >= 6) return `<b class='is-warn'>CALL RULE (${v.replies} replies)!</b> Stop typing — jump on a <b>5-min live pairing call</b> to align kindly &amp; summarize in 2 lines!`;
       return v.lines <= 350
-        ? `<b style='color:#4ade80'>SWEET SPOT (${v.lines} lines):</b> Fast, thorough review focused on logic, edge cases, security &amp; a11y!`
-        : `<b style='color:#f87171'>TOO BIG (${v.lines} lines):</b> High risk of rubber-stamp LGTM — split into focused vertical PRs!`;
+        ? `<b class='is-good'>SWEET SPOT (${v.lines} lines):</b> Fast, thorough review focused on logic, edge cases, security &amp; a11y!`
+        : `<b class='is-bad'>TOO BIG (${v.lines} lines):</b> High risk of rubber-stamp LGTM — split into focused vertical PRs!`;
     }
   },
   exercises: [

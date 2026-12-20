@@ -287,10 +287,10 @@ export function OtpInput({ length = 6, onComplete }) {
       { id: "action", label: "Action (0 type digit, 1 Backspace in empty box, 2 paste 123456)", min: 0, max: 2, value: 1 }
     ],
     run: v => {
-      if (v.action === 2) return "<b style='color:#4ade80'>All 6 boxes filled</b> from the paste; onComplete('123456') fires.";
+      if (v.action === 2) return "<b class='is-good'>All 6 boxes filled</b> from the paste; onComplete('123456') fires.";
       if (v.action === 1) return v.filled === 0 ? 'Already at the first box; nothing to clear.' : `Focus moves back to box ${v.filled} and clears it (${v.filled - 1} filled).`;
       const now = Math.min(6, v.filled + 1);
-      return now === 6 ? "<b style='color:#4ade80'>Complete</b>; onComplete fires." : `Digit stored in box ${now}; focus moves to box ${now + 1}.`;
+      return now === 6 ? "<b class='is-good'>Complete</b>; onComplete fires." : `Digit stored in box ${now}; focus moves to box ${now + 1}.`;
     }
   },
   exercises: [

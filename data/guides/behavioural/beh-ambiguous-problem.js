@@ -185,10 +185,10 @@ Lesson     My first idea was wrong, and a one-hour test showed it.
       { id: "written", label: "One-pager shared? (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.talked === 0) return "<b style='color:#f87171'>Still foggy.</b> Speak to someone who has the problem.";
-      if (!v.tested) return "<b style='color:#facc15'>Clearer.</b> Now test the guess that would hurt most if it were wrong.";
-      if (!v.written) return "<b style='color:#facc15'>You know, but others do not.</b> Share one page.";
-      return "<b style='color:#4ade80'>Ready to build something small.</b> You have a problem, evidence and agreement.";
+      if (v.talked === 0) return "<b class='is-bad'>Still foggy.</b> Speak to someone who has the problem.";
+      if (!v.tested) return "<b class='is-warn'>Clearer.</b> Now test the guess that would hurt most if it were wrong.";
+      if (!v.written) return "<b class='is-warn'>You know, but others do not.</b> Share one page.";
+      return "<b class='is-good'>Ready to build something small.</b> You have a problem, evidence and agreement.";
     }
   },
   exercises: [
