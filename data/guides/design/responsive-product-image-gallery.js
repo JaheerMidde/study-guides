@@ -5,8 +5,8 @@ registerGuide("responsive-product-image-gallery", {
   level: "Medium",
   title: "Design a responsive, fast product image gallery (srcset, sizes, formats, CLS)",
   concepts: ["performance", "html", "css", "accessibility"],
-  goal: "You will be able to design an e-commerce **product image gallery** that loads **razor-sharp at minimal KB** on every phone & retina laptop — mastering **`srcset`, `sizes`, `<picture>` (`AVIF`/`WebP`), LCP hero priority, zero CLS, thumbnail preloading, zoom/lightbox UX, and keyboard accessibility**!",
-  expects: "Extremely common real-world interview prompt! Interviewers check if you truly understand **`sizes` matching your CSS layout**, **`AVIF → WebP → JPEG` fallback**, **never lazy-loading the hero slide**, **`width`/`height` + `aspect-ratio` for 0 CLS**, and **swipe/keyboard/zoom accessibility**!",
+  goal: "You will be able to design an e-commerce **product image gallery** that loads **razor-sharp at minimal KB** on every phone & retina laptop — mastering **`srcset`, `sizes`, `<picture>` (`AVIF`/`WebP`), LCP hero priority, zero CLS, thumbnail preloading, zoom/lightbox UX, and keyboard accessibility**.",
+  expects: "Extremely common real-world interview prompt. Interviewers check if you truly understand **`sizes` matching your CSS layout**, **`AVIF → WebP → JPEG` fallback**, **never lazy-loading the hero slide**, **`width`/`height` + `aspect-ratio` for 0 CLS**, and **swipe/keyboard/zoom accessibility**.",
   ask: [
     "Design a **responsive, fast product image gallery** (1 main image + 6 thumbnails + zoom modal).",
     "How do **`srcset`**, **`sizes`**, and **`<picture>`** work together?",
@@ -14,51 +14,51 @@ registerGuide("responsive-product-image-gallery", {
   ],
   words: [
     ["`srcset` (`w` descriptors)", "Lists available image widths (`shoe-400.avif 400w, shoe-800.avif 800w`) so the browser chooses the best file."],
-    ["`sizes` attribute", "Tells the browser **how wide the slot will render in CSS** (`(min-width: 1024px) 50vw, 100vw`) **before CSS loads**!"],
-    ["DPR (Device Pixel Ratio)", "Retina screens (`2x`/`3x`) automatically multiply `sizes` by DPR (`400px × 2 = 800w` candidate)!"],
+    ["`sizes` attribute", "Tells the browser **how wide the slot will render in CSS** (`(min-width: 1024px) 50vw, 100vw`) **before CSS loads**."],
+    ["DPR (Device Pixel Ratio)", "Retina screens (`2x`/`3x`) automatically multiply `sizes` by DPR (`400px × 2 = 800w` candidate)."],
     ["`<picture>` + `<source>`", "Lets you offer **next-gen formats** (`image/avif` → `image/webp` → JPEG `<img>` fallback) or **art direction** (cropped mobile ratio)."],
     ["Image CDN transforms", "Single master image served via URL params (`/shoe.jpg?w=800&f=avif&q=75`) instead of pre-generating 20 static files."],
-    ["`fetchpriority='high'`", "Hints browser to fetch the **#1 hero gallery image first**, beating scripts/thumbnails for bandwidth!"],
-    ["`aspect-ratio` / `width`+`height`", "Reserves exact box geometry **before bytes arrive** so thumbnails/description never jump (**CLS = 0.00**)!"],
+    ["`fetchpriority='high'`", "Hints browser to fetch the **#1 hero gallery image first**, beating scripts/thumbnails for bandwidth."],
+    ["`aspect-ratio` / `width`+`height`", "Reserves exact box geometry **before bytes arrive** so thumbnails/description never jump (**CLS = 0.00**)."],
     ["Blur-up / LQIP", "Tiny `~1 KB` blurred preview (or solid dominant color) shown cleanly behind the main frame while full bytes stream."],
     ["Adjacent slide prefetch", "Warming Slide #2 (`next`) and thumbnail hover targets on idle/hover so swiping feels instantaneous."],
-    ["`object-fit: cover/contain`", "Preventing stretched/squished photos — e-commerce product shots usually use **`contain`** so nothing crops off!"],
+    ["`object-fit: cover/contain`", "Preventing stretched/squished photos — e-commerce product shots usually use **`contain`** so nothing crops off."],
     ["`decoding='async'`", "Offloads non-LCP image bitmap decoding off the main thread so fast swiping doesn't drop frames (`decoding='sync'` OK for hero)."],
-    ["Scroll Snap (`scroll-snap-type`)", "Native GPU-smooth mobile swipe carousel with **zero heavy JS swipe library** needed!"]
+    ["Scroll Snap (`scroll-snap-type`)", "Native GPU-smooth mobile swipe carousel with **zero heavy JS swipe library** needed."]
   ],
   like: [
     "Shipping the right-sized photo print for a wallet vs a billboard",
-    "Never mail a 4K billboard poster to a tiny phone screen!",
+    "Never mail a 4K billboard poster to a tiny phone screen.",
     [
       ["`srcset`", "Menu of print sizes sitting at the photo shop (`400w`, `800w`, `1600w`)."],
-      ["`sizes`", "Telling the courier **how big your picture frame is** before unrolling the print!"],
+      ["`sizes`", "Telling the courier **how big your picture frame is** before unrolling the print."],
       ["`<picture>`", "Asking for the **lightest modern paper (`AVIF`)**, falling back to `WebP`, then classic `JPEG`."]
     ]
   ],
   flow: [
-    "**Image #1 (LCP hero):** `<picture>` (`AVIF`→`WebP`→`JPG`) + **`srcset`/`sizes`** + **`fetchpriority='high'`** + **NO `loading='lazy'`**!",
+    "**Image #1 (LCP hero):** `<picture>` (`AVIF`→`WebP`→`JPG`) + **`srcset`/`sizes`** + **`fetchpriority='high'`** + **NO `loading='lazy'`**.",
     "**Space lock:** explicit **`width`/`height`** + CSS **`aspect-ratio: 4 / 3`** → **CLS = `0.00`**",
-    "**Thumbnails (tiny!):** `80px × 80px` `srcset` (`160w` for 2x), **`loading='eager'`** only if visible",
-    "**Slides #2–#6:** **`loading='lazy'`** + **prefetch next/hovered slide** on `onMouseEnter` / idle!",
-    "**Mobile + A11y:** CSS **Scroll Snap**, arrow-key nav, `Escape` closes zoom lightbox, real `alt` text!"
+    "**Thumbnails (tiny):** `80px × 80px` `srcset` (`160w` for 2x), **`loading='eager'`** only if visible",
+    "**Slides #2–#6:** **`loading='lazy'`** + **prefetch next/hovered slide** on `onMouseEnter` / idle.",
+    "**Mobile + A11y:** CSS **Scroll Snap**, arrow-key nav, `Escape` closes zoom lightbox, real `alt` text."
   ],
   who: ["`srcset` + `sizes`", "`AVIF`→`WebP`→`JPG`", "Eager LCP hero", "0 CLS ratio", "Hover prefetch"],
-  read: "Size **every byte to the exact CSS slot × DPR**, prioritize **only Slide #1**, lock **`aspect-ratio` for 0 CLS**, and **prefetch the next slide on intent**!",
+  read: "Size **every byte to the exact CSS slot × DPR**, prioritize **only Slide #1**, lock **`aspect-ratio` for 0 CLS**, and **prefetch the next slide on intent**.",
   explain: [
-    "The #1 e-commerce mistake is shipping a `2400×2400` 1.8 MB JPEG into a `400px` mobile screen — wasting 90% of bytes and tanking **LCP**. With **`srcset`** you list candidate widths (`400w`, `800w`, `1200w`, `1600w`), and with **`sizes`** you tell the browser's **preload scanner** how wide the image *will* render (`(min-width: 1024px) 50vw, 100vw`) so it fetches the exact right file **before CSS even finishes parsing**! (Omitting `sizes` defaults to `100vw`, causing desktop side-by-side galleries to download double-sized images!)",
-    "Wrap `<img>` inside **`<picture>`** with `<source type='image/avif'>` and `<source type='image/webp'>` (or let an **Image CDN** auto-negotiate via HTTP `Accept` headers!). Only **Slide #1 (the LCP hero)** gets **`fetchpriority='high'`** and **no `loading='lazy'`** — off-screen slides get `loading='lazy'` and `decoding='async'`, then **prefetch Slide #2 / hovered thumbnail** so clicking feels instant! Lock the container with **`aspect-ratio`** (plus `width`/`height`) and **`object-fit: contain`** so changing slides never jumps the Buy button (**CLS = 0.00**) or crops the product.",
+    "The #1 e-commerce mistake is shipping a `2400×2400` 1.8 MB JPEG into a `400px` mobile screen — wasting 90% of bytes and tanking **LCP**. With **`srcset`** you list candidate widths (`400w`, `800w`, `1200w`, `1600w`), and with **`sizes`** you tell the browser's **preload scanner** how wide the image *will* render (`(min-width: 1024px) 50vw, 100vw`) so it fetches the exact right file **before CSS even finishes parsing** (Omitting `sizes` defaults to `100vw`, causing desktop side-by-side galleries to download double-sized images)",
+    "Wrap `<img>` inside **`<picture>`** with `<source type='image/avif'>` and `<source type='image/webp'>` (or let an **Image CDN** auto-negotiate via HTTP `Accept` headers). Only **Slide #1 (the LCP hero)** gets **`fetchpriority='high'`** and **no `loading='lazy'`** — off-screen slides get `loading='lazy'` and `decoding='async'`, then **prefetch Slide #2 / hovered thumbnail** so clicking feels instant. Lock the container with **`aspect-ratio`** (plus `width`/`height`) and **`object-fit: contain`** so changing slides never jumps the Buy button (**CLS = 0.00**) or crops the product.",
     "For UX & accessibility, use native **CSS `scroll-snap-type: x mandatory`** for buttery mobile swiping, load the **ultra-high-res `2400w` image ONLY inside the zoom lightbox**, wire **Left/Right arrows + `Escape` + focus trap**, and give every angle a meaningful **`alt`** description (e.g., *'Canvas sneaker, side profile'* — not `'image1'`)."
   ],
   steps: [
     [
       "Serve **exact dimensions via Image CDN** (`AVIF` → `WebP` → `JPEG`)",
-      "Store one high-res master; generate `400w / 800w / 1200w / 1600w` (+ `2400w` for zoom only!) via URL params or `<picture>`.",
+      "Store one high-res master; generate `400w / 800w / 1200w / 1600w` (+ `2400w` for zoom only) via URL params or `<picture>`.",
       "Cuts image bytes by **50–70%** with zero manual resizing pipelines."
     ],
     [
       "Pair **`srcset` with an accurate `sizes` attribute**",
       "If desktop renders gallery at 50% width (max `640px`): `sizes='(min-width: 1024px) 640px, 100vw'`.",
-      "Without `sizes`, browser assumes **`100vw`** and downloads **2× larger files** on desktop!"
+      "Without `sizes`, browser assumes **`100vw`** and downloads **2× larger files** on desktop."
     ],
     [
       "Make **Slide #1 fast**, Slides #2+ lazy + prefetched",
@@ -68,17 +68,17 @@ registerGuide("responsive-product-image-gallery", {
     [
       "Guarantee **`CLS = 0.00`** across slide swaps",
       "Give the stage a fixed CSS **`aspect-ratio`** + explicit `width`/`height` on `<img>` + `object-fit: contain` (or `cover` for lifestyle crops).",
-      "Stops the Add-to-Cart button from jumping down when portrait vs landscape shots swap!"
+      "Stops the Add-to-Cart button from jumping down when portrait vs landscape shots swap."
     ],
     [
       "Load **zoom / lightbox ultra-res (`2400w`) on demand**",
-      "Only fetch the giant zoom asset when the user clicks Zoom (and keep the already-cached `800w` image displayed instantly while zooming!).",
+      "Only fetch the giant zoom asset when the user clicks Zoom (and keep the already-cached `800w` image displayed instantly while zooming).",
       "Zero wasted MB for the 90% of shoppers who never zoom in."
     ],
     [
       "Nail **mobile swipe + keyboard + screen-reader a11y**",
       "Use native CSS **Scroll Snap**, arrow keys (`ArrowLeft`/`ArrowRight`), `aria-current='true'` on active thumb, `aria-label` + focus trap in zoom modal, descriptive `alt` text.",
-      "Smooth 60 fps touch UX with zero JS gesture bloat and full keyboard accessibility!"
+      "Smooth 60 fps touch UX with zero JS gesture bloat and full keyboard accessibility."
     ]
   ],
   detail: {
@@ -91,12 +91,12 @@ registerGuide("responsive-product-image-gallery", {
       title: "Choosing modern image formats",
       head: ["Format", "Compression vs JPEG", "Transparency / Anim", "Role in `<picture>`"],
       rows: [
-        ["**AVIF**", "**~50% smaller**", "Yes / Yes", "1st `<source>` (best bytes!)"],
+        ["**AVIF**", "**~50% smaller**", "Yes / Yes", "1st `<source>` (best bytes)"],
         ["**WebP**", "**~25–35% smaller**", "Yes / Yes", "2nd `<source>` (fast encode, universal)"],
         ["**JPEG**", "Baseline", "No / No", "Fallback `<img>`"],
-        ["**SVG**", "Infinite vector", "Yes", "Icons/logos **only** (never photos!)"]
+        ["**SVG**", "Infinite vector", "Yes", "Icons/logos **only** (never photos)"]
       ],
-      note: "With an Image CDN (`auto=format`), the CDN inspects the browser's `Accept` header and serves AVIF/WebP automatically!"
+      note: "With an Image CDN (`auto=format`), the CDN inspects the browser's `Accept` header and serves AVIF/WebP automatically."
     }
   ],
   more: {
@@ -105,15 +105,15 @@ registerGuide("responsive-product-image-gallery", {
       lang: "js",
       code: "function pickCandidate(slotPx, dpr, candidates) {\n  const needed = slotPx * dpr;\n  return candidates.find(w => w >= needed) ?? candidates[candidates.length - 1];\n}\nconsole.log('mobile 390@2x:', pickCandidate(390, 2, [400, 800, 1200, 1600]));\nconsole.log('desktop 600@2x:', pickCandidate(600, 2, [400, 800, 1200, 1600]));",
       out: "mobile 390@2x: 800\ndesktop 600@2x: 1200",
-      see: "Because **`needed = slotPx × DPR`**, an accurate `sizes` attribute saves massive bandwidth on both phones and desktops!",
+      see: "Because **`needed = slotPx × DPR`**, an accurate `sizes` attribute saves massive bandwidth on both phones and desktops.",
       trade: "Always include `q=75–82` tuning — `q=100` triples bytes with zero visible difference on phones."
     }
   },
   staff: [
-    "**Don't forget `sizes` on `<source>` too!** Putting `sizes` only on `<img>` inside `<picture>` works inconsistently in older browsers — always repeat **`sizes`** on each `<source>`!",
-    "**Keep thumbnails tiny:** a `64px` thumbnail shouldn't download the `800w` main photo just to reuse URL cache if the gallery has 10 shots — serve a crisp `128w` (`2x`) variant (`< 3 KB` each)!",
-    "**Beware `100vw` + desktop margins:** browsers default missing `sizes` to **`100vw`**, which silently downloads a `2400w` image for a `550px` desktop slot on a 2x screen!",
-    "**Video inside product galleries:** treat video slides as a **click-to-play poster image** (never auto-download 15 MB MP4 on initial product page load!)."
+    "**Don't forget `sizes` on `<source>` too.** Putting `sizes` only on `<img>` inside `<picture>` works inconsistently in older browsers — always repeat **`sizes`** on each `<source>`!",
+    "**Keep thumbnails tiny:** a `64px` thumbnail shouldn't download the `800w` main photo just to reuse URL cache if the gallery has 10 shots — serve a crisp `128w` (`2x`) variant (`< 3 KB` each).",
+    "**Beware `100vw` + desktop margins:** browsers default missing `sizes` to **`100vw`**, which silently downloads a `2400w` image for a `550px` desktop slot on a 2x screen.",
+    "**Video inside product galleries:** treat video slides as a **click-to-play poster image** (never auto-download 15 MB MP4 on initial product page load)."
   ],
   deeper: {
     titles: [
@@ -150,7 +150,7 @@ registerGuide("responsive-product-image-gallery", {
       [
         "CDN cache-key tip",
         [
-          ["Auto-format (`AVIF`/`WebP`) + CDN", "Make sure your CDN includes **`Vary: Accept`** (or normalizes format into the **cache key**) so Safari doesn't get a broken cached image!"]
+          ["Auto-format (`AVIF`/`WebP`) + CDN", "Make sure your CDN includes **`Vary: Accept`** (or normalizes format into the **cache key**) so Safari doesn't get a broken cached image."]
         ]
       ]
     ],
@@ -195,10 +195,10 @@ registerGuide("responsive-product-image-gallery", {
   </picture>
 </div>`,
   walk: [
-    "`aspect-ratio: 4 / 3` + `width`/`height` locks the stage immediately — **`CLS = 0.00`** across all slides!",
+    "`aspect-ratio: 4 / 3` + `width`/`height` locks the stage immediately — **`CLS = 0.00`** across all slides.",
     "`AVIF` → `WebP` → `JPEG` gives ~50% smaller downloads with universal browser fallback.",
-    "`sizes` matches the exact CSS layout (**repeated on every `<source>`**!) so desktop doesn't fetch `100vw` overkill.",
-    "Slide #1 omits `loading='lazy'` and sets **`fetchpriority='high'`**; Slides #2+ use `loading='lazy'` + hover prefetch!"
+    "`sizes` matches the exact CSS layout (**repeated on every `<source>`**) so desktop doesn't fetch `100vw` overkill.",
+    "Slide #1 omits `loading='lazy'` and sets **`fetchpriority='high'`**; Slides #2+ use `loading='lazy'` + hover prefetch."
   ],
   blocks: {
     main: ["html", "Responsive AVIF/WebP hero slide with 0 CLS"],
@@ -207,11 +207,11 @@ registerGuide("responsive-product-image-gallery", {
       "main",
       {
         lang: "js",
-        title: "Prefetch full slide on thumbnail hover/focus (deduped!)",
+        title: "Prefetch full slide on thumbnail hover/focus (deduped)",
         src: "const warmed = new Set();\nfunction prefetchSlide(url) {\n  if (warmed.has(url)) return;\n  warmed.add(url);\n  if (typeof Image !== 'undefined') { const img = new Image(); img.src = url; }\n}\nprefetchSlide('/shoe-2-800.avif');\nprefetchSlide('/shoe-2-800.avif');\nconsole.log('unique prefetches:', warmed.size);",
         out: "unique prefetches: 1",
         notes: [
-          "Pair with **`onMouseEnter`** and **`onFocus`** on thumbnails so both mouse and keyboard users get instant switches!"
+          "Pair with **`onMouseEnter`** and **`onFocus`** on thumbnails so both mouse and keyboard users get instant switches."
         ]
       }
     ]
@@ -234,27 +234,27 @@ registerGuide("responsive-product-image-gallery", {
       "Why did a `500px` desktop gallery download a `1600w` photo even though `srcset` had `400w` and `800w`?",
       "What attribute was missing?",
       "Default slot width.",
-      "Without **`sizes`**, the browser assumes **`100vw`** (e.g. `1440px`!), picking huge candidates! Always match `sizes` to the real CSS slot width."
+      "Without **`sizes`**, the browser assumes **`100vw`** (e.g. `1440px`!), picking huge candidates. Always match `sizes` to the real CSS slot width."
     ],
     [
       "A product has both portrait and landscape photos. Swapping slides makes the 'Add to Cart' button jump up and down. How do you fix it?",
       "Think CSS box sizing.",
       "Fixed stage ratio.",
-      "Lock the gallery container with **`aspect-ratio`** (e.g. `4/3` or `1/1`) and **`object-fit: contain`** on `<img>` → **CLS = `0.00`**!"
+      "Lock the gallery container with **`aspect-ratio`** (e.g. `4/3` or `1/1`) and **`object-fit: contain`** on `<img>` → **CLS = `0.00`**."
     ],
     [
       "Should you ship `2400w` zoom images inside the initial gallery DOM?",
       "How many shoppers open zoom?",
       "On-demand loading.",
-      "**No!** Load `2400w` **only when zoom opens**, keeping the cached `800w` frame visible while high-res streams in!"
+      "**No.** Load `2400w` **only when zoom opens**, keeping the cached `800w` frame visible while high-res streams in."
     ]
   ],
   myths: [
-    ["Put `loading='lazy'` on all gallery slides including Slide #1.", "False — lazy-loading the **LCP hero slide** delays rendering badly!"],
-    ["`<picture>` replaces the need for `srcset` and `sizes`.", "False — `<picture>` picks *format* (or crop); `srcset`/`sizes` picks *resolution*!"],
-    ["Omitting `sizes` is safe when using `srcset` `w` descriptors.", "False — omitting `sizes` defaults to **`100vw`**, wasting massive desktop bandwidth!"],
-    ["Using `object-fit: cover` is always best for e-commerce product photos.", "Can slice off product edges! Use **`object-fit: contain`** on neutral background unless lifestyle banners."],
-    ["You must ship a heavy JS carousel library for smooth mobile swiping.", "False — native CSS **`scroll-snap-type: x mandatory`** is silky smooth at zero JS cost!"]
+    ["Put `loading='lazy'` on all gallery slides including Slide #1.", "False — lazy-loading the **LCP hero slide** delays rendering badly."],
+    ["`<picture>` replaces the need for `srcset` and `sizes`.", "False — `<picture>` picks *format* (or crop); `srcset`/`sizes` picks *resolution*."],
+    ["Omitting `sizes` is safe when using `srcset` `w` descriptors.", "False — omitting `sizes` defaults to **`100vw`**, wasting massive desktop bandwidth."],
+    ["Using `object-fit: cover` is always best for e-commerce product photos.", "Can slice off product edges. Use **`object-fit: contain`** on neutral background unless lifestyle banners."],
+    ["You must ship a heavy JS carousel library for smooth mobile swiping.", "False — native CSS **`scroll-snap-type: x mandatory`** is silky smooth at zero JS cost."]
   ],
   mistakes: [
     "Shipping a single 2 MB raw JPEG for every viewport and thumbnail.",
@@ -265,14 +265,14 @@ registerGuide("responsive-product-image-gallery", {
   say: "For a fast, responsive product image gallery, I start by serving images from an image CDN with one high-res master transformed on demand. For each slide I use a picture element offering AVIF, WebP, then JPEG fallback, paired with srcset width descriptors and an accurate sizes attribute repeated on every source so the preload scanner picks the right slot width times DPR before CSS even parses. Only slide one — the LCP hero — loads eagerly with fetchpriority='high'; off-screen slides get loading='lazy' and decoding='async', while tiny thumbnails use small 128w variants and prefetch the hovered slide on mouseenter or focus. To guarantee zero CLS across mixed portrait and landscape angles, I lock the stage with CSS aspect-ratio and object-fit: contain. Finally, I load ultra-res zoom images only on demand, use native CSS scroll-snap for mobile swiping, and wire arrow keys, Escape, focus trapping, and descriptive alt text for accessibility.",
   follow: [
     "On the CDN side I also make sure Vary: Accept or format-keyed caching is enabled so an AVIF isn't accidentally served to an older JPEG-only client.",
-    ["Why repeat **`sizes`** on every `<source>` inside `<picture>`?", "Because browsers read the matched `<source>`'s own `sizes` attribute — missing it can fall back to **`100vw`**!"],
-    ["Why use **`object-fit: contain`** instead of `cover` for product shots?", "`cover` crops edges (cutting off shoes, handles, or labels!), while `contain` keeps the entire product visible inside a fixed `aspect-ratio` stage."],
-    ["How do you handle **video slides** inside the gallery?", "Render a lightweight **poster image** first — only load/mount the MP4/HLS player when the user clicks Play!"],
-    ["How do you keep **zoom** feeling instant?", "Keep the already-cached **`800w` image rendered** underneath while the **`2400w` zoom asset** loads on top!"]
+    ["Why repeat **`sizes`** on every `<source>` inside `<picture>`?", "Because browsers read the matched `<source>`'s own `sizes` attribute — missing it can fall back to **`100vw`**."],
+    ["Why use **`object-fit: contain`** instead of `cover` for product shots?", "`cover` crops edges (cutting off shoes, handles, or labels), while `contain` keeps the entire product visible inside a fixed `aspect-ratio` stage."],
+    ["How do you handle **video slides** inside the gallery?", "Render a lightweight **poster image** first — only load/mount the MP4/HLS player when the user clicks Play."],
+    ["How do you keep **zoom** feeling instant?", "Keep the already-cached **`800w` image rendered** underneath while the **`2400w` zoom asset** loads on top."]
   ],
   check: [
-    ["What does the browser assume if you omit **`sizes`** with `srcset` `w` descriptors?", "**`100vw`** (often downloading 2× oversized images on desktop!)."],
-    ["Which slide gets **`fetchpriority='high'`** and NO `loading='lazy'`?", "**Only Slide #1** (the LCP hero image)!"]
+    ["What does the browser assume if you omit **`sizes`** with `srcset` `w` descriptors?", "**`100vw`** (often downloading 2× oversized images on desktop)."],
+    ["Which slide gets **`fetchpriority='high'`** and NO `loading='lazy'`?", "**Only Slide #1** (the LCP hero image)."]
   ],
   quiz: [
     ["What format order goes inside `<picture>` for smallest downloads + fallback?", "**AVIF → WebP → JPEG** (`<img>` fallback)."],
@@ -287,7 +287,7 @@ registerGuide("responsive-product-image-gallery", {
     "**UX/A11y:** CSS **Scroll Snap**, on-demand `2400w` zoom, arrow keys + `Escape` + real `alt` text."
   ],
   moreKeys: [
-    "Render video slides as lightweight poster images (click-to-load!).",
+    "Render video slides as lightweight poster images (click-to-load).",
     "Ensure CDN cache key varies by `Accept` header when auto-negotiating AVIF/WebP."
   ],
   rule: "Match every image's bytes to its exact slot × DPR, protect Slide #1 for LCP, lock aspect ratio for zero CLS, and defer zoom until clicked.",

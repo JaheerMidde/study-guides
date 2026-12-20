@@ -25,7 +25,7 @@ registerGuide("debounce", {
     ["`cancel()`", "Method attached to the debounced function clearing any pending timer (essential on component unmount)."],
     ["`flush()`", "Immediately executes a pending trailing call right now (great for saving a draft on `blur` or `beforeunload`)."],
     ["`maxWait`", "Safety cap ensuring a continuously firing event (non-stop typing/resizing) still runs periodically instead of starving forever."],
-    ["Race condition", "When two network replies finish out of order — debounce cuts request count, **not** response ordering!"]
+    ["Race condition", "When two network replies finish out of order — debounce cuts request count, **not** response ordering."]
   ],
   like: [
     "A lift (elevator) door",
@@ -34,7 +34,7 @@ registerGuide("debounce", {
       ["Each event (keystroke)", "Another person stepping into the lift."],
       ["`clearTimeout(timer)`", "The door sensor resetting its countdown every time someone walks in."],
       ["Trailing debounce firing", "Silence long enough — the door finally closes and the lift leaves **once** with everyone inside."],
-      ["`maxWait`", "A tired lift attendant saying *'okay, it's been 5 seconds — closing now!'* even if people keep wandering in."]
+      ["`maxWait`", "A tired lift attendant saying *'okay, it's been 5 seconds — closing now'* even if people keep wandering in."]
     ]
   ],
   flow: [
@@ -47,7 +47,7 @@ registerGuide("debounce", {
   who: ["closure `timer`", "`clearTimeout`", "`apply(this, args)`", "`cancel` / `flush`", "no race fix"],
   read: "Events that arrive faster than `wait` keep resetting the countdown — **only silence** (or `flush()` / `maxWait`) lets the function run.",
   explain: [
-    "A search box fires an event on every single keystroke. Typing `'wireless headphones'` fires **19 API requests** when you only cared about the final string! **Debounce** wraps your function in a closure holding one shared `timer` id. Every time the wrapper is called, it calls `clearTimeout(timer)` to cancel the previous countdown and schedules a fresh `setTimeout` for `wait` ms later.",
+    "A search box fires an event on every single keystroke. Typing `'wireless headphones'` fires **19 API requests** when you only cared about the final string. **Debounce** wraps your function in a closure holding one shared `timer` id. Every time the wrapper is called, it calls `clearTimeout(timer)` to cancel the previous countdown and schedules a fresh `setTimeout` for `wait` ms later.",
     "Two subtle details separate a beginner solution from a rock-solid interview solution: (1) **keeping `this` and arguments** (return a regular `function (...args)`, *not* an arrow function, and invoke `fn.apply(this, args)` inside the arrow callback passed to `setTimeout`); (2) **adding `cancel()` and `flush()`** so React/SPA views can cancel pending timers on unmount (avoiding memory leaks or stale updates) and flush unsaved drafts on `blur`.",
     "Finally, remember what debounce does **not** solve: if typing pauses at `300 ms` (`'ip'`) and again at `650 ms` (`'iphone'`), **two** requests are in flight at the same time — and the slower `'ip'` reply can still arrive last and overwrite `'iphone'`! Always pair debounced search with `AbortController` or a request sequence id."
   ],
@@ -108,19 +108,19 @@ registerGuide("debounce", {
       lang: "js",
       code: "function debounce(fn, wait) {\n  let timer;\n  return function (...args) {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn.apply(this, args), wait);\n  };\n}\nconst calls = [];\nconst save = debounce(v => calls.push(v), 50);\nconst obj = { tag: 'ok', run: save };\nobj.run('a'); obj.run('ab'); obj.run('abc');\nconsole.log('Sync calls yet:', calls.length);",
       out: "Sync calls yet: 0",
-      see: "Zero calls fire synchronously — only `'abc'` will fire 50 ms after the last call!"
+      see: "Zero calls fire synchronously — only `'abc'` will fire 50 ms after the last call."
     },
     5: {
       how: "Verify `flush()` and `cancel()` synchronously (no waiting needed):",
       lang: "js",
       code: "function debounce(fn, wait) {\n  let timer = null, lastArgs = null, lastThis = null;\n  const invoke = () => {\n    const args = lastArgs, ctx = lastThis;\n    timer = lastArgs = lastThis = null;\n    return fn.apply(ctx, args);\n  };\n  function debounced(...args) {\n    lastArgs = args; lastThis = this;\n    clearTimeout(timer);\n    timer = setTimeout(invoke, wait);\n  }\n  debounced.cancel = () => { clearTimeout(timer); timer = lastArgs = lastThis = null; };\n  debounced.flush = () => (timer !== null ? invoke() : undefined);\n  return debounced;\n}\nconst log = [];\nconst d = debounce(x => log.push(x), 5000);\nd('first'); d('second');\nd.flush();\nd('third');\nd.cancel();\nconsole.log(log);",
       out: "[ 'second' ]",
-      see: "`flush()` ran `'second'` immediately; `cancel()` dropped `'third'` completely!"
+      see: "`flush()` ran `'second'` immediately; `cancel()` dropped `'third'` completely."
     }
   },
   staff: [
     "**Debounce cuts volume, NOT ordering.** Pair debounced search inputs with `AbortController` (or a monotonic request id) so a slow earlier reply never overwrites a newer one.",
-    "In **React**, never call `debounce(fn, 300)` inline during render — it creates a brand-new closure/timer on every keystroke! Memoize once (or use a ref-backed wrapper) and call `.cancel()` in `useEffect` cleanup.",
+    "In **React**, never call `debounce(fn, 300)` inline during render — it creates a brand-new closure/timer on every keystroke. Memoize once (or use a ref-backed wrapper) and call `.cancel()` in `useEffect` cleanup.",
     "Always **clear `lastArgs`/`lastThis`** after invoking or cancelling — otherwise a debounced handler holding a detached DOM node or big payload leaks memory until the next call.",
     "For production auto-save, combine `debounce` with **`maxWait`** AND **`flush()` on `visibilitychange` / `blur`** so heavy typists never lose their last edit."
   ],
@@ -139,7 +139,7 @@ registerGuide("debounce", {
     points: [
       ["Never delay the input itself", "Keep typing instant; debounce only the expensive API call or filter."],
       ["Always expose `cancel()`", "Call it inside component unmount / route cleanup."],
-      ["Test edge timings with fake timers", "Use `vi.useFakeTimers()` + `vi.advanceTimersByTime()` in Vitest — zero flaky sleeps!"]
+      ["Test edge timings with fake timers", "Use `vi.useFakeTimers()` + `vi.advanceTimersByTime()` in Vitest — zero flaky sleeps."]
     ]
   },
   senior: {
@@ -154,7 +154,7 @@ registerGuide("debounce", {
         ["`leading` / `trailing`", "Handles double-click prevention vs search pausing"],
         ["`lastArgs = lastThis = null`", "Prevents holding big payloads/DOM refs in memory"]
       ],
-      note: "When calling with `{ leading: true, trailing: true }`, guard against firing **twice** if only 1 call arrived!"
+      note: "When calling with `{ leading: true, trailing: true }`, guard against firing **twice** if only 1 call arrived."
     },
     groups: [
       [
@@ -222,8 +222,8 @@ registerGuide("debounce", {
 }`,
   walk: [
     "`shouldCallNow = leading && timer === null` fires immediately only on the first call of a burst.",
-    "`invoke()` copies `lastArgs`/`lastThis` and nulls them *before* calling `fn` (safe against re-entrant calls and memory retention!).",
-    "Checking `trailing && lastArgs !== null` ensures a *single* call with `{ leading: true, trailing: true }` never fires **twice**!",
+    "`invoke()` copies `lastArgs`/`lastThis` and nulls them *before* calling `fn` (safe against re-entrant calls and memory retention).",
+    "Checking `trailing && lastArgs !== null` ensures a *single* call with `{ leading: true, trailing: true }` never fires **twice**.",
     "`cancel()` clears pending work on unmount; `flush()` forces pending trailing work immediately (e.g. on form blur)."
   ],
   blocks: {
@@ -238,7 +238,7 @@ registerGuide("debounce", {
         src: "const log = [];\nconst d = debounce(x => log.push(x), 500, { leading: true, trailing: true });\nd('click-1'); // runs immediately, clears lastArgs\nd.flush();  // lastArgs is null -> does NOT fire a second time!\nconsole.log(log);",
         out: "[ 'click-1' ]",
         notes: [
-          "Because `invoke()` cleared `lastArgs`, a lone click runs **once** — only a follow-up click during cooldown populates `lastArgs` for the trailing call!"
+          "Because `invoke()` cleared `lastArgs`, a lone click runs **once** — only a follow-up click during cooldown populates `lastArgs` for the trailing call."
         ]
       }
     ]
@@ -267,7 +267,7 @@ registerGuide("debounce", {
       "Continuous typing starvation",
       "Wait is 200 ms. A user types one key every 100 ms nonstop for 30 seconds. How many times does plain debounce run?",
       "Does silence ever happen?",
-      "**Zero times!** Each key clears the prior timer. Fix with `maxWait` (or `throttle`)."
+      "**Zero times.** Each key clears the prior timer. Fix with `maxWait` (or `throttle`)."
     ]
   ],
   myths: [
@@ -275,7 +275,7 @@ registerGuide("debounce", {
     ["Debouncing a search box guarantees results show in the right order.", "It cuts request count only — slow earlier replies can still arrive after newer ones. Pair with `AbortController`!"],
     ["Using an arrow function for the returned wrapper works everywhere.", "It loses the caller's dynamic `this` (breaks object methods & DOM handlers). Return a regular `function` and use `.apply(this, args)`."],
     ["`300 ms` is always the right delay.", "It's a starting point — tune by UX feel (150–250 ms search, 500–1000 ms auto-save)."],
-    ["Creating `debounce(...)` inside a React component body is fine.", "Each re-render creates a **new timer** so previous calls are never cancelled!"]
+    ["Creating `debounce(...)` inside a React component body is fine.", "Each re-render creates a **new timer** so previous calls are never cancelled."]
   ],
   mistakes: [
     "Returning an arrow function and losing dynamic `this` binding.",

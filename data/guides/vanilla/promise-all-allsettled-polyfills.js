@@ -5,8 +5,8 @@ registerGuide("promise-all-allsettled-polyfills", {
   level: "Medium",
   title: "Promise.all and Promise.allSettled polyfills",
   concepts: ["async", "promises", "polyfills"],
-  goal: "You will be able to implement both **`Promise.all`** and **`Promise.allSettled`** from scratch — preserving **input order** (not completion order!), handling **non-promise values & iterables**, **empty arrays (`[]`)**, **fail-fast rejection** vs **wait-for-every-outcome**, and tracking **completion count instead of `results.length`**.",
-  expects: "A staple Medium JS interview task. Interviewers watch closely for **5 classic bugs**: forgetting `Promise.resolve(item)` for plain values, using `results.push()` instead of `results[i]`, hanging forever on `[]`, forgetting `remaining` counter (checking `results.length` breaks on sparse arrays!), and not converting generic iterables (like `Set`).",
+  goal: "You will be able to implement both **`Promise.all`** and **`Promise.allSettled`** from scratch — preserving **input order** (not completion order), handling **non-promise values & iterables**, **empty arrays (`[]`)**, **fail-fast rejection** vs **wait-for-every-outcome**, and tracking **completion count instead of `results.length`**.",
+  expects: "A staple Medium JS interview task. Interviewers watch closely for **5 classic bugs**: forgetting `Promise.resolve(item)` for plain values, using `results.push()` instead of `results[i]`, hanging forever on `[]`, forgetting `remaining` counter (checking `results.length` breaks on sparse arrays), and not converting generic iterables (like `Set`).",
   ask: [
     "Implement `promiseAll(iterable)` without calling `Promise.all`.",
     "Implement `promiseAllSettled(iterable)` returning `{ status, value | reason }`.",
@@ -16,14 +16,14 @@ registerGuide("promise-all-allsettled-polyfills", {
   words: [
     ["`Promise.all(iterable)`", "Resolves with an array of values in **input order** once **all** fulfill; **rejects immediately** on the first rejection."],
     ["`Promise.allSettled(iterable)`", "Waits for **every** promise to finish and **always resolves** with `{ status: 'fulfilled', value }` or `{ status: 'rejected', reason }`."],
-    ["Fail-fast", "`Promise.all` rejects as soon as the *first* rejection arrives — it does **not** cancel the other still-running promises!"],
+    ["Fail-fast", "`Promise.all` rejects as soon as the *first* rejection arrives — it does **not** cancel the other still-running promises."],
     ["Input order vs settlement order", "If item `[0]` takes `200 ms` and item `[1]` takes `10 ms`, `results` must still be `[val0, val1]`, **not** `[val1, val0]`!"],
-    ["Sparse-length trap", "Assigning `results[2] = 'c'` sets `results.length === 3` immediately even though slots `0` and `1` haven't settled yet!"],
+    ["Sparse-length trap", "Assigning `results[2] = 'c'` sets `results.length === 3` immediately even though slots `0` and `1` haven't settled yet."],
     ["`remaining` / `settledCount`", "Dedicated integer counter incremented on each settlement — the **only** reliable way to know when all items finished."],
     ["`Promise.resolve(item)`", "Normalizes non-promise values (`42`, `'hi'`), native Promises, and foreign thenables into a proper Promise."],
-    ["Iterable (`Array.from` / `for..of`)", "Spec accepts *any* iterable (`Array`, `Set`, `Map`, generator), not just arrays!"],
-    ["Empty iterable (`[]`)", "`Promise.all([])` and `Promise.allSettled([])` must resolve immediately to `[]` (not hang forever!)."],
-    ["`Symbol.iterator`", "What makes a value iterable — wrapping the loop in `try/catch` turns a bad non-iterable input into a rejected promise!"],
+    ["Iterable (`Array.from` / `for..of`)", "Spec accepts *any* iterable (`Array`, `Set`, `Map`, generator), not just arrays."],
+    ["Empty iterable (`[]`)", "`Promise.all([])` and `Promise.allSettled([])` must resolve immediately to `[]` (not hang forever)."],
+    ["`Symbol.iterator`", "What makes a value iterable — wrapping the loop in `try/catch` turns a bad non-iterable input into a rejected promise."],
     ["`{ status: 'fulfilled', value }`", "Exact outcome object shape emitted by `Promise.allSettled` on success."],
     ["`{ status: 'rejected', reason }`", "Exact outcome object shape emitted by `Promise.allSettled` on rejection."]
   ],
@@ -31,9 +31,9 @@ registerGuide("promise-all-allsettled-polyfills", {
     "Ordering 3 dishes at a restaurant table",
     "One table metaphor explains `all` vs `allSettled` and input order instantly.",
     [
-      ["`Promise.all`", "Wait until **all 3 plates** arrive — place them in each guest's chair order (`results[i]`), even if dish #3 comes out first! If the kitchen drops *any* plate, cancel waiting and tell the table immediately."],
-      ["`Promise.allSettled`", "Wait until the kitchen finishes **every order**, then write a status card for each guest: *'Delivered: Pasta'* or *'Out of stock: Soup'* — never throws!"],
-      ["Empty order (`[]`)", "Zero guests ordered — serve an empty tray immediately, don't wait forever!"]
+      ["`Promise.all`", "Wait until **all 3 plates** arrive — place them in each guest's chair order (`results[i]`), even if dish #3 comes out first. If the kitchen drops *any* plate, cancel waiting and tell the table immediately."],
+      ["`Promise.allSettled`", "Wait until the kitchen finishes **every order**, then write a status card for each guest: *'Delivered: Pasta'* or *'Out of stock: Soup'* — never throws."],
+      ["Empty order (`[]`)", "Zero guests ordered — serve an empty tray immediately, don't wait forever."]
     ]
   ],
   flow: [
@@ -46,25 +46,25 @@ registerGuide("promise-all-allsettled-polyfills", {
   who: ["`results[i]` order", "`done` counter", "`Promise.resolve`", "handles `[]`", "non-cancelling"],
   read: "Assign by **index (`results[i]`)**, count with **`done++`** (never `results.length`!), wrap items in **`Promise.resolve()`**, and handle **`[]`** right up front.",
   explain: [
-    "Both `Promise.all` and `Promise.allSettled` accept **any iterable** (arrays, `Set`, generators) — not just arrays! Wrapping `Array.from(iterable)` inside the `new Promise((resolve, reject) => { ... })` executor guarantees that passing `null` or `123` returns a **rejected Promise** instead of throwing a synchronous exception.",
-    "Three classic bugs kill naive implementations: (1) **`results.push(value)`** saves results in *completion* order instead of *input* order; (2) **`if (results.length === items.length)`** resolves **too early** because writing `results[2] = x` jumps `.length` straight to `3` while `[0]` and `[1]` are still empty holes! Always track a separate **`completed`** counter; (3) **`[]` hangs forever** because the loop executes 0 times and never hits `resolve([])`.",
-    "Once `promiseAll` clicks, `promiseAllSettled` is effortless: instead of rejecting on the first failure, both `.then` and `.catch` record an outcome object at `results[i]` and increment `completed`, resolving once `completed === total`. Remember also: **`Promise.all` does NOT cancel remaining requests** when one rejects — pass an `AbortController` signal if you want real cancellation!"
+    "Both `Promise.all` and `Promise.allSettled` accept **any iterable** (arrays, `Set`, generators) — not just arrays. Wrapping `Array.from(iterable)` inside the `new Promise((resolve, reject) => { ... })` executor guarantees that passing `null` or `123` returns a **rejected Promise** instead of throwing a synchronous exception.",
+    "Three classic bugs kill naive implementations: (1) **`results.push(value)`** saves results in *completion* order instead of *input* order; (2) **`if (results.length === items.length)`** resolves **too early** because writing `results[2] = x` jumps `.length` straight to `3` while `[0]` and `[1]` are still empty holes. Always track a separate **`completed`** counter; (3) **`[]` hangs forever** because the loop executes 0 times and never hits `resolve([])`.",
+    "Once `promiseAll` clicks, `promiseAllSettled` is effortless: instead of rejecting on the first failure, both `.then` and `.catch` record an outcome object at `results[i]` and increment `completed`, resolving once `completed === total`. Remember also: **`Promise.all` does NOT cancel remaining requests** when one rejects — pass an `AbortController` signal if you want real cancellation."
   ],
   steps: [
     [
       "Wrap in `new Promise((resolve, reject) => { ... })`",
-      "Convert `const items = Array.from(iterable);` *inside* the executor (so passing a non-iterable like `null` rejects cleanly instead of throwing synchronously!).",
+      "Convert `const items = Array.from(iterable);` *inside* the executor (so passing a non-iterable like `null` rejects cleanly instead of throwing synchronously).",
       "Matches native `Promise.all(null)` which returns a rejected Promise (`TypeError`)."
     ],
     [
       "Handle empty iterable immediately",
       "If `items.length === 0`, call `return resolve([]);` right away.",
-      "Without this guard, the promise stays pending **forever**!"
+      "Without this guard, the promise stays pending **forever**."
     ],
     [
       "Allocate `results = new Array(items.length)` and `completed = 0`",
       "Never check `results.length` — always increment `completed` inside each settlement callback.",
-      "Prevents early resolution when the *last* promise finishes first!"
+      "Prevents early resolution when the *last* promise finishes first."
     ],
     [
       "Normalize every entry with `Promise.resolve(item)`",
@@ -73,7 +73,7 @@ registerGuide("promise-all-allsettled-polyfills", {
     ],
     [
       "`promiseAll`: store `results[i] = val` or pass `reject` straight through",
-      "First rejection calls `reject(err)` immediately (native Promises ignore subsequent `resolve`/`reject` calls automatically — settle-once invariant!).",
+      "First rejection calls `reject(err)` immediately (native Promises ignore subsequent `resolve`/`reject` calls automatically — settle-once invariant).",
       "Resolve with `results` only when `completed === items.length`."
     ],
     [
@@ -84,7 +84,7 @@ registerGuide("promise-all-allsettled-polyfills", {
   ],
   detail: {
     gives: "Exact spec semantics for input ordering, plain values, generic iterables (`Set`, generators), empty inputs, and fail-fast vs wait-for-all.",
-    not: "Neither combinator cancels in-flight HTTP requests when one rejects (nor catches **sync** errors thrown *before* the Promise is even created inside an array literal!)."
+    not: "Neither combinator cancels in-flight HTTP requests when one rejects (nor catches **sync** errors thrown *before* the Promise is even created inside an array literal)."
   },
   tables: [
     {
@@ -111,7 +111,7 @@ registerGuide("promise-all-allsettled-polyfills", {
     }
   },
   staff: [
-    "In **Node & browsers**, unhandled rejections from items `[1]` and `[2]` *after* item `[0]` already rejected `Promise.all` don't crash — because `Promise.all` **attached rejection handlers** to every item upfront!",
+    "In **Node & browsers**, unhandled rejections from items `[1]` and `[2]` *after* item `[0]` already rejected `Promise.all` don't crash — because `Promise.all` **attached rejection handlers** to every item upfront.",
     "Remember **`Promise.allSettled` can be built cleanly on `Promise.all`**: `Promise.all(items.map(p => Promise.resolve(p).then(value => ({ status: 'fulfilled', value }), reason => ({ status: 'rejected', reason }))))`!",
     "Mention **concurrency limits**: firing `promiseAll` on 5,000 URLs opens 5,000 simultaneous requests (crashing browsers/APIs). Use a bounded worker pool (e.g. concurrency = 6) for large batches.",
     "Always note the **no-cancellation fact**: rejecting `Promise.all` ignores later settlements, yet underlying `fetch()` calls keep running unless aborted via `AbortSignal`."
@@ -151,7 +151,7 @@ registerGuide("promise-all-allsettled-polyfills", {
       [
         "Non-obvious quirk",
         [
-          ["What if `item` is a throwing getter on an array?", "Keeping the loop inside `new Promise` catches synchronous throws and turns them into a clean rejected Promise!"]
+          ["What if `item` is a throwing getter on an array?", "Keeping the loop inside `new Promise` catches synchronous throws and turns them into a clean rejected Promise."]
         ]
       ]
     ],
@@ -223,7 +223,7 @@ function promiseAllSettled(iterable) {
   });
 }`,
   walk: [
-    "`Array.from(iterable)` runs inside `try/catch` inside `new Promise` so passing `null` or `42` returns a rejected `TypeError` Promise cleanly (matching the spec!).",
+    "`Array.from(iterable)` runs inside `try/catch` inside `new Promise` so passing `null` or `42` returns a rejected `TypeError` Promise cleanly (matching the spec).",
     "`if (items.length === 0) return resolve([]);` avoids hanging forever on empty inputs.",
     "`results[index] = value` preserves **input order**, and `completed += 1` prevents the sparse `.length` early-resolution bug.",
     "`Promise.resolve(item)` handles plain values, native Promises and custom thenables seamlessly."
@@ -238,7 +238,7 @@ function promiseAllSettled(iterable) {
         title: "Bonus: 4-line promiseAllSettled built on Promise.all",
         src: "const allSettledShort = (iterable) =>\n  Promise.all(\n    Array.from(iterable, (item) =>\n      Promise.resolve(item).then(\n        (value) => ({ status: 'fulfilled', value }),\n        (reason) => ({ status: 'rejected', reason })\n      )\n    )\n  );",
         notes: [
-          "Because every inner promise catches its own rejection and returns `{ status: 'rejected', reason }`, `Promise.all` never rejects — wait: wrap in `Promise.resolve().then(...)` or `try/catch` if you also want non-iterable `null` to return a rejected promise instead of throwing synchronously!"
+          "Because every inner promise catches its own rejection and returns `{ status: 'rejected', reason }`, `Promise.all` never rejects — wait: wrap in `Promise.resolve().then(...)` or `try/catch` if you also want non-iterable `null` to return a rejected promise instead of throwing synchronously."
         ]
       }
     ]
@@ -262,7 +262,7 @@ function promiseAllSettled(iterable) {
       "Find the early-resolve bug",
       "A dev writes `results[i] = val; if (results.length === items.length) resolve(results);`. Item 2 resolves first in 10 ms; items 0 and 1 take 500 ms. What happens?",
       "What is `[ , , 'x' ].length`?",
-      "`results.length` jumps to **`3`** immediately, so `Promise.all` resolves prematurely with **`[empty, empty, 'x']`**! Always use a `completed` counter."
+      "`results.length` jumps to **`3`** immediately, so `Promise.all` resolves prematurely with **`[empty, empty, 'x']`**. Always use a `completed` counter."
     ],
     [
       "Fix synchronous throw on `promiseAll(null)`",
@@ -274,13 +274,13 @@ function promiseAllSettled(iterable) {
       "Does `Promise.all` abort sibling fetches?",
       "You call `Promise.all([fetch('/a'), fetch('/b')])`. `/a` fails in 20 ms while `/b` takes 2 s. Is `/b` aborted?",
       "Does `Promise.all` know about `fetch`?",
-      "**No!** `Promise.all` rejects immediately at 20 ms, yet `/b` keeps running until completion unless you explicitly abort via `AbortController`."
+      "**No** `Promise.all` rejects immediately at 20 ms, yet `/b` keeps running until completion unless you explicitly abort via `AbortController`."
     ]
   ],
   myths: [
     ["`Promise.all` returns results in the order promises finished.", "Always **input order** (`results[i]`), regardless of which finished first."],
     ["When `Promise.all` rejects, it cancels all other running promises.", "No — JS Promises aren't cancellable by default; use `AbortController` for `fetch`."],
-    ["`results.length === items.length` tells you every promise settled.", "Setting `results[last] = v` jumps `.length` immediately leaving empty holes — use a `completed` counter!"],
+    ["`results.length === items.length` tells you every promise settled.", "Setting `results[last] = v` jumps `.length` immediately leaving empty holes — use a `completed` counter."],
     ["`Promise.all([])` hangs forever because nothing settles.", "Native spec resolves immediately to `[]`."],
     ["Only arrays can be passed to `Promise.all`.", "Any **iterable** works (`Set`, `Map.values()`, generators, strings)."]
   ],

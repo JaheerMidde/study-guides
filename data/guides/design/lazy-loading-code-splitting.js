@@ -5,8 +5,8 @@ registerGuide("lazy-loading-code-splitting", {
   level: "Easy",
   title: "Lazy loading and code splitting: what to defer, and how",
   concepts: ["performance", "bundling", "react", "architecture"],
-  goal: "You will be able to cut initial JS/image weight cleanly — choosing **route-based vs component-based vs interaction-based code splitting**, **`React.lazy` + `Suspense` + ErrorBoundary**, **eager LCP images vs lazy below-the-fold**, and handling **stale-chunk deploy errors**!",
-  expects: "Interviewers love practical bundle intuition! Show **what NEVER to lazy-load (the LCP hero image & above-the-fold route)**, **what TO split (heavy libs, modals, tabs, routes)**, **prefetching on hover/intent**, and **chunk-load failure recovery after a deploy**!",
+  goal: "You will be able to cut initial JS/image weight cleanly — choosing **route-based vs component-based vs interaction-based code splitting**, **`React.lazy` + `Suspense` + ErrorBoundary**, **eager LCP images vs lazy below-the-fold**, and handling **stale-chunk deploy errors**.",
+  expects: "Interviewers love practical bundle intuition. Show **what NEVER to lazy-load (the LCP hero image & above-the-fold route)**, **what TO split (heavy libs, modals, tabs, routes)**, **prefetching on hover/intent**, and **chunk-load failure recovery after a deploy**.",
   ask: [
     "How do **code splitting** and **lazy loading** improve load performance?",
     "What should you **defer** vs load **eagerly**?",
@@ -14,25 +14,25 @@ registerGuide("lazy-loading-code-splitting", {
   ],
   words: [
     ["Code splitting", "Breaking one giant JS bundle into smaller **chunks** downloaded only when needed (`import('./Chart.js')`)."],
-    ["Dynamic `import()`", "Standard JS syntax returning a **Promise** — bundlers (Vite/Webpack) automatically split that module into its own chunk!"],
-    ["Route-based splitting", "Each URL route (`/admin`, `/settings`, `/checkout`) ships its own JS chunk — **biggest ROI first step**!"],
+    ["Dynamic `import()`", "Standard JS syntax returning a **Promise** — bundlers (Vite/Webpack) automatically split that module into its own chunk."],
+    ["Route-based splitting", "Each URL route (`/admin`, `/settings`, `/checkout`) ships its own JS chunk — **biggest ROI first step**."],
     ["Component / interaction splitting", "Splitting heavy widgets behind a click (PDF viewer, code editor, map, CSV export, chart modal)."],
-    ["`React.lazy` + `Suspense`", "Loads a split React component asynchronously while showing a **fallback skeleton** of matching size (0 CLS!)."],
+    ["`React.lazy` + `Suspense`", "Loads a split React component asynchronously while showing a **fallback skeleton** of matching size (0 CLS)."],
     ["`loading='lazy'` (media)", "Native HTML attribute delaying **below-the-fold** `<img>`/`<iframe>` downloads until near the viewport."],
-    ["**Never lazy-load LCP!**", "Putting `loading='lazy'` on the **hero image** delays download until JS/layout runs — **tanks LCP**! Use **`fetchpriority='high'`**."],
-    ["Prefetch on intent", "Triggering `import('./Modal')` on `onMouseEnter` / `onFocus` / idle so the chunk is ready **before the click finishes**!"],
-    ["Waterfalls (splitting trap)", "Parent chunk downloads → renders → *only then* discovers child lazy chunk (`A → B → C` sequential delays!)."],
+    ["**Never lazy-load LCP.**", "Putting `loading='lazy'` on the **hero image** delays download until JS/layout runs — **tanks LCP**. Use **`fetchpriority='high'`**."],
+    ["Prefetch on intent", "Triggering `import('./Modal')` on `onMouseEnter` / `onFocus` / idle so the chunk is ready **before the click finishes**."],
+    ["Waterfalls (splitting trap)", "Parent chunk downloads → renders → *only then* discovers child lazy chunk (`A → B → C` sequential delays)."],
     ["`ChunkLoadError`", "User holding old `index.html` requests `Chart.abc123.js` **deleted by a new deploy** → `404`!"],
     ["Vendor / tree shaking", "Removing **dead exported code** (tree shaking) & separating stable libraries (`vendor`) so long-term browser cache stays warm."],
     ["Bundle analyzer", "Visual treemap (`vite-bundle-visualizer` / `source-map-explorer`) showing *exact* KB inside every chunk."]
   ],
   like: [
     "Packing a weekend backpack vs shipping your entire house on day one",
-    "Carry what you need for today's hike; grab winter gear only if it snows!",
+    "Carry what you need for today's hike; grab winter gear only if it snows.",
     [
       ["Eager critical bundle", "Water bottle, map, boots — **immediately visible LCP hero & main route**."],
-      ["Route splitting", "Separate suitcases for Beach vs Ski trips — don't haul skis to the beach (`/admin` code on `/`)!"],
-      ["Prefetch on hover", "Unzipping the rain jacket bag as soon as you feel a **cloud** (`onMouseEnter`)!"]
+      ["Route splitting", "Separate suitcases for Beach vs Ski trips — don't haul skis to the beach (`/admin` code on `/`)."],
+      ["Prefetch on hover", "Unzipping the rain jacket bag as soon as you feel a **cloud** (`onMouseEnter`)."]
     ]
   ],
   flow: [
@@ -43,11 +43,11 @@ registerGuide("lazy-loading-code-splitting", {
     "**Polish:** **prefetch on hover/intent** + **ErrorBoundary** for `ChunkLoadError`!"
   ],
   who: ["Dynamic `import()`", "Route splitting", "Eager LCP hero", "Prefetch on intent", "`ChunkLoadError`"],
-  read: "Split at **routes first**, then **heavy rarely-used widgets**, **never lazy-load the LCP image**, **prefetch on intent**, and **always guard `React.lazy` with an ErrorBoundary**!",
+  read: "Split at **routes first**, then **heavy rarely-used widgets**, **never lazy-load the LCP image**, **prefetch on intent**, and **always guard `React.lazy` with an ErrorBoundary**.",
   explain: [
-    "Shipping 2 MB of JavaScript upfront hurts users twice: slow **download** on mobile networks *and* slow **parse + compile + execute** on the main thread (hurting **FCP/LCP/INP**!). **Code splitting** via standard dynamic **`import('./heavy.js')`** lets bundlers slice that monolith into smaller chunks loaded on demand.",
-    "Always split in **ROI order**: **(1) Routes** (`/checkout`, `/admin`, `/analytics`) deliver the biggest win with minimal UX friction. **(2) Heavy interaction-gated libraries** (`Monaco Editor`, `PDF.js`, `xlsx`, charting libraries, rich date pickers) load when users open the drawer/tab — or **prefetch on hover/focus** so opening still feels instant! For images, remember the #1 mistake: **never put `loading='lazy'` on above-the-fold hero/LCP images** (use `loading='eager'` + **`fetchpriority='high'`** instead), and reserve `loading='lazy'` strictly for below-the-fold media (always with explicit **`width`/`height`** to prevent CLS!).",
-    "Finally, prepare for the **two production gotchas**: **(a) Nested waterfalls** (don't lazy-load 5 tiny sibling buttons separately — split meaningful boundaries!), and **(b) `ChunkLoadError` after deploys** (a user with yesterday's HTML asks for a deleted hashed chunk — catch it in an **ErrorBoundary** and reload cleanly *once* with a `sessionStorage` loop guard!)."
+    "Shipping 2 MB of JavaScript upfront hurts users twice: slow **download** on mobile networks *and* slow **parse + compile + execute** on the main thread (hurting **FCP/LCP/INP**). **Code splitting** via standard dynamic **`import('./heavy.js')`** lets bundlers slice that monolith into smaller chunks loaded on demand.",
+    "Always split in **ROI order**: **(1) Routes** (`/checkout`, `/admin`, `/analytics`) deliver the biggest win with minimal UX friction. **(2) Heavy interaction-gated libraries** (`Monaco Editor`, `PDF.js`, `xlsx`, charting libraries, rich date pickers) load when users open the drawer/tab — or **prefetch on hover/focus** so opening still feels instant. For images, remember the #1 mistake: **never put `loading='lazy'` on above-the-fold hero/LCP images** (use `loading='eager'` + **`fetchpriority='high'`** instead), and reserve `loading='lazy'` strictly for below-the-fold media (always with explicit **`width`/`height`** to prevent CLS).",
+    "Finally, prepare for the **two production gotchas**: **(a) Nested waterfalls** (don't lazy-load 5 tiny sibling buttons separately — split meaningful boundaries), and **(b) `ChunkLoadError` after deploys** (a user with yesterday's HTML asks for a deleted hashed chunk — catch it in an **ErrorBoundary** and reload cleanly *once* with a `sessionStorage` loop guard)."
   ],
   steps: [
     [
@@ -58,31 +58,31 @@ registerGuide("lazy-loading-code-splitting", {
     [
       "Split **by route** first",
       "Wrap each route component in `React.lazy(() => import('./AdminPage'))` (or use Next.js / Vite Router automatic splitting).",
-      "Landing-page visitors stop downloading `/admin` and `/settings` code they may never touch!"
+      "Landing-page visitors stop downloading `/admin` and `/settings` code they may never touch."
     ],
     [
       "Split **heavy interaction widgets** + **prefetch on intent**",
       "Dynamic-`import()` modals, editors, and export libs (`xlsx`) — warm the chunk on **`onMouseEnter`** / **`onFocus`**.",
-      "Tiny initial bundle **and** zero visible spinner when the user actually clicks!"
+      "Tiny initial bundle **and** zero visible spinner when the user actually clicks."
     ],
     [
       "Keep **LCP media eager**, lazy-load below the fold",
       "Above-the-fold hero: `width`/`height` + **`fetchpriority='high'`** (NO `loading='lazy'`!). Below the fold: `loading='lazy'` + `decoding='async'`.",
-      "Lazy-loading the LCP image is one of the fastest ways to accidentally add **+500 ms to LCP**!"
+      "Lazy-loading the LCP image is one of the fastest ways to accidentally add **+500 ms to LCP**."
     ],
     [
       "Guard `Suspense` with **skeleton sizing** + **ErrorBoundary**",
       "Match fallback dimensions to avoid **CLS**, and handle network/deploy failures with a friendly **Retry / Reload**.",
-      "A rejected `import()` crashes the entire React tree unless caught by an **ErrorBoundary**!"
+      "A rejected `import()` crashes the entire React tree unless caught by an **ErrorBoundary**."
     ],
     [
       "Handle **`ChunkLoadError` on deploys** without reload loops",
       "Catch chunk failure → check `sessionStorage.getItem('reloaded_for_chunk')` → reload once to grab fresh `index.html`.",
-      "Also keep **previous build's hashed assets on CDN for 24–72 h** so in-flight sessions rarely `404` at all!"
+      "Also keep **previous build's hashed assets on CDN for 24–72 h** so in-flight sessions rarely `404` at all."
     ]
   ],
   detail: {
-    gives: "Faster initial load, lower main-thread JS parse time (better INP!), and smaller mobile data bills.",
+    gives: "Faster initial load, lower main-thread JS parse time (better INP), and smaller mobile data bills.",
     not: "Over-splitting into 200 tiny 1 KB chunks causes HTTP waterfalls and slower interactive transitions — split at meaningful UX boundaries."
   },
   tables: [
@@ -91,13 +91,13 @@ registerGuide("lazy-loading-code-splitting", {
       title: "What to load eagerly vs lazy-load vs prefetch",
       head: ["Asset / Feature", "Strategy", "Why"],
       rows: [
-        ["**Hero / LCP image**", "**Eager + `fetchpriority='high'`**", "Lazy-loading directly delays LCP!"],
+        ["**Hero / LCP image**", "**Eager + `fetchpriority='high'`**", "Lazy-loading directly delays LCP."],
         ["**Above-the-fold route UI**", "**Eager**", "Immediate paint, zero flash"],
         ["**Other routes (`/admin`)**", "**Route split (`import()`)**", "Biggest KB win with clean nav boundary"],
         ["**Chart modal / PDF / CSV**", "**Interaction split + hover prefetch**", "Rarely opened, often 200–500 KB"],
         ["**Below-the-fold images**", "**`loading='lazy'` + dimensions**", "Saves bandwidth + 0 CLS"]
       ],
-      note: "Always pair lazy **`<img>`** with explicit **`width`/`height`** (or `aspect-ratio`) so the page never jumps!"
+      note: "Always pair lazy **`<img>`** with explicit **`width`/`height`** (or `aspect-ratio`) so the page never jumps."
     }
   ],
   more: {
@@ -106,15 +106,15 @@ registerGuide("lazy-loading-code-splitting", {
       lang: "js",
       code: "function shouldReloadOnce(alreadyReloaded, isChunkError) {\n  if (!isChunkError) return false;\n  return !alreadyReloaded;\n}\nconsole.log('first chunk 404:', shouldReloadOnce(false, true));\nconsole.log('second attempt:', shouldReloadOnce(true, true));\nconsole.log('normal bug:', shouldReloadOnce(false, false));",
       out: "first chunk 404: true\nsecond attempt: false\nnormal bug: false",
-      see: "Reloads **at most once** to grab fresh `index.html`, then surfaces a clean retry UI instead of looping forever!",
+      see: "Reloads **at most once** to grab fresh `index.html`, then surfaces a clean retry UI instead of looping forever.",
       trade: "Even better: retain old hashed chunks on your CDN for 24–72 h to prevent most `404`s entirely."
     }
   },
   staff: [
-    "**Don't delete old hashed chunks immediately on deploy!** Keep the previous release's `/assets/*.js` in S3/CDN for 24–72 hours (additive deploy) — slashes `ChunkLoadError` by 99%!",
+    "**Don't delete old hashed chunks immediately on deploy.** Keep the previous release's `/assets/*.js` in S3/CDN for 24–72 hours (additive deploy) — slashes `ChunkLoadError` by 99%.",
     "**Named exports with `React.lazy`:** `React.lazy` requires a **`default` export** — wrap named exports with `.then(m => ({ default: m.MyModal }))`!",
-    "**Avoid `Suspense` waterfalls:** `Parent` lazy-loads → mounts → `Child` lazy-loads → mounts. Kick off parallel imports together or hoist the boundary up to the route!",
-    "**Module preload (`<link rel='modulepreload'>`):** Vite automatically emits `modulepreload` hints for critical split dependencies so the browser fetches them in **parallel** instead of discovering them late!"
+    "**Avoid `Suspense` waterfalls:** `Parent` lazy-loads → mounts → `Child` lazy-loads → mounts. Kick off parallel imports together or hoist the boundary up to the route.",
+    "**Module preload (`<link rel='modulepreload'>`):** Vite automatically emits `modulepreload` hints for critical split dependencies so the browser fetches them in **parallel** instead of discovering them late."
   ],
   deeper: {
     titles: [
@@ -150,12 +150,12 @@ registerGuide("lazy-loading-code-splitting", {
       [
         "Non-obvious CSS/JS rule",
         [
-          ["Don't over-split!", "Splitting 50 tiny 2 KB components hurts **compression ratio** and causes request overhead — split chunky routes/features!"]
+          ["Don't over-split.", "Splitting 50 tiny 2 KB components hurts **compression ratio** and causes request overhead — split chunky routes/features."]
         ]
       ]
     ],
     measure: [
-      "**DevTools check:** Coverage tab (spot >50% unused JS bytes) + **Bundle visualizer** + Lighthouse **LCP element** (`lazy` warning!)."
+      "**DevTools check:** Coverage tab (spot >50% unused JS bytes) + **Bundle visualizer** + Lighthouse **LCP element** (`lazy` warning)."
     ],
     code: {
       lang: "js",
@@ -203,7 +203,7 @@ console.log("same promise:", p1 === p2);`,
         title: "Right vs wrong image loading attributes",
         src: "<!-- Hero / LCP image: NEVER loading='lazy'! -->\n<img src=\"/hero.avif\" width=\"1200\" height=\"675\" fetchpriority=\"high\" alt=\"Banner\" />\n\n<!-- Below the fold: lazy + explicit dimensions (0 CLS) -->\n<img src=\"/card.avif\" width=\"400\" height=\"300\" loading=\"lazy\" decoding=\"async\" alt=\"Item\" />",
         notes: [
-          "Explicit `width`/`height` lets the browser reserve exact space before bytes arrive — **0 CLS**!"
+          "Explicit `width`/`height` lets the browser reserve exact space before bytes arrive — **0 CLS**."
         ]
       }
     ]
@@ -226,32 +226,32 @@ console.log("same promise:", p1 === p2);`,
       "Why did adding `loading='lazy'` to the hero banner make LCP **slower**?",
       "When does the browser start fetching a `loading='lazy'` image?",
       "After layout.",
-      "The browser delays fetching lazy images until layout confirms they intersect the viewport — pushing the **LCP hero** download way later! Use **`fetchpriority='high'`** and NO `loading='lazy'`."
+      "The browser delays fetching lazy images until layout confirms they intersect the viewport — pushing the **LCP hero** download way later. Use **`fetchpriority='high'`** and NO `loading='lazy'`."
     ],
     [
       "A user left yesterday's tab open, you deployed a new build, and now clicking Settings crashes with `ChunkLoadError`. Why?",
       "What changed on your CDN?",
       "Content hash.",
-      "Old `index.html` asks for `Settings.oldHash.js`, which your deploy **deleted**! Fix: **retain old hashed chunks 24–72 h** + catch in ErrorBoundary for a **1-shot reload**."
+      "Old `index.html` asks for `Settings.oldHash.js`, which your deploy **deleted**. Fix: **retain old hashed chunks 24–72 h** + catch in ErrorBoundary for a **1-shot reload**."
     ],
     [
       "Should you split a 1.5 KB icon component into its own lazy chunk?",
       "Think about HTTP/compression overhead.",
       "ROI.",
-      "**No!** Tiny chunks waste round trips and compress worse than bundling together. Split **routes** and **heavy libraries (50 KB+)**."
+      "**No.** Tiny chunks waste round trips and compress worse than bundling together. Split **routes** and **heavy libraries (50 KB+)**."
     ]
   ],
   myths: [
-    ["Put `loading='lazy'` on every `<img>` for better performance.", "False — putting it on the **above-the-fold LCP hero** *hurts* LCP dramatically!"],
+    ["Put `loading='lazy'` on every `<img>` for better performance.", "False — putting it on the **above-the-fold LCP hero** *hurts* LCP dramatically."],
     ["Split every single component with `React.lazy`.", "False — over-splitting creates **request waterfalls** and poor gzip/brotli compression."],
-    ["`React.lazy` handles network/deploy failures automatically.", "False — a rejected `import()` throws and needs an **ErrorBoundary**!"],
-    ["Lazy chunks always feel sluggish when clicked.", "Not if you **prefetch `import()` on `onMouseEnter` / `onFocus`**!"],
-    ["Deleting old hashed JS files right after deploy is always safe.", "False — open tabs still reference old chunk hashes and hit **`ChunkLoadError` `404`**!"]
+    ["`React.lazy` handles network/deploy failures automatically.", "False — a rejected `import()` throws and needs an **ErrorBoundary**."],
+    ["Lazy chunks always feel sluggish when clicked.", "Not if you **prefetch `import()` on `onMouseEnter` / `onFocus`**."],
+    ["Deleting old hashed JS files right after deploy is always safe.", "False — open tabs still reference old chunk hashes and hit **`ChunkLoadError` `404`**."]
   ],
   mistakes: [
     "Lazy-loading the LCP hero image.",
     "Forgetting `<ErrorBoundary>` around `<Suspense>` / `React.lazy`.",
-    "Auto-reloading on `ChunkLoadError` without a `sessionStorage` 1-shot guard (infinite loop!).",
+    "Auto-reloading on `ChunkLoadError` without a `sessionStorage` 1-shot guard (infinite loop).",
     "Importing all of `lodash`/`moment` instead of lean tree-shakeable ESM utilities."
   ],
   say: "Code splitting and lazy loading cut both download time and main-thread JS parsing. I start by measuring with a bundle visualizer or DevTools Coverage, then split in ROI order: routes first like admin or checkout, then heavy interaction-gated libraries like charting, PDF viewers, or CSV export — keeping tiny utilities bundled so I don't cause request waterfalls or hurt compression. For media I put loading='lazy' and explicit width and height on below-the-fold images, but I never lazy-load the LCP hero image; that gets eager loading with fetchpriority='high'. To keep lazy UI snappy I prefetch dynamic imports on hover or focus. Finally, I wrap React.lazy in both a sized Suspense fallback and an ErrorBoundary that handles post-deploy ChunkLoadErrors with a one-shot reload guard, while keeping old hashed chunks on the CDN for 24 to 72 hours.",
@@ -259,12 +259,12 @@ console.log("same promise:", p1 === p2);`,
     "Nested Suspense boundaries can also create sequential A-then-B-then-C waterfalls; Vite's automatic modulepreload hints and hoisting route splits prevent that.",
     ["How do you use `React.lazy` with a **named export**?", "`React.lazy(() => import('./Mod').then(m => ({ default: m.MyComp })))`."],
     ["What's the #1 fix for **`ChunkLoadError` after a deploy**?", "Keep the **previous release's hashed chunks on the CDN** (additive deploy) + **ErrorBoundary 1-shot reload** guarded by `sessionStorage`."],
-    ["Why do **`width`/`height`** matter on lazy images?", "Lets the browser reserve exact aspect ratio before pixels load — **prevents CLS**!"],
-    ["When does `import()` run if you trigger it on **`onMouseEnter`**?", "Immediately on hover (and the browser/module graph caches the promise so clicking reuses it instantaneously!)."]
+    ["Why do **`width`/`height`** matter on lazy images?", "Lets the browser reserve exact aspect ratio before pixels load — **prevents CLS**."],
+    ["When does `import()` run if you trigger it on **`onMouseEnter`**?", "Immediately on hover (and the browser/module graph caches the promise so clicking reuses it instantaneously)."]
   ],
   check: [
-    ["Should you put `loading='lazy'` on the **LCP hero image**?", "**NO** — use eager loading + **`fetchpriority='high'`**!"],
-    ["What React component catches a rejected **`React.lazy`** / **`ChunkLoadError`**?", "An **ErrorBoundary** (not `Suspense` alone!)."]
+    ["Should you put `loading='lazy'` on the **LCP hero image**?", "**NO** — use eager loading + **`fetchpriority='high'`**."],
+    ["What React component catches a rejected **`React.lazy`** / **`ChunkLoadError`**?", "An **ErrorBoundary** (not `Suspense` alone)."]
   ],
   quiz: [
     ["What is the **#1 highest-ROI** code-splitting boundary?", "**Route-based** splitting (`/admin`, `/settings`, `/checkout`)."],
@@ -285,7 +285,7 @@ console.log("same promise:", p1 === p2);`,
   rule: "Split routes and heavy rare libs, prefetch on intent, keep LCP eager, and retain old hashed chunks across deploys.",
   portal: {
     good: [
-      "Measure → route split → heavy widget split + hover prefetch. Never lazy-load LCP hero!",
+      "Measure → route split → heavy widget split + hover prefetch. Never lazy-load LCP hero.",
       "Wrap `React.lazy` in `<ErrorBoundary>` + sized `<Suspense>`; keep old hashed CDN chunks to prevent `ChunkLoadError`."
     ],
     code: {

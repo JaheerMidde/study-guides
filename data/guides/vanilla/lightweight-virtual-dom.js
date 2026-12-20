@@ -6,7 +6,7 @@ registerGuide("lightweight-virtual-dom", {
   title: "Lightweight Virtual DOM with Keyed Diffing",
   concepts: ["react", "dom", "algorithms", "performance"],
   goal: "You will be able to build a **clean, working Virtual DOM** (`h()`, `mount()`, and **`patch()` with keyed list diffing**) — explaining **why keys turn `O(N)` destructive re-renders into surgical DOM moves**, **why array index keys break stateful rows**, and the core trade-off between **simple Map-based keyed diffing** vs React/Vue's **LIS / two-pointer optimizations**.",
-  expects: "Capstone Hard vanilla JS question. Interviewers don't expect 2,000 lines of React Fiber — they want **clean `h(type, props, ...children)`**, **initial `mount()`**, **node diffing** (replace/text/props/events), and **real keyed list reconciliation** that **reuses existing DOM nodes and moves them cleanly** instead of tearing them down and losing focus/input state!",
+  expects: "Capstone Hard vanilla JS question. Interviewers don't expect 2,000 lines of React Fiber — they want **clean `h(type, props, ...children)`**, **initial `mount()`**, **node diffing** (replace/text/props/events), and **real keyed list reconciliation** that **reuses existing DOM nodes and moves them cleanly** instead of tearing them down and losing focus/input state.",
   ask: [
     "Design `h()`, `mount()`, and `patch()` for a tiny Virtual DOM with keyed diffing.",
     "Why does **prepending** an item to an unkeyed (or index-keyed) list corrupt DOM `<input>` values and focus?",
@@ -15,24 +15,24 @@ registerGuide("lightweight-virtual-dom", {
   ],
   words: [
     ["Virtual DOM (VNode)", "Plain lightweight JS object describing what the UI *should* look like: `{ type, props, key, children }`."],
-    ["`h(type, props, ...children)`", "Hyperscript helper (same target JSX compiles into!) creating VNodes and flattening nested/boolean children."],
+    ["`h(type, props, ...children)`", "Hyperscript helper (same target JSX compiles into) creating VNodes and flattening nested/boolean children."],
     ["`mount(vnode)`", "Turns a VNode tree into real DOM nodes for the very first render (recursively creating elements, props, listeners and text nodes)."],
     ["Reconciliation (`patch`)", "Comparing `oldVNode` vs `newVNode` and applying the **minimal** real DOM updates (`setAttribute`, `insertBefore`, `remove`)."],
-    ["`key` prop", "Stable unique identity telling the differ *'this is the same logical item, just moved!'* — never use array index for reorderable lists!"],
+    ["`key` prop", "Stable unique identity telling the differ *'this is the same logical item, just moved'* — never use array index for reorderable lists."],
     ["Keyed Map (`key → { vnode, el }`)", "O(1) lookup allowing `patchChildren` to match old DOM nodes to new positions, patch in place, move only what shifted, and remove deleted keys."],
-    ["`el.insertBefore(node, ref)`", "Real DOM move primitive — moving an *already attached* node automatically detaches it from its old spot **without losing input text or focus**!"],
+    ["`el.insertBefore(node, ref)`", "Real DOM move primitive — moving an *already attached* node automatically detaches it from its old spot **without losing input text or focus**."],
     ["DOM identity preservation", "Reusing the exact `<input>` or `<video>` DOM node keeps cursor position, typed draft, scroll offset, and CSS transitions alive."],
-    ["LIS (Longest Increasing Subsequence)", "Vue 3 / Inferno optimization keeping the longest already-ordered run of keyed nodes **completely still**, moving only the rest!"],
-    ["Props diffing", "Updating changed attributes, removing deleted ones, and swapping `on*` event listeners cleanly (never leaving stale handlers!)."],
+    ["LIS (Longest Increasing Subsequence)", "Vue 3 / Inferno optimization keeping the longest already-ordered run of keyed nodes **completely still**, moving only the rest."],
+    ["Props diffing", "Updating changed attributes, removing deleted ones, and swapping `on*` event listeners cleanly (never leaving stale handlers)."],
     ["Text / falsy filtering", "Ignoring `null`, `undefined`, and `false` children (`{isAdmin && <Badge/>}`) while keeping numeric `0`!"],
-    ["XSS safety (`textContent`)", "Creating text via `document.createTextNode(String(v))` guarantees user strings are **never** parsed as raw HTML!"]
+    ["XSS safety (`textContent`)", "Creating text via `document.createTextNode(String(v))` guarantees user strings are **never** parsed as raw HTML."]
   ],
   like: [
     "Rearranging physical photo frames on a shelf using sticky name-tags",
     "One analogy makes keyed diffing crystal clear forever.",
     [
-      ["Without keys (index-based)", "Someone inserts a new photo at slot #1 — so you **repaint frame #1, repaint frame #2, repaint frame #3** (destroying every handwritten note taped inside them!)."],
-      ["With keys (`id='alice'`)", "You slide **a single new frame** into slot #1 and **shift Alice's intact frame** one spot right — zero wasted repaints, zero lost state!"],
+      ["Without keys (index-based)", "Someone inserts a new photo at slot #1 — so you **repaint frame #1, repaint frame #2, repaint frame #3** (destroying every handwritten note taped inside them)."],
+      ["With keys (`id='alice'`)", "You slide **a single new frame** into slot #1 and **shift Alice's intact frame** one spot right — zero wasted repaints, zero lost state."],
       ["LIS optimization (Vue 3)", "Spotting the longest group of frames already in order and **leaving them untouched**, moving only the outliers."]
     ]
   ],
@@ -44,11 +44,11 @@ registerGuide("lightweight-virtual-dom", {
     "`patchChildren`: match by **`key` Map** -> patch, `insertBefore`, remove stale"
   ],
   who: ["`h()` VNodes", "`vnode.el`", "prop diff", "**keyed Map**", "`insertBefore`"],
-  read: "Store the real DOM node on **`vnode.el`**, match children by **`key`**, patch matched nodes **in place**, and reorder with **`insertBefore`** — never destroy and recreate stateful DOM nodes!",
+  read: "Store the real DOM node on **`vnode.el`**, match children by **`key`**, patch matched nodes **in place**, and reorder with **`insertBefore`** — never destroy and recreate stateful DOM nodes.",
   explain: [
-    "A **Virtual DOM** is simply a tree of cheap JS objects (`{ type: 'li', key: 'a', props: { class: 'on' }, children: ['Alice'] }`). Instead of wiping `innerHTML` on every state change (destroying focus, typed input text, scroll position, and animations!), `patch(oldVNode, newVNode)` computes the difference and applies targeted mutations directly to real DOM nodes.",
-    "The **crown jewel** of reconciliation is **keyed list diffing**: imagine rendering `[A, B]` and prepending `X` → `[X, A, B]`. Without keys (matching by index `0, 1`), the differ thinks `A → X`, `B → A`, and appends a brand-new `B` — **mutating every row and shifting user input state into the wrong item!** With **keys**, the differ builds `oldByKey` (`Map`), sees `A` and `B` already exist, **patches them in place**, mounts only `X`, and places each node at its exact new DOM slot via `parent.insertBefore(el, cursor)`.",
-    "Mention **one important bonus** to show senior depth: our clean `key` Map approach runs in **`O(N)`**, and frameworks like **Vue 3 / Inferno** add a **head/tail trim + Longest Increasing Subsequence (LIS)** pass on top so prepends/middle-shifts execute the **mathematical minimum** number of DOM moves!"
+    "A **Virtual DOM** is simply a tree of cheap JS objects (`{ type: 'li', key: 'a', props: { class: 'on' }, children: ['Alice'] }`). Instead of wiping `innerHTML` on every state change (destroying focus, typed input text, scroll position, and animations), `patch(oldVNode, newVNode)` computes the difference and applies targeted mutations directly to real DOM nodes.",
+    "The **crown jewel** of reconciliation is **keyed list diffing**: imagine rendering `[A, B]` and prepending `X` → `[X, A, B]`. Without keys (matching by index `0, 1`), the differ thinks `A → X`, `B → A`, and appends a brand-new `B` — **mutating every row and shifting user input state into the wrong item.** With **keys**, the differ builds `oldByKey` (`Map`), sees `A` and `B` already exist, **patches them in place**, mounts only `X`, and places each node at its exact new DOM slot via `parent.insertBefore(el, cursor)`.",
+    "Mention **one important bonus** to show senior depth: our clean `key` Map approach runs in **`O(N)`**, and frameworks like **Vue 3 / Inferno** add a **head/tail trim + Longest Increasing Subsequence (LIS)** pass on top so prepends/middle-shifts execute the **mathematical minimum** number of DOM moves."
   ],
   steps: [
     [
@@ -58,12 +58,12 @@ registerGuide("lightweight-virtual-dom", {
     ],
     [
       "Build `mount(vnode)` and attach `vnode.el`",
-      "Text VNodes create `document.createTextNode(vnode.text)`. Element VNodes create `document.createElement(vnode.type)`, set props/listeners, recursively mount children, and store **`vnode.el = el`** so future patches know which real DOM node belongs to each VNode!",
+      "Text VNodes create `document.createTextNode(vnode.text)`. Element VNodes create `document.createElement(vnode.type)`, set props/listeners, recursively mount children, and store **`vnode.el = el`** so future patches know which real DOM node belongs to each VNode.",
       "Never assign arbitrary user strings via `innerHTML` — always `createTextNode`!"
     ],
     [
       "Handle node replacement & text patching in `patch(oldV, newV)`",
-      "If `oldV.type !== newV.type` (or `oldV.key !== newV.key`), mount `newV` and call `oldV.el.replaceWith(newEl)`. If both are `'#text'`, update `el.nodeValue = newV.text` **only if it changed**!",
+      "If `oldV.type !== newV.type` (or `oldV.key !== newV.key`), mount `newV` and call `oldV.el.replaceWith(newEl)`. If both are `'#text'`, update `el.nodeValue = newV.text` **only if it changed**.",
       "Always copy `newV.el = el` so the *next* render has the live DOM reference."
     ],
     [
@@ -73,8 +73,8 @@ registerGuide("lightweight-virtual-dom", {
     ],
     [
       "Implement keyed `patchChildren(parent, oldChildren, newChildren)`",
-      "1. Build `oldByKey = new Map()` for keyed old children (keeping an unkeyed queue fallback if needed). 2. Walk `newChildren` **backwards** (from `len - 1` down to `0`) keeping `nextAnchor` — reusing matched nodes via `patch()`, mounting new ones, and calling **`parent.insertBefore(el, nextAnchor)` only when `el.nextSibling !== nextAnchor`**!",
-      "3. Remove every old child that wasn't claimed during the pass (`unmount` / `el.remove()`). Walking backwards makes `nextAnchor` trivial and exact!"
+      "1. Build `oldByKey = new Map()` for keyed old children (keeping an unkeyed queue fallback if needed). 2. Walk `newChildren` **backwards** (from `len - 1` down to `0`) keeping `nextAnchor` — reusing matched nodes via `patch()`, mounting new ones, and calling **`parent.insertBefore(el, nextAnchor)` only when `el.nextSibling !== nextAnchor`**.",
+      "3. Remove every old child that wasn't claimed during the pass (`unmount` / `el.remove()`). Walking backwards makes `nextAnchor` trivial and exact."
     ],
     [
       "Discuss real-framework optimizations (LIS & Fiber)",
@@ -92,9 +92,9 @@ registerGuide("lightweight-virtual-dom", {
       title: "Unkeyed (Index) vs Keyed vs Vue 3 LIS",
       head: ["Strategy", "Prepend 1 item to `[A, B, C]`", "Input/Focus state", "Complexity"],
       rows: [
-        ["Index / unkeyed", "Patches `A→X, B→A, C→B`, creates new `C` (**4 ops**)", "**Corrupted!**", "`O(N)`"],
-        ["Keyed Map (backward anchor)", "Mounts `X`, **moves 0 existing nodes** (`nextSibling` matches!)", "**Preserved!**", "`O(N)`"],
-        ["Head/tail trim + LIS (Vue 3)", "Same optimal **1 insert, 0 moves** even on complex shuffles", "**Preserved!**", "`O(N log N)` worst"]
+        ["Index / unkeyed", "Patches `A→X, B→A, C→B`, creates new `C` (**4 ops**)", "**Corrupted.**", "`O(N)`"],
+        ["Keyed Map (backward anchor)", "Mounts `X`, **moves 0 existing nodes** (`nextSibling` matches)", "**Preserved.**", "`O(N)`"],
+        ["Head/tail trim + LIS (Vue 3)", "Same optimal **1 insert, 0 moves** even on complex shuffles", "**Preserved.**", "`O(N log N)` worst"]
       ],
       note: "Check out how **walking backwards** with `el.nextSibling !== nextAnchor` makes prepending `X` execute **zero** moves on `A`, `B`, and `C`!"
     }
@@ -105,13 +105,13 @@ registerGuide("lightweight-virtual-dom", {
       lang: "js",
       code: "const oldOrder = ['A', 'B', 'C'];\nconst newOrder = ['X', 'A', 'B', 'C'];\nconst dom = [...oldOrder]; // live DOM simulation\nlet moves = 0, mounts = 0;\nfor (let i = newOrder.length - 1; i >= 0; i--) {\n  const key = newOrder[i];\n  const anchor = i + 1 < newOrder.length ? newOrder[i + 1] : null;\n  const idx = dom.indexOf(key);\n  if (idx === -1) {\n    mounts++;\n    dom.splice(anchor ? dom.indexOf(anchor) : dom.length, 0, key);\n  } else {\n    const nextSib = dom[idx + 1] ?? null;\n    if (nextSib !== anchor) { moves++; dom.splice(idx, 1); dom.splice(anchor ? dom.indexOf(anchor) : dom.length, 0, key); }\n  }\n}\nconsole.log('DOM:', dom, '| mounts:', mounts, '| moves:', moves);",
       out: "DOM: [ 'X', 'A', 'B', 'C' ] | mounts: 1 | moves: 0",
-      see: "**1 mount (`X`), 0 moves!** `A`, `B`, and `C` were never touched or moved — focus & typed text stay 100% intact!"
+      see: "**1 mount (`X`), 0 moves** `A`, `B`, and `C` were never touched or moved — focus & typed text stay 100% intact."
     }
   },
   staff: [
-    "**`h()` child normalization bug:** filtering with `.filter(Boolean)` silently deletes the number **`0`** (rendering *'0 items'* as *' items'*!). Always check `c !== null && c !== undefined && typeof c !== 'boolean'`.",
-    "**Props vs attributes in DOM:** setting `input.setAttribute('value', 'hi')` sets only the *initial* default value — once a user types, you must update the **DOM property** `el.value = 'hi'` (same for `checked` and `disabled`)!",
-    "**Never fall back silently to array index when mixing keyed + unkeyed:** if a dev passes duplicate keys, warn loudly in dev mode because `Map` overwrites the earlier entry and leaves an orphan DOM node!",
+    "**`h()` child normalization bug:** filtering with `.filter(Boolean)` silently deletes the number **`0`** (rendering *'0 items'* as *' items'*). Always check `c !== null && c !== undefined && typeof c !== 'boolean'`.",
+    "**Props vs attributes in DOM:** setting `input.setAttribute('value', 'hi')` sets only the *initial* default value — once a user types, you must update the **DOM property** `el.value = 'hi'` (same for `checked` and `disabled`).",
+    "**Never fall back silently to array index when mixing keyed + unkeyed:** if a dev passes duplicate keys, warn loudly in dev mode because `Map` overwrites the earlier entry and leaves an orphan DOM node.",
     "**Why Virtual DOM ≠ 'faster than vanilla DOM':** Vanilla DOM with surgical refs is fastest; VDOM wins because you write simple declarative `render(state)` functions and let `patch()` keep updates cheap."
   ],
   deeper: {
@@ -127,7 +127,7 @@ registerGuide("lightweight-virtual-dom", {
     title: "Test your mini VDOM on 4 scenarios",
     after: 1,
     points: [
-      ["Prepend item", "`[A, B]` → `[X, A, B]`: `elA` and `elB` are identical (`===`) DOM objects!"],
+      ["Prepend item", "`[A, B]` → `[X, A, B]`: `elA` and `elB` are identical (`===`) DOM objects."],
       ["Reorder", "`[A, B, C]` → `[C, A, B]`: zero destroyed nodes, minimal `insertBefore`."],
       ["Delete middle", "`[A, B, C]` → `[A, C]`: only `B`'s DOM node removed."]
     ]
@@ -140,7 +140,7 @@ registerGuide("lightweight-virtual-dom", {
         ["`h()`", "Normalize children (keep `0`, strip `null/bool`), extract `key`, flatten arrays"],
         ["`mount()`", "Create real DOM nodes (`createTextNode` for XSS safety), attach `vnode.el`"],
         ["`patch()`", "Replace on `type`/`key` mismatch; diff `nodeValue` or props/listeners in place"],
-        ["`patchChildren()`", "Keyed `Map` + **backward anchor loop** (`el.nextSibling !== anchor` skips no-op moves!)"],
+        ["`patchChildren()`", "Keyed `Map` + **backward anchor loop** (`el.nextSibling !== anchor` skips no-op moves)"],
         ["Cleanup", "Remove unclaimed old keyed nodes (`oldChild.el.remove()`)"]
       ],
       note: "Backward anchoring yields **0 moves** for prepends — something naive forward loops get wrong unless they track `lastPlacedIndex`."
@@ -149,12 +149,12 @@ registerGuide("lightweight-virtual-dom", {
       [
         "Event listener diffing",
         [
-          ["Avoid duplicate listeners", "Always call `removeEventListener(ev, oldFn)` before `addEventListener(ev, newFn)` (or store an invoker wrapper so listeners never even re-attach!)."]
+          ["Avoid duplicate listeners", "Always call `removeEventListener(ev, oldFn)` before `addEventListener(ev, newFn)` (or store an invoker wrapper so listeners never even re-attach)."]
         ]
       ]
     ],
     measure: [
-      "**Invariant check:** assert `oldA.el === newA.el` after prepending/reordering — proves zero node recreation!"
+      "**Invariant check:** assert `oldA.el === newA.el` after prepending/reordering — proves zero node recreation."
     ],
     code: {
       lang: "js",
@@ -255,11 +255,11 @@ function patchChildren(parent, oldChildren, newChildren) {
     "`h()` preserves numeric `0` (never `.filter(Boolean)`!) and wraps primitives into `'#text'` VNodes so text stays XSS-safe via `createTextNode`.",
     "`setProp()` handles `on*` events, DOM properties (`value`, `checked`, `disabled`), and HTML attributes cleanly.",
     "`patch()` replaces whole subtrees when `type` or `key` differs; otherwise updates only changed props and `nodeValue`.",
-    "`patchChildren()` walks **backwards** with `nextAnchor`, reusing keyed nodes via `Map` and calling `insertBefore` **only** when `next.el.nextSibling !== nextAnchor` — zero moves on prepend!"
+    "`patchChildren()` walks **backwards** with `nextAnchor`, reusing keyed nodes via `Map` and calling `insertBefore` **only** when `next.el.nextSibling !== nextAnchor` — zero moves on prepend."
   ],
   blocks: {
     main: ["javascript", "Lightweight Virtual DOM with keyed diffing"],
-    intro: "Note how tiny the usage API is — just plain JS calls (identical to compiled JSX!):",
+    intro: "Note how tiny the usage API is — just plain JS calls (identical to compiled JSX):",
     blocks: [
       "main",
       {
@@ -267,7 +267,7 @@ function patchChildren(parent, oldChildren, newChildren) {
         title: "Using h(), mount(), and patch()",
         src: "let tree = h('ul', {},\n  h('li', { key: 'a' }, 'Alice'),\n  h('li', { key: 'b' }, 'Bob')\n);\nroot.append(mount(tree));\n\nconst next = h('ul', {},\n  h('li', { key: 'x' }, 'New Top'),\n  h('li', { key: 'a' }, 'Alice'),\n  h('li', { key: 'b' }, 'Bob')\n);\npatch(tree, next); // mounts ONLY 'New Top'; Alice & Bob stay untouched!\ntree = next;",
         notes: [
-          "Always reassign `tree = next` after `patch(tree, next)` so the subsequent update diffs against the *latest* VNode tree and live `el` references!"
+          "Always reassign `tree = next` after `patch(tree, next)` so the subsequent update diffs against the *latest* VNode tree and live `el` references."
         ]
       }
     ]
@@ -288,7 +288,7 @@ function patchChildren(parent, oldChildren, newChildren) {
       "Why does `.filter(Boolean)` break `h()`?",
       "What does `h('span', {}, count, ' items')` render when `count === 0` if `h()` uses `.filter(Boolean)`?",
       "Is `0` falsy in JavaScript?",
-      "Yes! `.filter(Boolean)` drops `0`, rendering **`' items'`** instead of **`'0 items'`**!"
+      "Yes `.filter(Boolean)` drops `0`, rendering **`' items'`** instead of **`'0 items'`**."
     ],
     [
       "Trace unkeyed prepend bug",
@@ -300,21 +300,21 @@ function patchChildren(parent, oldChildren, newChildren) {
       "How does `el.nextSibling !== nextAnchor` save DOM work?",
       "Why check `if (next.el.nextSibling !== nextAnchor)` before calling `parent.insertBefore(next.el, nextAnchor)`?",
       "What if the node is *already* in the exact right slot?",
-      "Calling `insertBefore` unnecessarily can still touch layout/selection/iframes/CSS transitions — skipping no-op moves keeps prepends at **0 DOM moves**!"
+      "Calling `insertBefore` unnecessarily can still touch layout/selection/iframes/CSS transitions — skipping no-op moves keeps prepends at **0 DOM moves**."
     ]
   ],
   myths: [
     ["Virtual DOM is always faster than vanilla DOM.", "Vanilla DOM with surgical updates is faster; VDOM wins on **declarative DX** + cheap-enough minimal patches."],
-    ["Using array index as `key` is fine when you prepend or sort items.", "It binds stateful inputs/focus to the **position**, not the item — corrupting UI state!"],
+    ["Using array index as `key` is fine when you prepend or sort items.", "It binds stateful inputs/focus to the **position**, not the item — corrupting UI state."],
     ["`parent.insertBefore(el, ref)` destroys and recreates `el`.", "Moving an existing attached node preserves its exact DOM identity, typed input text, and focus."],
-    ["`.filter(Boolean)` is safe for stripping empty JSX/VNode children.", "It silently strips **`0`**! Only strip `null`, `undefined`, and booleans."],
-    ["`el.setAttribute('value', str)` updates a controlled `<input>` after typing.", "It updates only the default attribute — update the **DOM property `el.value`**!"]
+    ["`.filter(Boolean)` is safe for stripping empty JSX/VNode children.", "It silently strips **`0`**. Only strip `null`, `undefined`, and booleans."],
+    ["`el.setAttribute('value', str)` updates a controlled `<input>` after typing.", "It updates only the default attribute — update the **DOM property `el.value`**."]
   ],
   mistakes: [
     "Using `.filter(Boolean)` inside `h()` and accidentally deleting `0`.",
     "Not guarding `if (next.el.nextSibling !== nextAnchor)` (doing needless DOM moves).",
     "Forgetting to update `el.value` / `el.checked` as properties instead of `setAttribute`.",
-    "Forgetting to remove old event listeners when handlers change (double-firing clicks!)."
+    "Forgetting to remove old event listeners when handlers change (double-firing clicks)."
   ],
   say: "A lightweight Virtual DOM has three core pieces: h() builds plain VNode objects while preserving numeric zero and turning primitives into text nodes for XSS safety; mount() turns them into real DOM nodes and stores the reference on vnode.el; and patch() replaces nodes whose type or key changed, otherwise diffs props, event listeners and DOM properties like value and checked in place. For keyed lists, patchChildren builds a Map of old nodes by key and walks the new list backwards with a nextAnchor pointer, reusing matching nodes and calling insertBefore only when next.el.nextSibling differs from nextAnchor — which handles prepends with zero DOM moves and preserves input state and focus. Frameworks like Vue 3 extend this with head/tail trimming and Longest Increasing Subsequence.",
   follow: [

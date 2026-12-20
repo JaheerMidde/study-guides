@@ -5,85 +5,85 @@ registerGuide("supply-chain-third-party-sri", {
   level: "Hard",
   title: "Supply-chain and third-party script risk: SRI, lockfiles, npm audit and sandboxing",
   concepts: ["security", "devops", "npm", "iframe"],
-  goal: "You will be able to defend a frontend app against **compromised npm packages & third-party scripts (Magecart!)** — **pinned lockfiles (`npm ci`), disabling lifecycle `postinstall` scripts (`--ignore-scripts`), Subresource Integrity (`SRI`), strict CSP, sandboxing untrusted scripts/iframes, and honest `npm audit` triage**!",
-  expects: "Modern real-world frontend security favorite! Interviewers love seeing practical judgment: **why `npm audit` alone is noisy**, **why pinning versions + `npm ci` + `--ignore-scripts` defeats malicious `postinstall` worms**, **SRI's exact limits (breaks on mutable analytics scripts!)**, **self-hosting critical scripts**, and **isolating third-party vendors via sandboxed `iframe` / Worker (Partytown)**!",
+  goal: "You will be able to defend a frontend app against **compromised npm packages & third-party scripts (Magecart)** — **pinned lockfiles (`npm ci`), disabling lifecycle `postinstall` scripts (`--ignore-scripts`), Subresource Integrity (`SRI`), strict CSP, sandboxing untrusted scripts/iframes, and honest `npm audit` triage**.",
+  expects: "Modern real-world frontend security favorite. Interviewers love seeing practical judgment: **why `npm audit` alone is noisy**, **why pinning versions + `npm ci` + `--ignore-scripts` defeats malicious `postinstall` worms**, **SRI's exact limits (breaks on mutable analytics scripts)**, **self-hosting critical scripts**, and **isolating third-party vendors via sandboxed `iframe` / Worker (Partytown)**.",
   ask: [
     "How do you reduce **supply-chain risk** from **npm dependencies** and **third-party scripts**?",
     "How does **Subresource Integrity (SRI)** work — and **when does SRI NOT work**?",
     "How do you handle **noisy `npm audit` alerts** without ignoring real vulnerabilities?"
   ],
   words: [
-    ["Supply-chain attack", "Compromising a **dependency** (`left-pad`, `event-stream`, CDN script) to steal creds/cards from **every app using it**!"],
-    ["Magecart / skimming", "Attack injecting card-stealing JS into a third-party checkout script — **bypasses server security completely**!"],
-    ["Lockfile (`package-lock.json`)", "Records **exact resolved versions + cryptographic SHA-512 integrity hashes** of the entire transitive tree!"],
-    ["`npm ci` (vs `npm install`)", "CI-safe install: **fails if lockfile drifts**, deletes `node_modules`, installs exact hashed bytes — **never mutates lockfile**!"],
-    ["`--ignore-scripts`", "Blocks malicious **`postinstall` scripts** (the #1 way compromised npm packages steal SSH keys/tokens on dev laptops & CI!)."],
+    ["Supply-chain attack", "Compromising a **dependency** (`left-pad`, `event-stream`, CDN script) to steal creds/cards from **every app using it**."],
+    ["Magecart / skimming", "Attack injecting card-stealing JS into a third-party checkout script — **bypasses server security completely**."],
+    ["Lockfile (`package-lock.json`)", "Records **exact resolved versions + cryptographic SHA-512 integrity hashes** of the entire transitive tree."],
+    ["`npm ci` (vs `npm install`)", "CI-safe install: **fails if lockfile drifts**, deletes `node_modules`, installs exact hashed bytes — **never mutates lockfile**."],
+    ["`--ignore-scripts`", "Blocks malicious **`postinstall` scripts** (the #1 way compromised npm packages steal SSH keys/tokens on dev laptops & CI)."],
     ["Typosquatting", "Publishing `lodahs` or `react-route` hoping a sleepy developer mistypes `npm install`."],
-    ["Dependency pinning & cooldown", "Delaying brand-new npm releases by **3–7 days** (`minimum-release-age`) so community scanners catch fresh compromises first!"],
-    ["SRI (`integrity='sha384-...'`)", "Browser verifies a CDN script's **exact SHA-384 hash** before executing — requires **`crossorigin='anonymous'`**!"],
-    ["SRI mutable-script limit", "SRI **breaks immediately** on vendor scripts that silently update at one URL (`googletagmanager.com/gtm.js`, `stripe.js`)!"],
-    ["Self-hosting / pinning", "Mirroring stable third-party JS onto **your own immutable CDN** — kills CDN compromise risk & lets you use **SRI**!"],
-    ["Sandboxing (`iframe` / Worker)", "Isolating untrusted widgets in a **cross-origin sandboxed `<iframe>`** (or **Partytown Web Worker**) off the main origin!"],
-    ["Reachability triage (`npm audit`)", "Checking whether a flagged vuln is **dev-only (`build` tool)** or **actually reachable in production** — avoids blind alarm fatigue!"]
+    ["Dependency pinning & cooldown", "Delaying brand-new npm releases by **3–7 days** (`minimum-release-age`) so community scanners catch fresh compromises first."],
+    ["SRI (`integrity='sha384-...'`)", "Browser verifies a CDN script's **exact SHA-384 hash** before executing — requires **`crossorigin='anonymous'`**."],
+    ["SRI mutable-script limit", "SRI **breaks immediately** on vendor scripts that silently update at one URL (`googletagmanager.com/gtm.js`, `stripe.js`)."],
+    ["Self-hosting / pinning", "Mirroring stable third-party JS onto **your own immutable CDN** — kills CDN compromise risk & lets you use **SRI**."],
+    ["Sandboxing (`iframe` / Worker)", "Isolating untrusted widgets in a **cross-origin sandboxed `<iframe>`** (or **Partytown Web Worker**) off the main origin."],
+    ["Reachability triage (`npm audit`)", "Checking whether a flagged vuln is **dev-only (`build` tool)** or **actually reachable in production** — avoids blind alarm fatigue."]
   ],
   like: [
     "Sealing every ingredient crate delivered to a restaurant kitchen",
-    "One poisoned spice jar contaminates every dish cooked that night!",
+    "One poisoned spice jar contaminates every dish cooked that night.",
     [
-      ["Lockfile + `npm ci`", "Weighing and checking **tamper seals (`SHA-512`)** on every crate — rejecting surprises!"],
+      ["Lockfile + `npm ci`", "Weighing and checking **tamper seals (`SHA-512`)** on every crate — rejecting surprises."],
       ["`--ignore-scripts`", "Refusing to let a delivery box **automatically plug itself into the wall** (`postinstall`!) on arrival."],
-      ["SRI (`sha384-...`)", "Checking the **exact wax seal** on a bottle from an outside CDN *right before pouring* (`execute`)!"]
+      ["SRI (`sha384-...`)", "Checking the **exact wax seal** on a bottle from an outside CDN *right before pouring* (`execute`)."]
     ]
   ],
   flow: [
     "**Prevent bad deps entering:** code review every new package, check downloads/maintainers, **3–7 day release cooldown**",
-    "**Safe reproducible CI installs:** commit lockfile → **`npm ci --ignore-scripts`** (allowlist *only* required native builds!)",
-    "**Defend runtime 3rd-party JS:** **self-host** pinned versions + **SRI (`sha384` + `crossorigin`)** + strict **nonce CSP**!",
-    "**Never trust checkout widgets:** isolate vendors in **separate-origin sandboxed `<iframe>`** (never same-origin tag manager on checkout!)",
-    "**Triage continuously:** **SBOM + Dependabot/Renovate + reachability-aware `npm audit`** (fix reachable prod vulns first, prune dead deps!)"
+    "**Safe reproducible CI installs:** commit lockfile → **`npm ci --ignore-scripts`** (allowlist *only* required native builds)",
+    "**Defend runtime 3rd-party JS:** **self-host** pinned versions + **SRI (`sha384` + `crossorigin`)** + strict **nonce CSP**.",
+    "**Never trust checkout widgets:** isolate vendors in **separate-origin sandboxed `<iframe>`** (never same-origin tag manager on checkout)",
+    "**Triage continuously:** **SBOM + Dependabot/Renovate + reachability-aware `npm audit`** (fix reachable prod vulns first, prune dead deps)"
   ],
   who: ["`npm ci --ignore-scripts`", "SRI (`sha384`)", "SRI fails mutable URLs", "Cooldown + self-host", "Triage by reachability"],
-  read: "**Shrink dependencies**, install reproducibly with **`npm ci --ignore-scripts`**, **pin & self-host with SRI where immutable**, **sandbox untrusted widgets off-origin**, and **triage `npm audit` by real prod reachability**!",
+  read: "**Shrink dependencies**, install reproducibly with **`npm ci --ignore-scripts`**, **pin & self-host with SRI where immutable**, **sandbox untrusted widgets off-origin**, and **triage `npm audit` by real prod reachability**.",
   explain: [
-    "Your frontend pulls in **hundreds of transitive npm packages** plus **marketing/analytics `<script>` tags** — **every single one runs with full origin access**! Defend both halves: **(1) Build-time (npm supply chain):** commit your lockfile, run **`npm ci`** in CI (**never** `npm install`), disable automatic lifecycle scripts (**`--ignore-scripts`** blocks 90% of `postinstall` malware stealing `.npmrc`/AWS keys!), keep CI tokens **least-privilege / OIDC**, and adopt a **release cooldown** (wait 3–7 days before auto-merging brand-new patch releases so malicious takeovers get yanked first!).",
-    "**(2) Runtime (third-party scripts):** use **Subresource Integrity (`integrity='sha384-...' crossorigin='anonymous'`)** for **versioned immutable CDN scripts** — if a CDN gets hacked and modifies 1 byte, the browser **refuses to run it**! Know **SRI's exact limit**: it **cannot** protect mutable evergreen URLs like `gtm.js` or `analytics.js` that vendors silently update in place (your site breaks the moment they deploy!). For those: **self-host pinned copies**, restrict with **strict CSP**, **keep marketing Tag Managers OFF `/checkout`**, and isolate untrusted widgets inside **cross-origin sandboxed `<iframe>`s**!",
-    "**(3) Honest `npm audit` triage:** running `npm audit` blindly spits out 40 scary 'High' alerts — mostly regex DoS inside a *build-time* linter that never ships to browsers! Teams learn to ignore all 40! Triage strictly by **reachability** (prod runtime > build/CI > dev-only), **fix/upgrade/replace** real reachable vulns fast, keep an **SBOM**, and **delete unused deps** (the safest code is code you don't install!)."
+    "Your frontend pulls in **hundreds of transitive npm packages** plus **marketing/analytics `<script>` tags** — **every single one runs with full origin access**. Defend both halves: **(1) Build-time (npm supply chain):** commit your lockfile, run **`npm ci`** in CI (**never** `npm install`), disable automatic lifecycle scripts (**`--ignore-scripts`** blocks 90% of `postinstall` malware stealing `.npmrc`/AWS keys), keep CI tokens **least-privilege / OIDC**, and adopt a **release cooldown** (wait 3–7 days before auto-merging brand-new patch releases so malicious takeovers get yanked first).",
+    "**(2) Runtime (third-party scripts):** use **Subresource Integrity (`integrity='sha384-...' crossorigin='anonymous'`)** for **versioned immutable CDN scripts** — if a CDN gets hacked and modifies 1 byte, the browser **refuses to run it**. Know **SRI's exact limit**: it **cannot** protect mutable evergreen URLs like `gtm.js` or `analytics.js` that vendors silently update in place (your site breaks the moment they deploy). For those: **self-host pinned copies**, restrict with **strict CSP**, **keep marketing Tag Managers OFF `/checkout`**, and isolate untrusted widgets inside **cross-origin sandboxed `<iframe>`s**.",
+    "**(3) Honest `npm audit` triage:** running `npm audit` blindly spits out 40 scary 'High' alerts — mostly regex DoS inside a *build-time* linter that never ships to browsers. Teams learn to ignore all 40. Triage strictly by **reachability** (prod runtime > build/CI > dev-only), **fix/upgrade/replace** real reachable vulns fast, keep an **SBOM**, and **delete unused deps** (the safest code is code you don't install)."
   ],
   steps: [
     [
       "Prune deps & vet **every new package** before `npm install`",
       "Ask: *do we really need a package for 10 lines of JS?* Check **weekly downloads, repo activity, maintainer count, and typosquatting** (`lodahs`!).",
-      "Zero dependency = zero supply-chain risk, zero upgrade churn, zero bundle KB!"
+      "Zero dependency = zero supply-chain risk, zero upgrade churn, zero bundle KB."
     ],
     [
       "Lock down installs: **`npm ci --ignore-scripts`** + **cooldown**",
       "Commit lockfiles (contains **SHA-512 integrity hashes**); disable `postinstall` scripts globally by default (allowlist e.g. `esbuild` explicitly); wait **3–7 days** on Renovate/Dependabot bumps.",
-      "Defeats malicious `postinstall` worms and gives the ecosystem time to catch hijacked releases!"
+      "Defeats malicious `postinstall` worms and gives the ecosystem time to catch hijacked releases."
     ],
     [
       "Protect **immutable external scripts with SRI** (`sha384`)",
-      "Always pair **`integrity='sha384-...'`** with **`crossorigin='anonymous'`** — verify hashes automatically during build!",
-      "Stops a compromised public CDN from silently serving tampered JavaScript!"
+      "Always pair **`integrity='sha384-...'`** with **`crossorigin='anonymous'`** — verify hashes automatically during build.",
+      "Stops a compromised public CDN from silently serving tampered JavaScript."
     ],
     [
       "Handle **mutable vendor scripts** safely (self-host / keep off checkout)",
-      "SRI **breaks** on mutable URLs (`gtm.js`). Self-host pinned versions when allowed, enforce **strict CSP**, and **ban marketing Tag Managers on `/checkout` & `/login`**!",
-      "Stops Magecart-style credit-card skimming from a hacked marketing vendor!"
+      "SRI **breaks** on mutable URLs (`gtm.js`). Self-host pinned versions when allowed, enforce **strict CSP**, and **ban marketing Tag Managers on `/checkout` & `/login`**.",
+      "Stops Magecart-style credit-card skimming from a hacked marketing vendor."
     ],
     [
       "Sandbox **untrusted widgets** off your origin",
       "Load partner checkout/support/ads inside a **separate-origin sandboxed `<iframe>`** (or **Partytown Web Worker** for supported analytics).",
-      "Even if the vendor gets breached, they **cannot touch your DOM, cookies, or keystrokes**!"
+      "Even if the vendor gets breached, they **cannot touch your DOM, cookies, or keystrokes**."
     ],
     [
       "Triage **`npm audit` by reachability** & emit an **SBOM**",
       "Separate **prod runtime (`--omit=dev`)** vs dev/build tools; verify exploitability before upgrading wildly; generate an **SBOM** (CycloneDX/SPDX) in CI.",
-      "Turns 40 ignored red alerts into 2 crisp, real, prioritized fixes!"
+      "Turns 40 ignored red alerts into 2 crisp, real, prioritized fixes."
     ]
   ],
   detail: {
     gives: "Dramatically smaller attack surface, tamper-proof CI installs, Magecart protection on checkout, and signal-rich vuln triage.",
-    not: "Lockfiles & `npm audit` only check **known** CVEs — **`--ignore-scripts`, release cooldowns, CSP, and sandboxing** are what catch **brand-new zero-day takeovers**!"
+    not: "Lockfiles & `npm audit` only check **known** CVEs — **`--ignore-scripts`, release cooldowns, CSP, and sandboxing** are what catch **brand-new zero-day takeovers**."
   },
   tables: [
     {
@@ -91,12 +91,12 @@ registerGuide("supply-chain-third-party-sri", {
       title: "Defense by third-party script type",
       head: ["Script type", "Use SRI?", "Primary defense"],
       rows: [
-        ["Versioned immutable CDN file (`/lib@1.2.3.js`)", "**YES (`sha384` + `crossorigin`)!**", "SRI + CSP (even better: bundle/self-host!)"],
-        ["Mutable evergreen tag (`gtm.js`, `pixel.js`)", "**NO (breaks on silent vendor update!)**", "**Ban off `/checkout`**, strict CSP, periodic audit"],
+        ["Versioned immutable CDN file (`/lib@1.2.3.js`)", "**YES (`sha384` + `crossorigin`).**", "SRI + CSP (even better: bundle/self-host)"],
+        ["Mutable evergreen tag (`gtm.js`, `pixel.js`)", "**NO (breaks on silent vendor update)**", "**Ban off `/checkout`**, strict CSP, periodic audit"],
         ["Untrusted partner / payment widget", "No", "**Separate-origin sandboxed `<iframe>`**"],
-        ["Build-time npm package", "Lockfile **SHA-512**!", "**`npm ci --ignore-scripts`** + 3–7d cooldown"]
+        ["Build-time npm package", "Lockfile **SHA-512**.", "**`npm ci --ignore-scripts`** + 3–7d cooldown"]
       ],
-      note: "Always pair HTML **`integrity`** with **`crossorigin='anonymous'`** — browsers ignore or fail SRI on cross-origin scripts without CORS!"
+      note: "Always pair HTML **`integrity`** with **`crossorigin='anonymous'`** — browsers ignore or fail SRI on cross-origin scripts without CORS."
     }
   ],
   more: {
@@ -105,15 +105,15 @@ registerGuide("supply-chain-third-party-sri", {
       lang: "js",
       code: "function triageVuln({ severity, inProdBundle, reachableFromUntrustedInput }) {\n  if (inProdBundle && reachableFromUntrustedInput && ['high', 'critical'].includes(severity)) return 'P0-FIX-NOW';\n  if (inProdBundle) return 'P1-PLAN-UPGRADE';\n  return 'P2-DEV-ONLY-TRACK';\n}\nconsole.log('prod XSS:', triageVuln({ severity: 'high', inProdBundle: true, reachableFromUntrustedInput: true }));\nconsole.log('dev ReDoS:', triageVuln({ severity: 'high', inProdBundle: false, reachableFromUntrustedInput: false }));",
       out: "prod XSS: P0-FIX-NOW\ndev ReDoS: P2-DEV-ONLY-TRACK",
-      see: "Two `'high'` alerts — one is a **drop-everything P0**, the other is a **calm dev-only upgrade**!",
-      trade: "Still patch dev/CI vulns promptly if they touch **untrusted PR code or CI secrets**!"
+      see: "Two `'high'` alerts — one is a **drop-everything P0**, the other is a **calm dev-only upgrade**.",
+      trade: "Still patch dev/CI vulns promptly if they touch **untrusted PR code or CI secrets**."
     }
   },
   staff: [
-    "**Don't forget `.npmrc` `ignore-scripts=true` on developer laptops & CI!** Most modern npm attacks execute inside **`postinstall`** during `npm install` — *before* you even run your app or tests!",
-    "**Keep marketing Tag Managers OFF `/checkout`, `/login`, and `/settings/security`!** One compromised GTM container account = instant **full-site XSS** stealing every card and password!",
-    "**Watch CI token scope:** never give a frontend build job long-lived production deploy keys or write access to npm — use **short-lived OIDC** + **npm provenance (`--provenance`)**!",
-    "**Subtle SRI trap:** if a CDN serves compressed/re-encoded bytes differently per browser or updates a file at the same URL, SRI blocks execution and **breaks the page** — only apply SRI to **truly immutable hashed artifacts**!"
+    "**Don't forget `.npmrc` `ignore-scripts=true` on developer laptops & CI.** Most modern npm attacks execute inside **`postinstall`** during `npm install` — *before* you even run your app or tests.",
+    "**Keep marketing Tag Managers OFF `/checkout`, `/login`, and `/settings/security`!** One compromised GTM container account = instant **full-site XSS** stealing every card and password.",
+    "**Watch CI token scope:** never give a frontend build job long-lived production deploy keys or write access to npm — use **short-lived OIDC** + **npm provenance (`--provenance`)**.",
+    "**Subtle SRI trap:** if a CDN serves compressed/re-encoded bytes differently per browser or updates a file at the same URL, SRI blocks execution and **breaks the page** — only apply SRI to **truly immutable hashed artifacts**."
   ],
   deeper: {
     titles: [
@@ -130,7 +130,7 @@ registerGuide("supply-chain-third-party-sri", {
     points: [
       ["Install less & lock tight", "Prune deps, commit lockfile, **`npm ci --ignore-scripts`**, 3–7d cooldown."],
       ["Verify external bytes", "**SRI (`sha384` + `crossorigin`)** for immutable CDN files; self-host where possible."],
-      ["Contain & triage", "No GTM on `/checkout`, sandbox widgets off-origin, **reachability-based `npm audit`**!"]
+      ["Contain & triage", "No GTM on `/checkout`, sandbox widgets off-origin, **reachability-based `npm audit`**."]
     ]
   },
   senior: {
@@ -144,18 +144,18 @@ registerGuide("supply-chain-third-party-sri", {
         ["Mutable vendor (`gtm.js`)", "**Ban off `/checkout`** + CSP + audit", "Magecart card skimming"],
         ["Noisy `npm audit`", "Reachability triage + **SBOM**", "Alert fatigue hiding real P0s"]
       ],
-      note: "Combine **least-privilege CI (OIDC)** + **npm provenance** so build integrity stays verifiable!"
+      note: "Combine **least-privilege CI (OIDC)** + **npm provenance** so build integrity stays verifiable."
     },
     groups: [
       [
         "Non-obvious operational rule",
         [
-          ["Always pass **`crossorigin='anonymous'`** with `integrity`", "Without `crossorigin`, browsers **cannot verify** the CORS response bytes for SRI and refuse to execute the script!"]
+          ["Always pass **`crossorigin='anonymous'`** with `integrity`", "Without `crossorigin`, browsers **cannot verify** the CORS response bytes for SRI and refuse to execute the script."]
         ]
       ]
     ],
     measure: [
-      "**Track:** direct/transitive dep count, reachable prod high/crit vulns (`0` SLA!), 3rd-party script count on `/checkout` (target **`0` marketing tags!**), and lockfile drift."
+      "**Track:** direct/transitive dep count, reachable prod high/crit vulns (`0` SLA), 3rd-party script count on `/checkout` (target **`0` marketing tags**), and lockfile drift."
     ],
     code: {
       lang: "html",
@@ -200,7 +200,7 @@ console.log(checkInstallCommand("npm ci --ignore-scripts"));`,
         title: "Hardened project .npmrc baseline",
         src: "ignore-scripts=true\nmin-release-age=7   # wait 7 days before adopting fresh npm releases (pnpm/npm equivalent)",
         notes: [
-          "Explicitly allowlist *only* the 1–2 packages that genuinely require native binary postinstall (e.g. `esbuild`, `sharp`)!"
+          "Explicitly allowlist *only* the 1–2 packages that genuinely require native binary postinstall (e.g. `esbuild`, `sharp`)."
         ]
       }
     ]
@@ -222,61 +222,61 @@ console.log(checkInstallCommand("npm ci --ignore-scripts"));`,
       "Why does adding **`integrity='sha384-...'`** to **`googletagmanager.com/gtm.js`** break your site?",
       "Does Google change the file at that URL?",
       "Mutable URL.",
-      "**Yes!** Vendors silently update evergreen scripts at the **same URL** — the hash instantly mismatches and the browser **blocks the script**! Use SRI only on **immutable versioned files**."
+      "**Yes.** Vendors silently update evergreen scripts at the **same URL** — the hash instantly mismatches and the browser **blocks the script**. Use SRI only on **immutable versioned files**."
     ],
     [
       "What is the **#1 defense** against a compromised npm package stealing AWS/SSH keys during **`npm install`**?",
       "What script hook runs automatically on install?",
       "Lifecycle scripts.",
-      "**`--ignore-scripts`** (`ignore-scripts=true` in `.npmrc`) paired with **`npm ci`** + **3–7 day release cooldown**!"
+      "**`--ignore-scripts`** (`ignore-scripts=true` in `.npmrc`) paired with **`npm ci`** + **3–7 day release cooldown**."
     ],
     [
       "`npm audit` reports 30 `'high'` vulnerabilities in a React app. Do you blindly run `npm audit fix --force`?",
       "What breaks AND how should you prioritize?",
       "Reachability triage.",
-      "**No!** `--force` introduces **breaking major upgrades**! Separate **`prod` runtime vs `dev`/build tools**, check **reachability from untrusted input**, fix real P0s first, and delete unused deps."
+      "**No** `--force` introduces **breaking major upgrades**. Separate **`prod` runtime vs `dev`/build tools**, check **reachability from untrusted input**, fix real P0s first, and delete unused deps."
     ]
   ],
   myths: [
-    ["Running `npm audit fix --force` keeps dependencies safe.", "False — causes **breaking major jumps** and ignores reachability! Triage **prod vs dev** carefully."],
-    ["Put SRI hashes on every external `<script>` including `gtm.js` and `stripe.js`.", "False — breaks immediately when vendors silently update mutable URLs! SRI is for **immutable versioned files only**."],
-    ["`npm install` and `npm ci` are interchangeable in CI.", "False — `npm ci` **enforces exact lockfile hashes** and fails on drift; `npm install` can silently resolve newer versions!"],
-    ["Committed lockfiles alone stop malicious npm packages.", "False — lockfiles don't stop **malicious `postinstall` scripts** on fresh installs! Add **`--ignore-scripts` + release cooldown**."],
-    ["Marketing Tag Managers are harmless on checkout pages.", "False — GTM executes arbitrary JS (**Magecart** vector)! Keep **marketing tags off `/checkout` and `/login`**."]
+    ["Running `npm audit fix --force` keeps dependencies safe.", "False — causes **breaking major jumps** and ignores reachability. Triage **prod vs dev** carefully."],
+    ["Put SRI hashes on every external `<script>` including `gtm.js` and `stripe.js`.", "False — breaks immediately when vendors silently update mutable URLs. SRI is for **immutable versioned files only**."],
+    ["`npm install` and `npm ci` are interchangeable in CI.", "False — `npm ci` **enforces exact lockfile hashes** and fails on drift; `npm install` can silently resolve newer versions."],
+    ["Committed lockfiles alone stop malicious npm packages.", "False — lockfiles don't stop **malicious `postinstall` scripts** on fresh installs. Add **`--ignore-scripts` + release cooldown**."],
+    ["Marketing Tag Managers are harmless on checkout pages.", "False — GTM executes arbitrary JS (**Magecart** vector). Keep **marketing tags off `/checkout` and `/login`**."]
   ],
   mistakes: [
     "Leaving `ignore-scripts=false` and auto-merging brand-new npm versions within 1 hour of release.",
     "Putting `integrity` without `crossorigin='anonymous'` on cross-origin `<script>` tags.",
     "Allowing broad marketing team access to inject arbitrary JS on `/checkout`.",
-    "Shipping 50 unused dependencies (unnecessary attack surface!)."
+    "Shipping 50 unused dependencies (unnecessary attack surface)."
   ],
   say: "Frontend supply-chain risk hits at both build time via npm dependencies and runtime via third-party scripts — both run with full origin powers. At build time, I keep the dependency tree lean, commit lockfiles with SHA-512 hashes, enforce npm ci --ignore-scripts in CI so malicious postinstall scripts can't steal secrets, and add a 3-to-7-day release cooldown so hijacked packages get caught before we adopt them. For npm audit, I never run blind --force upgrades; I triage by reachability — prioritizing runtime vulnerabilities exposed to untrusted input over dev-only linter alerts — and emit an SBOM. At runtime, I apply Subresource Integrity with sha384 and crossorigin='anonymous' strictly on immutable versioned CDN files, noting SRI breaks on mutable evergreen scripts like gtm.js or stripe.js. For those, I self-host when allowed, enforce strict CSP, keep marketing Tag Managers off checkout and login pages to prevent Magecart skimming, and isolate untrusted partner widgets inside separate-origin sandboxed iframes.",
   follow: [
     "In CI I also replace long-lived deploy tokens with short-lived OIDC credentials and look for npm provenance attestations when evaluating critical packages.",
     ["Why must **`crossorigin='anonymous'`** accompany **`integrity`**?", "Without CORS opt-in, browsers can't safely hash cross-origin script responses for SRI verification."],
-    ["When should you **self-host** a third-party script instead of loading from a public CDN?", "When it's **small, immutable, and license allows** — removes an external CDN compromise vector AND unlocks faster HTTP/2 reuse + SRI!"],
+    ["When should you **self-host** a third-party script instead of loading from a public CDN?", "When it's **small, immutable, and license allows** — removes an external CDN compromise vector AND unlocks faster HTTP/2 reuse + SRI."],
     ["What is **typosquatting**?", "Publishing a malicious package named `lodahs` or `axois` hoping developers mistype during `npm install`."],
-    ["Why is a **3–7 day release cooldown** so effective?", "Most compromised npm releases are detected and **yanked within 24–72 hours** — waiting a few days dodges fresh worms automatically!"]
+    ["Why is a **3–7 day release cooldown** so effective?", "Most compromised npm releases are detected and **yanked within 24–72 hours** — waiting a few days dodges fresh worms automatically."]
   ],
   check: [
-    ["Which install flag blocks malicious **`postinstall` scripts** in CI and dev machines?", "**`--ignore-scripts`** (paired with **`npm ci`**!)."],
-    ["Why shouldn't you put **SRI** on a mutable URL like **`gtm.js`**?", "Vendors silently update the file at that URL, **breaking the hash and blocking execution**!"]
+    ["Which install flag blocks malicious **`postinstall` scripts** in CI and dev machines?", "**`--ignore-scripts`** (paired with **`npm ci`**)."],
+    ["Why shouldn't you put **SRI** on a mutable URL like **`gtm.js`**?", "Vendors silently update the file at that URL, **breaking the hash and blocking execution**."]
   ],
   quiz: [
     ["What HTML attribute **must** accompany `integrity='sha384-...'` on cross-origin scripts?", "**`crossorigin='anonymous'`**."],
-    ["Why keep **marketing Tag Managers (`GTM`) off `/checkout`**?", "They execute arbitrary JS on the page — prime **Magecart card-skimming** vector!"],
+    ["Why keep **marketing Tag Managers (`GTM`) off `/checkout`**?", "They execute arbitrary JS on the page — prime **Magecart card-skimming** vector."],
     ["How should you triage **40 `'high'` `npm audit` alerts**?", "By **reachability** (prod runtime + untrusted input = P0; dev/build-only = tracked upgrade; never blind `--force`!)."],
     ["What stops a brand-new **hijacked npm patch** from auto-merging 10 minutes after publish?", "A **3–7 day release cooldown** (plus lockfile + `--ignore-scripts`!)."]
   ],
   keys: [
     "**Build-time:** prune deps, **`npm ci --ignore-scripts`**, committed lockfile, **3–7d cooldown**, least-priv OIDC.",
-    "**Runtime immutable JS:** **SRI (`sha384` + `crossorigin`)** — or better yet, **self-host / bundle**!",
+    "**Runtime immutable JS:** **SRI (`sha384` + `crossorigin`)** — or better yet, **self-host / bundle**.",
     "**Mutable 3rd-party JS (`gtm.js`):** no SRI — **ban off `/checkout`**, strict CSP, **sandbox widgets off-origin**.",
     "**Triage smart:** **`npm audit` by reachability** (no blind `--force`!), emit **SBOM**, kill dead deps."
   ],
   moreKeys: [
     "Check **npm provenance** and **typosquatting** when adding new packages.",
-    "The safest dependency is the one you **didn't install**!"
+    "The safest dependency is the one you **didn't install**."
   ],
   rule: "Install less, ignore install scripts, pin hashes where immutable, and keep outside scripts off checkout.",
   portal: {

@@ -5,7 +5,7 @@ registerGuide("react-context-rerenders", {
   level: "Easy",
   title: "React Context: what it is for, and why every consumer re-renders",
   concepts: ["react", "context", "state", "performance"],
-  goal: "You will know **what React Context is built for** (dependency injection / avoiding deep prop drilling for *low-frequency* shared data), **why every single consumer re-renders on any change** (even if it reads only *one* field and uses `React.memo`!), and the **4 clean fixes** (memoize Provider value, split contexts, split state vs dispatch, or switch to Zustand/selectors!).",
+  goal: "You will know **what React Context is built for** (dependency injection / avoiding deep prop drilling for *low-frequency* shared data), **why every single consumer re-renders on any change** (even if it reads only *one* field and uses `React.memo`!), and the **4 clean fixes** (memoize Provider value, split contexts, split state vs dispatch, or switch to Zustand/selectors).",
   expects: "Interviewers ask this to test if you confuse **Context** (a *transport* mechanism) with a **fine-grained state manager** (like Zustand/Redux Toolkit). Expect follow-ups on **`value={{ user, theme }}`**, **piercing `React.memo`**, **splitting state & dispatch contexts**, and **when to upgrade to an external store**.",
   ask: [
     "What is React Context designed for — and what is it **not** designed for?",
@@ -16,24 +16,24 @@ registerGuide("react-context-rerenders", {
   words: [
     ["React Context", "Built-in **value-broadcasting pipe** letting a parent share data (`theme`, `auth`, `locale`, `router`) deep down the tree without prop drilling."],
     ["Provider (`<Ctx value={...}>`)", "Supplies the value for its entire subtree. Note: in **React 19**, `<Ctx value={...}>` works directly without `.Provider`!"],
-    ["Consumer (`useContext(Ctx)`)", "Reads the nearest ancestor Provider's value — and **subscribes to ALL updates** of that single `value` reference!"],
-    ["No built-in selectors", "React Context cannot subscribe to *just* `ctx.theme` — if `ctx.user` changes and creates a new `{ user, theme }` object, **theme-only consumers re-render too!**"],
-    ["Inline Provider value bug", "`<Ctx value={{ user, theme }}>` creates a **brand-new object** on every parent render — re-rendering **every** consumer even when neither changed!"],
-    ["Context pierces `React.memo`", "`React.memo` only blocks parent prop cascades; a changed `useContext` value **always** re-renders the consumer!"],
+    ["Consumer (`useContext(Ctx)`)", "Reads the nearest ancestor Provider's value — and **subscribes to ALL updates** of that single `value` reference."],
+    ["No built-in selectors", "React Context cannot subscribe to *just* `ctx.theme` — if `ctx.user` changes and creates a new `{ user, theme }` object, **theme-only consumers re-render too.**"],
+    ["Inline Provider value bug", "`<Ctx value={{ user, theme }}>` creates a **brand-new object** on every parent render — re-rendering **every** consumer even when neither changed."],
+    ["Context pierces `React.memo`", "`React.memo` only blocks parent prop cascades; a changed `useContext` value **always** re-renders the consumer."],
     ["Splitting contexts", "Separating fast-changing data (`CartContext`) from slow data (`ThemeContext`, `AuthContext`)."],
-    ["State + Dispatch split", "Putting `state` in one Context and stable `dispatch` in a second Context so button-only components stop re-rendering on state changes!"],
+    ["State + Dispatch split", "Putting `state` in one Context and stable `dispatch` in a second Context so button-only components stop re-rendering on state changes."],
     ["External store (Zustand / RTK)", "State library using `useSyncExternalStore` + **selectors** (`useStore(s => s.count)`) so components re-render *only* when their chosen slice changes."],
-    ["Default context value", "Fallback passed to `createContext(default)` — used **only** when a component renders *outside* any matching Provider!"],
+    ["Default context value", "Fallback passed to `createContext(default)` — used **only** when a component renders *outside* any matching Provider."],
     ["Prop drilling", "Threading props through 4–6 intermediate components that don't use them — the exact pain Context eliminates."],
-    ["`children` composition", "Often solves prop drilling for 1–2 slots without needing Context at all!"]
+    ["`children` composition", "Often solves prop drilling for 1–2 slots without needing Context at all."]
   ],
   like: [
     "A school PA loudspeaker vs private text messages",
-    "This instantly explains why every Context consumer wakes up!",
+    "This instantly explains why every Context consumer wakes up.",
     [
-      ["React Context (PA loudspeaker)", "Announces *one combined bulletin* (`{ user, theme, count }`) to **every classroom tuned to that channel** — even rooms that only cared about the lunch menu!"],
+      ["React Context (PA loudspeaker)", "Announces *one combined bulletin* (`{ user, theme, count }`) to **every classroom tuned to that channel** — even rooms that only cared about the lunch menu."],
       ["Splitting contexts", "Putting `Theme` on Channel 1, `User` on Channel 2, and `Count` on Channel 3 so announcements stay focused."],
-      ["Zustand / Redux (selectors)", "Direct text messages — only classrooms subscribed to `count` get buzzed when `count` changes!"]
+      ["Zustand / Redux (selectors)", "Direct text messages — only classrooms subscribed to `count` get buzzed when `count` changes."]
     ]
   ],
   flow: [
@@ -47,8 +47,8 @@ registerGuide("react-context-rerenders", {
   read: "Context is a **dependency-injection pipe, not a selector store**: any `Object.is` change in `value` re-renders **every** consumer (even inside `React.memo`).",
   explain: [
     "**React Context is NOT a state-management optimization tool** — it is a *transport* tool (dependency injection) that avoids threading props through intermediate components. It shines for **low-frequency global values**: current theme, locale/i18n, authenticated user, router context, or feature flags.",
-    "Why does **every** consumer re-render when you put `{ user, theme, cart }` inside one `AppContext`? Because Context tracks **one single `value` reference** with `Object.is` and has **zero built-in selectors**! Even if `<ThemeToggle />` only reads `theme`, updating `cart` produces a new object `{ user, theme, newCart }` — so `<ThemeToggle />` re-renders too, **even if it is wrapped in `React.memo`!**",
-    "You have 4 clean fixes in order of simplicity: (1) **`useMemo`** the Provider's `value` object so unrelated parent renders don't storm consumers; (2) **split unrelated domains** into separate contexts (`ThemeCtx`, `AuthCtx`, `CartCtx`); (3) **split `StateContext` and `DispatchContext`** so write-only buttons never re-render when state changes; (4) for **high-frequency fine-grained updates** (live filters, editors, large carts), switch to **Zustand or Redux Toolkit** with slice selectors!"
+    "Why does **every** consumer re-render when you put `{ user, theme, cart }` inside one `AppContext`? Because Context tracks **one single `value` reference** with `Object.is` and has **zero built-in selectors**. Even if `<ThemeToggle />` only reads `theme`, updating `cart` produces a new object `{ user, theme, newCart }` — so `<ThemeToggle />` re-renders too, **even if it is wrapped in `React.memo`!**",
+    "You have 4 clean fixes in order of simplicity: (1) **`useMemo`** the Provider's `value` object so unrelated parent renders don't storm consumers; (2) **split unrelated domains** into separate contexts (`ThemeCtx`, `AuthCtx`, `CartCtx`); (3) **split `StateContext` and `DispatchContext`** so write-only buttons never re-render when state changes; (4) for **high-frequency fine-grained updates** (live filters, editors, large carts), switch to **Zustand or Redux Toolkit** with slice selectors."
   ],
   steps: [
     [
@@ -59,12 +59,12 @@ registerGuide("react-context-rerenders", {
     [
       "Always memoize Provider `value` objects",
       "Wrap `<AppCtx.Provider value={useMemo(() => ({ user, logout }), [user, logout])}>` (paired with `useCallback` on `logout`).",
-      "Without `useMemo`, an unrelated state tick in `<App />` allocates a fresh `{}` and re-renders **every consumer in the entire app**!"
+      "Without `useMemo`, an unrelated state tick in `<App />` allocates a fresh `{}` and re-renders **every consumer in the entire app**."
     ],
     [
       "Explain why `React.memo` cannot block Context updates",
       "`React.memo` checks **props only**. When a consumed Context changes by `Object.is`, React bypasses `React.memo` and re-renders that component directly.",
-      "Tip: you *can* still wrap an expensive **child** inside the consumer (or pass `children` to the Provider!) to stop the rest of the subtree from cascading."
+      "Tip: you *can* still wrap an expensive **child** inside the consumer (or pass `children` to the Provider) to stop the rest of the subtree from cascading."
     ],
     [
       "Split contexts by change frequency",
@@ -73,8 +73,8 @@ registerGuide("react-context-rerenders", {
     ],
     [
       "Split `StateContext` and `DispatchContext`",
-      "`useReducer`'s `dispatch` function is **guaranteed referentially stable forever**! Putting `state` and `dispatch` in two separate contexts lets `<AddToCartButton />` read `dispatch` and **never re-render** when cart items change.",
-      "Zero external libraries required!"
+      "`useReducer`'s `dispatch` function is **guaranteed referentially stable forever**. Putting `state` and `dispatch` in two separate contexts lets `<AddToCartButton />` read `dispatch` and **never re-render** when cart items change.",
+      "Zero external libraries required."
     ],
     [
       "Upgrade to Zustand / Redux Toolkit when selectors are needed",
@@ -92,12 +92,12 @@ registerGuide("react-context-rerenders", {
       title: "Choosing between props, Context, and Zustand/RTK",
       head: ["Approach", "Best for", "Selector support?"],
       rows: [
-        ["Props / `children`", "1–3 levels, reusable layouts", "N/A (explicit!)"],
-        ["**React Context**", "Low-freq globals (theme, auth, locale, `<Tabs>`)", "**No** (all consumers re-render!)"],
+        ["Props / `children`", "1–3 levels, reusable layouts", "N/A (explicit)"],
+        ["**React Context**", "Low-freq globals (theme, auth, locale, `<Tabs>`)", "**No** (all consumers re-render)"],
         ["Split State + Dispatch Context", "Medium shared reducer state inside a feature", "Partial (write-only skips)"],
-        ["**Zustand / Redux Toolkit**", "High-freq or multi-slice app state", "**Yes!** (`s => s.count`)"]
+        ["**Zustand / Redux Toolkit**", "High-freq or multi-slice app state", "**Yes** (`s => s.count`)"]
       ],
-      note: "Don't forget: **`use()` (React 19)** can even read Context *conditionally* inside `if` blocks — `useContext()` cannot!"
+      note: "Don't forget: **`use()` (React 19)** can even read Context *conditionally* inside `if` blocks — `useContext()` cannot."
     }
   ],
   more: {
@@ -106,13 +106,13 @@ registerGuide("react-context-rerenders", {
       lang: "js",
       code: "const prevVal = { theme: 'dark', user: 'Ali' };\nconst nextVal = { theme: 'dark', user: 'Ali' }; // recreated on unrelated parent render!\nconsole.log('Object.is(prev, next):', Object.is(prevVal, nextVal));\nconsole.log('Consumer re-renders?', !Object.is(prevVal, nextVal));",
       out: "Object.is(prev, next): false\nConsumer re-renders? true",
-      see: "Identical fields, **different object reference** → every single consumer re-renders!"
+      see: "Identical fields, **different object reference** → every single consumer re-renders."
     }
   },
   staff: [
-    "**Don't forget the custom-hook guard:** export `useTheme()` wrapping `useContext(ThemeCtx)` that throws a helpful error if `ctx === null` — catches missing Providers immediately with strict TypeScript narrowing!",
-    "**React 19 syntax:** `<ThemeContext value={theme}>` replaces `<ThemeContext.Provider value={theme}>`, and `use(ThemeContext)` allows reading Context conditionally inside loops or `if` statements!",
-    "**Beware `Provider` re-rendering its own children:** pass `{children}` into your `<ThemeProvider>{children}</ThemeProvider>` wrapper instead of rendering `<App />` directly inside the component that owns `theme` state — keeps non-consuming siblings skipped!",
+    "**Don't forget the custom-hook guard:** export `useTheme()` wrapping `useContext(ThemeCtx)` that throws a helpful error if `ctx === null` — catches missing Providers immediately with strict TypeScript narrowing.",
+    "**React 19 syntax:** `<ThemeContext value={theme}>` replaces `<ThemeContext.Provider value={theme}>`, and `use(ThemeContext)` allows reading Context conditionally inside loops or `if` statements.",
+    "**Beware `Provider` re-rendering its own children:** pass `{children}` into your `<ThemeProvider>{children}</ThemeProvider>` wrapper instead of rendering `<App />` directly inside the component that owns `theme` state — keeps non-consuming siblings skipped.",
     "**Avoid the `AppContext` god-object** holding `{ user, theme, toast, modal, cart, filters }` — that single object guarantees worst-case re-render fan-out across the entire SPA."
   ],
   deeper: {
@@ -144,13 +144,13 @@ registerGuide("react-context-rerenders", {
         ["Pass `{children}` into Provider", "Tiny", "Non-consumers skip automatically"],
         ["Switch to Zustand / RTK selectors", "Medium", "True per-slice subscription (`O(subscribers of slice)`)"]
       ],
-      note: "Remember: `useReducer`'s **`dispatch`** has guaranteed stable identity across renders!"
+      note: "Remember: `useReducer`'s **`dispatch`** has guaranteed stable identity across renders."
     },
     groups: [
       [
         "Non-obvious mistake",
         [
-          ["Putting `useMemo` on the consumer instead of splitting Context", "Wrapping `<Consumer />` in `React.memo` does **zero** to stop a changed Context value from re-rendering it!"]
+          ["Putting `useMemo` on the consumer instead of splitting Context", "Wrapping `<Consumer />` in `React.memo` does **zero** to stop a changed Context value from re-rendering it."]
         ]
       ]
     ],
@@ -194,7 +194,7 @@ export function useTheme() {
   return ctx;
 }`,
   walk: [
-    "`useMemo(() => ({ theme, setTheme }), [theme])` keeps the object reference identical across unrelated parent renders (`setState` setter is already stable!).",
+    "`useMemo(() => ({ theme, setTheme }), [theme])` keeps the object reference identical across unrelated parent renders (`setState` setter is already stable).",
     "Accepting **`{children}`** ensures non-consuming siblings passed inside `<ThemeProvider>` don't re-render when `theme` flips.",
     "Exporting **`useTheme()`** catches missing Providers loudly with a clear error message and narrows TypeScript from `Ctx | null` to `Ctx`.",
     "For fast-changing shared data with many fields, split into multiple contexts (or State + Dispatch) — or use Zustand/Redux selectors."
@@ -229,13 +229,13 @@ export function useTheme() {
       "Why did `<ThemeButton />` re-render when `cart` updated?",
       "`<ThemeButton />` is wrapped in `React.memo` and only destructures `{ theme }` from `useContext(AppContext)`. Why did it re-render?",
       "Does Context support field-level selectors?",
-      "**No!** Updating `cart` created a new `AppContext` object ref; Context notifies **all** consumers regardless of which field they read, and **pierces `React.memo`**!"
+      "**No.** Updating `cart` created a new `AppContext` object ref; Context notifies **all** consumers regardless of which field they read, and **pierces `React.memo`**."
     ],
     [
       "Spot the hidden inline object storm",
       "`function App() { const [tick, setTick] = useState(0); return <AuthCtx.Provider value={{ user }}><Tree /></AuthCtx.Provider>; }`. What happens every time `tick` increments?",
       "Compare `{ user }` between renders.",
-      "A brand-new `{ user }` object is created on every `tick`, so **every** `useContext(AuthCtx)` consumer re-renders even though `user` never changed!"
+      "A brand-new `{ user }` object is created on every `tick`, so **every** `useContext(AuthCtx)` consumer re-renders even though `user` never changed."
     ],
     [
       "When is Context's `defaultValue` actually used?",
@@ -246,10 +246,10 @@ export function useTheme() {
   ],
   myths: [
     ["React Context is a drop-in replacement for Redux/Zustand for all app state.", "Context lacks **selectors** — great for low-freq DI (theme, auth, locale), poor for high-freq multi-slice state."],
-    ["Destructuring `const { theme } = useContext(Ctx)` only subscribes to `theme`.", "False — it subscribes to the **entire** `Ctx` value reference!"],
+    ["Destructuring `const { theme } = useContext(Ctx)` only subscribes to `theme`.", "False — it subscribes to the **entire** `Ctx` value reference."],
     ["Wrapping a Context consumer in `React.memo` prevents Context re-renders.", "No — consumed Context changes **pierce right through `React.memo`**."],
     ["The default value in `createContext(default)` applies whenever `value` is `undefined`.", "It applies **only** when NO Provider exists above the consumer in the tree."],
-    ["Passing `value={{ a, b }}` to a Provider is free.", "It allocates a new reference every parent render, re-rendering **every consumer**!"]
+    ["Passing `value={{ a, b }}` to a Provider is free.", "It allocates a new reference every parent render, re-rendering **every consumer**."]
   ],
   mistakes: [
     "Passing inline `value={{ user, theme }}` without `useMemo`.",
@@ -277,7 +277,7 @@ export function useTheme() {
   ],
   keys: [
     "Context = **DI pipe**, NOT a selector store — best for **low-freq** values (theme, auth, locale).",
-    "Any `Object.is` change in `value` re-renders **all consumers** (and **pierces `React.memo`**!).",
+    "Any `Object.is` change in `value` re-renders **all consumers** (and **pierces `React.memo`**).",
     "Always **`useMemo`** Provider object values; **split domains** + **state vs dispatch**.",
     "For high-freq multi-slice state, use **Zustand / Redux Toolkit** selectors."
   ],

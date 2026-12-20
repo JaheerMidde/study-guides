@@ -5,8 +5,8 @@ registerGuide("rest-vs-graphql-frontend", {
   level: "Easy",
   title: "REST vs GraphQL from the frontend point of view",
   concepts: ["api", "architecture", "caching", "performance"],
-  goal: "You will be able to compare **REST** and **GraphQL** honestly from a **frontend engineer's** seat — **over-fetching / under-fetching, HTTP caching (`CDN` / `ETag`), normalized client caches, error handling (`200 OK` with `errors[]`), file uploads, and persisted queries**!",
-  expects: "Interviewers love hearing **balanced trade-offs**, not fanboyism! Show why **REST excels at HTTP/CDN caching, simple CRUD, and file uploads**, while **GraphQL excels at flexible typed product screens with nested graphs** (and explain **GraphQL's `POST` caching & `200 OK` error traps**!).",
+  goal: "You will be able to compare **REST** and **GraphQL** honestly from a **frontend engineer's** seat — **over-fetching / under-fetching, HTTP caching (`CDN` / `ETag`), normalized client caches, error handling (`200 OK` with `errors[]`), file uploads, and persisted queries**.",
+  expects: "Interviewers love hearing **balanced trade-offs**, not fanboyism. Show why **REST excels at HTTP/CDN caching, simple CRUD, and file uploads**, while **GraphQL excels at flexible typed product screens with nested graphs** (and explain **GraphQL's `POST` caching & `200 OK` error traps**).",
   ask: [
     "Compare **REST vs GraphQL** from a frontend perspective.",
     "Why is **HTTP/CDN caching** harder with GraphQL, and how do teams solve it?",
@@ -17,21 +17,21 @@ registerGuide("rest-vs-graphql-frontend", {
     ["GraphQL", "Single-endpoint (`/graphql`) **typed query language** where the client requests the **exact fields** it wants."],
     ["Over-fetching", "Downloading way more fields than the UI actually renders (common with coarse REST endpoints)."],
     ["Under-fetching (N+1 UI)", "Needing 3–5 sequential REST round trips (`/user`, `/posts`, `/comments`) just to render one screen."],
-    ["BFF (Backend for Frontend)", "Dedicated REST/GraphQL server layer tailored to a specific UI (web/mobile) — fixes over/under-fetching even with REST!"],
-    ["Persisted Queries (APQ)", "Client sends a **query hash** over **`GET`** instead of a huge `POST` body — restores **CDN caching** & cuts payload size!"],
-    ["Normalized cache", "Client stores records once by **`__typename:id`** (Apollo, Relay) so editing a user updates every screen automatically!"],
-    ["Partial error (`200 OK`)", "GraphQL often returns HTTP **`200`** with `{ data: {...}, errors: [...] }` — a plain `if (!res.ok)` check **misses** errors!"],
+    ["BFF (Backend for Frontend)", "Dedicated REST/GraphQL server layer tailored to a specific UI (web/mobile) — fixes over/under-fetching even with REST."],
+    ["Persisted Queries (APQ)", "Client sends a **query hash** over **`GET`** instead of a huge `POST` body — restores **CDN caching** & cuts payload size."],
+    ["Normalized cache", "Client stores records once by **`__typename:id`** (Apollo, Relay) so editing a user updates every screen automatically."],
+    ["Partial error (`200 OK`)", "GraphQL often returns HTTP **`200`** with `{ data: {...}, errors: [...] }` — a plain `if (!res.ok)` check **misses** errors."],
     ["Typed schema & codegen", "GraphQL introspection generates **exact TypeScript types** for every query/mutation (REST needs **OpenAPI** codegen)."],
     ["N+1 (server trap)", "A nested GraphQL query triggering 1 query for 50 posts + **50 queries** for authors unless batched with **DataLoader**."],
     ["Introspection", "GraphQL's built-in schema discovery (usually **disabled** in production for security, used in dev/codegen)."],
-    ["GraphQL Fragments", "Reusable field selections owned by UI components (`fragment Avatar on User { url name }`) — Relay's superpower!"]
+    ["GraphQL Fragments", "Reusable field selections owned by UI components (`fragment Avatar on User { url name }`) — Relay's superpower."]
   ],
   like: [
     "Set menu combos vs ordering exact dishes from a waiter",
-    "Neither is always faster — it depends on how varied your diners are!",
+    "Neither is always faster — it depends on how varied your diners are.",
     [
       ["REST", "Pre-made combo meals (`GET /combo-3`). Super easy to **pre-box & cache at the counter (CDN)** — sometimes includes fries you didn't eat (**over-fetching**)."],
-      ["GraphQL", "Exact custom order slip: *'Burger without pickles, side salad, water.'* One trip, zero extras — harder to **pre-box** ahead of time unless you use **named hashes (Persisted Queries)**!"]
+      ["GraphQL", "Exact custom order slip: *'Burger without pickles, side salad, water.'* One trip, zero extras — harder to **pre-box** ahead of time unless you use **named hashes (Persisted Queries)**."]
     ]
   ],
   flow: [
@@ -41,17 +41,17 @@ registerGuide("rest-vs-graphql-frontend", {
     "**GraphQL pain:** `POST` breaks HTTP cache + `200 OK` errors → solved with **APQ (`GET`)** + checking `json.errors`!"
   ],
   who: ["`GET` + CDN", "Exact shape", "BFF endpoints", "APQ + check errors"],
-  read: "Pick **REST** for cacheable public APIs, file uploads, and simple CRUD; pick **GraphQL** for complex nested product screens with multiple clients (web/iOS/Android) — and **never ignore `json.errors`**!",
+  read: "Pick **REST** for cacheable public APIs, file uploads, and simple CRUD; pick **GraphQL** for complex nested product screens with multiple clients (web/iOS/Android) — and **never ignore `json.errors`**.",
   explain: [
-    "From the frontend, **REST** feels delightfully simple because it speaks **native HTTP**: `GET /products/123` uses browser cache, CDNs, `ETag`, `Cache-Control`, and standard status codes (`404`, `401`, `429`, `500`) out of the box. Its weakness shows up on rich product screens: you either **over-fetch** huge payloads on mobile or **under-fetch** across 4 chained requests (though a **BFF** or sparse fieldsets solves a lot of that!).",
+    "From the frontend, **REST** feels delightfully simple because it speaks **native HTTP**: `GET /products/123` uses browser cache, CDNs, `ETag`, `Cache-Control`, and standard status codes (`404`, `401`, `429`, `500`) out of the box. Its weakness shows up on rich product screens: you either **over-fetch** huge payloads on mobile or **under-fetch** across 4 chained requests (though a **BFF** or sparse fieldsets solves a lot of that).",
     "**GraphQL** flips control to the client: one request fetches user + recent orders + avatar URL with **zero extra fields** and **generated TypeScript types** straight from the schema. Libraries like **Apollo** and **Relay** even maintain a **normalized cache** (`__typename:id`) so updating one item refreshes every view.",
-    "The **catch** is everything REST gave you for free! Most GraphQL calls use `POST /graphql`, which **bypasses HTTP/CDN caching** unless you adopt **Persisted Queries over `GET`**. Errors arrive inside **`200 OK`** payloads (`{ data, errors }`), so `fetch().ok` alone silently swallows failures. File uploads, rate limiting, and query-depth abuse also need extra server discipline."
+    "The **catch** is everything REST gave you for free. Most GraphQL calls use `POST /graphql`, which **bypasses HTTP/CDN caching** unless you adopt **Persisted Queries over `GET`**. Errors arrive inside **`200 OK`** payloads (`{ data, errors }`), so `fetch().ok` alone silently swallows failures. File uploads, rate limiting, and query-depth abuse also need extra server discipline."
   ],
   steps: [
     [
       "Check **caching** needs first",
       "Public catalog/blog/docs? **REST `GET` + CDN `Cache-Control` / `ETag`** is dramatically simpler and cheaper to scale.",
-      "Default GraphQL **`POST /graphql`** is uncacheable by CDNs without **Persisted Queries (`GET`)**!"
+      "Default GraphQL **`POST /graphql`** is uncacheable by CDNs without **Persisted Queries (`GET`)**."
     ],
     [
       "Check **screen shape & client diversity**",
@@ -71,7 +71,7 @@ registerGuide("rest-vs-graphql-frontend", {
     [
       "Use **schema codegen** either way",
       "GraphQL → `graphql-codegen`. REST → **OpenAPI (`openapi-typescript`)**.",
-      "Catching a renamed backend field at **compile time** beats a production crash every time!"
+      "Catching a renamed backend field at **compile time** beats a production crash every time."
     ],
     [
       "Keep **uploads & security** pragmatic",
@@ -96,7 +96,7 @@ registerGuide("rest-vs-graphql-frontend", {
         ["**TypeScript types**", "Great with **OpenAPI** codegen", "**Built-in** typed schema + codegen"],
         ["**File uploads**", "Native (`multipart` / presigned `PUT`)", "Awkward — usually use REST presigned URL"]
       ],
-      note: "Many large companies run **both**: REST/CDN for public/uploads + GraphQL BFF for rich logged-in apps!"
+      note: "Many large companies run **both**: REST/CDN for public/uploads + GraphQL BFF for rich logged-in apps."
     }
   ],
   more: {
@@ -105,14 +105,14 @@ registerGuide("rest-vs-graphql-frontend", {
       lang: "js",
       code: "async function gqlFetch(query, variables, fakeResponse) {\n  const res = fakeResponse; // stand-in for await fetch('/graphql', ...)\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  const body = res.json();\n  if (body.errors?.length) {\n    // Partial data may still exist in body.data!\n    return { data: body.data, errors: body.errors };\n  }\n  return { data: body.data, errors: [] };\n}\ngqlFetch('query{me{name}}', {}, { ok: true, status: 200, json: () => ({ data: { me: null }, errors: [{ message: 'Unauth' }] }) })\n  .then(r => console.log('errors:', r.errors.length, 'data:', r.data.me));",
       out: "errors: 1 data: null",
-      see: "`res.ok` was `true` (`200`)! Checking only HTTP status would have silently swallowed the error.",
+      see: "`res.ok` was `true` (`200`). Checking only HTTP status would have silently swallowed the error.",
       trade: "Checking `body.errors` adds 3 lines and lets UI render partial data + targeted error states."
     }
   },
   staff: [
-    "**Persisted Queries (`GET /graphql?extensions=...hash`)** solve **3 problems at once**: restore **CDN caching**, shrink mobile upload bytes, and **lock down production** to allowlisted queries only!",
-    "**Don't blame GraphQL for missing types in REST:** **OpenAPI + `openapi-typescript`** (or tRPC for TS monorepos!) gives REST almost the exact same end-to-end safety.",
-    "**Normalized cache footgun:** Apollo/Relay silently merge two objects with the same `id` if you forget a field or mix up `__typename` — always include `id` in selections!",
+    "**Persisted Queries (`GET /graphql?extensions=...hash`)** solve **3 problems at once**: restore **CDN caching**, shrink mobile upload bytes, and **lock down production** to allowlisted queries only.",
+    "**Don't blame GraphQL for missing types in REST:** **OpenAPI + `openapi-typescript`** (or tRPC for TS monorepos) gives REST almost the exact same end-to-end safety.",
+    "**Normalized cache footgun:** Apollo/Relay silently merge two objects with the same `id` if you forget a field or mix up `__typename` — always include `id` in selections.",
     "**Hybrid wins in production:** use REST **presigned S3 URLs** for uploads and **CDN-cached `GET`** for static catalog pages even inside a GraphQL org."
   ],
   deeper: {
@@ -149,7 +149,7 @@ registerGuide("rest-vs-graphql-frontend", {
       [
         "Monitoring blind spot",
         [
-          ["`200 OK` GraphQL alerts", "Always emit telemetry from **GraphQL `errors[]`**, not just HTTP `5xx` status codes!"]
+          ["`200 OK` GraphQL alerts", "Always emit telemetry from **GraphQL `errors[]`**, not just HTTP `5xx` status codes."]
         ]
       ]
     ],
@@ -194,7 +194,7 @@ Promise.all([loadProfileREST(fakeApi, 1), loadProfileGQL(fakeGql, 1)]).then(cons
   walk: [
     "Naive REST does **2 sequential requests** (`user` then `posts`) unless a BFF endpoint joins them or you run them in parallel with `Promise.all`.",
     "GraphQL gets **exact fields** (`name` + `posts.title`) in **1 round trip**.",
-    "Always check **`res.errors?.length`** because GraphQL returns HTTP **`200 OK`** even when a resolver fails!",
+    "Always check **`res.errors?.length`** because GraphQL returns HTTP **`200 OK`** even when a resolver fails.",
     "In production, note that **`GET /users/1`** caches cleanly at the CDN while default `POST /graphql` does not."
   ],
   blocks: {
@@ -208,7 +208,7 @@ Promise.all([loadProfileREST(fakeApi, 1), loadProfileGQL(fakeGql, 1)]).then(cons
         src: "function classifyGql({ data, errors = [] }) {\n  if (!errors.length) return 'OK';\n  return data && Object.values(data).some(v => v !== null) ? 'PARTIAL' : 'FAILED';\n}\nconsole.log(classifyGql({ data: { user: { name: 'Ada' }, recs: null }, errors: [{ message: 'timeout' }] }));\nconsole.log(classifyGql({ data: null, errors: [{ message: 'unauth' }] }));",
         out: "PARTIAL\nFAILED",
         notes: [
-          "Graceful UIs still show `user.name` when the non-critical `recs` widget fails!"
+          "Graceful UIs still show `user.name` when the non-critical `recs` widget fails."
         ]
       }
     ]
@@ -236,20 +236,20 @@ Promise.all([loadProfileREST(fakeApi, 1), loadProfileGQL(fakeGql, 1)]).then(cons
       "How do you make GraphQL cacheable on a CDN like Cloudflare or Fastly?",
       "Why can't CDNs cache `POST /graphql` easily?",
       "Request method + hash.",
-      "Use **Automatic Persisted Queries (APQ)** sent as **`GET /graphql?...sha256Hash=...`** — CDNs cache `GET` URLs natively and save upload bytes!"
+      "Use **Automatic Persisted Queries (APQ)** sent as **`GET /graphql?...sha256Hash=...`** — CDNs cache `GET` URLs natively and save upload bytes."
     ],
     [
       "A team uploads 50 MB videos. Should they push videos through GraphQL?",
       "What's the pragmatic industry pattern?",
       "Direct to storage.",
-      "**No!** Request a **presigned S3/GCS URL** (via GraphQL or REST), then **`PUT` the file directly** to object storage!"
+      "**No.** Request a **presigned S3/GCS URL** (via GraphQL or REST), then **`PUT` the file directly** to object storage."
     ]
   ],
   myths: [
-    ["GraphQL is always faster than REST.", "False — `POST` bypasses CDN caching, and bad server resolvers create huge **N+1** database slowdowns!"],
+    ["GraphQL is always faster than REST.", "False — `POST` bypasses CDN caching, and bad server resolvers create huge **N+1** database slowdowns."],
     ["REST cannot give you TypeScript types.", "False — **OpenAPI (`openapi-typescript`)** generates strict TS types just like GraphQL codegen."],
-    ["GraphQL removes the need for error handling because `res.ok` is true.", "False — **errors live inside `200 OK` JSON (`body.errors`)**!"],
-    ["You can't cache GraphQL responses on a CDN.", "False — **Persisted Queries over `GET`** restore full CDN caching!"],
+    ["GraphQL removes the need for error handling because `res.ok` is true.", "False — **errors live inside `200 OK` JSON (`body.errors`)**."],
+    ["You can't cache GraphQL responses on a CDN.", "False — **Persisted Queries over `GET`** restore full CDN caching."],
     ["You must choose either 100% REST or 100% GraphQL.", "Many top teams use **both**: REST/presigned URLs for uploads & static reads, GraphQL for rich product graphs."]
   ],
   mistakes: [
@@ -262,12 +262,12 @@ Promise.all([loadProfileREST(fakeApi, 1), loadProfileGQL(fakeGql, 1)]).then(cons
   follow: [
     "If you're in a full-stack TypeScript monorepo, tRPC offers end-to-end types without maintaining a separate GraphQL schema, while OpenAPI brings strong codegen to plain REST.",
     ["What is the **difference between Apollo/Relay cache and TanStack Query**?", "TanStack Query caches by **query key** (document cache). Apollo/Relay **normalize** entities by `__typename:id` so one mutation updates every query displaying that record automatically."],
-    ["How do you prevent **GraphQL `POST` queries from hurting public SEO/TTFB**?", "Switch to **Persisted Queries over `GET`** with CDN `Cache-Control` (or cache HTML via ISR/SSR at the edge!)."],
+    ["How do you prevent **GraphQL `POST` queries from hurting public SEO/TTFB**?", "Switch to **Persisted Queries over `GET`** with CDN `Cache-Control` (or cache HTML via ISR/SSR at the edge)."],
     ["What is **Relay fragments**' biggest advantage?", "Each component **co-locates the exact fields it needs**, preventing accidental over-fetching and dead fields during refactors."],
     ["Why do teams still use REST for **file uploads**?", "Direct **presigned `PUT` URLs** avoid routing gigabytes through the GraphQL server and keep memory/timeout budgets clean."]
   ],
   check: [
-    ["What HTTP status code does GraphQL commonly return **even when a resolver errors**?", "**`200 OK`** (with errors inside the JSON **`errors`** array!)."],
+    ["What HTTP status code does GraphQL commonly return **even when a resolver errors**?", "**`200 OK`** (with errors inside the JSON **`errors`** array)."],
     ["Which technique makes GraphQL queries cacheable on a CDN?", "**Persisted Queries (APQ)** sent over HTTP **`GET`**."]
   ],
   quiz: [
@@ -279,7 +279,7 @@ Promise.all([loadProfileREST(fakeApi, 1), loadProfileGQL(fakeGql, 1)]).then(cons
   keys: [
     "**REST wins:** native **`GET` CDN caching**, clean `4xx`/`5xx` status codes, uploads, simple CRUD.",
     "**GraphQL wins:** exact fields (no over/under-fetch), typed schema + codegen, **multi-client nested graphs**.",
-    "**GraphQL traps:** `POST` breaks HTTP cache (**fix: APQ `GET`**) & errors hide in **`200 OK` (`body.errors`)**!",
+    "**GraphQL traps:** `POST` breaks HTTP cache (**fix: APQ `GET`**) & errors hide in **`200 OK` (`body.errors`)**.",
     "**Pragmatic hybrid:** REST/presigned URLs for uploads & public reads; OpenAPI gives REST strong TS types too."
   ],
   moreKeys: [

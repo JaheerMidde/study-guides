@@ -5,13 +5,13 @@ registerGuide("pubsub-broker", {
   level: "Hard",
   title: "Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)",
   concepts: ["architecture", "patterns", "async", "events"],
-  goal: "You will be able to design and implement a **full-featured Pub/Sub Broker** supporting **wildcard topics** (`user.*`, `orders.**`), **execution priority** (higher runs first!), **sticky/retained events** (late subscribers receive the last message!), **`AbortSignal` unsubscription**, **`once`**, **deduping double-matches**, and **safe snapshots during publish**.",
-  expects: "This Hard architecture/LLD question goes beyond a basic `EventEmitter`: interviewers test **topic-matching semantics** (`*` single segment vs `**` multi-segment), **priority ordering**, **sticky/retained replay** (classic MQTT / `BehaviorSubject` pattern!), **`AbortSignal` lifecycle cleanup**, and avoiding **duplicate delivery** when one subscriber matches twice or mutates the broker mid-publish!",
+  goal: "You will be able to design and implement a **full-featured Pub/Sub Broker** supporting **wildcard topics** (`user.*`, `orders.**`), **execution priority** (higher runs first), **sticky/retained events** (late subscribers receive the last message), **`AbortSignal` unsubscription**, **`once`**, **deduping double-matches**, and **safe snapshots during publish**.",
+  expects: "This Hard architecture/LLD question goes beyond a basic `EventEmitter`: interviewers test **topic-matching semantics** (`*` single segment vs `**` multi-segment), **priority ordering**, **sticky/retained replay** (classic MQTT / `BehaviorSubject` pattern), **`AbortSignal` lifecycle cleanup**, and avoiding **duplicate delivery** when one subscriber matches twice or mutates the broker mid-publish.",
   ask: [
     "Design a Pub/Sub Broker supporting wildcards (`*`, `**`), priority, sticky events, and `AbortSignal`.",
     "What is the difference between a single-segment wildcard (`*`) and multi-segment wildcard (`**`)?",
     "How do **sticky (retained)** messages work — and what memory trap do they create if unbounded?",
-    "How do you wire `AbortSignal` cleanly so listeners are never leaked (even if the signal is **already aborted**!)?"
+    "How do you wire `AbortSignal` cleanly so listeners are never leaked (even if the signal is **already aborted**)?"
   ],
   words: [
     ["Pub/Sub Broker", "Central message bus decoupling publishers from subscribers via named **topics** (e.g. `'cart.item.added'`)."],
@@ -19,11 +19,11 @@ registerGuide("pubsub-broker", {
     ["Multi-segment wildcard (`**`)", "Matches **zero or more** segments: `'orders.**'` matches `'orders'`, `'orders.created'`, `'orders.eu.paid'`."],
     ["Priority ordering", "Higher numeric `priority` runs first (e.g. `logger (100)` before `analytics (10)` before `default (0)`); FIFO ties keep registration order."],
     ["Sticky / retained message", "The broker remembers the **last published payload** for a topic — late subscribers immediately receive it (great for `'auth.state'`)."],
-    ["`AbortSignal` cleanup", "Passing `{ signal }` unsubscribes automatically on `abort` — AND checking **`signal.aborted`** upfront avoids registering a dead listener!"],
+    ["`AbortSignal` cleanup", "Passing `{ signal }` unsubscribes automatically on `abort` — AND checking **`signal.aborted`** upfront avoids registering a dead listener."],
     ["ReDoS-safe matcher", "Splitting topics on `'.'` and matching segment-by-segment (zero catastrophic backtracking from naive dynamic `RegExp`!)."],
     ["Snapshot publish", "Collecting + sorting matching subscriptions **before** invoking any callback so mid-publish `subscribe`/`unsubscribe` never corrupts delivery."],
     ["Sticky replay cap (LRU/TTL)", "Prevents unbounded memory growth if publishers emit sticky messages on millions of unique dynamic topics (`order.123`, `order.124`…)."],
-    ["`once` + `AbortSignal` listener leak", "Remember to remove the `'abort'` listener from `signal` when the subscriber unsubscribes manually — otherwise `signal` leaks the subscription closure!"],
+    ["`once` + `AbortSignal` listener leak", "Remember to remove the `'abort'` listener from `signal` when the subscriber unsubscribes manually — otherwise `signal` leaks the subscription closure."],
     ["Monotonic `seq` tie-breaker", "Auto-incrementing counter ensuring two subscribers with equal `priority` always fire in predictable registration order."],
     ["EventEmitter vs Pub/Sub Broker", "EventEmitter is local exact-name events on one object; a Broker adds **topic routing, wildcards, priority, sticky state, and lifecycle controls**."]
   ],
@@ -33,27 +33,27 @@ registerGuide("pubsub-broker", {
     [
       ["Wildcards (`user.*` / `orders.**`)", "A manager subscribing to `'orders.**'` automatically gets *every* memo under `orders/` without listing 40 sub-topics."],
       ["Priority", "Urgent safety team (`priority: 100`) reads the memo **before** the newsletter team (`priority: 0`)."],
-      ["Sticky (retained) message", "Pinning the *latest* company status (`'auth.user'`) on the corkboard so a **new hire arriving late** immediately sees the current state!"],
+      ["Sticky (retained) message", "Pinning the *latest* company status (`'auth.user'`) on the corkboard so a **new hire arriving late** immediately sees the current state."],
       ["`AbortSignal`", "An automated badge reader that cancels all your subscriptions the moment your project ends."]
     ]
   ],
   flow: [
-    "If `signal?.aborted` -> return no-op immediately!",
+    "If `signal?.aborted` -> return no-op immediately.",
     "Store `{ id, pattern, parts, fn, priority, once, seq }`",
     "Hook `signal` `'abort'` listener (and remove it on manual `unsub()`!)",
     "On `subscribe`: if sticky messages match, replay them in order",
     "On `publish`: match all, **sort by `(priority DESC, seq ASC)`**, snapshot, remove `once`, invoke safely"
   ],
   who: ["`*` & `**` matcher", "priority+FIFO", "sticky replay", "`AbortSignal`", "no leak"],
-  read: "Match topics **segment-by-segment** (no ReDoS!), **sort a snapshot** by `(priority DESC, seq ASC)`, **replay sticky** safely on subscribe, and **clean up the `'abort'` listener** on manual unsubscribe!",
+  read: "Match topics **segment-by-segment** (no ReDoS), **sort a snapshot** by `(priority DESC, seq ASC)`, **replay sticky** safely on subscribe, and **clean up the `'abort'` listener** on manual unsubscribe.",
   explain: [
     "Unlike a plain `EventEmitter` (exact string keys), a **Pub/Sub Broker** routes structured dot-separated topics (`'cart.item.added'`). Writing a clean **segment-by-segment wildcard matcher** (`*` = 1 segment, `**` = 0+ segments) avoids regex escaping bugs and **ReDoS** catastrophic backtracking.",
-    "Three subtleties separate a good solution from a Staff-level solution: (1) **Deterministic ordering** — sort matched subscribers by `priority DESC`, breaking ties by registration `seq ASC` (FIFO) **on a snapshot** before firing any callback. (2) **Sticky (retained) messages** — store the last payload per topic (bounded by `maxSticky` or explicit `sticky: true`!) so late subscribers immediately receive the current state (matching both exact and wildcard patterns). (3) **Two-way `AbortSignal` hygiene** — first check `if (signal?.aborted) return () => {};` *before* registering; second, **remove the `'abort'` event listener inside `unsubscribe()`** so a long-lived `AbortSignal` doesn't retain dead subscriber closures forever!"
+    "Three subtleties separate a good solution from a Staff-level solution: (1) **Deterministic ordering** — sort matched subscribers by `priority DESC`, breaking ties by registration `seq ASC` (FIFO) **on a snapshot** before firing any callback. (2) **Sticky (retained) messages** — store the last payload per topic (bounded by `maxSticky` or explicit `sticky: true`!) so late subscribers immediately receive the current state (matching both exact and wildcard patterns). (3) **Two-way `AbortSignal` hygiene** — first check `if (signal?.aborted) return () => {};` *before* registering; second, **remove the `'abort'` event listener inside `unsubscribe()`** so a long-lived `AbortSignal` doesn't retain dead subscriber closures forever."
   ],
   steps: [
     [
       "Design the segment-by-segment wildcard matcher (`*` and `**`)",
-      "Split both `pattern` and `topic` on `'.'`. Match recursively/DP: `*` consumes 1 segment, `**` consumes `0..N` segments (memoized or iterative pointers -> **O(P × T)**, zero ReDoS!).",
+      "Split both `pattern` and `topic` on `'.'`. Match recursively/DP: `*` consumes 1 segment, `**` consumes `0..N` segments (memoized or iterative pointers -> **O(P × T)**, zero ReDoS).",
       "Example: `'orders.**'` matches `'orders'`, `'orders.paid'`, and `'orders.eu.paid'`; `'user.*'` matches `'user.login'` only."
     ],
     [
@@ -62,14 +62,14 @@ registerGuide("pubsub-broker", {
       "Guarantees critical handlers (auth/logging/validation) run first, with predictable FIFO ties."
     ],
     [
-      "Guard `AbortSignal` BOTH ways (zero leaks!)",
-      "1. If `signal?.aborted` is already `true` when `subscribe()` runs, return a no-op immediately (never register or replay sticky!).",
-      "2. When `unsubscribe()` runs manually (or when `once` auto-removes!), call `signal.removeEventListener('abort', onAbort)` so a long-lived `AbortController` never leaks dead closures!"
+      "Guard `AbortSignal` BOTH ways (zero leaks)",
+      "1. If `signal?.aborted` is already `true` when `subscribe()` runs, return a no-op immediately (never register or replay sticky).",
+      "2. When `unsubscribe()` runs manually (or when `once` auto-removes), call `signal.removeEventListener('abort', onAbort)` so a long-lived `AbortController` never leaks dead closures."
     ],
     [
       "Implement bounded sticky (retained) messages",
       "When `publish(topic, payload, { sticky: true })` is called, save `{ topic, payload, ts }` in `this.#sticky` (a `Map` preserving insertion order; evict oldest key if `size > maxSticky`!).",
-      "When a new subscriber joins with pattern `P`, replay matching retained entries immediately (honoring `once` — if `once: true` and 1 sticky matches, fire once and auto-unsub!)."
+      "When a new subscriber joins with pattern `P`, replay matching retained entries immediately (honoring `once` — if `once: true` and 1 sticky matches, fire once and auto-unsub)."
     ],
     [
       "Snapshot & remove `once` before invoking",
@@ -78,7 +78,7 @@ registerGuide("pubsub-broker", {
     ],
     [
       "Support `clearSticky(topic)` & inspection helpers",
-      "Expose `clearSticky(topic)` (in MQTT, publishing retained empty clears it!), `subscriberCount`, and `destroy()` for clean shutdown in tests and SPAs.",
+      "Expose `clearSticky(topic)` (in MQTT, publishing retained empty clears it), `subscriberCount`, and `destroy()` for clean shutdown in tests and SPAs.",
       "Note: keep wildcard delivery clean — every subscription matches a given topic at most once."
     ]
   ],
@@ -93,11 +93,11 @@ registerGuide("pubsub-broker", {
       head: ["Pattern", "`user.login`", "`user.profile.edit`", "`user`"],
       rows: [
         ["`user.login`", "Match", "No", "No"],
-        ["`user.*`", "**Match** (1 seg)", "No (2 segs!)", "No (0 segs!)"],
+        ["`user.*`", "**Match** (1 seg)", "No (2 segs)", "No (0 segs)"],
         ["`user.**`", "**Match**", "**Match**", "**Match** (0+ segs)"],
         ["`**.edit`", "No", "**Match**", "No"]
       ],
-      note: "Segment matching handles `**` in **O(P × T)** worst-case — zero regex backtracking / ReDoS risk!"
+      note: "Segment matching handles `**` in **O(P × T)** worst-case — zero regex backtracking / ReDoS risk."
     }
   ],
   more: {
@@ -106,13 +106,13 @@ registerGuide("pubsub-broker", {
       lang: "js",
       code: "function matchTopic(patternParts, topicParts) {\n  let pi = 0, ti = 0, starIdx = -1, matchIdx = 0;\n  while (ti < topicParts.length) {\n    if (pi < patternParts.length && (patternParts[pi] === topicParts[ti] || patternParts[pi] === '*')) {\n      pi++; ti++;\n    } else if (pi < patternParts.length && patternParts[pi] === '**') {\n      starIdx = pi++; matchIdx = ti;\n    } else if (starIdx !== -1) {\n      pi = starIdx + 1; ti = ++matchIdx;\n    } else {\n      return false;\n    }\n  }\n  while (pi < patternParts.length && patternParts[pi] === '**') pi++;\n  return pi === patternParts.length;\n}\nconsole.log('user.* vs user.login:', matchTopic(['user','*'], ['user','login']));\nconsole.log('user.* vs user.a.b:', matchTopic(['user','*'], ['user','a','b']));\nconsole.log('orders.** vs orders:', matchTopic(['orders','**'], ['orders']));\nconsole.log('**.paid vs orders.eu.paid:', matchTopic(['**','paid'], ['orders','eu','paid']));",
       out: "user.* vs user.login: true\nuser.* vs user.a.b: false\norders.** vs orders: true\n**.paid vs orders.eu.paid: true",
-      see: "Classic linear-ish **two-pointer wildcard matcher** — zero recursion, zero dynamic `RegExp`, zero ReDoS!"
+      see: "Classic linear-ish **two-pointer wildcard matcher** — zero recursion, zero dynamic `RegExp`, zero ReDoS."
     }
   },
   staff: [
-    "Always watch **unbounded sticky topic leaks**: if someone publishes `{ sticky: true }` on `chat.msg.${uuid}` forever, `this.#sticky` eats all RAM! Cap with `maxSticky` (evicting oldest via `Map` insertion order or LRU) and expose `clearSticky(topic)`.",
-    "Always detach the **`'abort'` listener** from `AbortSignal` inside `unsubscribe()` — a global `appShutdownController.signal` passed to 10,000 short-lived subscriptions leaks **every closure** unless cleaned up!",
-    "For **cross-tab frontend pub/sub** (syncing logout/cart across browser tabs), bridge selected topics onto **`BroadcastChannel`** (guarding against echo loops!).",
+    "Always watch **unbounded sticky topic leaks**: if someone publishes `{ sticky: true }` on `chat.msg.${uuid}` forever, `this.#sticky` eats all RAM. Cap with `maxSticky` (evicting oldest via `Map` insertion order or LRU) and expose `clearSticky(topic)`.",
+    "Always detach the **`'abort'` listener** from `AbortSignal` inside `unsubscribe()` — a global `appShutdownController.signal` passed to 10,000 short-lived subscriptions leaks **every closure** unless cleaned up.",
+    "For **cross-tab frontend pub/sub** (syncing logout/cart across browser tabs), bridge selected topics onto **`BroadcastChannel`** (guarding against echo loops).",
     "If subscribers are **async**, decide explicitly whether `publish()` is fire-and-forget synchronous vs `publishAsync()` (awaiting sequentially by priority vs `Promise.allSettled`)."
   ],
   deeper: {
@@ -128,7 +128,7 @@ registerGuide("pubsub-broker", {
     title: "Quick smoke checks for your broker",
     after: 1,
     points: [
-      ["Already-aborted signal", "Pass `AbortSignal.abort()` -> never fires even for matching sticky events!"],
+      ["Already-aborted signal", "Pass `AbortSignal.abort()` -> never fires even for matching sticky events."],
       ["Priority tie-break", "`p:10` runs before `p:0`; two `p:0` run in exact subscribe order."],
       ["Sticky + `once`", "Subscribing `{ once: true }` when a sticky event exists fires **once** and auto-unsubscribes."]
     ]
@@ -150,7 +150,7 @@ registerGuide("pubsub-broker", {
       [
         "Subtle sticky + `once` interaction",
         [
-          ["Stop replaying after first hit", "Break out of the sticky-replay loop immediately after firing a `{ once: true }` subscription!"]
+          ["Stop replaying after first hit", "Break out of the sticky-replay loop immediately after firing a `{ once: true }` subscription."]
         ]
       ]
     ],
@@ -267,9 +267,9 @@ class PubSubBroker {
 }`,
   walk: [
     "Two-pointer `matchTopic` matches `*` (1 segment) and `**` (0+ segments) with **zero `RegExp`** and **zero ReDoS risk**.",
-    "`entry.unsub()` deletes the subscription **and** calls `signal.removeEventListener('abort', onAbort)` — preventing long-lived `AbortSignal` leaks!",
+    "`entry.unsub()` deletes the subscription **and** calls `signal.removeEventListener('abort', onAbort)` — preventing long-lived `AbortSignal` leaks.",
     "`this.#sticky` caps retained messages at `maxSticky` by refreshing recency on publish and evicting the oldest topic.",
-    "`matched` is snapshotted and sorted by **`priority DESC, seq ASC`**, checking `this.#subs.has(entry)` in case a higher-priority handler unsubscribed a lower-priority one!"
+    "`matched` is snapshotted and sorted by **`priority DESC, seq ASC`**, checking `this.#subs.has(entry)` in case a higher-priority handler unsubscribed a lower-priority one."
   ],
   blocks: {
     main: ["javascript", "Complete Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)"],
@@ -283,7 +283,7 @@ class PubSubBroker {
         src: "const bus = new PubSubBroker();\nconst log = [];\n\n// Sticky published BEFORE subscriber joins!\nbus.publish('auth.user', 'alice', { sticky: true });\nbus.subscribe('auth.*', (p, t) => log.push(`sticky:${t}=${p}`), { once: true });\n\n// Priority + wildcard + AbortSignal\nconst ac = new AbortController();\nbus.subscribe('orders.**', (p) => log.push('low:' + p), { priority: 1 });\nbus.subscribe('orders.*', (p) => log.push('high:' + p), { priority: 10 });\nbus.subscribe('orders.**', (p) => log.push('aborted:' + p), { signal: ac.signal });\nac.abort();\n\nbus.publish('orders.paid', 99);\nbus.publish('auth.user', 'bob'); // once() already unsubbed!\nconsole.log(log);",
         out: "[ 'sticky:auth.user=alice', 'high:99', 'low:99' ]",
         notes: [
-          "Late `once` subscriber got sticky `'alice'` (and skipped `'bob'`), `'high'` beat `'low'`, and the aborted subscriber stayed completely silent!"
+          "Late `once` subscriber got sticky `'alice'` (and skipped `'bob'`), `'high'` beat `'low'`, and the aborted subscriber stayed completely silent."
         ]
       }
     ]
@@ -310,24 +310,24 @@ class PubSubBroker {
       "Find the subtle `AbortSignal` memory leak",
       "A SPA creates 1 global `appSignal` on startup. 5,000 components subscribe with `{ signal: appSignal }`, then unmount calling `unsub()`. If `unsub()` forgets `signal.removeEventListener('abort', onAbort)`, what happens?",
       "Who holds a reference to `onAbort`?",
-      "`appSignal` retains all 5,000 `onAbort` closures (and the components' closures!) **for the entire lifetime of the tab**!"
+      "`appSignal` retains all 5,000 `onAbort` closures (and the components' closures) **for the entire lifetime of the tab**."
     ],
     [
       "Why cap sticky messages with `maxSticky`?",
       "Someone publishes `{ sticky: true }` to `'tracking.session.' + sessionId` for every user. What breaks over 24 hours?",
       "Does `this.#sticky` shrink on its own?",
-      "Never! Unbounded `Map` growth leaks gigabytes of RAM — cap with `maxSticky` (FIFO/LRU eviction) and provide `clearSticky(topic)`."
+      "Never. Unbounded `Map` growth leaks gigabytes of RAM — cap with `maxSticky` (FIFO/LRU eviction) and provide `clearSticky(topic)`."
     ]
   ],
   myths: [
-    ["Compiling wildcards to `new RegExp(pattern.replace('**', '.*'))` is safe.", "Forgetting regex escaping (`.` matches *any* char!) AND nested `*` invites **ReDoS** — use a segment matcher!"],
+    ["Compiling wildcards to `new RegExp(pattern.replace('**', '.*'))` is safe.", "Forgetting regex escaping (`.` matches *any* char) AND nested `*` invites **ReDoS** — use a segment matcher."],
     ["Passing `{ signal }` to `subscribe()` only needs `signal.addEventListener('abort', ...)`. ", "You must **also** check `signal.aborted` upfront AND call `removeEventListener` on manual `unsub()`."],
     ["Sticky messages should be kept forever for every topic.", "Unbounded dynamic topics leak memory — cap `maxSticky` and expose `clearSticky()`."],
-    ["If subscriber A has `once: true` and matches 2 sticky messages, it should fire twice.", "Break immediately after the first sticky match so `once` means **exactly once**!"],
+    ["If subscriber A has `once: true` and matches 2 sticky messages, it should fire twice.", "Break immediately after the first sticky match so `once` means **exactly once**."],
     ["A throwing subscriber shouldn't be isolated — let it abort the whole `publish()`.", "In a broker, one buggy analytics listener shouldn't crash core UI listeners; catch per subscriber and rethrow/report cleanly."]
   ],
   mistakes: [
-    "Turning `.` topics into unescaped `RegExp` patterns (where `.` matches any character!).",
+    "Turning `.` topics into unescaped `RegExp` patterns (where `.` matches any character).",
     "Forgetting to remove the `'abort'` listener inside manual `unsub()`.",
     "Not checking `signal.aborted` *before* replaying sticky messages.",
     "Letting `this.#sticky` grow without a `maxSticky` cap."
@@ -351,7 +351,7 @@ class PubSubBroker {
     ["What browser API bridges Pub/Sub events across multiple tabs?", "`BroadcastChannel`."]
   ],
   keys: [
-    "Use a **two-pointer segment matcher** (`*` = 1 seg, `**` = 0+ segs; zero ReDoS!).",
+    "Use a **two-pointer segment matcher** (`*` = 1 seg, `**` = 0+ segs; zero ReDoS).",
     "Snapshot & sort by **`priority DESC, seq ASC`**; remove `once` **before** invoking.",
     "Bound sticky messages (**`maxSticky`** eviction + `clearSticky()`).",
     "Guard **`AbortSignal` both ways**: check `signal.aborted` upfront AND `removeEventListener` on `unsub()`."

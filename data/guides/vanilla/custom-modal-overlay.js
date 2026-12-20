@@ -5,7 +5,7 @@ registerGuide("custom-modal-overlay", {
   level: "Medium",
   title: "Custom Modal Overlay (native DOM, accessible)",
   concepts: ["dom", "accessibility", "focus", "events"],
-  goal: "You will be able to build a **production-grade accessible modal overlay** in vanilla DOM — mastering **`<dialog>` + `showModal()`** (and how to build it manually with `role='dialog'`, `aria-modal='true'`), **focus trapping (`Tab`/`Shift+Tab`)**, **focus restoration on close**, **`Escape` key & backdrop click**, **scroll locking**, and **`inert`** on background content!",
+  goal: "You will be able to build a **production-grade accessible modal overlay** in vanilla DOM — mastering **`<dialog>` + `showModal()`** (and how to build it manually with `role='dialog'`, `aria-modal='true'`), **focus trapping (`Tab`/`Shift+Tab`)**, **focus restoration on close**, **`Escape` key & backdrop click**, **scroll locking**, and **`inert`** on background content.",
   expects: "This Medium UI engineering question tests real-world craft: anyone can show a centered `<div>`. Senior interviewers check **keyboard accessibility** (focus moves inside on open, traps inside, restores to trigger on close), **screen reader isolation** (`inert` / `aria-modal` / `aria-labelledby`), **backdrop click without accidental child-click close**, and **clean teardown**.",
   ask: [
     "Build an accessible modal overlay using native DOM APIs.",
@@ -14,18 +14,18 @@ registerGuide("custom-modal-overlay", {
     "How do you close on backdrop click **without** closing when users drag-select text inside the modal?"
   ],
   words: [
-    ["`<dialog>` + `showModal()`", "Native HTML element that opens in the **top layer**, renders `::backdrop`, handles `Escape`, traps focus and marks the background **`inert`** automatically!"],
-    ["Top layer", "Special browser rendering plane **above every `z-index` on the page** (solves stacking-context / `overflow: hidden` modal bugs forever!)."],
+    ["`<dialog>` + `showModal()`", "Native HTML element that opens in the **top layer**, renders `::backdrop`, handles `Escape`, traps focus and marks the background **`inert`** automatically."],
+    ["Top layer", "Special browser rendering plane **above every `z-index` on the page** (solves stacking-context / `overflow: hidden` modal bugs forever)."],
     ["Focus trap", "Keeping `Tab` and `Shift+Tab` cycling strictly inside the modal while it is open (never tabbing into hidden buttons behind it)."],
-    ["Focus restoration", "Saving `const opener = document.activeElement` before opening and calling `opener?.focus()` when closing!"],
+    ["Focus restoration", "Saving `const opener = document.activeElement` before opening and calling `opener?.focus()` when closing."],
     ["`inert` attribute", "Native HTML attribute making background siblings unclickable, untabbable and hidden from screen readers simultaneously."],
     ["`aria-modal='true'`", "Tells assistive technology that content behind `role='dialog'` is inactive while the modal is open."],
     ["`aria-labelledby`", "Connects the dialog to its visible `<h2>` title so screen readers announce *'Delete account, dialog'* immediately on open."],
-    ["Backdrop click trap", "If a user presses mouse down inside the modal, drags out to highlight text, and releases on the backdrop, `click` fires on the backdrop — check `mousedown` target OR `e.target === backdrop` carefully!"],
+    ["Backdrop click trap", "If a user presses mouse down inside the modal, drags out to highlight text, and releases on the backdrop, `click` fires on the backdrop — check `mousedown` target OR `e.target === backdrop` carefully."],
     ["Scroll lock", "Preventing the background page from scrolling while the modal is open (e.g. `document.body.style.overflow = 'hidden'` with scrollbar-shift care, or CSS `:has(dialog[open])`)."],
-    ["`overscroll-behavior: contain`", "CSS property preventing scroll gestures inside a tall modal from chaining to the background page!"],
+    ["`overscroll-behavior: contain`", "CSS property preventing scroll gestures inside a tall modal from chaining to the background page."],
     ["`Escape` / `cancel` event", "Keyboard dismiss shortcut — native `<dialog>` fires a cancellable `cancel` event before closing."],
-    ["Stacked / nested modals", "Opening a confirm modal on top of a settings modal — only the **topmost** modal should respond to `Escape` and trap focus!"]
+    ["Stacked / nested modals", "Opening a confirm modal on top of a settings modal — only the **topmost** modal should respond to `Escape` and trap focus."]
   ],
   like: [
     "A soundproof private meeting room",
@@ -33,7 +33,7 @@ registerGuide("custom-modal-overlay", {
     [
       ["Opening (`inert` + focus in)", "You walk inside and close the door — you can't accidentally poke buttons in the hallway (`Tab` trap), and the conversation starts inside the room."],
       ["`Escape` / Cancel / Backdrop", "Three clean exits everyone knows how to find."],
-      ["Focus restoration", "When you step out, you return right back to the **exact chair you came from** (`opener.focus()`) — never teleported to the front door (`<body>`)!"]
+      ["Focus restoration", "When you step out, you return right back to the **exact chair you came from** (`opener.focus()`) — never teleported to the front door (`<body>`)."]
     ]
   ],
   flow: [
@@ -46,8 +46,8 @@ registerGuide("custom-modal-overlay", {
   who: ["`<dialog>` top layer", "focus trap", "restore focus", "`inert` bg", "safe backdrop"],
   read: "Prefer native **`<dialog>` + `showModal()`** first; if building manually, handle **`inert`, `aria-labelledby`, focus trap, safe backdrop close, `Escape`, scroll lock, and focus restoration**.",
   explain: [
-    "In modern browsers, **`<dialog>` opened with `.showModal()`** gives you **almost everything free**: it mounts in the **top layer** (bypassing every `z-index` / `overflow: hidden` trap!), paints `::backdrop`, handles `Escape`, traps focus, marks background content **`inert`**, and even **restores focus** automatically when `.close()` is called!",
-    "Interviewers still ask how to build one manually so they know you understand the mechanics underneath: (1) save **`const lastFocused = document.activeElement`** before opening; (2) give the dialog **`role='dialog'`**, **`aria-modal='true'`**, and **`aria-labelledby`** pointing at its heading; (3) trap **`Tab` / `Shift+Tab`** between the first and last focusable elements inside the modal; (4) mark sibling page content **`inert`** (so screen readers can't arrow-navigate behind it); (5) close on `Escape` and safe backdrop click (**only when both `pointerdown` and `click` started on the backdrop** so text-drag selection doesn't accidentally dismiss a form!); (6) restore `lastFocused?.focus()` and unlock scroll on close."
+    "In modern browsers, **`<dialog>` opened with `.showModal()`** gives you **almost everything free**: it mounts in the **top layer** (bypassing every `z-index` / `overflow: hidden` trap), paints `::backdrop`, handles `Escape`, traps focus, marks background content **`inert`**, and even **restores focus** automatically when `.close()` is called.",
+    "Interviewers still ask how to build one manually so they know you understand the mechanics underneath: (1) save **`const lastFocused = document.activeElement`** before opening; (2) give the dialog **`role='dialog'`**, **`aria-modal='true'`**, and **`aria-labelledby`** pointing at its heading; (3) trap **`Tab` / `Shift+Tab`** between the first and last focusable elements inside the modal; (4) mark sibling page content **`inert`** (so screen readers can't arrow-navigate behind it); (5) close on `Escape` and safe backdrop click (**only when both `pointerdown` and `click` started on the backdrop** so text-drag selection doesn't accidentally dismiss a form); (6) restore `lastFocused?.focus()` and unlock scroll on close."
   ],
   steps: [
     [
@@ -58,7 +58,7 @@ registerGuide("custom-modal-overlay", {
     [
       "Save opener & wire ARIA semantics",
       "Store `const opener = document.activeElement;` *before* opening. Set `role='dialog'`, `aria-modal='true'`, and `aria-labelledby='modal-title-id'` on the dialog box.",
-      "Move initial focus inside (e.g. `autofocus`, close button, or dialog container with `tabindex='-1'` — for destructive dialogs, focus **Cancel**, NOT Delete!)."
+      "Move initial focus inside (e.g. `autofocus`, close button, or dialog container with `tabindex='-1'` — for destructive dialogs, focus **Cancel**, NOT Delete)."
     ],
     [
       "Build the keyboard focus trap (`Tab` / `Shift+Tab`)",
@@ -67,7 +67,7 @@ registerGuide("custom-modal-overlay", {
     ],
     [
       "Close safely on `Escape` & backdrop click",
-      "For backdrop clicks, check `pointerDownOnBackdrop` (set on `pointerdown` when `e.target === backdrop`, cleared otherwise) so dragging text *out* of an input onto the backdrop never closes the modal unexpectedly!",
+      "For backdrop clicks, check `pointerDownOnBackdrop` (set on `pointerdown` when `e.target === backdrop`, cleared otherwise) so dragging text *out* of an input onto the backdrop never closes the modal unexpectedly.",
       "Always support `Escape` — unless a dirty-form confirmation intercepts it explicitly."
     ],
     [
@@ -83,7 +83,7 @@ registerGuide("custom-modal-overlay", {
   ],
   detail: {
     gives: "Keyboard-complete, screen-reader-safe, drag-proof modal overlay immune to `z-index` wars and lost focus.",
-    not: "A modal with `z-index: 9999` alone is **not** accessible — keyboard users tab straight behind it and screen readers read the hidden page!"
+    not: "A modal with `z-index: 9999` alone is **not** accessible — keyboard users tab straight behind it and screen readers read the hidden page."
   },
   tables: [
     {
@@ -91,14 +91,14 @@ registerGuide("custom-modal-overlay", {
       title: "Native `<dialog>.showModal()` vs Custom `<div>` Modal",
       head: ["Requirement", "Native `<dialog>`", "Custom `<div>` overlay"],
       rows: [
-        ["Escape `z-index` / `overflow: hidden`", "**Top layer (free!)**", "Needs portal + `z-index` discipline"],
-        ["Background `inert` + `::backdrop`", "**Free!**", "Manual `inert` + backdrop div"],
+        ["Escape `z-index` / `overflow: hidden`", "**Top layer (free)**", "Needs portal + `z-index` discipline"],
+        ["Background `inert` + `::backdrop`", "**Free.**", "Manual `inert` + backdrop div"],
         ["`Escape` key close", "**Free (`cancel` event)**", "Manual `keydown` listener"],
         ["Focus trap & restore", "**Built in**", "Manual `Tab`/`Shift+Tab` + `opener.focus()`"],
-        ["Backdrop click-to-close", "Manual (~4 lines)", "Manual (~4 lines, guard drag-select!)"],
+        ["Backdrop click-to-close", "Manual (~4 lines)", "Manual (~4 lines, guard drag-select)"],
         ["Scroll lock", "CSS `:has(dialog[open])` / JS", "Manual `overflow: hidden`"]
       ],
-      note: "Always start with **native `<dialog>`** in interviews, then walk through the manual focus trap & `inert` mechanics to show deep mastery!"
+      note: "Always start with **native `<dialog>`** in interviews, then walk through the manual focus trap & `inert` mechanics to show deep mastery."
     }
   ],
   more: {
@@ -107,13 +107,13 @@ registerGuide("custom-modal-overlay", {
       lang: "js",
       code: "function nextFocusIndex(current, total, shiftKey) {\n  if (total === 0) return -1;\n  if (shiftKey) return current <= 0 ? total - 1 : current - 1;\n  return current >= total - 1 ? 0 : current + 1;\n}\nconsole.log('Tab from last (2 of 3):', nextFocusIndex(2, 3, false));\nconsole.log('Shift+Tab from first (0 of 3):', nextFocusIndex(0, 3, true));",
       out: "Tab from last (2 of 3): 0\nShift+Tab from first (0 of 3): 2",
-      see: "Wrapping `2 → 0` and `0 → 2` keeps keyboard navigation locked cleanly inside the modal!"
+      see: "Wrapping `2 → 0` and `0 → 2` keeps keyboard navigation locked cleanly inside the modal."
     }
   },
   staff: [
-    "**Destructive action focus safety:** on a *'Delete 500 records?'* modal, put initial focus on **Cancel** (or the dialog title), **never** on the red **Delete** button (prevents accidental `Enter`/`Space` wipes!).",
-    "**Watch the drag-select backdrop bug:** users frequently click inside a modal `<input>`, drag to highlight text, and release the mouse on the dimmed backdrop. Checking `e.target === backdrop` on `click` *alone* closes the modal and loses their form! Record `pointerdown` target too.",
-    "**Always re-query focusables on every `Tab`**, not once on open — dynamic modals (expanding accordions, loaded buttons, toggled disabled states) change the focusable list while open!",
+    "**Destructive action focus safety:** on a *'Delete 500 records?'* modal, put initial focus on **Cancel** (or the dialog title), **never** on the red **Delete** button (prevents accidental `Enter`/`Space` wipes).",
+    "**Watch the drag-select backdrop bug:** users frequently click inside a modal `<input>`, drag to highlight text, and release the mouse on the dimmed backdrop. Checking `e.target === backdrop` on `click` *alone* closes the modal and loses their form. Record `pointerdown` target too.",
+    "**Always re-query focusables on every `Tab`**, not once on open — dynamic modals (expanding accordions, loaded buttons, toggled disabled states) change the focusable list while open.",
     "Use **`scrollbar-gutter: stable`** (or restore exact prior `body.style.overflow`) to prevent jarring horizontal layout shift when hiding the vertical scrollbar."
   ],
   deeper: {
@@ -129,8 +129,8 @@ registerGuide("custom-modal-overlay", {
     title: "Modal QA in 30 seconds (no screen reader needed)",
     after: 1,
     points: [
-      ["Keyboard only", "Press `Enter` on trigger → hit `Tab` 10× (stays inside!) → hit `Shift+Tab` (wraps!) → press `Escape` (focus lands right back on trigger!)."],
-      ["Drag test", "Highlight text from inside the modal out onto the backdrop and release — modal must **stay open**!"],
+      ["Keyboard only", "Press `Enter` on trigger → hit `Tab` 10× (stays inside) → hit `Shift+Tab` (wraps) → press `Escape` (focus lands right back on trigger)."],
+      ["Drag test", "Highlight text from inside the modal out onto the backdrop and release — modal must **stay open**."],
       ["Scroll test", "Wheel-scroll inside modal — background page stays locked."]
     ]
   },
@@ -249,7 +249,7 @@ registerGuide("custom-modal-overlay", {
   return { open, close, el: dialog };
 }`,
   walk: [
-    "Sets `role='dialog'`, `aria-modal='true'`, `aria-labelledby`, and uses **`textContent`** (never raw `innerHTML` for untrusted title/content — XSS safe!).",
+    "Sets `role='dialog'`, `aria-modal='true'`, `aria-labelledby`, and uses **`textContent`** (never raw `innerHTML` for untrusted title/content — XSS safe).",
     "`pointerDownOnBackdrop` guards against closing when a user drag-selects text out of an input onto the backdrop.",
     "Re-queries `getFocusables()` dynamically on every `Tab` press so changing form fields stay inside the trap.",
     "`AbortController.abort()` removes **all** listeners cleanly on close, then restores focus to **`opener`** (checking `isConnected`)."
@@ -264,7 +264,7 @@ registerGuide("custom-modal-overlay", {
         title: "Modern alternative: native <dialog> + showModal()",
         src: "const dlg = document.querySelector('dialog');\ndlg.showModal(); // top layer, ::backdrop, Escape, inert bg & focus trap FREE!\n\n// Add drag-safe backdrop close:\nlet downOnDlg = false;\ndlg.addEventListener('pointerdown', (e) => { downOnDlg = e.target === dlg; });\ndlg.addEventListener('click', (e) => { if (downOnDlg && e.target === dlg) dlg.close(); });",
         notes: [
-          "Pair with CSS `body:has(dialog[open]) { overflow: hidden; }` and `dialog { overscroll-behavior: contain; }` for zero-JS scroll locking!"
+          "Pair with CSS `body:has(dialog[open]) { overflow: hidden; }` and `dialog { overscroll-behavior: contain; }` for zero-JS scroll locking."
         ]
       }
     ]
@@ -285,13 +285,13 @@ registerGuide("custom-modal-overlay", {
       "Why is `e.target === backdrop` on `click` alone buggy?",
       "A user highlights an email inside a modal input, accidentally drags 5px outside the modal border, and releases the mouse. What happens?",
       "Where does `click` fire?",
-      "`click` fires on the common ancestor (`backdrop`)! Checking `pointerdown` started on `backdrop` too stops accidental dismissal."
+      "`click` fires on the common ancestor (`backdrop`). Checking `pointerdown` started on `backdrop` too stops accidental dismissal."
     ],
     [
       "Initial focus on a destructive modal",
       "A confirmation modal asks *'Delete production database?'* with `[Cancel]` and `[Delete]`. Which button should receive initial focus?",
       "What if the user hits `Enter` by reflex?",
-      "**Cancel** (or the dialog container/heading) — **never** Delete!"
+      "**Cancel** (or the dialog container/heading) — **never** Delete."
     ],
     [
       "Why add `inert` on background siblings?",
@@ -303,14 +303,14 @@ registerGuide("custom-modal-overlay", {
   myths: [
     ["`z-index: 9999` guarantees a modal always sits on top.", "Parent stacking contexts (`transform`, `opacity < 1`, `isolation`) trap even `z-index: 999999` — use the **top layer** (`<dialog>.showModal()`) or a body portal."],
     ["Trapping `Tab` alone makes a modal accessible.", "You also need **`aria-modal`/`inert`**, **`aria-labelledby`**, **`Escape`**, and **focus restoration**."],
-    ["Caching the focusable elements once on `open()` is fine.", "Dynamic modals enable/render buttons while open — re-query on each `Tab` press!"],
+    ["Caching the focusable elements once on `open()` is fine.", "Dynamic modals enable/render buttons while open — re-query on each `Tab` press."],
     ["`backdrop.addEventListener('click', close)` is safe.", "Drag-selecting text from inside to outside accidentally triggers `click` on the backdrop — check `pointerdown` too."],
-    ["Inserting modal `title` with `innerHTML` is harmless.", "If `title` comes from dynamic data, use **`textContent`** to prevent XSS!"]
+    ["Inserting modal `title` with `innerHTML` is harmless.", "If `title` comes from dynamic data, use **`textContent`** to prevent XSS."]
   ],
   mistakes: [
     "Forgetting to restore focus back to `opener` when closing.",
     "Not guarding `opener.isConnected` before calling `opener.focus()`.",
-    "Forgetting `pointerdown` check on backdrop click (loses user form input on drag-select!).",
+    "Forgetting `pointerdown` check on backdrop click (loses user form input on drag-select).",
     "Not preventing background scroll or omitting `overscroll-behavior: contain`."
   ],
   say: "In modern browsers I start with native dialog and showModal(), which gives the top layer, backdrop, Escape handling, focus trapping, inert background and focus restoration out of the box. When building a custom overlay manually, I save document.activeElement before opening, mark the dialog with role dialog, aria-modal true and aria-labelledby, use textContent for safety, and mark background siblings inert so screen readers stay inside. I trap Tab and Shift+Tab by re-querying focusables dynamically, guard backdrop clicks by verifying both pointerdown and click happened on the backdrop so drag-selecting text never closes it, lock scroll, clean up all listeners with AbortController, and restore focus to the opener if it is still connected.",
@@ -332,7 +332,7 @@ registerGuide("custom-modal-overlay", {
     ["Which button gets initial focus on a destructive confirmation dialog?", "**Cancel** (or the dialog heading/container) — never Delete."]
   ],
   keys: [
-    "Prefer native **`<dialog>.showModal()`** (top layer, `inert`, `Escape`, focus trap free!).",
+    "Prefer native **`<dialog>.showModal()`** (top layer, `inert`, `Escape`, focus trap free).",
     "Custom modal needs: **`role='dialog'`**, **`aria-modal`**, **`aria-labelledby`**, **`inert`** bg.",
     "Guard backdrop dismiss with **`pointerdown` + `click` both on backdrop**.",
     "Re-query focusables on **`Tab`**, clean up via **`AbortController`**, restore **`opener?.focus()`**."

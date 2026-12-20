@@ -5,8 +5,8 @@ registerGuide("browser-storage-options", {
   level: "Easy",
   title: "Cookies, localStorage, sessionStorage and IndexedDB: what goes where",
   concepts: ["browser", "storage", "security", "architecture"],
-  goal: "You will be able to pick the **right browser storage** for every piece of data — comparing **Cookies**, **`localStorage`**, **`sessionStorage`**, **IndexedDB** (and **Cache API**!) by **size, lifetime, sync vs async, auto-sent on HTTP, and security**!",
-  expects: "Classic frontend system-design question! Interviewers check if you know **cookies auto-attach to every HTTP request** (and support **`HttpOnly`/`Secure`/`SameSite`**), **`localStorage`/`sessionStorage` are synchronous (~5 MB strings only!)**, and **IndexedDB is async for large structured offline data**!",
+  goal: "You will be able to pick the **right browser storage** for every piece of data — comparing **Cookies**, **`localStorage`**, **`sessionStorage`**, **IndexedDB** (and **Cache API**) by **size, lifetime, sync vs async, auto-sent on HTTP, and security**.",
+  expects: "Classic frontend system-design question. Interviewers check if you know **cookies auto-attach to every HTTP request** (and support **`HttpOnly`/`Secure`/`SameSite`**), **`localStorage`/`sessionStorage` are synchronous (~5 MB strings only)**, and **IndexedDB is async for large structured offline data**.",
   ask: [
     "Compare **cookies**, **`localStorage`**, **`sessionStorage`**, and **IndexedDB**.",
     "Where should you store **session tokens**, **UI theme**, **multi-step form drafts**, and **offline articles**?",
@@ -14,47 +14,47 @@ registerGuide("browser-storage-options", {
   ],
   words: [
     ["Cookie", "Small (`~4 KB`) key/value sent **automatically** with matching HTTP requests — supports **`HttpOnly`**, **`Secure`**, **`SameSite`**."],
-    ["`HttpOnly` flag", "Blocks JavaScript (`document.cookie`) from reading the cookie — huge win against **XSS token theft**!"],
-    ["`SameSite` flag", "Controls whether cookies travel on cross-site requests (`Lax` / `Strict` / `None; Secure`) — primary **CSRF** defense!"],
-    ["`localStorage`", "Origin-scoped, **persistent** across restarts, **`~5 MB` strings only**, **synchronous** (blocks main thread!)."],
-    ["`sessionStorage`", "Same API as `localStorage` (`~5 MB` strings, sync), **scoped to ONE tab** and cleared when that tab closes!"],
+    ["`HttpOnly` flag", "Blocks JavaScript (`document.cookie`) from reading the cookie — huge win against **XSS token theft**."],
+    ["`SameSite` flag", "Controls whether cookies travel on cross-site requests (`Lax` / `Strict` / `None; Secure`) — primary **CSRF** defense."],
+    ["`localStorage`", "Origin-scoped, **persistent** across restarts, **`~5 MB` strings only**, **synchronous** (blocks main thread)."],
+    ["`sessionStorage`", "Same API as `localStorage` (`~5 MB` strings, sync), **scoped to ONE tab** and cleared when that tab closes."],
     ["IndexedDB", "Origin-scoped, **asynchronous**, transactional NoSQL object store for **large structured data** (objects, `Blob`, files — tens/hundreds of MB+)."],
     ["Cache API", "Async `Request -> Response` store built for **Service Workers** (HTML, JS, CSS, images, API responses)."],
     ["Quota & eviction", "Browsers enforce storage limits per origin and may **evict** non-persistent storage under disk pressure unless `navigator.storage.persist()` is granted."],
     ["Storage partitioning", "Modern browsers partition third-party storage by **top-level site** to stop cross-site tracking."],
-    ["`storage` event", "Fires in **other** same-origin tabs (not the tab that wrote!) when `localStorage` changes — handy for simple cross-tab sync."],
+    ["`storage` event", "Fires in **other** same-origin tabs (not the tab that wrote) when `localStorage` changes — handy for simple cross-tab sync."],
     ["Serialization tax", "`localStorage` only stores **strings**, so every read/write pays **`JSON.parse` / `JSON.stringify`** cost on the main thread."],
-    ["Origin scope", "Scheme + hostname + port (`https://app.com:443`) — `http` and `https` do **NOT** share `localStorage` or IndexedDB!"]
+    ["Origin scope", "Scheme + hostname + port (`https://app.com:443`) — `http` and `https` do **NOT** share `localStorage` or IndexedDB."]
   ],
   like: [
     "Pocket, desk drawer, sticky note, and filing cabinet",
-    "Each holds a different size and travels differently!",
+    "Each holds a different size and travels differently.",
     [
       ["Cookie", "An ID badge clipped to your shirt — **shown automatically** at every door (`HTTP` request), tiny (`~4 KB`)."],
       ["`localStorage`", "A sticky note taped to your shared monitor — stays across reboots, visible to every tab, **tiny & string-only**."],
       ["`sessionStorage`", "A scratchpad inside **one** browser tab — gone the moment you close that tab."],
-      ["IndexedDB", "A motorized **filing cabinet** in the back room — holds huge structured folders **without freezing your desk** (async)!"]
+      ["IndexedDB", "A motorized **filing cabinet** in the back room — holds huge structured folders **without freezing your desk** (async)."]
     ]
   ],
   flow: [
     "**Server needs it automatically?** → **`HttpOnly` Cookie** (`<= 4 KB`, `Secure; SameSite=Lax`)",
     "**Tiny non-sensitive UI pref across sessions?** → **`localStorage`** (theme, sidebar collapsed)",
     "**Tiny draft for THIS tab only?** → **`sessionStorage`** (wizard step, scroll filter)",
-    "**Large, structured, offline, or binary data?** → **IndexedDB** (async transactions!)",
+    "**Large, structured, offline, or binary data?** → **IndexedDB** (async transactions)",
     "**HTTP `Request -> Response` assets for offline?** → **Service Worker Cache API**"
   ],
   who: ["Cookie (`HttpOnly`)", "`localStorage` (5MB)", "`sessionStorage` (tab)", "IndexedDB (async)", "Cache API"],
-  read: "Match **who reads it** (server vs JS), **how big it is** (KB vs GB), **how long it lives** (tab vs forever), and **whether it can block the UI** (sync vs async)!",
+  read: "Match **who reads it** (server vs JS), **how big it is** (KB vs GB), **how long it lives** (tab vs forever), and **whether it can block the UI** (sync vs async).",
   explain: [
-    "Start with **cookies**: they are tiny (`~4 KB` per cookie) and **ride along automatically** on matching HTTP requests. That makes them the gold standard for **session IDs** when marked **`HttpOnly; Secure; SameSite=Lax`** — JavaScript can't steal an `HttpOnly` cookie via XSS, and `SameSite` defends against CSRF! Never stuff big app state into cookies, because you pay the upload bandwidth tax on *every* request (even tiny API calls).",
-    "Next are the **Web Storage twins**: **`localStorage`** and **`sessionStorage`**. Both store **`~5 MB` of strings only**, both run **synchronously on the main thread** (large `JSON.parse` calls drop frames!), and both are **readable by any JS** on the page (never store secrets or access tokens there if XSS is possible). The key difference is lifetime & scope: `localStorage` persists across restarts and is shared across same-origin tabs (firing the `storage` event in sibling tabs), while `sessionStorage` dies when its **single tab** closes.",
-    "Finally, **IndexedDB** is the browser's real **asynchronous database** — storing structured JS objects, `Blob`s, and indexes (hundreds of MB to GBs depending on disk quota) without blocking the UI thread. Pair IndexedDB with the **Cache API** (inside Service Workers) for true offline-first apps!"
+    "Start with **cookies**: they are tiny (`~4 KB` per cookie) and **ride along automatically** on matching HTTP requests. That makes them the gold standard for **session IDs** when marked **`HttpOnly; Secure; SameSite=Lax`** — JavaScript can't steal an `HttpOnly` cookie via XSS, and `SameSite` defends against CSRF. Never stuff big app state into cookies, because you pay the upload bandwidth tax on *every* request (even tiny API calls).",
+    "Next are the **Web Storage twins**: **`localStorage`** and **`sessionStorage`**. Both store **`~5 MB` of strings only**, both run **synchronously on the main thread** (large `JSON.parse` calls drop frames), and both are **readable by any JS** on the page (never store secrets or access tokens there if XSS is possible). The key difference is lifetime & scope: `localStorage` persists across restarts and is shared across same-origin tabs (firing the `storage` event in sibling tabs), while `sessionStorage` dies when its **single tab** closes.",
+    "Finally, **IndexedDB** is the browser's real **asynchronous database** — storing structured JS objects, `Blob`s, and indexes (hundreds of MB to GBs depending on disk quota) without blocking the UI thread. Pair IndexedDB with the **Cache API** (inside Service Workers) for true offline-first apps."
   ],
   steps: [
     [
       "Check if the **server** needs it on every request",
       "If yes — like a session ID or CSRF token — put it in a **Cookie** (keep it under `4 KB`!).",
-      "Cookies are the **only** store that supports **`HttpOnly`** (invisible to XSS JavaScript!)."
+      "Cookies are the **only** store that supports **`HttpOnly`** (invisible to XSS JavaScript)."
     ],
     [
       "Lock down cookie attributes properly",
@@ -63,13 +63,13 @@ registerGuide("browser-storage-options", {
     ],
     [
       "Use **`localStorage`** only for tiny, public prefs",
-      "Good for UI theme (`dark`), table density, or `dismissedBanner=true` — always wrap reads/writes in **`try/catch`**!",
+      "Good for UI theme (`dark`), table density, or `dismissedBanner=true` — always wrap reads/writes in **`try/catch`**.",
       "Private mode, disabled storage, or `QuotaExceededError` throw synchronously and crash unguarded apps."
     ],
     [
       "Use **`sessionStorage`** for single-tab temporary state",
       "Multi-step wizard progress, in-flight filter drafts, or one-time OAuth `state`/`code_verifier` (with immediate cleanup).",
-      "Two tabs running different wizards won't stomp on each other's state!"
+      "Two tabs running different wizards won't stomp on each other's state."
     ],
     [
       "Move big / structured / offline data to **IndexedDB**",
@@ -78,7 +78,7 @@ registerGuide("browser-storage-options", {
     ],
     [
       "Handle eviction, cross-tab sync, and logouts cleanly",
-      "Listen to `window.addEventListener('storage', ...)` or use **`BroadcastChannel`** across tabs; wipe user data on logout!",
+      "Listen to `window.addEventListener('storage', ...)` or use **`BroadcastChannel`** across tabs; wipe user data on logout.",
       "Prevents stale private data leaking to the next person sharing the same device."
     ]
   ],
@@ -92,13 +92,13 @@ registerGuide("browser-storage-options", {
       title: "Browser storage options compared side by side",
       head: ["Storage", "Typical limit", "Sent on HTTP?", "API & thread", "Lifetime", "Best for"],
       rows: [
-        ["**Cookie**", "~4 KB / cookie", "**Yes** (auto!)", "Sync (blocked if `HttpOnly`)", "Session or `Max-Age`", "**Auth session IDs**, consent cookie"],
+        ["**Cookie**", "~4 KB / cookie", "**Yes** (auto)", "Sync (blocked if `HttpOnly`)", "Session or `Max-Age`", "**Auth session IDs**, consent cookie"],
         ["**`localStorage`**", "~5 MB / origin", "No", "Sync strings only", "Until cleared", "Theme, small UI prefs"],
         ["**`sessionStorage`**", "~5 MB / origin", "No", "Sync strings only", "**One tab** only", "Wizard drafts, tab-scoped UI"],
         ["**IndexedDB**", "Huge (% of disk)", "No", "**Async** structured + Blobs", "Until cleared / evicted", "Offline docs, cached entities"],
         ["**Cache API**", "Shared origin quota", "No (SW reads it)", "**Async** Req → Res", "Until cleared / evicted", "Offline assets, SW caching"]
       ],
-      note: "Cookie **path/domain** scoping controls *which* requests attach the cookie — host-only cookies are safest!"
+      note: "Cookie **path/domain** scoping controls *which* requests attach the cookie — host-only cookies are safest."
     }
   ],
   more: {
@@ -107,13 +107,13 @@ registerGuide("browser-storage-options", {
       lang: "js",
       code: "function safeSet(key, value) {\n  try {\n    localStorage.setItem(key, JSON.stringify(value));\n    return true;\n  } catch (err) {\n    // QuotaExceededError or SecurityError (blocked storage)\n    return false;\n  }\n}\nconsole.log('has helper:', typeof safeSet);",
       out: "has helper: function",
-      see: "One unguarded `localStorage.setItem` in Safari privacy/restricted modes or a full quota can crash an entire React render!",
+      see: "One unguarded `localStorage.setItem` in Safari privacy/restricted modes or a full quota can crash an entire React render.",
       trade: "Slightly more boilerplate, zero surprise runtime crashes."
     }
   },
   staff: [
-    "**Cookie bloat silently kills upload speed:** storing 20 KB of feature flags or user profile JSON in cookies forces every `fetch('/api/ping')` to re-upload 20 KB over slow mobile uplinks!",
-    "**Multi-tab logout sync:** `localStorage.setItem('logout', Date.now())` fires the `storage` event in **other** tabs — or use **`BroadcastChannel`** (cleaner, works even with IndexedDB!).",
+    "**Cookie bloat silently kills upload speed:** storing 20 KB of feature flags or user profile JSON in cookies forces every `fetch('/api/ping')` to re-upload 20 KB over slow mobile uplinks.",
+    "**Multi-tab logout sync:** `localStorage.setItem('logout', Date.now())` fires the `storage` event in **other** tabs — or use **`BroadcastChannel`** (cleaner, works even with IndexedDB).",
     "**Shared devices & privacy:** on logout, explicitly clear **IndexedDB**, **Cache API**, and **`localStorage`** keys containing user data so the next user never sees cached records.",
     "**IndexedDB ergonomics:** raw IndexedDB uses verbose event-based requests; in real apps teams wrap it with tiny helpers like **`idb`** (Jake Archibald) or **`Dexie.js`**."
   ],
@@ -130,7 +130,7 @@ registerGuide("browser-storage-options", {
     title: "Quick placement cheat sheet",
     after: 1,
     points: [
-      ["Auth session ID", "`HttpOnly; Secure; SameSite=Lax` cookie — invisible to JS!"],
+      ["Auth session ID", "`HttpOnly; Secure; SameSite=Lax` cookie — invisible to JS."],
       ["Dark mode / sidebar state", "`localStorage` wrapped in `try/catch` (non-sensitive, tiny)."],
       ["Offline notes / huge cache", "**IndexedDB** (structured async) + **Cache API** (HTTP responses)."]
     ]
@@ -145,13 +145,13 @@ registerGuide("browser-storage-options", {
         ["Per-tab form step", "`sessionStorage`", "Isolates duplicate open tabs cleanly"],
         ["Offline inbox / images", "IndexedDB + Cache API", "Async, large quota, binary/Blob friendly"]
       ],
-      note: "Never treat client storage as tamper-proof — the user/attacker owns the browser!"
+      note: "Never treat client storage as tamper-proof — the user/attacker owns the browser."
     },
     groups: [
       [
         "Security rule",
         [
-          ["Tokens in `localStorage`", "Any single XSS script (`npm` compromise, unsafe HTML) reads **`localStorage.getItem('token')`** and exfiltrates it instantly!"]
+          ["Tokens in `localStorage`", "Any single XSS script (`npm` compromise, unsafe HTML) reads **`localStorage.getItem('token')`** and exfiltrates it instantly."]
         ]
       ]
     ],
@@ -216,7 +216,7 @@ console.log(readPref("missing", "light"));`,
         src: "function pickStorage({ isAuthSecret, tabOnly, sizeKB, isHttpResponse }) {\n  if (isAuthSecret) return 'HttpOnly Cookie';\n  if (isHttpResponse) return 'Cache API';\n  if (sizeKB > 100) return 'IndexedDB';\n  return tabOnly ? 'sessionStorage' : 'localStorage';\n}\nconsole.log(pickStorage({ isAuthSecret: true, tabOnly: false, sizeKB: 1, isHttpResponse: false }));\nconsole.log(pickStorage({ isAuthSecret: false, tabOnly: true, sizeKB: 4, isHttpResponse: false }));\nconsole.log(pickStorage({ isAuthSecret: false, tabOnly: false, sizeKB: 2500, isHttpResponse: false }));",
         out: "HttpOnly Cookie\nsessionStorage\nIndexedDB",
         notes: [
-          "One crisp rule separates **secrets**, **HTTP responses**, **large objects**, **tab drafts**, and **tiny global prefs**!"
+          "One crisp rule separates **secrets**, **HTTP responses**, **large objects**, **tab drafts**, and **tiny global prefs**."
         ]
       }
     ]
@@ -245,17 +245,17 @@ console.log(readPref("missing", "light"));`,
       "Two tabs are open on the same checkout wizard. Why use `sessionStorage` instead of `localStorage`?",
       "What breaks if both tabs share the same `localStorage` key?",
       "Scope.",
-      "`localStorage` is shared across tabs so Tab 2 **overwrites** Tab 1's cart/step! `sessionStorage` isolates each tab."
+      "`localStorage` is shared across tabs so Tab 2 **overwrites** Tab 1's cart/step `sessionStorage` isolates each tab."
     ],
     [
       "Why is `JSON.parse(localStorage.getItem('big'))` bad for INP/smooth scrolling?",
       "Think about the main thread.",
       "Sync vs async.",
-      "`localStorage` reads + `JSON.parse` run **synchronously on the main thread**, blocking input handling and frames! Use **IndexedDB** (async)."
+      "`localStorage` reads + `JSON.parse` run **synchronously on the main thread**, blocking input handling and frames. Use **IndexedDB** (async)."
     ]
   ],
   myths: [
-    ["`localStorage` is safe for JWT access tokens.", "False — **any XSS** script can read `localStorage` in one line. Prefer **`HttpOnly` cookies**!"],
+    ["`localStorage` is safe for JWT access tokens.", "False — **any XSS** script can read `localStorage` in one line. Prefer **`HttpOnly` cookies**."],
     ["Cookies are only for auth and never hurt performance.", "Every matching request **uploads all cookies** — bloated cookies slow mobile requests and hit size limits."],
     ["`sessionStorage` shares data between tabs in the same browser window.", "False — it is **strictly per-tab** (and dies when that tab closes)."],
     ["`localStorage` is asynchronous so big JSON won't freeze the UI.", "False — `localStorage` is **100% synchronous** on the main thread."],
@@ -272,8 +272,8 @@ console.log(readPref("missing", "light"));`,
     "For cross-tab sync like propagating logout or theme changes immediately, BroadcastChannel is cleaner than abusing the localStorage storage event — and note the storage event only fires in sibling tabs, never the tab that wrote.",
     ["Why does `HttpOnly` stop XSS from stealing a cookie?", "JS cannot read `document.cookie` for `HttpOnly` cookies — though an attacker with XSS can still *make requests as the user* while on the page, it prevents exfiltrating the long-lived token."],
     ["What is the difference between **IndexedDB** and the **Cache API**?", "IndexedDB stores **structured JS data/objects/Blobs** with indexes and transactions; Cache API stores **HTTP `Request → Response` pairs** (assets, JSON responses) for Service Workers."],
-    ["Does the `storage` event fire in the tab that called `localStorage.setItem`?", "**No!** Only in **other** open same-origin tabs."],
-    ["When does `sessionStorage` clear?", "When that specific **tab or page session closes** (survives page reloads!)."]
+    ["Does the `storage` event fire in the tab that called `localStorage.setItem`?", "**No.** Only in **other** open same-origin tabs."],
+    ["When does `sessionStorage` clear?", "When that specific **tab or page session closes** (survives page reloads)."]
   ],
   check: [
     ["Which browser storage is **automatically attached** to matching HTTP requests?", "**Cookies**."],
@@ -282,13 +282,13 @@ console.log(readPref("missing", "light"));`,
   quiz: [
     ["What is the typical per-cookie size limit?", "**~4 KB**."],
     ["Which storage is **isolated per tab** yet survives a page reload?", "**`sessionStorage`**."],
-    ["Why shouldn't you store a 10 MB dataset in `localStorage`?", "Exceeds **~5 MB** quota AND runs **synchronously** (freezing the main thread!)."],
+    ["Why shouldn't you store a 10 MB dataset in `localStorage`?", "Exceeds **~5 MB** quota AND runs **synchronously** (freezing the main thread)."],
     ["Which async store is best for offline **structured JS objects**?", "**IndexedDB** (with **Cache API** for HTTP responses)."]
   ],
   keys: [
     "**Cookie (`~4 KB`, auto-sent):** best for auth sessions with **`HttpOnly; Secure; SameSite=Lax`**.",
-    "**`localStorage` (`~5 MB`, sync strings):** tiny non-secret cross-session prefs (+ **`try/catch`**!).",
-    "**`sessionStorage` (`~5 MB`, sync strings):** **per-tab** temporary state (survives refresh!).",
+    "**`localStorage` (`~5 MB`, sync strings):** tiny non-secret cross-session prefs (+ **`try/catch`**).",
+    "**`sessionStorage` (`~5 MB`, sync strings):** **per-tab** temporary state (survives refresh).",
     "**IndexedDB / Cache API (async, large):** structured offline data vs HTTP `Request→Response` cache."
   ],
   moreKeys: [

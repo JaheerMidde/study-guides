@@ -5,8 +5,8 @@ registerGuide("uselayouteffect-tooltip-flicker", {
   level: "Medium",
   title: "useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position",
   concepts: ["react", "hooks", "rendering", "browser"],
-  goal: "You will know the **exact frame-timing difference** between **`useEffect`** (runs *after* browser paint) and **`useLayoutEffect`** (runs *synchronously before* browser paint), **fix a flickering tooltip that briefly jumps from `(0, 0)`**, handle **SSR warnings**, and know the **performance cost** of blocking paint!",
-  expects: "Classic Medium React rendering-pipeline interview. Interviewers want the **exact timeline**: `render → DOM commit → useLayoutEffect → browser paint → useEffect`, why tooltips jump visually with `useEffect`, **why `useLayoutEffect` blocks painting (so use sparingly!)**, and **the SSR hydration warning** in Next.js!",
+  goal: "You will know the **exact frame-timing difference** between **`useEffect`** (runs *after* browser paint) and **`useLayoutEffect`** (runs *synchronously before* browser paint), **fix a flickering tooltip that briefly jumps from `(0, 0)`**, handle **SSR warnings**, and know the **performance cost** of blocking paint.",
+  expects: "Classic Medium React rendering-pipeline interview. Interviewers want the **exact timeline**: `render → DOM commit → useLayoutEffect → browser paint → useEffect`, why tooltips jump visually with `useEffect`, **why `useLayoutEffect` blocks painting (so use sparingly)**, and **the SSR hydration warning** in Next.js.",
   ask: [
     "Why does a tooltip positioned with `useEffect` flicker at `(0, 0)` before jumping into place?",
     "Draw the exact browser timeline for **`useLayoutEffect`** vs **`useEffect`**.",
@@ -15,65 +15,65 @@ registerGuide("uselayouteffect-tooltip-flicker", {
   ],
   words: [
     ["`useEffect` (passive)", "Runs **asynchronously AFTER** the browser has already painted the updated DOM to the screen — never blocks first paint."],
-    ["`useLayoutEffect` (synchronous)", "Runs **synchronously AFTER DOM mutation, BEFORE the browser paints** — lets you measure & reposition before the user ever sees frame 1!"],
+    ["`useLayoutEffect` (synchronous)", "Runs **synchronously AFTER DOM mutation, BEFORE the browser paints** — lets you measure & reposition before the user ever sees frame 1."],
     ["Browser paint", "The frame step where pixels actually appear on the user's screen (occurs **between** `useLayoutEffect` and `useEffect`)."],
-    ["Tooltip flicker (flash)", "Render 1 paints tooltip at default `(0, 0)`. Then `useEffect` calls `getBoundingClientRect()` and updates `(x, y)` → user visibly sees the jump!"],
-    ["`getBoundingClientRect()`", "DOM method returning an element's exact rendered `{ top, left, width, height }` in viewport pixels (only known **after** DOM commit!)."],
-    ["Forced synchronous layout", "Reading layout (`getBoundingClientRect()`) right after writing styles causes the browser to synchronously compute layout — fine for 1 tooltip, **slow in loops**!"],
-    ["Blocking paint cost", "Heavy JS inside `useLayoutEffect` **delays the frame** (hurting **INP** / responsiveness!)."],
-    ["Viewport edge flipping", "Measuring tooltip height + trigger rect: if `spaceAbove < tooltipHeight`, flip the tooltip **below** the button before painting!"],
-    ["SSR warning", "`useLayoutEffect does nothing on the server` — because Node has no DOM or screen to paint! Guard client-only components or use `useEffect` when unmeasured."],
-    ["CSS Anchor Positioning", "Modern emerging CSS feature positioning tooltips/popovers declaratively with **zero JS measuring**!"],
+    ["Tooltip flicker (flash)", "Render 1 paints tooltip at default `(0, 0)`. Then `useEffect` calls `getBoundingClientRect()` and updates `(x, y)` → user visibly sees the jump."],
+    ["`getBoundingClientRect()`", "DOM method returning an element's exact rendered `{ top, left, width, height }` in viewport pixels (only known **after** DOM commit)."],
+    ["Forced synchronous layout", "Reading layout (`getBoundingClientRect()`) right after writing styles causes the browser to synchronously compute layout — fine for 1 tooltip, **slow in loops**."],
+    ["Blocking paint cost", "Heavy JS inside `useLayoutEffect` **delays the frame** (hurting **INP** / responsiveness)."],
+    ["Viewport edge flipping", "Measuring tooltip height + trigger rect: if `spaceAbove < tooltipHeight`, flip the tooltip **below** the button before painting."],
+    ["SSR warning", "`useLayoutEffect does nothing on the server` — because Node has no DOM or screen to paint. Guard client-only components or use `useEffect` when unmeasured."],
+    ["CSS Anchor Positioning", "Modern emerging CSS feature positioning tooltips/popovers declaratively with **zero JS measuring**."],
     ["`ResizeObserver`", "Watches window/content size changes cleanly so the tooltip re-clamps if the viewport resizes while open."],
     ["Floating UI / Radix", "Battle-tested libraries handling scroll containers, flipping, collision detection, and `useLayoutEffect` positioning automatically."]
   ],
   like: [
     "Hanging a picture frame before vs after letting guests into the room",
-    "One picture locks the timeline in your brain forever!",
+    "One picture locks the timeline in your brain forever.",
     [
-      ["`useEffect` (after paint)", "You invite guests into the room, **they watch the crooked frame sitting at `(0, 0)`**, then you rush in and slide it above the button!"],
-      ["`useLayoutEffect` (before paint)", "You lock the door for 0.2 ms, measure the exact nail height, slide the frame into place, **then open the door** — guests see **only the perfect final position!**"]
+      ["`useEffect` (after paint)", "You invite guests into the room, **they watch the crooked frame sitting at `(0, 0)`**, then you rush in and slide it above the button."],
+      ["`useLayoutEffect` (before paint)", "You lock the door for 0.2 ms, measure the exact nail height, slide the frame into place, **then open the door** — guests see **only the perfect final position.**"]
     ]
   ],
   flow: [
     "React **renders** component (virtual tree)",
     "React **commits** DOM mutations (`tooltip` exists in DOM at `(0, 0)`)",
-    "**`useLayoutEffect`** runs **synchronously** (measure rect, reposition!)",
-    "**Browser paints** frame (user sees **exact final position, 0 flicker!**)",
+    "**`useLayoutEffect`** runs **synchronously** (measure rect, reposition)",
+    "**Browser paints** frame (user sees **exact final position, 0 flicker**)",
     "**`useEffect`** runs asynchronously (analytics, fetches, listeners)"
   ],
-  who: ["before vs after paint", "0 flicker", "blocks paint!", "SSR warning", "Floating UI / CSS"],
-  read: "Use **`useLayoutEffect` only when you must measure DOM and adjust layout before the user sees a single frame** — keep **`useEffect`** for 99% of effects!",
+  who: ["before vs after paint", "0 flicker", "blocks paint.", "SSR warning", "Floating UI / CSS"],
+  read: "Use **`useLayoutEffect` only when you must measure DOM and adjust layout before the user sees a single frame** — keep **`useEffect`** for 99% of effects.",
   explain: [
-    "To position a tooltip **above** a button (or flip it **below** if near the top edge of the screen!), you need **the tooltip's actual pixel height** via `getBoundingClientRect()`. That height does not exist until React commits the tooltip into the DOM. If you measure inside **`useEffect`**, React lets the **browser paint frame 1 first** — briefly flashing the tooltip at `(0, 0)` — then runs `useEffect`, updates `style`/`state`, and paints frame 2 at the real coordinates! On busy phones, that visible jump is jarring.",
-    "**`useLayoutEffect`** solves the flicker cleanly because React fires it **synchronously after DOM mutation, BEFORE the browser paints**. Inside `useLayoutEffect`, you read `trigger.getBoundingClientRect()` and `tooltip.getBoundingClientRect()`, flip if overflowing, and update position — React immediately re-renders and commits **before a single pixel hits the screen!**",
-    "Keep **`useEffect`** as your default for 99% of code (fetches, timers, subscriptions, logging) because **`useLayoutEffect` blocks browser paint**, directly harming responsiveness (**INP**)! And in **Next.js / SSR**, remember `useLayoutEffect` logs a warning on the server (no DOM/paint exists!) — render tooltips only after client interaction (`if (!open) return null;`) or use a client-only guard."
+    "To position a tooltip **above** a button (or flip it **below** if near the top edge of the screen), you need **the tooltip's actual pixel height** via `getBoundingClientRect()`. That height does not exist until React commits the tooltip into the DOM. If you measure inside **`useEffect`**, React lets the **browser paint frame 1 first** — briefly flashing the tooltip at `(0, 0)` — then runs `useEffect`, updates `style`/`state`, and paints frame 2 at the real coordinates. On busy phones, that visible jump is jarring.",
+    "**`useLayoutEffect`** solves the flicker cleanly because React fires it **synchronously after DOM mutation, BEFORE the browser paints**. Inside `useLayoutEffect`, you read `trigger.getBoundingClientRect()` and `tooltip.getBoundingClientRect()`, flip if overflowing, and update position — React immediately re-renders and commits **before a single pixel hits the screen.**",
+    "Keep **`useEffect`** as your default for 99% of code (fetches, timers, subscriptions, logging) because **`useLayoutEffect` blocks browser paint**, directly harming responsiveness (**INP**). And in **Next.js / SSR**, remember `useLayoutEffect` logs a warning on the server (no DOM/paint exists) — render tooltips only after client interaction (`if (!open) return null;`) or use a client-only guard."
   ],
   steps: [
     [
       "Draw the exact 5-step React + browser timeline",
-      "1. Render → 2. DOM Commit → **3. `useLayoutEffect` (sync!)** → **4. Browser Paint** → **5. `useEffect` (async)**.",
-      "Knowing that **Paint sits right between them** explains literally everything!"
+      "1. Render → 2. DOM Commit → **3. `useLayoutEffect` (sync)** → **4. Browser Paint** → **5. `useEffect` (async)**.",
+      "Knowing that **Paint sits right between them** explains literally everything."
     ],
     [
       "Reproduce why `useEffect` flickers",
-      "Frame 1 commits `<Tooltip>` at default `top: 0, left: 0` → browser **paints** it in the corner → `useEffect` measures height & calls `setPos(...)` → Frame 2 jumps tooltip next to the button!",
+      "Frame 1 commits `<Tooltip>` at default `top: 0, left: 0` → browser **paints** it in the corner → `useEffect` measures height & calls `setPos(...)` → Frame 2 jumps tooltip next to the button.",
       "Worst on slower devices or throttled CPUs."
     ],
     [
       "Switch *only* the measure-and-position hook to `useLayoutEffect`",
       "Measure `triggerRect` and `tooltipRect` via `getBoundingClientRect()`. If `triggerRect.top < tooltipRect.height + 8`, flip below the button (`triggerRect.bottom + 8`), and clamp horizontally inside `window.innerWidth`.",
-      "Even better: write directly to `tooltipEl.style.transform` OR call `setPos` (React synchronously flushes `useLayoutEffect` state updates **before** paint!)."
+      "Even better: write directly to `tooltipEl.style.transform` OR call `setPos` (React synchronously flushes `useLayoutEffect` state updates **before** paint)."
     ],
     [
       "Keep heavy work OUT of `useLayoutEffect`",
-      "Never fetch APIs, parse huge arrays, or run non-visual subscriptions inside `useLayoutEffect` — it **blocks the browser from painting**, making clicks feel sluggish (**hurts INP!**).",
+      "Never fetch APIs, parse huge arrays, or run non-visual subscriptions inside `useLayoutEffect` — it **blocks the browser from painting**, making clicks feel sluggish (**hurts INP**).",
       "Always default to `useEffect`; upgrade to `useLayoutEffect` *only* when visual flicker occurs."
     ],
     [
       "Handle SSR / Next.js cleanly",
-      "In SSR, `useLayoutEffect` logs: *'useLayoutEffect does nothing on the server'*. For hover tooltips (`open` starts `false` on SSR), rendering `<TooltipPopup />` only when `open === true` means it **never runs during SSR**!",
-      "Otherwise guard with a small `useIsomorphicLayoutEffect` (or defer via state/effect — avoid hydration mismatches!)."
+      "In SSR, `useLayoutEffect` logs: *'useLayoutEffect does nothing on the server'*. For hover tooltips (`open` starts `false` on SSR), rendering `<TooltipPopup />` only when `open === true` means it **never runs during SSR**.",
+      "Otherwise guard with a small `useIsomorphicLayoutEffect` (or defer via state/effect — avoid hydration mismatches)."
     ],
     [
       "Mention modern zero-hack alternatives",
@@ -83,7 +83,7 @@ registerGuide("uselayouteffect-tooltip-flicker", {
   ],
   detail: {
     gives: "Silky-smooth, zero-flicker tooltips, popovers, dropdown flip calculations, and scroll-position restorations before frame 1 paints.",
-    not: "Replacing every `useEffect` with `useLayoutEffect` does **not** make an app faster — it **blocks visual frames** and degrades responsiveness!"
+    not: "Replacing every `useEffect` with `useLayoutEffect` does **not** make an app faster — it **blocks visual frames** and degrades responsiveness."
   },
   tables: [
     {
@@ -92,11 +92,11 @@ registerGuide("uselayouteffect-tooltip-flicker", {
       head: ["Trait", "`useLayoutEffect`", "`useEffect`"],
       rows: [
         ["Timing vs browser paint", "**Synchronously BEFORE paint**", "**Asynchronously AFTER paint**"],
-        ["Blocks visual painting?", "**Yes** (hurts INP if slow!)", "**No**"],
+        ["Blocks visual painting?", "**Yes** (hurts INP if slow)", "**No**"],
         ["Best for", "Measure DOM & fix layout/flicker (tooltips, flips)", "**99% of effects**: fetch, timers, listeners, logs"],
         ["SSR (Node) behavior", "Logs warning (no DOM/paint)", "Ignored safely (client only)"]
       ],
-      note: "State updates called *inside* `useLayoutEffect` are **flushed synchronously before the browser paints**!"
+      note: "State updates called *inside* `useLayoutEffect` are **flushed synchronously before the browser paints**."
     }
   ],
   more: {
@@ -105,14 +105,14 @@ registerGuide("uselayouteffect-tooltip-flicker", {
       lang: "js",
       code: "function calcPos(trigger, tip, vw, gap = 8) {\n  const fitsAbove = trigger.top >= tip.height + gap;\n  const top = fitsAbove ? trigger.top - tip.height - gap : trigger.bottom + gap;\n  const rawLeft = trigger.left + (trigger.width - tip.width) / 2;\n  const left = Math.max(gap, Math.min(rawLeft, vw - tip.width - gap));\n  return { top, left, placement: fitsAbove ? 'top' : 'bottom' };\n}\nconsole.log('Near top edge:', calcPos({ top: 12, bottom: 44, left: 100, width: 80 }, { width: 120, height: 36 }, 400));\nconsole.log('Middle of page:', calcPos({ top: 200, bottom: 232, left: 100, width: 80 }, { width: 120, height: 36 }, 400));",
       out: "Near top edge: { top: 52, left: 80, placement: 'bottom' }\nMiddle of page: { top: 156, left: 80, placement: 'top' }",
-      see: "Automatically flips **`bottom`** near the top edge and clamps `left` cleanly inside the viewport — **all before frame 1 paints!**"
+      see: "Automatically flips **`bottom`** near the top edge and clamps `left` cleanly inside the viewport — **all before frame 1 paints.**"
     }
   },
   staff: [
     "**Don't forget `visibility: hidden` fallback if stuck with `useEffect`**, or better yet **`useLayoutEffect`** so even frame 1 is positioned instantly without an empty flash.",
-    "**Use `transform: translate3d(x, y, 0)`** (compositor layer!) instead of animating `top`/`left` when moving tooltips/popovers.",
+    "**Use `transform: translate3d(x, y, 0)`** (compositor layer) instead of animating `top`/`left` when moving tooltips/popovers.",
     "**Remember SSR `useIsomorphicLayoutEffect`:** `typeof window !== 'undefined' ? useLayoutEffect : useEffect` suppresses the server warning cleanly, **provided** you don't rely on layout measurements during initial HTML paint (which would cause a hydration flash).",
-    "**Note on performance:** calling `setPos()` inside `useLayoutEffect` causes **2 React renders** before 1 paint — fast for 1 hover tooltip, bad if done inside 500 table cells at once!"
+    "**Note on performance:** calling `setPos()` inside `useLayoutEffect` causes **2 React renders** before 1 paint — fast for 1 hover tooltip, bad if done inside 500 table cells at once."
   ],
   deeper: {
     titles: [
@@ -139,8 +139,8 @@ registerGuide("uselayouteffect-tooltip-flicker", {
       rows: [
         ["1", "Render component JS", "Previous screen"],
         ["2", "Commit DOM mutations", "Not painted yet"],
-        ["3", "**`useLayoutEffect`** (sync measure + fix!)", "Not painted yet"],
-        ["4", "**Browser Paint**", "**Exact final tooltip (0 flicker!)**"],
+        ["3", "**`useLayoutEffect`** (sync measure + fix)", "Not painted yet"],
+        ["4", "**Browser Paint**", "**Exact final tooltip (0 flicker)**"],
         ["5", "**`useEffect`** (async side effects)", "Final frame already visible"]
       ],
       note: "The golden warning: **every millisecond spent in `useLayoutEffect` delays the visual frame**."
@@ -149,7 +149,7 @@ registerGuide("uselayouteffect-tooltip-flicker", {
       [
         "Avoid doing this in loops",
         [
-          ["500 cards using `useLayoutEffect`", "Each card reading `getBoundingClientRect()` after DOM writes triggers layout thrashing — fine for **1 active tooltip**, dangerous for **500 list rows**!"]
+          ["500 cards using `useLayoutEffect`", "Each card reading `getBoundingClientRect()` after DOM writes triggers layout thrashing — fine for **1 active tooltip**, dangerous for **500 list rows**."]
         ]
       ]
     ],
@@ -231,9 +231,9 @@ export function InfoButton({ tip, children }) {
 }`,
   walk: [
     "`useLayoutEffect` measures both `anchor` and `tip` rects **after commit, before paint** — flipping below the button if `a.top < t.height + gap`.",
-    "`setPos(...)` inside `useLayoutEffect` is flushed **synchronously by React before the browser paints**, so the user **never sees `(0, 0)`**!",
-    "Positions via `transform: translate3d(x, y, 0)` (compositor-friendly!).",
-    "Because `TooltipPopup` mounts only when `open === true`, SSR never runs `useLayoutEffect` — zero Next.js warnings!"
+    "`setPos(...)` inside `useLayoutEffect` is flushed **synchronously by React before the browser paints**, so the user **never sees `(0, 0)`**.",
+    "Positions via `transform: translate3d(x, y, 0)` (compositor-friendly).",
+    "Because `TooltipPopup` mounts only when `open === true`, SSR never runs `useLayoutEffect` — zero Next.js warnings."
   ],
   blocks: {
     main: ["jsx", "Zero-flicker Tooltip with useLayoutEffect"],
@@ -245,7 +245,7 @@ export function InfoButton({ tip, children }) {
         title: "SSR warning note (useIsomorphicLayoutEffect)",
         src: "const useIsomorphicLayoutEffect =\n  typeof window !== 'undefined' ? useLayoutEffect : useEffect;",
         notes: [
-          "Suppresses the server warning — just remember on SSR HTML the measurement only runs once JS hydrates on the client!"
+          "Suppresses the server warning — just remember on SSR HTML the measurement only runs once JS hydrates on the client."
         ]
       }
     ]
@@ -273,7 +273,7 @@ export function InfoButton({ tip, children }) {
       "Why shouldn't you use `useLayoutEffect` for `fetch()`?",
       "What happens if you move all your API fetches into `useLayoutEffect`?",
       "Blocking behavior.",
-      "`useLayoutEffect` runs synchronously **before paint**, delaying frames and hurting responsiveness (**INP**) while giving zero visual benefit for async fetches!"
+      "`useLayoutEffect` runs synchronously **before paint**, delaying frames and hurting responsiveness (**INP**) while giving zero visual benefit for async fetches."
     ],
     [
       "What happens in Next.js SSR if a mounted-on-load component calls `useLayoutEffect`?",
@@ -284,16 +284,16 @@ export function InfoButton({ tip, children }) {
   ],
   myths: [
     ["`useLayoutEffect` and `useEffect` run at the same time.", "No — **browser paint** runs strictly between them (`useLayoutEffect` before paint, `useEffect` after)."],
-    ["`useLayoutEffect` is 'faster' than `useEffect`, so use it everywhere.", "It **blocks browser paint** and hurts **INP** if slow — keep `useEffect` as your default!"],
+    ["`useLayoutEffect` is 'faster' than `useEffect`, so use it everywhere.", "It **blocks browser paint** and hurts **INP** if slow — keep `useEffect` as your default."],
     ["Calling `setState` inside `useLayoutEffect` still flashes the old position first.", "React synchronously re-renders and commits `useLayoutEffect` updates **before** the browser paints."],
     ["`useLayoutEffect` works cleanly during SSR with zero warnings.", "React logs a warning on the server because there is no DOM/paint cycle in Node."],
-    ["You always need JS `useLayoutEffect` to position simple tooltips in modern CSS.", "Emerging **CSS Anchor Positioning** + Popover API handle many cases natively with zero JS!"]
+    ["You always need JS `useLayoutEffect` to position simple tooltips in modern CSS.", "Emerging **CSS Anchor Positioning** + Popover API handle many cases natively with zero JS."]
   ],
   mistakes: [
-    "Using `useEffect` to measure `getBoundingClientRect()` and reposition popovers (causes flicker!).",
-    "Using `useLayoutEffect` for non-visual work like API fetching or logging (blocks paint!).",
+    "Using `useEffect` to measure `getBoundingClientRect()` and reposition popovers (causes flicker).",
+    "Using `useLayoutEffect` for non-visual work like API fetching or logging (blocks paint).",
     "Using `top`/`left` layout recalculations instead of `transform: translate3d(...)`.",
-    "Calling `useLayoutEffect` inside 500 repeated list rows (layout thrashing!)."
+    "Calling `useLayoutEffect` inside 500 repeated list rows (layout thrashing)."
   ],
   say: "The exact pipeline is: render, commit DOM mutations, run useLayoutEffect synchronously, let the browser paint, then run useEffect asynchronously. When a tooltip measures its height with getBoundingClientRect inside useEffect, frame one has already painted at the default (0, 0) coordinate, so the user sees it jump into place. Moving only the measure-and-reposition logic into useLayoutEffect lets React flush the updated position and flip above or below the viewport edge before a single pixel paints — zero flicker. I keep useEffect as my default for 99 percent of code because useLayoutEffect blocks painting and can hurt INP, mount tooltips lazily to avoid SSR warnings, and mention Floating UI or CSS Anchor Positioning in production.",
   follow: [
@@ -305,7 +305,7 @@ export function InfoButton({ tip, children }) {
   ],
   check: [
     ["Does `useLayoutEffect` run **before** or **after** the browser paints?", "Synchronously **before** the browser paints."],
-    ["Which hook should be your default for `fetch()`, timers, and subscriptions?", "`useEffect` (never blocks paint!)."]
+    ["Which hook should be your default for `fetch()`, timers, and subscriptions?", "`useEffect` (never blocks paint)."]
   ],
   quiz: [
     ["Put in order: `paint`, `useEffect`, `useLayoutEffect`, `DOM commit`.", "`DOM commit` → **`useLayoutEffect`** → **`paint`** → **`useEffect`**."],
@@ -316,7 +316,7 @@ export function InfoButton({ tip, children }) {
   keys: [
     "Order: `render → commit → `**`useLayoutEffect`**` → `**`PAINT`**` → `**`useEffect`**.",
     "Use `useLayoutEffect` **only** to measure DOM & fix flicker **before paint**.",
-    "Keep `useEffect` for 99% of effects — `useLayoutEffect` **blocks painting** (hurts INP!).",
+    "Keep `useEffect` for 99% of effects — `useLayoutEffect` **blocks painting** (hurts INP).",
     "Avoid SSR warnings by lazy-mounting popups; prefer **`transform`** & **Floating UI / CSS Anchor**."
   ],
   moreKeys: [

@@ -18,29 +18,29 @@ registerGuide("custom-event-emitter", {
     ["`on(event, listener)`", "Registers a listener; best DX returns an **`unsubscribe()` function** (and supports chaining or cleanup)."],
     ["`once(event, listener)`", "Registers a listener that runs **at most once**, auto-removing itself before invoking `listener`."],
     ["`off(event, listener)`", "Removes a specific listener (must match *even* if it was registered via `once`!)."],
-    ["Wrapper-metadata bug", "When `once()` stores a wrapper function `w`, calling `off(ev, fn)` fails unless `w.original = fn` (or storing `{ fn, once }`) lets `off` recognize it!"],
-    ["Snapshot during `emit`", "Iterating over a **copy** (`[...listeners]`) so `once()` auto-removing or listeners calling `off()` never skip the next listener!"],
-    ["Index-skip bug", "Iterating a live array with `for (let i = 0; i < arr.length; i++)` while `splice(i, 1)` runs — **skips** the very next listener!"],
-    ["Re-entrancy (`once` calls `emit`)", "Remove the `once` listener **before** calling `fn(...)` — otherwise if `fn` re-emits the same event, it **infinitely recurses**!"],
+    ["Wrapper-metadata bug", "When `once()` stores a wrapper function `w`, calling `off(ev, fn)` fails unless `w.original = fn` (or storing `{ fn, once }`) lets `off` recognize it."],
+    ["Snapshot during `emit`", "Iterating over a **copy** (`[...listeners]`) so `once()` auto-removing or listeners calling `off()` never skip the next listener."],
+    ["Index-skip bug", "Iterating a live array with `for (let i = 0; i < arr.length; i++)` while `splice(i, 1)` runs — **skips** the very next listener."],
+    ["Re-entrancy (`once` calls `emit`)", "Remove the `once` listener **before** calling `fn(...)` — otherwise if `fn` re-emits the same event, it **infinitely recurses**."],
     ["Error isolation", "Wrapping each listener call in `try/catch` (or surfacing errors cleanly) so one buggy subscriber doesn't kill all other listeners."],
     ["`Map` vs plain `{}`", "`Map` prevents prototype key collisions (like an event named `'toString'` or `'constructor'` or `'__proto__'`!)."],
     ["Memory leak (forgotten `off`)", "Holding closures referencing components/DOM forever until `off()` / `unsubscribe()` / `AbortSignal` removes them."],
-    ["`Set` storage", "Stores unique listeners cleanly with `O(1)` add/delete and preserves insertion order automatically!"]
+    ["`Set` storage", "Stores unique listeners cleanly with `O(1)` add/delete and preserves insertion order automatically."]
   ],
   like: [
     "A radio station + listeners in cars",
     "This highlights every subtle edge case in ten seconds.",
     [
       ["`emit('news', data)`", "The tower broadcasts once; every tuned-in radio hears it."],
-      ["Snapshot during `emit`", "Print the guest list *before* calling names on stage — if person #1 walks out mid-roll-call, you don't accidentally skip person #2!"],
-      ["`once` removes **before** calling", "Rip up the one-time backstage pass *before* opening the door, so they can't sneak back in during the same song!"],
+      ["Snapshot during `emit`", "Print the guest list *before* calling names on stage — if person #1 walks out mid-roll-call, you don't accidentally skip person #2."],
+      ["`once` removes **before** calling", "Rip up the one-time backstage pass *before* opening the door, so they can't sneak back in during the same song."],
       ["`Map` instead of `{}`", "No weird collisions if someone names a radio channel `'constructor'` or `'toString'`!"]
     ]
   ],
   flow: [
     "`this.events = new Map()` (no prototype collisions)",
     "`on` / `once` store `{ fn, once }` entry",
-    "`off` matches `entry.fn === fn` (works for `once` too!)",
+    "`off` matches `entry.fn === fn` (works for `once` too)",
     "`emit` takes a snapshot `[...list]` before iterating",
     "Remove `once` **before** calling `fn(...args)`"
   ],
@@ -48,29 +48,29 @@ registerGuide("custom-event-emitter", {
   read: "Store **`{ fn, once }` entries inside a `Map`**, iterate a **snapshot** on `emit`, and remove `once` entries **before** invoking `fn`.",
   explain: [
     "An **`EventEmitter`** decouples code: emitters announce `'cart:updated'` without knowing who is listening. Storing listeners in a **`Map`** (instead of a plain object `{}`) avoids prototype pollution bugs if an event happens to be named `'toString'`, `'constructor'`, or `'__proto__'`.",
-    "Most naive solutions break on **three subtle bugs**: (1) **`off(event, fn)` fails on `once(event, fn)`** because `once` wrapped `fn` in an anonymous wrapper! Fix it by storing `{ fn, once }` records directly (no wrapper needed!), so `off()` simply compares `entry.fn === fn`! (2) **Mutating during `emit()` skips listeners** — if listener #0 is `once` and splices itself out of the live array, listener #1 slides into index `0` and gets **skipped**! Always iterate a **snapshot (`[...list]`)**. (3) **Re-entrant `once` infinite loop** — if `once` calls `fn()` *before* removing itself, and `fn()` emits the same event, it loops until stack overflow! Always delete `once` **before** calling `fn()`.",
+    "Most naive solutions break on **three subtle bugs**: (1) **`off(event, fn)` fails on `once(event, fn)`** because `once` wrapped `fn` in an anonymous wrapper. Fix it by storing `{ fn, once }` records directly (no wrapper needed), so `off()` simply compares `entry.fn === fn`! (2) **Mutating during `emit()` skips listeners** — if listener #0 is `once` and splices itself out of the live array, listener #1 slides into index `0` and gets **skipped**. Always iterate a **snapshot (`[...list]`)**. (3) **Re-entrant `once` infinite loop** — if `once` calls `fn()` *before* removing itself, and `fn()` emits the same event, it loops until stack overflow. Always delete `once` **before** calling `fn()`.",
     "Bonus clean DX: return an **`unsubscribe()` function** from `on()`/`once()` (so callers don't even have to store a reference to `fn`!), support `removeAllListeners(event?)`, and clean up empty `Map` entries so memory never leaks."
   ],
   steps: [
     [
       "Use `new Map()` keyed by event name",
-      "Immune to `'constructor'`, `'toString'`, and `'__proto__'` event names — supports Symbols too!",
+      "Immune to `'constructor'`, `'toString'`, and `'__proto__'` event names — supports Symbols too.",
       "Delete the `Map` key automatically when its listener list becomes empty (prevents unbounded key buildup)."
     ],
     [
       "Store `{ fn, once }` objects instead of anonymous wrappers",
       "When `once(event, fn)` is called, push `{ fn, once: true }` (or store `entry = { fn, once }`).",
-      "Now **`off(event, fn)`** removes *both* normal and `once` listeners automatically with zero wrapper-matching hacks!"
+      "Now **`off(event, fn)`** removes *both* normal and `once` listeners automatically with zero wrapper-matching hacks."
     ],
     [
       "Support clean `unsubscribe()` return value",
       "Have `on()` and `once()` return `() => this.#removeEntry(event, entry)`.",
-      "Removing the exact `entry` object also safely distinguishes duplicate registrations if the same `fn` was registered twice!"
+      "Removing the exact `entry` object also safely distinguishes duplicate registrations if the same `fn` was registered twice."
     ],
     [
       "Iterate a snapshot inside `emit()`",
       "Copy `const snapshot = [...list];` before looping.",
-      "If a listener calls `on()` or `off()` mid-emit, the current broadcast finishes cleanly without skipping or double-firing!"
+      "If a listener calls `on()` or `off()` mid-emit, the current broadcast finishes cleanly without skipping or double-firing."
     ],
     [
       "Delete `once` entries **BEFORE** calling `entry.fn(...args)`",
@@ -79,7 +79,7 @@ registerGuide("custom-event-emitter", {
     ],
     [
       "Decide error-isolation strategy explicitly",
-      "Explain the trade-off: collecting/reporting errors via `try/catch` (e.g. `onError` callback or `queueMicrotask(() => { throw err; })`) ensures **one broken subscriber never silently kills the rest**!",
+      "Explain the trade-off: collecting/reporting errors via `try/catch` (e.g. `onError` callback or `queueMicrotask(() => { throw err; })`) ensures **one broken subscriber never silently kills the rest**.",
       "Mention Node's special `'error'` event rule as bonus context (Node throws synchronously if `'error'` has zero listeners)."
     ]
   ],
@@ -94,11 +94,11 @@ registerGuide("custom-event-emitter", {
       head: ["Bug", "What breaks", "Our fix"],
       rows: [
         ["Plain `{}` map", "Event named `'toString'` / `'__proto__'` crashes", "Use **`new Map()`**"],
-        ["Wrapper `once()`", "`off(ev, fn)` fails to cancel a `once` listener", "Store **`{ fn, once }` entries** (no wrapper!)"],
+        ["Wrapper `once()`", "`off(ev, fn)` fails to cancel a `once` listener", "Store **`{ fn, once }` entries** (no wrapper)"],
         ["Mutating live array on `emit`", "Removing listener #0 **skips** listener #1", "Iterate a **snapshot (`[...set]`)**"],
         ["Deleting `once` *after* `fn()`", "Re-entrant `emit` causes stack overflow", "Delete `once` **before** calling `fn()`"]
       ],
-      note: "Using a `Set` of `{ fn, once }` entries inside a `Map` solves all four bugs in ~35 clean lines!"
+      note: "Using a `Set` of `{ fn, once }` entries inside a `Map` solves all four bugs in ~35 clean lines."
     }
   ],
   more: {
@@ -107,13 +107,13 @@ registerGuide("custom-event-emitter", {
       lang: "js",
       code: "const listeners = ['A(once)', 'B', 'C'];\nconst heard = [];\nfor (let i = 0; i < listeners.length; i++) {\n  const cur = listeners[i];\n  heard.push(cur);\n  if (cur === 'A(once)') listeners.splice(i, 1); // shifts B into index 0!\n}\nconsole.log('Buggy live loop heard:', heard);",
       out: "Buggy live loop heard: [ 'A(once)', 'C' ]",
-      see: "**`B` was silently skipped!** Iterating a snapshot (`[...listeners]`) guarantees `A`, `B`, AND `C` all fire."
+      see: "**`B` was silently skipped.** Iterating a snapshot (`[...listeners]`) guarantees `A`, `B`, AND `C` all fire."
     }
   },
   staff: [
     "In **Node.js `events.EventEmitter`**, emitting `'error'` with *zero* listeners throws an uncaught exception (so critical errors aren't silently swallowed). Mention whether your custom emitter isolates errors vs rethrows.",
     "Watch **unbounded subscriber leaks**: Node warns at `>10` listeners on one event (`MaxListenersExceededWarning`). Expose `listenerCount(event)` and return an `unsubscribe()` function so leaks are easy to spot and fix.",
-    "Support **TypeScript generics** (`class TypedEmitter<Events extends Record<string, any[]>>`) in real codebases so event names and payload types are checked at compile time!",
+    "Support **TypeScript generics** (`class TypedEmitter<Events extends Record<string, any[]>>`) in real codebases so event names and payload types are checked at compile time.",
     "Consider **memory cleanup**: delete empty `Set` buckets from `this.#events` when the last listener leaves so dynamic event names (like `job:${id}`) don't leak empty keys forever."
   ],
   deeper: {
@@ -145,13 +145,13 @@ registerGuide("custom-event-emitter", {
         ["Delete `once` before invoking", "Stops re-entrant infinite recursion"],
         ["Delete empty `Set` key", "Prevents leaking dynamic event names (`order:${id}`)"]
       ],
-      note: "Returning `unsubscribe()` from `on()`/`once()` is strictly cleaner than forcing callers to keep a separate `fn` reference!"
+      note: "Returning `unsubscribe()` from `on()`/`once()` is strictly cleaner than forcing callers to keep a separate `fn` reference."
     },
     groups: [
       [
         "Wait — what if listener A unsubscribes listener B *mid-emit*?",
         [
-          ["Discuss both semantics", "Strict snapshot lets B still run for the *in-progress* event (matches Node `EventEmitter`). Checking `if (!set.has(entry)) continue;` skips B immediately. Pick one and state it clearly!"]
+          ["Discuss both semantics", "Strict snapshot lets B still run for the *in-progress* event (matches Node `EventEmitter`). Checking `if (!set.has(entry)) continue;` skips B immediately. Pick one and state it clearly."]
         ]
       ]
     ],
@@ -244,9 +244,9 @@ registerGuide("custom-event-emitter", {
 }`,
   walk: [
     "`#events = new Map()` avoids prototype key collisions (`'toString'`, `'__proto__'`, Symbols).",
-    "`entry = { fn, once }` avoids wrapper functions — `off(event, fn)` automatically removes both `on` and `once` listeners!",
+    "`entry = { fn, once }` avoids wrapper functions — `off(event, fn)` automatically removes both `on` and `once` listeners.",
     "`emit()` snapshots `[...set]` first and deletes `once` entries **before** invoking `entry.fn` (safe against re-entrant emits).",
-    "`try/catch` ensures every listener runs even if listener #1 throws, then surfaces errors cleanly (using `AggregateError` when multiple fail!)."
+    "`try/catch` ensures every listener runs even if listener #1 throws, then surfaces errors cleanly (using `AggregateError` when multiple fail)."
   ],
   blocks: {
     main: ["javascript", "Safe, re-entrancy-proof EventEmitter"],
@@ -284,13 +284,13 @@ registerGuide("custom-event-emitter", {
       "Why does `once` break `off()` in naive code?",
       "A beginner writes: `once(ev, fn) { this.on(ev, (...a) => { this.off(ev, wrapper); fn(...a); }); }`. Why does `emitter.off(ev, fn)` fail?",
       "Which function reference is inside the array?",
-      "The array stores `wrapper`, NOT `fn` — so `off(ev, fn)` never finds a match! Storing `{ fn, once }` solves it cleanly."
+      "The array stores `wrapper`, NOT `fn` — so `off(ev, fn)` never finds a match. Storing `{ fn, once }` solves it cleanly."
     ],
     [
       "Fix the infinite loop in `once`",
       "`once('x', () => em.emit('x'))` throws `RangeError: Maximum call stack size exceeded`. Why?",
       "When was the listener deleted?",
-      "The listener was deleted **after** `fn()` ran instead of **before**! Always remove `once` entries *before* invoking `fn`."
+      "The listener was deleted **after** `fn()` ran instead of **before**. Always remove `once` entries *before* invoking `fn`."
     ],
     [
       "Why delete empty `Map` entries?",
@@ -302,9 +302,9 @@ registerGuide("custom-event-emitter", {
   myths: [
     ["A plain object `{}` is just as safe as `Map` for storing events.", "Event names like `'toString'`, `'constructor'`, or `'__proto__'` collide with `Object.prototype`!"],
     ["Iterating the live listeners array inside `emit()` is fine.", "If a `once` listener splices itself out, the very next listener gets **silently skipped**."],
-    ["Deleting a `once` listener after calling `fn()` is safe.", "A re-entrant `emit()` inside `fn()` triggers **infinite recursion**!"],
+    ["Deleting a `once` listener after calling `fn()` is safe.", "A re-entrant `emit()` inside `fn()` triggers **infinite recursion**."],
     ["Wrapping `once` with an anonymous arrow function works with `off(ev, fn)`.", "It silently fails to remove the listener unless you track the original `fn` reference (or store `{ fn, once }`)."],
-    ["EventEmitter listeners are automatically garbage-collected when components unmount.", "No! The emitter holds strong references forever until you call `off()` / `unsubscribe()`."]
+    ["EventEmitter listeners are automatically garbage-collected when components unmount.", "No. The emitter holds strong references forever until you call `off()` / `unsubscribe()`."]
   ],
   mistakes: [
     "Using `{}` instead of `Map` for event buckets.",

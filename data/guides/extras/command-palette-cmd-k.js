@@ -5,8 +5,8 @@ registerGuide("command-palette-cmd-k", {
   level: "Hard",
   title: "Command palette (Cmd+K): fuzzy search and keyboard control",
   concepts: ["ui", "accessibility", "algorithms", "keyboard"],
-  goal: "You will be able to **build a Linear / VS Code-quality `Cmd+K` Command Palette** — implementing **weighted subsequence fuzzy search + match-character highlighting**, **ARIA Combobox (`aria-activedescendant`) keyboard control** (keeping typing focus in the `<input>` while moving highlight!), **global shortcut handling (`Cmd+K` / `Ctrl+K` without hijacking inputs!)**, **recent commands**, and **async/sub-command views**!",
-  expects: "This Hard UI systems question checks whether you sweat real product ergonomics: **scoring fuzzy matches** (prefix & word-boundary bonuses beat bare `indexOf`!), **match highlighting**, **focus management (`aria-activedescendant` so typing never stops!)**, **cross-OS `metaKey || ctrlKey`**, **wrapping Arrow navigation + `scrollIntoView({ block: 'nearest' })`**, and **restoring focus to the opener on close**!",
+  goal: "You will be able to **build a Linear / VS Code-quality `Cmd+K` Command Palette** — implementing **weighted subsequence fuzzy search + match-character highlighting**, **ARIA Combobox (`aria-activedescendant`) keyboard control** (keeping typing focus in the `<input>` while moving highlight), **global shortcut handling (`Cmd+K` / `Ctrl+K` without hijacking inputs)**, **recent commands**, and **async/sub-command views**.",
+  expects: "This Hard UI systems question checks whether you sweat real product ergonomics: **scoring fuzzy matches** (prefix & word-boundary bonuses beat bare `indexOf`!), **match highlighting**, **focus management (`aria-activedescendant` so typing never stops)**, **cross-OS `metaKey || ctrlKey`**, **wrapping Arrow navigation + `scrollIntoView({ block: 'nearest' })`**, and **restoring focus to the opener on close**.",
   ask: [
     "Design a **`Cmd+K` Command Palette** with fuzzy search, match highlighting, and full keyboard control.",
     "How do you score **fuzzy subsequence matches** so `'gco'` ranks `'Git: Checkout'` above `'Toggle Incognito'`?",
@@ -15,25 +15,25 @@ registerGuide("command-palette-cmd-k", {
   ],
   words: [
     ["Command palette (`Cmd+K`)", "Keyboard-first modal launcher giving instant fuzzy access to actions, navigation, and settings from anywhere in the app."],
-    ["Subsequence fuzzy match", "Every query character appears in the candidate **in order** (not necessarily adjacent!): `'gco'` matches **`G`**`it: `**`C`**`heck`**`o`**`ut`."],
-    ["Match scoring bonuses", "Awarding higher points for **prefix match**, **word-boundary / camelCase match** (after space/`-`/`/`/`:`), and **consecutive character runs** — penalizing wide gaps!"],
-    ["Match indices highlighting", "Returning `{ score, indices }` so the UI wraps matched character indices in `<mark>` (visual clarity showing *why* it matched!)."],
+    ["Subsequence fuzzy match", "Every query character appears in the candidate **in order** (not necessarily adjacent): `'gco'` matches **`G`**`it: `**`C`**`heck`**`o`**`ut`."],
+    ["Match scoring bonuses", "Awarding higher points for **prefix match**, **word-boundary / camelCase match** (after space/`-`/`/`/`:`), and **consecutive character runs** — penalizing wide gaps."],
+    ["Match indices highlighting", "Returning `{ score, indices }` so the UI wraps matched character indices in `<mark>` (visual clarity showing *why* it matched)."],
     ["`aria-activedescendant`", "Pattern keeping real DOM **focus inside the `<input>`** while announcing whichever `role='option'` ID is visually highlighted via `ArrowDown`/`ArrowUp`!"],
     ["WAI-ARIA Combobox pattern", "`role='combobox'`, `aria-expanded`, `aria-controls={listboxId}`, `aria-activedescendant={activeOptionId}` on the `<input>` + `role='listbox'` / `role='option'` on results."],
     ["`metaKey || ctrlKey`", "Cross-OS shortcut check: **`Cmd+K`** (`e.metaKey`) on macOS, **`Ctrl+K`** (`e.ctrlKey`) on Windows/Linux (always call `e.preventDefault()`!)."],
-    ["`scrollIntoView({ block: 'nearest' })`", "Keeps the keyboard-highlighted option visible inside a scrollable result list **without** jarring jumps!"],
-    ["Mouse + keyboard harmony", "Reset `activeIndex = 0` whenever `query` changes, update `activeIndex` on `pointermove` (only when mouse actually moves, not static hover during scrolling!)."],
+    ["`scrollIntoView({ block: 'nearest' })`", "Keeps the keyboard-highlighted option visible inside a scrollable result list **without** jarring jumps."],
+    ["Mouse + keyboard harmony", "Reset `activeIndex = 0` whenever `query` changes, update `activeIndex` on `pointermove` (only when mouse actually moves, not static hover during scrolling)."],
     ["Recent / frecent actions", "Showing the last 3–5 executed commands when the query is empty (`query === ''`) for instant repeat productivity."],
     ["Action context / disabled filtering", "Dynamically hiding or disabling actions that don't apply to the current route/selection (e.g. *'Refund Order'* only on `/orders/:id`)."],
-    ["Focus restoration", "Saving `document.activeElement` before opening via `Cmd+K` and calling `opener?.focus()` on `Escape` / dismiss (skipping if the command intentionally navigated/focused elsewhere!)."]
+    ["Focus restoration", "Saving `document.activeElement` before opening via `Cmd+K` and calling `opener?.focus()` on `Escape` / dismiss (skipping if the command intentionally navigated/focused elsewhere)."]
   ],
   like: [
     "Spotlight / Raycast for your own web app",
     "One mental model connects fuzzy ranking, focus, and keyboard speed.",
     [
       ["Fuzzy ranking (`gco`)", "Smart librarian rewarding **initials & consecutive runs** (`Git: Checkout`) over random scattered letters (`Toggle Incognito`)."],
-      ["`aria-activedescendant`", "Keeping your hands glued to the **typing keyboard** while a spotlight beam moves down the list below — never breaking your typing flow!"],
-      ["`Cmd+K` / `Ctrl+K` toggle", "Press once to summon anywhere; press `Escape` (or `Cmd+K` again) to vanish right back where you were!"]
+      ["`aria-activedescendant`", "Keeping your hands glued to the **typing keyboard** while a spotlight beam moves down the list below — never breaking your typing flow."],
+      ["`Cmd+K` / `Ctrl+K` toggle", "Press once to summon anywhere; press `Escape` (or `Cmd+K` again) to vanish right back where you were."]
     ]
   ],
   flow: [
@@ -46,24 +46,24 @@ registerGuide("command-palette-cmd-k", {
   who: ["weighted fuzzy", "`indices` `<mark>`", "`activedescendant`", "`metaKey||ctrlKey`", "reset `activeIndex=0`"],
   read: "Score fuzzy matches by **prefix, word-boundary, and consecutive streaks**, keep DOM focus inside `<input>` via **`aria-activedescendant`**, reset **`activeIndex = 0` on query change**, and restore opener focus on `Escape`!",
   explain: [
-    "A plain `label.includes(query)` filter falls apart the moment someone types `'gco'` expecting **`Git: Checkout`** or `'stng'` expecting **`Settings`**. A **weighted subsequence fuzzy matcher** walks both strings once in `O(target.length)`: every query char must appear in order (otherwise return `null`), awarding bonuses for **start-of-string prefix**, **word boundaries** (after space, `:`, `-`, `/`, `_`), **consecutive hits**, and **exact case match**, while returning exact **`indices[]`** so you safely highlight matches with React `<mark>` nodes (zero `innerHTML` XSS!).",
-    "For keyboard UX, **never steal DOM focus away from the `<input>`** when pressing `ArrowDown` — otherwise users can't keep typing `'gc'` + `ArrowDown` + `'o'`! Instead, use the **WAI-ARIA Combobox pattern (`aria-activedescendant`)**: DOM focus stays inside `<input>`, `activeIndex` updates on `ArrowDown`/`ArrowUp` (calling `scrollIntoView({ block: 'nearest' })`), and screen readers announce the newly active option automatically!",
-    "Polish the real-world details: **toggle on `Cmd+K` / `Ctrl+K`** (always `e.preventDefault()` so Chrome doesn't jump to the address bar on Ctrl+K!), **case-insensitive `e.key.toLowerCase() === 'k'`**, **reset `activeIndex = 0` on every query change**, guard `Enter` when `results.length === 0`, support **empty-query recent actions**, and **restore focus to `opener`** on `Escape` (but NOT if the executed action deliberately focused a new element or navigated!)."
+    "A plain `label.includes(query)` filter falls apart the moment someone types `'gco'` expecting **`Git: Checkout`** or `'stng'` expecting **`Settings`**. A **weighted subsequence fuzzy matcher** walks both strings once in `O(target.length)`: every query char must appear in order (otherwise return `null`), awarding bonuses for **start-of-string prefix**, **word boundaries** (after space, `:`, `-`, `/`, `_`), **consecutive hits**, and **exact case match**, while returning exact **`indices[]`** so you safely highlight matches with React `<mark>` nodes (zero `innerHTML` XSS).",
+    "For keyboard UX, **never steal DOM focus away from the `<input>`** when pressing `ArrowDown` — otherwise users can't keep typing `'gc'` + `ArrowDown` + `'o'`! Instead, use the **WAI-ARIA Combobox pattern (`aria-activedescendant`)**: DOM focus stays inside `<input>`, `activeIndex` updates on `ArrowDown`/`ArrowUp` (calling `scrollIntoView({ block: 'nearest' })`), and screen readers announce the newly active option automatically.",
+    "Polish the real-world details: **toggle on `Cmd+K` / `Ctrl+K`** (always `e.preventDefault()` so Chrome doesn't jump to the address bar on Ctrl+K), **case-insensitive `e.key.toLowerCase() === 'k'`**, **reset `activeIndex = 0` on every query change**, guard `Enter` when `results.length === 0`, support **empty-query recent actions**, and **restore focus to `opener`** on `Escape` (but NOT if the executed action deliberately focused a new element or navigated)."
   ],
   steps: [
     [
       "Wire the global `Cmd+K` / `Ctrl+K` shortcut cleanly",
-      "Check `(e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'`. Call **`e.preventDefault()`** (on Windows Chrome, `Ctrl+K` focuses the browser search bar otherwise!).",
-      "Watch: ignore `e.repeat` (holding keys down shouldn't strobe open/closed!) and decide carefully whether to allow triggering inside `<textarea>`/`<input>` (usually **yes** for `Cmd+K` — VS Code/Linear do — while blocking bare letter shortcuts like `/`!)."
+      "Check `(e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'`. Call **`e.preventDefault()`** (on Windows Chrome, `Ctrl+K` focuses the browser search bar otherwise).",
+      "Watch: ignore `e.repeat` (holding keys down shouldn't strobe open/closed) and decide carefully whether to allow triggering inside `<textarea>`/`<input>` (usually **yes** for `Cmd+K` — VS Code/Linear do — while blocking bare letter shortcuts like `/`!)."
     ],
     [
       "Write the weighted subsequence fuzzy scorer (+ `indices`)",
-      "Verify all query chars match in order. Award: **`+10` start-of-string**, **`+8` word boundary**, **`+6` consecutive match**, **`+1` base hit**, **`-gap` penalty** (distance between hits!). Return `{ score, indices }` or `null`.",
+      "Verify all query chars match in order. Award: **`+10` start-of-string**, **`+8` word boundary**, **`+6` consecutive match**, **`+1` base hit**, **`-gap` penalty** (distance between hits). Return `{ score, indices }` or `null`.",
       "Many commands match a few letters. The score puts the one the person meant at the top."
     ],
     [
       "Highlight matches safely (NEVER `innerHTML`!)",
-      "Build React spans/marks from the returned `indices` `Set`: `chars.map((ch, i) => hitSet.has(i) ? <mark key={i}>{ch}</mark> : ch)` — 100% immune to XSS even on user-generated command labels!",
+      "Build React spans/marks from the returned `indices` `Set`: `chars.map((ch, i) => hitSet.has(i) ? <mark key={i}>{ch}</mark> : ch)` — 100% immune to XSS even on user-generated command labels.",
       "People see why a result matched, and no text can be run as HTML."
     ],
     [
@@ -73,18 +73,18 @@ registerGuide("command-palette-cmd-k", {
     ],
     [
       "Add empty-query recents, disabled guards, & `activeIndex` reset",
-      "Reset **`activeIndex = 0`** every time `query` changes (so pressing `Enter` right after typing always runs the **top match**!). Show recent commands when `query.trim() === ''`, and ignore disabled/empty states on `Enter`.",
+      "Reset **`activeIndex = 0`** every time `query` changes (so pressing `Enter` right after typing always runs the **top match**). Show recent commands when `query.trim() === ''`, and ignore disabled/empty states on `Enter`.",
       "People type and press Enter without looking, so the first result must always be the selected one."
     ],
     [
       "Close cleanly & handle focus restoration",
-      "Pressing `Escape` closes the palette and calls **`opener?.focus()`** (if still connected). Executing an action closes the palette first, then runs `action.run()` — letting commands like *'Focus Search'* keep their own new focus instead of overwriting it!",
+      "Pressing `Escape` closes the palette and calls **`opener?.focus()`** (if still connected). Executing an action closes the palette first, then runs `action.run()` — letting commands like *'Focus Search'* keep their own new focus instead of overwriting it.",
       "Keyboard users continue where they were, instead of starting again at the top of the page."
     ]
   ],
   detail: {
     gives: "Sub-millisecond weighted fuzzy matching, safe `<mark>` highlighting, zero-interruption keyboard flow, and full screen-reader Combobox compliance.",
-    not: "Client-side fuzzy matching handles up to **~5,000 commands** effortlessly; for 100k+ docs/pages, combine instant local commands with a debounced **server search API**!"
+    not: "Client-side fuzzy matching handles up to **~5,000 commands** effortlessly; for 100k+ docs/pages, combine instant local commands with a debounced **server search API**."
   },
   tables: [
     {
@@ -92,11 +92,11 @@ registerGuide("command-palette-cmd-k", {
       title: "Why weighted fuzzy scoring beats `indexOf` & unweighted match",
       head: ["Query `'gco'` against:", "Bare `includes()`", "Unweighted fuzzy", "Weighted fuzzy score"],
       rows: [
-        ["**`Git: Checkout`**", "No match!", "Match", "**HIGH** (prefix `G` + boundary `C` + close `o`!)"],
-        ["`Toggle Incognito`", "No match!", "Match (tied!)", "Low (mid-word start, wide gap)"],
-        ["`Settings`", "No match!", "No match", "`null` (filtered out)"]
+        ["**`Git: Checkout`**", "No match.", "Match", "**HIGH** (prefix `G` + boundary `C` + close `o`!)"],
+        ["`Toggle Incognito`", "No match.", "Match (tied)", "Low (mid-word start, wide gap)"],
+        ["`Settings`", "No match.", "No match", "`null` (filtered out)"]
       ],
-      note: "Always sort ties by **shorter label length** or **recent usage boost** so exact matches float straight to #1!"
+      note: "Always sort ties by **shorter label length** or **recent usage boost** so exact matches float straight to #1."
     }
   ],
   more: {
@@ -105,14 +105,14 @@ registerGuide("command-palette-cmd-k", {
       lang: "js",
       code: "function fuzzyMatch(query, target) {\n  const q = query.toLowerCase(), t = target.toLowerCase();\n  let qi = 0, score = 0, prevHit = -2;\n  const indices = [];\n  for (let ti = 0; ti < t.length && qi < q.length; ti++) {\n    if (t[ti] !== q[qi]) continue;\n    score += 1;\n    if (ti === 0) score += 10;                                // prefix bonus!\n    if (ti > 0 && /[\\s:\\-/_]/.test(target[ti - 1])) score += 8; // word boundary!\n    if (ti === prevHit + 1) score += 6;                       // consecutive streak!\n    else if (prevHit >= 0) score -= Math.min(3, ti - prevHit - 1); // gap penalty\n    prevHit = ti;\n    indices.push(ti);\n    qi++;\n  }\n  return qi === q.length ? { score, indices } : null;\n}\nconsole.log('Git: Checkout ->', fuzzyMatch('gco', 'Git: Checkout'));\nconsole.log('Toggle Incognito ->', fuzzyMatch('gco', 'Toggle Incognito'));",
       out: "Git: Checkout -> { score: 15, indices: [ 0, 5, 10 ] }\nToggle Incognito -> { score: 6, indices: [ 2, 9, 10 ] }",
-      see: "**`Git: Checkout` scores `15`** vs **`Toggle Incognito` scoring `6`** — exact intuitive ranking plus exact character `indices` for `<mark>` highlighting!"
+      see: "**`Git: Checkout` scores `15`** vs **`Toggle Incognito` scoring `6`** — exact intuitive ranking plus exact character `indices` for `<mark>` highlighting."
     }
   },
   staff: [
-    "**Note on `fuzzyMatch` greedy edge case:** greedy single-pass works great for 98% of commands (`'gco'`), though if a query letter appears early *mid-word* and later at a *word boundary* (e.g. `'c'` in `'Arc: Commit'`), a tiny memoized DP/Smith-Waterman scorer (or **`cmdk`** / **`fuse.js`** / **`fzf`** algorithm) finds the true optimal alignment!",
-    "**Don't forget IME composition (`e.isComposing`):** never run `Enter` to execute a command while a Japanese/Chinese/Korean user is hitting `Enter` just to confirm a composed IME word!",
+    "**Note on `fuzzyMatch` greedy edge case:** greedy single-pass works great for 98% of commands (`'gco'`), though if a query letter appears early *mid-word* and later at a *word boundary* (e.g. `'c'` in `'Arc: Commit'`), a tiny memoized DP/Smith-Waterman scorer (or **`cmdk`** / **`fuse.js`** / **`fzf`** algorithm) finds the true optimal alignment.",
+    "**Don't forget IME composition (`e.isComposing`):** never run `Enter` to execute a command while a Japanese/Chinese/Korean user is hitting `Enter` just to confirm a composed IME word.",
     "**Trap focus inside the modal overlay too** — mark the background `inert` so screen readers stay inside the `Cmd+K` dialog while open.",
-    "**Action execution order:** close palette *before* running `cmd.run()`, and **only** restore `opener.focus()` on cancel (`Escape`), NOT when `cmd.run()` navigates or focuses a specific editor!"
+    "**Action execution order:** close palette *before* running `cmd.run()`, and **only** restore `opener.focus()` on cancel (`Escape`), NOT when `cmd.run()` navigates or focuses a specific editor."
   ],
   deeper: {
     titles: [
@@ -139,11 +139,11 @@ registerGuide("command-palette-cmd-k", {
       rows: [
         ["Shortcut", "`(e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'`, `preventDefault()`, `!e.repeat`"],
         ["Fuzzy scorer", "Subsequence match + prefix/boundary/streak bonuses − gap penalty -> `{ score, indices }`"],
-        ["Highlighting", "React `<mark>` nodes from `indices` `Set` (zero `innerHTML` XSS!)"],
+        ["Highlighting", "React `<mark>` nodes from `indices` `Set` (zero `innerHTML` XSS)"],
         ["A11y focus", "WAI-ARIA **Combobox** (`aria-activedescendant`) keeps DOM focus inside `<input>`!"],
         ["Lifecycle", "Reset `activeIndex = 0` on query change; `Escape` restores `opener.focus()`"]
       ],
-      note: "Guard `Enter` with **`!e.nativeEvent.isComposing`** so CJK IME users never accidentally launch commands!"
+      note: "Guard `Enter` with **`!e.nativeEvent.isComposing`** so CJK IME users never accidentally launch commands."
     },
     groups: [
       [
@@ -283,7 +283,7 @@ export function CommandPalette({ commands, open, onClose }) {
   walk: [
     "`fuzzyMatch` rewards **prefix (`+10`)**, **word boundary (`+8`)**, and **consecutive streak (`+6`)** while penalizing wide gaps — returning exact `indices`.",
     "`HighlightedLabel` renders React `<mark>` nodes directly (100% XSS-safe, zero `innerHTML`!).",
-    "DOM focus stays locked inside `<input>` using **`aria-activedescendant`** so typing + arrowing never fight each other!",
+    "DOM focus stays locked inside `<input>` using **`aria-activedescendant`** so typing + arrowing never fight each other.",
     "`Enter` closes first so `active.cmd.run()` can set focus anywhere; `Escape` restores `openerRef.current.focus()`; `isComposing` protects CJK IME users."
   ],
   blocks: {
@@ -296,7 +296,7 @@ export function CommandPalette({ commands, open, onClose }) {
         title: "Cross-OS global Cmd+K / Ctrl+K shortcut hook",
         src: "useEffect(() => {\n  const onKey = (e) => {\n    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.repeat) {\n      e.preventDefault(); // stops Chrome Ctrl+K jumping to address bar!\n      setOpen((prev) => !prev);\n    }\n  };\n  window.addEventListener('keydown', onKey);\n  return () => window.removeEventListener('keydown', onKey);\n}, []);",
         notes: [
-          "Always use `e.key.toLowerCase() === 'k'` so `Shift` or `Caps Lock` never breaks the shortcut!"
+          "Always use `e.key.toLowerCase() === 'k'` so `Shift` or `Caps Lock` never breaks the shortcut."
         ]
       }
     ]
@@ -319,24 +319,24 @@ export function CommandPalette({ commands, open, onClose }) {
       "Why `aria-activedescendant` instead of moving focus to `<li>`?",
       "If pressing `ArrowDown` calls `li.focus()`, what happens when the user types the next letter `'t'`?",
       "Where do keystrokes go?",
-      "Keystrokes stop landing in the search **`<input>`**! `aria-activedescendant` keeps DOM focus inside `<input>` while announcing the highlighted option to screen readers."
+      "Keystrokes stop landing in the search **`<input>`** `aria-activedescendant` keeps DOM focus inside `<input>` while announcing the highlighted option to screen readers."
     ],
     [
       "Why call `e.preventDefault()` on `Ctrl+K`?",
       "What happens in Chrome/Edge on Windows if you forget `e.preventDefault()`?",
       "Browser default shortcut.",
-      "Chrome jumps straight to the **address bar search** instead of keeping focus inside your Command Palette!"
+      "Chrome jumps straight to the **address bar search** instead of keeping focus inside your Command Palette."
     ],
     [
       "Why close on `Enter` *without* forcing `opener.focus()`?",
       "The user executes `'Focus Search Box'` from `Cmd+K`. What breaks if `Enter` always restores `opener.focus()`?",
       "Competing focus targets.",
-      "`opener.focus()` would immediately **steal focus back** from the Search Box the command just focused! Only restore `opener` on cancel (`Escape`)."
+      "`opener.focus()` would immediately **steal focus back** from the Search Box the command just focused. Only restore `opener` on cancel (`Escape`)."
     ]
   ],
   myths: [
-    ["`label.toLowerCase().includes(query)` is good enough for a `Cmd+K` palette.", "Power users expect subsequence fuzzy search (`'gco'` → `'Git: Checkout'`)!"],
-    ["Building highlighted text with `label.replace(..., '<mark>$&</mark>')` + `dangerouslySetInnerHTML` is safe.", "Classic **XSS risk** on dynamic titles/items — build React `<mark>` nodes from `indices` instead!"],
+    ["`label.toLowerCase().includes(query)` is good enough for a `Cmd+K` palette.", "Power users expect subsequence fuzzy search (`'gco'` → `'Git: Checkout'`)."],
+    ["Building highlighted text with `label.replace(..., '<mark>$&</mark>')` + `dangerouslySetInnerHTML` is safe.", "Classic **XSS risk** on dynamic titles/items — build React `<mark>` nodes from `indices` instead."],
     ["Pressing `ArrowDown` should move DOM focus out of the search `<input>`.", "Breaks typing flow — keep focus in `<input>` and use **`aria-activedescendant`**."],
     ["Only checking `e.key === 'k'` (lowercase) is safe.", "Caps Lock emits `'K'` — always check `e.key.toLowerCase() === 'k'`!"],
     ["`activeIndex` stays safe when the user keeps typing.", "If `results` shrinks from 10 to 2 while `activeIndex` is `7`, `results[7]` is `undefined`! Always reset **`activeIndex = 0`** on query change."]
@@ -368,7 +368,7 @@ export function CommandPalette({ commands, open, onClose }) {
   keys: [
     "Shortcut: **`(metaKey || ctrlKey) && key.toLowerCase() === 'k' && !e.repeat`** + `preventDefault()`.",
     "Weighted fuzzy match: **prefix + word boundary + consecutive streak − gap** -> safe **`<mark>`** from `indices`.",
-    "ARIA Combobox (**`aria-activedescendant`**) keeps typing focus inside **`<input>`**!",
+    "ARIA Combobox (**`aria-activedescendant`**) keeps typing focus inside **`<input>`**.",
     "Reset **`activeIndex = 0`** on query change; check **`isComposing`**; restore focus on **`Escape` only**."
   ],
   moreKeys: [

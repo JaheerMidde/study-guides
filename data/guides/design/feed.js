@@ -5,8 +5,8 @@ registerGuide("feed", {
   level: "Medium",
   title: "Design an infinite news feed",
   concepts: ["architecture", "performance", "caching", "accessibility"],
-  goal: "You will be able to design a production **infinite news feed** end-to-end — **cursor pagination, `IntersectionObserver` prefetch, normalized `Map`/id store, list virtualisation (windowing), optimistic likes with rollback, CLS-free images, keyboard accessibility, and scroll restoration on Back**!",
-  expects: "Classic frontend system design question! Interviewers listen for: **cursor pagination** (no duplicates when new posts arrive), **virtualisation** for 1,000+ posts, **optimistic likes with idempotency & rollback**, **fixed image aspect ratios (0 CLS)**, **'New posts' banner** (don't shift scroll!), and **scroll restoration + ARIA feed pattern**!",
+  goal: "You will be able to design a production **infinite news feed** end-to-end — **cursor pagination, `IntersectionObserver` prefetch, normalized `Map`/id store, list virtualisation (windowing), optimistic likes with rollback, CLS-free images, keyboard accessibility, and scroll restoration on Back**.",
+  expects: "Classic frontend system design question. Interviewers listen for: **cursor pagination** (no duplicates when new posts arrive), **virtualisation** for 1,000+ posts, **optimistic likes with idempotency & rollback**, **fixed image aspect ratios (0 CLS)**, **'New posts' banner** (don't shift scroll), and **scroll restoration + ARIA feed pattern**.",
   ask: [
     "How do you design an **infinite news feed** that stays smooth after scrolling 500 posts?",
     "How do **likes feel instant**, and what happens if the request fails or gets retried?",
@@ -17,9 +17,9 @@ registerGuide("feed", {
     ["Sentinel element", "An invisible empty `<div>` near the bottom observed by `IntersectionObserver` with `rootMargin: '600px'` to trigger prefetch early."],
     ["Virtualisation (windowing)", "Rendering **only visible posts + small overscan buffer** in the DOM so memory and paint stay flat even at 5,000 items."],
     ["Variable-height measurement", "Caching measured `ResizeObserver` heights per post ID so scrolling up/down in a virtualized feed doesn't jitter."],
-    ["Normalized cache", "Storing each post **once by `id`** (`byId`), while feeds hold ordered arrays of `postId`s — one like updates everywhere!"],
+    ["Normalized cache", "Storing each post **once by `id`** (`byId`), while feeds hold ordered arrays of `postId`s — one like updates everywhere."],
     ["Optimistic update", "Updating heart + count **before** the server responds, storing previous state so failure rolls back cleanly."],
-    ["Idempotent like", "Sending explicit desired state **`{ liked: true }`** (`PUT`/`DELETE`), NOT blind `toggle`, so retrying never double-flips!"],
+    ["Idempotent like", "Sending explicit desired state **`{ liked: true }`** (`PUT`/`DELETE`), NOT blind `toggle`, so retrying never double-flips."],
     ["In-flight deduplication", "Guarding `loadMore()` with `isFetching` + `AbortController` so fast scrolling never fires duplicate cursor requests."],
     ["Layout shift (CLS)", "Sending `width`/`height` (or `aspect-ratio`) with every image/video from the API so late media never pushes text down."],
     ["Scroll restoration", "Keeping the cached feed + scroll offset (or anchor post ID + viewport delta) so pressing **Back** lands at the exact post."],
@@ -28,7 +28,7 @@ registerGuide("feed", {
   ],
   like: [
     "A sushi conveyor belt",
-    "Plates keep arriving smoothly while you eat — you never move your seat or hold all 500 plates on the table!",
+    "Plates keep arriving smoothly while you eat — you never move your seat or hold all 500 plates on the table.",
     [
       ["The cursor", "Remembering the **last plate you took**, not counting from the kitchen (`?page=2`)."],
       ["Virtualisation", "Only keeping the **5–10 plates in front of you** on the table at once."],
@@ -40,15 +40,15 @@ registerGuide("feed", {
     "**Initial load:** fetch `GET /feed?limit=20` → skeleton cards with **exact aspect ratios**",
     "**Prefetch:** `IntersectionObserver` (`rootMargin: '600px'`) hits sentinel → fetch `after=nextCursor`",
     "**Merge:** store posts once in **`byId` Map** + append unique `ids[]`",
-    "**Render:** **virtualize** visible posts + overscan buffer (cache measured heights!)",
+    "**Render:** **virtualize** visible posts + overscan buffer (cache measured heights)",
     "**Mutate:** optimistic **idempotent** like (`PUT { liked: true }`) → rollback + toast on error"
   ],
   who: ["Cursor + sentinel", "Virtualize DOM", "Normalized `byId`", "Optimistic + rollback", "Restore scroll"],
-  read: "Keep **one source of truth per post**, **load before the bottom with a cursor**, **render only what's on screen**, and **never jump the user's scroll position**!",
+  read: "Keep **one source of truth per post**, **load before the bottom with a cursor**, **render only what's on screen**, and **never jump the user's scroll position**.",
   explain: [
     "A great news feed splits into **4 clean layers**: **(1) Pagination & transport:** fetch small batches (15–20 posts) with an **opaque `(created_at, id)` cursor** and `LIMIT + 1` `hasMore`. Attach an **`IntersectionObserver`** to a bottom sentinel with `rootMargin: '600px'` so the next page starts loading before the reader hits a spinner — guarded by an in-flight lock so rapid scrolling never fires two identical requests.",
-    "**(2) Data & mutations:** normalize posts **once by `id`** (`byId` map + ordered `ids[]` list). If a post appears on both Home and Profile, liking it updates **both screens at once**! Make likes **optimistic** (fill heart + increment count immediately, save snapshot for rollback + retry toast on error) and **idempotent** (`PUT /posts/:id/like` with `{ liked: true }`, *never* blind `toggle`, so a retried timeout never unlikes!).",
-    "**(3) Rendering & memory:** keep the DOM tiny with **virtualisation** (render only visible viewport + ~5 overscan rows, caching measured heights for variable text/image posts). Require the API to ship **`width` & `height`** for every image/video so the browser reserves exact space (**0 CLS**). Never auto-insert live new posts above the viewport — buffer them behind a **'5 new posts'** pill. **(4) Back navigation & a11y:** preserve cached pages + scroll anchor on **Back**, support **Retry** when pagination fails, and offer a keyboard-reachable **'Load more'** button (or WAI-ARIA `role='feed'`) so users can still reach the footer!"
+    "**(2) Data & mutations:** normalize posts **once by `id`** (`byId` map + ordered `ids[]` list). If a post appears on both Home and Profile, liking it updates **both screens at once**. Make likes **optimistic** (fill heart + increment count immediately, save snapshot for rollback + retry toast on error) and **idempotent** (`PUT /posts/:id/like` with `{ liked: true }`, *never* blind `toggle`, so a retried timeout never unlikes).",
+    "**(3) Rendering & memory:** keep the DOM tiny with **virtualisation** (render only visible viewport + ~5 overscan rows, caching measured heights for variable text/image posts). Require the API to ship **`width` & `height`** for every image/video so the browser reserves exact space (**0 CLS**). Never auto-insert live new posts above the viewport — buffer them behind a **'5 new posts'** pill. **(4) Back navigation & a11y:** preserve cached pages + scroll anchor on **Back**, support **Retry** when pagination fails, and offer a keyboard-reachable **'Load more'** button (or WAI-ARIA `role='feed'`) so users can still reach the footer."
   ],
   steps: [
     [
@@ -79,7 +79,7 @@ registerGuide("feed", {
     [
       "Handle failures, live posts, Back navigation, and a11y",
       "Keep loaded posts + show inline **Retry** on error; buffer live updates behind **'New posts'** pill; restore scroll anchor on Back; consider **'Load more'** fallback for footer/keyboard users.",
-      "These edge cases separate a real production feed from a fragile prototype!"
+      "These edge cases separate a real production feed from a fragile prototype."
     ]
   ],
   detail: {
@@ -110,7 +110,7 @@ registerGuide("feed", {
         ["Deep scroll speed", "Slow (`OFFSET 10000` scan)", "**Steady** (`(created_at, id)` index)"],
         ["Good for", "Static admin tables", "**Feeds, chats, timelines**"]
       ],
-      note: "Always create an **opaque** cursor on the server using **`(created_at, id)`** tie-breaker!"
+      note: "Always create an **opaque** cursor on the server using **`(created_at, id)`** tie-breaker."
     }
   ],
   more: {
@@ -119,15 +119,15 @@ registerGuide("feed", {
       lang: "js",
       code: "const posts = new Map();\nconst addPage = items => items.forEach(p => posts.set(p.id, p));\naddPage([{ id: 1, likes: 0 }, { id: 2, likes: 5 }]);\naddPage([{ id: 2, likes: 6 }, { id: 3, likes: 1 }]); // post 2 updated!\nconsole.log([...posts.keys()].join(' '));\nconsole.log('likes on post 2:', posts.get(2).likes);",
       out: "1 2 3\nlikes on post 2: 6",
-      see: "`Map` preserves original insertion order (`1 2 3`) while overwriting post `2` with the fresh `likes: 6` snapshot!",
+      see: "`Map` preserves original insertion order (`1 2 3`) while overwriting post `2` with the fresh `likes: 6` snapshot.",
       trade: "Uses slightly more client state structure than a raw array, eliminating duplicate/stale bugs everywhere."
     }
   },
   staff: [
-    "**Don't break keyboard / footer access:** endless scroll makes footers unreachable and creates focus traps — use WAI-ARIA `role='feed'` (with `aria-posinset`/`aria-setsize`) or switch to a **'Load more'** button after 3 auto-loads!",
-    "**Per-post mutation queues:** if a user taps Like → Unlike → Like fast while offline/slow, serialize mutations per `postId` (or attach a monotonic client version!) so an older slow response doesn't overwrite the newer tap!",
+    "**Don't break keyboard / footer access:** endless scroll makes footers unreachable and creates focus traps — use WAI-ARIA `role='feed'` (with `aria-posinset`/`aria-setsize`) or switch to a **'Load more'** button after 3 auto-loads.",
+    "**Per-post mutation queues:** if a user taps Like → Unlike → Like fast while offline/slow, serialize mutations per `postId` (or attach a monotonic client version) so an older slow response doesn't overwrite the newer tap.",
     "**Media decoding & memory cap:** pause off-screen `<video>` elements with `IntersectionObserver`, load `loading='lazy'` + responsive `srcset` images, and release far-off DOM rows via virtualisation.",
-    "**Client error boundary per card:** one malformed post JSON or broken embed shouldn't white-screen the entire feed — isolate each post card in an ErrorBoundary + fallback!"
+    "**Client error boundary per card:** one malformed post JSON or broken embed shouldn't white-screen the entire feed — isolate each post card in an ErrorBoundary + fallback."
   ],
   deeper: {
     titles: [
@@ -144,7 +144,7 @@ registerGuide("feed", {
     points: [
       ["Reserve space", "Ship image `width`/`height` in the feed JSON — **0 CLS**."],
       ["Prefetch early", "`IntersectionObserver` with `rootMargin: '600px'` + in-flight lock."],
-      ["Survive retries", "Send **`PUT { liked: true }`** / **`DELETE`** (idempotent!) + rollback snapshot."]
+      ["Survive retries", "Send **`PUT { liked: true }`** / **`DELETE`** (idempotent) + rollback snapshot."]
     ]
   },
   senior: {
@@ -164,7 +164,7 @@ registerGuide("feed", {
       [
         "Non-obvious race condition",
         [
-          ["Like → Unlike on slow 3G", "If Request #1 (`like`) arrives *after* Request #2 (`unlike`), stale server data flips the heart back on! Cancel previous or **serialize per `postId`**!"]
+          ["Like → Unlike on slow 3G", "If Request #1 (`like`) arrives *after* Request #2 (`unlike`), stale server data flips the heart back on. Cancel previous or **serialize per `postId`**."]
         ]
       ]
     ],
@@ -192,7 +192,7 @@ io.observe(sentinel);`,
     "The observer watches an empty sentinel element placed near the end of the feed.",
     "`rootMargin: '600px'` starts loading **600px early** so the reader rarely waits for a spinner.",
     "`!loading && cursor` stops duplicate in-flight requests and stops cleanly at the end of the feed.",
-    "Pair with a visible **Retry** button on error and cleanup (`io.disconnect()`) on unmount!"
+    "Pair with a visible **Retry** button on error and cleanup (`io.disconnect()`) on unmount."
   ],
   blocks: {
     main: ["javascript", "Load before the end with IntersectionObserver"],
@@ -201,12 +201,12 @@ io.observe(sentinel);`,
       "main",
       {
         lang: "javascript",
-        title: "Merge pages by id (zero duplicates!)",
+        title: "Merge pages by id (zero duplicates)",
         src: "const posts = new Map();\nconst addPage = items => items.forEach(p => posts.set(p.id, p));\n\naddPage([{ id: 1, likes: 0 }, { id: 2, likes: 5 }]);\naddPage([{ id: 2, likes: 6 }, { id: 3, likes: 1 }]); // post 2 again, but newer\nconsole.log([...posts.keys()].join(' '));\nconsole.log('likes on post 2:', posts.get(2).likes);",
         out: "1 2 3\nlikes on post 2: 6",
         notes: [
           "`Map` preserves insertion order so post `2` stays in place without jumping.",
-          "The newer copy replaces the older one so every view shows `6` likes!"
+          "The newer copy replaces the older one so every view shows `6` likes."
         ]
       }
     ]
@@ -226,27 +226,27 @@ io.observe(sentinel);`,
       "Break page numbers",
       "A feed shows 10 posts per page. You read page 1, then 2 new posts appear. What do you see at the top of page 2?",
       "Everything shifts down by two.",
-      "The **last two posts of page 1 again**! A cursor says 'after this post', so new inserts never shift what comes next."
+      "The **last two posts of page 1 again**. A cursor says 'after this post', so new inserts never shift what comes next."
     ],
     [
       "Undo a like safely",
       "An optimistic like fails with `500`. What should the reader see?",
       "The screen already filled the heart.",
-      "Heart reverts to empty, count drops back by 1, and a concise error toast offers **Retry** — never fail silently!"
+      "Heart reverts to empty, count drops back by 1, and a concise error toast offers **Retry** — never fail silently."
     ],
     [
       "Prevent double-unlike on rapid taps",
       "User taps Like then Unlike quickly on slow 3G. What breaks with `POST /toggle`?",
       "Out-of-order retry.",
-      "Blind `toggle` flips wrong state on retries! Send explicit **`PUT { liked: true }`** / **`DELETE`** and **serialize/abort stale requests per `postId`**."
+      "Blind `toggle` flips wrong state on retries. Send explicit **`PUT { liked: true }`** / **`DELETE`** and **serialize/abort stale requests per `postId`**."
     ]
   ],
   myths: [
-    ["Infinite scroll is always better than pagination.", "Browsing loves it; goal-driven search and **reaching the footer** often do better with pages or a **'Load more'** button!"],
+    ["Infinite scroll is always better than pagination.", "Browsing loves it; goal-driven search and **reaching the footer** often do better with pages or a **'Load more'** button."],
     ["A cursor is just a fancy name for a page number.", "False — it marks a **position in the stream**, immune to new inserts above."],
-    ["Optimistic updates are safe because APIs usually succeed.", "False — they are only safe with **snapshot rollback + clear error feedback + idempotent requests**!"],
-    ["Rendering 1,000 posts in React is fine if each card is simple.", "DOM, layout, paint, and image decoding explode — **virtualise** long feeds!"],
-    ["Auto-prepending new live posts keeps the feed feeling fresh.", "It causes brutal **CLS** and loses the reader's spot — show a **'New posts'** pill instead!"]
+    ["Optimistic updates are safe because APIs usually succeed.", "False — they are only safe with **snapshot rollback + clear error feedback + idempotent requests**."],
+    ["Rendering 1,000 posts in React is fine if each card is simple.", "DOM, layout, paint, and image decoding explode — **virtualise** long feeds."],
+    ["Auto-prepending new live posts keeps the feed feeling fresh.", "It causes brutal **CLS** and loses the reader's spot — show a **'New posts'** pill instead."]
   ],
   mistakes: [
     "Offset pagination duplicating/skipping posts as the feed changes.",
@@ -257,19 +257,19 @@ io.observe(sentinel);`,
   say: "I design an infinite news feed in four layers. For loading, I fetch small pages of 15 to 20 posts using opaque composite (created_at, id) cursors so live inserts never duplicate or skip items, and trigger early prefetch with an IntersectionObserver sentinel at 600px rootMargin guarded by an in-flight lock. For data, I normalize posts once into a byId map with ordered id lists so edits and likes stay consistent across views; likes are optimistic with a rollback snapshot, sent as idempotent PUT or DELETE rather than toggle, and serialized per postId so fast taps never race. For rendering, I virtualize the DOM with cached variable heights, reserve image dimensions to prevent CLS, pause off-screen videos, and isolate cards in error boundaries. Finally, I buffer new live posts behind a 'New posts' pill, preserve scroll position on Back, and offer a reachable 'Load more' fallback for keyboard and footer access.",
   follow: [
     "For memory safety in long mobile sessions I also evict far-away decoded media and watch memory growth after 10 minutes of scrolling, plus keep an error retry button inline instead of an endless spinner.",
-    ["How do you show **new posts live** without shifting scroll?", "Poll or subscribe via SSE, stash them in a **pending buffer**, and display a floating **'5 new posts'** pill — prepend only on click!"],
-    ["What if the **same like request is sent twice**?", "Make it **idempotent**: send explicit desired state (`PUT { liked: true }` or `DELETE`), not `toggle` — repeating changes nothing!"],
+    ["How do you show **new posts live** without shifting scroll?", "Poll or subscribe via SSE, stash them in a **pending buffer**, and display a floating **'5 new posts'** pill — prepend only on click."],
+    ["What if the **same like request is sent twice**?", "Make it **idempotent**: send explicit desired state (`PUT { liked: true }` or `DELETE`), not `toggle` — repeating changes nothing."],
     ["How do you **restore exact scroll position** on Back?", "Cache the loaded pages + **anchor post ID + offset**, or rely on framework scroll restoration while keeping the feed mounted/cached."],
-    ["Why might you cap auto-infinite scroll after 3 pages?", "So **keyboard/screen-reader users** and anyone looking for the **footer** can actually reach it via a **'Load more'** button!"]
+    ["Why might you cap auto-infinite scroll after 3 pages?", "So **keyboard/screen-reader users** and anyone looking for the **footer** can actually reach it via a **'Load more'** button."]
   ],
   check: [
     ["Why use a **cursor** instead of `?page=2`?", "New posts inserted above **do not shift** your position (0 duplicates, 0 skips)."],
-    ["Why send **`liked: true`** instead of **`toggle`**?", "Makes the mutation **idempotent** — retrying a timed-out request never flips the wrong state!"]
+    ["Why send **`liked: true`** instead of **`toggle`**?", "Makes the mutation **idempotent** — retrying a timed-out request never flips the wrong state."]
   ],
   quiz: [
     ["What `IntersectionObserver` option starts loading **before** the user hits the bottom?", "**`rootMargin`** (e.g. `'600px'`)."],
     ["What prevents a **1,000-post feed** from bogging down the DOM?", "**Virtualisation** (windowing — render only visible rows + overscan)."],
-    ["How should **new live posts** appear while a user is mid-scroll?", "Behind a **'New posts' pill** (never auto-prepend and shift scroll!)."],
+    ["How should **new live posts** appear while a user is mid-scroll?", "Behind a **'New posts' pill** (never auto-prepend and shift scroll)."],
     ["What prevents **images popping in** from jumping the feed?", "API sends **`width`/`height`** (or `aspect-ratio`) to reserve space (**0 CLS**)."]
   ],
   keys: [

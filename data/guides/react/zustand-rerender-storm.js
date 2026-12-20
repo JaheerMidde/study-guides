@@ -5,23 +5,23 @@ registerGuide("zustand-rerender-storm", {
   level: "Hard",
   title: "Stop a Zustand re-render storm in a live device configurator",
   concepts: ["react", "zustand", "performance", "state"],
-  goal: "You will be able to **spot and completely stop a Zustand re-render storm** in a fast-updating UI (live device configurator!) — catching the **#1 `useStore()` full-store subscription bug**, the **inline object/array selector bug (`useShallow`!)**, **unstable derived selectors**, **whole-configurator subscriptions**, and **transient `subscribe()` updates** for 60 fps canvas/sliders!",
-  expects: "Real-world Hard state-performance interview! Zustand is beloved because it's tiny and fast — **yet one careless `const { color, storage } = useStore();` or `useStore(s => ({ a: s.a, b: s.b }))` without `useShallow` re-renders EVERY component on every single update** (and in Zustand v5 actually triggers an **infinite loop** error with `getSnapshot should be cached`!).",
+  goal: "You will be able to **spot and completely stop a Zustand re-render storm** in a fast-updating UI (live device configurator) — catching the **#1 `useStore()` full-store subscription bug**, the **inline object/array selector bug (`useShallow`!)**, **unstable derived selectors**, **whole-configurator subscriptions**, and **transient `subscribe()` updates** for 60 fps canvas/sliders.",
+  expects: "Real-world Hard state-performance interview. Zustand is beloved because it's tiny and fast — **yet one careless `const { color, storage } = useStore();` or `useStore(s => ({ a: s.a, b: s.b }))` without `useShallow` re-renders EVERY component on every single update** (and in Zustand v5 actually triggers an **infinite loop** error with `getSnapshot should be cached`!).",
   ask: [
     "Why does `const { color } = useConfigStore();` re-render when `price` or `dragX` updates?",
-    "Why does **`useConfigStore((s) => ({ a: s.a, b: s.b }))`** storm (and **infinite-loop in Zustand v5**!)?",
-    "Compare **atomic selectors**, **`useShallow`**, and **transient `subscribe()`** (zero React renders!).",
+    "Why does **`useConfigStore((s) => ({ a: s.a, b: s.b }))`** storm (and **infinite-loop in Zustand v5**)?",
+    "Compare **atomic selectors**, **`useShallow`**, and **transient `subscribe()`** (zero React renders).",
     "How do you handle a live 60 fps 3D/drag slider inside a Zustand-powered configurator?"
   ],
   words: [
-    ["Full-store subscription", "`const { color } = useStore();` (NO selector!) subscribes to the **entire store** — re-renders on **EVERY** state change anywhere in the store!"],
+    ["Full-store subscription", "`const { color } = useStore();` (NO selector) subscribes to the **entire store** — re-renders on **EVERY** state change anywhere in the store."],
     ["Atomic selector", "`const color = useStore((s) => s.color);` — subscribes strictly to **one primitive/reference field** (uses `Object.is`!)."],
     ["Inline object selector bug", "`useStore((s) => ({ color: s.color, ram: s.ram }))` creates a **brand-new object `{}` on EVERY check** — `Object.is` is ALWAYS `false`!"],
-    ["Zustand v5 `useShallow`", "Built-in hook (`import { useShallow } from 'zustand/react/shallow'`) comparing selector return objects/arrays **shallowly** (`prev.a === next.a`)!"],
-    ["`getSnapshot` infinite-loop error", "React 18/19 `useSyncExternalStore` throws *'The result of getSnapshot should be cached'* when a selector returns a fresh un-memoized `{}` or `.filter()` array every call!"],
-    ["Derived array selector trap", "`useStore((s) => s.addons.filter(a => a.enabled))` returns a **new array every render** — compute with **`useMemo` outside** or **`useShallow`**!"],
-    ["Transient updates (`store.subscribe`)", "Updating a 3D mesh/canvas/slider `ref.current.style` directly via `useConfigStore.subscribe(...)` inside `useEffect` — **0 React re-renders at 60 fps!**"],
-    ["Action selector stability", "`const setColor = useStore((s) => s.setColor);` — action functions are created once, so button-only controls **never** re-render!"],
+    ["Zustand v5 `useShallow`", "Built-in hook (`import { useShallow } from 'zustand/react/shallow'`) comparing selector return objects/arrays **shallowly** (`prev.a === next.a`)."],
+    ["`getSnapshot` infinite-loop error", "React 18/19 `useSyncExternalStore` throws *'The result of getSnapshot should be cached'* when a selector returns a fresh un-memoized `{}` or `.filter()` array every call."],
+    ["Derived array selector trap", "`useStore((s) => s.addons.filter(a => a.enabled))` returns a **new array every render** — compute with **`useMemo` outside** or **`useShallow`**."],
+    ["Transient updates (`store.subscribe`)", "Updating a 3D mesh/canvas/slider `ref.current.style` directly via `useConfigStore.subscribe(...)` inside `useEffect` — **0 React re-renders at 60 fps.**"],
+    ["Action selector stability", "`const setColor = useStore((s) => s.setColor);` — action functions are created once, so button-only controls **never** re-render."],
     ["High-freq vs low-freq state", "Never mix 60 Hz mouse/camera drag coordinates into the same persisted config object as `selectedSku` unless subscribers are strictly isolated."],
     ["`useSyncExternalStore`", "The underlying React 18/19 hook Zustand uses to read store slices synchronously without tearing."],
     ["`subscribeWithSelector`", "Zustand middleware letting non-React subscribers listen to **one specific slice** (`store.subscribe(s => s.angle, update3D)`)."],
@@ -29,57 +29,57 @@ registerGuide("zustand-rerender-storm", {
   ],
   like: [
     "Subscribing to a whole newspaper vs one stock ticker alert",
-    "One picture explains why `useStore()` and `s => ({ a, b })` storm immediately!",
+    "One picture explains why `useStore()` and `s => ({ a, b })` storm immediately.",
     [
-      ["`useStore()` (no selector)", "Re-reading the **entire 60-page newspaper** every time the weather changes by 0.1°!"],
-      ["`s => ({ a: s.a, b: s.b })` (no `useShallow`)", "Asking for a **brand-new photocopy** every check, then thinking *'oh, different piece of paper — better re-read everything!'*"],
-      ["Atomic selector / `useShallow`", "Getting buzzed **only** when the *exact value* of `color` changes!"],
-      ["Transient `store.subscribe()`", "Wiring the 60 fps volume knob directly to the speaker wire — **React never even wakes up!**"]
+      ["`useStore()` (no selector)", "Re-reading the **entire 60-page newspaper** every time the weather changes by 0.1°."],
+      ["`s => ({ a: s.a, b: s.b })` (no `useShallow`)", "Asking for a **brand-new photocopy** every check, then thinking *'oh, different piece of paper — better re-read everything.'*"],
+      ["Atomic selector / `useShallow`", "Getting buzzed **only** when the *exact value* of `color` changes."],
+      ["Transient `store.subscribe()`", "Wiring the 60 fps volume knob directly to the speaker wire — **React never even wakes up.**"]
     ]
   ],
   flow: [
-    "Find stormy components in **React Profiler** (all re-rendering on 1 slider tick!)",
+    "Find stormy components in **React Profiler** (all re-rendering on 1 slider tick)",
     "Replace bare **`useStore()`** with **atomic selectors** (`s => s.color`, `s => s.setColor`)",
-    "Wrap multi-field / `.filter()` selectors in **`useShallow`** (prevents storm + v5 infinite loop!)",
-    "Keep **actions separate** (never re-render action-only buttons!)",
-    "For 60 fps drag/3D rotation: use **transient `store.subscribe()`** (0 React renders!)"
+    "Wrap multi-field / `.filter()` selectors in **`useShallow`** (prevents storm + v5 infinite loop)",
+    "Keep **actions separate** (never re-render action-only buttons)",
+    "For 60 fps drag/3D rotation: use **transient `store.subscribe()`** (0 React renders)"
   ],
   who: ["never bare `useStore()`", "atomic selectors", "**`useShallow`**", "`.filter()` trap", "transient `subscribe`"],
-  read: "Never call bare **`useStore()`** or return **fresh `{}` / `.filter()` arrays** without **`useShallow`** — pick **atomic selectors**, isolate **actions**, and push **60 fps drag ticks** through **transient `store.subscribe()`**!",
+  read: "Never call bare **`useStore()`** or return **fresh `{}` / `.filter()` arrays** without **`useShallow`** — pick **atomic selectors**, isolate **actions**, and push **60 fps drag ticks** through **transient `store.subscribe()`**.",
   explain: [
-    "In a live device configurator (selecting color, RAM, storage, engraving, live 3D rotation, dynamic price, shipping ETA), one careless Zustand call destroys frame rate in seconds. There are **3 classic storm causes**: **(1) Full-store destructuring** (`const { color } = useConfigStore()`) — with NO selector, Zustand subscribes to the **entire state object**, so dragging the 3D rotation angle 60×/sec re-renders the Price box, Specs table, Storage picker, and Add-to-Cart button **60 times a second!**",
-    "**(2) Inline object / array selectors** (`useConfigStore((s) => ({ color: s.color, ram: s.ram }))` or `s => s.addons.filter(...)`) — because Zustand checks equality with **`Object.is`**, a brand-new object/array reference fails equality **every single time**! (In Zustand v5, React's `useSyncExternalStore` actually crashes with **`'The result of getSnapshot should be cached to avoid an infinite loop'`**!). Fix it with **separate atomic selectors** (`useConfigStore(s => s.color)`) OR wrap the selector in **`useShallow`** (`from 'zustand/react/shallow'`).",
-    "**(3) Running 60 fps continuous state through React renders at all!** For live 3D camera angles, mouse drags, or smooth preview transforms, use **transient updates** via `useConfigStore.subscribe(...)` (with `subscribeWithSelector` middleware) writing straight to the canvas/WebGL/DOM `ref.current` — **zero React re-renders during drag**, updating React state only on commit/release if needed!"
+    "In a live device configurator (selecting color, RAM, storage, engraving, live 3D rotation, dynamic price, shipping ETA), one careless Zustand call destroys frame rate in seconds. There are **3 classic storm causes**: **(1) Full-store destructuring** (`const { color } = useConfigStore()`) — with NO selector, Zustand subscribes to the **entire state object**, so dragging the 3D rotation angle 60×/sec re-renders the Price box, Specs table, Storage picker, and Add-to-Cart button **60 times a second.**",
+    "**(2) Inline object / array selectors** (`useConfigStore((s) => ({ color: s.color, ram: s.ram }))` or `s => s.addons.filter(...)`) — because Zustand checks equality with **`Object.is`**, a brand-new object/array reference fails equality **every single time** (In Zustand v5, React's `useSyncExternalStore` actually crashes with **`'The result of getSnapshot should be cached to avoid an infinite loop'`**). Fix it with **separate atomic selectors** (`useConfigStore(s => s.color)`) OR wrap the selector in **`useShallow`** (`from 'zustand/react/shallow'`).",
+    "**(3) Running 60 fps continuous state through React renders at all.** For live 3D camera angles, mouse drags, or smooth preview transforms, use **transient updates** via `useConfigStore.subscribe(...)` (with `subscribeWithSelector` middleware) writing straight to the canvas/WebGL/DOM `ref.current` — **zero React re-renders during drag**, updating React state only on commit/release if needed."
   ],
   steps: [
     [
-      "Ban bare `useStore()` (always pass a selector!)",
+      "Ban bare `useStore()` (always pass a selector)",
       "Replace `const { color, price } = useConfigStore()` with separate **atomic selectors**: `const color = useConfigStore(s => s.color);` and `const price = useConfigStore(s => s.price);`.",
-      "Bonus: add an ESLint rule banning zero-argument `use*Store()` calls across your repo!"
+      "Bonus: add an ESLint rule banning zero-argument `use*Store()` calls across your repo."
     ],
     [
-      "Fix inline object / array selectors with **`useShallow`** (Zustand v5!)",
-      "`const { color, ram } = useConfigStore(useShallow((s) => ({ color: s.color, ram: s.ram })));` — shallowly compares `color` and `ram` instead of returning a brand-new failing object ref!",
+      "Fix inline object / array selectors with **`useShallow`** (Zustand v5)",
+      "`const { color, ram } = useConfigStore(useShallow((s) => ({ color: s.color, ram: s.ram })));` — shallowly compares `color` and `ram` instead of returning a brand-new failing object ref.",
       "Same rule applies to derived arrays: `useConfigStore(useShallow((s) => s.addons.filter(a => a.on)))` — or select `s.addons` and `.filter()` inside `useMemo`!"
     ],
     [
-      "Select actions separately (0 re-renders on write-only buttons!)",
+      "Select actions separately (0 re-renders on write-only buttons)",
       "`const setColor = useConfigStore((s) => s.setColor);` — action functions stay identical for the lifetime of the store, so `<ResetButton />` and `<ColorSwatch />` never re-render when `price` or `angle` changes.",
       "A button that only changes a value doesn't need to know the value."
     ],
     [
       "Use **transient `store.subscribe()`** for 60 fps live drag/3D",
-      "For continuous rotation/zoom/slider previews, subscribe **inside `useEffect`** using `subscribeWithSelector` middleware and mutate the WebGL/canvas/DOM `style.transform` directly via `ref.current` — **0 React reconciliation cycles per frame!**",
+      "For continuous rotation/zoom/slider previews, subscribe **inside `useEffect`** using `subscribeWithSelector` middleware and mutate the WebGL/canvas/DOM `style.transform` directly via `ref.current` — **0 React reconciliation cycles per frame.**",
       "At 60 changes per second, even a fast React render is too much work."
     ],
     [
       "Avoid putting high-freq updates in the same React-level context/parent",
-      "Even with perfect selectors, if `<ConfiguratorPage />` subscribes to `s.angle`, **every child inside it still re-renders via parent cascade!** Push `s.angle` down into the tiny `<AngleReadout />` leaf component.",
+      "Even with perfect selectors, if `<ConfiguratorPage />` subscribes to `s.angle`, **every child inside it still re-renders via parent cascade.** Push `s.angle` down into the tiny `<AngleReadout />` leaf component.",
       "When a parent renders, its children do too, however carefully they select their data."
     ],
     [
       "Verify storm is gone in React DevTools Profiler",
-      "Drag the slider/rotate the 3D device for 2 seconds and confirm: **0** renders on Price, Specs, Storage, and Buttons; **only** the readout leaf (or pure WebGL ref!) updates!",
+      "Drag the slider/rotate the 3D device for 2 seconds and confirm: **0** renders on Price, Specs, Storage, and Buttons; **only** the readout leaf (or pure WebGL ref) updates.",
       "You see who really renders, instead of hoping that the change helped."
     ]
   ],
@@ -118,7 +118,7 @@ registerGuide("zustand-rerender-storm", {
       ]
     },
     gives: "Silky 60 fps live configurator where changing RAM updates *only* the RAM chip + Price, and dragging the 3D model triggers **zero** React re-renders.",
-    not: "`useShallow` does **not** perform deep equality — if a selector returns nested new objects (`{ a: { x: 1 } }`), it still re-renders!"
+    not: "`useShallow` does **not** perform deep equality — if a selector returns nested new objects (`{ a: { x: 1 } }`), it still re-renders."
   },
   tables: [
     {
@@ -126,14 +126,14 @@ registerGuide("zustand-rerender-storm", {
       title: "Zustand selector patterns compared",
       head: ["Pattern", "Re-renders on unrelated update?", "Zustand v5 status"],
       rows: [
-        ["`const { color } = useStore()`", "**YES (ALL updates!)**", "Huge storm"],
-        ["`useStore(s => ({ a: s.a, b: s.b }))`", "**YES (ALWAYS!)**", "**Infinite loop error!**"],
-        ["`useStore(s => s.addons.filter(...))`", "**YES (new array!)**", "**Infinite loop error!**"],
+        ["`const { color } = useStore()`", "**YES (ALL updates)**", "Huge storm"],
+        ["`useStore(s => ({ a: s.a, b: s.b }))`", "**YES (ALWAYS)**", "**Infinite loop error.**"],
+        ["`useStore(s => s.addons.filter(...))`", "**YES (new array)**", "**Infinite loop error.**"],
         ["**`useStore(s => s.color)`** (atomic)", "**NO**", "**Fastest & cleanest**"],
         ["**`useStore(useShallow(s => ({ a, b })))`**", "**NO** (shallow equal)", "**Official v5 pattern**"],
-        ["**`store.subscribe(sel, cb)`** (transient)", "**0 React renders!**", "**Best for 60 fps!**"]
+        ["**`store.subscribe(sel, cb)`** (transient)", "**0 React renders.**", "**Best for 60 fps.**"]
       ],
-      note: "ESLint can catch bare `use*Store()` calls in seconds — saves entire teams from accidental storms!"
+      note: "ESLint can catch bare `use*Store()` calls in seconds — saves entire teams from accidental storms."
     }
   ],
   more: {
@@ -142,18 +142,18 @@ registerGuide("zustand-rerender-storm", {
       lang: "js",
       code: "const prev = { color: 'black', ram: 16 };\nconst next = { color: 'black', ram: 16 }; // returned by s => ({ color: s.color, ram: s.ram })\nconst shallowEq = (a, b) => Object.keys(a).every((k) => Object.is(a[k], b[k]));\nconsole.log('Object.is (storm!):', Object.is(prev, next));\nconsole.log('useShallow (calm!):', shallowEq(prev, next));",
       out: "Object.is (storm!): false\nuseShallow (calm!): true",
-      see: "`Object.is` fails on every fresh `{}` literal; **`useShallow`** catches that both fields stayed identical!"
+      see: "`Object.is` fails on every fresh `{}` literal; **`useShallow`** catches that both fields stayed identical."
     }
   },
   staff: [
-    "**Zustand v5 breaking change worth mentioning:** in v5, `create()` removed the old 2nd-arg equality fn and relies directly on `Object.is` (via `useSyncExternalStore`) — returning an un-memoized `{}` or `.filter()` array **immediately throws an infinite-loop error** unless wrapped in **`useShallow`**!",
-    "**Don't forget `.getState()` inside event handlers:** if `<AddToCartBtn />` only needs `selectedSku` *at click time* (never rendered in JSX!), call **`useConfigStore.getState().selectedSku`** inside `onClick` — **0 subscriptions, 0 re-renders!**",
+    "**Zustand v5 breaking change worth mentioning:** in v5, `create()` removed the old 2nd-arg equality fn and relies directly on `Object.is` (via `useSyncExternalStore`) — returning an un-memoized `{}` or `.filter()` array **immediately throws an infinite-loop error** unless wrapped in **`useShallow`**.",
+    "**Don't forget `.getState()` inside event handlers:** if `<AddToCartBtn />` only needs `selectedSku` *at click time* (never rendered in JSX), call **`useConfigStore.getState().selectedSku`** inside `onClick` — **0 subscriptions, 0 re-renders.**",
     "**Separate `useConfigStore` (durable config) from `useViewportStore` (ephemeral 60 fps drag/camera)** if teams keep accidentally selecting the whole store.",
-    "**Even cleaner API:** export custom hook selectors (`export const usePrice = () => useConfigStore(s => s.price);`) so bare `useConfigStore()` stays unexported and impossible to misuse!"
+    "**Even cleaner API:** export custom hook selectors (`export const usePrice = () => useConfigStore(s => s.price);`) so bare `useConfigStore()` stays unexported and impossible to misuse."
   ],
   deeper: {
     titles: [
-      "Reading `store.getState()` inside `onClick` (0 subscriptions!)",
+      "Reading `store.getState()` inside `onClick` (0 subscriptions)",
       "Zustand v5 `useShallow` & `getSnapshot` caching error",
       "Transient `subscribeWithSelector` for 60 fps canvas/WebGL",
       "Hiding raw `useStore` behind exported atomic selector hooks"
@@ -164,9 +164,9 @@ registerGuide("zustand-rerender-storm", {
     title: "5-second Zustand storm audit",
     after: 1,
     points: [
-      ["Grep `use\\w*Store\\(\\)`", "Replace every bare full-store call with atomic selectors!"],
+      ["Grep `use\\w*Store\\(\\)`", "Replace every bare full-store call with atomic selectors."],
       ["Grep `use\\w*Store\\(.*=> \\({` or `.filter(`", "Wrap in **`useShallow`** or move `.filter()` to `useMemo`!"],
-      ["Check 60 fps sliders/3D", "Move to **`store.subscribe()`** (0 React renders) or read `.getState()` on click!"]
+      ["Check 60 fps sliders/3D", "Move to **`store.subscribe()`** (0 React renders) or read `.getState()` on click."]
     ]
   },
   senior: {
@@ -180,13 +180,13 @@ registerGuide("zustand-rerender-storm", {
         ["60 fps drag/3D lags", "Driving frames through React state", "**`subscribeWithSelector`** -> mutate `ref.current` directly"],
         ["Prevents future storms", "Anyone imports raw `useStore`", "Export only atomic selector hooks (`usePrice`, etc.)"]
       ],
-      note: "The golden `.getState()` trick gives **zero subscriptions** for click-time-only reads!"
+      note: "The golden `.getState()` trick gives **zero subscriptions** for click-time-only reads."
     },
     groups: [
       [
         "Non-obvious parent cascade",
         [
-          ["Clean selector on `<Page />` still cascades!", "Even an atomic `useStore(s => s.angle)` at the page root re-renders the entire tree — push high-freq selectors down to tiny leaf components!"]
+          ["Clean selector on `<Page />` still cascades.", "Even an atomic `useStore(s => s.angle)` at the page root re-renders the entire tree — push high-freq selectors down to tiny leaf components."]
         ]
       ]
     ],
@@ -198,7 +198,7 @@ registerGuide("zustand-rerender-storm", {
       src: "const store = { getState: () => ({ sku: 'PRO-1TB', price: 1199 }) };\nconsole.log('Click-time read (0 subscription!):', store.getState().sku);",
       see: "`Click-time read (0 subscription!): PRO-1TB` — never subscribe when you only read inside an event handler!"
     },
-    add: "Senior engineers catch **bare `useStore()`**, **`s => ({ a, b })` / `.filter()` (and Zustand v5's `getSnapshot` loop error!)**, apply **`useShallow`**, read click-only values via **`.getState()`**, push high-freq selectors to **leaves**, use **transient `subscribeWithSelector` for 60 fps**, and **hide raw `useStore` behind typed atomic hooks**."
+    add: "Senior engineers catch **bare `useStore()`**, **`s => ({ a, b })` / `.filter()` (and Zustand v5's `getSnapshot` loop error)**, apply **`useShallow`**, read click-only values via **`.getState()`**, push high-freq selectors to **leaves**, use **transient `subscribeWithSelector` for 60 fps**, and **hide raw `useStore` behind typed atomic hooks**."
   },
   scenario: {
     title: "dragging a 3D angle slider re-renders the entire checkout sidebar 60 times a second",
@@ -224,7 +224,7 @@ registerGuide("zustand-rerender-storm", {
     },
     {
       q: "Do write-only buttons (like 'Reset') need to re-render when state changes?",
-      a: "No! Actions created once inside `create((set) => ({ reset: () => set(...) }))` have a stable function reference. Selecting `useConfigStore((s) => s.reset)` gives zero re-renders on unrelated updates."
+      a: "No. Actions created once inside `create((set) => ({ reset: () => set(...) }))` have a stable function reference. Selecting `useConfigStore((s) => s.reset)` gives zero re-renders on unrelated updates."
     },
     {
       q: "When should you use `store.subscribe(...)` instead of the `useConfigStore` hook?",
@@ -299,9 +299,9 @@ export function AddButton() {
 }`,
   walk: [
     "Replaces bare `useConfigStore()` with **atomic exported hooks** (`useColor`, `usePrice`) so callers can't accidentally subscribe to the whole store.",
-    "`SummaryBar` wraps its multi-field selector in **`useShallow`** — never storms when `angle` spins and never triggers Zustand v5's `getSnapshot` infinite-loop error!",
-    "`DevicePreview` subscribes **transiently** via `subscribeWithSelector` and mutates `boxRef.current.style.transform` directly — **0 React re-renders at 60 fps**!",
-    "`AddButton` reads `{ color, ram }` inside `onClick` via **`.getState()`** — **0 subscriptions, 0 re-renders ever**!"
+    "`SummaryBar` wraps its multi-field selector in **`useShallow`** — never storms when `angle` spins and never triggers Zustand v5's `getSnapshot` infinite-loop error.",
+    "`DevicePreview` subscribes **transiently** via `subscribeWithSelector` and mutates `boxRef.current.style.transform` directly — **0 React re-renders at 60 fps**.",
+    "`AddButton` reads `{ color, ram }` inside `onClick` via **`.getState()`** — **0 subscriptions, 0 re-renders ever**."
   ],
   blocks: {
     main: ["jsx", "Storm-free Zustand configurator (atomic + useShallow + transient)"],
@@ -347,27 +347,27 @@ export function AddButton() {
       "Why does `useStore(s => ({ a: s.a, b: s.b }))` crash in Zustand v5?",
       "React logs `'The result of getSnapshot should be cached to avoid an infinite loop'`. Why?",
       "`Object.is` on a fresh `{}`.",
-      "Every call returns a **brand-new object reference**, so `useSyncExternalStore` sees an endless 'changed' snapshot! Wrap with **`useShallow`** or split into two atomic selectors."
+      "Every call returns a **brand-new object reference**, so `useSyncExternalStore` sees an endless 'changed' snapshot. Wrap with **`useShallow`** or split into two atomic selectors."
     ],
     [
       "Optimize an `Add to Cart` button",
       "A button only needs `state.sku` when the user clicks it (never displays `sku`). How do you read it with **zero** subscriptions?",
       "Non-reactive read inside handler.",
-      "Call **`useConfigStore.getState().sku`** inside `onClick` — zero hook subscription, zero re-renders!"
+      "Call **`useConfigStore.getState().sku`** inside `onClick` — zero hook subscription, zero re-renders."
     ],
     [
       "Spot the hidden `.filter()` storm",
       "`const enabled = useStore((s) => s.addons.filter(a => a.on));` — why does this storm even if `addons` never changed?",
       "Does `.filter()` return the same array ref?",
-      "**No!** `.filter()` creates a **new array reference** every time — wrap with **`useShallow`** or select `s.addons` and filter inside `useMemo`!"
+      "**No** `.filter()` creates a **new array reference** every time — wrap with **`useShallow`** or select `s.addons` and filter inside `useMemo`!"
     ]
   ],
   myths: [
-    ["Zustand automatically tracks which destructured properties you read (`const { a } = useStore()`).", "False! Without a selector function, `useStore()` subscribes to the **entire store**!"],
-    ["`useStore(s => ({ a: s.a, b: s.b }))` only re-renders when `a` or `b` changes.", "No — returns a **new `{}` every check**! Must wrap with **`useShallow`** (or split into atomic selectors)."],
-    ["`useShallow` performs deep equality on nested objects.", "False — **shallow** top-level comparison only!"],
-    ["Every 60 fps animation value must go through React re-renders.", "Use **transient `store.subscribe()`** mutating `ref.current` directly for **0 React renders**!"],
-    ["Using `useStore(s => s.sku)` inside a button is needed just to read `sku` on click.", "Use **`useStore.getState().sku`** inside `onClick` — **0 subscriptions**!"]
+    ["Zustand automatically tracks which destructured properties you read (`const { a } = useStore()`).", "False. Without a selector function, `useStore()` subscribes to the **entire store**."],
+    ["`useStore(s => ({ a: s.a, b: s.b }))` only re-renders when `a` or `b` changes.", "No — returns a **new `{}` every check**. Must wrap with **`useShallow`** (or split into atomic selectors)."],
+    ["`useShallow` performs deep equality on nested objects.", "False — **shallow** top-level comparison only."],
+    ["Every 60 fps animation value must go through React re-renders.", "Use **transient `store.subscribe()`** mutating `ref.current` directly for **0 React renders**."],
+    ["Using `useStore(s => s.sku)` inside a button is needed just to read `sku` on click.", "Use **`useStore.getState().sku`** inside `onClick` — **0 subscriptions**."]
   ],
   mistakes: [
     "Calling `useConfigStore()` with zero arguments (bare full-store subscription).",
@@ -384,7 +384,7 @@ export function AddButton() {
     ["Does `useShallow` handle deeply nested newly-created objects?", "No — shallow top-level equality only; flatten the selector or pick atomic leaves."]
   ],
   check: [
-    ["What does calling `const { color } = useStore()` (with **no selector**) subscribe to?", "The **entire store** (re-renders on every state change anywhere!)."],
+    ["What does calling `const { color } = useStore()` (with **no selector**) subscribe to?", "The **entire store** (re-renders on every state change anywhere)."],
     ["Which Zustand v5 helper fixes `useStore(s => ({ a: s.a, b: s.b }))`?", "`useShallow` (from `'zustand/react/shallow'`)."]
   ],
   quiz: [
@@ -395,18 +395,18 @@ export function AddButton() {
   ],
   keys: [
     "Never call bare **`useStore()`** — use **atomic selectors** (or hide raw store behind custom hooks).",
-    "Wrap multi-field / `.filter()` selectors in **`useShallow`** (prevents v5 `getSnapshot` loops!).",
-    "Read click-only values via **`.getState()`** (**0 subscriptions**!).",
+    "Wrap multi-field / `.filter()` selectors in **`useShallow`** (prevents v5 `getSnapshot` loops).",
+    "Read click-only values via **`.getState()`** (**0 subscriptions**).",
     "Drive 60 fps drags/3D with **transient `subscribeWithSelector`** -> mutate `ref.current` directly."
   ],
   moreKeys: [
-    "Push high-freq selectors down into tiny leaf components (avoid parent cascade!).",
+    "Push high-freq selectors down into tiny leaf components (avoid parent cascade).",
     "Ban bare `use*Store()` calls via an ESLint rule."
   ],
   rule: "Select the smallest atom, shallow-wrap objects, read clicks with `.getState()`, and keep 60 fps off React.",
   portal: {
     good: [
-      "Ban bare `useStore()`; use atomic selectors, **`useShallow`** for objects/arrays (Zustand v5!), `.getState()` on click.",
+      "Ban bare `useStore()`; use atomic selectors, **`useShallow`** for objects/arrays (Zustand v5), `.getState()` on click.",
       "Use transient `subscribeWithSelector` mutating `ref.current` directly for 60 fps updates."
     ],
     code: {

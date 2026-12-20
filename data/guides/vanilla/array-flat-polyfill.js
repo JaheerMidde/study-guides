@@ -5,7 +5,7 @@ registerGuide("array-flat-polyfill", {
   level: "Easy",
   title: "Array.prototype.flat polyfill",
   concepts: ["js", "arrays", "recursion", "polyfills"],
-  goal: "You will be able to implement **`Array.prototype.flat(depth)`** three ways — **clean recursive**, **iterative stack (no stack overflow!)**, and **spec-faithful** (handling sparse array holes, default `depth = 1`, `depth = 0`, `Infinity`, negative depths, and `depth` coercion).",
+  goal: "You will be able to implement **`Array.prototype.flat(depth)`** three ways — **clean recursive**, **iterative stack (no stack overflow)**, and **spec-faithful** (handling sparse array holes, default `depth = 1`, `depth = 0`, `Infinity`, negative depths, and `depth` coercion).",
   expects: "Easy-to-Medium JS coding question where basic recursion passes round 1, then interviewers probe edge cases: **sparse arrays (`[1, , 3]`)**, **`depth = 0` / `-2` / `Infinity`**, **non-array `this`**, and **stack overflow on deeply nested arrays**.",
   ask: [
     "Implement a polyfill for `Array.prototype.flat(depth = 1)`.",
@@ -15,15 +15,15 @@ registerGuide("array-flat-polyfill", {
   ],
   words: [
     ["`flat(depth)`", "ES2019 array method creating a **new** array with nested sub-arrays flattened up to `depth` levels deep (default `1`)."],
-    ["Sparse array hole", "An empty slot with *no property key* (`[1, , 3]` has no index `'1'`, unlike `[1, undefined, 3]`!). `flat()` **removes holes**!"],
-    ["`Object.hasOwn` / `i in arr`", "Checks whether index `i` actually exists (distinguishing a hole from an explicit `undefined` value!)."],
+    ["Sparse array hole", "An empty slot with *no property key* (`[1, , 3]` has no index `'1'`, unlike `[1, undefined, 3]`!). `flat()` **removes holes**."],
+    ["`Object.hasOwn` / `i in arr`", "Checks whether index `i` actually exists (distinguishing a hole from an explicit `undefined` value)."],
     ["`depth = Infinity`", "Flattens **all** levels regardless of nesting depth."],
-    ["`depth = 0` or negative", "Performs zero flattening — still returns a shallow **copy** with **holes removed**!"],
+    ["`depth = 0` or negative", "Performs zero flattening — still returns a shallow **copy** with **holes removed**."],
     ["Call stack overflow", "`RangeError: Maximum call stack size exceeded` if recursion nests deeper than ~10k–15k frames."],
-    ["Explicit stack (iterative)", "Manual JS array acting as a LIFO stack (`[item, currentDepth]`) on the heap — flattens 100k+ levels safely!"],
+    ["Explicit stack (iterative)", "Manual JS array acting as a LIFO stack (`[item, currentDepth]`) on the heap — flattens 100k+ levels safely."],
     ["Mutation / non-mutating", "`flat()` **never mutates** the original array — always returns a brand-new array."],
     ["`ToIntegerOrInfinity`", "Spec rule converting `depth` (`'2' → 2`, `NaN → 0`, `1.9 → 1`, `undefined → 1`, `Infinity → Infinity`)."],
-    ["`Array.isArray(x)`", "Only real arrays are flattened — array-like objects (`{ length: 2, 0: 'a' }`) stay intact!"],
+    ["`Array.isArray(x)`", "Only real arrays are flattened — array-like objects (`{ length: 2, 0: 'a' }`) stay intact."],
     ["`flatMap(fn)`", "Runs `map(fn)` then `flat(1)` in one pass — slightly faster and clearer than chaining both."],
     ["Time complexity", "`O(N)` where `N` is total elements visited (avoiding `res.shift()`/`unshift()` which silently degrade to `O(N²)`!)."]
   ],
@@ -31,9 +31,9 @@ registerGuide("array-flat-polyfill", {
     "Unpacking nested cardboard shipping boxes",
     "This instantly explains `depth` AND sparse array holes.",
     [
-      ["`depth = 1`", "Open the outer box and tip out **one layer** of inner boxes — boxes inside *those* stay taped shut!"],
+      ["`depth = 1`", "Open the outer box and tip out **one layer** of inner boxes — boxes inside *those* stay taped shut."],
       ["`depth = Infinity`", "Keep opening every box until only items remain."],
-      ["Sparse hole `[1, , 3]`", "An empty slot with *no item at all* gets skipped when repacking — an explicit `undefined` is a labeled blank box, so you keep it!"],
+      ["Sparse hole `[1, , 3]`", "An empty slot with *no item at all* gets skipped when repacking — an explicit `undefined` is a labeled blank box, so you keep it."],
       ["Iterative stack", "A checklist on your clipboard instead of balancing 50,000 stacked boxes in your arms."]
     ]
   ],
@@ -59,7 +59,7 @@ registerGuide("array-flat-polyfill", {
     ],
     [
       "Use index loop + `i in arr` (NOT `for..of`!)",
-      "A `for..of` loop **visits sparse holes as `undefined`** and breaks the spec! Always loop `for (let i = 0; i < arr.length; i++)` and check `if (!(i in arr)) continue;`.",
+      "A `for..of` loop **visits sparse holes as `undefined`** and breaks the spec. Always loop `for (let i = 0; i < arr.length; i++)` and check `if (!(i in arr)) continue;`.",
       "Explicit `undefined` values pass `i in arr === true` and are kept."
     ],
     [
@@ -75,7 +75,7 @@ registerGuide("array-flat-polyfill", {
     [
       "Keep complexity strictly `O(N)`",
       "Use `push()`/`pop()` (`O(1)` amortized) + one final `reverse()` (`O(N)`). Avoid `shift()`/`unshift()` or repeated `result.concat()` which silently turn into `O(N²)`.",
-      "Interviewers notice `push`+`pop`+`reverse` immediately!"
+      "Interviewers notice `push`+`pop`+`reverse` immediately."
     ],
     [
       "Do NOT modify `Array.prototype` blindly in production",
@@ -85,7 +85,7 @@ registerGuide("array-flat-polyfill", {
   ],
   detail: {
     gives: "Exact spec behaviour: default `depth = 1`, removes sparse holes, preserves `undefined`, handles `Infinity`/`0`/negatives, and `O(N)` iterative safety.",
-    not: "`flat()` is **not** a deep clone — objects inside the array remain the **same references**!"
+    not: "`flat()` is **not** a deep clone — objects inside the array remain the **same references**."
   },
   tables: [
     {
@@ -95,9 +95,9 @@ registerGuide("array-flat-polyfill", {
       rows: [
         ["Recursive `for` + `i in arr`", "**Yes**", "Throws `RangeError`", "`O(N)`"],
         ["Iterative stack (`pop`/`push` + `reverse`)", "**Yes**", "**Safe (heap stack)**", "`O(N)`"],
-        ["`arr.reduce((a,b)=>a.concat(...), [])`", "Loses quirk clarity", "Overflow if recursive", "**`O(N²)`** (copies `a` every step!)"]
+        ["`arr.reduce((a,b)=>a.concat(...), [])`", "Loses quirk clarity", "Overflow if recursive", "**`O(N²)`** (copies `a` every step)"]
       ],
-      note: "Mentioning why `reduce + concat` is `O(N²)` and why `for..of` mishandles sparse holes scores instant senior points!"
+      note: "Mentioning why `reduce + concat` is `O(N²)` and why `for..of` mishandles sparse holes scores instant senior points."
     }
   ],
   more: {
@@ -106,12 +106,12 @@ registerGuide("array-flat-polyfill", {
       lang: "js",
       code: "const sparse = [1, , undefined, 3];\nconst viaForOf = [];\nfor (const x of sparse) viaForOf.push(x);\nconst viaIn = [];\nfor (let i = 0; i < sparse.length; i++) if (i in sparse) viaIn.push(sparse[i]);\nconsole.log('for..of:', viaForOf);\nconsole.log('i in arr:', viaIn);\nconsole.log('native flat:', sparse.flat());",
       out: "for..of: [ 1, undefined, undefined, 3 ]\ni in arr: [ 1, undefined, 3 ]\nnative flat: [ 1, undefined, 3 ]",
-      see: "`for..of` turned the hole into a fake `undefined` — `i in arr` matches native `.flat()` perfectly!"
+      see: "`for..of` turned the hole into a fake `undefined` — `i in arr` matches native `.flat()` perfectly."
     }
   },
   staff: [
     "Note that **native `Array.prototype.flat` is safe for plain arrays**, so in real apps only polyfill for ancient browsers — never overwrite built-in prototypes without checking spec compatibility.",
-    "Always avoid **`reduce((acc, x) => acc.concat(...), [])`** on large inputs: repeatedly reallocating `acc` copies every earlier element again (`O(N²)` memory churn!).",
+    "Always avoid **`reduce((acc, x) => acc.concat(...), [])`** on large inputs: repeatedly reallocating `acc` copies every earlier element again (`O(N²)` memory churn).",
     "When implementing **`Array.prototype.myFlat`**, check `Object(this)` and `len >>> 0` (ToLength) just like the ECMAScript spec does for generic array-like receivers.",
     "Prefer **`arr.flatMap(fn)`** over `arr.map(fn).flat(1)` when mapping 1-to-many (or filter+map in one pass by returning `[]` or `[val]`)."
   ],
@@ -130,7 +130,7 @@ registerGuide("array-flat-polyfill", {
     points: [
       ["Default depth", "`[1, [2, [3]]].flat()` → `[1, 2, [3]]`."],
       ["Holes vs `undefined`", "`[1, , undefined, [2, , 3]].flat()` → `[1, undefined, 2, 3]`."],
-      ["Edge depths", "`flat(0)`, `flat(-1)`, `flat(NaN)` copy without flattening (holes still removed!); `flat(Infinity)` flattens all."]
+      ["Edge depths", "`flat(0)`, `flat(-1)`, `flat(NaN)` copy without flattening (holes still removed); `flat(Infinity)` flattens all."]
     ]
   },
   senior: {
@@ -141,8 +141,8 @@ registerGuide("array-flat-polyfill", {
         ["Default (`undefined`)", "`depth = 1`"],
         ["`depth = 0`, `-5`, `NaN`, `null`", "No flatten, shallow copy, **holes removed**"],
         ["`depth = Infinity`", "Flattens arbitrarily deep"],
-        ["`[1, , 3]` (sparse hole)", "`[1, 3]` (skipped!)"],
-        ["`[1, undefined, 3]`", "`[1, undefined, 3]` (preserved!)"],
+        ["`[1, , 3]` (sparse hole)", "`[1, 3]` (skipped)"],
+        ["`[1, undefined, 3]`", "`[1, undefined, 3]` (preserved)"],
         ["Array-like `{ length: 2, 0: 'a' }`", "Not flattened (`Array.isArray` is `false`)"]
       ],
       note: "Don't mutate the input array; don't copy references with `concat` in a loop."
@@ -151,7 +151,7 @@ registerGuide("array-flat-polyfill", {
       [
         "Non-obvious coercion",
         [
-          ["`flat(undefined)` vs `flat(null)`", "`undefined` triggers default `1`; `Number(null)` is **`0`** (no flattening)!"]
+          ["`flat(undefined)` vs `flat(null)`", "`undefined` triggers default `1`; `Number(null)` is **`0`** (no flattening)."]
         ]
       ]
     ],
@@ -198,7 +198,7 @@ registerGuide("array-flat-polyfill", {
   walk: [
     "`maxDepth` converts `depth` accurately (`'2' → 2`, `1.9 → 1`, `NaN → 0`, `Infinity → Infinity`, `undefined → 1` via default param).",
     "Checking `if (i in arr)` skips sparse array holes while preserving explicit `undefined` values.",
-    "Using an explicit JS `stack` on the heap prevents `RangeError` even at 50,000 nesting levels!",
+    "Using an explicit JS `stack` on the heap prevents `RangeError` even at 50,000 nesting levels.",
     "Pushing forward + popping from back reverses element order — calling **`result.reverse()` once** at the end restores exact left-to-right order in **`O(N)`** time."
   ],
   blocks: {
@@ -234,13 +234,13 @@ registerGuide("array-flat-polyfill", {
       "Predict `[1, , [2, , 3], undefined].flat(1)`",
       "Which values survive and which disappear?",
       "Holes vs explicit `undefined`.",
-      "`[1, 2, 3, undefined]` — both empty holes are removed; explicit `undefined` is preserved!"
+      "`[1, 2, 3, undefined]` — both empty holes are removed; explicit `undefined` is preserved."
     ],
     [
       "Why is `reduce + concat` slow on huge arrays?",
       "Explain the time complexity of `arr.reduce((acc, x) => acc.concat(Array.isArray(x) ? flat(x) : x), [])`.",
       "Does `concat` mutate `acc`?",
-      "No — `concat` creates a **new** array copying all previous elements every iteration, turning linear work into **`O(N²)`**!"
+      "No — `concat` creates a **new** array copying all previous elements every iteration, turning linear work into **`O(N²)`**."
     ],
     [
       "Predict `depth = null` vs `depth = undefined`",
@@ -254,10 +254,10 @@ registerGuide("array-flat-polyfill", {
     ["`for..of` loops preserve sparse holes cleanly.", "`for..of` converts holes into `undefined` — use an index loop + `i in arr`."],
     ["`flat(0)` returns the exact same array reference.", "No — it returns a **new shallow copy** with holes removed."],
     ["Recursion is always fine for `flat(Infinity)`.", "Deep nesting (~10k–15k levels) throws `RangeError` — use an explicit heap stack."],
-    ["`flat(Infinity)` deep-clones nested objects.", "No — objects inside stay shared references!"]
+    ["`flat(Infinity)` deep-clones nested objects.", "No — objects inside stay shared references."]
   ],
   mistakes: [
-    "Using `for..of` or `forEach` without noticing hole semantics (`forEach` skips holes, `for..of` doesn't!).",
+    "Using `for..of` or `forEach` without noticing hole semantics (`forEach` skips holes, `for..of` doesn't).",
     "Using `stack.shift()` / `unshift()` in an iterative solution (`O(N²)` slowdown).",
     "Forgetting `Math.trunc` / `NaN` handling for weird `depth` inputs.",
     "Mutating the caller's input array instead of returning a new array."

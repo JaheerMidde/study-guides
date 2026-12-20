@@ -5,8 +5,8 @@ registerGuide("refactor-form-usereducer", {
   level: "Medium",
   title: "Refactor a form with 9 useState calls into a useReducer",
   concepts: ["react", "hooks", "state", "refactoring"],
-  goal: "You will know **when 9 scattered `useState` calls belong in a `useReducer`**, how to design **clean semantic actions (`FIELD_CHANGED`, `SUBMIT_START`, `SUBMIT_ERROR`, `RESET`)**, **impossible-state elimination**, **pure unit-testable reducers**, and **the bonus win: `dispatch` is guaranteed referentially stable forever!**",
-  expects: "Practical Medium React refactoring interview. Interviewers aren't testing boilerplate syntax — they check **whether you group *coupled* state transitions cleanly** (like `SUBMIT_START` flipping status, clearing errors, and incrementing attempt count atomically!) and **test the pure reducer with zero React rendering**.",
+  goal: "You will know **when 9 scattered `useState` calls belong in a `useReducer`**, how to design **clean semantic actions (`FIELD_CHANGED`, `SUBMIT_START`, `SUBMIT_ERROR`, `RESET`)**, **impossible-state elimination**, **pure unit-testable reducers**, and **the bonus win: `dispatch` is guaranteed referentially stable forever.**",
+  expects: "Practical Medium React refactoring interview. Interviewers aren't testing boilerplate syntax — they check **whether you group *coupled* state transitions cleanly** (like `SUBMIT_START` flipping status, clearing errors, and incrementing attempt count atomically) and **test the pure reducer with zero React rendering**.",
   ask: [
     "When is `useReducer` clearly better than 9 separate `useState` calls?",
     "How do you design actions in `useReducer` — setter-style (`SET_NAME`) vs event-style (`FIELD_CHANGED` / `SUBMIT_START`)?",
@@ -15,16 +15,16 @@ registerGuide("refactor-form-usereducer", {
   ],
   words: [
     ["`useReducer(reducer, initial)`", "React hook managing complex or **coupled** state through a pure function `(state, action) => nextState` and a stable `dispatch(action)`."],
-    ["Pure reducer", "Given the same `(state, action)`, always returns the exact same new state — **zero** side effects (`fetch`, `Date.now()`, mutations)!"],
+    ["Pure reducer", "Given the same `(state, action)`, always returns the exact same new state — **zero** side effects (`fetch`, `Date.now()`, mutations)."],
     ["Action object", "Plain object describing **what happened** (e.g. `{ type: 'SUBMIT_START' }`, `{ type: 'FIELD_CHANGED', field: 'email', value: '...' }`)."],
     ["Coupled state transitions", "When one user event updates **3–4 fields together** (e.g. `SUBMIT_SUCCESS` sets `status: 'success'`, clears `errors`, resets `dirty: false`!)."],
-    ["Impossible state", "A broken combination allowed by scattered booleans — e.g. `isSubmitting: true` AND `isSuccess: true` AND `error: 'Bad email'` simultaneously!"],
-    ["Event-style actions", "Naming actions after **what the user did** (`SUBMIT_CLICKED`, `STEP_NEXT`), not dumb setters (`SET_LOADING`, `SET_ERROR`) — keeps business rules inside the reducer!"],
+    ["Impossible state", "A broken combination allowed by scattered booleans — e.g. `isSubmitting: true` AND `isSuccess: true` AND `error: 'Bad email'` simultaneously."],
+    ["Event-style actions", "Naming actions after **what the user did** (`SUBMIT_CLICKED`, `STEP_NEXT`), not dumb setters (`SET_LOADING`, `SET_ERROR`) — keeps business rules inside the reducer."],
     ["Stable `dispatch` identity", "React guarantees `dispatch` **never changes reference** across renders — ideal for `React.memo` child inputs and `DispatchContext`!"],
-    ["Exhaustive `switch`", "Handling every action type cleanly (throwing/returning state on `default`, or TS `never` check so new actions can't be forgotten!)."],
-    ["Lazy initializer (`3rd arg`)", "`useReducer(reducer, rawProps, initFn)` computes initial state **only once on mount** (avoids recomputing heavy initial state every render!)."],
+    ["Exhaustive `switch`", "Handling every action type cleanly (throwing/returning state on `default`, or TS `never` check so new actions can't be forgotten)."],
+    ["Lazy initializer (`3rd arg`)", "`useReducer(reducer, rawProps, initFn)` computes initial state **only once on mount** (avoids recomputing heavy initial state every render)."],
     ["Field-level validation", "Computing `errors` purely inside the reducer (on blur/change/submit) or deriving cleanly during render."],
-    ["`dirty` flag / `reset`", "Tracking whether the user edited anything (to warn before leaving!) and restoring exact `initialState` with one `{ type: 'RESET' }` action."],
+    ["`dirty` flag / `reset`", "Tracking whether the user edited anything (to warn before leaving) and restoring exact `initialState` with one `{ type: 'RESET' }` action."],
     ["When NOT to use `useReducer`", "Simple 1–2 independent flags (`isOpen`, `query`) — stick with plain `useState`!"]
   ],
   like: [
@@ -32,21 +32,21 @@ registerGuide("refactor-form-usereducer", {
     "One visual makes `useReducer` vs 9 `useState`s click immediately.",
     [
       ["9 `useState` calls", "Pressing **Takeoff** means flipping 5 separate switches yourself — easy to forget switch #4 and leave `errorBanner = true` while `isSubmitting = true`!"],
-      ["`useReducer` (`dispatch({ type: 'SUBMIT_START' })`)", "Pressing **one** labeled event button runs the entire atomic transition inside one pure, testable function!"]
+      ["`useReducer` (`dispatch({ type: 'SUBMIT_START' })`)", "Pressing **one** labeled event button runs the entire atomic transition inside one pure, testable function."]
     ]
   ],
   flow: [
     "Group the 9 states into `{ values, touched, errors, status, submitCount }`",
-    "Model **`status: 'idle' | 'submitting' | 'success' | 'error'`** (no impossible booleans!)",
+    "Model **`status: 'idle' | 'submitting' | 'success' | 'error'`** (no impossible booleans)",
     "Write **event-style actions**: `FIELD_CHANGED`, `FIELD_BLURRED`, `SUBMIT_START`, `SUBMIT_SUCCESS`, `SUBMIT_ERROR`, `RESET`",
-    "Keep reducer **100% pure** (call `fetch` in handler, dispatch outcomes!)",
-    "Test the reducer directly in Vitest with zero DOM!"
+    "Keep reducer **100% pure** (call `fetch` in handler, dispatch outcomes)",
+    "Test the reducer directly in Vitest with zero DOM."
   ],
   who: ["atomic transitions", "no impossible states", "event-style actions", "pure & testable", "stable `dispatch`"],
-  read: "Move 9 scattered `useState` calls into **`useReducer`** when **one event updates several fields together** — model explicit `status` unions, keep the reducer **pure**, and enjoy a **forever-stable `dispatch`**!",
+  read: "Move 9 scattered `useState` calls into **`useReducer`** when **one event updates several fields together** — model explicit `status` unions, keep the reducer **pure**, and enjoy a **forever-stable `dispatch`**.",
   explain: [
     "When a form grows to 9 separate `useState` calls (`email`, `password`, `name`, `isSubmitting`, `isSuccess`, `submitError`, `fieldErrors`, `touched`, `dirty`), updating one event like *Submit* requires calling 4–5 setters in sync — making it trivially easy to leave stale errors or contradictory booleans (`isSubmitting: true && isSuccess: true`).",
-    "Refactoring into **`useReducer`** collects everything into **one cohesive state object** and moves all transition rules into a **single pure `(state, action) => nextState` function** outside the component. Now `dispatch({ type: 'SUBMIT_START' })` atomically flips `status: 'submitting'`, clears `submitError`, and marks all fields `touched` in **one readable, unit-testable step**!",
+    "Refactoring into **`useReducer`** collects everything into **one cohesive state object** and moves all transition rules into a **single pure `(state, action) => nextState` function** outside the component. Now `dispatch({ type: 'SUBMIT_START' })` atomically flips `status: 'submitting'`, clears `submitError`, and marks all fields `touched` in **one readable, unit-testable step**.",
     "Remember two senior details: (1) write **event-style actions** (`FIELD_CHANGED`, `SUBMIT_ERROR`), NOT thin setter wrappers (`SET_IS_SUBMITTING`); (2) keep the reducer **100% pure** — run `fetch()` inside your `handleSubmit` async handler and `dispatch` the result (`SUBMIT_SUCCESS` or `SUBMIT_ERROR`). Bonus: `dispatch` keeps the **exact same reference forever**, never breaking `React.memo` children or `DispatchContext`!"
   ],
   steps: [
@@ -56,14 +56,14 @@ registerGuide("refactor-form-usereducer", {
       "Group related data cleanly: `{ values, touched, errors, status, formError, dirty }`."
     ],
     [
-      "Design semantic event-style actions (NOT dumb setters!)",
+      "Design semantic event-style actions (NOT dumb setters)",
       "Bad: `SET_LOADING`, `SET_FORM_ERROR`, `SET_EMAIL`. Good: **`FIELD_CHANGED`**, **`FIELD_BLURRED`**, **`SUBMIT_START`**, **`SUBMIT_SUCCESS`**, **`SUBMIT_ERROR`**, **`RESET`**.",
       "Centralizes business logic inside the reducer so components simply report *what happened*."
     ],
     [
       "Keep the reducer 100% pure & immutable",
       "Always return new objects (`{ ...state, values: { ...state.values, [field]: value } }`) — **never mutate `state.values[field] = value`!**",
-      "Remember: `<StrictMode>` calls reducers **twice** in dev specifically to catch accidental mutations!"
+      "Remember: `<StrictMode>` calls reducers **twice** in dev specifically to catch accidental mutations."
     ],
     [
       "Put async side effects (`fetch`) in the event handler",
@@ -73,11 +73,11 @@ registerGuide("refactor-form-usereducer", {
     [
       "Leverage `dispatch` stability for child fields & Context",
       "Because React guarantees `dispatch` never changes reference across renders, passing `dispatch` into `React.memo` field components or `DispatchContext` never triggers spurious re-renders.",
-      "One `dispatch` replaces passing 9 separate setter callbacks!"
+      "One `dispatch` replaces passing 9 separate setter callbacks."
     ],
     [
       "Unit test the pure reducer in milliseconds",
-      "Import `formReducer` and `initialState` directly into Vitest — pass inputs, assert exact outputs! Zero `render()`, zero DOM, zero jsdom overhead.",
+      "Import `formReducer` and `initialState` directly into Vitest — pass inputs, assert exact outputs. Zero `render()`, zero DOM, zero jsdom overhead.",
       "Also note: for massive enterprise forms with nested arrays & schema validation, compare `useReducer` with **React Hook Form + Zod** (or React 19 `useActionState`)."
     ]
   ],
@@ -95,24 +95,24 @@ registerGuide("refactor-form-usereducer", {
         ["Multi-field updates", "Scattered 4–5 setters per handler", "**1 atomic `dispatch()`**"],
         ["Callbacks passed to children", "Up to 9 separate setters", "**1 forever-stable `dispatch`**"],
         ["Unit testing logic", "Must mount full component", "**Plain `expect(reducer(s, a))`**"],
-        ["Simple 1–2 flags", "**Simpler & cleaner!**", "Overkill boilerplate"]
+        ["Simple 1–2 flags", "**Simpler & cleaner.**", "Overkill boilerplate"]
       ],
-      note: "Keep `useState` for simple independent flags; reach for **`useReducer`** when **transitions are coupled**!"
+      note: "Keep `useState` for simple independent flags; reach for **`useReducer`** when **transitions are coupled**."
     }
   ],
   more: {
     6: {
-      how: "Unit-test the pure `formReducer` directly in plain Node JS (zero React needed!):",
+      how: "Unit-test the pure `formReducer` directly in plain Node JS (zero React needed):",
       lang: "js",
       code: "function formReducer(state, action) {\n  switch (action.type) {\n    case 'FIELD_CHANGED':\n      return { ...state, dirty: true, values: { ...state.values, [action.field]: action.value } };\n    case 'SUBMIT_START':\n      return { ...state, status: 'submitting', formError: null };\n    case 'SUBMIT_ERROR':\n      return { ...state, status: 'error', formError: action.error };\n    default:\n      return state;\n  }\n}\nlet s = { status: 'idle', dirty: false, formError: null, values: { email: '' } };\ns = formReducer(s, { type: 'FIELD_CHANGED', field: 'email', value: 'a@b.com' });\ns = formReducer(s, { type: 'SUBMIT_START' });\nconsole.log(s);",
       out: "{ status: 'submitting', dirty: true, formError: null, values: { email: 'a@b.com' } }",
-      see: "One clean transition per event — **100% testable in plain Node in <1 ms!**"
+      see: "One clean transition per event — **100% testable in plain Node in <1 ms.**"
     }
   },
   staff: [
-    "**Don't mutate `state` inside a reducer** (even nested `state.values.email = x`) — `<StrictMode>` invokes reducers twice in dev to expose mutations immediately! (Reach for `useImmerReducer` if nesting gets deep.)",
+    "**Don't mutate `state` inside a reducer** (even nested `state.values.email = x`) — `<StrictMode>` invokes reducers twice in dev to expose mutations immediately (Reach for `useImmerReducer` if nesting gets deep.)",
     "**Lazy initialization:** pass `useReducer(formReducer, initialProps, createInitialState)` as the 3rd arg so building initial form state from props runs **only once on mount**.",
-    "**Compare with React 19 `useActionState`:** for simple server-mutation forms with `FormData`, React 19's `useActionState` replaces manual `status: 'submitting'` + `formError` boilerplate cleanly!",
+    "**Compare with React 19 `useActionState`:** for simple server-mutation forms with `FormData`, React 19's `useActionState` replaces manual `status: 'submitting'` + `formError` boilerplate cleanly.",
     "**Keep derived validity out of state:** compute `const canSubmit = Object.keys(state.errors).length === 0 && state.status !== 'submitting';` during render instead of storing `isValid` in the reducer."
   ],
   deeper: {
@@ -130,7 +130,7 @@ registerGuide("refactor-form-usereducer", {
     points: [
       ["Step 1: Collapse booleans", "Replace `isSubmitting`/`isSuccess`/`isError` with one `status` union."],
       ["Step 2: Name actions as events", "`FIELD_CHANGED`, `SUBMIT_START`, `SUBMIT_SUCCESS`, `SUBMIT_ERROR`, `RESET`."],
-      ["Step 3: Move `formReducer` out", "Keep it pure, export it, and write fast unit tests with zero DOM!"]
+      ["Step 3: Move `formReducer` out", "Keep it pure, export it, and write fast unit tests with zero DOM."]
     ]
   },
   senior: {
@@ -142,15 +142,15 @@ registerGuide("refactor-form-usereducer", {
         ["Actions", "Event-style (`SUBMIT_START`), never thin setters (`SET_LOADING`)"],
         ["Purity", "Zero mutations, zero `fetch`, zero `Date.now()` inside reducer"],
         ["Side effects", "Run async `fetch` inside event handler; dispatch outcomes"],
-        ["Testing", "Import pure reducer directly into Vitest (no component mount!)"]
+        ["Testing", "Import pure reducer directly into Vitest (no component mount)"]
       ],
-      note: "With TypeScript, add an exhaustive `never` check in `default:` so unhandled action types become compile errors!"
+      note: "With TypeScript, add an exhaustive `never` check in `default:` so unhandled action types become compile errors."
     },
     groups: [
       [
         "Non-obvious gotcha",
         [
-          ["Passing `init(props)` as 2nd arg instead of 3rd", "`useReducer(fn, buildInitial(props))` calls `buildInitial` **every render**! Pass `useReducer(fn, props, buildInitial)` (3rd arg) for lazy one-time init."]
+          ["Passing `init(props)` as 2nd arg instead of 3rd", "`useReducer(fn, buildInitial(props))` calls `buildInitial` **every render**. Pass `useReducer(fn, props, buildInitial)` (3rd arg) for lazy one-time init."]
         ]
       ]
     ],
@@ -257,10 +257,10 @@ export function SignupForm({ onSubmitApi }) {
   );
 }`,
   walk: [
-    "Replaces 9 scattered `useState` calls with one cohesive state object and a single `status` union (zero impossible states!).",
+    "Replaces 9 scattered `useState` calls with one cohesive state object and a single `status` union (zero impossible states).",
     "Event-style actions (`FIELD_CHANGED`, `SUBMIT_START`, `SUBMIT_SUCCESS`, `SUBMIT_ERROR`, `RESET`) make every transition atomic and readable.",
-    "`formReducer` is **100% pure and exported** — unit test every edge case directly in Vitest without mounting JSX!",
-    "Notice one subtle detail: `handleSubmit` checks `validate(state.values)` before awaiting `onSubmitApi` because `dispatch` updates state on the *next* render, not synchronously!"
+    "`formReducer` is **100% pure and exported** — unit test every edge case directly in Vitest without mounting JSX.",
+    "Notice one subtle detail: `handleSubmit` checks `validate(state.values)` before awaiting `onSubmitApi` because `dispatch` updates state on the *next* render, not synchronously."
   ],
   blocks: {
     main: ["jsx", "Refactored SignupForm using pure formReducer"],
@@ -269,7 +269,7 @@ export function SignupForm({ onSubmitApi }) {
       "main",
       {
         lang: "jsx",
-        title: "Lazy initialization (runs ONCE on mount!)",
+        title: "Lazy initialization (runs ONCE on mount)",
         src: "// BAD: buildInitial(props) executes on EVERY render!\nconst [state, dispatch] = useReducer(formReducer, buildInitial(props));\n\n// GOOD: 3rd argument runs ONLY once on mount!\nconst [state, dispatch] = useReducer(formReducer, props, buildInitial);",
         notes: [
           "Same principle as `useState(() => buildInitial(props))`!"
@@ -296,27 +296,27 @@ export function SignupForm({ onSubmitApi }) {
       "Why shouldn't `formReducer` call `fetch()` directly?",
       "What breaks if you put `await fetch('/api/signup')` inside `case 'SUBMIT_START':`?",
       "Reducer purity & return type.",
-      "Reducers must be **pure and synchronous** (StrictMode invokes them twice in dev, and an `async` reducer returns a **Promise** instead of state!)."
+      "Reducers must be **pure and synchronous** (StrictMode invokes them twice in dev, and an `async` reducer returns a **Promise** instead of state)."
     ],
     [
       "Why did `handleSubmit` still check `validate(state.values)` after `dispatch({ type: 'SUBMIT_START' })`?",
       "Can `handleSubmit` read the updated `state.status` on the very next line after `dispatch`?",
       "State snapshot rule.",
-      "**No!** `dispatch` schedules the next render — `state` inside `handleSubmit` stays the current render's frozen snapshot."
+      "**No** `dispatch` schedules the next render — `state` inside `handleSubmit` stays the current render's frozen snapshot."
     ],
     [
       "What's wrong with `{ type: 'SET_EMAIL' }`, `{ type: 'SET_LOADING' }`, `{ type: 'SET_ERROR' }`?",
       "Compare setter-style vs event-style actions.",
       "Where do business rules live?",
-      "Setter-style actions scatter multi-field coordination right back into every component handler! Event-style actions (`SUBMIT_START`) keep rules centralized in the reducer."
+      "Setter-style actions scatter multi-field coordination right back into every component handler. Event-style actions (`SUBMIT_START`) keep rules centralized in the reducer."
     ]
   ],
   myths: [
-    ["`useReducer` should replace `useState` in every component.", "Overkill for 1–2 simple independent flags (`isOpen`, `query`). Use it when state transitions are **coupled**!"],
-    ["Mutating `state.values[field] = value; return state;` works inside `useReducer`.", "Never mutate! Same reference causes React to **bail out** and breaks StrictMode double-invocation."],
+    ["`useReducer` should replace `useState` in every component.", "Overkill for 1–2 simple independent flags (`isOpen`, `query`). Use it when state transitions are **coupled**."],
+    ["Mutating `state.values[field] = value; return state;` works inside `useReducer`.", "Never mutate. Same reference causes React to **bail out** and breaks StrictMode double-invocation."],
     ["Reducers can be `async` functions that call `fetch()`.", "Reducers must be **100% pure and synchronous** — put async calls in event handlers."],
-    ["`dispatch` changes identity every render just like inline callbacks.", "React **guarantees `dispatch` is referentially stable forever**!"],
-    ["Passing `useReducer(fn, build(props))` only calls `build(props)` once.", "It runs on **every render**! Pass `build` as the **3rd argument**: `useReducer(fn, props, build)`."]
+    ["`dispatch` changes identity every render just like inline callbacks.", "React **guarantees `dispatch` is referentially stable forever**."],
+    ["Passing `useReducer(fn, build(props))` only calls `build(props)` once.", "It runs on **every render**. Pass `build` as the **3rd argument**: `useReducer(fn, props, build)`."]
   ],
   mistakes: [
     "Mutating nested `state.values` inside the reducer instead of copying.",
@@ -343,9 +343,9 @@ export function SignupForm({ onSubmitApi }) {
     ["Can you read the updated `state` on the line right after `dispatch(...)`?", "**No** — `state` is the current render's snapshot; the update applies on the next render."]
   ],
   keys: [
-    "Use `useReducer` for **coupled multi-field transitions** (keep `useState` for 1–2 flags!).",
+    "Use `useReducer` for **coupled multi-field transitions** (keep `useState` for 1–2 flags).",
     "Replace contradictory booleans with one **`status` union** + **event-style actions**.",
-    "Keep reducer **100% pure & synchronous** (unit-test with zero DOM!; `fetch` in handlers).",
+    "Keep reducer **100% pure & synchronous** (unit-test with zero DOM; `fetch` in handlers).",
     "**`dispatch`** is stable forever; pass heavy init as the **3rd lazy arg**."
   ],
   moreKeys: [
@@ -356,7 +356,7 @@ export function SignupForm({ onSubmitApi }) {
   portal: {
     good: [
       "Group coupled state into one object + `status` union + event-style actions (`SUBMIT_START`, `RESET`).",
-      "Pure sync reducer (unit-testable, no `fetch`/mutation!), forever-stable `dispatch`, 3rd-arg lazy init."
+      "Pure sync reducer (unit-testable, no `fetch`/mutation), forever-stable `dispatch`, 3rd-arg lazy init."
     ],
     code: {
       lang: "jsx",

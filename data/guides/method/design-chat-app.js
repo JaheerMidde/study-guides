@@ -5,8 +5,8 @@ registerGuide("design-chat-app", {
   level: "Hard",
   title: "Design a chat application: ordering, delivery state and offline",
   concepts: ["system-design", "realtime", "offline", "data-structures"],
-  goal: "You will be able to **architect a WhatsApp/Slack-grade real-time chat system** focusing on the **3 hardest distributed-UI problems** — **canonical message ordering** (never trust client clocks — server sequence IDs!), **exact delivery state machine** (`sending → sent → delivered → read | failed` + idempotent retries!), and **offline resilience** (IndexedDB local store, persistent outbox queue, reconnect gap sync, and WebSocket heartbeat/backoff)!",
-  expects: "Top-tier Hard frontend system design question. Candidates who only draw `<ChatBox />` + `WebSocket` fail fast — interviewers specifically probe **what happens when clocks disagree, Wi-Fi drops mid-send, packets arrive out of order or duplicated, and a laptop wakes up 2 hours later missing 140 messages!**",
+  goal: "You will be able to **architect a WhatsApp/Slack-grade real-time chat system** focusing on the **3 hardest distributed-UI problems** — **canonical message ordering** (never trust client clocks — server sequence IDs), **exact delivery state machine** (`sending → sent → delivered → read | failed` + idempotent retries), and **offline resilience** (IndexedDB local store, persistent outbox queue, reconnect gap sync, and WebSocket heartbeat/backoff).",
+  expects: "Top-tier Hard frontend system design question. Candidates who only draw `<ChatBox />` + `WebSocket` fail fast — interviewers specifically probe **what happens when clocks disagree, Wi-Fi drops mid-send, packets arrive out of order or duplicated, and a laptop wakes up 2 hours later missing 140 messages.**",
   ask: [
     "Why **can't** you trust `Date.now()` from senders' phones to order messages in a group chat?",
     "Walk through the **monotonic delivery state machine** (`sending → sent → delivered → read | failed`) — what prevents a late `delivered` event from overwriting `read`?",
@@ -14,46 +14,46 @@ registerGuide("design-chat-app", {
     "Choose your **real-time transport** (WebSocket vs SSE vs Long Polling) and justify it."
   ],
   words: [
-    ["Server-assigned sequence (`seq` / Snowflake)", "Monotonic ID assigned **by the authoritative server** per conversation — guarantees **every participant sees the exact same order** regardless of skewed phone clocks!"],
-    ["Clock skew", "Phone A thinks it's `12:00:05`, Phone B thinks it's `11:58:10` — sorting by client `createdAt` scrambles conversations completely!"],
-    ["Delivery state machine", "Strictly **forward-only** rank: `sending (0) → sent (1) → delivered (2) → read (3)` (plus `failed` side state!). Never regress `read → delivered`!"],
-    ["Watermark / read receipt", "Storing **one `lastReadSeq` pointer per `(user, conversation)`** instead of a row per message — cuts read-receipt storage & fan-out by **1,000×**!"],
-    ["`clientMessageId` (idempotency)", "UUID generated once before first send — server enforces **`UNIQUE (senderId, clientMessageId)`** so offline retries **never double-post**!"],
-    ["Persistent outbox queue", "Storing unsent/failed messages inside **IndexedDB** (survives tab refresh & browser close!) and draining them in FIFO order on reconnect."],
-    ["Reconnect gap sync", "On WebSocket reconnect (or tab wake), sending `GET /conversations/:id/messages?afterSeq=<lastLocalSeq>` to backfill every missed message!"],
+    ["Server-assigned sequence (`seq` / Snowflake)", "Monotonic ID assigned **by the authoritative server** per conversation — guarantees **every participant sees the exact same order** regardless of skewed phone clocks."],
+    ["Clock skew", "Phone A thinks it's `12:00:05`, Phone B thinks it's `11:58:10` — sorting by client `createdAt` scrambles conversations completely."],
+    ["Delivery state machine", "Strictly **forward-only** rank: `sending (0) → sent (1) → delivered (2) → read (3)` (plus `failed` side state). Never regress `read → delivered`!"],
+    ["Watermark / read receipt", "Storing **one `lastReadSeq` pointer per `(user, conversation)`** instead of a row per message — cuts read-receipt storage & fan-out by **1,000×**."],
+    ["`clientMessageId` (idempotency)", "UUID generated once before first send — server enforces **`UNIQUE (senderId, clientMessageId)`** so offline retries **never double-post**."],
+    ["Persistent outbox queue", "Storing unsent/failed messages inside **IndexedDB** (survives tab refresh & browser close) and draining them in FIFO order on reconnect."],
+    ["Reconnect gap sync", "On WebSocket reconnect (or tab wake), sending `GET /conversations/:id/messages?afterSeq=<lastLocalSeq>` to backfill every missed message."],
     ["WebSocket vs SSE", "**WebSocket**: full-duplex low-latency (great for chat + typing + presence + acks). **SSE**: simpler one-way HTTP/2 (needs separate `POST`s for sends)."],
-    ["Heartbeat (`ping/pong`)", "Periodic keep-alive detecting **'zombie' half-open TCP connections** (laptop Wi-Fi switch!) before messages silently vanish."],
+    ["Heartbeat (`ping/pong`)", "Periodic keep-alive detecting **'zombie' half-open TCP connections** (laptop Wi-Fi switch) before messages silently vanish."],
     ["Normalized conversation store", "`messagesById`, `convOrderIds[convId]` (sorted by `seq`), `outboxIds`, `lastReadSeqByUser` — fast updates & zero duplicate bubbles."],
-    ["Ephemeral vs durable events", "**Durable** (messages, edits, deletes) persist in DB + `seq`. **Ephemeral** (typing indicator, online presence) have short TTL & never hit DB!"],
+    ["Ephemeral vs durable events", "**Durable** (messages, edits, deletes) persist in DB + `seq`. **Ephemeral** (typing indicator, online presence) have short TTL & never hit DB."],
     ["Multi-tab sync (`BroadcastChannel`)", "Optional optimization sharing **one WebSocket** across 5 open browser tabs (`SharedWorker`/leader election) or syncing sends/unread badges cleanly."]
   ],
   like: [
     "Sending tracked postcards through one central post office",
-    "This makes ordering, delivery ticks, AND offline queues crystal clear!",
+    "This makes ordering, delivery ticks, AND offline queues crystal clear.",
     [
-      ["Why phone clocks fail", "Two friends with wrong wristwatches write different times on their envelopes — the **post-office date-stamp machine (`server seq`)** sets the one true order!"],
-      ["Delivery state machine", "A stamp only moves **forward**: *In mailbox (`sending`) → Postmarked (`sent`) → Dropped off (`delivered`) → Opened (`read`)*. A late postal slip saying *'delivered'* never un-reads it!"],
-      ["Offline outbox (IndexedDB)", "Putting letters in your **backpack pouch** inside the subway — sending them safely once you step back outside (with the **same tracking ID** so none get mailed twice!)."]
+      ["Why phone clocks fail", "Two friends with wrong wristwatches write different times on their envelopes — the **post-office date-stamp machine (`server seq`)** sets the one true order."],
+      ["Delivery state machine", "A stamp only moves **forward**: *In mailbox (`sending`) → Postmarked (`sent`) → Dropped off (`delivered`) → Opened (`read`)*. A late postal slip saying *'delivered'* never un-reads it."],
+      ["Offline outbox (IndexedDB)", "Putting letters in your **backpack pouch** inside the subway — sending them safely once you step back outside (with the **same tracking ID** so none get mailed twice)."]
     ]
   ],
   flow: [
-    "**User sends** -> generate **`clientMessageId`** -> save in **IndexedDB outbox** (`sending`) -> render optimistically!",
+    "**User sends** -> generate **`clientMessageId`** -> save in **IndexedDB outbox** (`sending`) -> render optimistically.",
     "**Transmit** (WS or `POST` w/ `clientMessageId`) -> server assigns **monotonic `seq`**, enforces unique dedup, sends **ACK** -> state **`sent`**",
-    "Recipient receives -> emits **`delivered` watermark (`seq`)**; opens chat -> emits **`read` watermark (`seq`)** (forward-only!)",
-    "**Offline / WS drop:** heartbeat detects zombie socket -> **backoff+jitter reconnect** -> **gap sync (`?afterSeq=`)** -> drain **outbox**!",
-    "**Render:** virtualised list + **`isNearBottom`** auto-scroll + **`useLayoutEffect`** prepend anchor!"
+    "Recipient receives -> emits **`delivered` watermark (`seq`)**; opens chat -> emits **`read` watermark (`seq`)** (forward-only)",
+    "**Offline / WS drop:** heartbeat detects zombie socket -> **backoff+jitter reconnect** -> **gap sync (`?afterSeq=`)** -> drain **outbox**.",
+    "**Render:** virtualised list + **`isNearBottom`** auto-scroll + **`useLayoutEffect`** prepend anchor."
   ],
   who: ["server `seq` order", "forward-only ticks", "IndexedDB outbox", "`afterSeq` gap sync", "read watermark"],
-  read: "Order **strictly by server `seq`**, keep delivery state **forward-only** using **watermarks (`lastReadSeq`)**, persist offline sends in **IndexedDB outbox** with **`clientMessageId` idempotency**, and **gap-sync (`afterSeq`) on reconnect**!",
+  read: "Order **strictly by server `seq`**, keep delivery state **forward-only** using **watermarks (`lastReadSeq`)**, persist offline sends in **IndexedDB outbox** with **`clientMessageId` idempotency**, and **gap-sync (`afterSeq`) on reconnect**.",
   explain: [
-    "Scope first: e.g. **1:1 and small-to-medium group chats (up to 500 members), text + basic attachments, multi-device sync, offline reading + queued sending, delivery/read receipts, typing indicators — OUT: voice/video calls, E2EE key exchange deep dive, huge 100k-member channels**. Estimate scale (`50M DAU`, bursts during reconnect!).",
-    "**Ordering (never trust client clocks!):** Phones have skewed clocks. The **server** assigns a **per-conversation monotonic `seq`** (e.g. `101, 102, 103` — or time-sortable Snowflake/ULID). While a message is still `sending` offline, render it optimistically at the bottom with a local queue order; once ACKed with server `seq`, **reconcile in place by `clientMessageId`** and sort by `seq`! ( Bonus: `seq` makes **gap detection** trivial — if you hold `101` and receive `105`, you **instantly know `102–104` are missing!**)",
-    "**Delivery state & watermarks:** Enforce a **strictly monotonic state rank** (`sending < sent < delivered < read`) so an out-of-order `delivered` packet **never** flips a blue `read` checkmark back to grey! For group chats, store **watermarks (`lastDeliveredSeq`, `lastReadSeq`) per user** rather than `N × M` per-message receipt rows. **Offline & reconnect:** persist messages + an **outbox queue** inside **IndexedDB** (survives refresh!), detect zombie sockets via **heartbeat `ping/pong`**, reconnect with **exponential backoff + full jitter**, then **gap-sync (`?afterSeq=lastLocalSeq`)** and drain the outbox idempotently!"
+    "Scope first: e.g. **1:1 and small-to-medium group chats (up to 500 members), text + basic attachments, multi-device sync, offline reading + queued sending, delivery/read receipts, typing indicators — OUT: voice/video calls, E2EE key exchange deep dive, huge 100k-member channels**. Estimate scale (`50M DAU`, bursts during reconnect).",
+    "**Ordering (never trust client clocks):** Phones have skewed clocks. The **server** assigns a **per-conversation monotonic `seq`** (e.g. `101, 102, 103` — or time-sortable Snowflake/ULID). While a message is still `sending` offline, render it optimistically at the bottom with a local queue order; once ACKed with server `seq`, **reconcile in place by `clientMessageId`** and sort by `seq`! ( Bonus: `seq` makes **gap detection** trivial — if you hold `101` and receive `105`, you **instantly know `102–104` are missing**)",
+    "**Delivery state & watermarks:** Enforce a **strictly monotonic state rank** (`sending < sent < delivered < read`) so an out-of-order `delivered` packet **never** flips a blue `read` checkmark back to grey. For group chats, store **watermarks (`lastDeliveredSeq`, `lastReadSeq`) per user** rather than `N × M` per-message receipt rows. **Offline & reconnect:** persist messages + an **outbox queue** inside **IndexedDB** (survives refresh), detect zombie sockets via **heartbeat `ping/pong`**, reconnect with **exponential backoff + full jitter**, then **gap-sync (`?afterSeq=lastLocalSeq`)** and drain the outbox idempotently."
   ],
   steps: [
     [
       "Clarify scope, group size & real-time transport",
-      "Pick **WebSocket** for bidirectional chat (messages, ACKs, typing, presence, receipts) with HTTPS fallback / `POST` for durable sends + **file uploads directly to object storage (presigned URLs)** — never push 20 MB videos over a WebSocket!",
+      "Pick **WebSocket** for bidirectional chat (messages, ACKs, typing, presence, receipts) with HTTPS fallback / `POST` for durable sends + **file uploads directly to object storage (presigned URLs)** — never push 20 MB videos over a WebSocket.",
       "Group size and file sending change the design more than anything else, so ask before you draw."
     ],
     [
@@ -63,28 +63,28 @@ registerGuide("design-chat-app", {
     ],
     [
       "Build the forward-only delivery state machine + watermarks",
-      "Rank: `sending (0) → sent (1) → delivered (2) → read (3)` (side state: `failed`, retryable with **same `clientMessageId`**!). Merge incoming status only if `RANK[next] > RANK[current]` — **impossible to regress `read → delivered`!**",
-      "Track **`lastReadSeq`** per `(userId, convId)` (watermark) so marking 200 unread messages read is **1 tiny update**, not 200 DB writes!"
+      "Rank: `sending (0) → sent (1) → delivered (2) → read (3)` (side state: `failed`, retryable with **same `clientMessageId`**). Merge incoming status only if `RANK[next] > RANK[current]` — **impossible to regress `read → delivered`!**",
+      "Track **`lastReadSeq`** per `(userId, convId)` (watermark) so marking 200 unread messages read is **1 tiny update**, not 200 DB writes."
     ],
     [
       "Design Offline Storage (IndexedDB) + Persistent Outbox",
-      "Cache recent messages per conversation in **IndexedDB** (instant offline launch!). Store unsent outgoing messages in an **`outbox` object store** (survives browser close/tab crash!). When `online` / WS opens, drain outbox in FIFO order with **`UNIQUE (senderId, clientMessageId)`** dedup on the server!",
+      "Cache recent messages per conversation in **IndexedDB** (instant offline launch). Store unsent outgoing messages in an **`outbox` object store** (survives browser close/tab crash). When `online` / WS opens, drain outbox in FIFO order with **`UNIQUE (senderId, clientMessageId)`** dedup on the server.",
       "People write in trains and lifts. A message must survive until the network is back."
     ],
     [
       "Handle Reconnects, Zombie Sockets & Gap Sync",
-      "Run **heartbeat `ping/pong`** (e.g. 25 s) — drop & reconnect dead half-open sockets! Reconnect using **exponential backoff + full jitter** (so 1M users don't DDoS chat servers after an outage!). Once connected, send **`lastSyncedSeq`** and fetch missing deltas (`afterSeq`), reconciling any duplicates by `id` / `clientMessageId`.",
+      "Run **heartbeat `ping/pong`** (e.g. 25 s) — drop & reconnect dead half-open sockets. Reconnect using **exponential backoff + full jitter** (so 1M users don't DDoS chat servers after an outage). Once connected, send **`lastSyncedSeq`** and fetch missing deltas (`afterSeq`), reconciling any duplicates by `id` / `clientMessageId`.",
       "A connection can look open and still be dead, and after a break you must find what was missed."
     ],
     [
       "Close with UI Perf, Multi-Tab, Security & Metrics",
-      "UI: virtualised list + **`isNearBottom`** + **`useLayoutEffect`** prepend anchor + colocated composer (IME-safe!). Security: **escape all message bodies** (zero raw HTML XSS!), validate attachment types, sanitize URLs. Multi-tab: `BroadcastChannel` / `SharedWorker` to share 1 WS + sync unread counts. Metrics: send-to-ACK p95, reconnect time, outbox failure rate, duplicate/gap count.",
+      "UI: virtualised list + **`isNearBottom`** + **`useLayoutEffect`** prepend anchor + colocated composer (IME-safe). Security: **escape all message bodies** (zero raw HTML XSS), validate attachment types, sanitize URLs. Multi-tab: `BroadcastChannel` / `SharedWorker` to share 1 WS + sync unread counts. Metrics: send-to-ACK p95, reconnect time, outbox failure rate, duplicate/gap count.",
       "It shows that you think about the running product and not only about sending messages."
     ]
   ],
   detail: {
     gives: "Zero lost messages, zero duplicate bubbles, identical order on every device, forward-only delivery ticks, and seamless offline-to-online recovery.",
-    not: "WebSockets alone do **not** guarantee delivery — you still need **server ACKs, idempotent `clientMessageId`, IndexedDB outbox, heartbeats, and `afterSeq` gap sync**!"
+    not: "WebSockets alone do **not** guarantee delivery — you still need **server ACKs, idempotent `clientMessageId`, IndexedDB outbox, heartbeats, and `afterSeq` gap sync**."
   },
   tables: [
     {
@@ -92,12 +92,12 @@ registerGuide("design-chat-app", {
       title: "Durable events vs Ephemeral events",
       head: ["Event", "Persisted in DB?", "Gets `seq`?", "Failure behavior"],
       rows: [
-        ["Message send / edit / delete", "**Yes**", "**Yes**", "Retry from IndexedDB outbox (idempotent!)"],
+        ["Message send / edit / delete", "**Yes**", "**Yes**", "Retry from IndexedDB outbox (idempotent)"],
         ["Delivered / Read watermark", "**Yes** (latest `seq`)", "Monotonic max", "Coalesce & retry latest watermark"],
-        ["**Typing indicator**", "**No** (RAM/Redis)", "No", "Drop silently (TTL ~3–5 s!)"],
+        ["**Typing indicator**", "**No** (RAM/Redis)", "No", "Drop silently (TTL ~3–5 s)"],
         ["**Online presence**", "**No** (heartbeat TTL)", "No", "Expire automatically on missed ping"]
       ],
-      note: "Keeping ephemeral events **out of Postgres/DB** prevents 90% of unnecessary write traffic in busy group chats!"
+      note: "Keeping ephemeral events **out of Postgres/DB** prevents 90% of unnecessary write traffic in busy group chats."
     }
   ],
   more: {
@@ -106,20 +106,20 @@ registerGuide("design-chat-app", {
       lang: "js",
       code: "const RANK = { sending: 0, sent: 1, delivered: 2, read: 3 };\nfunction advanceStatus(current, incoming) {\n  if (incoming === 'failed') return RANK[current] === 0 ? 'failed' : current;\n  if (current === 'failed') return incoming;\n  return RANK[incoming] > RANK[current] ? incoming : current;\n}\nconsole.log('read + late delivered:', advanceStatus('read', 'delivered'));\nconsole.log('sent + late failed:', advanceStatus('sent', 'failed'));\nconsole.log('sending + sent:', advanceStatus('sending', 'sent'));\nconsole.log('failed + retry sent:', advanceStatus('failed', 'sent'));",
       out: "read + late delivered: read\nsent + late failed: sent\nsending + sent: sent\nfailed + retry sent: sent",
-      see: "Late out-of-order ACKs or `delivered` events can **never** regress a message's tick state!"
+      see: "Late out-of-order ACKs or `delivered` events can **never** regress a message's tick state."
     }
   },
   staff: [
-    "**`navigator.onLine` lies!** It only tells you whether a network adapter exists (not whether internet/chat server works!). Always drive online/offline state from **actual WebSocket heartbeat + fetch ACK outcomes**!",
-    "**Don't send large files/images through the WebSocket!** Upload via **HTTP presigned URL directly to S3/CDN**, show upload progress bar, then send the tiny JSON message containing the resulting `mediaId`!",
-    "**Thundering herd on server deploy:** when a chat node restarts dropping 50,000 WebSockets, **full-jitter exponential backoff** prevents all 50k clients from slamming the replacement node at the exact same millisecond!",
-    "**Group chat read receipts:** for huge groups (> 50–100 members), show aggregate counts/watermarks or disable individual *'seen by 480 people'* broadcasts to prevent `O(N²)` fan-out storms!"
+    "**`navigator.onLine` lies.** It only tells you whether a network adapter exists (not whether internet/chat server works). Always drive online/offline state from **actual WebSocket heartbeat + fetch ACK outcomes**.",
+    "**Don't send large files/images through the WebSocket.** Upload via **HTTP presigned URL directly to S3/CDN**, show upload progress bar, then send the tiny JSON message containing the resulting `mediaId`!",
+    "**Thundering herd on server deploy:** when a chat node restarts dropping 50,000 WebSockets, **full-jitter exponential backoff** prevents all 50k clients from slamming the replacement node at the exact same millisecond.",
+    "**Group chat read receipts:** for huge groups (> 50–100 members), show aggregate counts/watermarks or disable individual *'seen by 480 people'* broadcasts to prevent `O(N²)` fan-out storms."
   ],
   deeper: {
     titles: [
-      "Why `navigator.onLine` is unreliable (use heartbeats + ACKs!)",
+      "Why `navigator.onLine` is unreliable (use heartbeats + ACKs)",
       "Handling missing sequence gaps (`incoming.seq > lastSeq + 1`)",
-      "Uploading media via presigned URLs (never over WebSocket!)",
+      "Uploading media via presigned URLs (never over WebSocket)",
       "Sharing one WebSocket across tabs with `SharedWorker` + `BroadcastChannel`"
     ],
     next: ["chat-ui-autoscroll-optimistic", "design-method", "retry-backoff-jitter"]
@@ -139,19 +139,19 @@ registerGuide("design-chat-app", {
       head: ["Concern", "Design decision"],
       rows: [
         ["Transport", "WebSocket (duplex + heartbeat `ping/pong`) + presigned HTTP for media"],
-        ["Ordering", "Per-conversation monotonic **server `seq`** (detects gaps immediately!)"],
+        ["Ordering", "Per-conversation monotonic **server `seq`** (detects gaps immediately)"],
         ["Idempotency", "`clientMessageId` UUID (`UNIQUE (senderId, clientMessageId)`)"],
         ["Delivery state", "Forward-only rank + **per-user `lastReadSeq` watermark**"],
         ["Offline & sync", "**IndexedDB outbox** + jittered reconnect + **`?afterSeq=` gap sync**"],
         ["UI & Scale", "Virtualised list, `isNearBottom`, `useLayoutEffect` prepend, ephemeral typing TTL"]
       ],
-      note: "Remind interviewers: **never trust `navigator.onLine`** — confirm connectivity via real heartbeats & ACKs!"
+      note: "Remind interviewers: **never trust `navigator.onLine`** — confirm connectivity via real heartbeats & ACKs."
     },
     groups: [
       [
         "Non-obvious group-chat trap",
         [
-          ["Per-message read receipt fan-out", "100-member group × 100 messages = 10,000 events! Use **`lastReadSeq` watermarks** (1 number per user per chat!)."]
+          ["Per-message read receipt fan-out", "100-member group × 100 messages = 10,000 events. Use **`lastReadSeq` watermarks** (1 number per user per chat)."]
         ]
       ]
     ],
@@ -220,10 +220,10 @@ class ChatSyncEngine {
   }
 }`,
   walk: [
-    "`mergeDeliveryStatus` enforces a **strictly monotonic forward rank** so out-of-order `delivered` or `failed` packets never corrupt a `read` message!",
-    "`byClientId` (`Map`) reconciles local optimistic bubbles, HTTP ACKs, and WebSocket broadcasts **in place** — zero duplicates even under retries!",
+    "`mergeDeliveryStatus` enforces a **strictly monotonic forward rank** so out-of-order `delivered` or `failed` packets never corrupt a `read` message.",
+    "`byClientId` (`Map`) reconciles local optimistic bubbles, HTTP ACKs, and WebSocket broadcasts **in place** — zero duplicates even under retries.",
     "Sorting strictly by **`server seq`** (keeping pending unsent messages at `Infinity` at the bottom) guarantees identical order on every device regardless of clock skew.",
-    "The instant `msg.seq > this.lastSeq + 1`, **`syncGap()`** backfills the exact missed range automatically!"
+    "The instant `msg.seq > this.lastSeq + 1`, **`syncGap()`** backfills the exact missed range automatically."
   ],
   blocks: {
     main: ["javascript", "ChatSyncEngine (dedup, server seq sort, forward status, gap sync)"],
@@ -235,7 +235,7 @@ class ChatSyncEngine {
         title: "Chat API & WebSocket event contract",
         src: "POST /v1/conversations/:id/messages   { clientMessageId, body, mediaId? }\n  -> 201 { id, clientMessageId, seq, createdAt }\n\nGET  /v1/conversations/:id/messages?afterSeq=101&limit=50\nGET  /v1/conversations/:id/messages?beforeSeq=50&limit=30\nWS   { type: 'read', convId, lastReadSeq: 108 }  // watermark, NOT per-message!",
         notes: [
-          "Server enforces **`UNIQUE (senderId, clientMessageId)`** so offline outbox retries are 100% duplicate-proof!"
+          "Server enforces **`UNIQUE (senderId, clientMessageId)`** so offline outbox retries are 100% duplicate-proof."
         ]
       }
     ]
@@ -257,27 +257,27 @@ class ChatSyncEngine {
       "Why do two phones disagree on message order using `createdAt`?",
       "Phone A's clock is 4 minutes ahead of Phone B's. Explain why sorting by sender `createdAt` breaks the conversation.",
       "Whose clock is authoritative?",
-      "Phone A's replies look 4 minutes in the future, jumping **below** Phone B's later answers! Always assign a monotonic **`seq` on the server** per conversation."
+      "Phone A's replies look 4 minutes in the future, jumping **below** Phone B's later answers. Always assign a monotonic **`seq` on the server** per conversation."
     ],
     [
       "How do you detect a silently dropped WebSocket message?",
       "Client's last message has `seq = 42`. Next WebSocket frame arrives with `seq = 46`. What happened, and what do you do?",
       "Compare `46` with `42 + 1`.",
-      "Messages **`43, 44, 45`** were missed! Immediately call `GET /messages?afterSeq=42` to backfill the gap and ingest idempotently."
+      "Messages **`43, 44, 45`** were missed. Immediately call `GET /messages?afterSeq=42` to backfill the gap and ingest idempotently."
     ],
     [
       "Why store `lastReadSeq` watermark instead of per-message read rows?",
       "A 200-person group chat gets 100 messages while you were offline. You open the chat. Compare writes.",
       "`1` vs `200`.",
-      "Watermark = **`1` single row update** (`lastReadSeq = 100`) instead of inserting **200** separate receipt rows (and avoids `O(N²)` fan-out!)."
+      "Watermark = **`1` single row update** (`lastReadSeq = 100`) instead of inserting **200** separate receipt rows (and avoids `O(N²)` fan-out)."
     ]
   ],
   myths: [
-    ["Sorting messages by the sender's `Date.now()` works well enough.", "Clock skew scrambles conversations — always sort by **server-assigned `seq`**!"],
-    ["WebSocket guarantees messages never drop or reorder.", "Half-open TCP sockets silently swallow frames — you still need **heartbeats, ACKs, and `afterSeq` gap sync**!"],
-    ["`navigator.onLine === true` proves your chat server is reachable.", "Only means a local Wi-Fi/cell interface is up — verify via **heartbeat + ACK outcomes**!"],
+    ["Sorting messages by the sender's `Date.now()` works well enough.", "Clock skew scrambles conversations — always sort by **server-assigned `seq`**."],
+    ["WebSocket guarantees messages never drop or reorder.", "Half-open TCP sockets silently swallow frames — you still need **heartbeats, ACKs, and `afterSeq` gap sync**."],
+    ["`navigator.onLine === true` proves your chat server is reachable.", "Only means a local Wi-Fi/cell interface is up — verify via **heartbeat + ACK outcomes**."],
     ["Send images and videos straight through the WebSocket as base64.", "Blocks head-of-line chat frames — upload via **HTTP presigned URL to S3/CDN** and send the tiny `mediaId`!"],
-    ["Keep unsent offline messages only in React state / `localStorage`.", "React state vanishes on refresh; `localStorage` is sync & tiny — use an **IndexedDB outbox**!"]
+    ["Keep unsent offline messages only in React state / `localStorage`.", "React state vanishes on refresh; `localStorage` is sync & tiny — use an **IndexedDB outbox**."]
   ],
   mistakes: [
     "Using client timestamps (`Date.now()`) as the source of truth for ordering.",
@@ -291,7 +291,7 @@ class ChatSyncEngine {
     ["Why upload attachments via presigned URLs instead of WebSockets?", "Large binary frames bloat and cause head-of-line delay for tiny text messages; S3/CDN presigned uploads also support retries and progress cleanly."],
     ["What separates **durable** events from **ephemeral** events?", "Durable events (messages, edits, deletes) persist in DB with `seq`; ephemeral events (typing, presence) use short TTL in memory/Redis."],
     ["Why reconnect with **full-jitter exponential backoff**?", "Prevents a thundering herd when a server restart drops tens of thousands of sockets simultaneously."],
-    ["What happens if the server receives the same `clientMessageId` twice?", "Enforces `UNIQUE (senderId, clientMessageId)` and returns the original saved message with its `seq` — zero duplicates!"]
+    ["What happens if the server receives the same `clientMessageId` twice?", "Enforces `UNIQUE (senderId, clientMessageId)` and returns the original saved message with its `seq` — zero duplicates."]
   ],
   check: [
     ["Why must messages be ordered by **server `seq`** instead of sender `Date.now()`?", "Sender devices have skewed clocks; server `seq` guarantees identical ordering and instant **gap detection**."],
@@ -304,10 +304,10 @@ class ChatSyncEngine {
     ["Why shouldn't you trust `navigator.onLine` to decide whether chat is connected?", "It only reports local network adapter presence, not actual server reachability — use **heartbeats + ACKs**."]
   ],
   keys: [
-    "**Ordering:** monotonic **server `seq`** (never phone clock!) -> enables instant **gap detection (`> lastSeq + 1`)**.",
+    "**Ordering:** monotonic **server `seq`** (never phone clock) -> enables instant **gap detection (`> lastSeq + 1`)**.",
     "**Delivery:** forward-only rank (`sending < sent < delivered < read`) + **`lastReadSeq` watermarks**.",
     "**Offline:** **IndexedDB outbox** + **`clientMessageId`** (`UNIQUE` dedup) + **jittered reconnect** + **`afterSeq` sync**.",
-    "**Scale:** presigned URLs for media, **ephemeral** typing/presence (no DB!), **`BroadcastChannel`** multi-tab."
+    "**Scale:** presigned URLs for media, **ephemeral** typing/presence (no DB), **`BroadcastChannel`** multi-tab."
   ],
   moreKeys: [
     "Heartbeat `ping/pong` catches silent zombie TCP sockets after Wi-Fi drops.",
@@ -316,7 +316,7 @@ class ChatSyncEngine {
   rule: "Order by the server, move ticks forward only, queue offline in IndexedDB, and sync every gap on reconnect.",
   portal: {
     good: [
-      "Server `seq` ordering (instant gap detection!) + forward-only delivery ticks + `lastReadSeq` watermarks.",
+      "Server `seq` ordering (instant gap detection) + forward-only delivery ticks + `lastReadSeq` watermarks.",
       "IndexedDB outbox + `clientMessageId` idempotency + heartbeat + jittered reconnect + `afterSeq` sync."
     ],
     code: {

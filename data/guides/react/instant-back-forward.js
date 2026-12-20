@@ -245,7 +245,7 @@ registerGuide("instant-back-forward", {
     },
     {
       q: "Does `next dev` accurately reflect `<Link>` prefetching and router cache behavior?",
-      a: "No! Always measure prefetching and Back/Forward speed on a real production build (`npm run build && npm start`)."
+      a: "No. Always measure prefetching and Back/Forward speed on a real production build (`npm run build && npm start`)."
     },
     {
       q: "How do you inspect why a page was NOT restored from bfcache?",

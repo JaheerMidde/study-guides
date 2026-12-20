@@ -6,7 +6,7 @@ registerGuide("event-delegation-helper", {
   title: "Event Delegation Helper",
   concepts: ["dom", "events", "performance", "accessibility"],
   goal: "You will be able to write a **reusable, memory-safe `delegate(container, eventType, selector, handler)` helper** — correctly handling **nested child clicks with `closest()`**, **container boundary checks (`container.contains`)**, **non-bubbling events (`focus`/`blur` → `focusin`/`focusout` or capture)**, **`AbortSignal` cleanup**, and **dynamic list items**.",
-  expects: "Very common frontend coding prompt. Basic solutions check `e.target.matches(selector)` (which **breaks** when a user clicks an `<svg>` or `<span>` inside the button!). Using **`closest()` + `container.contains(match)` + cleanup function** immediately sets you apart.",
+  expects: "Very common frontend coding prompt. Basic solutions check `e.target.matches(selector)` (which **breaks** when a user clicks an `<svg>` or `<span>` inside the button). Using **`closest()` + `container.contains(match)` + cleanup function** immediately sets you apart.",
   ask: [
     "Write a reusable `delegate(root, type, selector, handler)` helper.",
     "Why does `e.target.matches('button')` fail when a button contains an icon `<span>` or `<svg>`?",
@@ -16,24 +16,24 @@ registerGuide("event-delegation-helper", {
   words: [
     ["Event delegation", "Attaching **one** listener on a parent container instead of 10,000 individual listeners on every row/button."],
     ["Event bubbling", "Phase where an event fires on the clicked target, then walks **up** through ancestors (`svg → button → li → ul → document`)."],
-    ["`e.target` vs `e.currentTarget`", "`e.target` is the deepest element clicked (maybe an icon!); `e.currentTarget` is the element holding the listener (`ul`)."],
+    ["`e.target` vs `e.currentTarget`", "`e.target` is the deepest element clicked (maybe an icon); `e.currentTarget` is the element holding the listener (`ul`)."],
     ["`el.closest(selector)`", "Walks **up** from `el` (including `el` itself) returning the nearest ancestor matching `selector`, or `null`."],
-    ["`container.contains(el)`", "Crucial guard ensuring `closest()` didn't walk **past** the container and match an outer wrapper on the page!"],
+    ["`container.contains(el)`", "Crucial guard ensuring `closest()` didn't walk **past** the container and match an outer wrapper on the page."],
     ["`matchedTarget`", "The element returned by `closest()` — what your handler should treat as the clicked item (passed as `this` and/or 2nd arg)."],
-    ["Non-bubbling events", "Events like `focus`, `blur`, `mouseenter`, `mouseleave`, `load` — they do **not** bubble up to parents!"],
+    ["Non-bubbling events", "Events like `focus`, `blur`, `mouseenter`, `mouseleave`, `load` — they do **not** bubble up to parents."],
     ["`focusin` / `focusout`", "Bubbling equivalents of `focus` / `blur` — work seamlessly with normal event delegation."],
     ["Capture phase (`{ capture: true }`)", "Listening on the way **down** from `root → target` — lets you delegate even non-bubbling events like `blur` or `error`!"],
     ["`AbortController` / `signal`", "Modern DOM way to detach one or many event listeners cleanly via `controller.abort()`."],
-    ["Dynamic elements", "Items appended later (infinite scroll, AJAX rows) work **automatically** with zero extra listener setup!"],
+    ["Dynamic elements", "Items appended later (infinite scroll, AJAX rows) work **automatically** with zero extra listener setup."],
     ["Shadow DOM retargeting", "Across a Shadow DOM boundary, `e.target` gets retargeted to the shadow host unless you inspect `e.composedPath()`."]
   ],
   like: [
     "One receptionist for a 500-room hotel",
     "This explains why event delegation saves memory and handles new rooms automatically.",
     [
-      ["Without delegation", "Hiring **500 separate receptionists** — one sitting outside every single door (and hiring another whenever a room is added!)."],
+      ["Without delegation", "Hiring **500 separate receptionists** — one sitting outside every single door (and hiring another whenever a room is added)."],
       ["With delegation", "**One** receptionist at the lobby desk (`ul`) checking which room key the request came from (`closest('li')`)."],
-      ["`container.contains(match)`", "Making sure the receptionist doesn't answer mail meant for the building **across the street** (`header`/`body` outside `ul`)!"]
+      ["`container.contains(match)`", "Making sure the receptionist doesn't answer mail meant for the building **across the street** (`header`/`body` outside `ul`)."]
     ]
   ],
   flow: [
@@ -46,14 +46,14 @@ registerGuide("event-delegation-helper", {
   who: ["1 listener", "`closest()`", "`contains()`", "dynamic rows", "`cancel()`/`signal`"],
   read: "Attach **one** listener on the parent, find the item with **`e.target.closest(selector)`**, verify **`container.contains(match)`**, and return a cleanup function.",
   explain: [
-    "On a 1,000-row table with 3 buttons per row, naive code attaches **3,000 click listeners** — and must attach 3 more every time a new row renders. **Event delegation** attaches **1 single listener** on the parent (`<ul>` / `<tbody>`), letting clicks **bubble up** from any child — including rows added 10 minutes later!",
+    "On a 1,000-row table with 3 buttons per row, naive code attaches **3,000 click listeners** — and must attach 3 more every time a new row renders. **Event delegation** attaches **1 single listener** on the parent (`<ul>` / `<tbody>`), letting clicks **bubble up** from any child — including rows added 10 minutes later.",
     "The #1 bug in interviews is checking **`e.target.matches('button.delete')`**. When a button contains `<svg>` or `<span>Delete</span>`, clicking the icon makes `e.target` the `<svg>`, NOT the `<button>` — so `.matches('button.delete')` silently returns `false`! Always use **`e.target.closest(selector)`** instead (and guard `e.target instanceof Element` because clicks/events can originate on `document` or text nodes).",
     "The #2 bug is **forgetting `container.contains(match)`**: `closest('.card')` walks all the way up to `<html>`! If the container sits *inside* an outer `.card`, clicking blank space inside the container wrongly matches the **outer** `.card`. Always verify `match && container.contains(match)`!"
   ],
   steps: [
     [
       "Attach one listener to `container` (support `options` / `signal`)",
-      "Store the exact wrapper `listener(e)` so you can cleanly remove it with `removeEventListener` (or pass `{ signal }` for `AbortController` cleanup!).",
+      "Store the exact wrapper `listener(e)` so you can cleanly remove it with `removeEventListener` (or pass `{ signal }` for `AbortController` cleanup).",
       "Always return an `unsubscribe()` function so callers never leak listeners."
     ],
     [
@@ -79,7 +79,7 @@ registerGuide("event-delegation-helper", {
     [
       "Handle non-bubbling events & `stopPropagation` caveats",
       "Use `focusin`/`focusout` instead of `focus`/`blur`, or pass **`{ capture: true }`** for events like `blur`/`load`/`error` that never bubble.",
-      "Remember: if a child element calls `e.stopPropagation()`, a bubbling delegated listener on the parent will **never** see it!"
+      "Remember: if a child element calls `e.stopPropagation()`, a bubbling delegated listener on the parent will **never** see it."
     ]
   ],
   detail: {
@@ -93,10 +93,10 @@ registerGuide("event-delegation-helper", {
       head: ["Scenario", "`e.target.matches(sel)`", "`closest(sel)` + `contains()`"],
       rows: [
         ["Click directly on `<button>`", "Works", "Works"],
-        ["Click `<svg>` icon inside `<button>`", "**Breaks!**", "**Works!**"],
-        ["Outer `.card` wraps `container`", "Matches if direct", "**Safely ignored!**"],
-        ["Dynamically added `<li>` row", "Works", "**Works automatically!**"],
-        ["`e.target` is a Text node / `document`", "**Throws TypeError**", "**Safely guarded!**"]
+        ["Click `<svg>` icon inside `<button>`", "**Breaks.**", "**Works.**"],
+        ["Outer `.card` wraps `container`", "Matches if direct", "**Safely ignored.**"],
+        ["Dynamically added `<li>` row", "Works", "**Works automatically.**"],
+        ["`e.target` is a Text node / `document`", "**Throws TypeError**", "**Safely guarded.**"]
       ],
       note: "Always pair `closest()` with `container.contains()` — it is a 1-line check that prevents a sneaky ancestor bug."
     },
@@ -109,7 +109,7 @@ registerGuide("event-delegation-helper", {
         ["`mouseenter` / `mouseleave`", "Use `mouseover` / `mouseout` + check `relatedTarget`"],
         ["`load` / `error` (images)", "Use **`{ capture: true }`** on parent"]
       ],
-      note: "Note that `mouseenter` and `focus` don't bubble by design — capture phase catches every single one on the way down!"
+      note: "Note that `mouseenter` and `focus` don't bubble by design — capture phase catches every single one on the way down."
     }
   ],
   more: {
@@ -118,14 +118,14 @@ registerGuide("event-delegation-helper", {
       lang: "js",
       code: "const outerCard = { id: 'outer-card' };\nconst list = { id: 'ul', contains: (el) => el === list || el === item };\nconst item = { id: 'li-1' };\nfunction check(container, match) {\n  return Boolean(match && container.contains(match));\n}\nconsole.log('Clicking item inside ul:', check(list, item));\nconsole.log('Clicking blank space matching outerCard:', check(list, outerCard));",
       out: "Clicking item inside ul: true\nClicking blank space matching outerCard: false",
-      see: "Without `container.contains(match)`, clicking blank space inside `<ul>` would wrongly trigger `outerCard`'s handler!"
+      see: "Without `container.contains(match)`, clicking blank space inside `<ul>` would wrongly trigger `outerCard`'s handler."
     }
   },
   staff: [
     "In **event-heavy libraries**, pass `{ signal }` from `AbortController` — one `controller.abort()` removes **every** delegated listener in a component cleanly without keeping individual unsubscribe callbacks.",
-    "Remember **`stopPropagation()`**: third-party dropdown/modal widgets often call `e.stopPropagation()` on clicks, silently starving delegated analytics/close-on-outside-click handlers. Avoid scattering `stopPropagation()` arbitrarily!",
+    "Remember **`stopPropagation()`**: third-party dropdown/modal widgets often call `e.stopPropagation()` on clicks, silently starving delegated analytics/close-on-outside-click handlers. Avoid scattering `stopPropagation()` arbitrarily.",
     "Inside **Web Components / Shadow DOM**, `e.target` is retargeted to the shadow host outside the boundary — use `e.composedPath()[0]` when delegating across shadow roots.",
-    "Keep **semantic HTML + keyboard accessibility**: delegating `click` on `<div class='item'>` breaks `Enter`/`Space` and screen readers — always delegate onto real `<button>` or `<a>` elements!"
+    "Keep **semantic HTML + keyboard accessibility**: delegating `click` on `<div class='item'>` breaks `Enter`/`Space` and screen readers — always delegate onto real `<button>` or `<a>` elements."
   ],
   deeper: {
     titles: [
@@ -157,7 +157,7 @@ registerGuide("event-delegation-helper", {
         ["Cleanup / leak prevention", "Returned `off()` function + optional `AbortSignal`"],
         ["Arrow-function friendly", "`handler.call(match, e, match)` passes matched element both ways"]
       ],
-      note: "Passing **`match` as the 2nd parameter** avoids forcing arrow functions to read `this` (which arrow functions ignore!)."
+      note: "Passing **`match` as the 2nd parameter** avoids forcing arrow functions to read `this` (which arrow functions ignore)."
     },
     groups: [
       [
@@ -245,7 +245,7 @@ registerGuide("event-delegation-helper", {
       "Why does `e.target.matches('.btn')` fail?",
       "Markup: `<button class='btn'><svg>...</svg> Save</button>`. User clicks the `<svg>`. What is `e.target` and what does `matches('.btn')` return?",
       "Deepest clicked node.",
-      "`e.target` is the `<svg>`, so `e.target.matches('.btn')` returns **`false`**! Use `e.target.closest('.btn')`."
+      "`e.target` is the `<svg>`, so `e.target.matches('.btn')` returns **`false`**. Use `e.target.closest('.btn')`."
     ],
     [
       "Catch the sneaky `closest()` bug",
@@ -257,14 +257,14 @@ registerGuide("event-delegation-helper", {
       "Delegate `blur` on a dynamic form",
       "A form adds new `<input>` fields dynamically. You want validation when any field loses focus. Give two working delegation solutions.",
       "Bubbling twin or phase.",
-      "Either listen for **`focusout`** (bubbles!) OR listen for `blur` with **`{ capture: true }`**."
+      "Either listen for **`focusout`** (bubbles) OR listen for `blur` with **`{ capture: true }`**."
     ]
   ],
   myths: [
-    ["`e.target.matches(selector)` is enough for button click delegation.", "Breaks whenever a button contains an icon `<span>`/`<svg>` — always use **`closest()`**!"],
-    ["`closest()` stops automatically at the element holding the listener.", "No! It walks all the way to `<html>` — always check **`container.contains(match)`**."],
+    ["`e.target.matches(selector)` is enough for button click delegation.", "Breaks whenever a button contains an icon `<span>`/`<svg>` — always use **`closest()`**."],
+    ["`closest()` stops automatically at the element holding the listener.", "No. It walks all the way to `<html>` — always check **`container.contains(match)`**."],
     ["All DOM events bubble, so delegation always works with default options.", "`focus`, `blur`, `mouseenter`, `mouseleave`, `load`, `error` do **not** bubble."],
-    ["Removing a `capture: true` listener works with `removeEventListener(type, fn)` (no flag).", "Capture mismatch silently leaves the listener attached — pass the exact same `capture` flag!"],
+    ["Removing a `capture: true` listener works with `removeEventListener(type, fn)` (no flag).", "Capture mismatch silently leaves the listener attached — pass the exact same `capture` flag."],
     ["Using delegation on `<div class='btn'>` is fine for buttons.", "Breaks keyboard (`Enter`/`Space`) and screen readers — always use real `<button>` elements."]
   ],
   mistakes: [

@@ -5,8 +5,8 @@ registerGuide("deep-clone-full", {
   level: "Hard",
   title: "Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)",
   concepts: ["js", "memory", "recursion", "structures"],
-  goal: "You will be able to write a **complete, cycle-safe `deepClone(value, seen = new WeakMap())`** supporting **`Date`, `RegExp` (including `lastIndex`), `Map`, `Set`, `ArrayBuffer` / `TypedArray`s / `DataView`, `Symbol` keys, custom prototypes, property descriptors**, and **circular references** — and know exactly when **`structuredClone()`** beats a custom clone!",
-  expects: "This Hard JS coding task separates memorized `JSON.parse(JSON.stringify(x))` answers from genuine JS mastery. Interviewers probe: **circular references (`WeakMap` *before* recursing!)**, **built-in types (`Date`, `RegExp.lastIndex`, `Map`, `Set`, `Uint8Array`)**, **`Symbol` keys**, **non-enumerable/descriptor preservation**, and **cross-realm `Object.prototype.toString.call()`**!",
+  goal: "You will be able to write a **complete, cycle-safe `deepClone(value, seen = new WeakMap())`** supporting **`Date`, `RegExp` (including `lastIndex`), `Map`, `Set`, `ArrayBuffer` / `TypedArray`s / `DataView`, `Symbol` keys, custom prototypes, property descriptors**, and **circular references** — and know exactly when **`structuredClone()`** beats a custom clone.",
+  expects: "This Hard JS coding task separates memorized `JSON.parse(JSON.stringify(x))` answers from genuine JS mastery. Interviewers probe: **circular references (`WeakMap` *before* recursing)**, **built-in types (`Date`, `RegExp.lastIndex`, `Map`, `Set`, `Uint8Array`)**, **`Symbol` keys**, **non-enumerable/descriptor preservation**, and **cross-realm `Object.prototype.toString.call()`**.",
   ask: [
     "Write a `deepClone` handling circular references, `Date`, `RegExp`, `Map`, `Set`, and typed arrays.",
     "Why must `seen.set(source, copy)` happen **before** recursively cloning its children?",
@@ -16,29 +16,29 @@ registerGuide("deep-clone-full", {
   words: [
     ["Deep clone", "Creates a completely independent copy of an object graph so mutating nested objects never affects the original."],
     ["Circular reference", "When `a.self = a` (or `a → b → a`) — causes naive recursion to crash with `RangeError: Maximum call stack size exceeded`!"],
-    ["`WeakMap` (`seen`)", "Maps each source object to its clone shell so cycles return the existing clone immediately without leaking memory!"],
-    ["`Object.prototype.toString.call(x)`", "Cross-realm-safe type tag check (returns `'[object Date]'`, `'[object RegExp]'`, `'[object Uint8Array]'` even across iframes!)."],
+    ["`WeakMap` (`seen`)", "Maps each source object to its clone shell so cycles return the existing clone immediately without leaking memory."],
+    ["`Object.prototype.toString.call(x)`", "Cross-realm-safe type tag check (returns `'[object Date]'`, `'[object RegExp]'`, `'[object Uint8Array]'` even across iframes)."],
     ["`RegExp.lastIndex`", "Stateful cursor on global/sticky regexes (`g`/`y`) — `new RegExp(r.source, r.flags)` resets it to `0` unless you copy `copy.lastIndex = r.lastIndex`!"],
-    ["`ArrayBuffer` / `TypedArray`", "Binary buffers (`Uint8Array`, `Int32Array`, `Float64Array`) — clone via `source.slice(0)` or `new TypedArray(source.buffer.slice(...))` so buffers aren't shared!"],
+    ["`ArrayBuffer` / `TypedArray`", "Binary buffers (`Uint8Array`, `Int32Array`, `Float64Array`) — clone via `source.slice(0)` or `new TypedArray(source.buffer.slice(...))` so buffers aren't shared."],
     ["`Reflect.ownKeys(obj)`", "Returns **both** string keys AND `Symbol` keys (including non-enumerable own keys) — strictly richer than `Object.keys()`!"],
     ["`Object.getOwnPropertyDescriptors`", "Preserves `writable`, `enumerable`, `configurable`, and getters/setters when needed."],
     ["`Object.getPrototypeOf(obj)`", "Preserves the prototype chain when creating the clone shell via `Object.create(proto)`."],
-    ["`structuredClone(val)`", "Built-in modern Web/Node API handling cycles, `Date`, `RegExp`, `Map`, `Set`, `TypedArray`, `Error`, `BigInt` natively!"],
-    ["`JSON.parse(JSON.stringify(x))`", "Broken shortcut: drops `undefined`, functions, `Symbol`s; turns `Date` → string, `NaN`/`Infinity` → `null`, `RegExp`/`Map`/`Set` → `{}`; crashes on cycles!"],
-    ["`WeakMap` key order bug", "Wait: inserting `seen.set(val, clone)` **before** recursing into children/Map keys/Set values is what breaks infinite cycles!"]
+    ["`structuredClone(val)`", "Built-in modern Web/Node API handling cycles, `Date`, `RegExp`, `Map`, `Set`, `TypedArray`, `Error`, `BigInt` natively."],
+    ["`JSON.parse(JSON.stringify(x))`", "Broken shortcut: drops `undefined`, functions, `Symbol`s; turns `Date` → string, `NaN`/`Infinity` → `null`, `RegExp`/`Map`/`Set` → `{}`; crashes on cycles."],
+    ["`WeakMap` key order bug", "Wait: inserting `seen.set(val, clone)` **before** recursing into children/Map keys/Set values is what breaks infinite cycles."]
   ],
   like: [
     "Photocopying a choose-your-own-adventure book with cross-references",
     "This explains the `WeakMap` 'register-before-recurse' trick forever.",
     [
       ["`seen = new WeakMap()`", "Your master index card: *'Original Chapter 4 → Photocopy Page 12'*."],
-      ["Register **before** copying contents", "Reserve blank Photocopy Page 12 **first** — so if Chapter 4 says *'see Chapter 4'*, you immediately write *'see Photocopy Page 12'* instead of photocopying infinitely!"],
+      ["Register **before** copying contents", "Reserve blank Photocopy Page 12 **first** — so if Chapter 4 says *'see Chapter 4'*, you immediately write *'see Photocopy Page 12'* instead of photocopying infinitely."],
       ["`Date` / `RegExp` / `Uint8Array`", "Special fold-out maps/charts that need their exact tool (not a plain blank sheet `{}`)."]
     ]
   ],
   flow: [
     "Primitive or function? Return directly (no cloning needed)",
-    "Already in `seen` (`WeakMap`)? Return cached clone (breaks cycles!)",
+    "Already in `seen` (`WeakMap`)? Return cached clone (breaks cycles)",
     "Handle built-in tags: `Date`, `RegExp` (+`lastIndex`), `ArrayBuffer`, `TypedArray`, `DataView`",
     "Allocate shell (`[]`, `new Map()`, `new Set()`, `Object.create(proto)`)",
     "**`seen.set(val, copy)` FIRST**, then recursively copy children + `Reflect.ownKeys`"
@@ -47,14 +47,14 @@ registerGuide("deep-clone-full", {
   read: "Create the **empty shell**, store **`seen.set(source, copy)` immediately**, *then* recursively fill `Date`, `RegExp`, `Map`, `Set`, `TypedArray`, and `Reflect.ownKeys`!",
   explain: [
     "Naive `JSON.parse(JSON.stringify(x))` fails badly: it destroys `Date` (becomes string), `RegExp`/`Map`/`Set` (become `{}`), `undefined`/functions/`Symbol`s (dropped), `NaN`/`Infinity` (become `null`), and **throws on circular references**. In production apps, reach for built-in **`structuredClone(x)`** first — it natively handles cycles, `Date`, `RegExp`, `Map`, `Set`, `ArrayBuffer`, `TypedArray`, `BigInt`, and `Error`!",
-    "When implementing `deepClone` yourself (or when you need to handle **functions, custom prototypes, `Symbol` keys, or getters/descriptors** that `structuredClone` throws on or strips!), the single most important invariant is **registering the empty shell in `seen = new WeakMap()` *before* recursing into any child property, Map key/value, or Set item**. That handles `a.self = a`, mutual cycles (`a.b = b; b.a = a`), and **shared references (DAGs)** preserving exact graph topology!",
-    "Use **`Object.prototype.toString.call(val)`** for realm-safe built-in detection (works even across iframes and Node `vm` contexts where `instanceof Date` fails!)."
+    "When implementing `deepClone` yourself (or when you need to handle **functions, custom prototypes, `Symbol` keys, or getters/descriptors** that `structuredClone` throws on or strips), the single most important invariant is **registering the empty shell in `seen = new WeakMap()` *before* recursing into any child property, Map key/value, or Set item**. That handles `a.self = a`, mutual cycles (`a.b = b; b.a = a`), and **shared references (DAGs)** preserving exact graph topology.",
+    "Use **`Object.prototype.toString.call(val)`** for realm-safe built-in detection (works even across iframes and Node `vm` contexts where `instanceof Date` fails)."
   ],
   steps: [
     [
       "Short-circuit primitives & functions",
-      "If `val === null || typeof val !== 'object'`, return `val` (note: primitives are immutable; functions are returned by reference — explain why!).",
-      "Notice `typeof null === 'object'` in JS, so check `val === null` explicitly!"
+      "If `val === null || typeof val !== 'object'`, return `val` (note: primitives are immutable; functions are returned by reference — explain why).",
+      "Notice `typeof null === 'object'` in JS, so check `val === null` explicitly."
     ],
     [
       "Check `seen = new WeakMap()` immediately",
@@ -67,24 +67,24 @@ registerGuide("deep-clone-full", {
       "Handle value-leaf types cleanly: `Date` (`new Date(val.getTime())`), `RegExp` (`new RegExp(val.source, val.flags)` + copy `lastIndex`), `ArrayBuffer` (`val.slice(0)`), `DataView` (clone underlying buffer + `byteOffset` + `byteLength`), and `TypedArray` (`ArrayBuffer.isView(val)` -> `new val.constructor(val.buffer.slice(val.byteOffset, val.byteOffset + val.byteLength))`)."
     ],
     [
-      "Handle `Map` and `Set` (register shell BEFORE recursing!)",
-      "Allocate `const copy = new Map(); seen.set(val, copy);` then `for (const [k, v] of val) copy.set(deepClone(k, seen), deepClone(v, seen));` — cloning **both** keys AND values!",
+      "Handle `Map` and `Set` (register shell BEFORE recursing)",
+      "Allocate `const copy = new Map(); seen.set(val, copy);` then `for (const [k, v] of val) copy.set(deepClone(k, seen), deepClone(v, seen));` — cloning **both** keys AND values.",
       "Same for `Set`: `seen.set(val, copy)` before adding `deepClone(item, seen)` — handles self-referencing `set.add(set)`!"
     ],
     [
       "Handle `Array` & plain/class objects (preserve prototype)",
       "Allocate `Array.isArray(val) ? [] : Object.create(Object.getPrototypeOf(val))`, then **`seen.set(val, copy)`** immediately.",
-      "Loop `Reflect.ownKeys(val)` so both string AND `Symbol` own keys are copied (watch descriptors if copying non-enumerables or getters/setters!)."
+      "Loop `Reflect.ownKeys(val)` so both string AND `Symbol` own keys are copied (watch descriptors if copying non-enumerables or getters/setters)."
     ],
     [
       "Know when to use `structuredClone()` vs custom",
-      "`structuredClone()` is native C++ fast and handles cycles + `Date`/`RegExp`/`Map`/`Set`/`TypedArray`/`BigInt` — **but** throws `DataCloneError` on **functions**, **DOM nodes**, and **Symbols** (and strips custom class prototypes/getters!).",
+      "`structuredClone()` is native C++ fast and handles cycles + `Date`/`RegExp`/`Map`/`Set`/`TypedArray`/`BigInt` — **but** throws `DataCloneError` on **functions**, **DOM nodes**, and **Symbols** (and strips custom class prototypes/getters).",
       "Mention `WeakMap` vs `Map` too: `WeakMap` lets temporary clone graphs be garbage-collected automatically if an error aborts mid-clone."
     ]
   ],
   detail: {
     gives: "Exact graph-preserving deep clone surviving cycles, shared refs, `Date`, `RegExp.lastIndex`, `Map`, `Set`, `ArrayBuffer`, `TypedArray`, `DataView`, `Symbol` keys, and cross-realm values.",
-    not: "Does **not** clone DOM nodes, closures inside functions, or private `#fields` (native `structuredClone` throws `DataCloneError` on those too!)."
+    not: "Does **not** clone DOM nodes, closures inside functions, or private `#fields` (native `structuredClone` throws `DataCloneError` on those too)."
   },
   tables: [
     {
@@ -93,27 +93,27 @@ registerGuide("deep-clone-full", {
       head: ["Type / Feature", "`JSON.parse(stringify)`", "`structuredClone()`", "Our `deepClone()`"],
       rows: [
         ["Circular references", "**Crashes**", "Supported", "**Supported (`WeakMap`)**"],
-        ["`Date` / `RegExp`", "String / `{}`", "Supported (`lastIndex` reset!)", "**Supported (+ `lastIndex`!)**"],
+        ["`Date` / `RegExp`", "String / `{}`", "Supported (`lastIndex` reset)", "**Supported (+ `lastIndex`!)**"],
         ["`Map` / `Set`", "`{}` / `{}`", "Supported", "**Supported (incl. cycle keys)**"],
         ["`ArrayBuffer` / `TypedArray`", "Corrupted object", "Supported", "**Supported (copied buffer)**"],
         ["`Symbol` keys / prototypes", "Dropped / stripped", "Stripped / throws", "**Preserved (`Reflect.ownKeys`)**"],
         ["Functions / `undefined`", "Dropped", "Throws on fn", "Returns fn / keeps `undefined`"]
       ],
-      note: "Fun subtlety: **`structuredClone(/a/g)` resets `lastIndex` to `0`**, whereas our custom clone copies `copy.lastIndex = val.lastIndex` explicitly!"
+      note: "Fun subtlety: **`structuredClone(/a/g)` resets `lastIndex` to `0`**, whereas our custom clone copies `copy.lastIndex = val.lastIndex` explicitly."
     }
   ],
   more: {
     3: {
-      how: "Verify `TypedArray` buffer independence (changing clone bytes must NOT mutate original!):",
+      how: "Verify `TypedArray` buffer independence (changing clone bytes must NOT mutate original):",
       lang: "js",
       code: "const orig = new Uint8Array([10, 20, 30]);\nconst view = orig.subarray(1, 3); // shares orig's buffer!\nconst copy = new view.constructor(view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength));\ncopy[0] = 99;\nconsole.log('orig:', [...orig], '| view:', [...view], '| copy:', [...copy]);",
       out: "orig: [ 10, 20, 30 ] | view: [ 20, 30 ] | copy: [ 99, 30 ]",
-      see: "Slicing with **`byteOffset` & `byteLength`** clones only the subarray's window into a brand-new `ArrayBuffer` — zero accidental shared memory!"
+      see: "Slicing with **`byteOffset` & `byteLength`** clones only the subarray's window into a brand-new `ArrayBuffer` — zero accidental shared memory."
     }
   },
   staff: [
     "Always **prefer `structuredClone()`** in modern application code unless you specifically need functions, custom class prototypes, `Symbol` keys, `RegExp.lastIndex`, or getter/descriptor preservation.",
-    "Watch **`subarray()` offset bug**: `new Uint8Array(view.buffer.slice(0))` copies the *entire* underlying buffer (even bytes outside the subarray!). Always slice `(view.byteOffset, view.byteOffset + view.byteLength)`!",
+    "Watch **`subarray()` offset bug**: `new Uint8Array(view.buffer.slice(0))` copies the *entire* underlying buffer (even bytes outside the subarray). Always slice `(view.byteOffset, view.byteOffset + view.byteLength)`!",
     "Copy **non-zero `RegExp.lastIndex`** — stateful regexes with `/g` or `/y` flags silently break if you only call `new RegExp(r.source, r.flags)`.",
     "Mention **descriptor subtlety**: if an object has a getter `get full()`, reading `val[key]` invokes it and turns it into a static data property; using `Object.getOwnPropertyDescriptor` preserves getters/setters & writability intact (except on `Array.length`, which is handled safely via `[]`!)."
   ],
@@ -132,7 +132,7 @@ registerGuide("deep-clone-full", {
     points: [
       ["Self-cycle", "`a.self = a` → `c.self === c && c !== a`."],
       ["Mutating cloned `TypedArray` / `Map` / `Date`", "Never mutates the original."],
-      ["Shared reference preserved", "`orig.x === orig.y` → `clone.x === clone.y` (same DAG shape!)."]
+      ["Shared reference preserved", "`orig.x === orig.y` → `clone.x === clone.y` (same DAG shape)."]
     ]
   },
   senior: {
@@ -140,14 +140,14 @@ registerGuide("deep-clone-full", {
       title: "Complete `deepClone` architecture",
       head: ["Concern", "Solution"],
       rows: [
-        ["Cycles & shared DAGs", "`WeakMap` (`seen.set(val, copy)` **before** recursing!)"],
+        ["Cycles & shared DAGs", "`WeakMap` (`seen.set(val, copy)` **before** recursing)"],
         ["Cross-realm safety", "`Object.prototype.toString.call(val)` (beats `instanceof`)"],
         ["`Date` / `RegExp`", "`new Date(val.getTime())` / `new RegExp(source, flags)` + `lastIndex`"],
         ["`Map` / `Set`", "Register empty shell first, recursively clone **keys AND values**"],
         ["Binary views", "`ArrayBuffer.isView(val)` -> clone `(byteOffset, byteOffset + byteLength)`"],
         ["Keys & proto", "`Object.create(Object.getPrototypeOf(val))` + `Reflect.ownKeys(val)`"]
       ],
-      note: "Passing a default `seen = new WeakMap()` scopes the cache per top-level call — zero stale state across calls!"
+      note: "Passing a default `seen = new WeakMap()` scopes the cache per top-level call — zero stale state across calls."
     },
     groups: [
       [
@@ -232,7 +232,7 @@ registerGuide("deep-clone-full", {
   walk: [
     "`seen.has(value)` immediately returns the cached shell clone, breaking self-cycles (`a.self = a`) and preserving shared DAG structure.",
     "`Object.prototype.toString.call(value)` detects `Date`, `RegExp`, `ArrayBuffer`, `Map`, `Set` safely even across iframes or Node `vm` realms.",
-    "`value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)` handles `TypedArray.subarray()` without leaking extra buffer bytes!",
+    "`value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)` handles `TypedArray.subarray()` without leaking extra buffer bytes.",
     "`Reflect.ownKeys(value)` + `Object.defineProperty` copies string keys, `Symbol` keys, descriptors, and getters/setters while keeping the prototype chain intact."
   ],
   blocks: {
@@ -247,7 +247,7 @@ registerGuide("deep-clone-full", {
         src: "const sym = Symbol('id');\nconst re = /x/g; re.exec('axb');\nconst orig = {\n  date: new Date(1700000000000),\n  re,\n  map: new Map([['k', { n: 1 }]]),\n  set: new Set([{ s: 2 }]),\n  bytes: new Uint8Array([1, 2, 3]).subarray(1, 3),\n  [sym]: 'secret'\n};\norig.self = orig;\n\nconst copy = deepClone(orig);\ncopy.bytes[0] = 99;\ncopy.map.get('k').n = 42;\nconsole.log('cycle ok:', copy.self === copy && copy !== orig);\nconsole.log('date ok:', copy.date.getTime() === orig.date.getTime() && copy.date !== orig.date);\nconsole.log('re.lastIndex:', copy.re.lastIndex);\nconsole.log('orig bytes/map untouched:', [...orig.bytes], orig.map.get('k').n);\nconsole.log('symbol ok:', copy[sym]);",
         out: "cycle ok: true\ndate ok: true\nre.lastIndex: 2\norig bytes/map untouched: [ 2, 3 ] 1\nsymbol ok: secret",
         notes: [
-          "Every built-in, subarray buffer, `RegExp.lastIndex`, `Symbol` key, and circular reference passes cleanly!"
+          "Every built-in, subarray buffer, `RegExp.lastIndex`, `Symbol` key, and circular reference passes cleanly."
         ]
       }
     ]
@@ -270,30 +270,30 @@ registerGuide("deep-clone-full", {
       "Why register `seen.set(value, copy)` *before* recursing?",
       "What happens if you write `const copy = cloneChildren(value); seen.set(value, copy);` on `a.self = a`?",
       "Is `a` inside `seen` during recursion?",
-      "No! `seen.has(a)` is `false` on every recursive call → **`RangeError: Maximum call stack size exceeded`**!"
+      "No `seen.has(a)` is `false` on every recursive call → **`RangeError: Maximum call stack size exceeded`**."
     ],
     [
       "Spot the `TypedArray` subarray bug",
       "A dev clones `const sub = new Uint8Array([1,2,3,4]).subarray(2, 4)` using `new sub.constructor(sub.buffer.slice(0))`. What is `cloned.length`?",
       "What does `sub.buffer` point to?",
-      "`cloned.length` is **`4`** (`[1,2,3,4]`), NOT `2` (`[3,4]`)! Always pass `(sub.byteOffset, sub.byteOffset + sub.byteLength)`."
+      "`cloned.length` is **`4`** (`[1,2,3,4]`), NOT `2` (`[3,4]`). Always pass `(sub.byteOffset, sub.byteOffset + sub.byteLength)`."
     ],
     [
       "Why use `Object.prototype.toString.call(val)`?",
       "Give one real environment where `val instanceof Date` returns `false` even though `val` IS a real `Date`.",
       "Multiple JS realms.",
-      "Cross-iframe objects or Node `vm.runInNewContext` realms (each realm has its own `Date` constructor!)."
+      "Cross-iframe objects or Node `vm.runInNewContext` realms (each realm has its own `Date` constructor)."
     ]
   ],
   myths: [
     ["`JSON.parse(JSON.stringify(x))` is a safe deep clone.", "Destroys `Date`, `RegExp`, `Map`, `Set`, `undefined`, `NaN`, `Infinity`, `Symbol`s and crashes on cycles."],
     ["`structuredClone()` clones every JS value including functions and DOM nodes.", "It throws **`DataCloneError`** on functions, DOM nodes, and strips class prototypes."],
     ["`instanceof Date` works safely everywhere in browsers and Node.", "Fails across iframes / Node `vm` realms — use **`Object.prototype.toString.call(val)`**."],
-    ["`new RegExp(r.source, r.flags)` copies everything about a `RegExp`.", "It resets **`lastIndex`** to `0` on `/g` and `/y` regexes!"],
+    ["`new RegExp(r.source, r.flags)` copies everything about a `RegExp`.", "It resets **`lastIndex`** to `0` on `/g` and `/y` regexes."],
     ["`new Map()` and `new WeakMap()` are interchangeable for `seen`.", "`WeakMap` allows garbage collection and never holds strong refs to source objects if cloning fails partway."]
   ],
   mistakes: [
-    "Calling `seen.set(val, copy)` *after* recursing (infinite loop on cycles!).",
+    "Calling `seen.set(val, copy)` *after* recursing (infinite loop on cycles).",
     "Cloning `Map` values without cloning `Map` **keys** too.",
     "Copying `value.buffer.slice(0)` without `byteOffset` / `byteLength` on `TypedArray` views.",
     "Using `Object.keys()` and silently dropping `Symbol` own keys."
@@ -324,7 +324,7 @@ registerGuide("deep-clone-full", {
   ],
   moreKeys: [
     "Watch `Array.prototype.subarray` views sharing a larger backing `ArrayBuffer`.",
-    "Keep `seen = new WeakMap()` scoped as a default parameter (never a module global!)."
+    "Keep `seen = new WeakMap()` scoped as a default parameter (never a module global)."
   ],
   rule: "Register the shell in `WeakMap` first, respect cross-realm tags and buffer offsets, and copy `Symbol` keys too.",
   portal: {

@@ -5,8 +5,8 @@ registerGuide("split-state-dispatch-context", {
   level: "Medium",
   title: "Split state and dispatch contexts so action-only components stop re-rendering",
   concepts: ["react", "context", "performance", "state"],
-  goal: "You will be able to **split a combined `{ state, dispatch }` Context into two separate contexts** (`StateContext` and `DispatchContext`), proving **why action-only buttons (`<AddToCartButton />`, `<ResetButton />`) stop re-rendering completely**, **why `React.memo` isn't even broken when `{children}` is passed**, and **when this clean zero-library pattern stops scaling (selectors / Zustand / RTK)**!",
-  expects: "A super practical Medium React performance pattern. Interviewers want to see **exact mechanics**: `useReducer`'s **`dispatch` is guaranteed referentially stable forever**, so putting it in its own `DispatchContext` means **`Object.is(prevDispatch, nextDispatch)` is ALWAYS `true`** — and they'll check whether you remember the **`{children}` trap** inside the Provider!",
+  goal: "You will be able to **split a combined `{ state, dispatch }` Context into two separate contexts** (`StateContext` and `DispatchContext`), proving **why action-only buttons (`<AddToCartButton />`, `<ResetButton />`) stop re-rendering completely**, **why `React.memo` isn't even broken when `{children}` is passed**, and **when this clean zero-library pattern stops scaling (selectors / Zustand / RTK)**.",
+  expects: "A super practical Medium React performance pattern. Interviewers want to see **exact mechanics**: `useReducer`'s **`dispatch` is guaranteed referentially stable forever**, so putting it in its own `DispatchContext` means **`Object.is(prevDispatch, nextDispatch)` is ALWAYS `true`** — and they'll check whether you remember the **`{children}` trap** inside the Provider.",
   ask: [
     "Why does `<AddToCartButton />` re-render on every cart change when using a single `CartContext = { state, dispatch }`?",
     "How does splitting `CartStateContext` and `CartDispatchContext` stop action-only components from re-rendering?",
@@ -14,25 +14,25 @@ registerGuide("split-state-dispatch-context", {
     "When should you move past split contexts to Zustand or Redux Toolkit?"
   ],
   words: [
-    ["Combined Context (`{ state, dispatch }`) ", "Single Context holding both changing `state` and stable `dispatch` — forces a brand-new object reference on **every** state update!"],
+    ["Combined Context (`{ state, dispatch }`) ", "Single Context holding both changing `state` and stable `dispatch` — forces a brand-new object reference on **every** state update."],
     ["`StateContext`", "Dedicated read-only Context supplying `state` — **only** components that actually display cart data subscribe here."],
-    ["`DispatchContext`", "Dedicated write-only Context supplying `dispatch` — guaranteed **identical reference forever**, so subscribers **never** re-render on state changes!"],
+    ["`DispatchContext`", "Dedicated write-only Context supplying `dispatch` — guaranteed **identical reference forever**, so subscribers **never** re-render on state changes."],
     ["Action-only component", "A component that only *triggers* updates (`<AddButton />`, `<ClearCart />`, `<DeleteRow />`) without displaying the current state."],
     ["`dispatch` identity guarantee", "React guarantees the `dispatch` returned by `useReducer` keeps the **exact same memory reference** across the component's entire lifetime."],
-    ["Provider `children` bailout", "When `<CartProvider>{children}</CartProvider>` updates `state`, JSX elements passed from `<App />` as `children` keep their exact references — so non-reading buttons stay skipped!"],
+    ["Provider `children` bailout", "When `<CartProvider>{children}</CartProvider>` updates `state`, JSX elements passed from `<App />` as `children` keep their exact references — so non-reading buttons stay skipped."],
     ["Custom guard hooks", "`useCartState()` and `useCartDispatch()` wrapping `useContext` and throwing loud errors if called outside `<CartProvider>`."],
-    ["Parent cascade trap", "If `<AddButton />` is rendered *directly inside* a component that calls `useCartState()`, it still re-renders via **parent cascade** unless moved outside or memoized!"],
-    ["Action-creator trap", "Putting `const add = (id) => dispatch({ type: 'ADD', id })` **un-memoized** into `DispatchContext` breaks the stability — pass raw `dispatch` directly (or wrap helpers in `useCallback`)!"],
+    ["Parent cascade trap", "If `<AddButton />` is rendered *directly inside* a component that calls `useCartState()`, it still re-renders via **parent cascade** unless moved outside or memoized."],
+    ["Action-creator trap", "Putting `const add = (id) => dispatch({ type: 'ADD', id })` **un-memoized** into `DispatchContext` breaks the stability — pass raw `dispatch` directly (or wrap helpers in `useCallback`)."],
     ["Selector gap", "Split contexts stop *write-only* re-renders, **not** *partial-read* re-renders (`items` changing still re-renders a component reading only `couponCode`!)."],
     ["Zero-dependency pattern", "Built with only `createContext`, `useContext`, and `useReducer` — zero extra bundle KB."],
     ["React 19 `<Ctx value={...}>`", "Cleaner syntax omitting `.Provider` while keeping exact same subscription mechanics."]
   ],
   like: [
     "Separating the 'Order Bell' from the 'Live Order Screen'",
-    "One picture explains split contexts forever!",
+    "One picture explains split contexts forever.",
     [
-      ["Single `{ state, dispatch }` Context", "Putting the **Order Bell** button right onto the glowing TV screen — every time the order count ticks `1 → 2 → 3`, the button gets refreshed too!"],
-      ["Split `StateContext` + `DispatchContext`", "The waiter's **Order Bell** (`dispatch`) sits separately on a stable wire that never changes; **only the TV screen** (`state`) refreshes when orders change!"]
+      ["Single `{ state, dispatch }` Context", "Putting the **Order Bell** button right onto the glowing TV screen — every time the order count ticks `1 → 2 → 3`, the button gets refreshed too."],
+      ["Split `StateContext` + `DispatchContext`", "The waiter's **Order Bell** (`dispatch`) sits separately on a stable wire that never changes; **only the TV screen** (`state`) refreshes when orders change."]
     ]
   ],
   flow: [
@@ -40,14 +40,14 @@ registerGuide("split-state-dispatch-context", {
     "Provider runs `const [state, dispatch] = useReducer(reducer, init)`",
     "Nest `<CartStateContext value={state}><CartDispatchContext value={dispatch}>{children}</CartDispatchContext></CartStateContext>`",
     "TV screens call **`useCartState()`** (re-render when state changes)",
-    "Action buttons call **`useCartDispatch()`** (**0 re-renders** on state changes!)"
+    "Action buttons call **`useCartDispatch()`** (**0 re-renders** on state changes)"
   ],
   who: ["2 contexts", "stable `dispatch`", "`{children}` safe", "no inline helpers", "0 KB library"],
-  read: "Put **`state`** and **`dispatch`** in **two separate contexts** — because `useReducer`'s `dispatch` never changes identity, **write-only buttons never re-render**!",
+  read: "Put **`state`** and **`dispatch`** in **two separate contexts** — because `useReducer`'s `dispatch` never changes identity, **write-only buttons never re-render**.",
   explain: [
-    "When you combine `{ state, dispatch }` into a single `CartContext`, every time a user adds an item, `state` changes → `{ state, dispatch }` becomes a **brand-new object** → **every single consumer re-renders**, including `<AddToCartButton />` on 50 product cards even though the button **never displays** the cart!",
-    "Splitting into **`CartStateContext`** and **`CartDispatchContext`** fixes that with **zero extra libraries**: `useReducer`'s **`dispatch`** is guaranteed by React to keep the **exact same reference forever**. `<CartDispatchContext value={dispatch}>` never triggers a Context notification when `state` changes — so all 50 `<AddToCartButton />` components stay completely idle!",
-    "Watch **two sneaky traps** that break this optimization: (1) wrapping `dispatch` in an **un-memoized helper object** (`value={{ add, remove }}` creates a new ref every render — pass `dispatch` directly or `useMemo` + `useCallback`!); (2) forgetting to pass **`{children}`** into `<CartProvider>` (so `<ProductCard />` gets recreated by the Provider's own re-render cascade!)."
+    "When you combine `{ state, dispatch }` into a single `CartContext`, every time a user adds an item, `state` changes → `{ state, dispatch }` becomes a **brand-new object** → **every single consumer re-renders**, including `<AddToCartButton />` on 50 product cards even though the button **never displays** the cart.",
+    "Splitting into **`CartStateContext`** and **`CartDispatchContext`** fixes that with **zero extra libraries**: `useReducer`'s **`dispatch`** is guaranteed by React to keep the **exact same reference forever**. `<CartDispatchContext value={dispatch}>` never triggers a Context notification when `state` changes — so all 50 `<AddToCartButton />` components stay completely idle.",
+    "Watch **two sneaky traps** that break this optimization: (1) wrapping `dispatch` in an **un-memoized helper object** (`value={{ add, remove }}` creates a new ref every render — pass `dispatch` directly or `useMemo` + `useCallback`!); (2) forgetting to pass **`{children}`** into `<CartProvider>` (so `<ProductCard />` gets recreated by the Provider's own re-render cascade)."
   ],
   steps: [
     [
@@ -58,32 +58,32 @@ registerGuide("split-state-dispatch-context", {
     [
       "Expose raw `dispatch` directly inside `DispatchContext`",
       "`useReducer` guarantees `dispatch` keeps identical reference forever (`Object.is(d1, d2) === true`).",
-      "If you prefer nice action helpers (`addItem`, `clear`), wrap **every** helper in `useCallback(..., [])` AND wrap the object in `useMemo(..., [])` — otherwise you re-introduce the exact re-render bug!"
+      "If you prefer nice action helpers (`addItem`, `clear`), wrap **every** helper in `useCallback(..., [])` AND wrap the object in `useMemo(..., [])` — otherwise you re-introduce the exact re-render bug."
     ],
     [
       "Accept `{children}` in `<CartProvider>{children}</CartProvider>`",
       "When `state` updates inside `CartProvider`, JSX passed from `<App />` as `children` keeps the **exact same element reference**.",
-      "Without `{children}`, the button would still re-render via **parent cascade**, defeating the split!"
+      "Without `{children}`, the button would still re-render via **parent cascade**, defeating the split."
     ],
     [
       "Switch action-only components to `useCartDispatch()`",
       "`<AddToCartButton productId={p.id} />` calls `const dispatch = useCartDispatch();` — never touches `useCartState()`!",
-      "Clicking `Add` updates `<CartBadge />` while all 50 other `<AddToCartButton />` cards stay **100% skipped**!"
+      "Clicking `Add` updates `<CartBadge />` while all 50 other `<AddToCartButton />` cards stay **100% skipped**."
     ],
     [
       "Watch the nested-inside-consumer trap",
       "If `<CartDrawer />` calls `useCartState()` and renders `<ClearCartButton />` directly inside it, `<ClearCartButton />` still re-renders because its **parent** (`<CartDrawer />`) re-rendered (unless memoized or passed as `children`).",
-      "Keep action-only controls cleanly separated from read-heavy shells!"
+      "Keep action-only controls cleanly separated from read-heavy shells."
     ],
     [
       "Know when to graduate to Zustand / Redux Toolkit",
-      "Split contexts solve *read vs write*, **not** *field A vs field B* inside `state`. Once components need fine-grained selectors (`useStore(s => s.coupon)` vs `useStore(s => s.items)`), reach for **Zustand** or **Redux Toolkit**!",
+      "Split contexts solve *read vs write*, **not** *field A vs field B* inside `state`. Once components need fine-grained selectors (`useStore(s => s.coupon)` vs `useStore(s => s.items)`), reach for **Zustand** or **Redux Toolkit**.",
       "Everyone who reads a context renders when its value changes, even if their own field stayed the same."
     ]
   ],
   detail: {
     gives: "Zero-dependency elimination of wasted re-renders on every action-only button/control inside a feature.",
-    not: "Split contexts do **not** prevent re-renders between *two readers* reading different fields of the **same** `StateContext` — use more split contexts or Zustand/RTK selectors for that!"
+    not: "Split contexts do **not** prevent re-renders between *two readers* reading different fields of the **same** `StateContext` — use more split contexts or Zustand/RTK selectors for that."
   },
   tables: [
     {
@@ -91,12 +91,12 @@ registerGuide("split-state-dispatch-context", {
       title: "Which components re-render when an item is added?",
       head: ["Component", "Single `{ state, dispatch }`", "Split `State` + `Dispatch`"],
       rows: [
-        ["`<CartBadge />` (reads `items.length`)", "Re-renders", "Re-renders (needed!)"],
-        ["`<CartTotal />` (reads `total`)", "Re-renders", "Re-renders (needed!)"],
-        ["50× `<AddToCartButton />` (dispatch only)", "**All 50 re-render!**", "**0 re-render!**"],
-        ["`<ClearCartButton />` (dispatch only)", "**Re-renders!**", "**0 re-render!**"]
+        ["`<CartBadge />` (reads `items.length`)", "Re-renders", "Re-renders (needed)"],
+        ["`<CartTotal />` (reads `total`)", "Re-renders", "Re-renders (needed)"],
+        ["50× `<AddToCartButton />` (dispatch only)", "**All 50 re-render.**", "**0 re-render.**"],
+        ["`<ClearCartButton />` (dispatch only)", "**Re-renders.**", "**0 re-render.**"]
       ],
-      note: "Huge real-world win on product grids, Kanban boards, and spreadsheet rows!"
+      note: "Huge real-world win on product grids, Kanban boards, and spreadsheet rows."
     }
   ],
   more: {
@@ -105,13 +105,13 @@ registerGuide("split-state-dispatch-context", {
       lang: "js",
       code: "const dispatch = () => {}; // stable forever!\nconst helper1 = { add: (id) => dispatch(id) };\nconst helper2 = { add: (id) => dispatch(id) };\nconsole.log('Raw dispatch stable?', Object.is(dispatch, dispatch));\nconsole.log('Inline helper obj stable?', Object.is(helper1, helper2));",
       out: "Raw dispatch stable? true\nInline helper obj stable? false",
-      see: "One un-memoized `{ add }` wrapper instantly turns **`true` → `false`** and wakes up all 50 buttons!"
+      see: "One un-memoized `{ add }` wrapper instantly turns **`true` → `false`** and wakes up all 50 buttons."
     }
   },
   staff: [
     "**`DispatchContext` with `null` vs throwing hook:** initializing `createContext(null)` and throwing inside `useCartDispatch()` prevents silent no-op bugs when someone renders a button outside `<CartProvider>` in a test or Storybook story.",
     "**Action helper alternative:** wrapping `{ add: (id) => dispatch({ type: 'ADD', id }) }` inside **`useMemo(() => ({ add: ... }), [])`** keeps the helper API ergonomic *and* referentially frozen forever (`dispatch` is stable so deps are `[]`!).",
-    "**Even in Zustand:** the exact same insight applies — selecting actions (`useCartStore(s => s.addItem)`) never re-renders action-only buttons because store action functions are created once!",
+    "**Even in Zustand:** the exact same insight applies — selecting actions (`useCartStore(s => s.addItem)`) never re-renders action-only buttons because store action functions are created once.",
     "**Don't forget React DevTools Profiler verification** — always prove with *'Record why each component rendered'* that those 50 buttons actually stayed silent."
   ],
   deeper: {
@@ -138,8 +138,8 @@ registerGuide("split-state-dispatch-context", {
       head: ["Piece", "Stability", "Subscribers"],
       rows: [
         ["`CartStateContext`", "Changes on every reducer transition", "Display components (`CartBadge`, `Summary`)"],
-        ["`CartDispatchContext`", "**Frozen forever** (`useReducer` guarantee)", "Action buttons (`AddToCart`, `Reset`) -> **0 wasted renders!**"],
-        ["`<CartProvider>{children}</CartProvider>`", "Passes unchanged `children` refs", "All unrelated siblings -> **skipped!**"]
+        ["`CartDispatchContext`", "**Frozen forever** (`useReducer` guarantee)", "Action buttons (`AddToCart`, `Reset`) -> **0 wasted renders.**"],
+        ["`<CartProvider>{children}</CartProvider>`", "Passes unchanged `children` refs", "All unrelated siblings -> **skipped.**"]
       ],
       note: "Zero external libraries needed — pure built-in React."
     },
@@ -147,7 +147,7 @@ registerGuide("split-state-dispatch-context", {
       [
         "Two sneaky bugs that break it",
         [
-          ["Inline helper object", "Passing `value={{ add: (id) => dispatch(...) }}` without `useMemo` breaks `DispatchContext` stability completely!"]
+          ["Inline helper object", "Passing `value={{ add: (id) => dispatch(...) }}` without `useMemo` breaks `DispatchContext` stability completely."]
         ]
       ]
     ],
@@ -222,7 +222,7 @@ export function AddToCartButton({ productId }) {
     "Separates `CartStateContext` (updates every cart change) from `CartDispatchContext` (**unchanged forever**).",
     "`CartProvider` accepts `{children}` so unchanged JSX trees passed from above skip re-rendering automatically.",
     "Exported hooks (`useCartState`, `useCartDispatch`) guard against missing Providers loudly with clear errors.",
-    "All 50 `<AddToCartButton />` cards call **only `useCartDispatch()`** — adding an item updates `<CartBadge />` while buttons stay 100% idle!"
+    "All 50 `<AddToCartButton />` cards call **only `useCartDispatch()`** — adding an item updates `<CartBadge />` while buttons stay 100% idle."
   ],
   blocks: {
     main: ["jsx", "Split CartStateContext + CartDispatchContext"],
@@ -231,10 +231,10 @@ export function AddToCartButton({ productId }) {
       "main",
       {
         lang: "jsx",
-        title: "Bonus: ergonomic memoized action creators (still 0 extra renders!)",
+        title: "Bonus: ergonomic memoized action creators (still 0 extra renders)",
         src: "const actions = useMemo(\n  () => ({\n    addItem: (id) => dispatch({ type: 'ADD', id }),\n    clear: () => dispatch({ type: 'CLEAR' }),\n  }),\n  [] // safe because dispatch identity is guaranteed stable forever!\n);",
         notes: [
-          "Without `useMemo(..., [])`, passing `{ addItem, clear }` allocates a new object on every render and destroys the split-context optimization!"
+          "Without `useMemo(..., [])`, passing `{ addItem, clear }` allocates a new object on every render and destroys the split-context optimization."
         ]
       }
     ]
@@ -251,29 +251,29 @@ export function AddToCartButton({ productId }) {
   exercises: [
     [
       "Why didn't splitting contexts stop `<ClearBtn />` from re-rendering?",
-      "`<ClearBtn />` uses only `useCartDispatch()`, yet Profiler shows it re-rendering on every add! It's rendered directly inside `<CartDrawer />` (which calls `useCartState()`). Why?",
+      "`<ClearBtn />` uses only `useCartDispatch()`, yet Profiler shows it re-rendering on every add. It's rendered directly inside `<CartDrawer />` (which calls `useCartState()`). Why?",
       "4 re-render triggers.",
-      "**Parent cascade!** `<CartDrawer />` re-rendered because it consumed `CartStateContext`, cascading down into `<ClearBtn />`. Pass it as `children` or wrap in `React.memo`."
+      "**Parent cascade** `<CartDrawer />` re-rendered because it consumed `CartStateContext`, cascading down into `<ClearBtn />`. Pass it as `children` or wrap in `React.memo`."
     ],
     [
       "Spot the broken `DispatchContext`",
       "`<CartDispatchCtx.Provider value={{ add: (id) => dispatch({ type: 'ADD', id }) }}>` — what happens to 50 `<AddButton />` cards?",
       "Reference stability of `{ add: ... }`.",
-      "Every state update creates a **new object ref** for `DispatchContext`, forcing **all 50 buttons to re-render**! Wrap in `useMemo(..., [])` or pass `dispatch` directly."
+      "Every state update creates a **new object ref** for `DispatchContext`, forcing **all 50 buttons to re-render**. Wrap in `useMemo(..., [])` or pass `dispatch` directly."
     ],
     [
       "Will split contexts help if `<CouponBox />` reads only `state.coupon`?",
       "`state` holds `{ items, coupon }`. An item is added (`items` changed, `coupon` untouched). Does `<CouponBox />` re-render?",
       "Partial-read selectors.",
-      "**Yes!** Split `State`/`Dispatch` only separates writes from reads — for per-field subscriptions, split `CouponContext` separately or use **Zustand selectors**."
+      "**Yes.** Split `State`/`Dispatch` only separates writes from reads — for per-field subscriptions, split `CouponContext` separately or use **Zustand selectors**."
     ]
   ],
   myths: [
-    ["Combined `{ state, dispatch }` Context is fine because `dispatch` doesn't change.", "Wrapping `dispatch` inside a fresh `{ state, dispatch }` object gives a **new reference every render**, defeating stability!"],
+    ["Combined `{ state, dispatch }` Context is fine because `dispatch` doesn't change.", "Wrapping `dispatch` inside a fresh `{ state, dispatch }` object gives a **new reference every render**, defeating stability."],
     ["Passing `{ add: () => dispatch(...) }` directly to `DispatchContext` is just as stable.", "No — inline objects break `Object.is` unless wrapped in **`useMemo(..., [])`**."],
     ["Splitting `State` and `Dispatch` replaces Zustand/Redux selectors.", "It stops *write-only* re-renders, NOT *partial-state* reads within `StateContext`."],
-    ["If `<AddBtn />` uses `useCartDispatch()`, it can never re-render.", "It can still re-render if a **parent component** above it re-renders (parent cascade)!"],
-    ["`createContext({})` with no guard hook is safer.", "Throwing inside `useCartDispatch()` when `ctx === null` catches missing Providers loudly instead of silently doing nothing!"]
+    ["If `<AddBtn />` uses `useCartDispatch()`, it can never re-render.", "It can still re-render if a **parent component** above it re-renders (parent cascade)."],
+    ["`createContext({})` with no guard hook is safer.", "Throwing inside `useCartDispatch()` when `ctx === null` catches missing Providers loudly instead of silently doing nothing."]
   ],
   mistakes: [
     "Passing an un-memoized `{ add, remove }` wrapper object into `DispatchContext`.",
@@ -312,7 +312,7 @@ export function AddToCartButton({ productId }) {
   rule: "Separate what changes (`state`) from what never changes (`dispatch`) — and never wrap `dispatch` inline.",
   portal: {
     good: [
-      "Split `StateContext` and `DispatchContext`: `useReducer`'s `dispatch` is stable forever (0 wasted renders on buttons!).",
+      "Split `StateContext` and `DispatchContext`: `useReducer`'s `dispatch` is stable forever (0 wasted renders on buttons).",
       "Pass `{children}` into Provider, don't wrap `dispatch` in inline `{}`, export guarded hooks."
     ],
     code: {

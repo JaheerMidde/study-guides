@@ -5,8 +5,8 @@ registerGuide("realtime-polling-sse-ws", {
   level: "Easy",
   title: "Polling, long polling, Server-Sent Events and WebSockets compared",
   concepts: ["network", "architecture", "realtime", "performance"],
-  goal: "You will be able to compare **Short Polling**, **Long Polling**, **Server-Sent Events (`SSE`)**, and **WebSockets** — picking the **simplest transport that fits direction, scale, reconnection, and auth** (and handling HTTP/1.1's 6-connection cap & backoff!).",
-  expects: "Core frontend system-design choice! Interviewers want **exact directionality (`1-way` vs `2-way`)**, **SSE's built-in reconnect + `Last-Event-ID`**, **why `EventSource` can't send custom headers**, **HTTP/1.1 tab limits vs HTTP/2**, and **WebSocket heartbeats + exponential backoff + jitter**!",
+  goal: "You will be able to compare **Short Polling**, **Long Polling**, **Server-Sent Events (`SSE`)**, and **WebSockets** — picking the **simplest transport that fits direction, scale, reconnection, and auth** (and handling HTTP/1.1's 6-connection cap & backoff).",
+  expects: "Core frontend system-design choice. Interviewers want **exact directionality (`1-way` vs `2-way`)**, **SSE's built-in reconnect + `Last-Event-ID`**, **why `EventSource` can't send custom headers**, **HTTP/1.1 tab limits vs HTTP/2**, and **WebSocket heartbeats + exponential backoff + jitter**.",
   ask: [
     "Compare **polling**, **long polling**, **SSE**, and **WebSockets**.",
     "Which one would you pick for **LLM token streaming**, **stock tickers**, **chat**, and **collaborative editing**?",
@@ -15,55 +15,55 @@ registerGuide("realtime-polling-sse-ws", {
   words: [
     ["Short polling", "Client calls `fetch()` on a timer (e.g. every `5s`) — simplest, wastes requests when nothing changed."],
     ["Long polling", "Server **holds the HTTP request open** until new data arrives (or timeout), then client immediately opens a new one."],
-    ["Server-Sent Events (SSE)", "Standard **one-way** (`server → client`) text stream over HTTP (`text/event-stream`) with built-in auto-reconnect!"],
-    ["`Last-Event-ID`", "Header sent **automatically** by `EventSource` when reconnecting so the server can replay missed events!"],
+    ["Server-Sent Events (SSE)", "Standard **one-way** (`server → client`) text stream over HTTP (`text/event-stream`) with built-in auto-reconnect."],
+    ["`Last-Event-ID`", "Header sent **automatically** by `EventSource` when reconnecting so the server can replay missed events."],
     ["WebSocket (`wss://`)", "**Full-duplex two-way** persistent TCP socket (`client ↔ server`) upgraded from HTTP (`101 Switching Protocols`)."],
     ["Heartbeat (`ping/pong`)", "Tiny keep-alive frames confirming a socket isn't silently dead (**half-open connection** behind a NAT/proxy)."],
-    ["Backoff + jitter", "Reconnecting after `1s → 2s → 4s…` plus **random jitter** so a server restart doesn't get crushed by a **thundering herd**!"],
+    ["Backoff + jitter", "Reconnecting after `1s → 2s → 4s…` plus **random jitter** so a server restart doesn't get crushed by a **thundering herd**."],
     ["Thundering herd", "100,000 dropped clients all reconnecting at the exact same second and knocking the recovering server back down."],
-    ["HTTP/1.1 6-connection limit", "Over HTTP/1.1, **6 open SSE tabs** to one domain block *all other fetches*! **HTTP/2** multiplexes 100+ streams over 1 connection."],
-    ["`EventSource` header trap", "Native browser `EventSource` **cannot set custom `Authorization` headers** (uses cookies — or use `fetch()` streaming!)."],
+    ["HTTP/1.1 6-connection limit", "Over HTTP/1.1, **6 open SSE tabs** to one domain block *all other fetches*. **HTTP/2** multiplexes 100+ streams over 1 connection."],
+    ["`EventSource` header trap", "Native browser `EventSource` **cannot set custom `Authorization` headers** (uses cookies — or use `fetch()` streaming)."],
     ["`visibilitychange` pause", "Slowing/pausing polls when `document.hidden === true` to save battery and server load."],
     ["Sticky / pub-sub scaling", "Because open SSE/WS sockets sit on *specific* servers, backend nodes coordinate via **Redis Pub/Sub** or Kafka."]
   ],
   like: [
     "Checking your mailbox, waiting on hold, listening to radio, and a phone call",
-    "Pick the simplest tool that matches who needs to talk!",
+    "Pick the simplest tool that matches who needs to talk.",
     [
       ["Short polling", "Walking to the mailbox **every 5 minutes** even when it's empty."],
       ["Long polling", "Standing next to the postman until a letter arrives, then restarting the wait."],
-      ["SSE", "**Live radio broadcast** — one-way (station → you), auto-tunes back in if the signal drops!"],
-      ["WebSocket", "**Open phone call** — both people talk anytime at ultra-low latency (hang up when done!)."]
+      ["SSE", "**Live radio broadcast** — one-way (station → you), auto-tunes back in if the signal drops."],
+      ["WebSocket", "**Open phone call** — both people talk anytime at ultra-low latency (hang up when done)."]
     ]
   ],
   flow: [
-    "**Updates every 15–60s, low urgency?** → **Short polling** (pause when tab hidden!)",
-    "**One-way live feed** (AI stream, ticker, notification bell)? → **SSE** (`Last-Event-ID` + HTTP/2!)",
-    "**Frequent two-way low-latency** (chat, whiteboard, gaming)? → **WebSockets** (`ping/pong` + jitter!)",
-    "**Always pair with:** exponential **backoff + jitter** + **REST catch-up** after reconnect!"
+    "**Updates every 15–60s, low urgency?** → **Short polling** (pause when tab hidden)",
+    "**One-way live feed** (AI stream, ticker, notification bell)? → **SSE** (`Last-Event-ID` + HTTP/2)",
+    "**Frequent two-way low-latency** (chat, whiteboard, gaming)? → **WebSockets** (`ping/pong` + jitter)",
+    "**Always pair with:** exponential **backoff + jitter** + **REST catch-up** after reconnect."
   ],
   who: ["Short polling", "SSE (one way)", "WebSocket (two ways)", "Backoff + jitter"],
-  read: "**Rule of thumb:** default to the **simplest** option — **Short polling** → **SSE** (for 1-way server push) → **WebSockets** (only when you genuinely need rapid two-way!).",
+  read: "**Rule of thumb:** default to the **simplest** option — **Short polling** → **SSE** (for 1-way server push) → **WebSockets** (only when you genuinely need rapid two-way).",
   explain: [
-    "**Short polling** is criminally underrated! If a dashboard refreshes every 30 seconds, `setInterval` (or TanStack Query `refetchInterval`) with `ETag`/`304` and pausing when `document.hidden` beats maintaining millions of stateful sockets. **Long polling** cuts wasted empty responses by holding each request open until data arrives — handy as a legacy fallback, though clunky behind proxies.",
-    "**Server-Sent Events (`SSE`)** is the modern sweet spot for **one-way server → client push**: stock tickers, live sports scores, notification bells, and **LLM streaming tokens** (like ChatGPT!). Because it's plain HTTP (`text/event-stream`), it glides through corporate firewalls, auto-reconnects out of the box, and sends **`Last-Event-ID`** so the server can replay gaps. Watch two gotchas: **(1) HTTP/1.1** caps concurrent connections at **6 per origin** (always run SSE on **HTTP/2+**!), and **(2) native `EventSource`** can't send custom `Authorization` headers (use cookies or **`fetch()` + `ReadableStream`**).",
+    "**Short polling** is criminally underrated. If a dashboard refreshes every 30 seconds, `setInterval` (or TanStack Query `refetchInterval`) with `ETag`/`304` and pausing when `document.hidden` beats maintaining millions of stateful sockets. **Long polling** cuts wasted empty responses by holding each request open until data arrives — handy as a legacy fallback, though clunky behind proxies.",
+    "**Server-Sent Events (`SSE`)** is the modern sweet spot for **one-way server → client push**: stock tickers, live sports scores, notification bells, and **LLM streaming tokens** (like ChatGPT). Because it's plain HTTP (`text/event-stream`), it glides through corporate firewalls, auto-reconnects out of the box, and sends **`Last-Event-ID`** so the server can replay gaps. Watch two gotchas: **(1) HTTP/1.1** caps concurrent connections at **6 per origin** (always run SSE on **HTTP/2+**), and **(2) native `EventSource`** can't send custom `Authorization` headers (use cookies or **`fetch()` + `ReadableStream`**).",
     "**WebSockets (`wss://`)** unlock **true full-duplex two-way communication** with tiny frame overhead — perfect for real-time **chat, multiplayer games, and collaborative editors**. The price is operational: you build your own **heartbeat (`ping/pong`)**, **reconnection backoff with jitter**, **message acks/sequence numbers**, and **Redis Pub/Sub** fan-out across servers."
   ],
   steps: [
     [
       "Ask: **Who initiates messages?**",
       "**Server → client only?** → **SSE** (or short poll if >10s latency is fine). **Frequent client ↔ server both ways?** → **WebSocket**.",
-      "Avoid paying WebSocket operational complexity for a one-way notification badge or AI text stream!"
+      "Avoid paying WebSocket operational complexity for a one-way notification badge or AI text stream."
     ],
     [
       "Check **HTTP/2** and **auth** before picking SSE",
-      "Confirm **HTTP/2+** (otherwise 6 open tabs freeze normal `fetch()` calls!) and use **`HttpOnly` cookies** — or `fetch()` streaming for `Bearer` tokens.",
+      "Confirm **HTTP/2+** (otherwise 6 open tabs freeze normal `fetch()` calls) and use **`HttpOnly` cookies** — or `fetch()` streaming for `Bearer` tokens.",
       "`EventSource` doesn't accept custom HTTP headers and only supports `GET`."
     ],
     [
       "Add **event IDs / sequence numbers** for gap recovery",
       "SSE uses built-in **`id:` + `Last-Event-ID`**; WebSockets send `seq` and fetch missed deltas via REST after reconnect.",
-      "Every real mobile network drops connections — **seamless replay** separates toy demos from production UIs!"
+      "Every real mobile network drops connections — **seamless replay** separates toy demos from production UIs."
     ],
     [
       "Add **exponential backoff + random jitter**",
@@ -78,12 +78,12 @@ registerGuide("realtime-polling-sse-ws", {
     [
       "Think about **multi-tab & server scaling**",
       "Share 1 SSE/WS connection across tabs via **`SharedWorker`** / `BroadcastChannel` (leader election); fan out across backend pods with **Redis Pub/Sub**.",
-      "Cuts open sockets per user from 8 tabs down to **1**!"
+      "Cuts open sockets per user from 8 tabs down to **1**."
     ]
   ],
   detail: {
     gives: "The simplest, most resilient transport for every real-time UI without over-engineering.",
-    not: "Neither SSE nor WebSockets guarantee zero dropped packets across a subway tunnel — you always need reconnect + catch-up logic!"
+    not: "Neither SSE nor WebSockets guarantee zero dropped packets across a subway tunnel — you always need reconnect + catch-up logic."
   },
   tables: [
     {
@@ -94,9 +94,9 @@ registerGuide("realtime-polling-sse-ws", {
         ["**Short Polling**", "Client → Server", "HTTP `GET`", "Yes (timer)", "Admin stats, 15–60s updates"],
         ["**Long Polling**", "Server → Client*", "Held HTTP `GET`", "Manual loop", "Legacy firewall fallback"],
         ["**SSE**", "**Server → Client** (1-way)", "HTTP `text/event-stream`", "**Yes (`Last-Event-ID`!)**", "**AI streaming**, tickers, notifications"],
-        ["**WebSocket**", "**Full-duplex** (2-way)", "`wss://` upgraded TCP", "**No (DIY + jitter!)**", "**Chat, collaborative docs, games**"]
+        ["**WebSocket**", "**Full-duplex** (2-way)", "`wss://` upgraded TCP", "**No (DIY + jitter)**", "**Chat, collaborative docs, games**"]
       ],
-      note: "For **AI chat**, **sending** the prompt is one plain `POST` and **streaming** the reply back is one **SSE** stream (`fetch` + `ReadableStream`)!"
+      note: "For **AI chat**, **sending** the prompt is one plain `POST` and **streaming** the reply back is one **SSE** stream (`fetch` + `ReadableStream`)."
     }
   ],
   more: {
@@ -105,15 +105,15 @@ registerGuide("realtime-polling-sse-ws", {
       lang: "js",
       code: "function nextDelay(attempt, rand = 0.5) {\n  const base = Math.min(30000, 1000 * 2 ** attempt);\n  return Math.round(base * (0.5 + rand));\n}\nconsole.log([0,1,2,3,6].map(a => nextDelay(a, 0.5)));\nconsole.log('jitter range a=2:', nextDelay(2, 0), 'to', nextDelay(2, 1));",
       out: "[ 1000, 2000, 4000, 8000, 30000 ]\njitter range a=2: 2000 to 6000",
-      see: "Exponential growth caps at 30 s, while **jitter** spreads 100k clients across a 2–6 s window instead of hammering at `4000 ms` sharp!",
+      see: "Exponential growth caps at 30 s, while **jitter** spreads 100k clients across a 2–6 s window instead of hammering at `4000 ms` sharp.",
       trade: "Slightly slower recovery for unlucky clients vs dramatically safer server restarts."
     }
   },
   staff: [
-    "**Why `fetch()` + `ReadableStream` often beats `EventSource` for AI/SPAs:** lets you use **`POST`** (send prompt JSON!), custom **`Authorization: Bearer`** headers, and **`AbortController`** cancellation cleanly — while keeping SSE's simple `data:` framing!",
-    "**Tab fan-out (`SharedWorker` / Web Locks):** one user opening 10 tabs creates **10 sockets**. Elect **1 leader tab** via **Web Locks API** (or `SharedWorker`) and broadcast events to sibling tabs over **`BroadcastChannel`**!",
+    "**Why `fetch()` + `ReadableStream` often beats `EventSource` for AI/SPAs:** lets you use **`POST`** (send prompt JSON), custom **`Authorization: Bearer`** headers, and **`AbortController`** cancellation cleanly — while keeping SSE's simple `data:` framing.",
+    "**Tab fan-out (`SharedWorker` / Web Locks):** one user opening 10 tabs creates **10 sockets**. Elect **1 leader tab** via **Web Locks API** (or `SharedWorker`) and broadcast events to sibling tabs over **`BroadcastChannel`**.",
     "**HTTP/1.1 connection starvation:** opening 6 SSE tabs on HTTP/1.1 deadlocks *every other API call* on that domain — always verify **HTTP/2+** in DevTools Protocol column (`h2`/`h3`).",
-    "**Don't forget backpressure on fast tickers:** batch high-frequency WS updates via **`requestAnimationFrame`** (or throttle `100–250ms`) so React doesn't re-render 200 times/second!"
+    "**Don't forget backpressure on fast tickers:** batch high-frequency WS updates via **`requestAnimationFrame`** (or throttle `100–250ms`) so React doesn't re-render 200 times/second."
   ],
   deeper: {
     titles: [
@@ -144,7 +144,7 @@ registerGuide("realtime-polling-sse-ws", {
         ["10 open tabs per user", "`BroadcastChannel` + leader election / `SharedWorker`"],
         ["200 msg/sec bursts", "Buffer & flush per **`requestAnimationFrame`**"]
       ],
-      note: "Always verify **`h2` / `h3`** in DevTools Network Protocol column when using SSE!"
+      note: "Always verify **`h2` / `h3`** in DevTools Network Protocol column when using SSE."
     },
     groups: [
       [
@@ -212,10 +212,10 @@ console.log(typeof createReconnectingSocket);`,
       "main",
       {
         lang: "text",
-        title: "Wire format of Server-Sent Events (plain UTF-8 text!)",
+        title: "Wire format of Server-Sent Events (plain UTF-8 text)",
         src: "id: 42\nevent: price\ndata: {\"symbol\":\"ACME\",\"px\":184.50}\n\n: keep-alive comment\n",
         notes: [
-          "Every message ends with a **blank line (`\\n\\n`)**; `id: 42` becomes **`Last-Event-ID: 42`** on auto-reconnect!"
+          "Every message ends with a **blank line (`\\n\\n`)**; `id: 42` becomes **`Last-Event-ID: 42`** on auto-reconnect."
         ]
       }
     ]
@@ -238,27 +238,27 @@ console.log(typeof createReconnectingSocket);`,
       "Why can opening 6 SSE tabs break a site running HTTP/1.1?",
       "Think about browser per-origin connection pools.",
       "6-socket limit.",
-      "HTTP/1.1 limits browsers to **6 concurrent connections per origin**. All 6 slots fill with SSE streams, **blocking every normal `fetch()`**! Use **HTTP/2+** (or share 1 connection via `SharedWorker`)."
+      "HTTP/1.1 limits browsers to **6 concurrent connections per origin**. All 6 slots fill with SSE streams, **blocking every normal `fetch()`**. Use **HTTP/2+** (or share 1 connection via `SharedWorker`)."
     ],
     [
       "Why does ChatGPT-style streaming use `fetch()` instead of native `EventSource`?",
       "What 2 things can `EventSource` NOT do?",
       "Method & headers.",
-      "`EventSource` only supports **`GET`** and **cannot send custom headers** (like `Authorization: Bearer`) — `fetch()` handles `POST` prompt bodies, auth headers, and `AbortController` cleanly!"
+      "`EventSource` only supports **`GET`** and **cannot send custom headers** (like `Authorization: Bearer`) — `fetch()` handles `POST` prompt bodies, auth headers, and `AbortController` cleanly."
     ],
     [
       "Why add **random jitter** when reconnecting dropped WebSockets?",
       "What happens when a server restarts and 50,000 clients all retry at `2000ms`?",
       "Spike vs spread.",
-      "A **thundering herd** knocks the recovering server straight back down! Random jitter spreads retries smoothly over a window."
+      "A **thundering herd** knocks the recovering server straight back down. Random jitter spreads retries smoothly over a window."
     ]
   ],
   myths: [
-    ["WebSockets are always better than SSE or polling.", "False — WS adds heartbeats, manual reconnect, and stateful scaling; **SSE** and **polling** win when simpler fits!"],
+    ["WebSockets are always better than SSE or polling.", "False — WS adds heartbeats, manual reconnect, and stateful scaling; **SSE** and **polling** win when simpler fits."],
     ["Native `EventSource` lets you pass `Authorization: Bearer ...` headers.", "False — no custom headers (`GET` + cookies only); use **`fetch()` streaming** if you need headers or `POST`."],
-    ["SSE works identically on HTTP/1.1 and HTTP/2.", "False — HTTP/1.1 caps **6 connections per origin**, starving tabs; **HTTP/2+** multiplexes cleanly!"],
+    ["SSE works identically on HTTP/1.1 and HTTP/2.", "False — HTTP/1.1 caps **6 connections per origin**, starving tabs; **HTTP/2+** multiplexes cleanly."],
     ["WebSockets auto-reconnect when Wi-Fi drops.", "False — you must write **backoff + jitter + gap replay** yourself."],
-    ["WebSockets use UDP for gaming speed.", "False — WebSockets run over **TCP** (for real-time UDP media/voice, use **WebRTC**!)."]
+    ["WebSockets use UDP for gaming speed.", "False — WebSockets run over **TCP** (for real-time UDP media/voice, use **WebRTC**)."]
   ],
   mistakes: [
     "Reaching for WebSockets for a one-way notification badge or AI text stream.",
@@ -276,11 +276,11 @@ console.log(typeof createReconnectingSocket);`,
   ],
   check: [
     ["Which built-in browser API auto-sends **`Last-Event-ID`** on reconnect?", "**`EventSource`** (Server-Sent Events)."],
-    ["Which transport should you pick for **one-way LLM token streaming**?", "**SSE** (typically via `fetch()` + `ReadableStream` for `POST` + `Bearer` headers!)."]
+    ["Which transport should you pick for **one-way LLM token streaming**?", "**SSE** (typically via `fetch()` + `ReadableStream` for `POST` + `Bearer` headers)."]
   ],
   quiz: [
     ["Why do you add **random jitter** to reconnect backoff?", "Prevents a **thundering herd** of clients slamming a recovering server at the exact same millisecond."],
-    ["How many concurrent connections per origin does **HTTP/1.1** allow?", "**6** (starving tabs if you run SSE without HTTP/2!)."],
+    ["How many concurrent connections per origin does **HTTP/1.1** allow?", "**6** (starving tabs if you run SSE without HTTP/2)."],
     ["Which API tells you when a user switches away from a tab so you can pause polling?", "**Page Visibility API** (`visibilitychange` / `document.hidden`)."],
     ["Does native `WebSocket` automatically reconnect after a drop?", "**No** — you must implement backoff + jitter + catch-up."]
   ],

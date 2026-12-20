@@ -5,8 +5,8 @@ registerGuide("memory-leak-8hr-retail-session", {
   level: "Hard",
   title: "Hunt down a memory leak that crashes an 8-hour retail-store session",
   concepts: ["react", "memory", "devtools", "debugging"],
-  goal: "You will be able to **systematically hunt down and fix a slow memory leak** that only OOM-crashes kiosk/POS/retail tablets after **8 hours of nonstop use** — using the **3-snapshot Chrome Heap Comparison technique**, spotting **Detached DOM nodes**, **uncleaned listeners/intervals/WebSockets**, **unbounded caches/logs**, and **adding automated leak regression tests**!",
-  expects: "Signature Hard production debugging question (especially common in retail, POS, dashboard, and SPA teams!). Interviewers test your **exact Chrome Memory panel workflow** (*3-snapshot comparison: baseline → loop workflow 10× → force GC → compare Snapshot 3 vs 2!*), **retainer paths**, **React-specific leak culprits**, and **long-term kiosk guardrails**!",
+  goal: "You will be able to **systematically hunt down and fix a slow memory leak** that only OOM-crashes kiosk/POS/retail tablets after **8 hours of nonstop use** — using the **3-snapshot Chrome Heap Comparison technique**, spotting **Detached DOM nodes**, **uncleaned listeners/intervals/WebSockets**, **unbounded caches/logs**, and **adding automated leak regression tests**.",
+  expects: "Signature Hard production debugging question (especially common in retail, POS, dashboard, and SPA teams). Interviewers test your **exact Chrome Memory panel workflow** (*3-snapshot comparison: baseline → loop workflow 10× → force GC → compare Snapshot 3 vs 2*), **retainer paths**, **React-specific leak culprits**, and **long-term kiosk guardrails**.",
   ask: [
     "A retail tablet SPA crashes with *Out of Memory* after ~8 hours — never in local 2-minute tests. How do you hunt it down?",
     "Walk through the **3-snapshot Chrome Heap Comparison** technique step by step.",
@@ -14,61 +14,61 @@ registerGuide("memory-leak-8hr-retail-session", {
     "Besides fixing the bug, what **guardrails & monitoring** keep a retail-store kiosk reliable?"
   ],
   words: [
-    ["Sawtooth vs staircase heap", "Healthy app: memory rises then drops back to baseline on GC (**sawtooth**). Leaking app: baseline climbs **higher every cycle (staircase)** until OOM crash!"],
-    ["3-snapshot heap technique", "1. Warm up + **GC** → Snapshot 1. 2. Repeat suspected workflow **10–20×** → **GC** → Snapshot 2. 3. Repeat again → **GC** → Snapshot 3 -> compare **'Objects allocated between Snapshot 1 and 2'**!"],
-    ["Detached DOM tree", "DOM node removed from the document yet **still referenced by JS** (closure, cache, listener, ref) — holds its entire subtree + images alive forever!"],
-    ["Retainer path (Retaining tree)", "Bottom pane in Heap Snapshot showing the **exact chain of references** from `GC Root` (`window`, timer, global `Map`) keeping the leaked object alive!"],
-    ["Shallow size vs Retained size", "**Shallow** = bytes held directly by the object itself. **Retained** = total bytes freed if that object were garbage-collected (always sort by **Retained size**!)."],
-    ["Forgotten listener / interval", "`window.addEventListener`, `setInterval`, `ResizeObserver`, or WebSocket created in `useEffect` without matching cleanup — leaks closures + component state on every route change!"],
-    ["Unbounded cache / ring-buffer missing", "Global `Map` cache, Zustand activity log, Redux history, or analytics retry queue that **only appends (`push`/`set`) and never evicts**!"],
+    ["Sawtooth vs staircase heap", "Healthy app: memory rises then drops back to baseline on GC (**sawtooth**). Leaking app: baseline climbs **higher every cycle (staircase)** until OOM crash."],
+    ["3-snapshot heap technique", "1. Warm up + **GC** → Snapshot 1. 2. Repeat suspected workflow **10–20×** → **GC** → Snapshot 2. 3. Repeat again → **GC** → Snapshot 3 -> compare **'Objects allocated between Snapshot 1 and 2'**."],
+    ["Detached DOM tree", "DOM node removed from the document yet **still referenced by JS** (closure, cache, listener, ref) — holds its entire subtree + images alive forever."],
+    ["Retainer path (Retaining tree)", "Bottom pane in Heap Snapshot showing the **exact chain of references** from `GC Root` (`window`, timer, global `Map`) keeping the leaked object alive."],
+    ["Shallow size vs Retained size", "**Shallow** = bytes held directly by the object itself. **Retained** = total bytes freed if that object were garbage-collected (always sort by **Retained size**)."],
+    ["Forgotten listener / interval", "`window.addEventListener`, `setInterval`, `ResizeObserver`, or WebSocket created in `useEffect` without matching cleanup — leaks closures + component state on every route change."],
+    ["Unbounded cache / ring-buffer missing", "Global `Map` cache, Zustand activity log, Redux history, or analytics retry queue that **only appends (`push`/`set`) and never evicts**."],
     ["`WeakMap` / LRU / TTL cache", "Bounded cache alternatives preventing forever-growing `Map`s keyed by order IDs, customer IDs, or SKU lookups."],
-    ["Allocation instrumentation on timeline", "Chrome Memory tool drawing blue vertical spikes for *every allocation that survived GC* — pinpoints the exact function leaking in real time!"],
-    ["Third-party SDK leak", "Chat widgets, barcode-scanner SDKs, or map instances needing `.destroy()` on unmount — never assume they self-clean!"],
-    ["Closure sibling leak", "A tiny retained closure sharing a lexical scope with a huge 5 MB array keeps the **5 MB array alive** even if the closure never reads it!"],
+    ["Allocation instrumentation on timeline", "Chrome Memory tool drawing blue vertical spikes for *every allocation that survived GC* — pinpoints the exact function leaking in real time."],
+    ["Third-party SDK leak", "Chat widgets, barcode-scanner SDKs, or map instances needing `.destroy()` on unmount — never assume they self-clean."],
+    ["Closure sibling leak", "A tiny retained closure sharing a lexical scope with a huge 5 MB array keeps the **5 MB array alive** even if the closure never reads it."],
     ["`performance.measureUserAgentSpecificMemory()`", "Field monitoring API (cross-origin isolated) / Chromium memory telemetry alerting before tabs hit the crash ceiling."]
   ],
   like: [
     "A hotel lobby where guests check out, yet nobody empties their trash or turns off the shower",
-    "One picture explains an 8-hour leak instantly!",
+    "One picture explains an 8-hour leak instantly.",
     [
-      ["Why local 2-min testing misses it", "Only **2 guests** checked out — plenty of floor space left (+3 MB looks invisible!)."],
-      ["8-hour retail shift (`500` checkouts!)", "`500 × 3 MB` = **1.5 GB** of forgotten trash → tablet browser **OOM-crashes right in front of a customer!**"],
-      ["3-snapshot technique", "Run **10 checkouts**, sweep the floor (**Force GC**), take a photo. Run **10 more**, sweep, compare — **anything left behind both times is the exact leak!**"]
+      ["Why local 2-min testing misses it", "Only **2 guests** checked out — plenty of floor space left (+3 MB looks invisible)."],
+      ["8-hour retail shift (`500` checkouts)", "`500 × 3 MB` = **1.5 GB** of forgotten trash → tablet browser **OOM-crashes right in front of a customer.**"],
+      ["3-snapshot technique", "Run **10 checkouts**, sweep the floor (**Force GC**), take a photo. Run **10 more**, sweep, compare — **anything left behind both times is the exact leak.**"]
     ]
   ],
   flow: [
-    "Confirm leak in **Performance Monitor** (`JS Heap` + `DOM Nodes` + `JS Event Listeners` staircase!)",
+    "Confirm leak in **Performance Monitor** (`JS Heap` + `DOM Nodes` + `JS Event Listeners` staircase)",
     "Run **3-snapshot Heap workflow** (warm up -> GC -> S1 -> loop 10× -> GC -> S2 -> loop 10× -> GC -> S3)",
     "Filter **'Objects allocated between S1 & S2'** + sort by **Retained size**",
     "Read **Retainers tree** from leaked object back to `GC Root` (`window`/timer/global `Map`)",
-    "Fix root cause (cleanup / bounded LRU / `.destroy()`) + **verify flat sawtooth** + kiosk monitoring!"
+    "Fix root cause (cleanup / bounded LRU / `.destroy()`) + **verify flat sawtooth** + kiosk monitoring."
   ],
   who: ["sawtooth vs staircase", "3 snapshots + GC", "Retained + Retainers", "Detached DOM", "bounded cache"],
-  read: "Reproduce the **staircase** fast by looping the workflow 20×, run Chrome's **3-snapshot comparison + Force GC**, follow **Retainers** back to `GC Root`, and fix the **missing cleanup or unbounded store/cache**!",
+  read: "Reproduce the **staircase** fast by looping the workflow 20×, run Chrome's **3-snapshot comparison + Force GC**, follow **Retainers** back to `GC Root`, and fix the **missing cleanup or unbounded store/cache**.",
   explain: [
-    "An **8-hour retail leak** is typically **tiny per checkout** — say `2–3 MB` left behind every time an associate opens a product, completes a cart, or closes a scanner modal! In a 2-minute dev check it looks completely harmless; after **600 transactions** on a 4 GB store tablet, Chrome kills the tab right at the register.",
-    "Accelerate time to reproduce it in 5 minutes: open **Chrome DevTools → Performance Monitor** and watch **JS Heap Size, DOM Nodes, and JS Event Listeners** while repeating one flow (e.g. open order → scan item → close modal) 20 times. A healthy app forms a **sawtooth** (drops back to baseline after GC); a leak forms a **climbing staircase**! Now switch to **Memory → Heap Snapshot**: take **Snapshot 1** (warmed up + Force GC), run the flow 10× + Force GC → **Snapshot 2**, run 10× more + Force GC → **Snapshot 3**. Filter **`Objects allocated between Snapshot 1 and Snapshot 2`**, search **`Detached`** (detached DOM nodes!), and sort by **Retained size**.",
-    "Click the top leaked object and inspect the **Retainers** pane at the bottom — trace the exact arrow chain up to the `GC Root` (almost always one of: **missing `useEffect` cleanup**, **global `Map`/array/analytics log with no cap**, **third-party SDK missing `.destroy()`**, or a **closure/singleton retaining old store state**!). Fix it, re-run the loop to confirm a **flat sawtooth**, and add telemetry + automated Playwright heap checks."
+    "An **8-hour retail leak** is typically **tiny per checkout** — say `2–3 MB` left behind every time an associate opens a product, completes a cart, or closes a scanner modal. In a 2-minute dev check it looks completely harmless; after **600 transactions** on a 4 GB store tablet, Chrome kills the tab right at the register.",
+    "Accelerate time to reproduce it in 5 minutes: open **Chrome DevTools → Performance Monitor** and watch **JS Heap Size, DOM Nodes, and JS Event Listeners** while repeating one flow (e.g. open order → scan item → close modal) 20 times. A healthy app forms a **sawtooth** (drops back to baseline after GC); a leak forms a **climbing staircase**. Now switch to **Memory → Heap Snapshot**: take **Snapshot 1** (warmed up + Force GC), run the flow 10× + Force GC → **Snapshot 2**, run 10× more + Force GC → **Snapshot 3**. Filter **`Objects allocated between Snapshot 1 and Snapshot 2`**, search **`Detached`** (detached DOM nodes), and sort by **Retained size**.",
+    "Click the top leaked object and inspect the **Retainers** pane at the bottom — trace the exact arrow chain up to the `GC Root` (almost always one of: **missing `useEffect` cleanup**, **global `Map`/array/analytics log with no cap**, **third-party SDK missing `.destroy()`**, or a **closure/singleton retaining old store state**). Fix it, re-run the loop to confirm a **flat sawtooth**, and add telemetry + automated Playwright heap checks."
   ],
   steps: [
     [
       "Step 1: Confirm the signal in Performance Monitor",
       "Open DevTools → More Tools → **Performance Monitor**. Watch 3 live lines while repeating the store flow 20×: **JS Heap Size**, **DOM Nodes**, **JS Event Listeners**.",
-      "Rising **Event Listeners** = missing `removeEventListener`! Rising **DOM Nodes** = **Detached DOM**! Rising **JS Heap only** = unbounded cache/array/store!"
+      "Rising **Event Listeners** = missing `removeEventListener`! Rising **DOM Nodes** = **Detached DOM**. Rising **JS Heap only** = unbounded cache/array/store."
     ],
     [
       "Step 2: Run the **3-snapshot Heap Comparison** (+ Force GC)",
       "Always **warm up once** first (lazy modules, caches). Click trash-can (**Collect garbage**) → **S1**. Repeat flow 10× → **GC** → **S2**. Repeat flow 10× → **GC** → **S3**.",
-      "Why **3** snapshots instead of 2? S1→S2 filters one-time lazy setup; S2→S3 proves objects are **still growing linearly** every cycle!"
+      "Why **3** snapshots instead of 2? S1→S2 filters one-time lazy setup; S2→S3 proves objects are **still growing linearly** every cycle."
     ],
     [
       "Step 3: Filter delta & sort by **Retained Size**",
-      "Select S3 → choose **`Objects allocated between Snapshot 1 and Snapshot 2`** (or filter **`Detached`** directly!). Always inspect **Retained size** (total subtree freed!), not Shallow size.",
+      "Select S3 → choose **`Objects allocated between Snapshot 1 and Snapshot 2`** (or filter **`Detached`** directly). Always inspect **Retained size** (total subtree freed), not Shallow size.",
       "It shows which objects stay alive and how much memory you would really get back."
     ],
     [
       "Step 4: Read the **Retainers** tree back to `GC Root`",
-      "Ignore noise from `DevTools` console (don't `console.log(hugeObj)` — DevTools console retains logged objects in memory!). Follow the yellow/red retainer path to the exact variable/listener/global `Map` holding it.",
+      "Ignore noise from `DevTools` console (don't `console.log(hugeObj)` — DevTools console retains logged objects in memory). Follow the yellow/red retainer path to the exact variable/listener/global `Map` holding it.",
       "The object itself is not the problem. What still holds it is, and this path leads you there."
     ],
     [
@@ -78,13 +78,13 @@ registerGuide("memory-leak-8hr-retail-session", {
     ],
     [
       "Step 6: Verify flat sawtooth + add production guardrails",
-      "Re-run 50× cycles confirming **baseline returns flat**! In retail/kiosk ops, add: (a) **Playwright soak test** checking heap growth across 30 loops in CI, (b) **memory telemetry** alerting early, and (c) clean **off-hours / overnight maintenance reload** as an operational backstop (never as the *only* fix!).",
+      "Re-run 50× cycles confirming **baseline returns flat**. In retail/kiosk ops, add: (a) **Playwright soak test** checking heap growth across 30 loops in CI, (b) **memory telemetry** alerting early, and (c) clean **off-hours / overnight maintenance reload** as an operational backstop (never as the *only* fix).",
       "Leaks grow slowly. Without a long test, nobody notices until the end of a working day."
     ]
   ],
   detail: {
     gives: "Exact, repeatable forensic workflow locating a needle-in-a-haystack 8-hour leak in 15 minutes — verified with before/after heap graphs.",
-    not: "Scheduling a nightly browser restart alone is **not** a fix — it's at best a temporary operational cushion while you eliminate the actual leak!"
+    not: "Scheduling a nightly browser restart alone is **not** a fix — it's at best a temporary operational cushion while you eliminate the actual leak."
   },
   tables: [
     {
@@ -94,25 +94,25 @@ registerGuide("memory-leak-8hr-retail-session", {
       rows: [
         ["**JS Event Listeners**", "Missing `removeEventListener` / subscriber", "`window`/`document` listeners, Rx/EventEmitter, SDKs"],
         ["**DOM Nodes** (+ `Detached`)", "Detached DOM held by JS ref/closure", "Chart/map widgets, portals, cached React elements"],
-        ["**JS Heap** (DOM flat!)", "Unbounded data collection", "Global `Map` cache, Zustand/Redux history, analytics queue"]
+        ["**JS Heap** (DOM flat)", "Unbounded data collection", "Global `Map` cache, Zustand/Redux history, analytics queue"]
       ],
-      note: "Remember: **do NOT leave `console.log(bigObj)` active** while profiling — Chrome's console retains logged objects, creating a fake leak!"
+      note: "Remember: **do NOT leave `console.log(bigObj)` active** while profiling — Chrome's console retains logged objects, creating a fake leak."
     }
   ],
   more: {
     5: {
-      how: "Replace an unbounded retail transaction cache with a tiny bounded LRU `Map` (keeps memory O(max)!):",
+      how: "Replace an unbounded retail transaction cache with a tiny bounded LRU `Map` (keeps memory O(max)):",
       lang: "js",
       code: "function makeBoundedCache(max = 3) {\n  const map = new Map();\n  return {\n    set(k, v) {\n      map.delete(k); // refresh recency\n      map.set(k, v);\n      if (map.size > max) map.delete(map.keys().next().value);\n    },\n    get(k) {\n      if (!map.has(k)) return undefined;\n      const v = map.get(k); map.delete(k); map.set(k, v); return v;\n    },\n    size: () => map.size,\n  };\n}\nconst cache = makeBoundedCache(3);\n['o1', 'o2', 'o3', 'o4', 'o5'].forEach((id) => cache.set(id, { items: [] }));\nconsole.log('Cache size after 500? Still capped at:', cache.size(), '| has o1:', Boolean(cache.get('o1')), '| has o5:', Boolean(cache.get('o5')));",
       out: "Cache size after 500? Still capped at: 3 | has o1: false | has o5: true",
-      see: "Whether 5 or 50,000 retail orders pass through, the `Map` stays **strictly capped at `max` entries** — zero unbounded leak!"
+      see: "Whether 5 or 50,000 retail orders pass through, the `Map` stays **strictly capped at `max` entries** — zero unbounded leak."
     }
   },
   staff: [
-    "**`console.log(obj)` trap:** Chrome DevTools retains objects printed to the console until you clear it — always run heap snapshots with minimal/no object logging!",
-    "**Keep `<StrictMode>` enabled in dev:** it catches half of missing-cleanup leaks on mount before they ever reach a store tablet!",
-    "**Remember TanStack Query `gcTime` (formerly `cacheTime`)**: caching every single barcode-scanned product forever (`gcTime: Infinity`) will slowly blow up an 8-hour kiosk tablet — keep sensible `gcTime` (e.g. 5–15 min) and bound offline queues!",
-    "**Check browser extensions** (test in **Incognito** with zero extensions!) so you don't chase a leak caused by a Chrome extension."
+    "**`console.log(obj)` trap:** Chrome DevTools retains objects printed to the console until you clear it — always run heap snapshots with minimal/no object logging.",
+    "**Keep `<StrictMode>` enabled in dev:** it catches half of missing-cleanup leaks on mount before they ever reach a store tablet.",
+    "**Remember TanStack Query `gcTime` (formerly `cacheTime`)**: caching every single barcode-scanned product forever (`gcTime: Infinity`) will slowly blow up an 8-hour kiosk tablet — keep sensible `gcTime` (e.g. 5–15 min) and bound offline queues.",
+    "**Check browser extensions** (test in **Incognito** with zero extensions) so you don't chase a leak caused by a Chrome extension."
   ],
   deeper: {
     titles: [
@@ -137,7 +137,7 @@ registerGuide("memory-leak-8hr-retail-session", {
       title: "8-hour retail leak forensics",
       head: ["Step", "Action"],
       rows: [
-        ["Repro fast", "Compress 8 hrs into 2 min by repeating suspect workflow **20–50×** (Incognito!)"],
+        ["Repro fast", "Compress 8 hrs into 2 min by repeating suspect workflow **20–50×** (Incognito)"],
         ["Classify", "Performance Monitor: **Listeners** vs **DOM Nodes** vs **JS Heap**"],
         ["Pinpoint", "**3 snapshots + Force GC** → `'Objects allocated between S1 & S2'` → filter `Detached`"],
         ["Root cause", "Sort by **Retained size** → read **Retainers** tree back to `GC Root`"],
@@ -149,12 +149,12 @@ registerGuide("memory-leak-8hr-retail-session", {
       [
         "Non-obvious culprit",
         [
-          ["Infinite `gcTime` or analytics retry queue", "If store Wi-Fi blips, an uncapped offline event queue buffers MBs of failed payloads until the tab OOMs!"]
+          ["Infinite `gcTime` or analytics retry queue", "If store Wi-Fi blips, an uncapped offline event queue buffers MBs of failed payloads until the tab OOMs."]
         ]
       ]
     ],
     measure: [
-      "**Confirm:** heap returns to steady baseline after 50× workflow cycles + Force GC (sawtooth, **0** upward slope!)."
+      "**Confirm:** heap returns to steady baseline after 50× workflow cycles + Force GC (sawtooth, **0** upward slope)."
     ],
     code: {
       lang: "js",
@@ -227,7 +227,7 @@ export function createBoundedQueue(maxItems = 200) {
         title: "Automated CDP heap-growth check in Playwright (Chromium)",
         src: "const cdp = await page.context().newCDPSession(page);\nawait cdp.send('HeapProfiler.collectGarbage');\nconst before = (await cdp.send('Runtime.getHeapUsage')).usedSize;\n// ...repeat checkout/modal workflow 25x...\nawait cdp.send('HeapProfiler.collectGarbage');\nconst after = (await cdp.send('Runtime.getHeapUsage')).usedSize;\nexpect(after - before).toBeLessThan(2 * 1024 * 1024); // < 2 MB growth!",
         notes: [
-          "Turns a sneaky 8-hour field crash into a **10-second automated CI regression gate**!"
+          "Turns a sneaky 8-hour field crash into a **10-second automated CI regression gate**."
         ]
       }
     ]
@@ -250,27 +250,27 @@ export function createBoundedQueue(maxItems = 200) {
       "Why take **3** heap snapshots instead of 2?",
       "Explain why S1 → (10×) → S2 → (10×) → S3 beats a single S1 → S2 diff.",
       "One-time lazy caches.",
-      "S1 → S2 catches harmless one-time lazy module/cache warmups; seeing **continued growth S2 → S3** proves a real linear leak!"
+      "S1 → S2 catches harmless one-time lazy module/cache warmups; seeing **continued growth S2 → S3** proves a real linear leak."
     ],
     [
       "Diagnose rising `JS Event Listeners`, flat `DOM Nodes`",
       "In Chrome Performance Monitor, Event Listeners climbs `40 → 180 → 320` while DOM Nodes stays flat. Most likely cause?",
       "Global targets.",
-      "A component adds listeners to **`window`, `document`, or a global emitter** without removing them in `useEffect` cleanup!"
+      "A component adds listeners to **`window`, `document`, or a global emitter** without removing them in `useEffect` cleanup."
     ],
     [
       "Why run heap profiling in **Incognito** with `console.log` silenced?",
       "List two false-positive leak sources during DevTools profiling.",
       "DevTools & extensions.",
-      "1. **Chrome extensions** inject scripts/retainers. 2. **`console.log(bigObj)`** keeps logged objects pinned in memory until DevTools Console clears!"
+      "1. **Chrome extensions** inject scripts/retainers. 2. **`console.log(bigObj)`** keeps logged objects pinned in memory until DevTools Console clears."
     ]
   ],
   myths: [
-    ["A leak of `2 MB` per transaction is too small to care about.", "At 80 txns/hr over 8 hours (`640 × 2 MB`), that's **`1.28 GB`** — crashes retail tablets!"],
-    ["React automatically removes `window.addEventListener` and `setInterval` on unmount.", "False — React only cleans up JSX event props (`onClick`); **manual effects require manual cleanup**!"],
-    ["Always sort Heap Snapshots by **Shallow size** to find the biggest leak.", "Sort by **Retained size** — a tiny `64-byte` listener closure can retain a `50 MB` detached subtree!"],
-    ["Reloading the kiosk browser overnight fixes the memory leak.", "That's an operational band-aid, not a fix — still hunt and close the root retainer!"],
-    ["TanStack Query caches automatically stay tiny forever.", "Only if `gcTime` is finite; `gcTime: Infinity` over thousands of scanned SKUs grows forever!"]
+    ["A leak of `2 MB` per transaction is too small to care about.", "At 80 txns/hr over 8 hours (`640 × 2 MB`), that's **`1.28 GB`** — crashes retail tablets."],
+    ["React automatically removes `window.addEventListener` and `setInterval` on unmount.", "False — React only cleans up JSX event props (`onClick`); **manual effects require manual cleanup**."],
+    ["Always sort Heap Snapshots by **Shallow size** to find the biggest leak.", "Sort by **Retained size** — a tiny `64-byte` listener closure can retain a `50 MB` detached subtree."],
+    ["Reloading the kiosk browser overnight fixes the memory leak.", "That's an operational band-aid, not a fix — still hunt and close the root retainer."],
+    ["TanStack Query caches automatically stay tiny forever.", "Only if `gcTime` is finite; `gcTime: Infinity` over thousands of scanned SKUs grows forever."]
   ],
   mistakes: [
     "Skipping Force GC before taking snapshots (noise hides real leaks).",
@@ -281,7 +281,7 @@ export function createBoundedQueue(maxItems = 200) {
   say: "A tiny 2.5 MB leak per transaction looks invisible in a 2-minute test, yet over 600 transactions in an 8-hour retail shift it grows past 1.5 GB and OOM-crashes the tablet. I compress 8 hours into 2 minutes by opening Incognito with no console.log noise and repeating the suspect workflow 20 to 50 times while watching Chrome's Performance Monitor for a staircase in Event Listeners, DOM Nodes or JS Heap. Then I run the 3-snapshot Heap Comparison with Force GC between each — filtering objects allocated between snapshots 1 and 2, checking Detached nodes, sorting by Retained size, and tracing the Retainers tree back to the GC Root. Common culprits are missing effect cleanups, third-party SDKs needing .destroy(), and unbounded caches or offline queues. After verifying a flat sawtooth, I lock it down with a Playwright CDP heap-growth check in CI.",
   follow: [
     "For retail tablets I also check TanStack Query's gcTime and any offline retry queues — because a temporary store Wi-Fi outage can buffer megabytes of failed requests unless bounded with a ring buffer or LRU cap.",
-    ["Difference between **Shallow size** and **Retained size**?", "Shallow size is bytes held directly by the object itself; Retained size is total memory freed if that object were garbage-collected (always sort by Retained!)."],
+    ["Difference between **Shallow size** and **Retained size**?", "Shallow size is bytes held directly by the object itself; Retained size is total memory freed if that object were garbage-collected (always sort by Retained)."],
     ["Why Force GC before every heap snapshot?", "Removes uncollected short-lived garbage so only truly retained (leaking) objects remain in the diff."],
     ["What does `Detached HTMLDivElement` mean in a Heap Snapshot?", "A DOM node removed from the page that is **still referenced by JS** (closure, listener, global `Map`), keeping its entire subtree alive."],
     ["How can you catch memory leaks automatically in CI?", "Run a Playwright Chromium test repeating a core workflow 25×, call CDP `HeapProfiler.collectGarbage`, and assert `usedSize` delta stays below a tight threshold."]

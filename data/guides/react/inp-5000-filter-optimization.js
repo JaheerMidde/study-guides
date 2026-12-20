@@ -5,8 +5,8 @@ registerGuide("inp-5000-filter-optimization", {
   level: "Hard",
   title: "Bring INP on a 5,000-product filter from 620 ms to under 200 ms",
   concepts: ["react", "performance", "inp", "concurrency"],
-  goal: "You will be able to **diagnose and slash a `620 ms` INP down to `< 200 ms`** (Good!) on a 5,000-product filter — splitting the **620 ms into its 3 exact INP sub-parts** (*input delay + processing + presentation delay*), applying **urgent vs transition updates (`useTransition`/`useDeferredValue`)**, **pre-indexed search**, **smaller committed DOM**, and **yielding long tasks**!",
-  expects: "Flagship Hard React performance interview. Interviewers want a **systematic breakdown of the 620 ms** (NOT just *'add debounce!'* — **debouncing only delays work; when the task runs, it can STILL block for 500 ms!**). Show exact diagnosis with **Chrome Performance / LoAF / `web-vitals/attribution`** and targeted fixes cutting **every** sub-part!",
+  goal: "You will be able to **diagnose and slash a `620 ms` INP down to `< 200 ms`** (Good) on a 5,000-product filter — splitting the **620 ms into its 3 exact INP sub-parts** (*input delay + processing + presentation delay*), applying **urgent vs transition updates (`useTransition`/`useDeferredValue`)**, **pre-indexed search**, **smaller committed DOM**, and **yielding long tasks**.",
+  expects: "Flagship Hard React performance interview. Interviewers want a **systematic breakdown of the 620 ms** (NOT just *'add debounce'* — **debouncing only delays work; when the task runs, it can STILL block for 500 ms**). Show exact diagnosis with **Chrome Performance / LoAF / `web-vitals/attribution`** and targeted fixes cutting **every** sub-part.",
   ask: [
     "Why does **debouncing alone** often FAIL to fix a `620 ms` INP on a 5,000-product filter?",
     "Break down the `620 ms` into **Input Delay**, **Processing Duration**, and **Presentation Delay**.",
@@ -14,48 +14,48 @@ registerGuide("inp-5000-filter-optimization", {
     "What exact data-structure, React, and DOM changes drop the filter itself from `420 ms` to `< 30 ms`?"
   ],
   words: [
-    ["INP (Interaction to Next Paint)", "Total ms from user tap/keystroke until the **next frame actually paints** on screen. Good: **`≤ 200 ms`**, Poor: **`> 500 ms`**!"],
-    ["Input delay", "Time from keypress/click until the event handler *even starts* running (blocked by prior long tasks or third-party scripts!)."],
+    ["INP (Interaction to Next Paint)", "Total ms from user tap/keystroke until the **next frame actually paints** on screen. Good: **`≤ 200 ms`**, Poor: **`> 500 ms`**."],
+    ["Input delay", "Time from keypress/click until the event handler *even starts* running (blocked by prior long tasks or third-party scripts)."],
     ["Processing duration", "Time spent executing JS event handlers + React state updates + synchronous filter/sort work."],
-    ["Presentation delay", "Time after JS finishes for the browser to run **Recalculate Style → Layout → Paint → Composite** (exploded by 5,000 DOM nodes!)."],
-    ["Why debounce ≠ INP fix", "Debounce delays *when* the filter fires — it still fires a **single 500 ms blocking task** on the main thread when the timer expires!"],
+    ["Presentation delay", "Time after JS finishes for the browser to run **Recalculate Style → Layout → Paint → Composite** (exploded by 5,000 DOM nodes)."],
+    ["Why debounce ≠ INP fix", "Debounce delays *when* the filter fires — it still fires a **single 500 ms blocking task** on the main thread when the timer expires."],
     ["`useTransition` / `startTransition`", "Marks the expensive list re-render as **interruptible / low-priority**, letting the **urgent keystroke paint immediately** in `< 16 ms`!"],
-    ["`useDeferredValue(query)`", "Same concurrent priority trick when you only receive the fast value (no setter) — input updates instantly, heavy filtered list catches up right behind!"],
-    ["Pre-normalized search index", "Computing `searchText = (title + brand + tags).toLowerCase()` **once on load** instead of allocating 20,000 lowercase strings + regexes on every keystroke!"],
-    ["Long Animation Frames (LoAF)", "Chrome API (`PerformanceObserver` `'long-animation-frame'`) attributing exact slow **scripts + functions** blocking INP frames!"],
+    ["`useDeferredValue(query)`", "Same concurrent priority trick when you only receive the fast value (no setter) — input updates instantly, heavy filtered list catches up right behind."],
+    ["Pre-normalized search index", "Computing `searchText = (title + brand + tags).toLowerCase()` **once on load** instead of allocating 20,000 lowercase strings + regexes on every keystroke."],
+    ["Long Animation Frames (LoAF)", "Chrome API (`PerformanceObserver` `'long-animation-frame'`) attributing exact slow **scripts + functions** blocking INP frames."],
     ["`scheduler.yield()` / chunking", "Breaking non-React heavy compute (> 50 ms) into small cooperative slices so the browser can paint user input between chunks."],
-    ["DOM cap (virtualisation / paging)", "Slashes **Presentation Delay** from `220 ms` (layouting 5,000 cards) to **`< 8 ms`** (layouting 30 cards!)."],
-    ["Web Worker offload", "Running truly heavy fuzzy search/scoring/faceting off the main thread when pure JS compute exceeds ~50 ms (keep transfer cheap!)."]
+    ["DOM cap (virtualisation / paging)", "Slashes **Presentation Delay** from `220 ms` (layouting 5,000 cards) to **`< 8 ms`** (layouting 30 cards)."],
+    ["Web Worker offload", "Running truly heavy fuzzy search/scoring/faceting off the main thread when pure JS compute exceeds ~50 ms (keep transfer cheap)."]
   ],
   like: [
     "A cashier typing your name while a giant stock-count blocks the counter",
-    "This explains all 3 INP sub-parts AND why debounce alone fails!",
+    "This explains all 3 INP sub-parts AND why debounce alone fails.",
     [
       ["Input delay (`80 ms`)", "Cashier can't even touch the keyboard because a previous task is hogging the register."],
-      ["Processing (`310 ms`)", "Re-reading & lowercasing **5,000 full product boxes** just to see if `'ip'` matches!"],
-      ["Presentation (`230 ms`)", "Rearranging **all 5,000 cardboard boxes on the shop floor** before letting you see the letter `'i'` appear in the search box!"],
-      ["The fix (`< 90 ms` INP!)", "Show `'i'` immediately (`useTransition`), check a **pre-built index card**, and rearrange **only the 24 shelf boxes visible**!"]
+      ["Processing (`310 ms`)", "Re-reading & lowercasing **5,000 full product boxes** just to see if `'ip'` matches."],
+      ["Presentation (`230 ms`)", "Rearranging **all 5,000 cardboard boxes on the shop floor** before letting you see the letter `'i'` appear in the search box."],
+      ["The fix (`< 90 ms` INP)", "Show `'i'` immediately (`useTransition`), check a **pre-built index card**, and rearrange **only the 24 shelf boxes visible**."]
     ]
   ],
   flow: [
     "Trace `620 ms` in Chrome Performance / LoAF: **Input (80) + Processing (310) + Presentation (230)**",
     "**Cut Input Delay:** remove/defer competing long tasks (analytics, 3P scripts)",
     "**Cut Processing:** pre-normalize search index once + `useMemo` + optional **Worker** for fuzzy facets",
-    "**Keep typing instant:** **`useTransition` / `useDeferredValue`** (urgent input paints first!)",
-    "**Cut Presentation:** **virtualise / paginate** so browser lays out **24 cards**, NOT 5,000!"
+    "**Keep typing instant:** **`useTransition` / `useDeferredValue`** (urgent input paints first)",
+    "**Cut Presentation:** **virtualise / paginate** so browser lays out **24 cards**, NOT 5,000."
   ],
   who: ["3 INP sub-parts", "debounce ≠ fix", "`useTransition`", "pre-built index", "DOM cap (`24`)"],
   read: "Attack **all 3 INP sub-parts** (`80 + 310 + 230 = 620 ms`): **urgent input paint via `useTransition`/`useDeferredValue`**, **pre-normalized search index**, and **virtualised/paged DOM** so layout drops from `230 ms` to `< 10 ms`!",
   explain: [
-    "First, **bust the knee-jerk trap**: *'just debounce the filter by 300 ms!'* Debouncing lowers *how many times* the filter runs, **NOT how long each run blocks the main thread** — if a user clicks a category checkbox or pauses typing, that single 620 ms interaction **still blocks the browser and fails INP!**",
-    "Always **measure & split the `620 ms`** using Chrome DevTools Performance or **`web-vitals/attribution` + LoAF**: e.g. **Input Delay `80 ms`** (prior background script holding the main thread) + **Processing Duration `310 ms`** (re-lowercasing/regexing 5,000 products + un-memoized React re-render) + **Presentation Delay `230 ms`** (browser laying out & painting 3,500 updated DOM cards!).",
+    "First, **bust the knee-jerk trap**: *'just debounce the filter by 300 ms.'* Debouncing lowers *how many times* the filter runs, **NOT how long each run blocks the main thread** — if a user clicks a category checkbox or pauses typing, that single 620 ms interaction **still blocks the browser and fails INP.**",
+    "Always **measure & split the `620 ms`** using Chrome DevTools Performance or **`web-vitals/attribution` + LoAF**: e.g. **Input Delay `80 ms`** (prior background script holding the main thread) + **Processing Duration `310 ms`** (re-lowercasing/regexing 5,000 products + un-memoized React re-render) + **Presentation Delay `230 ms`** (browser laying out & painting 3,500 updated DOM cards).",
     "Now slash **every** slice systematically: **(1) Split urgent vs non-urgent state** with **`useTransition` / `useDeferredValue`** so the typed character/checkbox toggles on the very next frame (`< 20 ms`!); **(2) Pre-normalize search text once on load** (or build a lightweight inverted token index / push heavy fuzzy scoring to a **Web Worker**); **(3) Cap the committed DOM** (row virtualisation or 48-card pagination + `contain: layout style paint`), cutting Presentation Delay from `230 ms` → **`< 10 ms`**; **(4) Defer non-critical 3P analytics** so Input Delay stays near `0 ms`!"
   ],
   steps: [
     [
       "Profile first & split `620 ms` into its 3 sub-parts",
       "Record the exact filter interaction in **Chrome DevTools Performance** (with 4× CPU throttle) + inspect **`web-vitals/attribution`** (`inputDelay`, `processingDuration`, `presentationDelay`).",
-      "Never optimize blind — if Presentation Delay is `400 ms` (DOM/CSS), speeding up JS `.filter()` saves almost nothing!"
+      "Never optimize blind — if Presentation Delay is `400 ms` (DOM/CSS), speeding up JS `.filter()` saves almost nothing."
     ],
     [
       "Cut **Input Delay** (`80 ms → ~5 ms`)",
@@ -64,28 +64,28 @@ registerGuide("inp-5000-filter-optimization", {
     ],
     [
       "Keep UI input instant with **`useTransition` / `useDeferredValue`**",
-      "Keep `<input value={query} />` as an **urgent update**; wrap `setFilterQuery(next)` inside **`startTransition(() => ...)`** (or derive `deferredQuery = useDeferredValue(query)` inside a **`React.memo` list**!).",
-      "Critical subtlety: **`useDeferredValue` MUST wrap a `memo()`-ized heavy child**, otherwise the urgent parent keystroke STILL re-renders the heavy list synchronously!"
+      "Keep `<input value={query} />` as an **urgent update**; wrap `setFilterQuery(next)` inside **`startTransition(() => ...)`** (or derive `deferredQuery = useDeferredValue(query)` inside a **`React.memo` list**).",
+      "Critical subtlety: **`useDeferredValue` MUST wrap a `memo()`-ized heavy child**, otherwise the urgent parent keystroke STILL re-renders the heavy list synchronously."
     ],
     [
       "Cut **Processing Duration** (`310 ms → ~12 ms`)",
-      "Pre-compute normalized lowercase strings, numeric price buckets, and facet `Set`s **once when the catalog loads** — zero `.toLowerCase()`, regex compilation, or deep cloning per keystroke!",
+      "Pre-compute normalized lowercase strings, numeric price buckets, and facet `Set`s **once when the catalog loads** — zero `.toLowerCase()`, regex compilation, or deep cloning per keystroke.",
       "If doing complex fuzzy search/multi-facet ranking (> 50 ms), offload to a **Web Worker** or use **server-side search** (Algolia/Typesense/Postgres)."
     ],
     [
       "Cut **Presentation Delay** (`230 ms → ~8 ms`)",
-      "Render only **24–48 visible cards** (pagination or row-based virtualisation) with fixed `aspect-ratio` and **`contain: layout style paint`**, so style/layout/paint work shrinks **100×**!",
-      "Notice how Presentation Delay collapses the instant the DOM shrinks from 5,000 cards to 24!"
+      "Render only **24–48 visible cards** (pagination or row-based virtualisation) with fixed `aspect-ratio` and **`contain: layout style paint`**, so style/layout/paint work shrinks **100×**.",
+      "Notice how Presentation Delay collapses the instant the DOM shrinks from 5,000 cards to 24."
     ],
     [
       "Verify in **both Lab (DevTools) & Field (p75 RUM)**",
-      "Confirm throttled DevTools INP drops **`620 ms → < 120 ms`**, then monitor **p75 field INP** via `web-vitals/attribution` segmented by `/catalog` and mobile vs desktop for 1–2 weeks post-deploy!",
+      "Confirm throttled DevTools INP drops **`620 ms → < 120 ms`**, then monitor **p75 field INP** via `web-vitals/attribution` segmented by `/catalog` and mobile vs desktop for 1–2 weeks post-deploy.",
       "Your machine shows that the fix works. Only real visits show that it helped people."
     ]
   ],
   detail: {
-    gives: "Real, measured reduction from Poor (`620 ms`) to Good (`< 120 ms` — huge margin under the `200 ms` bar!) even on mid-range Android devices.",
-    not: "**Debouncing alone** is **not** an INP fix — it hides typing calls while leaving every checkbox/click filter freeze completely untouched!"
+    gives: "Real, measured reduction from Poor (`620 ms`) to Good (`< 120 ms` — huge margin under the `200 ms` bar) even on mid-range Android devices.",
+    not: "**Debouncing alone** is **not** an INP fix — it hides typing calls while leaving every checkbox/click filter freeze completely untouched."
   },
   tables: [
     {
@@ -96,9 +96,9 @@ registerGuide("inp-5000-filter-optimization", {
         ["**Input delay**", "`80 ms`", "3P scripts / long tasks blocking main thread", "Defer 3P, break long tasks", "**`~10 ms`**"],
         ["**Processing**", "`310 ms`", "Re-normalizing 5k items + sync render", "Pre-built index + **`startTransition`**", "**`~18 ms`**"],
         ["**Presentation**", "`230 ms`", "Layout/paint of 3,500+ DOM cards", "Virtualise/page to **24–36 cards** + `contain`", "**`~12 ms`**"],
-        ["**Total INP**", "**`620 ms` (Poor!)**", "All 3 combined", "End-to-end budget", "**`~40–90 ms` (Good!)**"]
+        ["**Total INP**", "**`620 ms` (Poor)**", "All 3 combined", "End-to-end budget", "**`~40–90 ms` (Good)**"]
       ],
-      note: "Don't forget: **`useTransition` / `useDeferredValue`** lets the browser paint the keypress right away (first frame), while the smaller DOM keeps the *second* frame fast too!"
+      note: "Don't forget: **`useTransition` / `useDeferredValue`** lets the browser paint the keypress right away (first frame), while the smaller DOM keeps the *second* frame fast too."
     }
   ],
   more: {
@@ -111,10 +111,10 @@ registerGuide("inp-5000-filter-optimization", {
     }
   },
   staff: [
-    "**Critical `useDeferredValue` subtlety:** if the heavy `<ProductGrid />` is **NOT** wrapped in `React.memo`, typing updates the parent → parent re-renders `<ProductGrid />` synchronously anyway → **zero INP gain!**",
-    "**Checkbox/facet clicks benefit too:** wrap `setSelectedBrands(...)` inside `startTransition` so the checkbox checkmark paints **on frame 1**, not 300 ms later!",
+    "**Critical `useDeferredValue` subtlety:** if the heavy `<ProductGrid />` is **NOT** wrapped in `React.memo`, typing updates the parent → parent re-renders `<ProductGrid />` synchronously anyway → **zero INP gain.**",
+    "**Checkbox/facet clicks benefit too:** wrap `setSelectedBrands(...)` inside `startTransition` so the checkbox checkmark paints **on frame 1**, not 300 ms later.",
     "**Long Animation Frames (`LoAF`) in RUM:** modern Chromium reports exact blocking script URLs & function names — wire it into your `web-vitals` beacon to catch regressions immediately.",
-    "**Consider server-side search/faceting** (Typesense/Algolia/Meilisearch) once catalogs exceed ~5k–10k items — eliminates shipping 5,000 records to mobile clients completely!"
+    "**Consider server-side search/faceting** (Typesense/Algolia/Meilisearch) once catalogs exceed ~5k–10k items — eliminates shipping 5,000 records to mobile clients completely."
   ],
   deeper: {
     titles: [
@@ -126,10 +126,10 @@ registerGuide("inp-5000-filter-optimization", {
     next: ["catalog-5000-dom-gpu-heap", "core-web-vitals-lcp-inp-cls", "react-profiler-slow-device-list"]
   },
   practice: {
-    title: "INP triage order (never skip step 1!)",
+    title: "INP triage order (never skip step 1)",
     after: 1,
     points: [
-      ["1. Measure sub-parts", "`inputDelay` + `processingDuration` + `presentationDelay` (4× CPU throttle!)."],
+      ["1. Measure sub-parts", "`inputDelay` + `processingDuration` + `presentationDelay` (4× CPU throttle)."],
       ["2. Shrink DOM first", "Virtualise/paginate to ~24–48 cards -> crushes Presentation Delay."],
       ["3. Split priority + index", "`useTransition`/`useDeferredValue` (+ `memo`!) + pre-normalized search key."]
     ]
@@ -145,13 +145,13 @@ registerGuide("inp-5000-filter-optimization", {
         ["Presentation", "Virtualise or paginate to **24–36 cards** + `contain: layout style paint`"],
         ["Verify", "4× CPU throttle lab test + **p75 field INP** per route/device"]
       ],
-      note: "Always explicitly reject **'just debounce it'** as a standalone answer — it misses single-click filters and still blocks on fire!"
+      note: "Always explicitly reject **'just debounce it'** as a standalone answer — it misses single-click filters and still blocks on fire."
     },
     groups: [
       [
         "Non-obvious React trap",
         [
-          ["Forgetting `React.memo` with `useDeferredValue`", "`useDeferredValue` only skips synchronous re-rendering of the heavy child if that child is wrapped in **`React.memo`**!"]
+          ["Forgetting `React.memo` with `useDeferredValue`", "`useDeferredValue` only skips synchronous re-rendering of the heavy child if that child is wrapped in **`React.memo`**."]
         ]
       ]
     ],
@@ -236,7 +236,7 @@ export function CatalogFilter({ rawProducts }) {
 }`,
   walk: [
     "Pre-normalizes **`searchKey`** once via `useMemo` — eliminating thousands of `.toLowerCase()` + `.join()` allocations on every keystroke.",
-    "`useDeferredValue(query)` + **`memo(FilteredGrid)`** paints the typed character **immediately** while filtering trails concurrently (interruptible if user types again!).",
+    "`useDeferredValue(query)` + **`memo(FilteredGrid)`** paints the typed character **immediately** while filtering trails concurrently (interruptible if user types again).",
     "`startTransition(() => setCategory('audio'))` makes category checkbox/button clicks equally instant.",
     "Slicing/virtualising to **36 cards** + `contain: 'layout style paint'` collapses **Presentation Delay** from `230 ms` to `< 12 ms`!"
   ],
@@ -250,7 +250,7 @@ export function CatalogFilter({ rawProducts }) {
         title: "Inspect exact INP sub-parts in RUM",
         src: "import { onINP } from 'web-vitals/attribution';\nonINP(({ value, attribution }) => {\n  console.log({\n    inp: value,\n    inputDelay: attribution.inputDelay,\n    processing: attribution.processingDuration,\n    presentation: attribution.presentationDelay,\n    target: attribution.interactionTarget,\n  });\n});",
         notes: [
-          "Tells you immediately whether to cut **3P scripts** (`inputDelay`), **JS work** (`processing`), or **DOM/CSS** (`presentation`)!"
+          "Tells you immediately whether to cut **3P scripts** (`inputDelay`), **JS work** (`processing`), or **DOM/CSS** (`presentation`)."
         ]
       }
     ]
@@ -273,13 +273,13 @@ export function CatalogFilter({ rawProducts }) {
   exercises: [
     [
       "Why isn't `debounce(300)` enough to fix `620 ms` INP?",
-      "A candidate says *'Add a 300 ms debounce and ship it!'*. Explain both flaws.",
+      "A candidate says *'Add a 300 ms debounce and ship it'*. Explain both flaws.",
       "What happens when the debounce timer fires (and on checkbox clicks)?",
-      "1. When the timer fires, the **same blocking 500+ ms task still freezes the main thread** (poor INP!). 2. Clicking a **checkbox/filter pill** isn't debounced and still freezes immediately!"
+      "1. When the timer fires, the **same blocking 500+ ms task still freezes the main thread** (poor INP). 2. Clicking a **checkbox/filter pill** isn't debounced and still freezes immediately."
     ],
     [
       "Why did `useDeferredValue(query)` produce ZERO improvement?",
-      "A dev added `const d = useDeferredValue(query);` and passed `d` to `<ProductList query={d} />` — still lags! What single wrapper is missing?",
+      "A dev added `const d = useDeferredValue(query);` and passed `d` to `<ProductList query={d} />` — still lags. What single wrapper is missing?",
       "What happens when the parent re-renders on keystroke?",
       "**`React.memo` on `<ProductList />`!** Without `memo`, the urgent keystroke re-renders `<ProductList />` synchronously anyway."
     ],
@@ -287,20 +287,20 @@ export function CatalogFilter({ rawProducts }) {
       "Presentation Delay is `350 ms`, Processing is `20 ms`. Fix?",
       "Which optimization matters most when Presentation Delay dominates?",
       "What runs during Presentation Delay?",
-      "Style, Layout, Paint! **Shrink the committed DOM** (virtualisation / pagination to 24–48 cards) and add `contain: layout style paint` — speeding up `.filter()` JS barely moves the needle!"
+      "Style, Layout, Paint. **Shrink the committed DOM** (virtualisation / pagination to 24–48 cards) and add `contain: layout style paint` — speeding up `.filter()` JS barely moves the needle."
     ]
   ],
   myths: [
-    ["Debouncing a filter input fixes a `620 ms` INP by itself.", "Debounce delays when work starts; it does **not** shorten the blocking frame once it runs (and doesn't help click filters!)."],
+    ["Debouncing a filter input fixes a `620 ms` INP by itself.", "Debounce delays when work starts; it does **not** shorten the blocking frame once it runs (and doesn't help click filters)."],
     ["`useDeferredValue` automatically skips child re-renders without `React.memo`.", "False — the heavy child **must** be wrapped in `React.memo`!"],
-    ["INP only measures JavaScript event handler duration.", "INP = **Input delay + Processing + Presentation delay** (layout/paint often dominates!)."],
-    ["Running `useTransition` makes the filter computation itself faster.", "It doesn't speed up the loop — it **splits urgent paint** from **interruptible background work** (still optimize the index + DOM!)."],
-    ["If Lab INP is 140 ms on an M3 MacBook, users are fine.", "Real mid-range Android devices are **4–6× slower** — verify under 4× CPU throttle AND check **p75 field INP**!"]
+    ["INP only measures JavaScript event handler duration.", "INP = **Input delay + Processing + Presentation delay** (layout/paint often dominates)."],
+    ["Running `useTransition` makes the filter computation itself faster.", "It doesn't speed up the loop — it **splits urgent paint** from **interruptible background work** (still optimize the index + DOM)."],
+    ["If Lab INP is 140 ms on an M3 MacBook, users are fine.", "Real mid-range Android devices are **4–6× slower** — verify under 4× CPU throttle AND check **p75 field INP**."]
   ],
   mistakes: [
     "Shipping only `debounce(300)` without fixing the blocking render or DOM size.",
     "Using `useDeferredValue` without wrapping the heavy list in `React.memo`.",
-    "Ignoring **Presentation Delay** (still committing 5,000 DOM nodes!).",
+    "Ignoring **Presentation Delay** (still committing 5,000 DOM nodes).",
     "Measuring INP on an unthrottled desktop laptop instead of 4× throttle + p75 RUM."
   ],
   say: "First, debouncing alone does not fix a 620 ms INP because when the filter runs — or when a user clicks a category pill — the same blocking work still freezes the main thread. I start by decomposing the 620 ms using Chrome Performance with 4× CPU throttling and web-vitals attribution into Input Delay, Processing Duration and Presentation Delay. Then I attack each slice: defer competing third-party scripts to shrink Input Delay; pre-normalize a search index once on load and keep typing or checkbox clicks instant using useTransition or useDeferredValue paired with React.memo on the list (offloading heavy fuzzy scoring to a Web Worker or server search if needed); and cap the committed DOM via virtualisation or pagination plus CSS containment so Presentation Delay drops from hundreds of milliseconds into single digits. Finally I verify against p75 mobile field INP.",
@@ -316,7 +316,7 @@ export function CatalogFilter({ rawProducts }) {
     ["What wrapper MUST surround the heavy child for `useDeferredValue` to skip urgent renders?", "**`React.memo`**."]
   ],
   quiz: [
-    ["Why does `debounce` alone fail to solve a 620 ms INP?", "The blocking filter still takes 500+ ms when the timer fires (and doesn't help checkbox clicks!)."],
+    ["Why does `debounce` alone fail to solve a 620 ms INP?", "The blocking filter still takes 500+ ms when the timer fires (and doesn't help checkbox clicks)."],
     ["What cuts **Presentation Delay** the fastest on a 5,000-product grid?", "**Capping committed DOM nodes** (virtualisation or pagination to 24–48 cards) + `contain: layout style paint`."],
     ["How do you eliminate repeated `.toLowerCase()` allocations on every keystroke?", "Pre-compute a normalized **`searchKey`** once when the catalog loads."],
     ["Which percentile & target marks 'Good' INP in Google's Core Web Vitals?", "**p75 `≤ 200 ms`**."]
@@ -328,13 +328,13 @@ export function CatalogFilter({ rawProducts }) {
     "Shrink DOM (**24–36 cards** + `contain`) to crush **Presentation Delay**; verify **p75 mobile RUM**."
   ],
   moreKeys: [
-    "Check `useDeferredValue` + `React.memo` together — missing `memo` cancels the win!",
+    "Check `useDeferredValue` + `React.memo` together — missing `memo` cancels the win.",
     "Offload heavy fuzzy/faceted search to a Web Worker or server search API."
   ],
   rule: "Decompose all three INP slices, paint the input first, pre-index the data, and shrink the DOM.",
   portal: {
     good: [
-      "Split INP: Input + Processing + Presentation (debounce alone doesn't fix blocking work!).",
+      "Split INP: Input + Processing + Presentation (debounce alone doesn't fix blocking work).",
       "Fix with `useTransition`/`useDeferredValue` (+ `React.memo`!), pre-normalized `searchKey`, and capped DOM."
     ],
     code: {

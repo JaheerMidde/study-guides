@@ -5,48 +5,48 @@ registerGuide("staff-mentoring-code-review", {
   level: "Medium",
   title: "Mentoring, code review and behavioural interview stories",
   concepts: ["staff", "communication", "mentoring", "leadership"],
-  goal: "You will be able to **multiply team capability through kind, high-leverage mentoring and crisp code reviews** — mastering **teaching the *why* (not just fixing PRs yourself!), Conventional Comments (`blocking`/`nit`/`praise`), pairing vs lecturing, creating safe growth stretch, and framing mentoring stories with *concrete teammate growth*!**",
-  expects: "Core Senior/Staff leadership question! Interviewers check **empathy + high standards** (not arrogant gatekeeping, not rubber-stamping!), **automating style nits so humans review architecture & edge cases**, **coaching someone to find the answer rather than grabbing the keyboard**, and **real STAR stories showing lasting impact**!",
+  goal: "You will be able to **multiply team capability through kind, high-leverage mentoring and crisp code reviews** — mastering **teaching the *why* (not just fixing PRs yourself), Conventional Comments (`blocking`/`nit`/`praise`), pairing vs lecturing, creating safe growth stretch, and framing mentoring stories with *concrete teammate growth*.**",
+  expects: "Core Senior/Staff leadership question. Interviewers check **empathy + high standards** (not arrogant gatekeeping, not rubber-stamping), **automating style nits so humans review architecture & edge cases**, **coaching someone to find the answer rather than grabbing the keyboard**, and **real STAR stories showing lasting impact**.",
   ask: [
     "How do you run **great code reviews** that raise quality **without slowing the team down or demoralizing people**?",
     "How do you **mentor a junior or struggling teammate** effectively?",
     "How do you turn mentoring/review work into strong **behavioural interview stories**?"
   ],
   words: [
-    ["Conventional Comments", "Labeling PR feedback clearly: **`blocking:`**, **`suggestion:`**, **`question:`**, **`nit:`**, **`praise:`** — kills ambiguity & tension!"],
-    ["Automate the boring stuff", "Let **Prettier, ESLint, TypeScript & CI** catch formatting/imports — humans review **logic, edge cases, a11y, security & maintainability**!"],
-    ["Comment on the code, not the person", "Say *'This loop could OOM on 10k rows'* — **never** *'You forgot to handle big arrays'*!"],
-    ["Explain the **why** (+ link)", "Give the mental model (*why* it matters) once so the author **learns it for life**, instead of just saying *'change line 14'*!"],
-    ["Don't grab the keyboard", "When mentoring, **ask guiding questions & pair** instead of silently rewriting their PR — teaches independence, not dependency!"],
-    ["Psychological safety", "Making it safe to say *'I don't know'* or *'I broke this'* — without safety, people hide bugs & stop growing!"],
-    ["Sponge vs Multiplier", "Doing all the hard tickets yourself = hero/bottleneck; **coaching 4 devs to own hard tickets** = **Staff Multiplier**!"],
-    ["Stretch with safety net", "Giving a slightly bigger scoped project paired with **early design check-in + clear success criteria** (not throwing them in blind!)."],
-    ["1-on-1 feedback fast", "Give sensitive or extensive feedback **in a 5-min call/pair** rather than leaving **25 sharp PR comments**!"],
-    ["SLA on PR reviews", "Target **first review `< 24h` (ideally `< 4h`)** — slow reviews kill momentum and encourage giant PRs!"],
-    ["Growth metric / outcome", "In interviews, measure mentoring by **what the mentee achieved independently** (*'now leads feature RFCs & owns checkout!'*)."],
+    ["Conventional Comments", "Labeling PR feedback clearly: **`blocking:`**, **`suggestion:`**, **`question:`**, **`nit:`**, **`praise:`** — kills ambiguity & tension."],
+    ["Automate the boring stuff", "Let **Prettier, ESLint, TypeScript & CI** catch formatting/imports — humans review **logic, edge cases, a11y, security & maintainability**."],
+    ["Comment on the code, not the person", "Say *'This loop could OOM on 10k rows'* — **never** *'You forgot to handle big arrays'*."],
+    ["Explain the **why** (+ link)", "Give the mental model (*why* it matters) once so the author **learns it for life**, instead of just saying *'change line 14'*."],
+    ["Don't grab the keyboard", "When mentoring, **ask guiding questions & pair** instead of silently rewriting their PR — teaches independence, not dependency."],
+    ["Psychological safety", "Making it safe to say *'I don't know'* or *'I broke this'* — without safety, people hide bugs & stop growing."],
+    ["Sponge vs Multiplier", "Doing all the hard tickets yourself = hero/bottleneck; **coaching 4 devs to own hard tickets** = **Staff Multiplier**."],
+    ["Stretch with safety net", "Giving a slightly bigger scoped project paired with **early design check-in + clear success criteria** (not throwing them in blind)."],
+    ["1-on-1 feedback fast", "Give sensitive or extensive feedback **in a 5-min call/pair** rather than leaving **25 sharp PR comments**."],
+    ["SLA on PR reviews", "Target **first review `< 24h` (ideally `< 4h`)** — slow reviews kill momentum and encourage giant PRs."],
+    ["Growth metric / outcome", "In interviews, measure mentoring by **what the mentee achieved independently** (*'now leads feature RFCs & owns checkout'*)."],
     ["Small PR culture", "Encourage focused **`< 300-line` PRs** — tiny PRs get fast thorough reviews; 1,500-line PRs get lazy `'LGTM!'`!"]
   ],
   like: [
     "Teaching someone to cook instead of silently taking over their pan",
-    "Taking the pan gets *tonight's* dinner out 5 minutes faster — leaving you cooking every night forever!",
+    "Taking the pan gets *tonight's* dinner out 5 minutes faster — leaving you cooking every night forever.",
     [
-      ["PR nitpicking", "Standing behind the chef shouting about **napkin folds** while the soup burns! (**Automate lint!**)"],
-      ["Coaching w/ *why*", "Explaining *'lower the heat so the garlic doesn't turn bitter'* — **sticks for life**!"],
-      ["Pairing on big feedback", "Stepping in calmly for 5 minutes side-by-side instead of leaving **25 sticky notes** on their counter!"]
+      ["PR nitpicking", "Standing behind the chef shouting about **napkin folds** while the soup burns (**Automate lint**)"],
+      ["Coaching w/ *why*", "Explaining *'lower the heat so the garlic doesn't turn bitter'* — **sticks for life**."],
+      ["Pairing on big feedback", "Stepping in calmly for 5 minutes side-by-side instead of leaving **25 sticky notes** on their counter."]
     ]
   ],
   flow: [
-    "**Code Review:** automate lint/format → review **logic, edge cases, security, a11y & clarity** → label **`blocking` / `nit` / `praise`** → **fast `< 24h` SLA!**",
-    "**Mentoring:** diagnose *why* someone is stuck (**skill gap? unclear spec? context? confidence?**) → **ask guiding questions** → **pair, don't rewrite!**",
-    "**Growth loop:** give a **scoped stretch task** w/ early design check-in → celebrate wins publicly, coach privately → **step back so they own it!**",
-    "**Interview story (STAR):** short context → **your specific coaching action** → **concrete outcome** (*mentee shipped X solo, promoted, or review cycle dropped!*)"
+    "**Code Review:** automate lint/format → review **logic, edge cases, security, a11y & clarity** → label **`blocking` / `nit` / `praise`** → **fast `< 24h` SLA.**",
+    "**Mentoring:** diagnose *why* someone is stuck (**skill gap? unclear spec? context? confidence?**) → **ask guiding questions** → **pair, don't rewrite.**",
+    "**Growth loop:** give a **scoped stretch task** w/ early design check-in → celebrate wins publicly, coach privately → **step back so they own it.**",
+    "**Interview story (STAR):** short context → **your specific coaching action** → **concrete outcome** (*mentee shipped X solo, promoted, or review cycle dropped*)"
   ],
   who: ["Automate style nits", "Teach the *why*", "They own it", "Show the growth"],
-  read: "**Raise the bar AND lift the person** — automate formatting, explain the *why*, switch **big PR disagreements to a 5-min call**, and **measure mentoring by independent growth!**",
+  read: "**Raise the bar AND lift the person** — automate formatting, explain the *why*, switch **big PR disagreements to a 5-min call**, and **measure mentoring by independent growth.**",
   explain: [
-    "**Great code reviews balance speed, quality, and kindness.** First, **never waste human brainpower on formatting, import order, or missing semicolons** — automate those in ESLint/Prettier/TypeScript so reviewers focus on **correctness, edge cases, security, a11y, API design, and long-term simplicity**. Second, prefix every comment (**`blocking:`**, **`suggestion:`**, **`question:`**, **`nit:`**, **`praise:`**) so the author knows instantly what blocks merge vs what's optional! Third, comment on **the code (never the person)**, explain the ***why***, and if a PR passes ~10 back-and-forth comments, **jump on a 5-minute call** instead of fighting in text!",
+    "**Great code reviews balance speed, quality, and kindness.** First, **never waste human brainpower on formatting, import order, or missing semicolons** — automate those in ESLint/Prettier/TypeScript so reviewers focus on **correctness, edge cases, security, a11y, API design, and long-term simplicity**. Second, prefix every comment (**`blocking:`**, **`suggestion:`**, **`question:`**, **`nit:`**, **`praise:`**) so the author knows instantly what blocks merge vs what's optional. Third, comment on **the code (never the person)**, explain the ***why***, and if a PR passes ~10 back-and-forth comments, **jump on a 5-minute call** instead of fighting in text.",
     "**Effective mentoring starts with diagnosing the real blocker:** when someone struggles, don't assume laziness or low skill — ask if it's **missing context, ambiguous requirements, fear of asking, or a real technical gap**. **Resist taking over their keyboard/PR**; pair with guiding questions (*'What happens if this request fails twice?'*), give **small scoped stretch projects** with an early 15-minute design check-in, and **praise publicly while coaching privately**.",
-    "**In behavioural interviews**, weak mentoring stories sound like *'I answered their Slack questions and reviewed PRs.'* Strong **Staff-level stories** name the **specific diagnosis**, the **coaching approach you chose (and why you didn't just fix it yourself!)**, and **measurable independence afterward**: e.g., *'Six weeks later they led their first RFC solo, and PR turnaround fell from 3 days to under 1 day.'*"
+    "**In behavioural interviews**, weak mentoring stories sound like *'I answered their Slack questions and reviewed PRs.'* Strong **Staff-level stories** name the **specific diagnosis**, the **coaching approach you chose (and why you didn't just fix it yourself)**, and **measurable independence afterward**: e.g., *'Six weeks later they led their first RFC solo, and PR turnaround fell from 3 days to under 1 day.'*"
   ],
   steps: [
     [
@@ -56,13 +56,13 @@ registerGuide("staff-mentoring-code-review", {
     ],
     [
       "Use **Conventional Comments** (`blocking:` / `nit:` / `praise:`)",
-      "Always distinguish **must-fix correctness/security issues** from **optional polish** — and leave genuine **`praise:`** for clean solutions!",
+      "Always distinguish **must-fix correctness/security issues** from **optional polish** — and leave genuine **`praise:`** for clean solutions.",
       "Authors stop guessing whether a comment blocks shipping — approvals speed up dramatically."
     ],
     [
       "Keep PRs **small (`< 300 lines`)** & reviews **fast (`< 24h`)**",
       "Encourage stacked/vertical PRs. Call out big threads in a **5-min live pairing call** instead of 25 ping-pong comments.",
-      "Text debates escalate tone; a 5-minute call resolves nuance kindly and teaches twice as fast!"
+      "Text debates escalate tone; a 5-minute call resolves nuance kindly and teaches twice as fast."
     ],
     [
       "Mentor by **diagnosing first & asking guiding questions**",
@@ -71,18 +71,18 @@ registerGuide("staff-mentoring-code-review", {
     ],
     [
       "Assign **scoped stretch goals** with an early check-in",
-      "Give one clearly bounded feature/RFC slightly beyond their comfort zone; check design at 20% done (cheap pivot!), then let them own delivery & demo!",
+      "Give one clearly bounded feature/RFC slightly beyond their comfort zone; check design at 20% done (cheap pivot), then let them own delivery & demo.",
       "Fastest safe way to grow mid-level engineers into confident seniors."
     ],
     [
       "Frame **mentoring STAR stories** with **independent outcomes**",
-      "Brief context → **diagnosis + coaching choice** (not hero coding!) → **lasting result** (independent ownership, faster delivery, fewer bugs, promotion).",
-      "Shows Staff multiplier impact unmistakably in behavioural rounds!"
+      "Brief context → **diagnosis + coaching choice** (not hero coding) → **lasting result** (independent ownership, faster delivery, fewer bugs, promotion).",
+      "Shows Staff multiplier impact unmistakably in behavioural rounds."
     ]
   ],
   detail: {
     gives: "Higher team quality, faster PR cycle times, strong psychological safety, and engineers who grow independent.",
-    not: "Kind mentoring does **NOT** mean lowering the bar or rubber-stamping `'LGTM'` — **high standards + high kindness** go together!"
+    not: "Kind mentoring does **NOT** mean lowering the bar or rubber-stamping `'LGTM'` — **high standards + high kindness** go together."
   },
   tables: [
     {
@@ -91,11 +91,11 @@ registerGuide("staff-mentoring-code-review", {
       head: ["Weak / demoralizing", "**High-leverage Conventional Comment**"],
       rows: [
         ["'Why didn't you handle errors?'", "**`blocking:`** If `/api/save` returns `500`, the spinner hangs forever. Could we catch & show the retry banner?"],
-        ["'Rename this variable.'", "**`nit:`** `isPending` might read a bit clearer than `flag`, totally optional!"],
-        ["*(silence on great code)*", "**`praise:`** Love how clean this pure helper made the 3 edge-case tests!"],
+        ["'Rename this variable.'", "**`nit:`** `isPending` might read a bit clearer than `flag`, totally optional."],
+        ["*(silence on great code)*", "**`praise:`** Love how clean this pure helper made the 3 edge-case tests."],
         ["*(20th comment arguing architecture)*", "*(Ping)* 'Mind hopping on a quick 5-min call to align on the state shape?'"]
       ],
-      note: "Always critique **the code**, explain **the why**, and **protect tone** in text!"
+      note: "Always critique **the code**, explain **the why**, and **protect tone** in text."
     }
   ],
   more: {
@@ -104,22 +104,22 @@ registerGuide("staff-mentoring-code-review", {
       lang: "js",
       code: "function checkComment(text) {\n  const hasLabel = /^(blocking|suggestion|question|nit|praise):/.test(text);\n  const blamesPerson = /\\byou (forgot|missed|broke|didn't)\\b/i.test(text);\n  return { hasLabel, blamesPerson, strong: hasLabel && !blamesPerson };\n}\nconsole.log(checkComment('You forgot to clean up the listener'));\nconsole.log(checkComment('blocking: Listener stays attached on unmount — add return () => off().'));",
       out: "{ hasLabel: false, blamesPerson: true, strong: false }\n{ hasLabel: true, blamesPerson: false, strong: true }",
-      see: "Removing `'You forgot'` and adding **`blocking:` + the exact impact** instantly lowers friction and speeds fixes!",
-      trade: "When you're in a rush, leave **`praise:`** on at least one genuinely strong choice too!"
+      see: "Removing `'You forgot'` and adding **`blocking:` + the exact impact** instantly lowers friction and speeds fixes.",
+      trade: "When you're in a rush, leave **`praise:`** on at least one genuinely strong choice too."
     }
   },
   staff: [
-    "**Don't be the 'PR hero' who silently commits fixes onto someone else's branch at midnight!** It feels fast today — yet steals their learning and signals distrust!",
-    "**Don't conflate 'friendly' with 'zero critical feedback':** letting subtle bugs or missing tests slide to avoid awkwardness hurts *both* users *and* the author's growth!",
+    "**Don't be the 'PR hero' who silently commits fixes onto someone else's branch at midnight.** It feels fast today — yet steals their learning and signals distrust.",
+    "**Don't conflate 'friendly' with 'zero critical feedback':** letting subtle bugs or missing tests slide to avoid awkwardness hurts *both* users *and* the author's growth.",
     "**Public praise, private critique:** celebrate shipped wins and smart solutions in team channels; handle repeated gaps privately with empathy and specific examples.",
-    "**Prepare 2 mentoring STAR stories before interviews:** (1) helping a **struggling teammate** diagnose & turn around, and (2) **sponsoring/growing a strong peer** to lead an RFC or migration!"
+    "**Prepare 2 mentoring STAR stories before interviews:** (1) helping a **struggling teammate** diagnose & turn around, and (2) **sponsoring/growing a strong peer** to lead an RFC or migration."
   ],
   deeper: {
     titles: [
       "**Conventional Comments** (`blocking`, `suggestion`, `nit`, `praise`)",
       "Escaping **hero-coding** into **Staff Multiplier** coaching",
       "The **5-minute call rule** when PR threads exceed ~5–10 replies",
-      "Strong **mentoring STAR stories** (measuring independent growth!)"
+      "Strong **mentoring STAR stories** (measuring independent growth)"
     ],
     next: ["staff-rfc-design-doc", "staff-influence-without-authority", "star"]
   },
@@ -128,8 +128,8 @@ registerGuide("staff-mentoring-code-review", {
     after: 1,
     points: [
       ["Automate boring nits", "Lint/Prettier/TS check style; humans review **bugs, security, a11y & design**."],
-      ["Label + explain *why*", "**`blocking:` / `nit:` / `praise:`** — critique code, jump on a **5-min call** fast!"],
-      ["Coach, don't grab keys", "Diagnose real blocker, give **scoped stretch**, measure **independent growth**!"]
+      ["Label + explain *why*", "**`blocking:` / `nit:` / `praise:`** — critique code, jump on a **5-min call** fast."],
+      ["Coach, don't grab keys", "Diagnose real blocker, give **scoped stretch**, measure **independent growth**."]
     ]
   },
   senior: {
@@ -139,17 +139,17 @@ registerGuide("staff-mentoring-code-review", {
       rows: [
         ["Style / format", "ESLint, Prettier, TS strict", "Zero petty human nitpicks"],
         ["PR comments", "`blocking:` / `nit:` / `praise:` + *why*", "Fast merges + lasting learning"],
-        ["Big disagreements", "**5-min call / pair** (no text war!)", "Higher trust & nuance"],
+        ["Big disagreements", "**5-min call / pair** (no text war)", "Higher trust & nuance"],
         ["Struggling dev", "Diagnose context/spec/skill → pair", "Turnaround w/o blame"],
         ["Interview story", "STAR ending in **mentee independence**", "Clear Staff multiplier signal"]
       ],
-      note: "**High standards + High psychological safety** is the sweet spot!"
+      note: "**High standards + High psychological safety** is the sweet spot."
     },
     groups: [
       [
         "Non-obvious mentoring insight",
         [
-          ["Why **not** 'just fix it myself'?", "Fixing it once saves 1 hour today; coaching them saves **50 hours over the next year** — and builds real bench strength!"]
+          ["Why **not** 'just fix it myself'?", "Fixing it once saves 1 hour today; coaching them saves **50 hours over the next year** — and builds real bench strength."]
         ]
       ]
     ],
@@ -180,7 +180,7 @@ console.log(reviewReadiness({ linesChanged: 180, ciGreen: true, hasDescription: 
 console.log(reviewReadiness({ linesChanged: 950, ciGreen: false, hasDescription: false, isSplit: false }));`,
   walk: [
     "Automated checks (**CI/lint/types**) run *before* pulling a human away from deep focus.",
-    "Small focused PRs (`< 300 lines`) get **real bug catches** — giant PRs get rushed `'LGTM'` approvals!",
+    "Small focused PRs (`< 300 lines`) get **real bug catches** — giant PRs get rushed `'LGTM'` approvals.",
     "A 2-line **Why + Screenshot** cuts reviewer ramp-up time in half.",
     "In interviews, tie review & mentoring habits directly to **team velocity & growth outcomes**."
   ],
@@ -194,7 +194,7 @@ console.log(reviewReadiness({ linesChanged: 950, ciGreen: false, hasDescription:
         title: "Diagnose before prescribing when someone struggles",
         src: "1. Missing context / unclear spec?   -> Clarify goals & acceptance criteria\n2. Fear of asking / low safety?      -> Pair warmly & normalize questions\n3. Technical skill gap?              -> Teach the WHY + small stretch task\n4. Overload / external blocker?      -> Trim WIP & clear dependencies!",
         notes: [
-          "Jumping straight to lecturing wastes time if the real issue was **unclear specs**!"
+          "Jumping straight to lecturing wastes time if the real issue was **unclear specs**."
         ]
       }
     ]
@@ -216,27 +216,27 @@ console.log(reviewReadiness({ linesChanged: 950, ciGreen: false, hasDescription:
       "Why is leaving **`'Why didn't you memoize this?'`** worse than **`'suggestion: This runs on every keystroke — consider useMemo if profiling shows lag.'`**?",
       "Check tone, clarity, and blocking status.",
       "Conventional + code-focused.",
-      "First sounds **blaming and ambiguous**; second labels **`suggestion:`** (non-blocking!), focuses on **the code**, and explains **the why**!"
+      "First sounds **blaming and ambiguous**; second labels **`suggestion:`** (non-blocking), focuses on **the code**, and explains **the why**."
     ],
     [
       "A PR thread hits **12 tense back-and-forth comments**. What should a Staff engineer do?",
       "Keep typing comment #13?",
-      "Live call!",
-      "Stop debating in text — suggest a **quick 5-minute call/pairing chat**, resolve empathetically, and post a 2-line **summary decision** back on the PR!"
+      "Live call.",
+      "Stop debating in text — suggest a **quick 5-minute call/pairing chat**, resolve empathetically, and post a 2-line **summary decision** back on the PR."
     ],
     [
       "In a behavioural interview, what's the #1 sign a **mentoring story** is weak vs Staff-level?",
       "Check who did the hard work & what happened next.",
       "Lasting independence.",
-      "Weak: *'I fixed their PRs for them.'* Strong: *'I diagnosed the root gap, coached via pairing + stretch goal, and **2 months later they delivered solo**!'*"
+      "Weak: *'I fixed their PRs for them.'* Strong: *'I diagnosed the root gap, coached via pairing + stretch goal, and **2 months later they delivered solo**.'*"
     ]
   ],
   myths: [
-    ["A tough code reviewer flags every style nit to maintain 'high standards'.", "False — **automate style in lint/CI** so humans focus on **correctness, security, & design**!"],
-    ["Mentoring means taking over a struggling dev's PR to hit the deadline.", "False — teaches dependence and makes *you* the bottleneck! **Coach & pair** so they grow."],
-    ["Being kind in review means approving weak code with `'LGTM!'`.", "False — **high kindness + high standards** go together; be clear on **`blocking:`** issues!"],
-    ["Always keep PR debates in text so everything stays documented.", "False — switch heated threads to a **5-min call** and write a 2-line **written summary** afterward!"],
-    ["Big 1,200-line PRs save time by batching everything together.", "False — slower review, worse bug detection, and painful merge conflicts!"]
+    ["A tough code reviewer flags every style nit to maintain 'high standards'.", "False — **automate style in lint/CI** so humans focus on **correctness, security, & design**."],
+    ["Mentoring means taking over a struggling dev's PR to hit the deadline.", "False — teaches dependence and makes *you* the bottleneck. **Coach & pair** so they grow."],
+    ["Being kind in review means approving weak code with `'LGTM!'`.", "False — **high kindness + high standards** go together; be clear on **`blocking:`** issues."],
+    ["Always keep PR debates in text so everything stays documented.", "False — switch heated threads to a **5-min call** and write a 2-line **written summary** afterward."],
+    ["Big 1,200-line PRs save time by batching everything together.", "False — slower review, worse bug detection, and painful merge conflicts."]
   ],
   mistakes: [
     "Writing `'you forgot'` / `'you should'` instead of commenting on the code itself.",
@@ -248,35 +248,35 @@ console.log(reviewReadiness({ linesChanged: 950, ciGreen: false, hasDescription:
   follow: [
     "I always remind myself to praise great choices publicly and deliver sensitive critique privately — psychological safety is what actually keeps quality high over time.",
     ["What are the **Conventional Comment labels**?", "**`blocking:`**, **`suggestion:`**, **`question:`**, **`nit:`**, and **`praise:`** (plus `todo:` / `thought:`)."],
-    ["When should you **fix a PR bug yourself** vs **coach the author**?", "Only jump in during an active **P0 outage/release blocker** — otherwise coach so the author owns & learns it!"],
+    ["When should you **fix a PR bug yourself** vs **coach the author**?", "Only jump in during an active **P0 outage/release blocker** — otherwise coach so the author owns & learns it."],
     ["What makes a **PR review SLA** important?", "Fast reviews (`< 24h`, ideally `< 4h`) keep flow high and stop devs from stacking giant risky PRs while waiting."],
-    ["How do you measure **mentoring success** in interviews?", "By **what the mentee now does independently**: solo RFCs, smoother PRs, leading incidents, helping the next new hire!"]
+    ["How do you measure **mentoring success** in interviews?", "By **what the mentee now does independently**: solo RFCs, smoother PRs, leading incidents, helping the next new hire."]
   ],
   check: [
-    ["What belongs in **CI lint/Prettier** vs **human code review**?", "CI handles **style/format/types**; humans review **logic, edge cases, security, a11y, and maintainability**!"],
-    ["What should you do when a **PR comment thread hits ~6–10 back-and-forth replies**?", "Jump on a **quick 5-minute live call/pair**, resolve warmly, and post a 2-line **summary**!"]
+    ["What belongs in **CI lint/Prettier** vs **human code review**?", "CI handles **style/format/types**; humans review **logic, edge cases, security, a11y, and maintainability**."],
+    ["What should you do when a **PR comment thread hits ~6–10 back-and-forth replies**?", "Jump on a **quick 5-minute live call/pair**, resolve warmly, and post a 2-line **summary**."]
   ],
   quiz: [
     ["Which prefix clearly tells an author a comment is **optional**?", "**`nit:`** (or non-blocking **`suggestion:`**)."],
-    ["Why comment **'This loop leaks listeners'** instead of **'You forgot cleanup'**?", "Critiquing **the code, not the person** preserves **psychological safety** and speeds fixes!"],
-    ["What's the risk of **always fixing a struggling teammate's PR yourself**?", "Turns you into a **bottleneck** and steals their chance to learn & grow independent!"],
+    ["Why comment **'This loop leaks listeners'** instead of **'You forgot cleanup'**?", "Critiquing **the code, not the person** preserves **psychological safety** and speeds fixes."],
+    ["What's the risk of **always fixing a struggling teammate's PR yourself**?", "Turns you into a **bottleneck** and steals their chance to learn & grow independent."],
     ["What ending makes a **mentoring STAR story** Staff-level?", "Concrete **independent growth** (e.g. mentee led solo feature/RFC, faster cycles, promotion)."]
   ],
   keys: [
     "**Automate nits**, focus human review on **bugs, edges, security, a11y & clarity** (`< 300 lines`, `< 24h`).",
-    "**Conventional Comments:** **`blocking:` / `suggestion:` / `nit:` / `praise:`** + explain ***why*** (+ **5-min call rule**!).",
+    "**Conventional Comments:** **`blocking:` / `suggestion:` / `nit:` / `praise:`** + explain ***why*** (+ **5-min call rule**).",
     "**Coach, don't grab keyboard:** diagnose root blocker → guiding questions → **scoped stretch + check-in**.",
     "**STAR mentoring proof:** show **lasting independent outcome**, public praise / private critique."
   ],
   moreKeys: [
     "High standards + high kindness beat both rubber-stamping and gatekeeping.",
-    "Always keep 2 real mentoring stories ready before Staff interviews!"
+    "Always keep 2 real mentoring stories ready before Staff interviews."
   ],
   rule: "Automate style, explain the why, coach instead of rewriting, and measure yourself by how independent your teammates become.",
   portal: {
     good: [
-      "Automate style nits; label PR comments **`blocking:`/`nit:`/`praise:`** + explain *why*; critique **code not people**; **5-min call rule**!",
-      "Mentor by diagnosing root blockers + pairing/stretch (don't grab keyboard!); end STAR stories with **independent growth**."
+      "Automate style nits; label PR comments **`blocking:`/`nit:`/`praise:`** + explain *why*; critique **code not people**; **5-min call rule**.",
+      "Mentor by diagnosing root blockers + pairing/stretch (don't grab keyboard); end STAR stories with **independent growth**."
     ],
     code: {
       lang: "text",

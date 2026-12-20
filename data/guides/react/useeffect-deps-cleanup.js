@@ -5,7 +5,7 @@ registerGuide("useeffect-deps-cleanup", {
   level: "Easy",
   title: "useEffect: the dependency array, cleanup, and when you do not need an effect",
   concepts: ["react", "hooks", "effects", "async"],
-  goal: "You will know the **exact mental model of `useEffect`** (*synchronize with an external system!*), all **3 dependency-array forms**, **exact cleanup execution timing**, **why lying to the dependency array causes stale bugs**, and the **top 4 places where you do NOT need an effect at all**!",
+  goal: "You will know the **exact mental model of `useEffect`** (*synchronize with an external system*), all **3 dependency-array forms**, **exact cleanup execution timing**, **why lying to the dependency array causes stale bugs**, and the **top 4 places where you do NOT need an effect at all**.",
   expects: "Perhaps the #1 React interview question in 2025–2026. Modern React interviewers explicitly look for the official React.dev framing: **`useEffect` is NOT a lifecycle hook for transforming data or handling clicks — it is an escape hatch to synchronize with something outside React** (timers, subscriptions, DOM APIs, fetch).",
   ask: [
     "Explain how `useEffect`'s dependency array works (no array vs `[]` vs `[a, b]`).",
@@ -16,15 +16,15 @@ registerGuide("useeffect-deps-cleanup", {
   words: [
     ["`useEffect(setup, deps)`", "Runs `setup()` **after commit** (after the browser paints) to synchronize React state with an **external system** (timer, socket, DOM, network)."],
     ["Dependency array (`deps`)", "List of reactive values read inside `setup`. React compares each item via **`Object.is`** between renders to decide whether to re-run."],
-    ["No deps array", "Runs after **every single render** (rarely what you want — easily causes infinite loops!)."],
-    ["Empty deps array (`[]`)", "Runs **once on mount** (twice in dev StrictMode!) and cleans up on unmount."],
+    ["No deps array", "Runs after **every single render** (rarely what you want — easily causes infinite loops)."],
+    ["Empty deps array (`[]`)", "Runs **once on mount** (twice in dev StrictMode) and cleans up on unmount."],
     ["Listed deps (`[id, query]`)", "Runs on mount AND whenever **any** listed dependency changes by `Object.is`."],
     ["Cleanup function", "Function returned from `setup`. React calls it **before every re-run** of the effect AND **once on unmount**."],
-    ["`exhaustive-deps` ESLint rule", "Catches missing reactive values — suppressing it hides **stale closure bugs** where the effect reads frozen old values!"],
+    ["`exhaustive-deps` ESLint rule", "Catches missing reactive values — suppressing it hides **stale closure bugs** where the effect reads frozen old values."],
     ["External system", "Something React doesn't control: `window` listeners, `setInterval`, `IntersectionObserver`, third-party widgets, WebSockets, or `fetch`."],
     ["Reactive value", "Any prop, state, or variable computed inside the component body — **every** reactive value used in an effect belongs in `deps`."],
-    ["Infinite loop bug", "Updating a state value inside an effect that **depends on that same value** (or on a fresh object `{}` recreated every render!)."],
-    ["Fetch race condition", "Typing `'ab'` then `'abc'`: the slower `'ab'` response arrives second and overwrites `'abc'` — fix with `AbortController` or an `ignore` boolean in cleanup!"],
+    ["Infinite loop bug", "Updating a state value inside an effect that **depends on that same value** (or on a fresh object `{}` recreated every render)."],
+    ["Fetch race condition", "Typing `'ab'` then `'abc'`: the slower `'ab'` response arrives second and overwrites `'abc'` — fix with `AbortController` or an `ignore` boolean in cleanup."],
     ["`useLayoutEffect`", "Synchronous twin that runs **before browser paint** — used only for DOM measurements/layout tweaks to avoid visual flicker."]
   ],
   like: [
@@ -32,8 +32,8 @@ registerGuide("useeffect-deps-cleanup", {
     "This explains setup, re-run, cleanup, and dependencies effortlessly.",
     [
       ["`setup()`", "Connecting to the radio frequency for `cityId`."],
-      ["`deps = [cityId]`", "Only retune when **`cityId`** actually changes — don't retune just because you adjusted the volume (`unrelatedState`)!"],
-      ["Cleanup (`return () => ...`)", "Disconnecting the **old** frequency *before* tuning into the new one (and turning it off when you park/unmount!)."]
+      ["`deps = [cityId]`", "Only retune when **`cityId`** actually changes — don't retune just because you adjusted the volume (`unrelatedState`)."],
+      ["Cleanup (`return () => ...`)", "Disconnecting the **old** frequency *before* tuning into the new one (and turning it off when you park/unmount)."]
     ]
   ],
   flow: [
@@ -48,13 +48,13 @@ registerGuide("useeffect-deps-cleanup", {
   explain: [
     "Think of **`useEffect`** not as 'componentDidMount' but as **'keep this external system in sync with these reactive values'**. React runs your effect **after** committing to the DOM and painting the screen, so effects don't block the user from seeing your UI.",
     "The dependency array has 3 exact modes: **omitted** (runs after *every* render), **`[]`** (mount + unmount only), and **`[a, b]`** (mount + whenever `a` or `b` changes by `Object.is`). Whenever an effect re-runs because `roomId` changed from `'A'` to `'B'`, React runs the **cleanup for `'A'` FIRST**, then runs the **setup for `'B'`** — and finally runs cleanup for `'B'` on unmount.",
-    "Most production bugs come from two mistakes: (1) **lying to `deps`** (silencing ESLint `exhaustive-deps` creates stale closures and leaks!); (2) **using `useEffect` when you don't need it** — never use an effect to compute derived data (`useState` + `useEffect` causes a wasted extra render!), never use it to handle button clicks (put logic inside the event handler!), and never use it to reset state on prop change (pass `key={id}` instead!)."
+    "Most production bugs come from two mistakes: (1) **lying to `deps`** (silencing ESLint `exhaustive-deps` creates stale closures and leaks); (2) **using `useEffect` when you don't need it** — never use an effect to compute derived data (`useState` + `useEffect` causes a wasted extra render), never use it to handle button clicks (put logic inside the event handler), and never use it to reset state on prop change (pass `key={id}` instead)."
   ],
   steps: [
     [
       "Master the 3 dependency array forms",
       "No array = every render. `[]` = mount/unmount. `[a, b]` = whenever `Object.is(prev, next)` is `false` for any item.",
-      "Unstable objects/functions recreated every render (`const opts = { a }`) re-trigger effects every render — move objects inside the effect!"
+      "Unstable objects/functions recreated every render (`const opts = { a }`) re-trigger effects every render — move objects inside the effect."
     ],
     [
       "Know exact cleanup execution timing",
@@ -63,22 +63,22 @@ registerGuide("useeffect-deps-cleanup", {
     ],
     [
       "Never suppress `exhaustive-deps`",
-      "If ESLint complains about a missing dependency, you have a real choice: **add it**, **move the helper/object inside the effect**, or use a **functional updater** (`setCount(c => c + 1)`) so `count` isn't needed as a dep at all!",
+      "If ESLint complains about a missing dependency, you have a real choice: **add it**, **move the helper/object inside the effect**, or use a **functional updater** (`setCount(c => c + 1)`) so `count` isn't needed as a dep at all.",
       "Functional updater removes `count` honestly without lying to React."
     ],
     [
       "Spot the 4 things that do NOT belong in `useEffect`",
-      "1. **Derived values** (`filteredItems`, `fullName`) → compute in render! 2. **User events** (analytics/POST on Submit) → put in `onClick`/`onSubmit`! 3. **Resetting state on prop change** → pass `key={id}`! 4. **Chained effects** (`A` changes `B` changes `C`) → compute in one event handler!",
+      "1. **Derived values** (`filteredItems`, `fullName`) → compute in render. 2. **User events** (analytics/POST on Submit) → put in `onClick`/`onSubmit`! 3. **Resetting state on prop change** → pass `key={id}`! 4. **Chained effects** (`A` changes `B` changes `C`) → compute in one event handler.",
       "Deleting unnecessary effects is one of the highest-impact React refactors."
     ],
     [
       "Always guard async `fetch` inside `useEffect`",
-      "Create `const ac = new AbortController()` (or `let ignore = false;`) and clean it up in `return () => ac.abort()` so fast prop changes never let an old reply overwrite fresh UI state!",
+      "Create `const ac = new AbortController()` (or `let ignore = false;`) and clean it up in `return () => ac.abort()` so fast prop changes never let an old reply overwrite fresh UI state.",
       "Ignore `AbortError` in your `catch` block so aborted requests don't show a fake error banner."
     ],
     [
-      "Keep effects pure & idempotent (survive StrictMode!)",
-      "If running `setup → cleanup → setup` on mount breaks your feature, **your cleanup is missing or buggy**!",
+      "Keep effects pure & idempotent (survive StrictMode)",
+      "If running `setup → cleanup → setup` on mount breaks your feature, **your cleanup is missing or buggy**.",
       "StrictMode double-runs effects in dev *specifically* to expose missing cleanups before production."
     ]
   ],
@@ -89,7 +89,7 @@ registerGuide("useeffect-deps-cleanup", {
   tables: [
     {
       at: 4,
-      title: "Stop using `useEffect` for these 4 jobs!",
+      title: "Stop using `useEffect` for these 4 jobs.",
       head: ["Misuse", "Why it hurts", "Better React way"],
       rows: [
         ["Computing `fullName` / `filteredList`", "Extra wasted render + flicker", "**Plain variable during render** (`useMemo` if heavy)"],
@@ -97,7 +97,7 @@ registerGuide("useeffect-deps-cleanup", {
         ["Resetting draft when `userId` changes", "Stale flash for 1 frame", "**Pass `key={userId}`** to child component"],
         ["Chaining `setB` in effect watching `A`", "Cascading waterfall renders", "**Update both together** in event handler"]
       ],
-      note: "This matches React's official **'You Might Not Need an Effect'** guide verbatim!"
+      note: "This matches React's official **'You Might Not Need an Effect'** guide verbatim."
     }
   ],
   more: {
@@ -106,11 +106,11 @@ registerGuide("useeffect-deps-cleanup", {
       lang: "js",
       code: "const log = [];\nfunction effectCycle(rooms) {\n  let cleanup = null;\n  for (const room of rooms) {\n    if (cleanup) cleanup();\n    log.push('setup:' + room);\n    cleanup = () => log.push('cleanup:' + room);\n  }\n  if (cleanup) cleanup();\n}\neffectCycle(['general', 'random']);\nconsole.log(log);",
       out: "[ 'setup:general', 'cleanup:general', 'setup:random', 'cleanup:random' ]",
-      see: "**`cleanup:general` always runs BEFORE `setup:random`**, using `'general'` from its original closure!"
+      see: "**`cleanup:general` always runs BEFORE `setup:random`**, using `'general'` from its original closure."
     }
   },
   staff: [
-    "**Data fetching in `useEffect`:** explain why production teams prefer **TanStack Query / SWR / Next.js Server Components** (deduping, caching, retries, stale-while-revalidate, focus refetch) — raw `useEffect` fetch lacks all of those!",
+    "**Data fetching in `useEffect`:** explain why production teams prefer **TanStack Query / SWR / Next.js Server Components** (deduping, caching, retries, stale-while-revalidate, focus refetch) — raw `useEffect` fetch lacks all of those.",
     "**Object/array dependencies:** if a caller passes `options={{ limit: 10 }}`, primitive deps (`[options.limit]`) or moving object construction inside the effect prevents firing on every single render.",
     "**Functional updater trick:** `setCount(c => c + 1)` eliminates `count` from `deps`, fixing infinite loops *honestly* without suppressing ESLint.",
     "**StrictMode double-invocation** is a gift — never remove `<StrictMode>` to 'fix' a duplicate socket/event bug; fix the missing `return () => cleanup()`!"
@@ -142,13 +142,13 @@ registerGuide("useeffect-deps-cleanup", {
         ["`[]`", "Once on mount (2× in dev StrictMode)", "Once on unmount"],
         ["`[a, b]`", "Mount + whenever `a` or `b` changes (`Object.is`)", "Before re-run + unmount"]
       ],
-      note: "Cleanup always runs with the **old render's closure values** (never the new ones!)."
+      note: "Cleanup always runs with the **old render's closure values** (never the new ones)."
     },
     groups: [
       [
         "Non-obvious gotcha",
         [
-          ["Async callback directly in `useEffect`", "Never write `useEffect(async () => ...)`! An `async` function returns a **Promise** instead of a cleanup function. Define `async function load() {}` inside!"]
+          ["Async callback directly in `useEffect`", "Never write `useEffect(async () => ...)`! An `async` function returns a **Promise** instead of a cleanup function. Define `async function load() {}` inside."]
         ]
       ]
     ],
@@ -203,10 +203,10 @@ export function UserProfile({ userId }) {
   return <h2>{fullName}</h2>;
 }`,
   walk: [
-    "Async function `loadUser()` lives **inside** the effect so the effect itself returns `() => controller.abort()` (a cleanup function, NOT a Promise!).",
+    "Async function `loadUser()` lives **inside** the effect so the effect itself returns `() => controller.abort()` (a cleanup function, NOT a Promise).",
     "`controller.abort()` cancels the stale in-flight request if `userId` switches quickly or the component unmounts.",
     "Ignoring `err.name === 'AbortError'` prevents flashing a fake error alert on intentional cancellation.",
-    "`fullName` is **derived directly during render** — zero redundant state or extra effect!"
+    "`fullName` is **derived directly during render** — zero redundant state or extra effect."
   ],
   blocks: {
     main: ["jsx", "Race-free useEffect fetch with AbortController cleanup"],
@@ -218,7 +218,7 @@ export function UserProfile({ userId }) {
         title: "Avoid both: derived-state effect & async effect callback",
         src: "// BAD 1: async callback returns a Promise instead of cleanup!\nuseEffect(async () => { await fetchData(); }, []);\n\n// BAD 2: redundant state + effect causes extra wasted render!\nconst [items, setItems] = useState([]);\nconst [count, setCount] = useState(0);\nuseEffect(() => setCount(items.length), [items]);\n// GOOD: const count = items.length;",
         notes: [
-          "TypeScript flags `useEffect(async () => ...)` immediately — plain JS only logs a warning!"
+          "TypeScript flags `useEffect(async () => ...)` immediately — plain JS only logs a warning."
         ]
       }
     ]
@@ -239,7 +239,7 @@ export function UserProfile({ userId }) {
       "Why is `useEffect(async () => { ... }, [])` wrong?",
       "What does React expect an effect callback to return?",
       "What does every `async` function return?",
-      "React expects either `undefined` or a **cleanup function**. Every `async` function returns a **Promise**, so cleanup breaks!"
+      "React expects either `undefined` or a **cleanup function**. Every `async` function returns a **Promise**, so cleanup breaks."
     ],
     [
       "Trace cleanup timing on prop change",
@@ -251,14 +251,14 @@ export function UserProfile({ userId }) {
       "Spot the infinite loop",
       "`useEffect(() => { setFilters({ ...filters }); }, [filters]);` freezes the browser tab. Why?",
       "Compare `{ ...filters }` by `Object.is`.",
-      "Every render creates a **brand-new object reference**, so `Object.is(prev, next)` is always `false` → re-runs forever!"
+      "Every render creates a **brand-new object reference**, so `Object.is(prev, next)` is always `false` → re-runs forever."
     ]
   ],
   myths: [
-    ["`useEffect` is the right place to compute derived state like `filteredItems`.", "That triggers a wasted extra render — compute derived values **during render**!"],
+    ["`useEffect` is the right place to compute derived state like `filteredItems`.", "That triggers a wasted extra render — compute derived values **during render**."],
     ["Adding `// eslint-disable-next-line exhaustive-deps` is safe when you 'know better'.", "It hides real **stale closure bugs** — restructure with functional updaters or move helpers inside instead."],
     ["`useEffect(async () => ...)` works just like a normal callback.", "It returns a Promise instead of a cleanup function — define the `async` helper **inside**."],
-    ["`useEffect` cleanup only runs when the component unmounts.", "It runs **before every re-run** of the effect whenever a dependency changes, AND on unmount!"],
+    ["`useEffect` cleanup only runs when the component unmounts.", "It runs **before every re-run** of the effect whenever a dependency changes, AND on unmount."],
     ["`useEffect` blocks the browser from painting until it finishes.", "No — `useEffect` runs **after** paint (`useLayoutEffect` is the synchronous pre-paint hook)."]
   ],
   mistakes: [

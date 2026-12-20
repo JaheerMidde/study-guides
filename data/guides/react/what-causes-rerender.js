@@ -14,47 +14,47 @@ registerGuide("what-causes-rerender", {
     "What does **NOT** trigger a re-render (mutating state, refs, changing local variables)?"
   ],
   words: [
-    ["Re-render", "React calling your component function **again** to compute the next Virtual DOM tree (does **NOT** mean mutating the real DOM!)."],
-    ["Commit (DOM mutation)", "Updating the **real browser DOM** — happens **only** for the tiny parts where the new tree actually differs from the old tree!"],
-    ["Parent re-render cascade", "Default React rule: when `<Parent />` re-renders, **every child** inside its JSX re-renders too — even with identical or zero props!"],
-    ["`Object.is` bailout", "Calling `setState(sameValue)` (checked with `Object.is`) tells React **nothing changed** — React skips re-rendering!"],
-    ["In-place mutation bug", "`arr.push(x); setArr(arr);` passes the **exact same array reference** — `Object.is(arr, arr)` is `true`, so React **bails out and skips rendering**!"],
+    ["Re-render", "React calling your component function **again** to compute the next Virtual DOM tree (does **NOT** mean mutating the real DOM)."],
+    ["Commit (DOM mutation)", "Updating the **real browser DOM** — happens **only** for the tiny parts where the new tree actually differs from the old tree."],
+    ["Parent re-render cascade", "Default React rule: when `<Parent />` re-renders, **every child** inside its JSX re-renders too — even with identical or zero props."],
+    ["`Object.is` bailout", "Calling `setState(sameValue)` (checked with `Object.is`) tells React **nothing changed** — React skips re-rendering."],
+    ["In-place mutation bug", "`arr.push(x); setArr(arr);` passes the **exact same array reference** — `Object.is(arr, arr)` is `true`, so React **bails out and skips rendering**."],
     ["Context update", "When a `Context.Provider`'s `value` reference changes (`Object.is`), **every** component calling `useContext(Ctx)` re-renders — even inside `React.memo`!"],
     ["External store (`useSyncExternalStore`)", "Subscription hook (used by Zustand, Redux) that triggers re-renders only when the **selected slice** changes."],
-    ["`React.memo(Child)`", "Opt-in wrapper telling React: *'skip re-rendering `Child` from parent cascade if its props are shallow-equal!'*"],
-    ["`children` composition trick", "If `<Wrapper>` holds state and renders `{children}` passed down from `<App />`, `<App />`'s element references are unchanged — **React skips re-rendering `children` for free!**"],
-    ["StrictMode double-render", "Development-only double invocation of component bodies to expose accidental impure side effects (never happens in prod!)."],
+    ["`React.memo(Child)`", "Opt-in wrapper telling React: *'skip re-rendering `Child` from parent cascade if its props are shallow-equal.'*"],
+    ["`children` composition trick", "If `<Wrapper>` holds state and renders `{children}` passed down from `<App />`, `<App />`'s element references are unchanged — **React skips re-rendering `children` for free.**"],
+    ["StrictMode double-render", "Development-only double invocation of component bodies to expose accidental impure side effects (never happens in prod)."],
     ["State colocation", "Moving fast-changing state into a small leaf component so no heavy siblings sit underneath it."],
-    ["Shallow equality", "Comparing top-level prop keys with `Object.is` (`prev.a === next.a`) — fails when inline `{}`, `[]`, or `() => {}` create brand-new refs every render!"]
+    ["Shallow equality", "Comparing top-level prop keys with `Object.is` (`prev.a === next.a`) — fails when inline `{}`, `[]`, or `() => {}` create brand-new refs every render."]
   ],
   like: [
     "Calling a chef to check the recipe vs repainting the dining room",
     "One metaphor clears up BOTH re-render cascades AND DOM commits.",
     [
-      ["Re-render (reading the recipe)", "Parent re-renders and shouts down the hall: *'Hey kids, give me your latest menu description!'* — cheap JS function calls!"],
-      ["Real DOM commit (painting)", "If a child returns the exact same `<div>Hello</div>`, React says *'nothing changed'* and **doesn't touch the real DOM at all**!"],
-      ["`children` trick", "Holding a **pre-printed poster** handed from upstairs (`props.children`) — even when `<Wrapper>` re-renders, the poster object is identical, so React skips re-checking it!"]
+      ["Re-render (reading the recipe)", "Parent re-renders and shouts down the hall: *'Hey kids, give me your latest menu description'* — cheap JS function calls."],
+      ["Real DOM commit (painting)", "If a child returns the exact same `<div>Hello</div>`, React says *'nothing changed'* and **doesn't touch the real DOM at all**."],
+      ["`children` trick", "Holding a **pre-printed poster** handed from upstairs (`props.children`) — even when `<Wrapper>` re-renders, the poster object is identical, so React skips re-checking it."]
     ]
   ],
   flow: [
     "Trigger 1: **Own state** changed (`useState` / `useReducer`, by `Object.is`)",
-    "Trigger 2: **Parent** re-rendered (default cascade to all children!)",
+    "Trigger 2: **Parent** re-rendered (default cascade to all children)",
     "Trigger 3: **Context** value it consumes changed (`Object.is`)",
     "Trigger 4: **External store** subscription changed (`useSyncExternalStore`)",
     "Then diff Virtual DOM -> commit **only actual differences** to real DOM"
   ],
-  who: ["4 triggers only", "parent cascades!", "refs don't render", "`Object.is` bailout", "`children` skips"],
-  read: "React components re-render for **4 reasons only**: own state, **parent re-render**, consumed Context, or external store — **NOT** 'because props changed'!",
+  who: ["4 triggers only", "parent cascades.", "refs don't render", "`Object.is` bailout", "`children` skips"],
+  read: "React components re-render for **4 reasons only**: own state, **parent re-render**, consumed Context, or external store — **NOT** 'because props changed'.",
   explain: [
-    "The single biggest myth in React interviews is *'a component re-renders when its props change'*. **FALSE!** A child with **zero props** re-renders every single time its parent re-renders! Props changing is just a *side effect* of the parent re-rendering (and only matters when checking whether **`React.memo`** can bail out!).",
-    "Equally important: **a re-render is NOT a real DOM repaint!** Re-rendering simply calls your JS function to compute a new element tree. If nothing changed in the returned JSX, React commits **zero** real DOM mutations.",
+    "The single biggest myth in React interviews is *'a component re-renders when its props change'*. **FALSE.** A child with **zero props** re-renders every single time its parent re-renders. Props changing is just a *side effect* of the parent re-rendering (and only matters when checking whether **`React.memo`** can bail out).",
+    "Equally important: **a re-render is NOT a real DOM repaint.** Re-rendering simply calls your JS function to compute a new element tree. If nothing changed in the returned JSX, React commits **zero** real DOM mutations.",
     "Finally, know what **never** triggers a re-render: (1) mutating `ref.current`, (2) mutating state **in place** (`arr.push(1); setArr(arr)` — same reference fails `Object.is`!), (3) reassigning plain local variables, (4) updating a Context that this component does **not** consume — and (5) **passing heavy trees as `children`** into a stateful wrapper (unchanged JSX element references skip re-rendering automatically, with zero `React.memo`!)."
   ],
   steps: [
     [
       "Memorize the exact 4 re-render triggers",
       "1. Own state updates (`useState`/`useReducer` with new `Object.is` value). 2. **Parent component re-renders**. 3. Consumed **Context** `value` changes. 4. Subscribed **external store** changes (Zustand/Redux via `useSyncExternalStore`).",
-      "There is **no** 5th trigger — props alone never independently trigger renders!"
+      "There is **no** 5th trigger — props alone never independently trigger renders."
     ],
     [
       "Bust the 'props changed' myth immediately",
@@ -63,28 +63,28 @@ registerGuide("what-causes-rerender", {
     ],
     [
       "Separate 're-render' from 'DOM commit'",
-      "Re-render = calling your JS function (fast!). Commit = mutating the real browser DOM (only changed nodes/attributes!).",
-      "A fast component re-rendering 10 times with no DOM changes is usually completely fine — **measure** with Profiler before micro-optimizing!"
+      "Re-render = calling your JS function (fast). Commit = mutating the real browser DOM (only changed nodes/attributes).",
+      "A fast component re-rendering 10 times with no DOM changes is usually completely fine — **measure** with Profiler before micro-optimizing."
     ],
     [
       "Spot what does NOT trigger a re-render",
-      "Mutating `ref.current`, mutating an array/object in place (`state.push(x); setState(state)` → `Object.is` returns `true` -> bailout!), changing a plain `let` variable, or passing `setCount(5)` when `count` is already `5`.",
-      "Always return **new references** (`[...arr, x]`, `{ ...obj, a: 1 }`) when updating React state!"
+      "Mutating `ref.current`, mutating an array/object in place (`state.push(x); setState(state)` → `Object.is` returns `true` -> bailout), changing a plain `let` variable, or passing `setCount(5)` when `count` is already `5`.",
+      "Always return **new references** (`[...arr, x]`, `{ ...obj, a: 1 }`) when updating React state."
     ],
     [
       "Watch Context piercing right through `React.memo`",
-      "Even if `<Child />` is wrapped in `React.memo`, if it calls `useContext(ThemeCtx)` and `ThemeCtx`'s value object changes, **`<Child />` WILL re-render!**",
+      "Even if `<Child />` is wrapped in `React.memo`, if it calls `useContext(ThemeCtx)` and `ThemeCtx`'s value object changes, **`<Child />` WILL re-render.**",
       "Always memoize Context provider values (`useMemo`) and split state vs dispatch contexts."
     ],
     [
       "Use `children` composition (free bailout without `React.memo`!)",
       "Move fast state (like `scrollY` or `isOpen`) into `<ScrollBox>{children}</ScrollBox>` while `<App />` passes `<HeavyGrid />` as `children`.",
-      "Because `<HeavyGrid />` was created by `<App />` (which did **not** re-render!), its element reference is identical — React skips re-rendering `<HeavyGrid />` automatically!"
+      "Because `<HeavyGrid />` was created by `<App />` (which did **not** re-render), its element reference is identical — React skips re-rendering `<HeavyGrid />` automatically."
     ]
   ],
   detail: {
     gives: "Accurate React mental model that immediately explains mysterious re-renders, bailouts, in-place mutation bugs, and `children` optimizations.",
-    not: "Unnecessary re-renders are **not** automatically a bug — only optimize when the component is actually slow or visibly drops frames (measure first!)."
+    not: "Unnecessary re-renders are **not** automatically a bug — only optimize when the component is actually slow or visibly drops frames (measure first)."
   },
   tables: [
     {
@@ -94,12 +94,12 @@ registerGuide("what-causes-rerender", {
       rows: [
         ["`setCount(c => c + 1)`", "**Yes**", "`Object.is(0, 1)` is `false`"],
         ["`setCount(0)` when `count === 0`", "**No** (bailout)", "`Object.is(0, 0)` is `true`"],
-        ["`items.push(x); setItems(items)`", "**No! (bug)**", "Same array reference (`Object.is` is `true`)"],
+        ["`items.push(x); setItems(items)`", "**No (bug)**", "Same array reference (`Object.is` is `true`)"],
         ["Parent re-renders (child has 0 props)", "**Yes**", "Default parent cascade (unless `memo`/`children`)"],
         ["`ref.current = 99`", "**No**", "Refs don't notify React"],
         ["`Context` value ref changes (consumer)", "**Yes** (even inside `memo`!)", "Context pierces `React.memo`"]
       ],
-      note: "Inline `<Ctx.Provider value={{ user, theme }}>` creates a **new object every render**, re-rendering *every* consumer even if `user` and `theme` didn't change!"
+      note: "Inline `<Ctx.Provider value={{ user, theme }}>` creates a **new object every render**, re-rendering *every* consumer even if `user` and `theme` didn't change."
     }
   ],
   more: {
@@ -108,14 +108,14 @@ registerGuide("what-causes-rerender", {
       lang: "js",
       code: "const arr = [1, 2];\nconst mutated = arr; mutated.push(3);\nconst copied = [...arr, 4];\nconsole.log('NaN vs NaN:', Object.is(NaN, NaN));\nconsole.log('mutated same ref (bailout!):', Object.is(arr, mutated));\nconsole.log('new array ref (re-renders!):', Object.is(arr, copied));",
       out: "NaN vs NaN: true\nmutated same ref (bailout!): true\nnew array ref (re-renders!): false",
-      see: "`Object.is(arr, mutated)` is **`true`** — React assumes nothing changed and skips the re-render completely!"
+      see: "`Object.is(arr, mutated)` is **`true`** — React assumes nothing changed and skips the re-render completely."
     }
   },
   staff: [
-    "**`children` composition beats `React.memo`:** moving state into a wrapper that accepts `{children}` leaves the caller's element references intact (`prevProps.children === nextProps.children`), giving a free bailout even for heavy un-memoized subtrees!",
+    "**`children` composition beats `React.memo`:** moving state into a wrapper that accepts `{children}` leaves the caller's element references intact (`prevProps.children === nextProps.children`), giving a free bailout even for heavy un-memoized subtrees.",
     "**React's Compiler (React 19+)** automates memoization for pure components, yet understanding the **4 fundamental triggers** remains essential for debugging Context storms, stale closures, and external stores.",
-    "**Wait — why does `setCount(c => c)` sometimes run the parent once more?** On the *very first* bailout after a real render, React may evaluate the component function once to verify nothing changed, then skip all its children (eager bailout vs render-phase bailout — fun bonus fact!).",
-    "**Don't forget `Object.is(NaN, NaN)` is `true`** (unlike `===` where `NaN === NaN` is `false`), so setting `NaN` twice safely bails out!"
+    "**Wait — why does `setCount(c => c)` sometimes run the parent once more?** On the *very first* bailout after a real render, React may evaluate the component function once to verify nothing changed, then skip all its children (eager bailout vs render-phase bailout — fun bonus fact).",
+    "**Don't forget `Object.is(NaN, NaN)` is `true`** (unlike `===` where `NaN === NaN` is `false`), so setting `NaN` twice safely bails out."
   ],
   deeper: {
     titles: [
@@ -130,7 +130,7 @@ registerGuide("what-causes-rerender", {
     title: "3-step re-render debugging workflow",
     after: 1,
     points: [
-      ["Open React DevTools Profiler", "Enable *'Record why each component rendered'* — it literally tells you which of the 4 triggers fired!"],
+      ["Open React DevTools Profiler", "Enable *'Record why each component rendered'* — it literally tells you which of the 4 triggers fired."],
       ["Fix structure first", "Colocate state or pass heavy trees as `children` before sprinkling `React.memo`."],
       ["Memoize only measured hot spots", "Pair `React.memo` with stable props (`useMemo`/`useCallback`) where Profiling proves real savings."]
     ]
@@ -144,7 +144,7 @@ registerGuide("what-causes-rerender", {
         ["Parent re-render", "Re-renders child **even with zero props**"],
         ["Consumed Context value changes", "Re-renders consumer (**pierces `React.memo`!**)"],
         ["External store selector changes", "Re-renders subscriber (`useSyncExternalStore`)"],
-        ["Unchanged `props.children` element ref", "**Skips** re-rendering `children` automatically!"]
+        ["Unchanged `props.children` element ref", "**Skips** re-rendering `children` automatically."]
       ],
       note: "Re-rendering ≠ real DOM update; React diffs VDOM and commits only changed DOM nodes."
     },
@@ -152,7 +152,7 @@ registerGuide("what-causes-rerender", {
       [
         "Non-obvious gotcha",
         [
-          ["Inline `value={{ a, b }}` on Context", "Always wrap Provider values in `useMemo(() => ({ a, b }), [a, b])` — otherwise every parent render re-renders **every** consumer!"]
+          ["Inline `value={{ a, b }}` on Context", "Always wrap Provider values in `useMemo(() => ({ a, b }), [a, b])` — otherwise every parent render re-renders **every** consumer."]
         ]
       ]
     ],
@@ -213,7 +213,7 @@ export function App() {
 }`,
   walk: [
     "Hovering `ScrollShell` flips `hover` state -> `ScrollShell` re-renders.",
-    "`ZeroPropChild` re-renders **even though it has zero props** (default parent cascade!).",
+    "`ZeroPropChild` re-renders **even though it has zero props** (default parent cascade).",
     "`MemoChild` is skipped because `React.memo` sees identical shallow props.",
     "`HeavyChild` is **also skipped with ZERO `React.memo`** because `<App />` created its JSX element once and passed it as `children`!"
   ],
@@ -249,27 +249,27 @@ export function App() {
       "Zero-prop child test",
       "`<Parent />` holds `count` state and renders `<Logo />` (zero props). When `count` goes `0 → 1`, does `<Logo />` re-render?",
       "Default React rule.",
-      "**Yes!** Every child re-renders when its parent re-renders — unless wrapped in `React.memo` or passed as unchanged `children`."
+      "**Yes.** Every child re-renders when its parent re-renders — unless wrapped in `React.memo` or passed as unchanged `children`."
     ],
     [
       "Why didn't `setUser(user)` update the UI?",
       "A dev writes `user.name = 'Maya'; setUser(user);` and nothing updates on screen. Why?",
       "How does React compare state?",
-      "`Object.is(prevUser, nextUser)` is **`true`** because it's the exact same object reference — React bails out! Always pass `{ ...user, name: 'Maya' }`."
+      "`Object.is(prevUser, nextUser)` is **`true`** because it's the exact same object reference — React bails out. Always pass `{ ...user, name: 'Maya' }`."
     ],
     [
       "Does `React.memo` block Context re-renders?",
       "`<Badge />` is wrapped in `React.memo` and calls `useContext(AuthCtx)`. When `AuthCtx` updates, does `<Badge />` re-render?",
       "Context vs props.",
-      "**Yes!** `React.memo` only checks **props**; consumed Context updates bypass it completely."
+      "**Yes** `React.memo` only checks **props**; consumed Context updates bypass it completely."
     ]
   ],
   myths: [
-    ["A React component only re-renders when its props change.", "False! It re-renders whenever its **parent** re-renders — even with zero props!"],
+    ["A React component only re-renders when its props change.", "False. It re-renders whenever its **parent** re-renders — even with zero props."],
     ["Every re-render wipes and repaints the real DOM.", "Re-rendering only runs JS to diff the VDOM; React commits **only actual differences** to the real DOM."],
-    ["`React.memo` stops re-renders triggered by `useContext`.", "No — `React.memo` guards only against parent prop cascades; Context changes still re-render consumers!"],
-    ["`setState(NaN)` when state is already `NaN` loops forever.", "React uses **`Object.is`**, where `Object.is(NaN, NaN)` is **`true`** — it safely bails out!"],
-    ["You should wrap every component in `React.memo` just in case.", "Shallow prop checks cost CPU too — fix structure (colocation/`children`) first, memoize only measured hot spots!"]
+    ["`React.memo` stops re-renders triggered by `useContext`.", "No — `React.memo` guards only against parent prop cascades; Context changes still re-render consumers."],
+    ["`setState(NaN)` when state is already `NaN` loops forever.", "React uses **`Object.is`**, where `Object.is(NaN, NaN)` is **`true`** — it safely bails out."],
+    ["You should wrap every component in `React.memo` just in case.", "Shallow prop checks cost CPU too — fix structure (colocation/`children`) first, memoize only measured hot spots."]
   ],
   mistakes: [
     "Mutating arrays/objects in place and calling `setState(sameRef)`.",
@@ -298,7 +298,7 @@ export function App() {
   keys: [
     "Only **4 triggers**: own state, **parent re-render**, consumed Context, external store.",
     "Re-rendering calls your JS function; **commit** touches only changed DOM nodes.",
-    "Bailouts use **`Object.is()`** — in-place mutations (`push` + same ref) silently bail out!",
+    "Bailouts use **`Object.is()`** — in-place mutations (`push` + same ref) silently bail out.",
     "Use **colocation + `children` composition** before sprinkling `React.memo`."
   ],
   moreKeys: [
@@ -308,7 +308,7 @@ export function App() {
   rule: "Parents cascade down, `Object.is` bails out, refs stay silent, and structure beats `React.memo`.",
   portal: {
     good: [
-      "4 triggers only: own state, parent re-render (even 0 props!), consumed Context, external store.",
+      "4 triggers only: own state, parent re-render (even 0 props), consumed Context, external store.",
       "`Object.is` bailouts explain why in-place mutations fail; use colocation + `children` before `React.memo`."
     ],
     code: {
