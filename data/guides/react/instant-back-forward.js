@@ -84,6 +84,40 @@ registerGuide("instant-back-forward", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 4,
+      title: "Two paths for Back/Forward navigation",
+      boxes: {
+        click: ["User presses Back", 0, 1],
+        spa: ["In-app router cache", 1, 0],
+        bf: ["Browser bfcache snapshot", 1, 2],
+        show: ["pageshow (persisted=true)", 2, 2],
+        sync: ["Refresh price / cart", 3, 2],
+        done: ["Instant paint + scroll", 3, 0]
+      },
+      arrows: [["click", "spa"], ["click", "bf"], ["spa", "done"], ["bf", "show"], ["show", "sync"], ["sync", "done"]],
+      frames: [
+        {
+          caption: "When a user navigates Back inside a Next.js SPA, the in-app router cache restores the previous route if still fresh.",
+          on: ["click", "spa", "done"],
+          hide: ["bf", "show", "sync"]
+        },
+        {
+          caption: "When leaving to another site or doing a full document navigation and coming back, the browser checks **bfcache** (back/forward cache).",
+          on: ["click", "bf"],
+          hide: ["spa", "show", "sync", "done"]
+        },
+        {
+          caption: "If eligible (no `unload` listener, no open WebSocket/lock, and no blocking `Cache-Control: no-store`), the frozen page snapshot restores instantly with JS heap and scroll intact.",
+          on: ["bf", "show"],
+          hide: ["spa", "sync", "done"]
+        },
+        {
+          caption: "Listen for `pageshow` and check `event.persisted`. Re-fetch volatile data (cart badge, auth state, live price) so cached snapshots never lie.",
+          on: ["show", "sync", "done"]
+        }
+      ]
+    },
     gives: "Back and Forward that feel instant, keep scroll position and form state, and do not hit the server, whether users stay in the app or leave and return.",
     not: "These caches can show slightly old data. Prices and stock may need a quick refresh after restore, which you do deliberately rather than by disabling the cache."
   },
@@ -179,6 +213,46 @@ registerGuide("instant-back-forward", {
     },
     add: "A senior answer separates router cache, prefetching and bfcache, checks each one with the right tool, removes blockers like unload and no-store, refreshes only volatile data after restores, and tracks the restore rate as a metric."
   },
+  scenario: {
+    title: "users hit Back from a product page and wait 2 seconds on a blank screen",
+    text: [
+      "Shoppers browse a long search list, click item #42, and press the browser's Back button. Instead of appearing instantly, the page refetches data, flickers a loading spinner, and resets scroll back to the top.",
+      "Chrome DevTools -> Application -> Back/forward cache reports two blockers: `Cache-Control: no-store` on the HTML response and an active `unload` event listener injected by an older analytics snippet."
+    ],
+    code: {
+      lang: "http",
+      src: "HTTP/1.1 200 OK\nCache-Control: no-store    # blocks browser bfcache completely on Back/Forward!"
+    },
+    asks: [
+      "What is the difference between Next.js's in-app router cache and the browser's bfcache?",
+      "Which HTTP header, event listener or open handle silently disqualifies a page from bfcache?",
+      "How do you refresh stale data (like cart count or price) when a page wakes up from bfcache?"
+    ]
+  },
+  prereqs: ["app-router-rendering", "rendering-modes", "core-web-vitals-lcp-inp-cls"],
+  edge: [
+    {
+      q: "Why shouldn't you use the `unload` event anymore?",
+      a: "`unload` is unreliable on mobile AND blocks bfcache in browsers. Use `pagehide` or `visibilitychange` (with `navigator.sendBeacon`) to flush analytics when a page goes hidden."
+    },
+    {
+      q: "A page uses `Cache-Control: no-store` because it's a signed-in dashboard. Does that hurt Back/Forward?",
+      a: "Yes — it disqualifies bfcache. For sensitive pages that truly must never linger after logout, keep `no-store` intentionally. For public catalog/marketing pages, prefer `Cache-Control: no-cache` or short `max-age` so browsers can revalidate on fresh visits while keeping bfcache fast."
+    },
+    {
+      q: "What happens to open WebSockets or IndexedDB transactions when leaving a page?",
+      a: "Open locks or active connections can prevent bfcache eligibility. Close them inside `pagehide` and reopen on `pageshow` when `event.persisted` is true."
+    },
+    {
+      q: "Does `next dev` accurately reflect `<Link>` prefetching and router cache behavior?",
+      a: "No! Always measure prefetching and Back/Forward speed on a real production build (`npm run build && npm start`)."
+    },
+    {
+      q: "How do you inspect why a page was NOT restored from bfcache?",
+      a: "Open Chrome DevTools -> Application -> Back/forward cache and click 'Test back/forward cache'. Chrome lists every blocker (exact reason, script URL, or header) as well as the `notRestoredReasons` API for field RUM."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["web.dev: Back/forward cache", "https://web.dev/articles/bfcache"],
     ["Next.js Docs: Linking and Navigating (prefetching, router cache)", "https://nextjs.org/docs/app/getting-started/linking-and-navigating"],
@@ -244,6 +318,15 @@ export function BfcacheFriendly({ refreshCart }) {
         src: "// Old analytics code: this listener can make the whole page ineligible for bfcache\nwindow.addEventListener('unload', sendAnalytics);\n\n// Replacement that keeps bfcache working\nwindow.addEventListener('pagehide', sendAnalytics);",
         notes: [
           "Search your code and your third-party scripts for 'unload'."
+        ]
+      },
+      {
+        lang: "js",
+        title: "bfcache lifecycle helper: close on pagehide, refresh on persisted pageshow",
+        src: "function wireBfcache({ onSuspend, onRestore }) {\n  const handleHide = () => {\n    // Release sockets / locks so the browser can snapshot this page\n    onSuspend();\n  };\n  const handleShow = (event) => {\n    if (event.persisted) {\n      // Page came straight from bfcache -> refresh volatile data (cart, auth, price)\n      onRestore();\n    }\n  };\n  window.addEventListener('pagehide', handleHide);\n  window.addEventListener('pageshow', handleShow);\n  return () => {\n    window.removeEventListener('pagehide', handleHide);\n    window.removeEventListener('pageshow', handleShow);\n  };\n}",
+        notes: [
+          "`event.persisted === true` distinguishes a bfcache restore from a normal initial page load.",
+          "Check `performance.getEntriesByType('navigation')[0]?.notRestoredReasons` in Chrome RUM to track which pages lose bfcache in production."
         ]
       }
     ]

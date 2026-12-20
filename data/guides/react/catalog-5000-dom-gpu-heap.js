@@ -83,6 +83,39 @@ registerGuide("catalog-5000-dom-gpu-heap", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Three independent memory budgets",
+      boxes: {
+        net: ["1. Slim DTO + paging", 0, 1],
+        heap: ["JS Heap (bounded)", 1, 0],
+        dom: ["2. Row virtualization", 1, 1],
+        ram: ["3. Right-sized images", 1, 2],
+        gpu: ["4. No layer explosion", 2, 1]
+      },
+      arrows: [["net", "heap"], ["heap", "dom"], ["dom", "ram"], ["ram", "gpu"]],
+      frames: [
+        {
+          caption: "Budget 1 (JS Heap): Fetch only slim card fields (`id, title, price, thumb`) via cursor paging — never ship full product descriptions or reviews in a listing.",
+          on: ["net", "heap"],
+          hide: ["dom", "ram", "gpu"]
+        },
+        {
+          caption: "Budget 2 (DOM): Virtualize by **rows** (4 cards per row on desktop, 2 on mobile). Only ~8 visible rows (~32 cards) exist in the DOM at once.",
+          on: ["dom"],
+          hide: ["ram", "gpu"]
+        },
+        {
+          caption: "Budget 3 (Image Bitmap RAM): Request `300×300` thumbnails for `300 px` cards instead of `1200×1200`. Shrinking both sides by 4× cuts decoded RAM by **16×**!",
+          on: ["ram"],
+          hide: ["gpu"]
+        },
+        {
+          caption: "Budget 4 (GPU VRAM): Never put `will-change: transform` or heavy `backdrop-filter` on every card. Animate only on hover/active and use `content-visibility: auto` if not virtualizing.",
+          on: ["dom", "ram", "gpu"]
+        }
+      ]
+    },
     gives: "Silky 60 fps scrolling, `< 1,500` live DOM nodes, **25× lower image RAM**, minimal GPU VRAM, and zero mobile Safari tab crashes.",
     not: "Virtualising the DOM alone does **not** save you from shipping 5,000 bloated JSON blobs or `2000×2000` images — all 3 budgets must be controlled!"
   },
@@ -163,6 +196,46 @@ registerGuide("catalog-5000-dom-gpu-heap", {
     },
     add: "Senior/Staff engineers tackle **all three resources separately** — quoting **`w × h × 4` decoded bitmap RAM**, banning **blanket `will-change` / `backdrop-filter` GPU layers**, virtualising **by responsive row** with `ResizeObserver`, slimming **API DTOs**, protecting **row-1 LCP**, and verifying on **real mid-tier mobile + DevTools Layers/Heap**."
   },
+  scenario: {
+    title: "a 5,000-product grid passes desktop tests and crashes mobile Safari",
+    text: [
+      "Your catalog JSON is only 2 MB gzipped, so everyone assumes 5,000 products is fine. On a laptop it scrolls okay-ish. On an older iPhone, Safari flashes 'A problem repeatedly occurred' and reloads the tab.",
+      "Three budgets broke simultaneously: 75,000 DOM nodes, hundreds of decoded 1200×1200 product bitmaps (`5.7 MB` raw RGBA *each*), and CSS `filter: blur()` / `will-change: transform` promoting thousands of GPU compositor layers."
+    ],
+    code: {
+      lang: "js",
+      src: "// Decoded image RAM math: width * height * 4 bytes (RGBA)\nconst oneImageMB = (1200 * 1200 * 4) / (1024 * 1024); // 5.5 MB RAM per decoded photo!\nconst hundredPhotosMB = oneImageMB * 100;              // ~550 MB just for thumbnails!"
+    },
+    asks: [
+      "Why can a tiny 40 KB JPEG consume 5+ MB of decoded bitmap memory?",
+      "Why must grid virtualization virtualize *rows*, not individual cards?",
+      "How do you keep JS heap, DOM nodes, and GPU VRAM all bounded at the same time?"
+    ]
+  },
+  prereqs: ["virtualisation", "virtualized-list-dynamic-heights", "inp-5000-filter-optimization"],
+  edge: [
+    {
+      q: "Why does shrinking an image's width and height by 4× reduce decoded RAM by 16×?",
+      a: "Decoded bitmaps scale with pixel *area* (`width × height × 4` bytes for RGBA). A `1200×1200` image has 1.44 million pixels (~5.5 MB), while a `300×300` thumbnail has 90,000 pixels (~0.34 MB) — 16× smaller regardless of JPEG compression!"
+    },
+    {
+      q: "When should you pick cursor pagination + `content-visibility: auto` instead of full grid virtualization?",
+      a: "For public SEO e-commerce catalogs where users want native `Ctrl+F`, simple accessibility, right-click navigation, and crawlable links. Reserve JS grid virtualization for dense internal tools or infinite canvases where users genuinely jump across thousands of rows."
+    },
+    {
+      q: "Why does `will-change: transform` on 500 cards crash low-end GPUs?",
+      a: "Every promoted element allocates its own GPU backing texture. Multiply texture bytes by hundreds of cards and you exhaust mobile VRAM quickly. Apply `will-change` only right before an active transition or drop it completely."
+    },
+    {
+      q: "How do you pick `itemCount` per row when the viewport resizes from desktop (4 columns) to phone (2 columns)?",
+      a: "Measure container width with `ResizeObserver`, compute `cols = Math.max(1, Math.floor((width + gap) / (minCardWidth + gap)))`, then derive `rowCount = Math.ceil(items.length / cols)` for your row virtualizer."
+    },
+    {
+      q: "Why does a virtualized card still stutter if it renders 20 interactive chips/badges inside each card?",
+      a: "Keep card markup lean, memoize card components with stable callbacks, avoid creating fresh inline style/filter objects during scroll, and keep heavy dropdowns/tooltips unmounted until hover or focus."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["web.dev: Browser-level Image Lazy Loading & `decoding`", "https://web.dev/articles/browser-level-image-lazy-loading"],
     ["MDN: Responsive Images (`srcset` & `sizes`)", "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images"],
@@ -250,6 +323,16 @@ export function VirtualCatalog({ products, cols = 4, rowHeight = 360, onAdd }) {
         src: "// Only ship fields the card actually renders — fetch full details on product page!\nconst cardDto = (p) => ({ id: p.id, title: p.title, price: p.price, thumb: p.thumb });",
         notes: [
           "Avoid stuffing full descriptions, variant arrays, SEO text, and customer reviews into the 5,000-item catalog array!"
+        ]
+      },
+      {
+        lang: "js",
+        title: "bitmap RAM & responsive row-virtualizer math (runnable)",
+        src: "function bitmapMB(w, h, count) {\n  return +((w * h * 4 * count) / (1024 * 1024)).toFixed(1);\n}\n\nfunction rowLayout(itemCount, containerWidth, minCardWidth = 220, gap = 16) {\n  const cols = Math.max(1, Math.floor((containerWidth + gap) / (minCardWidth + gap)));\n  const rows = Math.ceil(itemCount / cols);\n  return { cols, rows };\n}\n\nconsole.log('100 @ 1200x1200:', bitmapMB(1200, 1200, 100), 'MB');\nconsole.log('100 @ 300x300  :', bitmapMB(300, 300, 100), 'MB');\nconsole.log('ratio          :', +(bitmapMB(1200, 1200, 100) / bitmapMB(300, 300, 100)).toFixed(1) + 'x smaller');\nconsole.log('desktop 1200px :', rowLayout(5000, 1200));\nconsole.log('mobile  375px  :', rowLayout(5000, 375));",
+        out: "100 @ 1200x1200: 549.3 MB\n100 @ 300x300  : 34.3 MB\nratio          : 16x smaller\ndesktop 1200px : { cols: 5, rows: 1000 }\nmobile  375px  : { cols: 1, rows: 5000 }",
+        notes: [
+          "JPEG/AVIF file size shrinks *download* time; pixel dimensions (`w × h`) shrink *GPU/decoded RAM*.",
+          "With `rows = 1000` on desktop, a virtualizer only mounts ~6–8 rows (~30–40 DOM cards) instead of 5,000."
         ]
       }
     ]

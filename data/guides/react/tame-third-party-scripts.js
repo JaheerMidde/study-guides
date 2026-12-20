@@ -84,6 +84,39 @@ registerGuide("tame-third-party-scripts", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Facade loading for heavy widgets",
+      boxes: {
+        boot: ["Initial page load", 0, 1],
+        btn: ["Fake Chat button (2 KB)", 1, 1],
+        idle: ["User reads / scrolls", 2, 0],
+        click: ["User hovers / clicks", 2, 1],
+        sdk: ["Real SDK (450 KB)", 3, 1]
+      },
+      arrows: [["boot", "btn"], ["btn", "idle"], ["btn", "click"], ["click", "sdk"]],
+      frames: [
+        {
+          caption: "On initial load, ship only a tiny styled button (`~2 KB`) instead of booting the full vendor SDK immediately.",
+          on: ["boot", "btn"],
+          hide: ["idle", "click", "sdk"]
+        },
+        {
+          caption: "Most visitors never open live chat. Their CPU and network stay completely free while they browse and buy.",
+          on: ["btn", "idle"],
+          hide: ["click", "sdk"]
+        },
+        {
+          caption: "The moment a user hovers or clicks the button (intent signal), start fetching the real widget script.",
+          on: ["btn", "click"],
+          hide: ["idle", "sdk"]
+        },
+        {
+          caption: "Swap the lightweight facade for the real SDK and replay the click once ready. You kept the feature and saved 448 KB for 95% of visits.",
+          on: ["click", "sdk"]
+        }
+      ]
+    },
     gives: "Cuts 60% third-party main-thread drag down to **~10–15%**, improving INP & LCP *while keeping* attribution, support chat, and experimentation intact!",
     not: "**Partytown** is **not** a magic bullet for every script — widgets that heavily read DOM/cookies/sync layout (like chat, session replay, or client A/B editors) often break in a Web Worker!"
   },
@@ -167,6 +200,46 @@ registerGuide("tame-third-party-scripts", {
     },
     add: "Senior/Staff engineers balance **performance with business needs**: start with **per-vendor LoAF attribution**, prune dead tags, deploy **chat facades**, move **A/B to Edge** and **pixels to sGTM**, **sample session replay**, highlight the **security/privacy bonus**, and institute **GTM governance (owner + TTL + budget)**."
   },
+  scenario: {
+    title: "60% of main-thread time belongs to scripts your team didn't write",
+    text: [
+      "Product leadership asks why your landing page feels sluggish on mid-range Android phones. Chrome's Performance panel shows `INP = 420 ms` — and 60% of the scripting time comes from Google Tag Manager loading a live chat widget, two heatmaps, an anti-flicker A/B snippet, and four marketing pixels.",
+      "Saying 'delete GTM' is a non-starter because marketing and support rely on those tools. You need evidence per vendor, safe architecture changes, and guardrails so the budget doesn't creep back up next quarter."
+    ],
+    code: {
+      lang: "html",
+      src: "<!-- Classic main-thread killers in <head> -->\n<style>.async-hide { opacity: 0 !important; }</style> <!-- hides page for up to 4 s! -->\n<script src=\"https://vendor.example/chat-sdk.js\"></script>   <!-- 450 KB before user ever clicks Chat -->\n<script src=\"https://vendor.example/heatmap-v2.js\"></script> <!-- runs on every scroll & click -->"
+    },
+    asks: [
+      "How do you prove exactly how much blocking time each third-party vendor adds?",
+      "What is the facade pattern for chat/video widgets, and why does it cut initial JS by hundreds of KB?",
+      "How do you prevent new marketing tags from sneaking back into production unnoticed?"
+    ]
+  },
+  prereqs: ["core-web-vitals-lcp-inp-cls", "vitals", "performance-basics"],
+  edge: [
+    {
+      q: "How do you measure a single vendor's real cost when all tags load inside one GTM container?",
+      a: "Use Chrome DevTools' 3rd-party grouping and Long Animation Frames (`PerformanceObserver` for `long-animation-frame` scripts) to attribute blocking time by origin/script URL, then verify with request-blocking A/B runs (block 1 vendor at a time and compare INP/TBT)."
+    },
+    {
+      q: "Why does an A/B testing anti-flicker snippet ruin LCP?",
+      a: "It hides `document.documentElement` with `opacity: 0` while fetching experiment config over the network (often timing out at 2–4 seconds). Move experiment assignment to the edge/SSR middleware so variant HTML arrives on byte 1."
+    },
+    {
+      q: "What if a user clicks the facade button before the real SDK finishes downloading?",
+      a: "Show a subtle loading spinner inside the facade button, keep focus on it, queue the `open()` command, and auto-open the chat panel as soon as the SDK resolves — so the user never has to click twice."
+    },
+    {
+      q: "When is Server-Side Tagging (sGTM) worth the extra infrastructure cost?",
+      a: "When you have 4+ overlapping ad/analytics pixels duplicating the same `purchase`/`page_view` payload in the browser. Send one lean event to your own server endpoint and fan out server-side, cutting browser JS and improving reliability against ad blockers."
+    },
+    {
+      q: "What governance stops GTM from doubling again in three months?",
+      a: "Assign a named owner and expiry date per tag, require a performance review (LoAF/INP before vs after) for new tags, and set a CI/RUM alert when total third-party transfer size or blocking time crosses your budget."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["web.dev: Efficiently Load Third-Party JavaScript", "https://web.dev/articles/efficiently-load-third-party-javascript"],
     ["Next.js Docs: Script Optimization (`next/script`)", "https://nextjs.org/docs/app/guides/scripts"],
@@ -225,6 +298,16 @@ export function trackEvent(name, props) {
         src: "new PerformanceObserver((list) => {\n  for (const entry of list.getEntries()) {\n    for (const s of entry.scripts ?? []) {\n      if (s.duration > 30) console.log('Slow 3P:', s.sourceURL, Math.round(s.duration) + 'ms');\n    }\n  }\n}).observe({ type: 'long-animation-frame', buffered: true });",
         notes: [
           "Gives undeniable vendor-level evidence (*'`vendor-xyz.js` blocked the main thread for 184 ms!'*) for stakeholder reviews!"
+        ]
+      },
+      {
+        lang: "js",
+        title: "measuring per-origin third-party script time (LoAF summary helper)",
+        src: "function summarizeScriptTime(frames, firstPartyOrigin) {\n  const byOrigin = {};\n  for (const frame of frames) {\n    for (const script of frame.scripts || []) {\n      let origin = 'inline';\n      try { origin = new URL(script.sourceURL).origin; } catch {}\n      const bucket = origin === firstPartyOrigin ? 'first-party' : origin;\n      byOrigin[bucket] = (byOrigin[bucket] || 0) + script.duration;\n    }\n  }\n  return Object.entries(byOrigin)\n    .sort((a, b) => b[1] - a[1])\n    .map(([origin, ms]) => ({ origin, ms }));\n}\n\nconst sample = [{\n  scripts: [\n    { sourceURL: 'https://shop.com/app.js', duration: 35 },\n    { sourceURL: 'https://chat.vendor.com/sdk.js', duration: 140 },\n    { sourceURL: 'https://heatmap.vendor.com/rec.js', duration: 85 },\n    { sourceURL: 'https://chat.vendor.com/sdk.js', duration: 60 },\n  ]\n}];\nconsole.log(summarizeScriptTime(sample, 'https://shop.com'));",
+        out: "[\n  { origin: 'https://chat.vendor.com', ms: 200 },\n  { origin: 'https://heatmap.vendor.com', ms: 85 },\n  { origin: 'first-party', ms: 35 }\n]",
+        notes: [
+          "Turning vague complaints into a ranked table (`chat.vendor.com: 200 ms`) aligns engineering, marketing and leadership immediately.",
+          "In real browsers, read `performance.getEntriesByType('long-animation-frame')` or subscribe with `PerformanceObserver({ type: 'long-animation-frame', buffered: true })`."
         ]
       }
     ]

@@ -84,6 +84,39 @@ registerGuide("zustand-rerender-storm", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 2,
+      title: "How Zustand decides whether to re-render",
+      boxes: {
+        upd: ["set({ angle: 45 })", 0, 1],
+        sel: ["Run selector(state)", 1, 1],
+        eq: ["Object.is(prev, next)?", 2, 1],
+        skip: ["Skip render", 3, 0],
+        ren: ["Re-render component", 3, 2]
+      },
+      arrows: [["upd", "sel"], ["sel", "eq"], ["eq", "skip"], ["eq", "ren"]],
+      frames: [
+        {
+          caption: "When `set({ angle: 45 })` runs, Zustand notifies every subscribed component.",
+          on: ["upd", "sel"],
+          hide: ["eq", "skip", "ren"]
+        },
+        {
+          caption: "A component with NO selector gets the entire new state object, which is always a new reference -> guaranteed re-render.",
+          on: ["sel", "eq", "ren"],
+          hide: ["skip"]
+        },
+        {
+          caption: "A selector returning a primitive (`s => s.shippingEta`) compares `'2 days'` to `'2 days'` with `Object.is` -> equal, so React skips rendering.",
+          on: ["sel", "eq", "skip"],
+          hide: ["ren"]
+        },
+        {
+          caption: "A selector returning `{ price, currency }` creates a brand-new object reference every time. Wrapping it in `useShallow` compares keys shallowly so it only re-renders when `price` or `currency` actually changes.",
+          on: ["sel", "eq", "skip", "ren"]
+        }
+      ]
+    },
     gives: "Silky 60 fps live configurator where changing RAM updates *only* the RAM chip + Price, and dragging the 3D model triggers **zero** React re-renders.",
     not: "`useShallow` does **not** perform deep equality — if a selector returns nested new objects (`{ a: { x: 1 } }`), it still re-renders!"
   },
@@ -167,6 +200,46 @@ registerGuide("zustand-rerender-storm", {
     },
     add: "Senior engineers catch **bare `useStore()`**, **`s => ({ a, b })` / `.filter()` (and Zustand v5's `getSnapshot` loop error!)**, apply **`useShallow`**, read click-only values via **`.getState()`**, push high-freq selectors to **leaves**, use **transient `subscribeWithSelector` for 60 fps**, and **hide raw `useStore` behind typed atomic hooks**."
   },
+  scenario: {
+    title: "dragging a 3D angle slider re-renders the entire checkout sidebar 60 times a second",
+    text: [
+      "Your product configurator uses Zustand to hold color, RAM, storage, price, and the live 3D rotation angle. Dragging the model drops to 14 fps.",
+      "React DevTools Profiler lights up like a Christmas tree: the 'Add to cart' button, shipping banner, and color swatches all re-render on every single mouse-move frame — even though none of them read the rotation angle."
+    ],
+    code: {
+      lang: "jsx",
+      src: "function ShippingBanner() {\n  const { shippingEta } = useConfigStore();            // NO selector -> subscribes to ALL state!\n  return <p>Ships in {shippingEta}</p>;\n}\nfunction PriceSummary() {\n  const summary = useConfigStore((s) => ({ price: s.price, currency: s.currency })); // new {} every call!\n  return <strong>{summary.currency} {summary.price}</strong>;\n}"
+    },
+    asks: [
+      "Why does `const { shippingEta } = useConfigStore()` re-render when `angle` changes?",
+      "Why does returning a fresh object `{ price, currency }` from a selector cause an infinite loop in Zustand v5?",
+      "How do you drive 60 fps dragging/3D canvas updates with zero React re-renders?"
+    ]
+  },
+  prereqs: ["what-causes-rerender", "react-context-rerenders", "zustand-cross-user-ssr-leak"],
+  edge: [
+    {
+      q: "Why does `useStore(s => ({ a: s.a, b: s.b }))` crash with 'Maximum update depth exceeded' in Zustand v5?",
+      a: "Zustand v5 uses React's `useSyncExternalStore` directly without hidden memoization. Because `s => ({ ... })` returns a new reference every call, `useSyncExternalStore` thinks the snapshot changed continuously and loops. Fix it with primitive selectors or `useShallow`."
+    },
+    {
+      q: "Do write-only buttons (like 'Reset') need to re-render when state changes?",
+      a: "No! Actions created once inside `create((set) => ({ reset: () => set(...) }))` have a stable function reference. Selecting `useConfigStore((s) => s.reset)` gives zero re-renders on unrelated updates."
+    },
+    {
+      q: "When should you use `store.subscribe(...)` instead of the `useConfigStore` hook?",
+      a: "For 60 fps updates (drag offsets, WebGL/3D camera angles, scroll scrubbers, audio meters). Mutate the DOM transform or canvas directly inside `store.subscribe` so React never reconciles per frame."
+    },
+    {
+      q: "What if `shippingEta` is computed from `country` and `stock`?",
+      a: "Either select the primitive inputs and derive it, or wrap a derived-object selector in `useShallow`. Avoid storing duplicate derived fields that can drift out of sync."
+    },
+    {
+      q: "Can a huge Zustand store cause leaks across users in Next.js SSR?",
+      a: "Yes — never use a module-level singleton store on the server for user-specific state. Create a store instance per request inside a React Context provider (see the SSR leak guide)."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Zustand Docs: Prevent Rerenders with `useShallow`", "https://zustand.docs.pmnd.rs/learn/guides/prevent-rerenders-with-use-shallow"],
     ["Zustand Docs: `subscribeWithSelector`", "https://zustand.docs.pmnd.rs/reference/middlewares/subscribe-with-selector"],
@@ -241,6 +314,16 @@ export function AddButton() {
         src: "// STORM 1: no selector -> subscribes to ENTIRE store!\nconst { color } = useConfigStore();\n\n// STORM 2 (crashes in v5!): returns brand-new object/array ref every check!\nconst { color, ram } = useConfigStore((s) => ({ color: s.color, ram: s.ram }));\nconst active = useConfigStore((s) => s.addons.filter((a) => a.on));",
         notes: [
           "Fix #1 with atomic selectors; fix #2 with **`useShallow`** (or select raw array and `.filter()` inside `useMemo`)."
+        ]
+      },
+      {
+        lang: "js",
+        title: "simulating bare vs primitive vs shallow selector notifications (runnable)",
+        src: "function shallowEqual(a, b) {\n  if (Object.is(a, b)) return true;\n  if (typeof a !== 'object' || !a || typeof b !== 'object' || !b) return false;\n  const ka = Object.keys(a), kb = Object.keys(b);\n  if (ka.length !== kb.length) return false;\n  return ka.every((k) => Object.is(a[k], b[k]));\n}\n\nfunction makeMiniStore(initial) {\n  let state = initial;\n  const subs = [];\n  return {\n    subscribe(selector, eq = Object.is) {\n      let prev = selector(state);\n      let renders = 0;\n      subs.push(() => {\n        const next = selector(state);\n        if (!eq(prev, next)) { prev = next; renders++; }\n      });\n      return () => renders;\n    },\n    set(partial) { state = { ...state, ...partial }; subs.forEach((fn) => fn()); },\n  };\n}\n\nconst store = makeMiniStore({ angle: 0, price: 999, currency: 'USD' });\nconst bare = store.subscribe((s) => s);\nconst prim = store.subscribe((s) => s.price);\nconst objNoShallow = store.subscribe((s) => ({ price: s.price, currency: s.currency }));\nconst objShallow = store.subscribe((s) => ({ price: s.price, currency: s.currency }), shallowEqual);\n\nfor (let i = 1; i <= 5; i++) store.set({ angle: i * 10 }); // only angle changes!\nconsole.log({ bare: bare(), prim: prim(), objNoShallow: objNoShallow(), objShallow: objShallow() });",
+        out: "{ bare: 5, prim: 0, objNoShallow: 5, objShallow: 0 }",
+        notes: [
+          "Five unrelated `angle` ticks triggered 5 wasted renders for `bare` and `objNoShallow`, and 0 for `prim` and `objShallow`.",
+          "In real Zustand v5, import `{ useShallow } from 'zustand/react/shallow'`."
         ]
       }
     ]
