@@ -241,7 +241,7 @@ export function createBoundedQueue(maxItems = 200) {
       const totalMB = v.leakMb * v.txnsPerHr * 8;
       if (v.leakMb === 0) return "<b class='is-good'>0 MB leaked!</b> Flat sawtooth heap — runs smoothly all week!";
       return `After an <b>8-hour retail shift</b> (${v.txnsPerHr * 8} txns):<br>
-        Leaked RAM: <b style="color:${totalMB > 800 ? "#f87171" : "#fbbf24"}">${(totalMB / 1024).toFixed(2)} GB (${totalMB.toFixed(0)} MB)</b>
+        Leaked RAM: <b class="${totalMB > 800 ? "is-bad" : "is-warn"}">${(totalMB / 1024).toFixed(2)} GB (${totalMB.toFixed(0)} MB)</b>
         ${totalMB > 800 ? " — <b>Guaranteed tablet OOM crash before close!</b>" : " — climbs steadily until pressure kills tab."}`;
     }
   },

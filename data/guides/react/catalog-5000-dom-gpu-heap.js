@@ -346,7 +346,7 @@ export function VirtualCatalog({ products, cols = 4, rowHeight = 360, onAdd }) {
       const perMB = (v.imgSize * v.imgSize * 4) / (1024 * 1024);
       const totalMB = perMB * v.count;
       return `Each <code>${v.imgSize}×${v.imgSize}</code> decoded image = <b>${perMB.toFixed(2)} MB</b> raw RGBA RAM.<br>
-        <b>${v.count}</b> images = <b style="color:${totalMB > 400 ? "#f87171" : "#4ade80"}">${totalMB >= 1024 ? (totalMB / 1024).toFixed(2) + " GB" : totalMB.toFixed(0) + " MB"} RAM!</b>
+        <b>${v.count}</b> images = <b class="${totalMB > 400 ? "is-bad" : "is-good"}">${totalMB >= 1024 ? (totalMB / 1024).toFixed(2) + " GB" : totalMB.toFixed(0) + " MB"} RAM!</b>
         ${totalMB > 400 ? " — High mobile Safari OOM crash risk!" : " — Safe memory footprint!"}`;
     }
   },
