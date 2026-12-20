@@ -5,8 +5,9 @@ registerGuide("error-boundaries-suspense", {
   level: "Medium",
   title: "Compose Error Boundaries and Suspense so one broken widget does not blank the page",
   concepts: ["react", "errors", "suspense", "resilience"],
-  goal: "You will be able to **compose `<ErrorBoundary>` + `<Suspense>` cleanly** at **granular widget/route boundaries** so one failing API or crashing chart renders a **local Retry fallback** instead of blanking the whole app — knowing **what Error Boundaries catch vs DO NOT catch**, **why nesting order matters**, **how to reset an Error Boundary (`resetKeys` / `key`)**, and **how Next.js `error.tsx` + `loading.tsx` map directly to this**.",
-  expects: "Very popular Medium React architecture question. Interviewers immediately check **the 4 things Error Boundaries DO NOT catch** (event handlers, async callbacks/`setTimeout`, SSR, errors inside the boundary itself), **why they are still class components** (or `react-error-boundary`!), and **exact `<ErrorBoundary><Suspense>` nesting**.",
+  goal: "You will be able to compose `<ErrorBoundary>` and `<Suspense>` at granular widget and route boundaries so one failing widget renders a local Retry card instead of blanking the whole app — knowing the 4 blind spots Error Boundaries miss, why nesting order matters, and how `resetKeys` recovers cleanly. The running example is a seller dashboard at `dash.example`.",
+  verified: "2026-12-20",
+  expects: "This is a React resilience filter. A weak answer drops one `<ErrorBoundary>` at `<App />` or expects it to catch `onClick` throws. A strong candidate wraps `<Suspense>` inside `<ErrorBoundary>`, names all 4 blind spots (event handlers, async callbacks, SSR, self), resets tripped boundaries with `resetKeys` or `QueryErrorResetBoundary`, and logs `componentStack` in `componentDidCatch`.",
   ask: [
     "Why does **one** uncaught JS error inside a widget unmount the **entire** React app by default?",
     "List 3 things an **Error Boundary does NOT catch**.",
@@ -44,7 +45,7 @@ registerGuide("error-boundaries-suspense", {
     "User switches `id` or clicks **Retry** -> resets cleanly."
   ],
   who: ["outer `ErrorBoundary`", "inner `Suspense`", "4 blind spots", "`resetKeys` / Retry", "Sentry `componentStack`"],
-  read: "Wrap **`<Suspense>` inside `<ErrorBoundary>`** around independent widgets (not just `<App />`!) — log via **`componentDidCatch`**, recover via **`resetKeys`**, and handle **event-handler errors** with `try/catch`!",
+  read: "Wrap **`<Suspense>` inside `<ErrorBoundary>`** around independent widgets (not just `<App />`) — log via **`componentDidCatch`**, recover via **`resetKeys`**, and handle **event-handler errors** with `try/catch`.",
   explain: [
     "Since React 16, **one uncaught render error anywhere unmounts the ENTIRE React tree** (a blank white screen) to avoid displaying dangerously corrupted UI. Placing **granular `<ErrorBoundary>` + `<Suspense>` pairs** around independent widgets (revenue chart, recommendations, notifications) shrinks the blast radius to **just that card**, keeping navigation and checkout completely alive.",
     "Nest **`<ErrorBoundary>` OUTSIDE `<Suspense>`**: `<Suspense>` catches *pending* Promises (showing a skeleton while a `React.lazy` chunk or Suspense query loads). If that chunk download fails or the query **rejects**, Suspense re-throws the error up to the **outer `<ErrorBoundary>`**, which logs `componentStack` to Sentry and renders a friendly **Retry** fallback.",
@@ -112,10 +113,10 @@ registerGuide("error-boundaries-suspense", {
     }
   },
   staff: [
-    "**`resetKeys` bug:** if a route-level `<ErrorBoundary>` crashes on `/orders/bad`, clicking `/orders/good` in the sidebar keeps showing the **old crash screen** unless you pass `resetKeys={[pathname]}` (or `key={pathname}`).",
-    "**Don't forget React 19 root error hooks:** `createRoot(el, { onUncaughtError, onCaughtError, onRecoverableError })` gives centralized telemetry across the whole app.",
-    "**Always make Retry actually reset the cause:** for a failed **`React.lazy`** dynamic import, browsers may cache the rejected module promise — retrying may need `window.location.reload()` or a cache-busting loader.",
-    "**Log `widget` metadata + avoid alert spam:** attach tags (`boundary: 'revenue-chart'`) so Sentry groups failures cleanly per owning squad."
+    "**Failure mode: stuck Error Boundaries on navigation.** On `dash.example`, if a route boundary catches an error on `/orders/bad`, clicking `/orders/good` keeps showing the old crash screen unless you pass `resetKeys={[orderId]}` (or `key={pathname}`).",
+    "**Trade-off: retry mechanics for `React.lazy`.** Browsers may cache a rejected dynamic `import()`, so a naive state reset immediately fails again — fall back to reload or a cache-busting loader for chunk errors.",
+    "**React 19 root telemetry:** `createRoot(el, { onUncaughtError, onCaughtError, onRecoverableError })` centralizes reporting across all boundaries.",
+    "**Operational hygiene:** tag Sentry events with `boundary: 'revenue-chart'` so alerts route directly to the owning team without hiding unrelated healthy cards."
   ],
   deeper: {
     titles: [
@@ -161,7 +162,7 @@ registerGuide("error-boundaries-suspense", {
     code: {
       lang: "js",
       src: "const boundary = { hasError: true };\nconst reset = (prevKey, nextKey) => (prevKey !== nextKey ? { hasError: false } : boundary);\nconsole.log('Same route:', reset('/a', '/a'), '| New route:', reset('/a', '/b'));",
-      see: "`Same route: { hasError: true } | New route: { hasError: false }` — `resetKeys` auto-recovers on navigation!"
+      see: "`Same route: { hasError: true } | New route: { hasError: false }` — `resetKeys` auto-recovers on navigation."
     },
     add: "Senior engineers place **granular `<ErrorBoundary><Suspense>` pairs**, name **all 4 blind spots**, use **`resetKeys` / `QueryErrorResetBoundary`**, log **`componentStack` via `componentDidCatch`**, note **React 19 root error callbacks**, and keep fallbacks dead-simple."
   },
@@ -244,17 +245,18 @@ export function SafeWidget({ name, resetKey, onReset, children }) {
     ]
   },
   demo: {
+    read: "Before switching widget state on `dash.example`, predict which errors the outer `<ErrorBoundary>` catches and which escape straight past it.",
     controls: [
       { id: "state", label: "Widget state (0=ok, 1=loading/suspended, 2=render crash, 3=onClick throw)", min: 0, max: 3, value: 2 },
       { id: "hasBoundary", label: "Granular boundary? (1=yes, 0=none)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
       if (v.state === 0) return "Widget renders normally; rest of page healthy.";
-      if (v.state === 1) return "<b>Caught by inner <code>&lt;Suspense&gt;</code>:</b> shows local Skeleton while rest of page stays interactive!";
-      if (v.state === 3) return "<b>NOT caught by Error Boundary!</b> Handle <code>onClick</code> errors with <code>try/catch</code> + local alert state.";
+      if (v.state === 1) return "<b>Caught by inner <code>&lt;Suspense&gt;</code>:</b> shows local Skeleton while rest of page stays interactive.";
+      if (v.state === 3) return "<b>Not caught by Error Boundary.</b> Handle <code>onClick</code> errors with <code>try/catch</code> + local alert state.";
       return v.hasBoundary
-        ? "<b class='is-good'>Caught by outer <code>&lt;ErrorBoundary&gt;</code>:</b> shows local <b>Retry</b> card + logs to Sentry; <b>rest of page stays alive!</b>"
-        : "<b class='is-bad'>UNCAUGHT!</b> React unmounts the <b>entire app (blank white screen!)</b>.";
+        ? "<b class='is-good'>Caught by outer <code>&lt;ErrorBoundary&gt;</code>:</b> shows local <b>Retry</b> card + logs to Sentry; <b>rest of page stays alive.</b>"
+        : "<b class='is-bad'>Uncaught.</b> React unmounts the <b>entire app (blank white screen).</b>";
     }
   },
   exercises: [
@@ -262,7 +264,7 @@ export function SafeWidget({ name, resetKey, onReset, children }) {
       "Why wrap `<Suspense>` inside `<ErrorBoundary>` (not reverse)?",
       "A `React.lazy` chunk fails with `ChunkLoadError`. Compare `<ErrorBoundary><Suspense>` vs `<Suspense><ErrorBoundary>`.",
       "Where does a rejected lazy chunk throw?",
-      "Inside `<Suspense>` — putting `<ErrorBoundary>` **outside** catches failed chunk loads cleanly. Reversing leaves errors escaping above `<Suspense>`!"
+      "Inside `<Suspense>` — putting `<ErrorBoundary>` **outside** catches failed chunk loads cleanly. Reversing leaves errors escaping above `<Suspense>`."
     ],
     [
       "Name 3 errors an Error Boundary will NEVER catch",
@@ -274,7 +276,7 @@ export function SafeWidget({ name, resetKey, onReset, children }) {
       "Why is the crash screen still stuck after navigating?",
       "User hits `/orders/broken` (Error Boundary catches it), then clicks `/orders/healthy` in the sidebar — still sees the crash UI. Fix it.",
       "State inside the boundary class.",
-      "The boundary's `state.hasError` is still `true`! Pass **`resetKeys={[orderId]}`** (or `key={pathname}`) so it resets on navigation."
+      "The boundary's `state.hasError` is still `true`. Pass **`resetKeys={[orderId]}`** (or `key={pathname}`) so it resets on navigation."
     ]
   ],
   myths: [
@@ -290,7 +292,7 @@ export function SafeWidget({ name, resetKey, onReset, children }) {
     "Forgetting `resetKeys` / `key={pathname}` (users stay trapped on error screen).",
     "Writing a complex fallback component that itself fetches data and can crash."
   ],
-  say: "Since React 16, one uncaught render error unmounts the entire tree, so I compose Error Boundaries outside Suspense at root, route and risky-widget levels — shrinking the blast radius so one broken chart shows a local Retry card while the rest of the page keeps working. Suspense handles pending Promises with a skeleton; if a lazy chunk or Suspense query rejects, it bubbles into the outer Error Boundary, which switches to fallback UI in getDerivedStateFromError and logs error plus componentStack in componentDidCatch. I always note the four things Error Boundaries do not catch — event handlers, async callbacks like setTimeout, SSR, and errors inside the boundary itself — and I pass resetKeys so navigating away automatically clears the failed state (or use react-error-boundary and Next.js error.tsx/loading.tsx).",
+  say: "On `dash.example`, one uncaught render error unmounts the whole React tree, so I nest `<ErrorBoundary>` outside `<Suspense>` at root, route, and risky-widget levels. `<Suspense>` shows skeletons for pending Promises, while rejected lazy chunks or queries bubble into the outer `<ErrorBoundary>` — updating fallback state in `getDerivedStateFromError` and logging `componentStack` in `componentDidCatch`. I pass `resetKeys` so navigation clears crashed states, and handle the four blind spots (event handlers, async callbacks, SSR, and errors inside the boundary itself) explicitly.",
   follow: [
     "When pairing with TanStack Query Suspense hooks, I wrap with QueryErrorResetBoundary so clicking Retry actually clears the failed query cache instead of immediately re-throwing the cached error. In React 19 I also wire onCaughtError and onUncaughtError on createRoot for centralized telemetry.",
     ["Difference between `getDerivedStateFromError` and `componentDidCatch`?", "`getDerivedStateFromError` is pure and returns fallback state during render; `componentDidCatch` runs after commit for side effects like logging to Sentry."],
@@ -299,14 +301,14 @@ export function SafeWidget({ name, resetKey, onReset, children }) {
     ["How do Next.js App Router files map to these two primitives?", "`loading.tsx` maps to `<Suspense>`, and `error.tsx` maps to `<ErrorBoundary>` wrapping it."]
   ],
   check: [
-    ["Which goes on the **outside**: `<ErrorBoundary>` or `<Suspense>`?", "**`<ErrorBoundary>`** wraps **`<Suspense>`**."],
-    ["Do Error Boundaries catch errors thrown inside `onClick` handlers?", "**No** — use `try/catch` inside event handlers."]
+    ["What breaks on `dash.example` if you nest `<Suspense>` outside `<ErrorBoundary>` and a `React.lazy` chart chunk rejects?", "The rejected import escapes `<Suspense>` with no boundary outside to catch it, unmounting the entire dashboard."],
+    ["Why does an `onClick` handler throwing inside a widget on `dash.example` bypass `<ErrorBoundary>`?", "Error Boundaries catch render, lifecycle, and constructor errors only — wrap event handlers in `try/catch` and store local error state."]
   ],
   quiz: [
-    ["Which static lifecycle updates fallback state when a child throws during render?", "`static getDerivedStateFromError(error)`."],
-    ["Which lifecycle receives `info.componentStack` for Sentry logging?", "`componentDidCatch(error, info)`."],
-    ["What prop resets a tripped `react-error-boundary` when the route or ID changes?", "`resetKeys={[id]}`."],
-    ["Name 2 other things Error Boundaries do NOT catch (besides event handlers).", "Async callbacks (`setTimeout`/unawaited promises), SSR, and errors inside the boundary itself."]
+    ["Why does clicking Retry on a failed `useSuspenseQuery` immediately crash again without `QueryErrorResetBoundary`?", "The query cache still holds the rejected error state, so re-rendering throws it again until `QueryErrorResetBoundary` resets the cache."],
+    ["How do you prevent a crashed `/orders/bad` boundary from staying stuck when the user navigates to `/orders/good`?", "Pass `resetKeys={[orderId]}` (or change the boundary's `key`) so `hasError` resets automatically on navigation."],
+    ["Why should `componentDidCatch` log telemetry while `getDerivedStateFromError` returns fallback state?", "`getDerivedStateFromError` runs purely during render (no side effects); `componentDidCatch` runs after commit where reporting to Sentry is safe."],
+    ["When should you add a root `<ErrorBoundary>` in addition to widget-level boundaries on `dash.example`?", "Always — widget boundaries isolate risky cards while the root boundary catches catastrophic shell or fallback crashes."]
   ],
   keys: [
     "Always nest **`<ErrorBoundary>` OUTSIDE `<Suspense>`** around root, routes & risky widgets.",

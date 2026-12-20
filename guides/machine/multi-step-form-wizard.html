@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Multi-step Form Wizard · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/multi-step-form-wizard">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">multi-step-form-wizard</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">multi-step-form-wizard</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Multi-step Form Wizard</h1>
+  <p class="lede">You will be able to build a checkout-style wizard (for example Shipping → Payment → Review) that keeps all answers in one place, validates each step before moving on, lets users go back without losing data, shows progress, manages focus between steps, survives a refresh and submits once at the end.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a three-step form: details, address, review and submit.</li><li>Where do you store the data across steps?</li><li>How do you validate a step before moving on?</li><li>What happens on refresh or when the user presses the browser Back button?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want a sensible state design (one form data object, a step index or step config), per-step validation with clear errors, Back that keeps data, an accessible progress indicator, focus moved to the new step's heading, URL or storage persistence, and protection against double submission.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Wizard</dt><dd>A long form split into steps, shown one at a time.</dd></div><div><dt>Step config</dt><dd>An array describing each step: id, title, fields and a validate function.</dd></div><div><dt>Form data</dt><dd>One object holding every answer from all steps.</dd></div><div><dt>Per-step validation</dt><dd>Checking only the current step's fields before allowing Next.</dd></div><div><dt>Error summary</dt><dd>A list of errors at the top of the step, linked to the fields, announced to screen readers.</dd></div><div><dt>Progress indicator</dt><dd>'Step 2 of 3' plus a list of step names, with the current one marked.</dd></div><div><dt>aria-current=&quot;step&quot;</dt><dd>Marks the current step in the progress list for screen readers.</dd></div><div><dt>Focus management</dt><dd>Moving focus to the new step's heading so keyboard and screen reader users know the content changed.</dd></div><div><dt>Persistence</dt><dd>Saving progress in sessionStorage or the URL so a refresh does not lose answers.</dd></div><div><dt>URL step</dt><dd>Keeping the step in the URL (?step=2) so the browser Back button moves between steps.</dd></div><div><dt>Idempotent submit</dt><dd>Making sure the final submit runs once, by disabling the button and using a request id on the server.</dd></div><div><dt>Schema</dt><dd>A validation description (for example with Zod) per step, reused on the server.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Filling in a passport application in sections</h4><p>The form is split into sections: personal details, address, photo. You finish one section before the clerk lets you move on, you can flip back to fix a page without rewriting the others, a tab at the top shows which section you are on, and the clerk only takes the whole application at the end.</p>
+    <ul><li><b>Form data</b> The single application folder holding all pages.</li><li><b>Per-step validation</b> The clerk checking each section before you continue.</li><li><b>Back</b> Flipping back without losing pages.</li><li><b>Final submit</b> Handing in the whole folder once.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Describe steps in a config array<small>one data object</small></div><div><b>2</b> Keep all answers in one formData object and a step index<small>step config</small></div><div><b>3</b> Next: validate current step; show errors or advance<small>validate per step</small></div><div><b>4</b> Back: go to previous step, data kept; focus the step heading<small>focus on change</small></div><div><b>5</b> Persist progress; submit once at the end with server validation<small>persist and submit once</small></div></div>
+    <figcaption>Describe steps in a config, keep every answer in one formData object, validate only the current step on Next (with an error summary), let Back keep data, show 'Step n of total' with aria-current, move focus to the new heading, persist progress, and submit once at the end with server-side validation.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The key decision is where the data lives. Do not give each step its own state that disappears when the step unmounts. Keep one <code>formData</code> object at the wizard level (or in a reducer) and pass the relevant part and an update function to each step. Then going Back simply renders the earlier step with the same data, and the Review step can show everything.</p><p>Describe steps as configuration: an array like <code>[{ id: 'details', title: 'Your details', fields: ['name', 'email'], validate }, ...]</code>. The wizard renders <code>steps[current]</code>. On Next, run that step's validate function (a schema such as Zod is ideal and can be shared with the server). If there are errors, show them next to fields and in an error summary at the top, and move focus to the summary; otherwise advance. Back never validates; it just moves back.</p><p>Accessibility and resilience complete it. Show 'Step 2 of 3' and a list of step names with <code>aria-current=&quot;step&quot;</code> on the current one. When the step changes, move focus to the new step's heading (with tabIndex -1), because the content has changed without a page load. Persist progress in sessionStorage (or the URL for the step, so the browser Back button works), excluding sensitive data such as card numbers. The final submit disables the button, shows progress, and sends an idempotency key so a double click or retry does not create two orders; the server validates everything again.</p><h3>Step 1: Step config and data</h3>
+      <p><b>What:</b> <code>const STEPS = [{ id: 'details', title: 'Your details', validate: validateDetails }, ...]; const [step, setStep] = useState(0); const [data, setData] = useState(initial);</code> <b>Why:</b> Data outlives steps, so nothing is lost when moving around.</p>
+      
+  
+  
+  
+  <h3>Step 2: Render the current step</h3>
+      <p><b>What:</b> <code>const Current = STEP_COMPONENTS[STEPS[step].id]; &lt;Current data={data} onChange={(patch) =&gt; setData(d =&gt; ({ ...d, ...patch }))} errors={errors} /&gt;</code> <b>Why:</b> Steps are simple, controlled components.</p>
+      
+  
+  
+  
+  <h3>Step 3: Validate on Next</h3>
+      <p><b>What:</b> <code>const errs = STEPS[step].validate(data); if (Object.keys(errs).length) { setErrors(errs); summaryRef.current.focus(); return; } setErrors({}); setStep(s =&gt; s + 1);</code> <b>Why:</b> Only the current step's fields are checked.</p>
+      
+  
+  
+  
+  <h4>Navigation rules</h4><div class="scroll" tabindex="0" role="region" aria-label="Navigation rules"><table>
+  <thead><tr><th scope="col">Action</th><th scope="col">Validates?</th><th scope="col">Data</th><th scope="col">Focus</th></tr></thead>
+  <tbody><tr><th scope="row">Next</th><td>Current step only</td><td>Kept</td><td>New step heading (or error summary if invalid)</td></tr><tr><th scope="row">Back</th><td>No</td><td>Kept</td><td>Previous step heading</td></tr><tr><th scope="row">Jump to completed step (from progress list)</th><td>No</td><td>Kept</td><td>That step's heading</td></tr><tr><th scope="row">Submit</th><td>All steps on the server</td><td>Sent once</td><td>Success message or first error</td></tr></tbody></table></div>
+  <p>Do not let users jump ahead to steps whose prerequisites are incomplete.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Per-step validation with a config:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> STEPS = [
+  { id: <span class="s">'details'</span>, validate: (d) =&gt; (d.email &amp;&amp; d.email.<span class="f">includes</span>(<span class="s">'@'</span>) ? {} : { email: <span class="s">'Enter a valid email'</span> }) },
+  { id: <span class="s">'address'</span>, validate: (d) =&gt; (d.postcode ? {} : { postcode: <span class="s">'Enter a postcode'</span> }) },
+  { id: <span class="s">'review'</span>, validate: () =&gt; ({}) },
+];
+<span class="k">function</span> <span class="f">next</span>(step, data) {
+  <span class="k">const</span> errors = STEPS[step].<span class="f">validate</span>(data);
+  <span class="k">return</span> Object.<span class="f">keys</span>(errors).length ? { step, errors } : { step: step + <span class="n">1</span>, errors: {} };
+}
+console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana'</span> }));
+console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana@x.com'</span> }));
+console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">1</span>, { email: <span class="s">'ana@x.com'</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ step: 0, errors: { email: 'Enter a valid email' } }
+{ step: 1, errors: {} }
+{ step: 1, errors: { postcode: 'Enter a postcode' } }</pre><p>Next only advances when the current step's own rules pass.</p></div>
+  <h3>Step 4: Back and focus</h3>
+      <p><b>What:</b> Back: <code>setStep(s =&gt; s - 1)</code> with no validation. In an effect on <code>step</code>, focus the step heading (<code>tabIndex={-1}</code>). <b>Why:</b> Screen readers announce the new heading; keyboard users start at the top of the step.</p>
+      
+  
+  
+  
+  <h3>Step 5: Progress and persistence</h3>
+      <p><b>What:</b> <code>&lt;ol&gt;</code> of step titles with <code>aria-current=&quot;step&quot;</code>; 'Step {step + 1} of {STEPS.length}'. Save <code>{ step, data }</code> to sessionStorage on change (excluding sensitive fields); optionally reflect step in <code>?step=</code>. <b>Why:</b> A refresh or accidental Back keeps progress.</p>
+      
+  
+  
+  
+  <h3>Step 6: Submit once</h3>
+      <p><b>What:</b> On the Review step, submit with the button disabled while pending, an idempotency key, and server-side validation of all steps. Show success or clear errors, and send users back to the step with the problem. <b>Why:</b> Never trust that earlier client validation still holds.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A long form that feels manageable, never loses answers, guides users through errors, works with keyboard and screen readers, and submits exactly once.</p><p><b>What it does not:</b> Splitting a form into steps does not reduce what users must do; ask only for what you need, and consider a single page for short forms.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Shared per-step schemas</h3><p>Once you're comfortable with the basics, drive the wizard from a schema per step shared with the server, so client and server validation never disagree.</p><h3>State machines for branching steps</h3><p>Use a state machine when steps branch (for example business versus personal accounts) so allowed transitions are explicit.</p><h3>Measuring drop-off per step</h3><p>Track drop-off per step in analytics and simplify the steps where users abandon.</p><h3>Keeping sensitive data out of storage</h3><p>Never persist sensitive data (card numbers, passwords) to storage; use the payment provider's hosted fields.</p><h3>Wizard checklist</h3><ul><li><b>Data.</b> One object; Back keeps everything.</li><li><b>Errors.</b> Next validates current step; summary focused.</li><li><b>Resilience.</b> Refresh keeps progress; submit once.</li></ul>
+  <h4>Wizard problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Wizard problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Back loses answers</th><td>State inside step components</td><td>Lift data to the wizard</td></tr><tr><th scope="row">Errors only appear on final submit</th><td>No per-step validation</td><td>Validate on Next</td></tr><tr><th scope="row">Screen reader silent after Next</th><td>No focus management</td><td>Focus the new step heading</td></tr><tr><th scope="row">Refresh starts over</th><td>No persistence</td><td>sessionStorage or URL step</td></tr><tr><th scope="row">Two orders created</th><td>Double submit</td><td>Disable while pending + idempotency key</td></tr></tbody></table></div>
+  <p>Data at the top, validation per step, focus on change.</p>
+  
+  <h3>Error summary</h3><ul><li><b>Content.</b> A list of errors linking to each field.</li><li><b>Behaviour.</b> Focused when Next fails, with role=&quot;alert&quot; or tabIndex -1.</li></ul>
+  <h3>What to measure</h3><ul><li>Completion rate and drop-off per step; error frequency per field.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> steps = [<span class="s">'Details'</span>, <span class="s">'Address'</span>, <span class="s">'Review'</span>];
+<span class="k">const</span> current = <span class="n">1</span>;
+console.<span class="f">log</span>(<span class="s">'Step'</span>, current + <span class="n">1</span>, <span class="s">'of'</span>, steps.length + <span class="s">':'</span>, steps[current]);</code></pre></div><p><b>You should see:</b> <code>Step 2 of 3: Address</code>. Show both the number and the name.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer keeps all answers in one object with a step config, validates the current step on Next with an error summary, lets Back keep data, marks progress with aria-current, focuses the new step heading, persists safely, and submits once with server validation.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://design-system.service.gov.uk/components/error-summary/" target="_blank" rel="noopener noreferrer">GOV.UK Design System: Question pages and error summary</a></li><li><a href="https://www.w3.org/WAI/tutorials/forms/multi-page/" target="_blank" rel="noopener noreferrer">W3C WAI: Multi-page forms</a></li><li><a href="https://react.dev/learn/sharing-state-between-components" target="_blank" rel="noopener noreferrer">React Docs: Sharing State Between Components</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Per-step validation driven by a config:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Wizard with shared data, per-step validation, focus management and persistence</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> STEPS = [
+  { id: <span class="s">'details'</span>, title: <span class="s">'Your details'</span>, validate: (d) =&gt; (d.email?.<span class="f">includes</span>(<span class="s">'@'</span>) ? {} : { email: <span class="s">'Enter a valid email address'</span> }) },
+  { id: <span class="s">'address'</span>, title: <span class="s">'Delivery address'</span>, validate: (d) =&gt; (d.postcode ? {} : { postcode: <span class="s">'Enter a postcode'</span> }) },
+  { id: <span class="s">'review'</span>, title: <span class="s">'Review and confirm'</span>, validate: () =&gt; ({}) },
+];
+
+<span class="k">const</span> saved = () =&gt; JSON.<span class="f">parse</span>(sessionStorage.<span class="f">getItem</span>(<span class="s">'checkout'</span>) || <span class="s">'null'</span>);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CheckoutWizard</span>({ onSubmit }) {
+  <span class="k">const</span> [step, setStep] = <span class="f">useState</span>(() =&gt; <span class="f">saved</span>()?.step ?? <span class="n">0</span>);
+  <span class="k">const</span> [data, setData] = <span class="f">useState</span>(() =&gt; <span class="f">saved</span>()?.data ?? { email: <span class="s">''</span>, postcode: <span class="s">''</span> });
+  <span class="k">const</span> [errors, setErrors] = <span class="f">useState</span>({});
+  <span class="k">const</span> [submitting, setSubmitting] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">const</span> headingRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> summaryRef = <span class="f">useRef</span>(<span class="n">null</span>);
+
+  <span class="f">useEffect</span>(() =&gt; { sessionStorage.<span class="f">setItem</span>(<span class="s">'checkout'</span>, JSON.<span class="f">stringify</span>({ step, data })); }, [step, data]);
+  <span class="f">useEffect</span>(() =&gt; { headingRef.current?.<span class="f">focus</span>(); }, [step]);          <span class="c">// announce the new step</span>
+
+  <span class="k">const</span> update = (patch) =&gt; <span class="f">setData</span>((d) =&gt; ({ ...d, ...patch }));
+
+  <span class="k">function</span> <span class="f">next</span>() {
+    <span class="k">const</span> errs = STEPS[step].<span class="f">validate</span>(data);
+    <span class="k">if</span> (Object.<span class="f">keys</span>(errs).length) { <span class="f">setErrors</span>(errs); <span class="f">requestAnimationFrame</span>(() =&gt; summaryRef.current?.<span class="f">focus</span>()); <span class="k">return</span>; }
+    <span class="f">setErrors</span>({});
+    <span class="f">setStep</span>((s) =&gt; s + <span class="n">1</span>);
+  }
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">submit</span>() {
+    <span class="f">setSubmitting</span>(<span class="n">true</span>);
+    <span class="k">try</span> { <span class="k">await</span> <span class="f">onSubmit</span>(data, crypto.<span class="f">randomUUID</span>()); sessionStorage.<span class="f">removeItem</span>(<span class="s">'checkout'</span>); }
+    <span class="k">finally</span> { <span class="f">setSubmitting</span>(<span class="n">false</span>); }
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;ol</span> <span class="a">className</span>=<span class="s">&quot;progress&quot;</span>&gt;
+        {STEPS.<span class="f">map</span>((s, i) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={s.id} <span class="a">aria-current</span>={i === step ? <span class="s">'step'</span> : <span class="n">undefined</span>}&gt;{s.title}<span class="t">&lt;/li</span>&gt;)}
+      <span class="t">&lt;/ol</span>&gt;
+      <span class="t">&lt;h2</span> <span class="a">ref</span>={headingRef} <span class="a">tabIndex</span>={-<span class="n">1</span>}&gt;Step {step + <span class="n">1</span>} <span class="k">of</span> {STEPS.length}: {STEPS[step].title}<span class="t">&lt;/h2</span>&gt;
+
+      {Object.<span class="f">keys</span>(errors).length &gt; <span class="n">0</span> &amp;&amp; (
+        <span class="t">&lt;div</span> <span class="a">ref</span>={summaryRef} <span class="a">tabIndex</span>={-<span class="n">1</span>} <span class="a">role</span>=<span class="s">&quot;alert&quot;</span> <span class="a">className</span>=<span class="s">&quot;error-summary&quot;</span>&gt;
+          <span class="t">&lt;p</span>&gt;There is a problem&lt;/p&gt;
+          <span class="t">&lt;ul</span>&gt;{Object.<span class="f">entries</span>(errors).<span class="f">map</span>(([f, msg]) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={f}&gt;<span class="t">&lt;a</span> <span class="a">href</span>={<span class="s">`#${f}`</span>}&gt;{msg}<span class="t">&lt;/a</span>&gt;<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;
+        <span class="t">&lt;/div</span>&gt;
+      )}
+
+      {step === <span class="n">0</span> &amp;&amp; (
+        &lt;&gt;<span class="t">&lt;label</span> <span class="a">htmlFor</span>=<span class="s">&quot;email&quot;</span>&gt;Email&lt;/label&gt;
+          <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;email&quot;</span> <span class="a">type</span>=<span class="s">&quot;email&quot;</span> <span class="a">value</span>={data.email} <span class="a">onChange</span>={(e) =&gt; <span class="f">update</span>({ email: e.target.value })}
+            <span class="a">aria-invalid</span>={!!errors.email} <span class="a">aria-describedby</span>={errors.email ? <span class="s">'email-error'</span> : <span class="n">undefined</span>} /&gt;
+          {errors.email &amp;&amp; <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;email-error&quot;</span>&gt;{errors.email}<span class="t">&lt;/p</span>&gt;}&lt;/&gt;
+      )}
+      {step === <span class="n">1</span> &amp;&amp; (
+        &lt;&gt;<span class="t">&lt;label</span> <span class="a">htmlFor</span>=<span class="s">&quot;postcode&quot;</span>&gt;Postcode&lt;/label&gt;
+          <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;postcode&quot;</span> <span class="a">value</span>={data.postcode} <span class="a">onChange</span>={(e) =&gt; <span class="f">update</span>({ postcode: e.target.value })}
+            <span class="a">aria-invalid</span>={!!errors.postcode} <span class="a">aria-describedby</span>={errors.postcode ? <span class="s">'postcode-error'</span> : <span class="n">undefined</span>} /&gt;
+          {errors.postcode &amp;&amp; <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;postcode-error&quot;</span>&gt;{errors.postcode}<span class="t">&lt;/p</span>&gt;}&lt;/&gt;
+      )}
+      {step === <span class="n">2</span> &amp;&amp; <span class="t">&lt;dl</span>&gt;<span class="t">&lt;dt</span>&gt;Email&lt;/dt&gt;<span class="t">&lt;dd</span>&gt;{data.email}<span class="t">&lt;/dd</span>&gt;<span class="t">&lt;dt</span>&gt;Postcode&lt;/dt&gt;<span class="t">&lt;dd</span>&gt;{data.postcode}<span class="t">&lt;/dd</span>&gt;<span class="t">&lt;/dl</span>&gt;}
+
+      {step &gt; <span class="n">0</span> &amp;&amp; <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">setStep</span>((s) =&gt; s - <span class="n">1</span>)}&gt;Back&lt;/button&gt;}
+      {step &lt; STEPS.length - <span class="n">1</span>
+        ? <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={next}&gt;Continue&lt;/button&gt;
+        : <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={submit} <span class="a">disabled</span>={submitting}&gt;{submitting ? <span class="s">'Placing order…'</span> : <span class="s">'Place order'</span>}<span class="t">&lt;/button</span>&gt;}
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>STEPS describes each step's title and validation; one <code>data</code> object holds every answer.</p><p>Progress is saved to sessionStorage (no sensitive fields here) and restored on refresh.</p><p>Whenever the step changes, focus moves to the heading 'Step n of total', which screen readers announce.</p><p>Continue validates only the current step; errors appear next to fields and in a focused error summary with links to the fields.</p><p>Back moves to the previous step without validating and keeps all data.</p><p>The final submit is disabled while pending and sends an idempotency key; storage is cleared on success.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Next only when the current step passes</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> STEPS = [
+  { id: <span class="s">'details'</span>, validate: (d) =&gt; (d.email &amp;&amp; d.email.<span class="f">includes</span>(<span class="s">'@'</span>) ? {} : { email: <span class="s">'Enter a valid email'</span> }) },
+  { id: <span class="s">'address'</span>, validate: (d) =&gt; (d.postcode ? {} : { postcode: <span class="s">'Enter a postcode'</span> }) },
+  { id: <span class="s">'review'</span>, validate: () =&gt; ({}) },
+];
+<span class="k">function</span> <span class="f">next</span>(step, data) {
+  <span class="k">const</span> errors = STEPS[step].<span class="f">validate</span>(data);
+  <span class="k">return</span> Object.<span class="f">keys</span>(errors).length ? { step, errors } : { step: step + <span class="n">1</span>, errors: {} };
+}
+console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana'</span> }));
+console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">0</span>, { email: <span class="s">'ana@x.com'</span> }));
+console.<span class="f">log</span>(<span class="f">next</span>(<span class="n">1</span>, { email: <span class="s">'ana@x.com'</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ step: 0, errors: { email: 'Enter a valid email' } }
+{ step: 1, errors: {} }
+{ step: 1, errors: { postcode: 'Enter a postcode' } }</samp></pre>
+    <div class="notes"><p>A schema library per step can replace these small functions.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/multi-step-form-wizard">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Data lost on Back</h4><p><b>Task:</b> Each step component keeps its own useState, and going Back shows empty fields. Fix?</p>
+      <details><summary>Show a hint</summary><p>Where should state live?</p></details><details><summary>Show the answer</summary><p>Lift all answers into one object in the wizard and pass values and onChange to each step.</p></details></div><div class="exercise"><h4>Exercise 2: Screen reader confusion</h4><p><b>Task:</b> After pressing Continue, screen reader users hear nothing. What is missing?</p>
+      <details><summary>Show a hint</summary><p>Content changed without a page load.</p></details><details><summary>Show the answer</summary><p>Move focus to the new step's heading (tabIndex -1), which announces the step.</p></details></div><div class="exercise"><h4>Exercise 3: Browser Back</h4><p><b>Task:</b> Users press the browser Back button expecting the previous step but leave the checkout. How can you support it?</p>
+      <details><summary>Show a hint</summary><p>URL.</p></details><details><summary>Show the answer</summary><p>Reflect the step in the URL (?step=2 or a route per step) so history entries exist for each step.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Each step should manage its own state.</p><p><b>Reality:</b> It disappears on unmount; keep data at the wizard level.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Validate everything only at the end.</p><p><b>Reality:</b> Validate each step on Next for earlier, clearer feedback.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Back should validate too.</p><p><b>Reality:</b> Going back should never be blocked.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Client validation is enough.</p><p><b>Reality:</b> The server validates all steps again.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Persist everything to localStorage.</p><p><b>Reality:</b> Never store sensitive data; prefer sessionStorage for progress.</p></div><h3>Mistakes to avoid</h3><ul><li>State inside steps.</li><li>No error summary or focus handling.</li><li>No progress indication.</li><li>Losing progress on refresh.</li><li>Double submissions.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I describe steps in a config with a title and a validate function, and keep every answer in one formData object at the wizard level, so steps are simple controlled components and Back never loses data. Continue validates only the current step: errors appear next to fields with aria-invalid and in an error summary that receives focus; Back moves without validation. A progress list marks the current step with aria-current=&quot;step&quot; and the heading says 'Step 2 of 3'; on every step change I move focus to that heading so screen readers announce it. Progress is saved to sessionStorage, excluding sensitive data, and the step can live in the URL so the browser Back button works. The final submit is disabled while pending, sends an idempotency key and the server validates everything again.</p><p>Close with: data at the top, validate per step, focus on change, submit once.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>When would you use a state machine?</summary><p>When steps branch or have conditions, so allowed transitions are explicit and testable.</p></details><details><summary>How do you let users jump back via the progress list?</summary><p>Make completed steps links or buttons; disable future steps until prerequisites are complete.</p></details><details><summary>Should Continue be disabled until valid?</summary><p>Usually no; let users press it and show errors, because disabled buttons give no explanation.</p></details><details><summary>How do React 19 Actions fit?</summary><p>Each step can be a form with an action that validates and returns errors, and the final step's action submits.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Where should wizard data live?</summary><h4>Answer</h4><p>In one object at the wizard level (or a reducer), not inside each step.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What happens to focus when the step changes?</summary><h4>Answer</h4><p>It moves to the new step's heading.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does Next validate?</summary><h4>Answer</h4><p>Only the current step's fields.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which attribute marks the current step?</summary><h4>Answer</h4><p>aria-current=&quot;step&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Where can progress be saved?</summary><h4>Answer</h4><p>sessionStorage (no sensitive data) and/or the URL step.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you prevent double orders?</summary><h4>Answer</h4><p>Disable while pending and send an idempotency key the server checks.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>One formData object; steps described in config.</li><li>Validate current step on Next; error summary focused.</li><li>Back keeps data; focus the new step heading; aria-current progress.</li><li>Persist safely; submit once; server validates.</li><li>Step in the URL for browser Back.</li><li>State machine for branching steps.</li></ul><p><b>The one rule to remember:</b> One folder of answers, check each section, announce every move, submit once.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../modern-react/react19-forms-actions.html">React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a> <span class="tag Medium">Medium</span></li><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/multi-step-form-wizard">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/image-carousel.html"><small>Previous</small>Image Carousel (autoplay, pause, swipe)</a><a class="next" href="../machine/nested-checkbox-tree.html"><small>Next</small>Nested Checkbox Tree (indeterminate parents)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

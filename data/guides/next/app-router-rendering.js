@@ -6,6 +6,7 @@ registerGuide("app-router-rendering", {
   title: "Rendering in the App Router: static, dynamic and streaming, and what decides which",
   concepts: ["nextjs", "app router", "rendering", "streaming", "suspense", "partial prerendering"],
   goal: "You will be able to explain how the App Router decides whether a route is rendered once ahead of time (static) or on every request (dynamic), which lines of code tip it one way or the other, and how streaming with `loading.js` and Suspense sends a page in pieces so users see content sooner.",
+  verified: "2026-12-20",
   expects: "The interviewer wants to know you can predict and control rendering, not just describe it. Name the things that make a route dynamic, explain why that matters for speed and cost, and show how streaming and a static shell with dynamic parts give you the best of both.",
   ask: [
     "How does Next.js decide whether a route is static or dynamic?",

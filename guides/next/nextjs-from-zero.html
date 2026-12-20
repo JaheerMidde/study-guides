@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Next.js from zero: what it adds to React, the App Router and its file conventions · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/nextjs-from-zero">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">nextjs-from-zero</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">nextjs-from-zero</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/app-router">app router</a><a class="tag chip concept-chip" href="../../index.html#/tag/routing">routing</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/file-conventions">file conventions</a></p>
+  <h1>Next.js from zero: what it adds to React, the App Router and its file conventions</h1>
+  <p class="lede">You will be able to explain what Next.js adds on top of React, how the App Router turns folders into web addresses, and what the special files (<code>page</code>, <code>layout</code>, <code>loading</code>, <code>error</code>, <code>not-found</code>, <code>route</code>) each do, so you can read any App Router project and know where to look.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does Next.js give you that plain React does not?</li><li>How does a folder structure become URLs in the App Router?</li><li>What is the difference between <code>page.js</code> and <code>layout.js</code>?</li><li>What do <code>loading.js</code>, <code>error.js</code> and <code>not-found.js</code> do?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a foundations question. The interviewer wants to hear that React is a library for building UI, while Next.js is a framework that adds routing, server rendering, data loading and build tooling, and that you can map a URL to the files that render it.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>React</dt><dd>A library for building user interfaces from components. On its own it does not decide routing, server rendering or how to build and deploy.</dd></div><div><dt>Framework</dt><dd>A complete structure around a library: conventions, routing, build tools and a server. Next.js is a React framework.</dd></div><div><dt>App Router</dt><dd>The routing system in the <code>app/</code> folder, introduced in Next.js 13. Folders define URL segments, and special file names define what renders.</dd></div><div><dt>Route segment</dt><dd>One part of a URL, such as <code>laptops</code> in <code>/laptops/p1</code>. Each segment matches a folder.</dd></div><div><dt>page.js</dt><dd>The file that makes a route publicly visitable and renders its main content. No <code>page.js</code>, no URL.</dd></div><div><dt>layout.js</dt><dd>UI that wraps a segment and all pages below it, such as a header and sidebar. It stays mounted when navigating between child pages.</dd></div><div><dt>Dynamic segment</dt><dd>A folder in square brackets, such as <code>[id]</code>, that matches any value. The value arrives in <code>params</code>.</dd></div><div><dt>loading.js</dt><dd>An instant loading screen shown while a segment's content loads. Next.js wraps the page in Suspense for you.</dd></div><div><dt>error.js</dt><dd>An error boundary for a segment. If something throws, it shows this instead of breaking the whole app. It must be a Client Component.</dd></div><div><dt>route.js</dt><dd>A Route Handler: server code answering HTTP requests (GET, POST) at a URL, like a small API endpoint.</dd></div><div><dt>Route group</dt><dd>A folder in parentheses, such as <code>(shop)</code>, used to organise files or share a layout without adding to the URL.</dd></div><div><dt>Server Component by default</dt><dd>Everything in <code>app/</code> is a Server Component unless marked with &quot;use client&quot;.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A building with floors and rooms</h4><p>Each folder is a corridor, each <code>page.js</code> is a room you can enter, and each <code>layout.js</code> is the walls and ceiling shared by every room on that floor. <code>loading.js</code> is a 'please wait' sign on a door, and <code>error.js</code> is a fire door that closes off one room if something goes wrong.</p>
+    <ul><li><b>Folder</b> A corridor that adds a step to the address.</li><li><b>page.js</b> A room you can actually walk into (a real URL).</li><li><b>layout.js</b> Walls and ceiling shared by all rooms on the floor.</li><li><b>error.js</b> A fire door that contains a problem to one area.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Every folder under <code>app/</code> is a URL segment<small>framework around React</small></div><div><b>2</b> A <code>page.js</code> makes that segment visitable<small>folders = URLs</small></div><div><b>3</b> <code>layout.js</code> files wrap pages and nest from the root down<small>page and layout</small></div><div><b>4</b> <code>loading.js</code> and <code>error.js</code> add loading and error states per segment<small>loading and error</small></div><div><b>5</b> <code>route.js</code> answers API requests instead of rendering a page<small>route handlers</small></div></div>
+    <figcaption>Next.js wraps React with routing, server rendering, data loading and build tooling. In the App Router, folders become URL segments, <code>page.js</code> makes a segment visitable, <code>layout.js</code> wraps everything below it, and <code>loading.js</code>, <code>error.js</code>, <code>not-found.js</code> and <code>route.js</code> add loading states, error handling, 404s and API endpoints.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>React by itself only builds components. To make a real website you also need routing (which component for which URL), a way to render on the server for speed and search engines, data loading, code splitting, image and font optimisation, and a build and deploy setup. Next.js is a framework that provides all of that with sensible defaults, so you write components and follow its conventions instead of wiring tools together yourself.</p><p>The App Router uses the file system as the map of your site. Inside <code>app/</code>, each folder is one piece of the URL. <code>app/laptops/page.js</code> renders <code>/laptops</code>, and <code>app/laptops/[id]/page.js</code> renders <code>/laptops/anything</code>, with the value available as <code>params.id</code>. A folder without <code>page.js</code> adds to the path but is not visitable on its own, which lets you keep components and helpers next to routes. Folders in parentheses, like <code>(shop)</code>, group routes without changing the URL.</p><p>Special file names add behaviour to a segment. <code>layout.js</code> wraps the page and every page below it, and it stays mounted while you move between those pages, so a sidebar does not reload. The root <code>app/layout.js</code> is required and contains the <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> tags. <code>loading.js</code> shows instantly while the page's data loads. <code>error.js</code> catches errors in that segment and offers a retry. <code>not-found.js</code> renders when you call <code>notFound()</code> or no route matches. <code>route.js</code> turns a folder into an API endpoint. All components are Server Components by default, so they can load data directly with <code>await</code>.</p><h3>Step 1: Create the root layout and home page</h3>
+      <p><b>What:</b> <code>app/layout.js</code> returns <code>&lt;html&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;</code>, and <code>app/page.js</code> returns the home page content. These two files are the smallest working App Router app. <b>Why:</b> Why: every page is rendered inside the root layout, so shared things like fonts and the header go there.</p>
+      
+  
+  
+  
+  <h3>Step 2: Add routes with folders</h3>
+      <p><b>What:</b> Create <code>app/laptops/page.js</code> for <code>/laptops</code>. Create <code>app/laptops/[id]/page.js</code> for product pages, and read the id with <code>const { id } = await params</code>. <b>Why:</b> In recent Next.js versions <code>params</code> is a promise, so you await it.</p>
+      
+  
+  
+  
+  <h4>Folders to URLs</h4><div class="scroll" tabindex="0" role="region" aria-label="Folders to URLs"><table>
+  <thead><tr><th scope="col">File</th><th scope="col">URL</th></tr></thead>
+  <tbody><tr><th scope="row"><code>app/page.js</code></th><td>/</td></tr><tr><th scope="row"><code>app/laptops/page.js</code></th><td>/laptops</td></tr><tr><th scope="row"><code>app/laptops/[id]/page.js</code></th><td>/laptops/p1, /laptops/anything</td></tr><tr><th scope="row"><code>app/(shop)/cart/page.js</code></th><td>/cart (the group adds nothing)</td></tr><tr><th scope="row"><code>app/blog/[...slug]/page.js</code></th><td>/blog/a, /blog/a/b/c (catch-all)</td></tr><tr><th scope="row"><code>app/api/stock/route.js</code></th><td>/api/stock (API, not a page)</td></tr></tbody></table></div>
+  <p>A folder only becomes a URL when it contains <code>page.js</code> or <code>route.js</code>.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>This tiny function shows how a URL is matched against folder names:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">match</span>(pattern, url) {
+  <span class="k">const</span> p = pattern.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean);
+  <span class="k">const</span> u = url.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean);
+  <span class="k">if</span> (p.length !== u.length) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> params = {};
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; p.length; i++) {
+    <span class="k">if</span> (p[i].<span class="f">startsWith</span>(<span class="s">'['</span>)) params[p[i].<span class="f">slice</span>(<span class="n">1</span>, -<span class="n">1</span>)] = u[i];
+    <span class="k">else</span> <span class="k">if</span> (p[i] !== u[i]) <span class="k">return</span> <span class="n">null</span>;
+  }
+  <span class="k">return</span> params;
+}
+console.<span class="f">log</span>(<span class="f">match</span>(<span class="s">'/laptops/[id]'</span>, <span class="s">'/laptops/p1'</span>));
+console.<span class="f">log</span>(<span class="f">match</span>(<span class="s">'/laptops/[id]'</span>, <span class="s">'/phones/p1'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ id: 'p1' }
+null</pre><p>The <code>[id]</code> folder captures whatever is in that position of the URL; fixed folder names must match exactly.</p></div>
+  <h3>Step 3: Add a layout for a section</h3>
+      <p><b>What:</b> <code>app/laptops/layout.js</code> can render a filters sidebar around <code>{children}</code>. Every page under <code>/laptops</code> gets it, and it does not re-render when moving between products. <b>Why:</b> Layouts nest: the root layout wraps the laptops layout, which wraps the page.</p>
+      
+  
+  
+  
+  <h3>Step 4: Add loading and error states</h3>
+      <p><b>What:</b> <code>app/laptops/[id]/loading.js</code> returns a skeleton shown instantly during navigation. <code>app/laptops/[id]/error.js</code> (with &quot;use client&quot;) receives <code>error</code> and <code>reset</code> and shows a 'Try again' button. <b>Why:</b> These work per segment, so a broken product page does not break the whole site.</p>
+      
+  
+  
+  
+  <h4>Special files</h4><div class="scroll" tabindex="0" role="region" aria-label="Special files"><table>
+  <thead><tr><th scope="col">File</th><th scope="col">What it does</th></tr></thead>
+  <tbody><tr><th scope="row">layout.js</th><td>Shared UI that wraps child pages and stays mounted</td></tr><tr><th scope="row">page.js</th><td>The unique content of a route; makes it visitable</td></tr><tr><th scope="row">loading.js</th><td>Instant loading UI (Suspense boundary)</td></tr><tr><th scope="row">error.js</th><td>Error boundary with a reset option (Client Component)</td></tr><tr><th scope="row">not-found.js</th><td>UI for notFound() and unmatched routes</td></tr><tr><th scope="row">route.js</th><td>HTTP handler (GET, POST, ...) instead of a page</td></tr></tbody></table></div>
+  <p>Next.js nests them in a fixed order: layout, then error, then loading, then page.</p><h3>Step 5: Handle missing items</h3>
+      <p><b>What:</b> In the product page, if the product does not exist, call <code>notFound()</code> from <code>next/navigation</code>. Next.js renders the nearest <code>not-found.js</code> with a 404 status. <b>Why:</b> This gives users a helpful page and search engines the right status code.</p>
+      
+  
+  
+  
+  <h3>Step 6: Add an API endpoint when you need one</h3>
+      <p><b>What:</b> <code>app/api/stock/route.js</code> exports <code>async function GET(request) { return Response.json({ inStock: true }); }</code>. It answers <code>GET /api/stock</code>. <b>Why:</b> Use Route Handlers for webhooks and public APIs; for your own forms, Server Actions are usually simpler.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A clear map from URL to files, so you can add pages, shared layouts, loading screens and error handling just by creating files in the right place.</p><p><b>What it does not:</b> Next.js does not remove the need to understand React. Components, state and hooks work exactly as in React; Next.js adds structure around them.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Route groups with separate root layouts</h3><p>Once you're comfortable with the conventions, use route groups to give different parts of the app different root layouts, for example a marketing site and a logged-in dashboard in one project.</p><h3>Co-locating files next to routes</h3><p>Co-locate components, tests and helpers next to the routes that use them. Only <code>page.js</code> and <code>route.js</code> become public, so other files in the folder are safe.</p><h3>Keeping layouts light</h3><p>Think about where layouts sit: anything in a layout renders on every page below it, so keep data loading in layouts light to avoid slowing down every route.</p><h3>Map URLs to files</h3><ul><li><b>/laptops/p1.</b> <code>app/laptops/[id]/page.js</code>, inside <code>app/laptops/layout.js</code> and <code>app/layout.js</code>.</li><li><b>Loading screen for it.</b> <code>app/laptops/[id]/loading.js</code>.</li><li><b>/api/stock.</b> <code>app/api/stock/route.js</code>.</li></ul><h3>Reading the older Pages Router</h3><p>Know the Pages Router still exists. Many companies run both side by side during migration, so be able to read <code>pages/</code> with <code>getServerSideProps</code> as well.</p>
+  <h4>Beginner App Router mistakes</h4><div class="scroll" tabindex="0" role="region" aria-label="Beginner App Router mistakes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Folder exists but URL is 404</th><td>No page.js in it</td><td>Add page.js</td></tr><tr><th scope="row">Sidebar reloads on every navigation</th><td>Rendered inside page.js</td><td>Move it into layout.js</td></tr><tr><th scope="row">error.js does not work</th><td>Missing &quot;use client&quot;</td><td>Error boundaries must be Client Components</td></tr><tr><th scope="row">params.id is undefined</th><td>Not awaiting params in newer versions</td><td><code>const { id } = await params</code></td></tr><tr><th scope="row">Missing product shows a crash</th><td>No notFound() call</td><td>Call notFound() and add not-found.js</td></tr></tbody></table></div>
+  <p>Most App Router confusion is about which file a piece of UI belongs in.</p>
+  
+  <h3>What Next.js adds</h3><ul><li><b>Rendering.</b> Server rendering, static generation, streaming.</li><li><b>Tooling.</b> Routing, bundling, image and font optimisation, middleware-style proxy, deployment output.</li></ul>
+  <h3>What to measure</h3><ul><li>Check <code>next build</code> output: each route is listed as static or dynamic with its JavaScript size.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> files = [<span class="s">'app/layout.js'</span>, <span class="s">'app/laptops/layout.js'</span>, <span class="s">'app/laptops/[id]/page.js'</span>];
+console.<span class="f">log</span>(<span class="s">'render order:'</span>, files.<span class="f">map</span>((f) =&gt; f.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">slice</span>(-<span class="n">1</span>)[<span class="n">0</span>]).<span class="f">join</span>(<span class="s">' &gt; '</span>));</code></pre></div><p><b>You should see:</b> <code>render order: layout.js &gt; layout.js &gt; page.js</code>. Layouts wrap from the root down to the page.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains what Next.js adds to React, maps folders to URLs including dynamic segments and groups, and knows each special file's job and where to put shared UI, loading states and error handling.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nextjs.org/docs/app/getting-started/project-structure" target="_blank" rel="noopener noreferrer">Next.js Docs: Project Structure</a></li><li><a href="https://nextjs.org/docs/app/getting-started/layouts-and-pages" target="_blank" rel="noopener noreferrer">Next.js Docs: Layouts and Pages</a></li><li><a href="https://nextjs.org/docs/app/getting-started/error-handling" target="_blank" rel="noopener noreferrer">Next.js Docs: Error Handling</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See how a dynamic folder captures part of the URL:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: A small App Router app: layouts, a dynamic page, loading, error and an API route</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/layout.js — required root layout</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">RootLayout</span>({ children }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">&quot;en&quot;</span>&gt;
+      <span class="t">&lt;body</span>&gt;
+        <span class="t">&lt;header</span>&gt;My Shop&lt;/header&gt;
+        {children}
+      <span class="t">&lt;/body</span>&gt;
+    <span class="t">&lt;/html</span>&gt;
+  );
+}
+
+<span class="c">// app/laptops/layout.js — wraps every page under /laptops</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">LaptopsLayout</span>({ children }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;with-sidebar&quot;</span>&gt;
+      <span class="t">&lt;aside</span>&gt;Filters&lt;/aside&gt;
+      <span class="t">&lt;section</span>&gt;{children}<span class="t">&lt;/section</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">// app/laptops/[id]/page.js — /laptops/p1, /laptops/p2, ...</span>
+<span class="k">import</span> { notFound } <span class="k">from</span> <span class="s">'next/navigation'</span>;
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">LaptopPage</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;          <span class="c">// the [id] part of the URL</span>
+  <span class="k">const</span> laptop = <span class="k">await</span> <span class="f">getLaptop</span>(id);    <span class="c">// Server Component: load data directly</span>
+  <span class="k">if</span> (!laptop) <span class="f">notFound</span>();               <span class="c">// renders not-found.js with a 404</span>
+  <span class="k">return</span> &lt;h1&gt;{laptop.name}<span class="t">&lt;/h1</span>&gt;;
+}
+
+<span class="c">// app/laptops/[id]/loading.js — shown instantly while the page loads</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">Loading</span>() {
+  <span class="k">return</span> &lt;p&gt;Loading laptop…<span class="t">&lt;/p</span>&gt;;
+}
+
+<span class="c">// app/laptops/[id]/error.js — catches errors in this segment</span>
+<span class="s">'use client'</span>;
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">Error</span>({ error, reset }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;p</span>&gt;Something went wrong.&lt;/p&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">reset</span>()}&gt;Try again&lt;/button&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">// app/api/stock/route.js — an API endpoint, not a page</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">GET</span>() {
+  <span class="k">return</span> Response.<span class="f">json</span>({ inStock: <span class="n">true</span> });
+}</code></pre></div>
+    
+    <div class="notes"><p>The root layout contains <code>&lt;html&gt;</code> and <code>&lt;body&gt;</code> and wraps every page in the app.</p><p>The laptops layout adds a sidebar to every page under <code>/laptops</code>, and stays mounted while you move between products.</p><p>The <code>[id]</code> page reads the id from <code>params</code>, loads the laptop on the server, and calls <code>notFound()</code> if it does not exist.</p><p><code>loading.js</code> appears instantly during navigation while the page's data loads.</p><p><code>error.js</code> is a Client Component that shows a message and a Try again button if anything in this segment throws.</p><p><code>route.js</code> answers <code>GET /api/stock</code> with JSON instead of rendering a page.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Matching a URL to app/laptops/[id]</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">match</span>(pattern, url) {
+  <span class="k">const</span> p = pattern.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean);
+  <span class="k">const</span> u = url.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean);
+  <span class="k">if</span> (p.length !== u.length) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> params = {};
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; p.length; i++) {
+    <span class="k">if</span> (p[i].<span class="f">startsWith</span>(<span class="s">'['</span>)) params[p[i].<span class="f">slice</span>(<span class="n">1</span>, -<span class="n">1</span>)] = u[i]; <span class="c">// dynamic folder</span>
+    <span class="k">else</span> <span class="k">if</span> (p[i] !== u[i]) <span class="k">return</span> <span class="n">null</span>;                        <span class="c">// fixed folder must match</span>
+  }
+  <span class="k">return</span> params;
+}
+console.<span class="f">log</span>(<span class="f">match</span>(<span class="s">'/laptops/[id]'</span>, <span class="s">'/laptops/p1'</span>));
+console.<span class="f">log</span>(<span class="f">match</span>(<span class="s">'/laptops/[id]'</span>, <span class="s">'/phones/p1'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ id: 'p1' }
+null</samp></pre>
+    <div class="notes"><p>Next.js does this for you and passes the result to your page as <code>params</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/nextjs-from-zero">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which file?</h4><p><b>Task:</b> You want a header on every page and a filter sidebar only on pages under /laptops. Where do they go?</p>
+      <details><summary>Show a hint</summary><p>Layouts nest.</p></details><details><summary>Show the answer</summary><p>Header in <code>app/layout.js</code>; sidebar in <code>app/laptops/layout.js</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Why is it a 404?</h4><p><b>Task:</b> You created <code>app/about/AboutContent.jsx</code> but visiting /about gives a 404. Why?</p>
+      <details><summary>Show a hint</summary><p>Which file makes a route visitable?</p></details><details><summary>Show the answer</summary><p>There is no <code>app/about/page.js</code>. Only page.js (or route.js) makes a URL; other files are private.</p></details></div><div class="exercise"><h4>Exercise 3: Group without changing URLs</h4><p><b>Task:</b> You want <code>/cart</code> and <code>/checkout</code> to share a layout without adding a segment to their URLs. How?</p>
+      <details><summary>Show a hint</summary><p>Parentheses.</p></details><details><summary>Show the answer</summary><p>Put them in <code>app/(shop)/cart</code> and <code>app/(shop)/checkout</code> with <code>app/(shop)/layout.js</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Next.js is a different language from React.</p><p><b>Reality:</b> It is a framework around React; your components are ordinary React.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every file in app/ becomes a page.</p><p><b>Reality:</b> Only page.js and route.js create URLs; other files are private.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Layouts re-render on every navigation.</p><p><b>Reality:</b> Layouts stay mounted while moving between child pages.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> error.js can be a Server Component.</p><p><b>Reality:</b> Error boundaries must be Client Components.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need API routes to load data for pages.</p><p><b>Reality:</b> Server Components can load data directly.</p></div><h3>Mistakes to avoid</h3><ul><li>Putting shared navigation inside page.js instead of layout.js.</li><li>Forgetting &quot;use client&quot; in error.js.</li><li>Forgetting the root layout's html and body tags.</li><li>Creating API routes just to fetch data for your own pages.</li><li>Not handling missing items with notFound().</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>React is a library for building components; Next.js is a framework around it that adds routing, server rendering, data loading, code splitting, image and font optimisation and build and deploy tooling. In the App Router, the app folder is the map of the site: each folder is a URL segment, square brackets like [id] make a dynamic segment whose value arrives in params, and parentheses make route groups that do not change the URL. A page.js makes a segment visitable; layout.js wraps it and everything below and stays mounted during navigation; the root layout holds html and body. loading.js gives an instant loading state, error.js is a client-side error boundary with a reset, not-found.js handles notFound() and unmatched URLs, and route.js turns a folder into an HTTP endpoint. Everything is a Server Component by default, so pages can load data directly with await.</p><p>Close with: folders define URLs, special files define behaviour.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is template.js?</summary><p>Like a layout, but it re-mounts on every navigation, useful for enter animations or resetting state.</p></details><details><summary>What is a catch-all segment?</summary><p><code>[...slug]</code> matches one or more segments; <code>[[...slug]]</code> also matches zero.</p></details><details><summary>How do you link between pages?</summary><p>With the <code>Link</code> component from <code>next/link</code>, which does client-side navigation and prefetching.</p></details><details><summary>What is global-error.js?</summary><p>An error boundary for the root layout itself, which must render its own html and body.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which file makes a folder visitable as a URL?</summary><h4>Answer</h4><p>page.js (or route.js for an API endpoint).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does layout.js do?</summary><h4>Answer</h4><p>Wraps a segment and all pages below it, and stays mounted when navigating between them.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which URL does <code>app/(shop)/cart/page.js</code> serve?</summary><h4>Answer</h4><p>/cart.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you read [id] in a page?</summary><h4>Answer</h4><p><code>const { id } = await params</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why must error.js be a Client Component?</summary><h4>Answer</h4><p>Error boundaries rely on client-side React features (state and reset).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What do you call to show a 404 for a missing product?</summary><h4>Answer</h4><p><code>notFound()</code> from next/navigation.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Next.js adds routing, server rendering, data loading and tooling to React.</li><li>Folders are URL segments; page.js makes them visitable.</li><li>layout.js wraps and persists; loading.js, error.js and not-found.js handle states.</li><li>route.js creates API endpoints; components are Server Components by default.</li><li>[id] for dynamic segments, (group) for organisation without URL changes.</li><li>Use notFound() for missing data.</li></ul><p><b>The one rule to remember:</b> Folders make the address; special files decide what happens there.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../next/rendering-modes.html">CSR, SSR, SSG and ISR: which and when?</a> <span class="tag Medium">Medium</span></li><li><a href="../next/app-router-rendering.html">Rendering in the App Router: static, dynamic and streaming, and what decides which</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/server-vs-client-components.html">Server Components vs Client Components: the mental model</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/next-js">Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/nextjs-from-zero">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/react-19-2-activity-compiler.html"><small>Previous</small>Activity, useEffectEvent and the React Compiler: what changed in React 19.2</a><a class="next" href="../next/rendering-modes.html"><small>Next</small>CSR, SSR, SSG and ISR: which and when?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

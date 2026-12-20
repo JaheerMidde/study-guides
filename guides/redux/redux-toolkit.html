@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Redux Toolkit: createSlice, Immer and createAsyncThunk · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/redux-toolkit">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/redux">Redux &amp; React Router</a></li><li aria-current="page">redux-toolkit</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">redux-toolkit</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/redux-toolkit">redux toolkit</a><a class="tag chip concept-chip" href="../../index.html#/tag/immutability">immutability</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a></p>
+  <h1>Redux Toolkit: createSlice, Immer and createAsyncThunk</h1>
+  <p class="lede">You will be able to build a Redux feature the modern way: a slice with its state, reducers and actions in one place, 'mutating' code that is safe because of Immer, and an async thunk with loading and error states.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What problems does Redux Toolkit solve?</li><li>Why can you write <code>state.items.push(item)</code> inside createSlice?</li><li>What does createAsyncThunk give you?</li><li>When would you use RTK Query instead?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to know what Redux Toolkit saves you from, how Immer makes <code>state.items.push()</code> legal, the three stages of a thunk, and when RTK Query is a better choice than writing thunks.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Redux Toolkit (RTK)</dt><dd>The official, recommended way to write Redux. It removes most of the repeated code.</dd></div><div><dt>Slice</dt><dd>One feature's part of the state, with its reducers and actions, such as the cart.</dd></div><div><dt>createSlice</dt><dd>A function that builds a reducer and matching action creators from one object.</dd></div><div><dt>Action creator</dt><dd>A function that returns an action, such as <code>added('p1')</code>.</dd></div><div><dt>Immer</dt><dd>A library that lets you write code that looks like it edits state, and produces a new object safely.</dd></div><div><dt>Draft</dt><dd>The temporary copy Immer gives you to change.</dd></div><div><dt>Thunk</dt><dd>A function you dispatch instead of an object. It can wait for things and then dispatch normal actions.</dd></div><div><dt>createAsyncThunk</dt><dd>Creates a thunk that dispatches pending, fulfilled and rejected actions for you.</dd></div><div><dt>extraReducers</dt><dd>The place where a slice reacts to actions that were created somewhere else.</dd></div><div><dt>configureStore</dt><dd>Creates the store with good defaults: thunks, DevTools and checks for common mistakes.</dd></div><div><dt>rejectWithValue</dt><dd>A helper to send your own error data to the rejected action.</dd></div><div><dt>RTK Query</dt><dd>The data-fetching and caching part of Redux Toolkit.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Editing a photocopy at a print shop</h4><p>You must not write on the original contract. So the shop gives you a photocopy. You cross things out and write on it freely. When you are done, they print a clean new contract with your changes, and the original is untouched.</p>
+    <ul><li><b>The original contract</b> The current state.</li><li><b>The photocopy</b> Immer's draft.</li><li><b>Writing on the copy</b> <code>state.items.push(item)</code> in a slice.</li><li><b>The clean new print</b> The next state, a new object.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>createSlice</code> describes a feature's state and reducers<small>slice</small></div><div><b>2</b> It creates the action creators for you<small>draft</small></div><div><b>3</b> <code>configureStore</code> combines slices into a store<small>action creators</small></div><div><b>4</b> An async thunk runs: pending, then fulfilled or rejected<small>thunk stages</small></div><div><b>5</b> <code>extraReducers</code> updates status, data and error<small>status</small></div></div>
+    <figcaption>One slice holds everything about a feature. Immer lets you write simple edits on a draft. For async work, a thunk announces three moments (started, succeeded, failed) and the slice records them.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Classic Redux needed a lot of writing for one change: a constant for the action type, an action creator, a switch case and careful spreading of nested objects. Redux Toolkit puts these in one place. <code>createSlice</code> takes a name, a starting state and a set of small functions. From those it creates the reducer and the action creators, with types such as <code>cart/added</code>.</p><p>Inside a slice you can write <code>state.items.push(item)</code>. This seems to break the 'never mutate' rule, but it does not. RTK uses Immer, which gives your function a draft. Immer records what you change on the draft and builds a new object, reusing all the parts you did not touch. One important limit: either change the draft or return a new value, but not both. And it works only inside Immer-powered functions, not in ordinary code.</p><p>For async work, <code>createAsyncThunk</code> takes a name and an async function. When you dispatch it, it sends a <code>pending</code> action, runs your function, then sends <code>fulfilled</code> with the result or <code>rejected</code> with an error. Your slice listens in <code>extraReducers</code> and stores a status, so the screen can show a spinner, data or an error. This is fine for actions such as submitting an order. For loading and caching server data, RTK Query does the same work with much less code and adds caching.</p><h3>Step 1: Create the slice</h3>
+      <p><b>What:</b> Give <code>createSlice</code> a <code>name</code>, an <code>initialState</code> and a <code>reducers</code> object. <b>Why:</b> Everything about the feature is in one file.</p>
+      
+  
+  
+  
+  <h3>Step 2: Write reducers on the draft</h3>
+      <p><b>What:</b> For example <code>added(state, action) { state.items.push(action.payload); }</code>. <b>Why:</b> Simple code, with a new object produced safely.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Immer reuses everything you did not touch. Here is the result written by hand:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> state = { user: { name: <span class="s">'Ana'</span> }, items: [<span class="s">'bag'</span>] };
+<span class="c">// What Immer produces for: draft.items.push('mouse')</span>
+<span class="k">const</span> next = { ...state, items: [...state.items, <span class="s">'mouse'</span>] };
+console.<span class="f">log</span>(<span class="s">'old items:'</span>, state.items);
+console.<span class="f">log</span>(<span class="s">'new items:'</span>, next.items);
+console.<span class="f">log</span>(<span class="s">'user reused:'</span>, next.user === state.user);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">old items: [ 'bag' ]
+new items: [ 'bag', 'mouse' ]
+user reused: true</pre><p>Only the changed branch is new, so components that read <code>user</code> do not need to render.</p></div>
+  <h3>Step 3: Export actions and reducer</h3>
+      <p><b>What:</b> <code>export const { added } = cartSlice.actions; export default cartSlice.reducer;</code> <b>Why:</b> You never type action names as strings, so typing mistakes disappear.</p>
+      
+  
+  
+  
+  <h3>Step 4: Configure the store</h3>
+      <p><b>What:</b> <code>configureStore({ reducer: { cart: cartReducer } })</code>. <b>Why:</b> Thunks, DevTools and mutation checks are included.</p>
+      
+  
+  
+  
+  <h3>Step 5: Add an async thunk</h3>
+      <p><b>What:</b> <code>createAsyncThunk('orders/submit', async (order, { rejectWithValue }) =&gt; …)</code>. <b>Why:</b> The three stages are dispatched for you.</p>
+      
+  
+  
+  
+  <h3>Step 6: Handle the stages</h3>
+      <p><b>What:</b> Use <code>builder.addCase(submit.pending, …)</code>, <code>fulfilled</code> and <code>rejected</code> to set <code>status</code> and <code>error</code>. <b>Why:</b> One <code>status</code> value prevents impossible states such as 'loading' and 'failed' together.</p>
+      
+  
+  
+  
+  <h4>The three stages of a thunk</h4><div class="scroll" tabindex="0" role="region" aria-label="The three stages of a thunk"><table>
+  <thead><tr><th scope="col">Action</th><th scope="col">When</th><th scope="col">Typical update</th></tr></thead>
+  <tbody><tr><th scope="row"><code>orders/submit/pending</code></th><td>Right after dispatch</td><td><code>status = 'loading'</code>, clear the old error</td></tr><tr><th scope="row"><code>orders/submit/fulfilled</code></th><td>The promise resolved</td><td><code>status = 'succeeded'</code>, save <code>action.payload</code></td></tr><tr><th scope="row"><code>orders/submit/rejected</code></th><td>It threw or used <code>rejectWithValue</code></td><td><code>status = 'failed'</code>, save the error</td></tr></tbody></table></div>
+  <p>Use one status string, not several true/false flags.</p><div class="card"><p><b>What this gives you:</b> Much less code, safer updates, and good defaults for debugging.</p><p><b>What it does not:</b> RTK does not decide what belongs in Redux. A bad choice of shared state is still a bad choice with less typing.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Entity adapters for lists</h3><p>Once you're comfortable with slices, store lists with <code>createEntityAdapter</code>, which keeps items by id and gives you ready-made reducers and selectors.</p><h3>Listener middleware</h3><p>Use the listener middleware for 'when this happens, do that' logic, instead of chaining thunks.</p><h3>One event, many slices</h3><p>Let several slices react to one event action. Clearing the cart and closing the drawer can both respond to <code>order/placed</code>.</p><h3>Typed hooks</h3><p>Type the store once (<code>RootState</code>, <code>AppDispatch</code>) and export typed hooks, so every component gets correct types.</p><h3>Build a tiny slice</h3><ul><li><b>State.</b> <code>{ items: [], status: 'idle', error: null }</code></li><li><b>Reducers.</b> <code>added</code>, <code>removed</code>, <code>cleared</code></li><li><b>Thunk.</b> <code>submitOrder</code> with three stages</li></ul>
+  <h4>Mistakes with Redux Toolkit</h4><div class="scroll" tabindex="0" role="region" aria-label="Mistakes with Redux Toolkit"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Error about modifying the draft and returning a value</th><td>Arrow function such as <code>s =&gt; s.items.push(x)</code> returns the push result</td><td>Use braces: <code>{ s.items.push(x); }</code></td></tr><tr><th scope="row">Assigning <code>state = newValue</code> does nothing</th><td>It only changes the local variable</td><td>Return the new value instead</td></tr><tr><th scope="row">Logging state shows a strange Proxy</th><td>It is a draft</td><td>Use <code>current(state)</code> from RTK</td></tr><tr><th scope="row">Old results appear after new ones</th><td>Two requests overlapped</td><td>Abort the first, check the request id, or use RTK Query</td></tr></tbody></table></div>
+  <p>The first two explain most 'Immer is broken' reports.</p>
+  
+  <h3>Thunk options</h3><ul><li><b><code>condition</code>.</b> Skips the thunk, for example if it is already loading.</li><li><b><code>unwrap()</code>.</b> <code>await dispatch(submit(x)).unwrap()</code> throws on failure, so you can use try/catch in a component.</li></ul>
+  <h3>What to measure</h3><ul><li>Redux DevTools shows the three thunk actions and the state changes for each.</li><li>Watch for slow development mode in very large states, because of the safety checks.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> addWrong = (s) =&gt; s.items.<span class="f">push</span>(<span class="s">'x'</span>);
+<span class="k">const</span> addRight = (s) =&gt; { s.items.<span class="f">push</span>(<span class="s">'x'</span>); };
+console.<span class="f">log</span>(<span class="s">'returns:'</span>, <span class="f">addWrong</span>({ items: [] }), <span class="s">'and'</span>, <span class="f">addRight</span>({ items: [] }));</code></pre></div><p><b>You should see:</b> <code>returns: 1 and undefined</code>. The first version returns a number, so Immer would think you want the state to become 1.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains slices and generated actions, how Immer turns draft edits into a new object, the three thunk stages with one status value, and when RTK Query replaces hand-written thunks.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://redux-toolkit.js.org/api/createSlice" target="_blank" rel="noopener noreferrer">Redux Toolkit: createSlice</a></li><li><a href="https://redux-toolkit.js.org/api/createAsyncThunk" target="_blank" rel="noopener noreferrer">Redux Toolkit: createAsyncThunk</a></li><li><a href="https://redux-toolkit.js.org/usage/immer-reducers" target="_blank" rel="noopener noreferrer">Redux Toolkit: Writing Reducers with Immer</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See the stages that createAsyncThunk sends, in a small copy without the library:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: A cart slice with an async order thunk</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { configureStore, createAsyncThunk, createSlice } <span class="k">from</span> <span class="s">'@reduxjs/toolkit'</span>;
+
+<span class="c">// Async work: RTK dispatches pending, then fulfilled or rejected</span>
+<span class="k">export</span> <span class="k">const</span> submitOrder = <span class="f">createAsyncThunk</span>(
+  <span class="s">'cart/submitOrder'</span>,
+  <span class="k">async</span> (_, { getState, rejectWithValue }) =&gt; {
+    <span class="k">const</span> { items } = <span class="f">getState</span>().cart;
+    <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/api/orders'</span>, {
+      method: <span class="s">'POST'</span>,
+      headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+      body: JSON.<span class="f">stringify</span>({ items }),
+    });
+    <span class="k">if</span> (!res.ok) <span class="k">return</span> <span class="f">rejectWithValue</span>(<span class="s">'We could not place your order.'</span>);
+    <span class="k">return</span> res.<span class="f">json</span>();
+  },
+  { condition: (_, { getState }) =&gt; <span class="f">getState</span>().cart.status !== <span class="s">'loading'</span> } <span class="c">// no double submit</span>
+);
+
+<span class="k">const</span> cartSlice = <span class="f">createSlice</span>({
+  name: <span class="s">'cart'</span>,
+  initialState: { items: [], status: <span class="s">'idle'</span>, error: <span class="n">null</span>, orderId: <span class="n">null</span> },
+  reducers: {
+    <span class="c">// This looks like editing, but state is an Immer draft</span>
+    <span class="f">added</span>(state, action) {
+      <span class="k">const</span> line = state.items.<span class="f">find</span>((i) =&gt; i.id === action.payload.id);
+      <span class="k">if</span> (line) line.qty += <span class="n">1</span>;
+      <span class="k">else</span> state.items.<span class="f">push</span>({ ...action.payload, qty: <span class="n">1</span> });
+    },
+    <span class="f">removed</span>(state, action) {
+      state.items = state.items.<span class="f">filter</span>((i) =&gt; i.id !== action.payload);
+    },
+  },
+  extraReducers: (builder) =&gt; {
+    builder
+      .<span class="f">addCase</span>(submitOrder.pending, (state) =&gt; { state.status = <span class="s">'loading'</span>; state.error = <span class="n">null</span>; })
+      .<span class="f">addCase</span>(submitOrder.fulfilled, (state, action) =&gt; {
+        state.status = <span class="s">'succeeded'</span>;
+        state.orderId = action.payload.id;
+        state.items = [];
+      })
+      .<span class="f">addCase</span>(submitOrder.rejected, (state, action) =&gt; {
+        state.status = <span class="s">'failed'</span>;
+        state.error = action.payload ?? <span class="s">'Something went wrong.'</span>;
+      });
+  },
+});
+
+<span class="k">export</span> <span class="k">const</span> { added, removed } = cartSlice.actions;
+<span class="k">export</span> <span class="k">const</span> store = <span class="f">configureStore</span>({ reducer: { cart: cartSlice.reducer } });</code></pre></div>
+    
+    <div class="notes"><p>The thunk reads the cart from <code>getState</code>, posts it, and uses <code>rejectWithValue</code> to send a friendly message on failure.</p><p><code>condition</code> cancels the thunk if one is already running, so a double click creates one order.</p><p><code>added</code> changes the draft directly. Immer turns it into a new state.</p><p><code>extraReducers</code> records the three stages in a single <code>status</code> value.</p><p>The action creators are generated and exported, and <code>configureStore</code> adds DevTools and thunks.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: One status value through the stages</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> reducer = (state, action) =&gt; {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'submit/pending'</span>: <span class="k">return</span> { ...state, status: <span class="s">'loading'</span>, error: <span class="n">null</span> };
+    <span class="k">case</span> <span class="s">'submit/fulfilled'</span>: <span class="k">return</span> { ...state, status: <span class="s">'succeeded'</span>, orderId: action.payload };
+    <span class="k">case</span> <span class="s">'submit/rejected'</span>: <span class="k">return</span> { ...state, status: <span class="s">'failed'</span>, error: action.payload };
+    <span class="k">default</span>: <span class="k">return</span> state;
+  }
+};
+<span class="k">let</span> s = { status: <span class="s">'idle'</span>, error: <span class="n">null</span>, orderId: <span class="n">null</span> };
+<span class="k">const</span> steps = [
+  { <span class="k">type</span>: <span class="s">'submit/pending'</span> },
+  { <span class="k">type</span>: <span class="s">'submit/rejected'</span>, payload: <span class="s">'No connection'</span> },
+  { <span class="k">type</span>: <span class="s">'submit/pending'</span> },
+  { <span class="k">type</span>: <span class="s">'submit/fulfilled'</span>, payload: <span class="s">'A-17'</span> },
+];
+<span class="k">for</span> (<span class="k">const</span> a <span class="k">of</span> steps) { s = <span class="f">reducer</span>(s, a); console.<span class="f">log</span>(a.<span class="k">type</span>, <span class="s">'-&gt;'</span>, s.error ? s.status + <span class="s">': '</span> + s.error : s.status); }</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>submit/pending -&gt; loading
+submit/rejected -&gt; failed: No connection
+submit/pending -&gt; loading
+submit/fulfilled -&gt; succeeded</samp></pre>
+    <div class="notes"><p>Trying again clears the old error, because <code>pending</code> resets it.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/redux-toolkit">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix the reducer</h4><p><b>Task:</b> <code>cleared: (state) =&gt; { state = []; }</code> does nothing. Why?</p>
+      <details><summary>Show a hint</summary><p>What does <code>=</code> change here?</p></details><details><summary>Show the answer</summary><p>It only changes the local variable. Use <code>return []</code>, or change a property such as <code>state.items = []</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Draft or return</h4><p><b>Task:</b> <code>added: (state, a) =&gt; state.push(a.payload)</code> throws an error. Why?</p>
+      <details><summary>Show a hint</summary><p>What does push return?</p></details><details><summary>Show the answer</summary><p>The arrow function returns the new length while the draft was also changed. Add braces so it returns nothing.</p></details></div><div class="exercise"><h4>Exercise 3: Thunk or RTK Query?</h4><p><b>Task:</b> You need to load a product list, cache it, and refresh it when the window gets focus. Which one?</p>
+      <details><summary>Show a hint</summary><p>Who should manage the cache?</p></details><details><summary>Show the answer</summary><p>RTK Query. Writing this with thunks means building caching and refetching yourself.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Redux Toolkit is a different library from Redux.</p><p><b>Reality:</b> It is the official toolset built on top of Redux.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Immer really mutates the state.</p><p><b>Reality:</b> It changes a draft and creates a new object.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can write mutating code anywhere now.</p><p><b>Reality:</b> Only inside Immer-powered functions, such as slice reducers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every API call should be a thunk.</p><p><b>Reality:</b> For loading and caching server data, RTK Query is usually better.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need separate isLoading, isError and isDone flags.</p><p><b>Reality:</b> One status value is simpler and prevents impossible combinations.</p></div><h3>Mistakes to avoid</h3><ul><li>Returning a value and changing the draft in the same reducer.</li><li>Reassigning <code>state</code> instead of returning.</li><li>Building a cache by hand with thunks.</li><li>Keeping the old error after a successful retry.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Redux Toolkit is the recommended way to write Redux today. createSlice puts a feature's state, reducers and action creators in one place, so there are no separate constants or switch statements. Inside a slice I can write state.items.push, because RTK uses Immer: my function changes a draft, and Immer produces a new object while reusing everything I did not touch. I either change the draft or return a new value, never both. For async work, createAsyncThunk dispatches pending, then fulfilled or rejected, and I record that in extraReducers with one status value and an error. I use rejectWithValue for useful messages and condition to stop double submits. For loading and caching server data I would use RTK Query instead of writing thunks, because it handles caching and refetching for me.</p><p>A short way to sum it up: less code, the same predictable loop.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does configureStore add?</summary><p>The thunk middleware, DevTools, and development checks for mutated or non-serialisable state.</p></details><details><summary>What is extraReducers for?</summary><p>Reacting to actions from elsewhere, such as thunks or other slices.</p></details><details><summary>How do you handle errors in a component?</summary><p><code>await dispatch(submitOrder()).unwrap()</code> in a try/catch, or read the status from the store.</p></details><details><summary>How do you avoid race conditions?</summary><p>Compare <code>action.meta.requestId</code>, abort the earlier thunk, or use RTK Query.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why is <code>state.items.push(x)</code> safe in a slice?</summary><h4>Answer</h4><p><code>state</code> is an Immer draft, and Immer creates a new object from the changes.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which three actions does createAsyncThunk dispatch?</summary><h4>Answer</h4><p>pending, then fulfilled or rejected.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does createSlice generate?</summary><h4>Answer</h4><p>A reducer and matching action creators.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What must you not do in one reducer?</summary><h4>Answer</h4><p>Change the draft and also return a different value.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does rejectWithValue do?</summary><h4>Answer</h4><p>Sends your own error data as the payload of the rejected action.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When is RTK Query better than a thunk?</summary><h4>Answer</h4><p>When you load, cache and refresh server data.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>A slice keeps state, reducers and actions together.</li><li>Immer turns edits on a draft into a new object.</li><li>Thunks have three stages. Store one status value.</li><li>Prefer RTK Query for server data.</li><li>Change the draft or return, never both.</li><li>Use <code>condition</code> to stop double submits.</li></ul><p><b>The one rule to remember:</b> Edit the draft, record the stage, and let RTK Query handle the server.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../redux/redux-selectors.html">Selectors and reselect: memoisation and avoiding needless re-renders</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/rtk-query-vs-tanstack-query.html">RTK Query versus TanStack Query: server state versus client state</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/redux-middleware.html">Middleware internals: write one, and thunks versus sagas</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/redux-toolkit">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../redux/redux-flow.html"><small>Previous</small>How does data flow in Redux?</a><a class="next" href="../redux/redux-selectors.html"><small>Next</small>Selectors and reselect: memoisation and avoiding needless re-renders</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

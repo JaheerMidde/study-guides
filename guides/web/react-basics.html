@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>React basics: components, JSX, props, state and effects · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/react-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">react-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">react-basics</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/props">props</a><a class="tag chip concept-chip" href="../../index.html#/tag/effects">effects</a></p>
+  <h1>React basics: components, JSX, props, state and effects</h1>
+  <p class="lede">You will be able to explain how React turns state into UI, distinguish props from state, know exactly what triggers a re-render, pick stable list keys, lift state cleanly, and avoid unnecessary <code>useEffect</code> calls. The running example is a hiking packing list.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between props and state?</li><li>What causes a React component to re-render?</li><li>Why do lists need <code>key</code> props, and why is array index risky?</li><li>When do you actually need <code>useEffect</code> — and when do you NOT?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Hiring teams listen for a crisp mental model: UI is a function of state, props flow down read-only, derived values are calculated during render (never copied into <code>useEffect</code>!), list keys identify items across reorders, and effects strictly sync with <em>external</em> systems with proper cleanup.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Component</dt><dd>A JavaScript function that accepts props and returns UI describing what should appear on screen.</dd></div><div><dt>JSX</dt><dd>HTML-like syntax inside JavaScript that compiles to <code>React.createElement</code> / JSX runtime calls.</dd></div><div><dt>Props</dt><dd>Read-only inputs passed from a parent component into a child component.</dd></div><div><dt>State (<code>useState</code>)</dt><dd>Memory owned by a component; calling its setter queues a new render with the updated value.</dd></div><div><dt>Render</dt><dd>React calling your component function to compute the new UI description (does <em>not</em> touch unchanged DOM).</dd></div><div><dt>Commit / Reconciliation</dt><dd>React comparing the new UI tree against the previous one and updating only the DOM parts that changed.</dd></div><div><dt><code>key</code> prop</dt><dd>A stable unique ID helping React match each list item across renders, additions, deletions or reorders.</dd></div><div><dt>Lifting state up</dt><dd>Moving shared state to the closest common parent when two sibling components need the same data.</dd></div><div><dt>Derived value</dt><dd>A value you can calculate directly from existing props or state during render (no extra <code>useState</code> needed!).</dd></div><div><dt><code>useEffect</code></dt><dd>An escape hatch syncing a component with an <em>external</em> system (document title, timer, subscription, socket).</dd></div><div><dt>Cleanup function</dt><dd>The function returned by <code>useEffect</code> that tears down the previous effect before re-running or unmounting.</dd></div><div><dt>Error Boundary</dt><dd>A React wrapper catching render errors inside one subtree so a broken widget doesn't blank the whole app.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A restaurant menu printed from the live kitchen inventory</h4><p>Think of React as always redrawing the menu description cleanly from today's stock.</p>
+    <ul><li><b>Props</b> are the order ticket handed down from the manager — the cook reads them, never edits them.</li><li><b>State</b> is the cook's own notebook counting remaining items; updating it triggers a fresh menu check.</li><li><b>Render vs DOM update</b> is drafting the menu on paper first, then only erasing and changing the <em>one</em> price that moved on the chalkboard.</li><li><b>List <code>key</code></b> is each dish's permanent SKU code (<code>#42</code>), not 'the 2nd line on the board'.</li><li><b><code>useEffect</code></b> is stepping <em>outside</em> the kitchen to flip the neon 'SOLD OUT' sign — and turning it off cleanly when closing.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> State/props change<small>trigger</small></div><div><b>2</b> React calls component function<small>pure render</small></div><div><b>3</b> Compare new UI vs previous<small>reconcile by <code>key</code></small></div><div><b>4</b> Commit minimal DOM updates<small>real DOM</small></div><div><b>5</b> Sync external systems (<code>useEffect</code>)<small>with cleanup</small></div></div>
+    <figcaption>Data flows strictly one way: <b>down via props</b>. Events bubble back up via callback props like <code>onRemove</code>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>React's core equation is simple: <b>UI = f(state, props)</b>. Instead of manually calling <code>document.createElement</code> and <code>li.remove()</code> every time data changes, you describe what the UI <em>should</em> look like right now, and React updates only the DOM parts that differ.</p><p>A component re-renders for three reasons: its <b>own state</b> changed, its <b>parent</b> re-rendered, or a <b>context</b> it reads changed. Keep derived values calculated right inside the render function — copying props or computed totals into extra state with <code>useEffect</code> creates stale bugs and wasted renders.</p><p>Reach for <code>useEffect</code> <em>only</em> to synchronise with something <b>outside</b> React (updating <code>document.title</code>, timers, event listeners, subscriptions) — and return a cleanup function so re-renders and unmounts leave zero leaks behind.</p><h3>Step 1: Build small components with JSX</h3>
+      <p><b>What:</b> A component is a PascalCase function returning JSX (<code>&lt;section&gt;</code>, <code>&lt;Item /&gt;</code>). JSX lets you embed JS expressions in <code>{ ... }</code> and use <code>className</code> instead of <code>class</code>. <b>Why:</b> Always pass real semantic HTML inside components so accessibility stays intact.</p>
+      
+  
+  
+  
+  <h3>Step 2: Pass read-only <code>props</code> down and callbacks up</h3>
+      <p><b>What:</b> Parent passes <code>&lt;Item name={item.name} onRemove={...} /&gt;</code>. Child reads <code>props</code> without mutating them and calls <code>onRemove()</code> when clicked. <b>Why:</b> One-way data flow makes it trivial to trace <em>who</em> changed a piece of data.</p>
+      
+  
+  
+  
+  <h4>Props vs State</h4><div class="scroll" tabindex="0" role="region" aria-label="Props vs State"><table>
+  <thead><tr><td></td><th scope="col">Props</th><th scope="col">State</th></tr></thead>
+  <tbody><tr><th scope="row">Owned by</th><td>Parent component</td><td>Component itself</td></tr><tr><th scope="row">Can component change it?</th><td>No (read-only)</td><td>Yes, via setter (<code>setState</code>)</td></tr><tr><th scope="row">Triggers re-render?</th><td>When parent passes new value</td><td>When set to a new value (<code>Object.is</code>)</td></tr><tr><th scope="row">Purpose</th><td>Configure &amp; pass callbacks</td><td>Remember UI data across renders</td></tr></tbody></table></div>
+  <p>Never copy a prop straight into <code>useState(prop)</code> expecting it to stay updated — use the prop directly.</p><h3>Step 3: Store minimal <code>state</code> with <code>useState</code></h3>
+      <p><b>What:</b> Use <code>useState</code> only for values that change over time <b>and</b> cannot be calculated from other props or state. <b>Why:</b> Mutating an array (<code>items.push(x)</code>) keeps the same reference so React ignores it; always pass a new array/object (<code>items.filter(...)</code>, <code>[...items, x]</code>).</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Own state changed</b><br><strong>Re-renders</strong><small>Calls <code>setState</code> with a new value/reference.</small></div><div><b>Parent re-rendered</b><br><strong>Re-renders</strong><small>By default, children render too (unless memoised).</small></div><div><b>Context value changed</b><br><strong>Re-renders</strong><small>Every component calling <code>useContext</code> for it.</small></div></div><figcaption>Notice changing a <code>useRef</code> value does <b>not</b> trigger a re-render.</figcaption></figure>
+  
+  <p><b>Trade-off:</b> Keeping state minimal avoids synchronization bugs; when 5+ fields update together with complex rules, switch from many <code>useState</code> calls to <code>useReducer</code>.</p><h3>Step 4: Calculate derived values during render</h3>
+      <p><b>What:</b> Write <code>const label = items.length + ' to pack';</code> right inside the component body — do <em>not</em> create <code>[label, setLabel]</code> updated in an effect. <b>Why:</b> Derived values can never go out of sync and eliminate an extra render pass.</p>
+      
+  
+  <div class="block code"><div class="codebar"><span>JSX</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: derived value copied into state + effect (extra render &amp; sync risk)</span>
+<span class="c">// const [count, setCount] = useState(0);</span>
+<span class="c">// useEffect(() =&gt; setCount(items.length), [items]);</span>
+
+<span class="c">// GOOD: calculate directly while rendering</span>
+<span class="k">const</span> count = items.length;</code></pre></div>
+  
+  <h3>Step 5: Give list items a stable <code>key</code></h3>
+      <p><b>What:</b> Always write <code>key={item.id}</code> when mapping arrays — avoid <code>key={index}</code> for lists that can filter, insert or reorder. <b>Why:</b> If you use the index and delete row 0, React thinks row 1 <em>became</em> row 0 and mixes up checkboxes or typed inputs inside rows!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Think about what breaks with <code>key={index}</code>: imagine <code>[ {id:1, text:'Map'}, {id:2, text:'Water'} ]</code>, each row holding an uncontrolled <code>&lt;input&gt;</code>.</p>
+  
+  <p>Removing <code>'Map'</code> shifts <code>'Water'</code> to index <code>0</code>, so React keeps index <code>0</code>'s old typed text beside <code>'Water'</code>!</p></div>
+  <h3>Step 6: Lift shared state only as high as needed</h3>
+      <p><b>What:</b> Keep state local to the component using it. When two siblings need the same value, lift it to their closest shared parent. <b>Why:</b> Lifting everything to the root app component causes unnecessary re-renders everywhere.</p>
+      
+  
+  
+  
+  <h3>Step 7: Use <code>useEffect</code> strictly for external sync (+ cleanup)</h3>
+      <p><b>What:</b> List every reactive value read inside the effect in its dependency array <code>[label]</code>, and return a cleanup function restoring the previous state or tearing down listeners. <b>Why:</b> Click handlers and form submits belong in <b>event handlers</b>, never inside <code>useEffect</code>.</p>
+      <figure class="card parts diagram"><div><code>External sync</code><b>useEffect + cleanup</b><small>title, socket, timer, listener</small></div><div><code>User click/submit</code><b>Event handler</b><small>onClick, onSubmit</small></div><div><code>Derived value</code><b>Plain variable</b><small>during render</small></div></figure>
+  
+  
+  
+  <h4>Do I actually need <code>useEffect</code>?</h4><div class="scroll" tabindex="0" role="region" aria-label="Do I actually need useEffect?"><table>
+  <thead><tr><th scope="col">Goal</th><th scope="col">Use <code>useEffect</code>?</th><th scope="col">Better place</th></tr></thead>
+  <tbody><tr><th scope="row">Compute <code>fullName</code> from <code>first</code> + <code>last</code></th><td>No</td><td>Plain <code>const</code> during render</td></tr><tr><th scope="row">Save form when user clicks Submit</th><td>No</td><td><code>onSubmit</code> event handler</td></tr><tr><th scope="row">Sync <code>document.title</code> or <code>window</code> resize listener</th><td><b>Yes</b> (with cleanup)</td><td><code>useEffect</code></td></tr><tr><th scope="row">Reset form when switching <code>userId</code></th><td>No</td><td>Pass <code>key={userId}</code> to the form</td></tr><tr><th scope="row">Fetch/cache server data at scale</th><td>Prefer library</td><td>TanStack Query / Server Component</td></tr></tbody></table></div>
+  <p>Before writing any <code>useEffect</code>, ask: <em>what external system outside React am I synchronising with?</em></p>
+  <p><b>Trade-off:</b> In dev mode, <code>&lt;StrictMode&gt;</code> intentionally mounts → cleans up → remounts effects once to prove your cleanup actually works.</p><div class="card"><p><b>What this gives you:</b> Declarative components, one-way props, minimal state and minimal DOM commits let you build complex UIs without losing track of manual DOM mutations.</p><p><b>What it does not:</b> React does not replace server-data caching libraries (like TanStack Query), automatic global state sharing, or semantic HTML.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Colocate state to shrink blast radius</h3><p>Keep state as <b>close to where it is used</b> as possible. Colocating state shrinks the re-render blast radius and makes features easy to delete later without untangling global stores.</p><h3>How teams write maintainable React</h3><ul><li><b>Store IDs, derive objects.</b> Store <code>selectedId</code> in state and derive <code>const selected = items.find(i =&gt; i.id === selectedId)</code> so stale duplicates can never appear.</li><li><b>Prefer composition over prop drilling.</b> Pass JSX via <code>children</code> instead of threading 8 props through intermediate layout wrappers.</li><li><b>Read 'You Might Not Need an Effect'.</b> Use effects only for real external sync; handle user events in handlers and derivations during render.</li></ul><h3>Separate server cache from UI state</h3><p>Separate <b>server state</b> (API data with caching, staleness, loading, error and refetch rules) from <b>UI state</b> (open modal, selected tab). Treating fetched JSON as just another <code>useState</code> forces every squad to rebuild caching and race-condition fixes poorly.</p><h3>Profile before memoising</h3><p>Measure with the <b>React Profiler</b> before scattering <code>memo</code>, <code>useMemo</code> or <code>useCallback</code>. Moving state down a level or passing <code>children</code> as composition often eliminates the slow render for free.</p><h3>Isolate crashes with Error Boundaries</h3><p>Wrap independent page widgets in <b>Error Boundaries</b> so one crashing chart or recommendation card shows a graceful fallback instead of blanking the entire application.</p>
+  <h4>Most common React bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Most common React bugs"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">List input sticks to wrong row on delete</th><td>Used <code>key={index}</code></td><td>Use stable unique <code>key={item.id}</code></td></tr><tr><th scope="row">UI didn't update after <code>items.push(x)</code></th><td>Mutated state in place (same ref)</td><td>Create new array: <code>[...items, x]</code></td></tr><tr><th scope="row">Infinite loop in <code>useEffect</code></th><td>Set state unconditionally with object/array dep</td><td>Derive during render or fix dependency</td></tr><tr><th scope="row">Stale data shown after deleting</th><td>Duplicated derived value into state</td><td>Calculate directly during render</td></tr><tr><th scope="row">Memory leak / double listener</th><td>Effect forgot cleanup function</td><td>Return cleanup (<code>removeEventListener</code> / <code>abort</code>)</td></tr><tr><th scope="row">One broken widget blanks whole page</th><td>No Error Boundary around subtree</td><td>Wrap isolated regions in <code>&lt;ErrorBoundary&gt;</code></td></tr></tbody></table></div>
+  <p>Nearly half of beginner React bugs come from either <b>mutating state</b> or <b>putting derived/event logic inside <code>useEffect</code></b>.</p>
+  
+  <h3>Thinking in snapshots</h3><ul><li><b>Functional updates.</b> When next state depends on previous state (<code>setCount(c =&gt; c + 1)</code>), use the updater callback so batched updates never overwrite each other.</li></ul>
+  <h3>What to measure</h3><ul><li><b>React DevTools Profiler:</b> spot components rendering unnecessarily and <em>why</em> (state vs parent vs context).</li><li><b>StrictMode clean check:</b> verify effects run twice in dev with zero duplicate fetches or leaked listeners.</li></ul>
+  <div class="block code"><div class="codebar"><span>JSX</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Functional updater prevents stale snapshots during batching</span>
+<span class="f">setItems</span>(current =&gt; current.<span class="f">filter</span>(item =&gt; item.id !== removedId));</code></pre></div><p><b>You should see:</b> Always filters from the <em>latest</em> queued <code>items</code> array, even if two removes fire before the next render.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers focus on data ownership and simplicity: colocated minimal state, separating server cache from UI state, profiling before adding <code>useMemo</code>/<code>memo</code>, isolating failures with Error Boundaries, and writing effects strictly for external sync with cleanup.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/describing-the-ui" target="_blank" rel="noopener noreferrer">React Docs: Describing the UI</a></li><li><a href="https://react.dev/learn/you-might-not-need-an-effect" target="_blank" rel="noopener noreferrer">React Docs: You Might Not Need an Effect</a></li><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React Docs: Choosing the State Structure</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Read the full <code>Packing</code> component, then double-check how immutable removal and key-based resetting work.</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: packing list with derived value, key and effect cleanup</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> <span class="f">Item</span>({ name, onRemove }) {
+  <span class="k">return</span> &lt;li&gt;{name} <span class="t">&lt;button</span> <span class="a">onClick</span>={onRemove}&gt;Remove {name}<span class="t">&lt;/button</span>&gt;<span class="t">&lt;/li</span>&gt;;
+}
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">Packing</span>() {
+  <span class="k">const</span> [items, setItems] = <span class="f">useState</span>([{ id: <span class="n">1</span>, name: <span class="s">'Map'</span> }, { id: <span class="n">2</span>, name: <span class="s">'Water'</span> }]);
+  <span class="k">const</span> label = items.length + <span class="s">' to pack'</span>; <span class="c">// calculated, so it is not state</span>
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> before = document.title;         <span class="c">// sync with something outside React</span>
+    document.title = label;
+    <span class="k">return</span> () =&gt; { document.title = before; };
+  }, [label]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;h2</span>&gt;{label}<span class="t">&lt;/h2</span>&gt;
+      <span class="t">&lt;ul</span>&gt;
+        {items.<span class="f">map</span>(item =&gt; (
+          <span class="t">&lt;Item</span> <span class="a">key</span>={item.id} <span class="a">name</span>={item.name}
+                <span class="a">onRemove</span>={() =&gt; <span class="f">setItems</span>(now =&gt; now.<span class="f">filter</span>(i =&gt; i.id !== item.id))} /&gt;
+        ))}
+      <span class="t">&lt;/ul</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>Item</code> is a pure presentational component taking read-only <code>name</code> and callback <code>onRemove</code>.</p><p><code>label</code> is calculated directly during render — no extra <code>useState</code> or effect needed.</p><p><code>useEffect</code> legitimately syncs with an external system (<code>document.title</code>) and restores <code>before</code> in its cleanup.</p><p><code>key={item.id}</code> uniquely identifies each row so removing <code>'Map'</code> preserves <code>'Water'</code> cleanly.</p><p><code>setItems(now =&gt; now.filter(...))</code> creates a <b>new</b> array using the latest snapshot.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: why mutating an array skips updates while filter works</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = [{ id: <span class="n">1</span>, name: <span class="s">'Map'</span> }, { id: <span class="n">2</span>, name: <span class="s">'Water'</span> }];
+<span class="k">const</span> next = items.<span class="f">filter</span>(i =&gt; i.id !== <span class="n">1</span>);
+console.<span class="f">log</span>(<span class="s">'same reference?'</span>, Object.<span class="f">is</span>(items, next));
+console.<span class="f">log</span>(<span class="s">'original len:'</span>, items.length, <span class="s">'| next len:'</span>, next.length);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>same reference? false
+original len: 2 | next len: 1</samp></pre>
+    <div class="notes"><p>React compares previous and next state with <code>Object.is</code> — returning a new array guarantees React notices the change.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: reset a child component's state cleanly with key</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;ProfileForm</span> <span class="a">key</span>={selectedUserId} <span class="a">user</span>={selectedUser} /&gt;</code></pre></div>
+    
+    <div class="notes"><p>Changing <code>key</code> tells React it is a brand-new form instance, wiping draft state automatically with zero <code>useEffect</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/react-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Remove an unnecessary useEffect</h4><p><b>Task:</b> A component keeps <code>items</code> in state AND <code>[total, setTotal]</code> updated via <code>useEffect(() =&gt; setTotal(items.length), [items])</code>. How do you simplify it?</p>
+      <details><summary>Show a hint</summary><p>Can <code>total</code> be computed during render?</p></details><details><summary>Show the answer</summary><p>Delete <code>total</code> state and the <code>useEffect</code> entirely; write <code>const total = items.length;</code> during render.</p></details></div><div class="exercise"><h4>Exercise 2: Fix a broken list key</h4><p><b>Task:</b> A sortable todo list uses <code>key={index}</code>. Deleting the first item makes checkboxes shift to the wrong text. What fixes it?</p>
+      <details><summary>Show a hint</summary><p>What identifies the <em>item</em>, not its position?</p></details><details><summary>Show the answer</summary><p>Use a stable unique ID: <code>key={todo.id}</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Spot the missing cleanup</h4><p><b>Task:</b> A component adds <code>window.addEventListener('resize', onResize)</code> inside <code>useEffect(..., [])</code> with no return function. What goes wrong?</p>
+      <details><summary>Show a hint</summary><p>What happens on unmount or StrictMode remount?</p></details><details><summary>Show the answer</summary><p>Duplicate listeners pile up and keep the old component closure alive in memory. Return <code>() =&gt; window.removeEventListener('resize', onResize)</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A React re-render wipes and rebuilds the whole real DOM.</p><p><b>Reality:</b> Calling your function is pure JS; React updates <em>only</em> the specific DOM nodes that actually changed.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every computed value should live in <code>useState</code> updated by <code>useEffect</code>.</p><p><b>Reality:</b> Compute derived values directly during render — fewer renders, zero stale copies.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>key={index}</code> is fine for all arrays.</p><p><b>Reality:</b> It breaks item state and animations whenever items are inserted, deleted, sorted or filtered.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useEffect</code> is where you run click/form logic.</p><p><b>Reality:</b> Event logic belongs directly in <code>onClick</code>/<code>onSubmit</code> handlers; effects are for external sync.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>StrictMode</code> running effects twice means React has a bug.</p><p><b>Reality:</b> It runs only in development to verify your cleanup leaves no leaked listeners or stale state.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Props can be mutated inside a child component safely.</p><p><b>Reality:</b> Props are strictly read-only; ask the parent to update state via a callback prop.</p></div><h3>Mistakes to avoid</h3><ul><li>Mutating arrays/objects in place (<code>items.push(x); setItems(items)</code>).</li><li>Copying props into <code>useState</code> and trying to keep them synced with <code>useEffect</code>.</li><li>Forgetting the cleanup function on timers, sockets or <code>window</code> listeners.</li><li>Wrapping every tiny value in <code>useMemo</code>/<code>useCallback</code> without profiling first.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>A React component is a function returning UI from read-only props and its own state. It re-renders when its state changes, its parent renders or a context it reads changes — then React updates only the DOM parts that differ. I keep state minimal and close to where it is used, derive calculated values during render instead of storing them with an effect, lift shared state to the closest common parent, use stable IDs for list keys, and save useEffect strictly for syncing with external systems with cleanup.</p><p>At scale I separate server-data caching from local UI state rather than stuffing API caches in raw effects, measure with the React Profiler before adding memoisation — because moving state down often fixes extra renders directly — and place Error Boundaries around independent widgets so one crash cannot take down the page.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why do lists need <code>key</code> props?</summary><p>Keys let React match elements across renders so state and focus stay attached to the right item after inserts, deletes or reorders.</p></details><details><summary>When does <code>useEffect</code> run?</summary><p>After React renders and commits DOM updates to the screen — and its cleanup runs before the next effect execution and on unmount.</p></details><details><summary>Difference between <code>useState</code> and <code>useRef</code>?</summary><p>Updating state triggers a re-render; mutating <code>ref.current</code> persists across renders <em>without</em> re-rendering.</p></details><details><summary>How do you prevent one broken chart from crashing the whole page?</summary><p>Wrap it in an Error Boundary that catches render errors and displays a local fallback UI.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Name the three things that cause a component to re-render.</summary><h4>Answer</h4><p>Its own state changing, its parent re-rendering, or a context it consumes changing.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Should <code>const label = items.length + ' left'</code> be stored in <code>useState</code>?</summary><h4>Answer</h4><p>No — it is derived from <code>items</code>, so compute it directly during render.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why does <code>items.push(x); setItems(items)</code> fail to re-render?</summary><h4>Answer</h4><p>The array reference is unchanged (<code>Object.is</code> returns <code>true</code>), so React skips the update.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Where should logic for a button click or form submit live?</summary><h4>Answer</h4><p>In the event handler (<code>onClick</code> / <code>onSubmit</code>), not <code>useEffect</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why is <code>key={index}</code> unsafe on a list that supports deletion?</summary><h4>Answer</h4><p>Shifting indices cause React to reuse DOM/state from the wrong item.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does returning a function from <code>useEffect</code> do?</summary><h4>Answer</h4><p>Cleans up the previous effect before re-running or when the component unmounts.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Props flow down read-only; state is a component's own memory.</li><li>Re-renders happen on: own state change, parent render, or consumed context change.</li><li>Compute derived values during render; never mutate state in place.</li><li>Use stable <code>key={item.id}</code>, lift state only as high as needed, and clean up every <code>useEffect</code>.</li><li>Separate server cache (TanStack Query / RSC) from UI state.</li><li>Profile before memoising and isolate widgets with Error Boundaries.</li></ul><p><b>The one rule to remember:</b> Keep state minimal, derive everything else during render, and use <code>useEffect</code> only to sync with the outside world.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li><li><a href="../web/ts-basics.html">TypeScript basics: types, interfaces, unions and generics</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/react-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/ts-basics.html"><small>Previous</small>TypeScript basics: types, interfaces, unions and generics</a><a class="next" href="../web/testing-basics.html"><small>Next</small>Testing basics: unit, integration and end-to-end tests</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

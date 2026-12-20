@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Media queries or container queries? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/container-queries">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/styling">Modern CSS &amp; Styling</a></li><li aria-current="page">container-queries</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">container-queries</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/responsive-design">responsive design</a><a class="tag chip concept-chip" href="../../index.html#/tag/container-queries">container queries</a></p>
+  <h1>Media queries or container queries?</h1>
+  <p class="lede">You will be able to build components that adapt to the space they are given, and say clearly when a media query is still the right tool.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What problem do container queries solve?</li><li>When is a media query still right?</li><li>What does <code>container-type</code> do?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want a clear case where media queries fail, and to know that you still use them.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Viewport</dt><dd>The visible area of the browser window.</dd></div><div><dt>Breakpoint</dt><dd>A size at which the layout changes.</dd></div><div><dt>Responsive design</dt><dd>Layouts that adapt to the space available.</dd></div><div><dt>Containment</dt><dd>A promise that an element’s insides do not affect certain things outside it.</dd></div><div><dt>Media query</dt><dd>Styles that depend on the screen or device.</dd></div><div><dt>Container query</dt><dd>Styles that depend on the size of a parent element.</dd></div><div><dt>container-type</dt><dd>The property that turns an element into a container that can be measured.</dd></div><div><dt>inline-size</dt><dd>The size in the direction of the text. In English this is the width.</dd></div><div><dt>container-name</dt><dd>A name for a container, so a query can ask for exactly that one.</dd></div><div><dt>Container units</dt><dd>Units such as <code>cqi</code>: 1% of the container's inline size.</dd></div><div><dt>Wrapper</dt><dd>An extra element around a component, here the one that is measured.</dd></div><div><dt>Intrinsic layout</dt><dd>A layout that adapts by itself, with Grid or Flexbox and no query.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Folding a map</h4><p>How much you unfold depends on your table, not on the size of the room.</p>
+    <ul><li><b>A media query</b> measures the room.</li><li><b>A container query</b> measures the table.</li><li><b><code>container-type</code></b> is saying “this is the table”.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Mark the parent as a container</div><div><b>2</b> Write @container rules</div><div><b>3</b> The card adapts wherever it is placed</div></div>
+    <figcaption>The first box is the one people forget. Without it, the others do nothing.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A media query asks one question: how big is the screen? That was enough when each part had one fixed place on the page. Today the same card can be in a narrow sidebar and in a wide main column at the same time. The screen is equally wide for both, so a media query cannot tell them apart.</p><p>A container query asks a better question: how much room do I have here? You mark a parent as the container, and the styles inside react to the width of that parent. The card then works in every place, including places nobody has thought of yet.</p><p>Both are useful. The page decides the large structure, such as whether there is a sidebar, and this depends on the screen. Each component decides its own inside, and this depends on its container. Settings of the user or the device, such as dark mode, reduced motion or printing, always stay in media queries.</p><h3>Step 1: Mark the container</h3>
+      <p><b>What:</b> Add <code>container-type: inline-size</code> to a wrapper. <b>Why:</b> The browser must know which box to measure.</p>
+      
+  
+  
+  
+  <h3>Step 2: Write the rule</h3>
+      <p><b>What:</b> Use <code>@container (min-width: …)</code> around the card’s styles. <b>Why:</b> It reads like a media query, so it is easy to adopt.</p>
+      
+  
+  
+  
+  <h4>Which query?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which query?"><table>
+  <thead><tr><th scope="col">You want to react to</th><th scope="col">Use</th></tr></thead>
+  <tbody><tr><th scope="row">Space inside a parent</th><td><code>@container</code></td></tr><tr><th scope="row">Screen size</th><td><code>@media (min-width: …)</code></td></tr><tr><th scope="row">Dark mode or reduced motion</th><td><code>@media (prefers-…)</code></td></tr><tr><th scope="row">Printing</th><td><code>@media print</code></td></tr><tr><th scope="row">Browser support for a feature</th><td><code>@supports</code></td></tr></tbody></table></div>
+  <p>Components mostly need the first row. Pages mostly need the second.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Press F12 (or right-click and choose Inspect), open the Console tab, paste this and press Enter. If Chrome blocks the paste, type <code>allow pasting</code> first.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> t = document.<span class="f">createElement</span>(<span class="s">'div'</span>);
+t.innerHTML = <span class="s">'&lt;style&gt;.try-box{container-type:inline-size}.try-card{display:block}@container (min-width:400px){.try-card{display:flex}}&lt;/style&gt;&lt;div class=&quot;try-box&quot;&gt;&lt;p class=&quot;try-card&quot;&gt;Hi&lt;/p&gt;&lt;/div&gt;'</span>;
+document.body.<span class="f">append</span>(t);
+<span class="k">for</span> (<span class="k">const</span> width <span class="k">of</span> [<span class="n">300</span>, <span class="n">500</span>]) {
+  t.<span class="f">querySelector</span>(<span class="s">'.try-box'</span>).style.width = width + <span class="s">'px'</span>;
+  console.<span class="f">log</span>(width, <span class="f">getComputedStyle</span>(t.<span class="f">querySelector</span>(<span class="s">'.try-card'</span>)).display);
+}
+t.<span class="f">remove</span>();</code></pre>
+  <p class="muted">You should see:</p><pre class="result">300 block
+500 flex</pre><p>The window did not change. Only the box did.</p></div>
+  <p><b>Trade-off:</b> Components become portable, but each container adds a wrapper and some containment rules to understand.</p><h3>Step 3: Reuse it anywhere</h3>
+      <p><b>What:</b> Place the card in a sidebar or the main column. <b>Why:</b> It adapts with no extra class for each place.</p>
+      
+  
+  
+  
+  <h3>Step 4: Keep media queries for the page</h3>
+      <p><b>What:</b> Use them for the sidebar, the number of main columns, printing and user settings. <b>Why:</b> These really depend on the screen or the person, not on a parent.</p>
+      
+  
+  
+  
+  <h3>Step 5: Name containers that are nested</h3>
+      <p><b>What:</b> Write <code>container: card / inline-size</code> and <code>@container card (min-width: 400px)</code>. <b>Why:</b> Without a name, the query uses the nearest container, which may be the wrong one.</p>
+      
+  
+  
+  
+  <h3>Step 6: Check whether you need a query at all</h3>
+      <p><b>What:</b> Try <code>grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr))</code> first. <b>Why:</b> Grid can already change the number of columns by itself.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Components that look right wherever they are placed.</p><p><b>What it does not:</b> It does not replace media queries for the page, for printing or for personal settings.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Side effects</h3><p>Once you're comfortable with the basics, learn what containment changes. With <code>inline-size</code>, the container’s width can no longer come from its content.</p><h3>Name your containers</h3><p>Name containers when they nest, so a query cannot match the wrong one.</p><h3>Units that scale</h3><p>Container units such as <code>cqi</code> scale type and spacing with the component.</p><h3>How teams adopt them</h3><ul><li><b>Start with a good default.</b> Write the narrow layout first. Browsers without support then still get a usable page.</li><li><b>Wrap, then query.</b> An element cannot query itself, so put the container on a wrapper.</li><li><b>Let the layout help.</b> Grid with <code>auto-fit</code> and <code>minmax()</code> solves many cases with no query at all.</li></ul>
+  <h4>Problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The query never applies</th><td>No parent has <code>container-type</code></td><td>Add it to a wrapper</td></tr><tr><th scope="row">The container has no width</th><td>Its width came from its content</td><td>Give it a width, or let it fill its parent</td></tr><tr><th scope="row">A nested card reacts too early or too late</th><td>The wrong container matches</td><td>Use <code>container-name</code></td></tr><tr><th scope="row">A style on the container itself is ignored</th><td>An element cannot answer its own query</td><td>Style a child, or add a wrapper</td></tr></tbody></table></div>
+  <p>When nothing happens, check the first row before anything else.</p>
+  
+  <h3>Who decides?</h3><ul><li><b>The page.</b> Sidebar or not, number of main columns: media query.</li><li><b>The component.</b> Image beside or above the text: container query.</li><li><b>The person.</b> Motion, contrast, colour scheme: media query.</li></ul>
+  <h3>What to measure</h3><ul><li>How many components need special rules for one page.</li><li>Layouts checked in a narrow, a medium and a wide parent.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> screen = <span class="n">1200</span>;
+<span class="k">const</span> places = { sidebar: <span class="n">280</span>, main: <span class="n">800</span> };
+<span class="k">for</span> (<span class="k">const</span> [place, width] <span class="k">of</span> Object.<span class="f">entries</span>(places)) console.<span class="f">log</span>(place + <span class="s">': media says'</span>, screen &gt;= <span class="n">600</span> ? <span class="s">'wide'</span> : <span class="s">'narrow'</span>, <span class="s">'| container says'</span>, width &gt;= <span class="n">400</span> ? <span class="s">'wide'</span> : <span class="s">'narrow'</span>);</code></pre></div><p><b>You should see:</b> <code>sidebar: media says wide | container says narrow</code>. Only the container query gives the right answer for the sidebar.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>They ask who should decide the layout: the page for the overall structure, the component for its own inside.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Containment/Container_queries" target="_blank" rel="noopener noreferrer">MDN: Container queries</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Media_queries/Using" target="_blank" rel="noopener noreferrer">MDN: Using media queries</a></li><li><a href="https://web.dev/learn/css/container-queries" target="_blank" rel="noopener noreferrer">web.dev: Container queries</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The styles come first, then the HTML they need.</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: the styles</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.slot</span> { <span class="a">container-type</span>: inline-size; }
+
+<span class="k">@container</span> (<span class="a">min-width</span>: <span class="n">400px</span>) {
+  <span class="t">.card</span> { <span class="a">display</span>: flex; }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>.slot</code> becomes the container that is measured.</p><p>The rule applies when that container is at least 400px wide, whatever the screen size.</p><p><code>.card</code> is inside the container. A container cannot style itself from its own query.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 2: the HTML</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;aside</span> <span class="a">class</span>=<span class="s">&quot;slot&quot;</span>&gt;   <span class="c">&lt;!-- narrow parent: stacked --&gt;</span>
+  <span class="t">&lt;article</span> <span class="a">class</span>=<span class="s">&quot;card&quot;</span>&gt;…<span class="t">&lt;/article</span>&gt;
+<span class="t">&lt;/aside</span>&gt;
+<span class="t">&lt;main</span> <span class="a">class</span>=<span class="s">&quot;slot&quot;</span>&gt;    <span class="c">&lt;!-- wide parent: side by side --&gt;</span>
+  <span class="t">&lt;article</span> <span class="a">class</span>=<span class="s">&quot;card&quot;</span>&gt;…<span class="t">&lt;/article</span>&gt;
+<span class="t">&lt;/main</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>The same card appears twice and needs no special class for either place.</p><p><code>.slot</code> is the container, and <code>.card</code> inside it is what changes.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/container-queries">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Pick the query</h4><p><b>Task:</b> Media or container query? a) hide the sidebar on phones, b) a card used in the sidebar and the main area, c) print styles.</p>
+      <details><summary>Show a hint</summary><p>Who decides: the page or the space around the part?</p></details><details><summary>Show the answer</summary><p>a) media, b) container, c) media.</p></details></div><div class="exercise"><h4>Exercise 2: Find the bug</h4><p><b>Task:</b> <code>.card { container-type: inline-size; } @container (min-width: 400px) { .card { display: flex; } }</code> does nothing. Why?</p>
+      <details><summary>Show a hint</summary><p>Who is measured, and who is styled?</p></details><details><summary>Show the answer</summary><p>An element cannot respond to its own container. Put <code>container-type</code> on a wrapper around the card.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> They replace media queries.</p><p><b>Reality:</b> They answer another question. The page, printing and personal settings still need media queries.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An element can query its own size.</p><p><b>Reality:</b> It responds to a container above it. Add a wrapper if there is none.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>container-type</code> has no side effects.</p><p><b>Reality:</b> With <code>inline-size</code>, the content no longer affects the container’s width, so some boxes can collapse.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need a container query for every responsive component.</p><p><b>Reality:</b> Many adapt by themselves with Grid, Flexbox wrapping or <code>clamp()</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A card needs a different class for each place.</p><p><b>Reality:</b> That was the old way. With a container query the same class works everywhere.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>container-type</code> on the parent.</li><li>Trying to style the container with its own query.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 35 seconds at a calm pace. Use your own words, not these.</p><p>Media queries respond to the viewport, container queries to a parent. I use media queries for page layout and preferences, and container queries for reusable components.</p><p>A good example is a product card. It may be in a narrow sidebar and in a wide main area on the same screen, so the screen size says nothing useful. With a container query the card adapts to its own space, and the page does not need special classes. I write the narrow version first as the default, so it still works in older browsers.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What are container units?</summary><p><code>cqi</code> is one percent of the container’s inline size. It lets text and spacing grow with the component.</p></details><details><summary>What are style queries?</summary><p>They ask about a value on the container, such as a custom property, instead of its size. Check browser support before relying on them.</p></details><details><summary>Can you use both kinds of query together?</summary><p>Yes, and most pages should. Media queries place the big areas, and container queries handle what is inside them.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> When are media queries still right?</summary><h4>Answer</h4><p>Page-level layout and user preferences such as reduced motion.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why <code>inline-size</code>?</summary><h4>Answer</h4><p>It lets queries use the width while height still follows content.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> The query never applies, even in a wide space. What do you check first?</summary><h4>Answer</h4><p>Whether a parent has <code>container-type</code>. Without one, there is nothing to measure.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which unit is 1% of the container's inline size?</summary><h4>Answer</h4><p><code>cqi</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> One card sits in two places on the same screen. Why does a media query fail?</summary><h4>Answer</h4><p>Both cards share one screen width, so it cannot tell them apart.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Page layout: media query. Component: container query.</li><li>Set <code>container-type</code> on a parent.</li><li>Style the children, not the container.</li><li>Name containers when they are nested.</li><li>Try Grid first. You may not need a query.</li></ul><p><b>The one rule to remember:</b> Let the page place things, and let each component fit the space it gets.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/container-queries-product-card.html">Container queries for a reusable product card</a> <span class="tag Medium">Medium</span></li><li><a href="../css/mobile-first-media-queries.html">Mobile-first media queries and the viewport meta tag</a> <span class="tag Easy">Easy</span></li><li><a href="../styling/custom-properties-tokens.html">CSS custom properties, @property and design tokens</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/container-queries">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../styling/custom-properties-tokens.html"><small>Previous</small>CSS custom properties, @property and design tokens</a><a class="next" href="../styling/styling-approaches.html"><small>Next</small>Styling approaches compared: CSS Modules, Tailwind, CSS-in-JS and zero-runtime CSS</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

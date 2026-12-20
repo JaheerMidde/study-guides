@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Command palette (Cmd+K): fuzzy search and keyboard control · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/command-palette-cmd-k">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">command-palette-cmd-k</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">command-palette-cmd-k</span><span class="tag chip">About 19 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/ui">ui</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/keyboard">keyboard</a></p>
+  <h1>Command palette (Cmd+K): fuzzy search and keyboard control</h1>
+  <p class="lede">You will be able to <b>build a Linear / VS Code-quality <code>Cmd+K</code> Command Palette</b> — implementing <b>weighted subsequence fuzzy search + match-character highlighting</b>, <b>ARIA Combobox (<code>aria-activedescendant</code>) keyboard control</b> (keeping typing focus in the <code>&lt;input&gt;</code> while moving highlight), <b>global shortcut handling (<code>Cmd+K</code> / <code>Ctrl+K</code> without hijacking inputs)</b>, <b>recent commands</b>, and <b>async/sub-command views</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design a <b><code>Cmd+K</code> Command Palette</b> with fuzzy search, match highlighting, and full keyboard control.</li><li>How do you score <b>fuzzy subsequence matches</b> so <code>'gco'</code> ranks <code>'Git: Checkout'</code> above <code>'Toggle Incognito'</code>?</li><li>Why use <b><code>aria-activedescendant</code></b> instead of moving DOM focus onto each <code>&lt;li&gt;</code> option when pressing <code>ArrowDown</code>?</li><li>What edge cases matter for the <b>global <code>Cmd+K</code> shortcut</b> and focus restoration?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Hard UI systems question checks whether you sweat real product ergonomics: <b>scoring fuzzy matches</b> (prefix &amp; word-boundary bonuses beat bare <code>indexOf</code>!), <b>match highlighting</b>, <b>focus management (<code>aria-activedescendant</code> so typing never stops)</b>, <b>cross-OS <code>metaKey || ctrlKey</code></b>, <b>wrapping Arrow navigation + <code>scrollIntoView({ block: 'nearest' })</code></b>, and <b>restoring focus to the opener on close</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Command palette (<code>Cmd+K</code>)</dt><dd>Keyboard-first modal launcher giving instant fuzzy access to actions, navigation, and settings from anywhere in the app.</dd></div><div><dt>Subsequence fuzzy match</dt><dd>Every query character appears in the candidate <b>in order</b> (not necessarily adjacent): <code>'gco'</code> matches <b><code>G</code></b><code>it: </code><b><code>C</code></b><code>heck</code><b><code>o</code></b><code>ut</code>.</dd></div><div><dt>Match scoring bonuses</dt><dd>Awarding higher points for <b>prefix match</b>, <b>word-boundary / camelCase match</b> (after space/<code>-</code>/<code>/</code>/<code>:</code>), and <b>consecutive character runs</b> — penalizing wide gaps.</dd></div><div><dt>Match indices highlighting</dt><dd>Returning <code>{ score, indices }</code> so the UI wraps matched character indices in <code>&lt;mark&gt;</code> (visual clarity showing <em>why</em> it matched).</dd></div><div><dt><code>aria-activedescendant</code></dt><dd>Pattern keeping real DOM <b>focus inside the <code>&lt;input&gt;</code></b> while announcing whichever <code>role='option'</code> ID is visually highlighted via <code>ArrowDown</code>/<code>ArrowUp</code>!</dd></div><div><dt>WAI-ARIA Combobox pattern</dt><dd><code>role='combobox'</code>, <code>aria-expanded</code>, <code>aria-controls={listboxId}</code>, <code>aria-activedescendant={activeOptionId}</code> on the <code>&lt;input&gt;</code> + <code>role='listbox'</code> / <code>role='option'</code> on results.</dd></div><div><dt><code>metaKey || ctrlKey</code></dt><dd>Cross-OS shortcut check: <b><code>Cmd+K</code></b> (<code>e.metaKey</code>) on macOS, <b><code>Ctrl+K</code></b> (<code>e.ctrlKey</code>) on Windows/Linux (always call <code>e.preventDefault()</code>!).</dd></div><div><dt><code>scrollIntoView({ block: 'nearest' })</code></dt><dd>Keeps the keyboard-highlighted option visible inside a scrollable result list <b>without</b> jarring jumps.</dd></div><div><dt>Mouse + keyboard harmony</dt><dd>Reset <code>activeIndex = 0</code> whenever <code>query</code> changes, update <code>activeIndex</code> on <code>pointermove</code> (only when mouse actually moves, not static hover during scrolling).</dd></div><div><dt>Recent / frecent actions</dt><dd>Showing the last 3–5 executed commands when the query is empty (<code>query === ''</code>) for instant repeat productivity.</dd></div><div><dt>Action context / disabled filtering</dt><dd>Dynamically hiding or disabling actions that don't apply to the current route/selection (e.g. <em>'Refund Order'</em> only on <code>/orders/:id</code>).</dd></div><div><dt>Focus restoration</dt><dd>Saving <code>document.activeElement</code> before opening via <code>Cmd+K</code> and calling <code>opener?.focus()</code> on <code>Escape</code> / dismiss (skipping if the command intentionally navigated/focused elsewhere).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Spotlight / Raycast for your own web app</h4><p>One mental model connects fuzzy ranking, focus, and keyboard speed.</p>
+    <ul><li><b>Fuzzy ranking (<code>gco</code>)</b> Smart librarian rewarding <b>initials &amp; consecutive runs</b> (<code>Git: Checkout</code>) over random scattered letters (<code>Toggle Incognito</code>).</li><li><b><code>aria-activedescendant</code></b> Keeping your hands glued to the <b>typing keyboard</b> while a spotlight beam moves down the list below — never breaking your typing flow.</li><li><b><code>Cmd+K</code> / <code>Ctrl+K</code> toggle</b> Press once to summon anywhere; press <code>Escape</code> (or <code>Cmd+K</code> again) to vanish right back where you were.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Global <code>keydown</code>: <code>(e.metaKey || e.ctrlKey) &amp;&amp; e.key.toLowerCase() === 'k'</code> -&gt; <code>e.preventDefault()</code>, toggle modal + save <code>opener</code><small>weighted fuzzy</small></div><div><b>2</b> On query change: run <b>weighted subsequence scorer</b> -&gt; sort by score DESC -&gt; reset <code>activeIndex = 0</code><small><code>indices</code> <code>&lt;mark&gt;</code></small></div><div><b>3</b> Highlight matched char <code>indices</code> using <b><code>&lt;mark&gt;</code></b> (via React nodes, NEVER <code>innerHTML</code>!)<small><code>activedescendant</code></small></div><div><b>4</b> Keep DOM focus in <code>&lt;input&gt;</code>; move highlight via <b><code>aria-activedescendant</code></b> + <code>scrollIntoView({ block: 'nearest' })</code><small><code>metaKey||ctrlKey</code></small></div><div><b>5</b> <code>Enter</code> executes <code>results[activeIndex]</code>; <code>Escape</code> closes &amp; restores <code>opener.focus()</code><small>reset <code>activeIndex=0</code></small></div></div>
+    <figcaption>Score fuzzy matches by <b>prefix, word-boundary, and consecutive streaks</b>, keep DOM focus inside <code>&lt;input&gt;</code> via <b><code>aria-activedescendant</code></b>, reset <b><code>activeIndex = 0</code> on query change</b>, and restore opener focus on <code>Escape</code>!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A plain <code>label.includes(query)</code> filter falls apart the moment someone types <code>'gco'</code> expecting <b><code>Git: Checkout</code></b> or <code>'stng'</code> expecting <b><code>Settings</code></b>. A <b>weighted subsequence fuzzy matcher</b> walks both strings once in <code>O(target.length)</code>: every query char must appear in order (otherwise return <code>null</code>), awarding bonuses for <b>start-of-string prefix</b>, <b>word boundaries</b> (after space, <code>:</code>, <code>-</code>, <code>/</code>, <code>_</code>), <b>consecutive hits</b>, and <b>exact case match</b>, while returning exact <b><code>indices[]</code></b> so you safely highlight matches with React <code>&lt;mark&gt;</code> nodes (zero <code>innerHTML</code> XSS).</p><p>For keyboard UX, <b>never steal DOM focus away from the <code>&lt;input&gt;</code></b> when pressing <code>ArrowDown</code> — otherwise users can't keep typing <code>'gc'</code> + <code>ArrowDown</code> + <code>'o'</code>! Instead, use the <b>WAI-ARIA Combobox pattern (<code>aria-activedescendant</code>)</b>: DOM focus stays inside <code>&lt;input&gt;</code>, <code>activeIndex</code> updates on <code>ArrowDown</code>/<code>ArrowUp</code> (calling <code>scrollIntoView({ block: 'nearest' })</code>), and screen readers announce the newly active option automatically.</p><p>Polish the real-world details: <b>toggle on <code>Cmd+K</code> / <code>Ctrl+K</code></b> (always <code>e.preventDefault()</code> so Chrome doesn't jump to the address bar on Ctrl+K), <b>case-insensitive <code>e.key.toLowerCase() === 'k'</code></b>, <b>reset <code>activeIndex = 0</code> on every query change</b>, guard <code>Enter</code> when <code>results.length === 0</code>, support <b>empty-query recent actions</b>, and <b>restore focus to <code>opener</code></b> on <code>Escape</code> (but NOT if the executed action deliberately focused a new element or navigated).</p><h3>Step 1: Wire the global <code>Cmd+K</code> / <code>Ctrl+K</code> shortcut cleanly</h3>
+      <p><b>What:</b> Check <code>(e.metaKey || e.ctrlKey) &amp;&amp; e.key.toLowerCase() === 'k'</code>. Call <b><code>e.preventDefault()</code></b> (on Windows Chrome, <code>Ctrl+K</code> focuses the browser search bar otherwise). <b>Why:</b> Watch: ignore <code>e.repeat</code> (holding keys down shouldn't strobe open/closed) and decide carefully whether to allow triggering inside <code>&lt;textarea&gt;</code>/<code>&lt;input&gt;</code> (usually <b>yes</b> for <code>Cmd+K</code> — VS Code/Linear do — while blocking bare letter shortcuts like <code>/</code>!).</p>
+      
+  
+  
+  
+  <h3>Step 2: Write the weighted subsequence fuzzy scorer (+ <code>indices</code>)</h3>
+      <p><b>What:</b> Verify all query chars match in order. Award: <b><code>+10</code> start-of-string</b>, <b><code>+8</code> word boundary</b>, <b><code>+6</code> consecutive match</b>, <b><code>+1</code> base hit</b>, <b><code>-gap</code> penalty</b> (distance between hits). Return <code>{ score, indices }</code> or <code>null</code>. <b>Why:</b> Many commands match a few letters. The score puts the one the person meant at the top.</p>
+      
+  
+  
+  
+  <h4>Why weighted fuzzy scoring beats <code>indexOf</code> &amp; unweighted match</h4><div class="scroll" tabindex="0" role="region" aria-label="Why weighted fuzzy scoring beats indexOf &amp; unweighted match"><table>
+  <thead><tr><th scope="col">Query <code>'gco'</code> against:</th><th scope="col">Bare <code>includes()</code></th><th scope="col">Unweighted fuzzy</th><th scope="col">Weighted fuzzy score</th></tr></thead>
+  <tbody><tr><th scope="row"><b><code>Git: Checkout</code></b></th><td>No match.</td><td>Match</td><td><b>HIGH</b> (prefix <code>G</code> + boundary <code>C</code> + close <code>o</code>!)</td></tr><tr><th scope="row"><code>Toggle Incognito</code></th><td>No match.</td><td>Match (tied)</td><td>Low (mid-word start, wide gap)</td></tr><tr><th scope="row"><code>Settings</code></th><td>No match.</td><td>No match</td><td><code>null</code> (filtered out)</td></tr></tbody></table></div>
+  <p>Always sort ties by <b>shorter label length</b> or <b>recent usage boost</b> so exact matches float straight to #1.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test our weighted fuzzy matcher on <code>'gco'</code> right in Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">fuzzyMatch</span>(query, target) {
+  <span class="k">const</span> q = query.<span class="f">toLowerCase</span>(), t = target.<span class="f">toLowerCase</span>();
+  <span class="k">let</span> qi = <span class="n">0</span>, score = <span class="n">0</span>, prevHit = -<span class="n">2</span>;
+  <span class="k">const</span> indices = [];
+  <span class="k">for</span> (<span class="k">let</span> ti = <span class="n">0</span>; ti &lt; t.length &amp;&amp; qi &lt; q.length; ti++) {
+    <span class="k">if</span> (t[ti] !== q[qi]) <span class="k">continue</span>;
+    score += <span class="n">1</span>;
+    <span class="k">if</span> (ti === <span class="n">0</span>) score += <span class="n">10</span>;                                <span class="c">// prefix bonus!</span>
+    <span class="k">if</span> (ti &gt; <span class="n">0</span> &amp;&amp; <span class="s">/[\s:\-/_]/</span>.<span class="f">test</span>(target[ti - <span class="n">1</span>])) score += <span class="n">8</span>; <span class="c">// word boundary!</span>
+    <span class="k">if</span> (ti === prevHit + <span class="n">1</span>) score += <span class="n">6</span>;                       <span class="c">// consecutive streak!</span>
+    <span class="k">else</span> <span class="k">if</span> (prevHit &gt;= <span class="n">0</span>) score -= Math.<span class="f">min</span>(<span class="n">3</span>, ti - prevHit - <span class="n">1</span>); <span class="c">// gap penalty</span>
+    prevHit = ti;
+    indices.<span class="f">push</span>(ti);
+    qi++;
+  }
+  <span class="k">return</span> qi === q.length ? { score, indices } : <span class="n">null</span>;
+}
+console.<span class="f">log</span>(<span class="s">'Git: Checkout -&gt;'</span>, <span class="f">fuzzyMatch</span>(<span class="s">'gco'</span>, <span class="s">'Git: Checkout'</span>));
+console.<span class="f">log</span>(<span class="s">'Toggle Incognito -&gt;'</span>, <span class="f">fuzzyMatch</span>(<span class="s">'gco'</span>, <span class="s">'Toggle Incognito'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Git: Checkout -&gt; { score: 15, indices: [ 0, 5, 10 ] }
+Toggle Incognito -&gt; { score: 6, indices: [ 2, 9, 10 ] }</pre><p><b><code>Git: Checkout</code> scores <code>15</code></b> vs <b><code>Toggle Incognito</code> scoring <code>6</code></b> — exact intuitive ranking plus exact character <code>indices</code> for <code>&lt;mark&gt;</code> highlighting.</p></div>
+  <h3>Step 3: Highlight matches safely (NEVER <code>innerHTML</code>!)</h3>
+      <p><b>What:</b> Build React spans/marks from the returned <code>indices</code> <code>Set</code>: <code>chars.map((ch, i) =&gt; hitSet.has(i) ? &lt;mark key={i}&gt;{ch}&lt;/mark&gt; : ch)</code> — 100% immune to XSS even on user-generated command labels. <b>Why:</b> People see why a result matched, and no text can be run as HTML.</p>
+      
+  
+  
+  
+  <h3>Step 4: Keep focus in <code>&lt;input&gt;</code> with <b><code>aria-activedescendant</code></b></h3>
+      <p><b>What:</b> Put <code>role='combobox'</code>, <code>aria-expanded='true'</code>, <code>aria-controls={listId}</code>, <code>aria-activedescendant={activeOpt?.id}</code> on <code>&lt;input&gt;</code>. Add <code>role='listbox'</code> on <code>&lt;ul&gt;</code> and <code>role='option'</code> + <code>aria-selected</code> on each <code>&lt;li&gt;</code>. <b>Why:</b> Wrap <code>ArrowDown</code>/<code>ArrowUp</code> cleanly and call <code>activeEl.scrollIntoView({ block: 'nearest' })</code>.</p>
+      
+  
+  
+  
+  <h3>Step 5: Add empty-query recents, disabled guards, &amp; <code>activeIndex</code> reset</h3>
+      <p><b>What:</b> Reset <b><code>activeIndex = 0</code></b> every time <code>query</code> changes (so pressing <code>Enter</code> right after typing always runs the <b>top match</b>). Show recent commands when <code>query.trim() === ''</code>, and ignore disabled/empty states on <code>Enter</code>. <b>Why:</b> People type and press Enter without looking, so the first result must always be the selected one.</p>
+      
+  
+  
+  
+  <h3>Step 6: Close cleanly &amp; handle focus restoration</h3>
+      <p><b>What:</b> Pressing <code>Escape</code> closes the palette and calls <b><code>opener?.focus()</code></b> (if still connected). Executing an action closes the palette first, then runs <code>action.run()</code> — letting commands like <em>'Focus Search'</em> keep their own new focus instead of overwriting it. <b>Why:</b> Keyboard users continue where they were, instead of starting again at the top of the page.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Sub-millisecond weighted fuzzy matching, safe <code>&lt;mark&gt;</code> highlighting, zero-interruption keyboard flow, and full screen-reader Combobox compliance.</p><p><b>What it does not:</b> Client-side fuzzy matching handles up to <b>~5,000 commands</b> effortlessly; for 100k+ docs/pages, combine instant local commands with a debounced <b>server search API</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Greedy single-pass vs optimal DP fuzzy alignment (<code>fzf</code> style)</h3><p><b>Note on <code>fuzzyMatch</code> greedy edge case:</b> greedy single-pass works great for 98% of commands (<code>'gco'</code>), though if a query letter appears early <em>mid-word</em> and later at a <em>word boundary</em> (e.g. <code>'c'</code> in <code>'Arc: Commit'</code>), a tiny memoized DP/Smith-Waterman scorer (or <b><code>cmdk</code></b> / <b><code>fuse.js</code></b> / <b><code>fzf</code></b> algorithm) finds the true optimal alignment.</p><h3>Handling IME <code>e.isComposing</code> on <code>Enter</code> key</h3><p><b>Don't forget IME composition (<code>e.isComposing</code>):</b> never run <code>Enter</code> to execute a command while a Japanese/Chinese/Korean user is hitting <code>Enter</code> just to confirm a composed IME word.</p><h3>Cmd+K polish checklist</h3><ul><li><b>Global shortcut.</b> <code>(metaKey || ctrlKey) &amp;&amp; key.toLowerCase() === 'k'</code> + <code>preventDefault()</code> + ignore <code>e.repeat</code>.</li><li><b>Typing + Arrows.</b> DOM focus stays in <code>&lt;input&gt;</code>; <code>aria-activedescendant</code> + reset <code>activeIndex = 0</code> on query change.</li><li><b>Safe highlight + close.</b> React <code>&lt;mark&gt;</code> from <code>indices</code> (no <code>innerHTML</code>); check <code>!e.isComposing</code> on <code>Enter</code>.</li></ul><h3>Combining local commands with debounced server search</h3><p><b>Trap focus inside the modal overlay too</b> — mark the background <code>inert</code> so screen readers stay inside the <code>Cmd+K</code> dialog while open.</p><h3>Why <code>Escape</code> restores focus while <code>Enter</code> lets the command own focus</h3><p><b>Action execution order:</b> close palette <em>before</em> running <code>cmd.run()</code>, and <b>only</b> restore <code>opener.focus()</code> on cancel (<code>Escape</code>), NOT when <code>cmd.run()</code> navigates or focuses a specific editor.</p>
+  <h4>Command Palette (<code>Cmd+K</code>) architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Command Palette (Cmd+K) architecture"><table>
+  <thead><tr><th scope="col">Piece</th><th scope="col">Design</th></tr></thead>
+  <tbody><tr><th scope="row">Shortcut</th><td><code>(e.metaKey || e.ctrlKey) &amp;&amp; e.key.toLowerCase() === 'k'</code>, <code>preventDefault()</code>, <code>!e.repeat</code></td></tr><tr><th scope="row">Fuzzy scorer</th><td>Subsequence match + prefix/boundary/streak bonuses − gap penalty -&gt; <code>{ score, indices }</code></td></tr><tr><th scope="row">Highlighting</th><td>React <code>&lt;mark&gt;</code> nodes from <code>indices</code> <code>Set</code> (zero <code>innerHTML</code> XSS)</td></tr><tr><th scope="row">A11y focus</th><td>WAI-ARIA <b>Combobox</b> (<code>aria-activedescendant</code>) keeps DOM focus inside <code>&lt;input&gt;</code>!</td></tr><tr><th scope="row">Lifecycle</th><td>Reset <code>activeIndex = 0</code> on query change; <code>Escape</code> restores <code>opener.focus()</code></td></tr></tbody></table></div>
+  <p>Guard <code>Enter</code> with <b><code>!e.nativeEvent.isComposing</code></b> so CJK IME users never accidentally launch commands.</p>
+  
+  <h3>Non-obvious ranking detail</h3><ul><li><b>Empty query UX.</b> Show <b>recent / pinned commands</b> when <code>query === ''</code> (and cap total rendered items, e.g. top 20–30, for instant DOM).</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify:</b> type <code>'gco'</code> → <code>'Git: Checkout'</code> ranks #1 with <code>G/C/o</code> highlighted; hold <code>ArrowDown</code> scrolls cleanly; <code>Ctrl+K</code> doesn't jump to browser URL bar.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isCmdK = (e) =&gt; (e.metaKey || e.ctrlKey) &amp;&amp; e.key.<span class="f">toLowerCase</span>() === <span class="s">'k'</span> &amp;&amp; !e.repeat;
+console.<span class="f">log</span>(<span class="s">'mac Cmd+K:'</span>, <span class="f">isCmdK</span>({ metaKey: <span class="n">true</span>, ctrlKey: <span class="n">false</span>, key: <span class="s">'k'</span>, repeat: <span class="n">false</span> }));</code></pre></div><p><b>You should see:</b> <code>mac Cmd+K: true</code> — handles macOS <code>Cmd</code>, Windows/Linux <code>Ctrl</code>, Shift+K cap, and ignores key-repeat flicker!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers write a <b>weighted subsequence scorer returning <code>indices</code></b>, render <b><code>&lt;mark&gt;</code> safely without <code>innerHTML</code></b>, use <b><code>aria-activedescendant</code> Combobox</b> so typing never stops, handle <b><code>preventDefault()</code> + <code>!e.repeat</code> + IME <code>isComposing</code></b>, reset <b><code>activeIndex = 0</code></b>, and manage <b>focus return</b> cleanly on cancel vs execute.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA APG: Combobox Pattern (<code>aria-activedescendant</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-activedescendant" target="_blank" rel="noopener noreferrer">MDN: <code>aria-activedescendant</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing" target="_blank" rel="noopener noreferrer">MDN: <code>KeyboardEvent.isComposing</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Wire the global toggle cleanly at app root (note <code>preventDefault()</code> + <code>!e.repeat</code>!):</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accessible Cmd+K Command Palette</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useId, useMemo, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">fuzzyMatch</span>(query, target) {
+  <span class="k">const</span> q = query.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
+  <span class="k">if</span> (!q) <span class="k">return</span> { score: <span class="n">0</span>, indices: [] };
+  <span class="k">const</span> t = target.<span class="f">toLowerCase</span>();
+  <span class="k">let</span> qi = <span class="n">0</span>, score = <span class="n">0</span>, prevHit = -<span class="n">2</span>;
+  <span class="k">const</span> indices = [];
+  <span class="k">for</span> (<span class="k">let</span> ti = <span class="n">0</span>; ti &lt; t.length &amp;&amp; qi &lt; q.length; ti++) {
+    <span class="k">if</span> (t[ti] !== q[qi]) <span class="k">continue</span>;
+    score += <span class="n">1</span>;
+    <span class="k">if</span> (ti === <span class="n">0</span>) score += <span class="n">10</span>;
+    <span class="k">if</span> (ti &gt; <span class="n">0</span> &amp;&amp; <span class="s">/[\s:\-/_]/</span>.<span class="f">test</span>(target[ti - <span class="n">1</span>])) score += <span class="n">8</span>;
+    <span class="k">if</span> (ti === prevHit + <span class="n">1</span>) score += <span class="n">6</span>;
+    <span class="k">else</span> <span class="k">if</span> (prevHit &gt;= <span class="n">0</span>) score -= Math.<span class="f">min</span>(<span class="n">3</span>, ti - prevHit - <span class="n">1</span>);
+    prevHit = ti;
+    indices.<span class="f">push</span>(ti);
+    qi++;
+  }
+  <span class="k">return</span> qi === q.length ? { score, indices } : <span class="n">null</span>;
+}
+
+<span class="k">function</span> <span class="f">HighlightedLabel</span>({ text, indices }) {
+  <span class="k">const</span> hitSet = <span class="k">new</span> <span class="f">Set</span>(indices);
+  <span class="k">return</span> (
+    <span class="t">&lt;span</span>&gt;
+      {[...text].<span class="f">map</span>((ch, i) =&gt; (hitSet.<span class="f">has</span>(i) ? <span class="t">&lt;mark</span> <span class="a">key</span>={i}&gt;{ch}<span class="t">&lt;/mark</span>&gt; : ch))}
+    <span class="t">&lt;/span</span>&gt;
+  );
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CommandPalette</span>({ commands, open, onClose }) {
+  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> [activeIndex, setActiveIndex] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> inputRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> openerRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> listId = <span class="f">useId</span>();
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (open) {
+      openerRef.current = document.activeElement;
+      <span class="f">setQuery</span>(<span class="s">''</span>);
+      <span class="f">setActiveIndex</span>(<span class="n">0</span>);
+      inputRef.current?.<span class="f">focus</span>();
+    }
+  }, [open]);
+
+  <span class="k">const</span> results = <span class="f">useMemo</span>(() =&gt; {
+    <span class="k">const</span> scored = commands
+      .<span class="f">map</span>((cmd) =&gt; {
+        <span class="k">const</span> hit = <span class="f">fuzzyMatch</span>(query, cmd.label);
+        <span class="k">return</span> hit ? { cmd, ...hit } : <span class="n">null</span>;
+      })
+      .<span class="f">filter</span>(Boolean);
+    scored.<span class="f">sort</span>((a, b) =&gt; b.score - a.score || a.cmd.label.length - b.cmd.label.length);
+    <span class="k">return</span> scored.<span class="f">slice</span>(<span class="n">0</span>, <span class="n">25</span>);
+  }, [commands, query]);
+
+  <span class="k">if</span> (!open) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> active = results[activeIndex];
+
+  <span class="k">function</span> <span class="f">handleCancel</span>() {
+    <span class="f">onClose</span>();
+    <span class="k">if</span> (openerRef.current?.isConnected) openerRef.current.<span class="f">focus</span>();
+  }
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">if</span> (e.nativeEvent.isComposing) <span class="k">return</span>; <span class="c">// IME safety!</span>
+    <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) { e.<span class="f">preventDefault</span>(); <span class="f">handleCancel</span>(); }
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowDown'</span> &amp;&amp; results.length) {
+      e.<span class="f">preventDefault</span>();
+      <span class="f">setActiveIndex</span>((i) =&gt; (i + <span class="n">1</span>) % results.length);
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowUp'</span> &amp;&amp; results.length) {
+      e.<span class="f">preventDefault</span>();
+      <span class="f">setActiveIndex</span>((i) =&gt; (i - <span class="n">1</span> + results.length) % results.length);
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Enter'</span> &amp;&amp; active) {
+      e.<span class="f">preventDefault</span>();
+      <span class="f">onClose</span>();          <span class="c">// close first so cmd.run() owns any new focus!</span>
+      active.cmd.<span class="f">run</span>();
+    }
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;dialog&quot;</span> <span class="a">aria-modal</span>=<span class="s">&quot;true&quot;</span> <span class="a">aria-label</span>=<span class="s">&quot;Command palette&quot;</span>&gt;
+      <span class="t">&lt;input</span>
+        <span class="a">ref</span>={inputRef}
+        <span class="a">role</span>=<span class="s">&quot;combobox&quot;</span>
+        <span class="a">aria-expanded</span>=<span class="s">&quot;true&quot;</span>
+        <span class="a">aria-controls</span>={listId}
+        <span class="a">aria-activedescendant</span>={active ? <span class="s">`${listId}-${active.cmd.id}`</span> : <span class="n">undefined</span>}
+        <span class="a">value</span>={query}
+        <span class="a">onChange</span>={(e) =&gt; { <span class="f">setQuery</span>(e.target.value); <span class="f">setActiveIndex</span>(<span class="n">0</span>); }}
+        <span class="a">onKeyDown</span>={onKeyDown}
+        <span class="a">placeholder</span>=<span class="s">&quot;Type a command...&quot;</span>
+      /&gt;
+      <span class="t">&lt;ul</span> <span class="a">id</span>={listId} <span class="a">role</span>=<span class="s">&quot;listbox&quot;</span>&gt;
+        {results.<span class="f">map</span>((r, i) =&gt; (
+          <span class="t">&lt;li</span>
+            <span class="a">key</span>={r.cmd.id}
+            <span class="a">id</span>={<span class="s">`${listId}-${r.cmd.id}`</span>}
+            <span class="a">role</span>=<span class="s">&quot;option&quot;</span>
+            <span class="a">aria-selected</span>={i === activeIndex}
+            <span class="a">onClick</span>={() =&gt; { <span class="f">onClose</span>(); r.cmd.<span class="f">run</span>(); }}
+          &gt;
+            <span class="t">&lt;HighlightedLabel</span> <span class="a">text</span>={r.cmd.label} <span class="a">indices</span>={r.indices} /&gt;
+          <span class="t">&lt;/li</span>&gt;
+        ))}
+        {results.length === <span class="n">0</span> &amp;&amp; <span class="t">&lt;li</span>&gt;No matching commands&lt;/li&gt;}
+      <span class="t">&lt;/ul</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>fuzzyMatch</code> rewards <b>prefix (<code>+10</code>)</b>, <b>word boundary (<code>+8</code>)</b>, and <b>consecutive streak (<code>+6</code>)</b> while penalizing wide gaps — returning exact <code>indices</code>.</p><p><code>HighlightedLabel</code> renders React <code>&lt;mark&gt;</code> nodes directly (100% XSS-safe, zero <code>innerHTML</code>!).</p><p>DOM focus stays locked inside <code>&lt;input&gt;</code> using <b><code>aria-activedescendant</code></b> so typing + arrowing never fight each other.</p><p><code>Enter</code> closes first so <code>active.cmd.run()</code> can set focus anywhere; <code>Escape</code> restores <code>openerRef.current.focus()</code>; <code>isComposing</code> protects CJK IME users.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Cross-OS global Cmd+K / Ctrl+K shortcut hook</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="f">useEffect</span>(() =&gt; {
+  <span class="k">const</span> onKey = (e) =&gt; {
+    <span class="k">if</span> ((e.metaKey || e.ctrlKey) &amp;&amp; e.key.<span class="f">toLowerCase</span>() === <span class="s">'k'</span> &amp;&amp; !e.repeat) {
+      e.<span class="f">preventDefault</span>(); <span class="c">// stops Chrome Ctrl+K jumping to address bar!</span>
+      <span class="f">setOpen</span>((prev) =&gt; !prev);
+    }
+  };
+  window.<span class="f">addEventListener</span>(<span class="s">'keydown'</span>, onKey);
+  <span class="k">return</span> () =&gt; window.<span class="f">removeEventListener</span>(<span class="s">'keydown'</span>, onKey);
+}, []);</code></pre></div>
+    
+    <div class="notes"><p>Always use <code>e.key.toLowerCase() === 'k'</code> so <code>Shift</code> or <code>Caps Lock</code> never breaks the shortcut.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/command-palette-cmd-k">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why <code>aria-activedescendant</code> instead of moving focus to <code>&lt;li&gt;</code>?</h4><p><b>Task:</b> If pressing <code>ArrowDown</code> calls <code>li.focus()</code>, what happens when the user types the next letter <code>'t'</code>?</p>
+      <details><summary>Show a hint</summary><p>Where do keystrokes go?</p></details><details><summary>Show the answer</summary><p>Keystrokes stop landing in the search <b><code>&lt;input&gt;</code></b> <code>aria-activedescendant</code> keeps DOM focus inside <code>&lt;input&gt;</code> while announcing the highlighted option to screen readers.</p></details></div><div class="exercise"><h4>Exercise 2: Why call <code>e.preventDefault()</code> on <code>Ctrl+K</code>?</h4><p><b>Task:</b> What happens in Chrome/Edge on Windows if you forget <code>e.preventDefault()</code>?</p>
+      <details><summary>Show a hint</summary><p>Browser default shortcut.</p></details><details><summary>Show the answer</summary><p>Chrome jumps straight to the <b>address bar search</b> instead of keeping focus inside your Command Palette.</p></details></div><div class="exercise"><h4>Exercise 3: Why close on <code>Enter</code> <em>without</em> forcing <code>opener.focus()</code>?</h4><p><b>Task:</b> The user executes <code>'Focus Search Box'</code> from <code>Cmd+K</code>. What breaks if <code>Enter</code> always restores <code>opener.focus()</code>?</p>
+      <details><summary>Show a hint</summary><p>Competing focus targets.</p></details><details><summary>Show the answer</summary><p><code>opener.focus()</code> would immediately <b>steal focus back</b> from the Search Box the command just focused. Only restore <code>opener</code> on cancel (<code>Escape</code>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>label.toLowerCase().includes(query)</code> is good enough for a <code>Cmd+K</code> palette.</p><p><b>Reality:</b> Power users expect subsequence fuzzy search (<code>'gco'</code> → <code>'Git: Checkout'</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Building highlighted text with <code>label.replace(..., '&lt;mark&gt;$&amp;&lt;/mark&gt;')</code> + <code>dangerouslySetInnerHTML</code> is safe.</p><p><b>Reality:</b> Classic <b>XSS risk</b> on dynamic titles/items — build React <code>&lt;mark&gt;</code> nodes from <code>indices</code> instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Pressing <code>ArrowDown</code> should move DOM focus out of the search <code>&lt;input&gt;</code>.</p><p><b>Reality:</b> Breaks typing flow — keep focus in <code>&lt;input&gt;</code> and use <b><code>aria-activedescendant</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only checking <code>e.key === 'k'</code> (lowercase) is safe.</p><p><b>Reality:</b> Caps Lock emits <code>'K'</code> — always check <code>e.key.toLowerCase() === 'k'</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>activeIndex</code> stays safe when the user keeps typing.</p><p><b>Reality:</b> If <code>results</code> shrinks from 10 to 2 while <code>activeIndex</code> is <code>7</code>, <code>results[7]</code> is <code>undefined</code>! Always reset <b><code>activeIndex = 0</code></b> on query change.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>e.preventDefault()</code> on <code>Ctrl+K</code> / <code>Cmd+K</code> (or forgetting <code>!e.repeat</code>).</li><li>Using <code>dangerouslySetInnerHTML</code> to highlight matching characters.</li><li>Not resetting <code>activeIndex = 0</code> when <code>query</code> changes.</li><li>Not checking <code>e.nativeEvent.isComposing</code> on <code>Enter</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>For a Cmd+K command palette I listen globally for (e.metaKey || e.ctrlKey) &amp;&amp; e.key.toLowerCase() === 'k' with preventDefault and !e.repeat so it works cross-OS without fighting Chrome's address bar. Search uses a weighted subsequence fuzzy matcher awarding bonuses for prefix, word-boundary and consecutive matches while penalizing gaps, returning character indices so React renders safe &lt;mark&gt; highlights with zero innerHTML XSS. For keyboard ergonomics I use the WAI-ARIA Combobox pattern with aria-activedescendant, keeping DOM focus inside the input so users can type and arrow seamlessly, resetting activeIndex to 0 on every query change, ignoring Enter while IME is composing, closing before executing so commands own any new focus, and restoring opener focus on Escape.</p><p>When the query is empty I show recent or pinned commands for fast repeat actions, and if search expands beyond a few thousand items I keep local commands instant while merging debounced server search results.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use <code>aria-activedescendant</code> instead of <code>.focus()</code> on result rows?</summary><p>Keeps typing focus inside <code>&lt;input&gt;</code> so users can keep typing and pressing Arrows simultaneously, while still informing screen readers which option is active.</p></details><details><summary>Why reset <code>activeIndex = 0</code> whenever <code>query</code> changes?</summary><p>Prevents <code>activeIndex</code> going out of bounds as results shrink, and ensures pressing <code>Enter</code> executes the top match.</p></details><details><summary>How do you highlight fuzzy matches without XSS risk?</summary><p>Return matched character <code>indices</code> from the scorer and render React <code>&lt;mark&gt;</code> elements instead of <code>dangerouslySetInnerHTML</code>.</p></details><details><summary>When should <code>opener.focus()</code> run vs NOT run?</summary><p>Run on cancel (<code>Escape</code> / dismiss); skip on <code>Enter</code> execution so commands that navigate or focus another control win cleanly.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which ARIA attribute keeps DOM focus in the <code>&lt;input&gt;</code> while announcing the active result option?</summary><h4>Answer</h4><p><code>aria-activedescendant</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What must happen to <code>activeIndex</code> whenever <code>query</code> changes?</summary><h4>Answer</h4><p>Reset to <b><code>0</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why check <code>e.metaKey || e.ctrlKey</code> and <code>e.key.toLowerCase() === 'k'</code>?</summary><h4>Answer</h4><p>Works on both macOS (<code>Cmd</code>) and Windows/Linux (<code>Ctrl</code>), even with Caps Lock on.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why ignore <code>e.nativeEvent.isComposing</code> on <code>Enter</code>?</summary><h4>Answer</h4><p>Avoids launching a command while a CJK IME user is confirming a word.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why avoid <code>dangerouslySetInnerHTML</code> for <code>&lt;mark&gt;</code> highlights?</summary><h4>Answer</h4><p>Prevents <b>XSS</b> on dynamic labels/records — use React nodes from <code>indices</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name 3 bonuses in a weighted fuzzy matcher.</summary><h4>Answer</h4><p>Start-of-string <b>prefix</b>, <b>word boundary</b> (after space/<code>-</code>/<code>/</code>/<code>:</code>), and <b>consecutive streak</b> (minus gap penalty).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Shortcut: <b><code>(metaKey || ctrlKey) &amp;&amp; key.toLowerCase() === 'k' &amp;&amp; !e.repeat</code></b> + <code>preventDefault()</code>.</li><li>Weighted fuzzy match: <b>prefix + word boundary + consecutive streak − gap</b> -&gt; safe <b><code>&lt;mark&gt;</code></b> from <code>indices</code>.</li><li>ARIA Combobox (<b><code>aria-activedescendant</code></b>) keeps typing focus inside <b><code>&lt;input&gt;</code></b>.</li><li>Reset <b><code>activeIndex = 0</code></b> on query change; check <b><code>isComposing</code></b>; restore focus on <b><code>Escape</code> only</b>.</li><li>Show recent/pinned actions when <code>query === ''</code> and cap rendered items (~25).</li><li>For huge datasets, merge instant local commands with debounced server search.</li></ul><p><b>The one rule to remember:</b> Score boundaries and streaks, keep focus in the input, reset active to zero, and restore focus only on cancel.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../vanilla/custom-modal-overlay.html">Custom Modal Overlay (native DOM, accessible)</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/file-explorer-tree.html">File explorer: an expandable folder tree with rename and keyboard support</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/autocomplete-build.html">Build an autocomplete box</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/accessibility">Accessibility</a><a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/command-palette-cmd-k">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/file-explorer-tree.html"><small>Previous</small>File explorer: an expandable folder tree with rename and keyboard support</a><a class="next" href="../extras/chat-ui-autoscroll-optimistic.html"><small>Next</small>Chat UI: message list, auto-scroll and optimistic send</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

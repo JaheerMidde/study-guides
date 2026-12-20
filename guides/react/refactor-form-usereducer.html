@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Refactor a form with 9 useState calls into a useReducer · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/refactor-form-usereducer">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">refactor-form-usereducer</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">refactor-form-usereducer</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/refactoring">refactoring</a></p>
+  <h1>Refactor a form with 9 useState calls into a useReducer</h1>
+  <p class="lede">You will know <b>when 9 scattered <code>useState</code> calls belong in a <code>useReducer</code></b>, how to design <b>clean semantic actions (<code>FIELD_CHANGED</code>, <code>SUBMIT_START</code>, <code>SUBMIT_ERROR</code>, <code>RESET</code>)</b>, <b>impossible-state elimination</b>, <b>pure unit-testable reducers</b>, and <b>the bonus win: <code>dispatch</code> is guaranteed referentially stable forever.</b></p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>When is <code>useReducer</code> clearly better than 9 separate <code>useState</code> calls?</li><li>How do you design actions in <code>useReducer</code> — setter-style (<code>SET_NAME</code>) vs event-style (<code>FIELD_CHANGED</code> / <code>SUBMIT_START</code>)?</li><li>Why is a reducer easier to unit test than 9 <code>useState</code> setters inside a component?</li><li>What bonus performance benefit does <code>dispatch</code> have when passed to child fields or Context?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Practical Medium React refactoring interview. Interviewers aren't testing boilerplate syntax — they check <b>whether you group <em>coupled</em> state transitions cleanly</b> (like <code>SUBMIT_START</code> flipping status, clearing errors, and incrementing attempt count atomically) and <b>test the pure reducer with zero React rendering</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>useReducer(reducer, initial)</code></dt><dd>React hook managing complex or <b>coupled</b> state through a pure function <code>(state, action) =&gt; nextState</code> and a stable <code>dispatch(action)</code>.</dd></div><div><dt>Pure reducer</dt><dd>Given the same <code>(state, action)</code>, always returns the exact same new state — <b>zero</b> side effects (<code>fetch</code>, <code>Date.now()</code>, mutations).</dd></div><div><dt>Action object</dt><dd>Plain object describing <b>what happened</b> (e.g. <code>{ type: 'SUBMIT_START' }</code>, <code>{ type: 'FIELD_CHANGED', field: 'email', value: '...' }</code>).</dd></div><div><dt>Coupled state transitions</dt><dd>When one user event updates <b>3–4 fields together</b> (e.g. <code>SUBMIT_SUCCESS</code> sets <code>status: 'success'</code>, clears <code>errors</code>, resets <code>dirty: false</code>!).</dd></div><div><dt>Impossible state</dt><dd>A broken combination allowed by scattered booleans — e.g. <code>isSubmitting: true</code> AND <code>isSuccess: true</code> AND <code>error: 'Bad email'</code> simultaneously.</dd></div><div><dt>Event-style actions</dt><dd>Naming actions after <b>what the user did</b> (<code>SUBMIT_CLICKED</code>, <code>STEP_NEXT</code>), not dumb setters (<code>SET_LOADING</code>, <code>SET_ERROR</code>) — keeps business rules inside the reducer.</dd></div><div><dt>Stable <code>dispatch</code> identity</dt><dd>React guarantees <code>dispatch</code> <b>never changes reference</b> across renders — ideal for <code>React.memo</code> child inputs and <code>DispatchContext</code>!</dd></div><div><dt>Exhaustive <code>switch</code></dt><dd>Handling every action type cleanly (throwing/returning state on <code>default</code>, or TS <code>never</code> check so new actions can't be forgotten).</dd></div><div><dt>Lazy initializer (<code>3rd arg</code>)</dt><dd><code>useReducer(reducer, rawProps, initFn)</code> computes initial state <b>only once on mount</b> (avoids recomputing heavy initial state every render).</dd></div><div><dt>Field-level validation</dt><dd>Computing <code>errors</code> purely inside the reducer (on blur/change/submit) or deriving cleanly during render.</dd></div><div><dt><code>dirty</code> flag / <code>reset</code></dt><dd>Tracking whether the user edited anything (to warn before leaving) and restoring exact <code>initialState</code> with one <code>{ type: 'RESET' }</code> action.</dd></div><div><dt>When NOT to use <code>useReducer</code></dt><dd>Simple 1–2 independent flags (<code>isOpen</code>, <code>query</code>) — stick with plain <code>useState</code>!</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: 9 loose light switches vs a labeled airline cockpit checklist</h4><p>One visual makes <code>useReducer</code> vs 9 <code>useState</code>s click immediately.</p>
+    <ul><li><b>9 <code>useState</code> calls</b> Pressing <b>Takeoff</b> means flipping 5 separate switches yourself — easy to forget switch #4 and leave <code>errorBanner = true</code> while <code>isSubmitting = true</code>!</li><li><b><code>useReducer</code> (<code>dispatch({ type: 'SUBMIT_START' })</code>)</b> Pressing <b>one</b> labeled event button runs the entire atomic transition inside one pure, testable function.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Group the 9 states into <code>{ values, touched, errors, status, submitCount }</code><small>atomic transitions</small></div><div><b>2</b> Model <b><code>status: 'idle' | 'submitting' | 'success' | 'error'</code></b> (no impossible booleans)<small>no impossible states</small></div><div><b>3</b> Write <b>event-style actions</b>: <code>FIELD_CHANGED</code>, <code>FIELD_BLURRED</code>, <code>SUBMIT_START</code>, <code>SUBMIT_SUCCESS</code>, <code>SUBMIT_ERROR</code>, <code>RESET</code><small>event-style actions</small></div><div><b>4</b> Keep reducer <b>100% pure</b> (call <code>fetch</code> in handler, dispatch outcomes)<small>pure &amp; testable</small></div><div><b>5</b> Test the reducer directly in Vitest with zero DOM.<small>stable <code>dispatch</code></small></div></div>
+    <figcaption>Move 9 scattered <code>useState</code> calls into <b><code>useReducer</code></b> when <b>one event updates several fields together</b> — model explicit <code>status</code> unions, keep the reducer <b>pure</b>, and enjoy a <b>forever-stable <code>dispatch</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When a form grows to 9 separate <code>useState</code> calls (<code>email</code>, <code>password</code>, <code>name</code>, <code>isSubmitting</code>, <code>isSuccess</code>, <code>submitError</code>, <code>fieldErrors</code>, <code>touched</code>, <code>dirty</code>), updating one event like <em>Submit</em> requires calling 4–5 setters in sync — making it trivially easy to leave stale errors or contradictory booleans (<code>isSubmitting: true &amp;&amp; isSuccess: true</code>).</p><p>Refactoring into <b><code>useReducer</code></b> collects everything into <b>one cohesive state object</b> and moves all transition rules into a <b>single pure <code>(state, action) =&gt; nextState</code> function</b> outside the component. Now <code>dispatch({ type: 'SUBMIT_START' })</code> atomically flips <code>status: 'submitting'</code>, clears <code>submitError</code>, and marks all fields <code>touched</code> in <b>one readable, unit-testable step</b>.</p><p>Remember two senior details: (1) write <b>event-style actions</b> (<code>FIELD_CHANGED</code>, <code>SUBMIT_ERROR</code>), NOT thin setter wrappers (<code>SET_IS_SUBMITTING</code>); (2) keep the reducer <b>100% pure</b> — run <code>fetch()</code> inside your <code>handleSubmit</code> async handler and <code>dispatch</code> the result (<code>SUBMIT_SUCCESS</code> or <code>SUBMIT_ERROR</code>). Bonus: <code>dispatch</code> keeps the <b>exact same reference forever</b>, never breaking <code>React.memo</code> children or <code>DispatchContext</code>!</p><h3>Step 1: Audit the 9 <code>useState</code> calls &amp; kill impossible states</h3>
+      <p><b>What:</b> Replace <code>isSubmitting</code> + <code>isSuccess</code> + <code>isError</code> with <b>one union</b>: <code>status: 'idle' | 'submitting' | 'success' | 'error'</code>. <b>Why:</b> Group related data cleanly: <code>{ values, touched, errors, status, formError, dirty }</code>.</p>
+      
+  
+  
+  
+  <h3>Step 2: Design semantic event-style actions (NOT dumb setters)</h3>
+      <p><b>What:</b> Bad: <code>SET_LOADING</code>, <code>SET_FORM_ERROR</code>, <code>SET_EMAIL</code>. Good: <b><code>FIELD_CHANGED</code></b>, <b><code>FIELD_BLURRED</code></b>, <b><code>SUBMIT_START</code></b>, <b><code>SUBMIT_SUCCESS</code></b>, <b><code>SUBMIT_ERROR</code></b>, <b><code>RESET</code></b>. <b>Why:</b> Centralizes business logic inside the reducer so components simply report <em>what happened</em>.</p>
+      
+  
+  
+  
+  <h4>9 <code>useState</code> calls vs <code>useReducer</code></h4><div class="scroll" tabindex="0" role="region" aria-label="9 useState calls vs useReducer"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col">9 <code>useState</code> calls</th><th scope="col"><code>useReducer</code></th></tr></thead>
+  <tbody><tr><th scope="row">Impossible states</th><td>Easy (<code>loading &amp;&amp; success</code>!)</td><td><b>Prevented (<code>status</code> union)</b></td></tr><tr><th scope="row">Multi-field updates</th><td>Scattered 4–5 setters per handler</td><td><b>1 atomic <code>dispatch()</code></b></td></tr><tr><th scope="row">Callbacks passed to children</th><td>Up to 9 separate setters</td><td><b>1 forever-stable <code>dispatch</code></b></td></tr><tr><th scope="row">Unit testing logic</th><td>Must mount full component</td><td><b>Plain <code>expect(reducer(s, a))</code></b></td></tr><tr><th scope="row">Simple 1–2 flags</th><td><b>Simpler &amp; cleaner.</b></td><td>Overkill boilerplate</td></tr></tbody></table></div>
+  <p>Keep <code>useState</code> for simple independent flags; reach for <b><code>useReducer</code></b> when <b>transitions are coupled</b>.</p><h3>Step 3: Keep the reducer 100% pure &amp; immutable</h3>
+      <p><b>What:</b> Always return new objects (<code>{ ...state, values: { ...state.values, [field]: value } }</code>) — <b>never mutate <code>state.values[field] = value</code>!</b> <b>Why:</b> Remember: <code>&lt;StrictMode&gt;</code> calls reducers <b>twice</b> in dev specifically to catch accidental mutations.</p>
+      
+  
+  
+  
+  <h3>Step 4: Put async side effects (<code>fetch</code>) in the event handler</h3>
+      <p><b>What:</b> In <code>handleSubmit</code>: validate / dispatch <code>SUBMIT_START</code>, run <code>await fetch(...)</code>, then dispatch <code>SUBMIT_SUCCESS</code> or <code>SUBMIT_ERROR</code>. <b>Why:</b> Never call <code>fetch()</code> inside the reducer function itself.</p>
+      
+  
+  
+  
+  <h3>Step 5: Leverage <code>dispatch</code> stability for child fields &amp; Context</h3>
+      <p><b>What:</b> Because React guarantees <code>dispatch</code> never changes reference across renders, passing <code>dispatch</code> into <code>React.memo</code> field components or <code>DispatchContext</code> never triggers spurious re-renders. <b>Why:</b> One <code>dispatch</code> replaces passing 9 separate setter callbacks.</p>
+      
+  
+  
+  
+  <h3>Step 6: Unit test the pure reducer in milliseconds</h3>
+      <p><b>What:</b> Import <code>formReducer</code> and <code>initialState</code> directly into Vitest — pass inputs, assert exact outputs. Zero <code>render()</code>, zero DOM, zero jsdom overhead. <b>Why:</b> Also note: for massive enterprise forms with nested arrays &amp; schema validation, compare <code>useReducer</code> with <b>React Hook Form + Zod</b> (or React 19 <code>useActionState</code>).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Unit-test the pure <code>formReducer</code> directly in plain Node JS (zero React needed):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">formReducer</span>(state, action) {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'FIELD_CHANGED'</span>:
+      <span class="k">return</span> { ...state, dirty: <span class="n">true</span>, values: { ...state.values, [action.field]: action.value } };
+    <span class="k">case</span> <span class="s">'SUBMIT_START'</span>:
+      <span class="k">return</span> { ...state, status: <span class="s">'submitting'</span>, formError: <span class="n">null</span> };
+    <span class="k">case</span> <span class="s">'SUBMIT_ERROR'</span>:
+      <span class="k">return</span> { ...state, status: <span class="s">'error'</span>, formError: action.error };
+    <span class="k">default</span>:
+      <span class="k">return</span> state;
+  }
+}
+<span class="k">let</span> s = { status: <span class="s">'idle'</span>, dirty: <span class="n">false</span>, formError: <span class="n">null</span>, values: { email: <span class="s">''</span> } };
+s = <span class="f">formReducer</span>(s, { <span class="k">type</span>: <span class="s">'FIELD_CHANGED'</span>, field: <span class="s">'email'</span>, value: <span class="s">'a@b.com'</span> });
+s = <span class="f">formReducer</span>(s, { <span class="k">type</span>: <span class="s">'SUBMIT_START'</span> });
+console.<span class="f">log</span>(s);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ status: 'submitting', dirty: true, formError: null, values: { email: 'a@b.com' } }</pre><p>One clean transition per event — <b>100% testable in plain Node in &lt;1 ms.</b></p></div>
+  <div class="card"><p><b>What this gives you:</b> Atomic multi-field transitions, zero impossible boolean states, 100% pure unit-testable form logic, and one forever-stable <code>dispatch</code>.</p><p><b>What it does not:</b> <code>useReducer</code> does <b>not</b> magically reduce re-renders of uncontrolled fields — for 40-field high-speed forms, pair with <b>uncontrolled inputs / <code>FormData</code> / React Hook Form</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Event-style vs setter-style reducer actions</h3><p><b>Don't mutate <code>state</code> inside a reducer</b> (even nested <code>state.values.email = x</code>) — <code>&lt;StrictMode&gt;</code> invokes reducers twice in dev to expose mutations immediately (Reach for <code>useImmerReducer</code> if nesting gets deep.)</p><h3>Lazy initialization with the 3rd argument of <code>useReducer</code></h3><p><b>Lazy initialization:</b> pass <code>useReducer(formReducer, initialProps, createInitialState)</code> as the 3rd arg so building initial form state from props runs <b>only once on mount</b>.</p><h3>Quick <code>useState</code> → <code>useReducer</code> refactor steps</h3><ul><li><b>Step 1: Collapse booleans.</b> Replace <code>isSubmitting</code>/<code>isSuccess</code>/<code>isError</code> with one <code>status</code> union.</li><li><b>Step 2: Name actions as events.</b> <code>FIELD_CHANGED</code>, <code>SUBMIT_START</code>, <code>SUBMIT_SUCCESS</code>, <code>SUBMIT_ERROR</code>, <code>RESET</code>.</li><li><b>Step 3: Move <code>formReducer</code> out.</b> Keep it pure, export it, and write fast unit tests with zero DOM.</li></ul><h3>Sharing <code>state</code> and <code>dispatch</code> across split contexts</h3><p><b>Compare with React 19 <code>useActionState</code>:</b> for simple server-mutation forms with <code>FormData</code>, React 19's <code>useActionState</code> replaces manual <code>status: 'submitting'</code> + <code>formError</code> boilerplate cleanly.</p><h3>React 19 <code>useActionState</code> &amp; React Hook Form alternatives</h3><p><b>Keep derived validity out of state:</b> compute <code>const canSubmit = Object.keys(state.errors).length === 0 &amp;&amp; state.status !== 'submitting';</code> during render instead of storing <code>isValid</code> in the reducer.</p>
+  <h4>Clean <code>useReducer</code> architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Clean useReducer architecture"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Best practice</th></tr></thead>
+  <tbody><tr><th scope="row">State shape</th><td>Grouped <code>{ values, touched, errors, status, formError, dirty }</code></td></tr><tr><th scope="row">Actions</th><td>Event-style (<code>SUBMIT_START</code>), never thin setters (<code>SET_LOADING</code>)</td></tr><tr><th scope="row">Purity</th><td>Zero mutations, zero <code>fetch</code>, zero <code>Date.now()</code> inside reducer</td></tr><tr><th scope="row">Side effects</th><td>Run async <code>fetch</code> inside event handler; dispatch outcomes</td></tr><tr><th scope="row">Testing</th><td>Import pure reducer directly into Vitest (no component mount)</td></tr></tbody></table></div>
+  <p>With TypeScript, add an exhaustive <code>never</code> check in <code>default:</code> so unhandled action types become compile errors.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Passing <code>init(props)</code> as 2nd arg instead of 3rd.</b> <code>useReducer(fn, buildInitial(props))</code> calls <code>buildInitial</code> <b>every render</b>. Pass <code>useReducer(fn, props, buildInitial)</code> (3rd arg) for lazy one-time init.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Test speed:</b> reducer unit tests run in <code>&lt; 1 ms</code> with zero React/DOM rendering needed.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> status = <span class="s">'submitting'</span>;
+<span class="k">const</span> canSubmit = status !== <span class="s">'submitting'</span>; <span class="c">// derive instead of storing!</span>
+console.<span class="f">log</span>(<span class="s">'canSubmit:'</span>, canSubmit);</code></pre></div><p><b>You should see:</b> <code>canSubmit: false</code> — derive UI flags from <code>status</code> instead of duplicating booleans.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers replace contradictory booleans with a <b><code>status</code> union</b>, prefer <b>event-style actions</b>, keep the reducer <b>100% pure + unit-tested</b>, leverage <b><code>dispatch</code> stability</b>, use the <b>3rd lazy-init arg</b>, and mention <b>React Hook Form / React 19 <code>useActionState</code></b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/extracting-state-logic-into-a-reducer" target="_blank" rel="noopener noreferrer">React Docs: Extracting State Logic into a Reducer</a></li><li><a href="https://react.dev/reference/react/useReducer" target="_blank" rel="noopener noreferrer">React Docs: <code>useReducer</code> API Reference</a></li><li><a href="https://react.dev/learn/scaling-up-with-reducer-and-context" target="_blank" rel="noopener noreferrer">React Docs: Scaling Up with Reducer and Context</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Remember the 3rd-argument lazy initializer trick when initial state is computed from props:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Refactored SignupForm using pure formReducer</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useReducer } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> initialState = {
+  values: { name: <span class="s">''</span>, email: <span class="s">''</span>, password: <span class="s">''</span> },
+  touched: {},
+  errors: {},
+  status: <span class="s">'idle'</span>, <span class="c">// 'idle' | 'submitting' | 'success' | 'error'</span>
+  formError: <span class="n">null</span>,
+  dirty: <span class="n">false</span>,
+};
+
+<span class="k">function</span> <span class="f">validate</span>(values) {
+  <span class="k">const</span> errors = {};
+  <span class="k">if</span> (!values.name.<span class="f">trim</span>()) errors.name = <span class="s">'Name is required'</span>;
+  <span class="k">if</span> (!values.email.<span class="f">includes</span>(<span class="s">'@'</span>)) errors.email = <span class="s">'Valid email required'</span>;
+  <span class="k">if</span> (values.password.length &lt; <span class="n">8</span>) errors.password = <span class="s">'Min 8 characters'</span>;
+  <span class="k">return</span> errors;
+}
+
+<span class="c">// Pure, exported &amp; unit-testable with zero React/DOM!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">formReducer</span>(state, action) {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'FIELD_CHANGED'</span>: {
+      <span class="k">const</span> values = { ...state.values, [action.field]: action.value };
+      <span class="k">return</span> {
+        ...state,
+        values,
+        dirty: <span class="n">true</span>,
+        status: state.status === <span class="s">'error'</span> ? <span class="s">'idle'</span> : state.status,
+        errors: state.touched[action.field] ? <span class="f">validate</span>(values) : state.errors,
+      };
+    }
+    <span class="k">case</span> <span class="s">'FIELD_BLURRED'</span>: {
+      <span class="k">const</span> touched = { ...state.touched, [action.field]: <span class="n">true</span> };
+      <span class="k">return</span> { ...state, touched, errors: <span class="f">validate</span>(state.values) };
+    }
+    <span class="k">case</span> <span class="s">'SUBMIT_START'</span>: {
+      <span class="k">const</span> errors = <span class="f">validate</span>(state.values);
+      <span class="k">const</span> allTouched = { name: <span class="n">true</span>, email: <span class="n">true</span>, password: <span class="n">true</span> };
+      <span class="k">if</span> (Object.<span class="f">keys</span>(errors).length &gt; <span class="n">0</span>) {
+        <span class="k">return</span> { ...state, touched: allTouched, errors, status: <span class="s">'idle'</span>, formError: <span class="n">null</span> };
+      }
+      <span class="k">return</span> { ...state, touched: allTouched, errors: {}, status: <span class="s">'submitting'</span>, formError: <span class="n">null</span> };
+    }
+    <span class="k">case</span> <span class="s">'SUBMIT_SUCCESS'</span>:
+      <span class="k">return</span> { ...initialState, status: <span class="s">'success'</span> };
+    <span class="k">case</span> <span class="s">'SUBMIT_ERROR'</span>:
+      <span class="k">return</span> { ...state, status: <span class="s">'error'</span>, formError: action.error };
+    <span class="k">case</span> <span class="s">'RESET'</span>:
+      <span class="k">return</span> initialState;
+    <span class="k">default</span>:
+      <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`Unknown action: ${action.type}`</span>);
+  }
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">SignupForm</span>({ onSubmitApi }) {
+  <span class="k">const</span> [state, dispatch] = <span class="f">useReducer</span>(formReducer, initialState);
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">handleSubmit</span>(e) {
+    e.<span class="f">preventDefault</span>();
+    <span class="k">const</span> errors = <span class="f">validate</span>(state.values);
+    <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'SUBMIT_START'</span> });
+    <span class="k">if</span> (Object.<span class="f">keys</span>(errors).length &gt; <span class="n">0</span>) <span class="k">return</span>;
+
+    <span class="k">try</span> {
+      <span class="k">await</span> <span class="f">onSubmitApi</span>(state.values);
+      <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'SUBMIT_SUCCESS'</span> });
+    } <span class="k">catch</span> (err) {
+      <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'SUBMIT_ERROR'</span>, error: err.message });
+    }
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">onSubmit</span>={handleSubmit}&gt;
+      <span class="t">&lt;input</span>
+        <span class="a">value</span>={state.values.email}
+        <span class="a">onChange</span>={(e) =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'FIELD_CHANGED'</span>, field: <span class="s">'email'</span>, value: e.target.value })}
+        <span class="a">onBlur</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'FIELD_BLURRED'</span>, field: <span class="s">'email'</span> })}
+      /&gt;
+      {state.touched.email &amp;&amp; state.errors.email &amp;&amp; <span class="t">&lt;span</span>&gt;{state.errors.email}<span class="t">&lt;/span</span>&gt;}
+      {state.formError &amp;&amp; <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{state.formError}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;button</span> <span class="a">disabled</span>={state.status === <span class="s">'submitting'</span>}&gt;
+        {state.status === <span class="s">'submitting'</span> ? <span class="s">'Saving...'</span> : <span class="s">'Sign up'</span>}
+      <span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;/form</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Replaces 9 scattered <code>useState</code> calls with one cohesive state object and a single <code>status</code> union (zero impossible states).</p><p>Event-style actions (<code>FIELD_CHANGED</code>, <code>SUBMIT_START</code>, <code>SUBMIT_SUCCESS</code>, <code>SUBMIT_ERROR</code>, <code>RESET</code>) make every transition atomic and readable.</p><p><code>formReducer</code> is <b>100% pure and exported</b> — unit test every edge case directly in Vitest without mounting JSX.</p><p>Notice one subtle detail: <code>handleSubmit</code> checks <code>validate(state.values)</code> before awaiting <code>onSubmitApi</code> because <code>dispatch</code> updates state on the <em>next</em> render, not synchronously.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Lazy initialization (runs ONCE on mount)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: buildInitial(props) executes on EVERY render!</span>
+<span class="k">const</span> [state, dispatch] = <span class="f">useReducer</span>(formReducer, <span class="f">buildInitial</span>(props));
+
+<span class="c">// GOOD: 3rd argument runs ONLY once on mount!</span>
+<span class="k">const</span> [state, dispatch] = <span class="f">useReducer</span>(formReducer, props, buildInitial);</code></pre></div>
+    
+    <div class="notes"><p>Same principle as <code>useState(() =&gt; buildInitial(props))</code>!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/refactor-form-usereducer">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why shouldn't <code>formReducer</code> call <code>fetch()</code> directly?</h4><p><b>Task:</b> What breaks if you put <code>await fetch('/api/signup')</code> inside <code>case 'SUBMIT_START':</code>?</p>
+      <details><summary>Show a hint</summary><p>Reducer purity &amp; return type.</p></details><details><summary>Show the answer</summary><p>Reducers must be <b>pure and synchronous</b> (StrictMode invokes them twice in dev, and an <code>async</code> reducer returns a <b>Promise</b> instead of state).</p></details></div><div class="exercise"><h4>Exercise 2: Why did <code>handleSubmit</code> still check <code>validate(state.values)</code> after <code>dispatch({ type: 'SUBMIT_START' })</code>?</h4><p><b>Task:</b> Can <code>handleSubmit</code> read the updated <code>state.status</code> on the very next line after <code>dispatch</code>?</p>
+      <details><summary>Show a hint</summary><p>State snapshot rule.</p></details><details><summary>Show the answer</summary><p><b>No</b> <code>dispatch</code> schedules the next render — <code>state</code> inside <code>handleSubmit</code> stays the current render's frozen snapshot.</p></details></div><div class="exercise"><h4>Exercise 3: What's wrong with <code>{ type: 'SET_EMAIL' }</code>, <code>{ type: 'SET_LOADING' }</code>, <code>{ type: 'SET_ERROR' }</code>?</h4><p><b>Task:</b> Compare setter-style vs event-style actions.</p>
+      <details><summary>Show a hint</summary><p>Where do business rules live?</p></details><details><summary>Show the answer</summary><p>Setter-style actions scatter multi-field coordination right back into every component handler. Event-style actions (<code>SUBMIT_START</code>) keep rules centralized in the reducer.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useReducer</code> should replace <code>useState</code> in every component.</p><p><b>Reality:</b> Overkill for 1–2 simple independent flags (<code>isOpen</code>, <code>query</code>). Use it when state transitions are <b>coupled</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mutating <code>state.values[field] = value; return state;</code> works inside <code>useReducer</code>.</p><p><b>Reality:</b> Never mutate. Same reference causes React to <b>bail out</b> and breaks StrictMode double-invocation.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Reducers can be <code>async</code> functions that call <code>fetch()</code>.</p><p><b>Reality:</b> Reducers must be <b>100% pure and synchronous</b> — put async calls in event handlers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>dispatch</code> changes identity every render just like inline callbacks.</p><p><b>Reality:</b> React <b>guarantees <code>dispatch</code> is referentially stable forever</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Passing <code>useReducer(fn, build(props))</code> only calls <code>build(props)</code> once.</p><p><b>Reality:</b> It runs on <b>every render</b>. Pass <code>build</code> as the <b>3rd argument</b>: <code>useReducer(fn, props, build)</code>.</p></div><h3>Mistakes to avoid</h3><ul><li>Mutating nested <code>state.values</code> inside the reducer instead of copying.</li><li>Naming actions as dumb setters (<code>SET_X</code>) instead of events (<code>SUBMIT_START</code>).</li><li>Reading <code>state.status</code> right after <code>dispatch(...)</code> expecting synchronous update.</li><li>Forgetting the <code>3rd</code> lazy-init argument when building heavy initial state.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>When a form has nine scattered useState calls, a single event like Submit has to coordinate four or five setters — making impossible states like isSubmitting and isSuccess both true easy to hit. Refactoring into useReducer consolidates state into one object with a single status union, replaces setter calls with semantic event-style actions like FIELD_CHANGED, SUBMIT_START, SUBMIT_SUCCESS and RESET, and executes multi-field transitions atomically. Because the reducer is pure and synchronous — async fetches stay in event handlers — I can export and unit-test every transition in milliseconds without mounting React. Bonus: React guarantees dispatch keeps a stable reference forever, which is ideal for memoized child fields or split state and dispatch contexts.</p><p>For very large forms where re-rendering every field per keystroke matters, I pair this mental model with uncontrolled FormData/React Hook Form + Zod, and in React 19 simple server forms can use useActionState directly.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why is <code>dispatch</code> great to pass down to child fields?</summary><p>React guarantees <code>dispatch</code> keeps the exact same reference across renders, so <code>React.memo</code> children never re-render because of it.</p></details><details><summary>Difference between <code>useReducer(r, build(p))</code> and <code>useReducer(r, p, build)</code>?</summary><p>The 2nd-arg form runs <code>build(p)</code> on <b>every render</b>; the 3rd-arg form runs <code>build(p)</code> lazily <b>once on mount</b>.</p></details><details><summary>Where should <code>fetch()</code> live when using <code>useReducer</code>?</summary><p>Inside the event handler (never inside the reducer), dispatching <code>SUBMIT_START</code>, then <code>SUBMIT_SUCCESS</code> or <code>SUBMIT_ERROR</code>.</p></details><details><summary>When would you stick with <code>useState</code> instead?</summary><p>When managing 1–2 simple, independent values like a modal toggle or search input.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Must a <code>useReducer</code> reducer function be <b>pure and synchronous</b>?</summary><h4>Answer</h4><p><b>Yes</b> — never mutate <code>state</code> or run <code>fetch()</code> inside a reducer.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Does <code>dispatch</code> keep a stable identity across re-renders?</summary><h4>Answer</h4><p><b>Yes</b> — guaranteed by React.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which argument of <code>useReducer</code> enables lazy one-time initialization?</summary><h4>Answer</h4><p>The <b>3rd argument</b>: <code>useReducer(reducer, initialArg, initFn)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you eliminate impossible states like <code>isSubmitting &amp;&amp; isSuccess</code>?</summary><h4>Answer</h4><p>Replace separate booleans with a single <b><code>status</code> union</b> (<code>'idle' | 'submitting' | 'success' | 'error'</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why prefer <code>SUBMIT_START</code> over <code>SET_LOADING</code> as an action type?</summary><h4>Answer</h4><p>Event-style actions keep multi-field transition rules centralized inside the reducer.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Can you read the updated <code>state</code> on the line right after <code>dispatch(...)</code>?</summary><h4>Answer</h4><p><b>No</b> — <code>state</code> is the current render's snapshot; the update applies on the next render.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Use <code>useReducer</code> for <b>coupled multi-field transitions</b> (keep <code>useState</code> for 1–2 flags).</li><li>Replace contradictory booleans with one <b><code>status</code> union</b> + <b>event-style actions</b>.</li><li>Keep reducer <b>100% pure &amp; synchronous</b> (unit-test with zero DOM; <code>fetch</code> in handlers).</li><li><b><code>dispatch</code></b> is stable forever; pass heavy init as the <b>3rd lazy arg</b>.</li><li>In TypeScript, add an exhaustive <code>never</code> check in <code>default:</code> so new actions can't be skipped.</li><li>Consider <b>React Hook Form + Zod</b> (or React 19 <code>useActionState</code>) for very large/server forms.</li></ul><p><b>The one rule to remember:</b> Model events not setters, keep the reducer pure, and test every transition without mounting React.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/props-vs-state.html">Props vs state, lifting state up, and keeping state where it belongs</a> <span class="tag Easy">Easy</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../react/react-context-rerenders.html">React Context: what it is for, and why every consumer re-renders</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/refactor-form-usereducer">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/custom-hooks-debounce-fetch.html"><small>Previous</small>Write custom hooks: useDebouncedValue and a small, correct useFetch</a><a class="next" href="../react/split-state-dispatch-context.html"><small>Next</small>Split state and dispatch contexts so action-only components stop re-rendering</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

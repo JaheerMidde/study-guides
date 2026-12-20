@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Errors across async boundaries: lost stack traces, swallowed failures and finally overrides · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/async-errors-boundaries">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">async-errors-boundaries</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">async-errors-boundaries</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/errors">errors</a><a class="tag chip concept-chip" href="../../index.html#/tag/observability">observability</a></p>
+  <h1>Errors across async boundaries: lost stack traces, swallowed failures and finally overrides</h1>
+  <p class="lede">You will be able to diagnose why async errors lose their original stack traces, spot every silent swallowing path (<code>return</code> in <code>try</code>, <code>finally</code> override, detached promises, <code>forEach(async)</code>), chain root causes with <code>{ cause: err }</code> / <code>AggregateError</code>, and wire reliable end-to-end error reporting in production.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why do stack traces get truncated or lost across async boundaries?</li><li>Name five places where JavaScript silently swallows errors.</li><li>How do <code>finally</code> overrides and <code>return</code> without <code>await</code> hide real root causes?</li><li>Why don't React Error Boundaries catch <code>fetch</code> or event-handler errors, and what should?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Hard diagnostic question tests real production debugging scars. Interviewers expect you to trace <b>how</b> an error disappears or loses its caller stack across <code>setTimeout</code>, <code>Promise</code>, <code>try/catch/finally</code> and React Error Boundaries — and know <b>Error Boundaries do NOT catch async errors</b>!</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Async boundary</dt><dd>A jump from one JS turn/call stack to another (e.g. <code>setTimeout</code>, <code>fetch</code>, <code>Promise.then</code>, event listener).</dd></div><div><dt>Call stack truncation</dt><dd>When an async callback runs on a <em>fresh empty stack</em>, losing the lines that originally scheduled it.</dd></div><div><dt>Error chaining (<code>{ cause }</code>)</dt><dd>Attaching the original error inside <code>new Error('msg', { cause: err })</code> so debugging tools walk the whole chain.</dd></div><div><dt><code>AggregateError</code></dt><dd>Built-in error wrapping <em>multiple</em> errors inside <code>.errors</code> (used by <code>Promise.any</code> and <code>Promise.allSettled</code> summaries).</dd></div><div><dt>Swallowed failure</dt><dd>A failure converted silently into <code>undefined</code>/<code>null</code>/<code>[]</code> or lost because no handler was attached.</dd></div><div><dt><code>finally</code> override</dt><dd>Returning a value or throwing inside <code>finally</code> replaces the pending exception from <code>try</code>/<code>catch</code>.</dd></div><div><dt>Lost rejection</dt><dd>A rejected promise created without <code>.catch()</code> or <code>await</code> attached in the same turn.</dd></div><div><dt><code>unhandledrejection</code></dt><dd>Global browser/Node event firing for unhandled rejected promises (use for telemetry!).</dd></div><div><dt><code>window.onerror</code></dt><dd>Global handler catching uncaught synchronous errors and event-handler exceptions.</dd></div><div><dt>React Error Boundary</dt><dd>Catches errors thrown during <b>render / lifecycle</b> only — <b>NOT</b> inside <code>onClick</code>, timers or <code>fetch</code>!</dd></div><div><dt>Structured logging</dt><dd>Attaching <code>{ requestId, route, userId, cause }</code> instead of raw strings so incidents correlate across services.</dd></div><div><dt>Source map</dt><dd>Maps minified production stack line numbers back to exact TypeScript/JSX source lines.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A relay race where the baton drops the address label</h4><p>When an error jumps across a timer or network turn, the original stack disappears unless you carry the context forward.</p>
+    <ul><li><b>Stack truncation</b> is receiving a returned damaged parcel with no note saying <em>which</em> warehouse packed it.</li><li><b><code>{ cause: err }</code></b> is stapling the original warehouse slip onto your new report so nobody loses the root trace.</li><li><b><code>finally</code> override</b> is a janitor writing <code>'all clean!'</code> over a fire alarm report before anyone reads it.</li><li><b>React Error Boundary</b> is a guard watching the <b>render stage</b> only — they cannot see errors thrown in the parking lot (<code>onClick</code>, <code>setTimeout</code>, <code>fetch</code>).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Error occurs across async turn<small>fresh stack</small></div><div><b>2</b> Keep root stack via <code>{ cause: err }</code><small>chain intact</small></div><div><b>3</b> Avoid <code>finally</code> return/throw overrides<small>no masking</small></div><div><b>4</b> Catch explicitly OR let global telemetry see<small><code>unhandledrejection</code></small></div><div><b>5</b> Correlate via <code>requestId</code> + source maps<small>debuggable prod</small></div></div>
+    <figcaption>Every <code>catch</code> block must answer one question: <b>am I recovering deliberately, enriching with <code>{ cause }</code>, or re-throwing?</b> Anything else silently creates blind spots.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When JavaScript invokes a <code>setTimeout</code> callback or DOM handler, the <b>call stack is completely fresh</b> — the lines that scheduled the callback have already popped. Modern engines attach async stack traces for <code>async/await</code> chains inside DevTools, yet <b>manual callbacks, <code>return</code> without <code>await</code>, and re-throwing bare <code>new Error(e.message)</code></b> wipe out the root cause!</p><p>Watch five classic silent swallowers: (1) <code>try { return fn(); } catch</code> (missing <code>await</code>), (2) <code>finally { return fallback; }</code> erasing thrown errors, (3) empty <code>catch {}</code>, (4) <code>forEach(async ...)</code> dropping returned promises, and (5) throwing a plain <code>new Error('Failed')</code> without <b><code>{ cause: err }</code></b>.</p><p>In React, remember <b>Error Boundaries catch render-phase errors only</b> — async <code>fetch</code> errors, timers and <code>onClick</code> handlers bypass them unless you catch and store error state (or re-throw during render / use TanStack Query's <code>throwOnError</code>).</p><h3>Step 1: Preserve root stacks with <code>{ cause: err }</code></h3>
+      <p><b>What:</b> Replace <code>throw new Error('Save failed: ' + err.message)</code> with <code>throw new Error('Save failed', { cause: err })</code>. <b>Why:</b> Sentry, Datadog and Node automatically print the full linked <code>cause</code> chain.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Inspect how Node prints linked <code>{ cause }</code> chains cleanly!</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> root = <span class="k">new</span> <span class="f">Error</span>(<span class="s">'ECONNREFUSED'</span>);
+<span class="k">const</span> top = <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Checkout failed'</span>, { cause: root });
+console.<span class="f">log</span>(top.message, <span class="s">'&lt;- caused by -&gt;'</span>, top.cause.message);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Checkout failed &lt;- caused by -&gt; ECONNREFUSED</pre><p>Error trackers automatically display <em>both</em> messages and stack traces.</p></div>
+  <h3>Step 2: Eliminate <code>try { return promise; }</code> misses</h3>
+      <p><b>What:</b> Inside <code>try</code>, always write <b><code>return await promise;</code></b>. Outside <code>try</code>, plain <code>return promise;</code> is cleaner and skips an extra tick. <b>Why:</b> Ensures <code>catch</code> actually runs before the function exits.</p>
+      
+  
+  
+  
+  <h3>Step 3: Protect <code>finally</code> from overriding real errors</h3>
+      <p><b>What:</b> Never write <code>return</code> inside <code>finally</code>. Wrap risky cleanup (<code>try { close(); } catch (cleanupErr) { log(cleanupErr); }</code>) so a cleanup crash cannot overwrite the original failure from <code>try</code>! <b>Why:</b> A single <code>finally</code> throw hides a 500 database outage behind a misleading 'socket already closed' error.</p>
+      
+  
+  
+  
+  <h4>The 5 silent error swallowers</h4><div class="scroll" tabindex="0" role="region" aria-label="The 5 silent error swallowers"><table>
+  <thead><tr><th scope="col">Pattern</th><th scope="col">What gets lost</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>try { return p(); } catch {}</code></th><td>Rejection skips <code>catch</code></td><td><code>return await p();</code></td></tr><tr><th scope="row"><code>finally { return x; }</code></th><td>Erases thrown error completely</td><td>Never <code>return</code> in <code>finally</code></td></tr><tr><th scope="row"><code>finally { riskyCleanup(); }</code></th><td>Cleanup throw overwrites root error</td><td>Guard cleanup inside its own <code>try/catch</code></td></tr><tr><th scope="row"><code>catch (e) { throw new Error('bad'); }</code></th><td>Original stack trace destroyed</td><td>Pass <code>{ cause: e }</code></td></tr><tr><th scope="row"><code>items.forEach(async ...)</code></th><td>Errors escape unawaited</td><td><code>Promise.all(items.map(...))</code> or <code>for...of</code></td></tr></tbody></table></div>
+  <p>Also watch <code>catch (e) { console.log(e); }</code> — logging in prod with no UI state leaves users staring at frozen spinners.</p><h3>Step 4: Catch unawaited fire-and-forget promises</h3>
+      <p><b>What:</b> Avoid dangling async calls; if genuinely fire-and-forget (analytics beacon), attach <code>.catch(report)</code> explicitly. <b>Why:</b> Stops silent unhandled rejections and noisy console crashes.</p>
+      
+  
+  
+  
+  <h3>Step 5: Bridge async errors into React intentionally</h3>
+      <p><b>What:</b> Remember Error Boundaries skip <code>fetch</code>, timers and event handlers. Use explicit error state (<code>status: 'error'</code>), TanStack Query <code>throwOnError</code>, or <code>use()</code> + <code>&lt;Suspense&gt;</code> + <code>&lt;ErrorBoundary&gt;</code>. <b>Why:</b> Gives users a local Retry card instead of a dead button or blank page.</p>
+      
+  
+  
+  
+  <h3>Step 6: Wire global safety nets + correlation IDs</h3>
+      <p><b>What:</b> Register both <code>window.addEventListener('error', ...)</code> and <code>window.addEventListener('unhandledrejection', ...)</code>, attach <code>requestId</code> / <code>traceId</code> headers, and upload private <b>source maps</b>. <b>Why:</b> Connects a single frontend stack frame straight to the exact backend log line.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Chained <code>{ cause }</code>, guarded <code>finally</code> blocks, explicit <code>return await</code>, React async error state and global telemetry eliminate blind production failures.</p><p><b>What it does not:</b> Global <code>unhandledrejection</code> handlers are a <b>last-resort safety net for monitoring</b>, not a replacement for contextual UI error handling.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Build a typed error taxonomy</h3><p>Always <b>standardise an error taxonomy</b> at the API layer (<code>NetworkError</code>, <code>HttpError(status)</code>, <code>ValidationError</code>, <code>AbortError</code>). UI code can then branch cleanly ('retryable?' vs 'sign in again?' vs 'expected cancel') instead of regex-matching <code>err.message</code> strings!</p><h3>React Error Boundaries skip async/events</h3><p>Remember <b>React Error Boundaries miss async/event errors</b> — and even inside React 19, make sure teams know <em>where</em> async failures render (route <code>error.tsx</code>, <code>use()</code> + <code>&lt;ErrorBoundary&gt;</code>, or query <code>isError</code>).</p><h3>Error-handling audit checklist</h3><ul><li><b>No empty <code>catch {}</code>.</b> Every catch either recovers meaningfully, logs, or re-throws with <code>{ cause }</code>.</li><li><b>Guard <code>finally</code> cleanups.</b> Never let a failed <code>close()</code> overwrite the original root exception.</li><li><b>Check ESLint rules.</b> Enable <code>no-unsafe-finally</code>, <code>no-return-await</code> (specifically <code>return-await: 'in-try-catch'</code>) and <code>no-floating-promises</code>.</li></ul><h3>Normalise non-<code>Error</code> thrown values</h3><p>Beware <b>non-Error throws</b> (<code>throw 'oops'</code> or <code>Promise.reject(404)</code>): always normalise unknown caught values (<code>err instanceof Error ? err : new Error(String(err))</code>) before reading <code>.stack</code> or <code>.message</code>.</p><h3>Correlate frontend errors with <code>traceparent</code></h3><p>Preserve <b><code>requestId</code> / W3C <code>traceparent</code></b> across <code>fetch</code> calls so frontend Sentry events link straight to backend distributed traces.</p>
+  <h4>Production async error failures</h4><div class="scroll" tabindex="0" role="region" aria-label="Production async error failures"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Sentry shows <code>'Failed to load'</code> with no stack</th><td>Re-threw <code>new Error('...')</code> without <code>{ cause }</code></td><td>Attach <code>{ cause: err }</code></td></tr><tr><th scope="row">Real 500 hidden by <code>'close failed'</code></th><td>Unguarded cleanup threw inside <code>finally</code></td><td>Wrap cleanup in inner <code>try/catch</code></td></tr><tr><th scope="row">ErrorBoundary never caught failed <code>fetch</code></th><td>ErrorBoundary catches render phase only</td><td>Store error state / use <code>throwOnError</code> / <code>use()</code></td></tr><tr><th scope="row"><code>err.stack</code> crashes logger</th><td>Someone threw a string or <code>null</code></td><td>Normalise unknown caught values to <code>Error</code></td></tr><tr><th scope="row">Silent failed checkout button</th><td>Unawaited promise / missing <code>catch</code></td><td>Await + show actionable Retry UI</td></tr></tbody></table></div>
+  <p>ESLint's <code>no-unsafe-finally</code> rule catches <code>return</code> and <code>throw</code> inside <code>finally</code> automatically before review.</p>
+  
+  <h3>Two global listeners for frontend apps</h3><ul><li><b>Sync + Async.</b> Attach both <code>error</code> and <code>unhandledrejection</code> on <code>window</code> and forward with private source maps.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify <code>cause</code> &amp; source maps:</b> trigger a synthetic staging error and confirm readable TS lines + full <code>cause</code> chain appear in monitoring.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">toError</span>(raw) {
+  <span class="k">return</span> raw <span class="k">instanceof</span> Error ? raw : <span class="k">new</span> <span class="f">Error</span>(<span class="f">String</span>(raw));
+}
+console.<span class="f">log</span>(<span class="f">toError</span>(<span class="s">'boom'</span>).message, <span class="f">toError</span>(<span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'bad'</span>)).name);</code></pre></div><p><b>You should see:</b> <code>boom TypeError</code> — safe even when third-party code rejects with a plain string or object.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers trace every place async errors vanish or lose stacks, enforce <code>no-unsafe-finally</code> and <code>return await</code> in <code>try/catch</code>, preserve chains with <code>{ cause }</code>, normalise non-Error throws, handle React Error Boundary blind spots, and connect frontend logs to backend traces.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause" target="_blank" rel="noopener noreferrer">MDN: <code>Error</code> <code>cause</code></a></li><li><a href="https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary" target="_blank" rel="noopener noreferrer">React Docs: <code>Component</code> Error Boundaries</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/unhandledrejection_event" target="_blank" rel="noopener noreferrer">MDN: <code>unhandledrejection</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study the safe cleanup pattern above, then see how bare <code>throw</code> inside <code>finally</code> destroys root causes.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: error chaining + safe finally cleanup without masking root errors</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> HttpError <span class="k">extends</span> Error {
+  <span class="f">constructor</span>(status, message, options) {
+    <span class="k">super</span>(message, options);
+    <span class="k">this</span>.name = <span class="s">'HttpError'</span>;
+    <span class="k">this</span>.status = status;
+  }
+}
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">runWithCleanup</span>(work, cleanup) {
+  <span class="k">let</span> primaryError;
+  <span class="k">try</span> {
+    <span class="k">return</span> <span class="k">await</span> <span class="f">work</span>(); <span class="c">// return await keeps rejections inside try!</span>
+  } <span class="k">catch</span> (err) {
+    primaryError = <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Operation failed'</span>, { cause: err });
+    <span class="k">throw</span> primaryError;
+  } <span class="k">finally</span> {
+    <span class="k">try</span> {
+      <span class="k">await</span> <span class="f">cleanup</span>();
+    } <span class="k">catch</span> (cleanupErr) {
+      <span class="c">// Do NOT let cleanup override primaryError!</span>
+      <span class="k">if</span> (!primaryError) <span class="k">throw</span> cleanupErr;
+      console.<span class="f">warn</span>(<span class="s">'cleanup warning (original error preserved):'</span>, cleanupErr.message);
+    }
+  }
+}
+
+<span class="f">runWithCleanup</span>(
+  <span class="k">async</span> () =&gt; { <span class="k">throw</span> <span class="k">new</span> <span class="f">HttpError</span>(<span class="n">500</span>, <span class="s">'DB down'</span>); },
+  <span class="k">async</span> () =&gt; { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'socket already closed'</span>); }
+).<span class="k">catch</span>(err =&gt; console.<span class="f">log</span>(<span class="s">'SURVIVED:'</span>, err.message, <span class="s">'| cause:'</span>, err.cause.message));</code></pre></div>
+    
+    <div class="notes"><p><code>return await work()</code> ensures rejections stay inside <code>try/catch</code>.</p><p><code>new Error('Operation failed', { cause: err })</code> preserves the exact original <code>HttpError</code> stack and status.</p><p>The inner <code>try/catch</code> inside <code>finally</code> logs cleanup failures <em>without</em> masking <code>primaryError</code> — while still throwing <code>cleanupErr</code> if <code>work()</code> succeeded!</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: why unguarded finally throws erase the root error</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">broken</span>() {
+  <span class="k">try</span> { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'ROOT: DB down'</span>); }
+  <span class="k">finally</span> { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'MASK: socket closed'</span>); }
+}
+<span class="k">try</span> { <span class="f">broken</span>(); } <span class="k">catch</span> (e) { console.<span class="f">log</span>(<span class="s">'only saw:'</span>, e.message); }</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>only saw: MASK: socket closed</samp></pre>
+    <div class="notes"><p>The real outage (<code>ROOT: DB down</code>) disappeared completely from logs!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/async-errors-boundaries">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why didn't ErrorBoundary show my fallback?</h4><p><b>Task:</b> An async <code>fetch</code> inside <code>onClick</code> throws <code>new Error('500')</code>, yet the nearest <code>&lt;ErrorBoundary&gt;</code> never catches it. Why?</p>
+      <details><summary>Show a hint</summary><p>Which phase does an ErrorBoundary wrap?</p></details><details><summary>Show the answer</summary><p>Error Boundaries catch errors only during <b>render, lifecycle and constructors</b> — never event handlers, timers or async callbacks.</p></details></div><div class="exercise"><h4>Exercise 2: Preserve root error over cleanup error</h4><p><b>Task:</b> Inside <code>try { await save(); } finally { await releaseLock(); }</code>, if both throw, how do you ensure <code>save</code>'s error isn't lost?</p>
+      <details><summary>Show a hint</summary><p>Track whether <code>try</code> already failed.</p></details><details><summary>Show the answer</summary><p>Wrap <code>releaseLock()</code> in <code>try/catch</code> inside <code>finally</code>, logging the cleanup warning if a primary error already exists.</p></details></div><div class="exercise"><h4>Exercise 3: Chain context cleanly</h4><p><b>Task:</b> Rewrite <code>catch (e) { throw new Error('Payment error'); }</code> keeping full debugging history.</p>
+      <details><summary>Show a hint</summary><p>ES2022 <code>Error</code> option.</p></details><details><summary>Show the answer</summary><p><code>catch (e) { throw new Error('Payment error', { cause: e }); }</code></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> React Error Boundaries catch every error inside child components.</p><p><b>Reality:</b> They miss event handlers, timers, <code>useEffect</code> async errors and failed <code>fetch</code> calls.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>finally</code> runs cleanup harmlessly even if it throws.</p><p><b>Reality:</b> An uncaught throw or <code>return</code> inside <code>finally</code> silently destroys the original error from <code>try</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Caught values in <code>catch (err)</code> are always <code>Error</code> instances.</p><p><b>Reality:</b> JS allows throwing strings, numbers or <code>null</code> — always normalise before reading <code>.stack</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Wrapping <code>new Error('msg: ' + e.message)</code> keeps the original stack trace.</p><p><b>Reality:</b> It destroys the original stack! Use <code>{ cause: e }</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>window.onerror</code> catches unhandled rejected Promises.</p><p><b>Reality:</b> Only <code>window.addEventListener('unhandledrejection', ...)</code> catches unhandled Promise rejections.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>return</code> inside <code>finally</code>.</li><li>Omitting <code>{ cause: err }</code> when re-throwing domain errors.</li><li>Assuming React Error Boundaries catch <code>onClick</code> or <code>fetch</code> errors.</li><li>Attaching only <code>window.onerror</code> without <code>unhandledrejection</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Async errors lose context across timer and promise turns, and silently disappear in five classic places: returning a promise inside try without await, returning or throwing unguarded inside finally which overwrites the root error, empty catch blocks, forEach with async callbacks, and re-throwing a bare Error without the standard cause option. In React, Error Boundaries catch only render-phase errors — never event handlers or async fetches — so I surface those explicitly with error state, throwOnError or use(). And globally I register both error and unhandledrejection handlers with source maps and request correlation IDs.</p><p>I also enforce ESLint rules like no-unsafe-finally and return-await in-try-catch, normalise unknown caught values since JS can throw strings, and define small typed error classes so UI logic branches cleanly instead of parsing message strings.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>finally</code> throw mask the root error?</summary><p>By spec, an abrupt completion (<code>return</code>/<code>throw</code>) in <code>finally</code> replaces any pending exception from <code>try</code> or <code>catch</code>.</p></details><details><summary>Do React Error Boundaries catch <code>onClick</code> errors?</summary><p>No — only errors thrown during rendering, lifecycle methods and constructors.</p></details><details><summary>How do you catch unhandled Promise rejections globally?</summary><p><code>window.addEventListener('unhandledrejection', event =&gt; ...)</code>.</p></details><details><summary>What does <code>new Error('msg', { cause: err })</code> preserve?</summary><p>The full linked original error object and its stack trace.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does <code>window.onerror</code> catch unhandled Promise rejections?</summary><h4>Answer</h4><p>No — listen for <code>unhandledrejection</code> too.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What option preserves the original error stack when re-throwing?</summary><h4>Answer</h4><p><code>{ cause: err }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens if <code>try</code> throws <code>E1</code> and <code>finally</code> throws <code>E2</code>?</summary><h4>Answer</h4><p><code>E2</code> wins and <code>E1</code> is completely erased.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Do React Error Boundaries catch failed <code>fetch</code> calls inside <code>useEffect</code>?</summary><h4>Answer</h4><p>No.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why normalise <code>err</code> inside <code>catch (err)</code>?</summary><h4>Answer</h4><p>Any value (string, number, <code>null</code>) can be thrown or rejected in JS, not just <code>Error</code> instances.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which ESLint rule catches <code>return</code> inside <code>finally</code>?</summary><h4>Answer</h4><p><code>no-unsafe-finally</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Chain errors with <code>{ cause: err }</code> — never drop original stack traces.</li><li>Always <code>return await</code> inside <code>try/catch</code>; never <code>return</code>/unguarded-<code>throw</code> in <code>finally</code>.</li><li>React Error Boundaries catch <b>render</b> errors only, not async/events.</li><li>Wire both <code>error</code> and <code>unhandledrejection</code> globally + private source maps.</li><li>Normalise unknown thrown values (<code>err instanceof Error ? err : new Error(...)</code>).</li><li>Use typed errors (<code>HttpError</code>, <code>AbortError</code>) instead of matching <code>.message</code> text.</li></ul><p><b>The one rule to remember:</b> Never mask the root failure — chain <code>{ cause }</code>, guard <code>finally</code>, and monitor both sync and promise errors.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/async-await-waterfalls.html">async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures</a> <span class="tag Medium">Medium</span></li><li><a href="../js/promise-internals.html">Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections</a> <span class="tag Hard">Hard</span></li><li><a href="../web/testing-basics.html">Testing basics: unit, integration and end-to-end tests</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/async-errors-boundaries">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/promise-internals.html"><small>Previous</small>Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections</a><a class="next" href="../js/cancellation-abort-backpressure.html"><small>Next</small>Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

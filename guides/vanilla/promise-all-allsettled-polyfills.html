@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Promise.all and Promise.allSettled polyfills · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/promise-all-allsettled-polyfills">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">promise-all-allsettled-polyfills</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">promise-all-allsettled-polyfills</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/promises">promises</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfills">polyfills</a></p>
+  <h1>Promise.all and Promise.allSettled polyfills</h1>
+  <p class="lede">You will be able to implement both <b><code>Promise.all</code></b> and <b><code>Promise.allSettled</code></b> from scratch — preserving <b>input order</b> (not completion order), handling <b>non-promise values &amp; iterables</b>, <b>empty arrays (<code>[]</code>)</b>, <b>fail-fast rejection</b> vs <b>wait-for-every-outcome</b>, and tracking <b>completion count instead of <code>results.length</code></b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement <code>promiseAll(iterable)</code> without calling <code>Promise.all</code>.</li><li>Implement <code>promiseAllSettled(iterable)</code> returning <code>{ status, value | reason }</code>.</li><li>Why does <code>results.push(val)</code> break <code>Promise.all</code>?</li><li>Why does checking <code>results.length === items.length</code> fail even when you assign <code>results[i] = val</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>A staple Medium JS interview task. Interviewers watch closely for <b>5 classic bugs</b>: forgetting <code>Promise.resolve(item)</code> for plain values, using <code>results.push()</code> instead of <code>results[i]</code>, hanging forever on <code>[]</code>, forgetting <code>remaining</code> counter (checking <code>results.length</code> breaks on sparse arrays), and not converting generic iterables (like <code>Set</code>).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>Promise.all(iterable)</code></dt><dd>Resolves with an array of values in <b>input order</b> once <b>all</b> fulfill; <b>rejects immediately</b> on the first rejection.</dd></div><div><dt><code>Promise.allSettled(iterable)</code></dt><dd>Waits for <b>every</b> promise to finish and <b>always resolves</b> with <code>{ status: 'fulfilled', value }</code> or <code>{ status: 'rejected', reason }</code>.</dd></div><div><dt>Fail-fast</dt><dd><code>Promise.all</code> rejects as soon as the <em>first</em> rejection arrives — it does <b>not</b> cancel the other still-running promises.</dd></div><div><dt>Input order vs settlement order</dt><dd>If item <code>[0]</code> takes <code>200 ms</code> and item <code>[1]</code> takes <code>10 ms</code>, <code>results</code> must still be <code>[val0, val1]</code>, <b>not</b> <code>[val1, val0]</code>!</dd></div><div><dt>Sparse-length trap</dt><dd>Assigning <code>results[2] = 'c'</code> sets <code>results.length === 3</code> immediately even though slots <code>0</code> and <code>1</code> haven't settled yet.</dd></div><div><dt><code>remaining</code> / <code>settledCount</code></dt><dd>Dedicated integer counter incremented on each settlement — the <b>only</b> reliable way to know when all items finished.</dd></div><div><dt><code>Promise.resolve(item)</code></dt><dd>Normalizes non-promise values (<code>42</code>, <code>'hi'</code>), native Promises, and foreign thenables into a proper Promise.</dd></div><div><dt>Iterable (<code>Array.from</code> / <code>for..of</code>)</dt><dd>Spec accepts <em>any</em> iterable (<code>Array</code>, <code>Set</code>, <code>Map</code>, generator), not just arrays.</dd></div><div><dt>Empty iterable (<code>[]</code>)</dt><dd><code>Promise.all([])</code> and <code>Promise.allSettled([])</code> must resolve immediately to <code>[]</code> (not hang forever).</dd></div><div><dt><code>Symbol.iterator</code></dt><dd>What makes a value iterable — wrapping the loop in <code>try/catch</code> turns a bad non-iterable input into a rejected promise.</dd></div><div><dt><code>{ status: 'fulfilled', value }</code></dt><dd>Exact outcome object shape emitted by <code>Promise.allSettled</code> on success.</dd></div><div><dt><code>{ status: 'rejected', reason }</code></dt><dd>Exact outcome object shape emitted by <code>Promise.allSettled</code> on rejection.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Ordering 3 dishes at a restaurant table</h4><p>One table metaphor explains <code>all</code> vs <code>allSettled</code> and input order instantly.</p>
+    <ul><li><b><code>Promise.all</code></b> Wait until <b>all 3 plates</b> arrive — place them in each guest's chair order (<code>results[i]</code>), even if dish #3 comes out first. If the kitchen drops <em>any</em> plate, cancel waiting and tell the table immediately.</li><li><b><code>Promise.allSettled</code></b> Wait until the kitchen finishes <b>every order</b>, then write a status card for each guest: <em>'Delivered: Pasta'</em> or <em>'Out of stock: Soup'</em> — never throws.</li><li><b>Empty order (<code>[]</code>)</b> Zero guests ordered — serve an empty tray immediately, don't wait forever.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Convert iterable safely (reject synchronously inside <code>new Promise</code> if invalid)<small><code>results[i]</code> order</small></div><div><b>2</b> Empty input (<code>items.length === 0</code>)? Resolve <code>[]</code> immediately<small><code>done</code> counter</small></div><div><b>3</b> Loop <code>i = 0..len-1</code> (capture <code>i</code> via <code>let</code>/<code>forEach</code>)<small><code>Promise.resolve</code></small></div><div><b>4</b> Wrap each item in <code>Promise.resolve(item)</code><small>handles <code>[]</code></small></div><div><b>5</b> Store at <code>results[i]</code>, increment <code>done</code>; resolve when <code>done === total</code><small>non-cancelling</small></div></div>
+    <figcaption>Assign by <b>index (<code>results[i]</code>)</b>, count with <b><code>done++</code></b> (never <code>results.length</code>!), wrap items in <b><code>Promise.resolve()</code></b>, and handle <b><code>[]</code></b> right up front.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Both <code>Promise.all</code> and <code>Promise.allSettled</code> accept <b>any iterable</b> (arrays, <code>Set</code>, generators) — not just arrays. Wrapping <code>Array.from(iterable)</code> inside the <code>new Promise((resolve, reject) =&gt; { ... })</code> executor guarantees that passing <code>null</code> or <code>123</code> returns a <b>rejected Promise</b> instead of throwing a synchronous exception.</p><p>Three classic bugs kill naive implementations: (1) <b><code>results.push(value)</code></b> saves results in <em>completion</em> order instead of <em>input</em> order; (2) <b><code>if (results.length === items.length)</code></b> resolves <b>too early</b> because writing <code>results[2] = x</code> jumps <code>.length</code> straight to <code>3</code> while <code>[0]</code> and <code>[1]</code> are still empty holes. Always track a separate <b><code>completed</code></b> counter; (3) <b><code>[]</code> hangs forever</b> because the loop executes 0 times and never hits <code>resolve([])</code>.</p><p>Once <code>promiseAll</code> clicks, <code>promiseAllSettled</code> is effortless: instead of rejecting on the first failure, both <code>.then</code> and <code>.catch</code> record an outcome object at <code>results[i]</code> and increment <code>completed</code>, resolving once <code>completed === total</code>. Remember also: <b><code>Promise.all</code> does NOT cancel remaining requests</b> when one rejects — pass an <code>AbortController</code> signal if you want real cancellation.</p><h3>Step 1: Wrap in <code>new Promise((resolve, reject) =&gt; { ... })</code></h3>
+      <p><b>What:</b> Convert <code>const items = Array.from(iterable);</code> <em>inside</em> the executor (so passing a non-iterable like <code>null</code> rejects cleanly instead of throwing synchronously). <b>Why:</b> Matches native <code>Promise.all(null)</code> which returns a rejected Promise (<code>TypeError</code>).</p>
+      
+  
+  
+  
+  <h3>Step 2: Handle empty iterable immediately</h3>
+      <p><b>What:</b> If <code>items.length === 0</code>, call <code>return resolve([]);</code> right away. <b>Why:</b> Without this guard, the promise stays pending <b>forever</b>.</p>
+      
+  
+  
+  
+  <h3>Step 3: Allocate <code>results = new Array(items.length)</code> and <code>completed = 0</code></h3>
+      <p><b>What:</b> Never check <code>results.length</code> — always increment <code>completed</code> inside each settlement callback. <b>Why:</b> Prevents early resolution when the <em>last</em> promise finishes first.</p>
+      
+  
+  
+  
+  <h4><code>Promise.all</code> vs <code>Promise.allSettled</code> at a glance</h4><div class="scroll" tabindex="0" role="region" aria-label="Promise.all vs Promise.allSettled at a glance"><table>
+  <thead><tr><th scope="col">Trait</th><th scope="col"><code>Promise.all</code></th><th scope="col"><code>Promise.allSettled</code></th></tr></thead>
+  <tbody><tr><th scope="row">All succeed</th><td>Resolves <code>[v0, v1, ...]</code></td><td>Resolves <code>[{ status:'fulfilled', value }, ...]</code></td></tr><tr><th scope="row">One rejects</th><td><b>Rejects immediately</b> (fail-fast)</td><td>Waits for all; marks failed item <code>{ status:'rejected', reason }</code></td></tr><tr><th scope="row">Empty input <code>[]</code></th><td>Resolves <code>[]</code></td><td>Resolves <code>[]</code></td></tr><tr><th scope="row">Plain values <code>[1, 'a']</code></th><td>Normalized via <code>Promise.resolve</code></td><td>Wrapped as <code>{ status:'fulfilled', value }</code></td></tr><tr><th scope="row">Best use case</th><td>All-or-nothing (page needs user + cart)</td><td>Independent work (batch uploads, dashboards)</td></tr></tbody></table></div>
+  <p>For <code>Promise.all</code>, pass <b><code>AbortController.signal</code></b> if one failure should actually cancel sibling network requests.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Prove why <code>results.length === items.length</code> fails immediately when index 2 resolves first:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> results = [];
+results[<span class="n">2</span>] = <span class="s">'finished-first'</span>;
+console.<span class="f">log</span>(<span class="s">'length:'</span>, results.length, <span class="s">'| actual items:'</span>, results);
+console.<span class="f">log</span>(<span class="s">'WRONG check (length === 3):'</span>, results.length === <span class="n">3</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">length: 3 | actual items: [ &lt;2 empty items&gt;, 'finished-first' ]
+WRONG check (length === 3): true</pre><p>Slot <code>0</code> and <code>1</code> are still empty holes, yet <code>results.length === 3</code> lied and returned <code>true</code>! Always use a dedicated <code>completed</code> counter.</p></div>
+  <h3>Step 4: Normalize every entry with <code>Promise.resolve(item)</code></h3>
+      <p><b>What:</b> Accepts plain primitives (<code>42</code>, <code>'ok'</code>), native Promises, and custom thenables seamlessly. <b>Why:</b> Loop with <code>items.forEach((item, i) =&gt; ...)</code> or <code>for (let i = 0; i &lt; items.length; i++)</code> so each callback captures its own index <code>i</code>.</p>
+      
+  
+  
+  
+  <h3>Step 5: <code>promiseAll</code>: store <code>results[i] = val</code> or pass <code>reject</code> straight through</h3>
+      <p><b>What:</b> First rejection calls <code>reject(err)</code> immediately (native Promises ignore subsequent <code>resolve</code>/<code>reject</code> calls automatically — settle-once invariant). <b>Why:</b> Resolve with <code>results</code> only when <code>completed === items.length</code>.</p>
+      
+  
+  
+  
+  <h3>Step 6: <code>promiseAllSettled</code>: record outcome objects in both branches</h3>
+      <p><b>What:</b> Fulfilled → <code>{ status: 'fulfilled', value }</code>; rejected → <code>{ status: 'rejected', reason }</code>. Always increment <code>completed</code> and resolve when <code>completed === items.length</code>. <b>Why:</b> Fun bonus: show the 3-line version built right on top of <code>Promise.all</code>!</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact spec semantics for input ordering, plain values, generic iterables (<code>Set</code>, generators), empty inputs, and fail-fast vs wait-for-all.</p><p><b>What it does not:</b> Neither combinator cancels in-flight HTTP requests when one rejects (nor catches <b>sync</b> errors thrown <em>before</em> the Promise is even created inside an array literal).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Building <code>promiseAllSettled</code> in 4 lines on top of <code>Promise.all</code></h3><p>In <b>Node &amp; browsers</b>, unhandled rejections from items <code>[1]</code> and <code>[2]</code> <em>after</em> item <code>[0]</code> already rejected <code>Promise.all</code> don't crash — because <code>Promise.all</code> <b>attached rejection handlers</b> to every item upfront.</p><h3>Bounded concurrency pool (<code>mapWithConcurrency</code>)</h3><p>Remember <b><code>Promise.allSettled</code> can be built cleanly on <code>Promise.all</code></b>: <code>Promise.all(items.map(p =&gt; Promise.resolve(p).then(value =&gt; ({ status: 'fulfilled', value }), reason =&gt; ({ status: 'rejected', reason }))))</code>!</p><h3>Interview test checklist</h3><ul><li><b>Out-of-order timers.</b> <code>[slow('A'), fast('B')]</code> resolves <code>['A', 'B']</code>, NOT <code>['B', 'A']</code>.</li><li><b>Plain values &amp; <code>Set</code>.</b> <code>promiseAll(new Set([1, Promise.resolve(2), 3]))</code> → <code>[1, 2, 3]</code>.</li><li><b>Empty &amp; non-iterable.</b> <code>promiseAll([])</code> → <code>[]</code>; <code>promiseAll(null)</code> → rejected <code>TypeError</code>.</li></ul><h3>Pairing <code>Promise.all</code> with <code>AbortController</code> for true cancellation</h3><p>Mention <b>concurrency limits</b>: firing <code>promiseAll</code> on 5,000 URLs opens 5,000 simultaneous requests (crashing browsers/APIs). Use a bounded worker pool (e.g. concurrency = 6) for large batches.</p><h3>Why <code>Array.from(iterable)</code> rejects cleanly on invalid input</h3><p>Always note the <b>no-cancellation fact</b>: rejecting <code>Promise.all</code> ignores later settlements, yet underlying <code>fetch()</code> calls keep running unless aborted via <code>AbortSignal</code>.</p>
+  <h4>5 bugs interviewers test in <code>promiseAll</code></h4><div class="scroll" tabindex="0" role="region" aria-label="5 bugs interviewers test in promiseAll"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>results.push(v)</code> breaks order</th><td>Assign <b><code>results[i] = v</code></b></td></tr><tr><th scope="row"><code>results.length === len</code> resolves early</th><td>Track <b><code>completed++</code></b> counter</td></tr><tr><th scope="row"><code>[]</code> hangs forever</th><td><code>if (items.length === 0) return resolve([]);</code></td></tr><tr><th scope="row">Plain value crashes <code>.then</code></th><td>Wrap with <b><code>Promise.resolve(item)</code></b></td></tr><tr><th scope="row">Non-iterable throws sync</th><td>Run <code>Array.from(iterable)</code> <b>inside</b> <code>new Promise(...)</code></td></tr></tbody></table></div>
+  <p>The exact same 5 invariants apply to <code>promiseAllSettled</code>!</p>
+  
+  <h3>Non-obvious quirk</h3><ul><li><b>What if <code>item</code> is a throwing getter on an array?.</b> Keeping the loop inside <code>new Promise</code> catches synchronous throws and turns them into a clean rejected Promise.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verification:</b> verify with mixed plain values, <code>Set</code>, <code>[]</code>, <code>null</code>, slow-before-fast timers, and multiple rejections.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = Promise.<span class="f">resolve</span>(<span class="n">1</span>), b = <span class="n">2</span>;
+Promise.<span class="f">all</span>([a, b]).<span class="f">then</span>(r =&gt; console.<span class="f">log</span>(<span class="s">'all:'</span>, r));
+console.<span class="f">log</span>(<span class="s">'Sync check ran before microtask'</span>);</code></pre></div><p><b>You should see:</b> <code>Sync check ran before microtask</code> then <code>all: [ 1, 2 ]</code> — native settlement is always async via microtask.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers handle <b>generic iterables (<code>Array.from</code> inside executor)</b>, use <b><code>completed</code> counter</b> (explaining the sparse-length bug), note <b>Promise.all doesn't cancel sibling fetches</b>, and mention <b>bounded concurrency</b> for large batches.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all" target="_blank" rel="noopener noreferrer">MDN: <code>Promise.all()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled" target="_blank" rel="noopener noreferrer">MDN: <code>Promise.allSettled()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/from" target="_blank" rel="noopener noreferrer">MDN: Iterables &amp; <code>Array.from()</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the clean standalone <code>promiseAllSettled</code> with the 4-line version built right on top of <code>promiseAll</code>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Spec-faithful promiseAll &amp; promiseAllSettled</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">promiseAll</span>(iterable) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">let</span> items;
+    <span class="k">try</span> {
+      items = Array.<span class="k">from</span>(iterable); <span class="c">// supports Array, Set, generators; catches non-iterable!</span>
+    } <span class="k">catch</span> (err) {
+      <span class="k">return</span> <span class="f">reject</span>(err);
+    }
+
+    <span class="k">if</span> (items.length === <span class="n">0</span>) <span class="k">return</span> <span class="f">resolve</span>([]);
+
+    <span class="k">const</span> results = <span class="k">new</span> <span class="f">Array</span>(items.length);
+    <span class="k">let</span> completed = <span class="n">0</span>;
+
+    items.<span class="f">forEach</span>((item, index) =&gt; {
+      Promise.<span class="f">resolve</span>(item).<span class="f">then</span>((value) =&gt; {
+        results[index] = value;
+        completed += <span class="n">1</span>;
+        <span class="k">if</span> (completed === items.length) <span class="f">resolve</span>(results);
+      }, reject); <span class="c">// fail-fast: first rejection rejects the whole Promise</span>
+    });
+  });
+}
+
+<span class="k">function</span> <span class="f">promiseAllSettled</span>(iterable) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">let</span> items;
+    <span class="k">try</span> {
+      items = Array.<span class="k">from</span>(iterable);
+    } <span class="k">catch</span> (err) {
+      <span class="k">return</span> <span class="f">reject</span>(err);
+    }
+
+    <span class="k">if</span> (items.length === <span class="n">0</span>) <span class="k">return</span> <span class="f">resolve</span>([]);
+
+    <span class="k">const</span> results = <span class="k">new</span> <span class="f">Array</span>(items.length);
+    <span class="k">let</span> completed = <span class="n">0</span>;
+
+    <span class="k">const</span> record = (index, outcome) =&gt; {
+      results[index] = outcome;
+      completed += <span class="n">1</span>;
+      <span class="k">if</span> (completed === items.length) <span class="f">resolve</span>(results);
+    };
+
+    items.<span class="f">forEach</span>((item, index) =&gt; {
+      Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(
+        (value) =&gt; <span class="f">record</span>(index, { status: <span class="s">'fulfilled'</span>, value }),
+        (reason) =&gt; <span class="f">record</span>(index, { status: <span class="s">'rejected'</span>, reason })
+      );
+    });
+  });
+}</code></pre></div>
+    
+    <div class="notes"><p><code>Array.from(iterable)</code> runs inside <code>try/catch</code> inside <code>new Promise</code> so passing <code>null</code> or <code>42</code> returns a rejected <code>TypeError</code> Promise cleanly (matching the spec).</p><p><code>if (items.length === 0) return resolve([]);</code> avoids hanging forever on empty inputs.</p><p><code>results[index] = value</code> preserves <b>input order</b>, and <code>completed += 1</code> prevents the sparse <code>.length</code> early-resolution bug.</p><p><code>Promise.resolve(item)</code> handles plain values, native Promises and custom thenables seamlessly.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Bonus: 4-line promiseAllSettled built on Promise.all</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> allSettledShort = (iterable) =&gt;
+  Promise.<span class="f">all</span>(
+    Array.<span class="k">from</span>(iterable, (item) =&gt;
+      Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(
+        (value) =&gt; ({ status: <span class="s">'fulfilled'</span>, value }),
+        (reason) =&gt; ({ status: <span class="s">'rejected'</span>, reason })
+      )
+    )
+  );</code></pre></div>
+    
+    <div class="notes"><p>Because every inner promise catches its own rejection and returns <code>{ status: 'rejected', reason }</code>, <code>Promise.all</code> never rejects — wait: wrap in <code>Promise.resolve().then(...)</code> or <code>try/catch</code> if you also want non-iterable <code>null</code> to return a rejected promise instead of throwing synchronously.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/promise-all-allsettled-polyfills">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Find the early-resolve bug</h4><p><b>Task:</b> A dev writes <code>results[i] = val; if (results.length === items.length) resolve(results);</code>. Item 2 resolves first in 10 ms; items 0 and 1 take 500 ms. What happens?</p>
+      <details><summary>Show a hint</summary><p>What is <code>[ , , 'x' ].length</code>?</p></details><details><summary>Show the answer</summary><p><code>results.length</code> jumps to <b><code>3</code></b> immediately, so <code>Promise.all</code> resolves prematurely with <b><code>[empty, empty, 'x']</code></b>. Always use a <code>completed</code> counter.</p></details></div><div class="exercise"><h4>Exercise 2: Fix synchronous throw on <code>promiseAll(null)</code></h4><p><b>Task:</b> What must <code>promiseAll(null)</code> do: throw synchronously or return a rejected Promise?</p>
+      <details><summary>Show a hint</summary><p>Matches native <code>Promise.all(null)</code>.</p></details><details><summary>Show the answer</summary><p>Return a <b>rejected Promise</b> with <code>TypeError</code> — that's why <code>Array.from(iterable)</code> goes <em>inside</em> <code>new Promise(...)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Does <code>Promise.all</code> abort sibling fetches?</h4><p><b>Task:</b> You call <code>Promise.all([fetch('/a'), fetch('/b')])</code>. <code>/a</code> fails in 20 ms while <code>/b</code> takes 2 s. Is <code>/b</code> aborted?</p>
+      <details><summary>Show a hint</summary><p>Does <code>Promise.all</code> know about <code>fetch</code>?</p></details><details><summary>Show the answer</summary><p><b>No</b> <code>Promise.all</code> rejects immediately at 20 ms, yet <code>/b</code> keeps running until completion unless you explicitly abort via <code>AbortController</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.all</code> returns results in the order promises finished.</p><p><b>Reality:</b> Always <b>input order</b> (<code>results[i]</code>), regardless of which finished first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> When <code>Promise.all</code> rejects, it cancels all other running promises.</p><p><b>Reality:</b> No — JS Promises aren't cancellable by default; use <code>AbortController</code> for <code>fetch</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>results.length === items.length</code> tells you every promise settled.</p><p><b>Reality:</b> Setting <code>results[last] = v</code> jumps <code>.length</code> immediately leaving empty holes — use a <code>completed</code> counter.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.all([])</code> hangs forever because nothing settles.</p><p><b>Reality:</b> Native spec resolves immediately to <code>[]</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only arrays can be passed to <code>Promise.all</code>.</p><p><b>Reality:</b> Any <b>iterable</b> works (<code>Set</code>, <code>Map.values()</code>, generators, strings).</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>results.push(value)</code> instead of <code>results[index] = value</code>.</li><li>Checking <code>results.length === items.length</code> instead of a dedicated <code>completed</code> counter.</li><li>Forgetting the <code>items.length === 0</code> early return.</li><li>Forgetting <code>Promise.resolve(item)</code> when mixing raw primitives with Promises.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Both promiseAll and promiseAllSettled run inside new Promise, convert any iterable with Array.from inside try/catch so invalid inputs reject cleanly, and resolve [] immediately for empty inputs. I store outcomes by index in results[i] to preserve input order, wrap every item with Promise.resolve to support plain values and thenables, and track a dedicated completed counter because checking results.length breaks when the last index settles first. promiseAll passes reject straight through for fail-fast behaviour while noting sibling fetches are not cancelled unless wired to AbortController; promiseAllSettled records fulfilled or rejected outcome objects and always resolves once completed equals total.</p><p>For large batches of 500+ URLs I never pass them all into Promise.all at once — I use a bounded concurrency pool so I don't overwhelm the browser connection limit or backend rate limits.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use a <code>completed</code> counter instead of <code>results.length</code>?</summary><p>Assigning <code>results[2] = x</code> sets <code>results.length</code> to 3 while indices 0 and 1 are still unsettled holes.</p></details><details><summary>Why put <code>Array.from(iterable)</code> inside <code>new Promise</code>?</summary><p>Ensures passing <code>null</code> or a non-iterable returns a rejected Promise (<code>TypeError</code>) instead of throwing synchronously.</p></details><details><summary>How does <code>Promise.allSettled</code> behave on rejections?</summary><p>It waits for every promise to finish and always resolves with <code>{ status: 'fulfilled', value }</code> or <code>{ status: 'rejected', reason }</code>.</p></details><details><summary>Can you pass a <code>Set</code> of numbers to <code>Promise.all</code>?</summary><p>Yes — any iterable works, and <code>Promise.resolve</code> wraps each plain number.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> In what order does <code>Promise.all</code> return resolved values?</summary><h4>Answer</h4><p><b>Input order</b> (matching the iterable), not settlement order.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>Promise.all([])</code> resolve to?</summary><h4>Answer</h4><p><code>[]</code> (empty array) immediately.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens if you check <code>results.length === items.length</code> when assigning <code>results[i]</code>?</summary><h4>Answer</h4><p>Resolves prematurely with sparse empty holes the moment the <em>last</em> item finishes first.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does <code>Promise.all</code> cancel remaining <code>fetch()</code> requests after one rejects?</summary><h4>Answer</h4><p>No — wire <code>AbortController</code> if you need actual network cancellation.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What are the exact two shapes returned by <code>Promise.allSettled</code>?</summary><h4>Answer</h4><p><code>{ status: 'fulfilled', value }</code> and <code>{ status: 'rejected', reason }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why wrap items in <code>Promise.resolve(item)</code>?</summary><h4>Answer</h4><p>Normalizes plain values, native Promises, and custom thenables.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Convert any iterable <b>inside <code>new Promise</code></b> (<code>Array.from</code> + <code>try/catch</code>).</li><li>Handle <b><code>[]</code></b> immediately (<code>resolve([])</code>).</li><li>Assign <b><code>results[i]</code></b> (input order) + count <b><code>completed++</code></b> (never <code>results.length</code>!).</li><li>Wrap items with <b><code>Promise.resolve()</code></b>; remember <code>Promise.all</code> <b>does NOT cancel</b> siblings.</li><li>Watch out for firing thousands of promises at once — use a bounded concurrency pool.</li><li>You can build <code>allSettled</code> concisely on top of <code>Promise.all</code> by catching each item into an outcome object.</li></ul><p><b>The one rule to remember:</b> Index for order, counter for done, <code>Promise.resolve</code> for inputs, and handle <code>[]</code> first.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/promise-combinators.html">Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a> <span class="tag Medium">Medium</span></li><li><a href="../js/promise-internals.html">Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections</a> <span class="tag Hard">Hard</span></li><li><a href="../js/cancellation-abort-backpressure.html">Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/promise-all-allsettled-polyfills">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/custom-event-emitter.html"><small>Previous</small>Custom EventEmitter</a><a class="next" href="../vanilla/custom-modal-overlay.html"><small>Next</small>Custom Modal Overlay (native DOM, accessible)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

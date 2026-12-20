@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Keyboard navigation: skip links, focus order and :focus-visible · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/keyboard-navigation-focus">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">keyboard-navigation-focus</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">keyboard-navigation-focus</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/keyboard">keyboard</a><a class="tag chip concept-chip" href="../../index.html#/tag/focus">focus</a><a class="tag chip concept-chip" href="../../index.html#/tag/skip-links">skip links</a><a class="tag chip concept-chip" href="../../index.html#/tag/focus-visible">focus-visible</a><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a></p>
+  <h1>Keyboard navigation: skip links, focus order and :focus-visible</h1>
+  <p class="lede">You will be able to make a page fully usable with the keyboard: a skip link to jump past navigation, a logical focus order that follows the reading order, focus styles that are always visible for keyboard users (using <code>:focus-visible</code>), and no keyboard traps.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why is <code>*:focus { outline: none; }</code> a serious accessibility bug?</li><li>What is a skip link and how do you build one?</li><li>What decides the focus order, and why should you avoid positive tabindex?</li><li>What is the difference between :focus and :focus-visible?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want to see that you understand who relies on the keyboard (screen reader users, people with motor impairments, power users), why <code>outline: none</code> is harmful, how DOM order and tabindex affect focus order, and how <code>:focus-visible</code> gives keyboard users clear focus without bothering mouse users.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Keyboard navigation</dt><dd>Using Tab, Shift+Tab, Enter, Space, arrow keys and Escape instead of a mouse.</dd></div><div><dt>Focus</dt><dd>The element that currently receives keyboard input. Only one element has focus at a time.</dd></div><div><dt>Focus indicator</dt><dd>The visible outline or style showing which element has focus. Without it, keyboard users are lost.</dd></div><div><dt>Focus order</dt><dd>The order elements receive focus when pressing Tab. By default it follows the DOM (HTML source) order.</dd></div><div><dt>tabindex=&quot;0&quot;</dt><dd>Makes a non-interactive element focusable in normal order. Needed only for custom widgets.</dd></div><div><dt>tabindex=&quot;-1&quot;</dt><dd>Makes an element focusable by script (element.focus()) but skipped by Tab. Useful for headings you move focus to.</dd></div><div><dt>Positive tabindex</dt><dd>Values like <code>tabindex=&quot;5&quot;</code> jump the element ahead in the Tab order. Almost always confusing; avoid.</dd></div><div><dt>Skip link</dt><dd>A link at the very start of the page, visible when focused, that jumps to the main content, so keyboard users skip repeated navigation.</dd></div><div><dt>:focus</dt><dd>Matches any focused element, whether focused by mouse, touch or keyboard.</dd></div><div><dt>:focus-visible</dt><dd>Matches when the browser decides a focus indicator should be shown, typically keyboard focus. Mouse clicks on buttons usually do not match.</dd></div><div><dt>Keyboard trap</dt><dd>A place where Tab focus cannot leave, such as a widget that captures keys. A failure of WCAG unless it is an intentional modal with an exit.</dd></div><div><dt>WCAG</dt><dd>The Web Content Accessibility Guidelines. Relevant criteria include 2.1.1 Keyboard, 2.4.1 Bypass Blocks, 2.4.3 Focus Order and 2.4.7 Focus Visible.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A torch in a dark museum</h4><p>A keyboard user moves through a page like a visitor in a dark museum with a torch. The torch beam is the focus indicator: remove it and they cannot see where they are. The skip link is a sign at the entrance saying 'main gallery this way', so they do not have to walk past every room. Focus order is the path through the rooms, which should follow the floor plan, not jump around.</p>
+    <ul><li><b>Focus indicator</b> The torch beam showing where you are.</li><li><b>outline: none</b> Switching the torch off.</li><li><b>Skip link</b> A shortcut sign straight to the main gallery.</li><li><b>Positive tabindex</b> Signs that send you to random rooms out of order.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Add a skip link as the first focusable element<small>skip link</small></div><div><b>2</b> Keep DOM order equal to visual reading order<small>DOM order</small></div><div><b>3</b> Use native interactive elements; tabindex 0 only for custom widgets<small>no positive tabindex</small></div><div><b>4</b> Give every focusable element a clear :focus-visible style<small>:focus-visible</small></div><div><b>5</b> Tab through the whole page: no traps, nothing unreachable, focus always visible<small>no traps</small></div></div>
+    <figcaption>Make the page usable with Tab alone: add a skip link to the main content, keep the DOM order the same as the visual order, use native buttons and links, never remove focus outlines without a replacement, style keyboard focus with <code>:focus-visible</code>, and test that focus never gets trapped.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Many people never use a mouse: screen reader users, people with tremors or limited movement, people using switch devices, and power users who prefer the keyboard. They press Tab to move from one interactive element to the next and Enter or Space to activate it. For that to work, three things must be true: they can reach everything, they can see where they are, and the order makes sense.</p><p>Seeing where you are depends on the focus indicator. Browsers draw an outline around focused elements, but many sites add <code>outline: none</code> because designers dislike the ring after mouse clicks. That makes the site unusable for keyboard users. The modern solution is <code>:focus-visible</code>: browsers apply it when a focus indicator is helpful, mainly keyboard focus, and not for mouse clicks on buttons. So you can design a strong, on-brand focus style on <code>:focus-visible</code> and keep mouse users happy at the same time. The style needs enough contrast, typically a 2px or thicker outline with an offset.</p><p>The order and the reach come from the HTML. Tab follows the DOM order, so if CSS moves things visually (with <code>order</code>, grid placement or absolute positioning), keyboard focus can jump around the screen confusingly; keep source order matching visual order. Avoid positive <code>tabindex</code>, which overrides the natural order. Add a skip link as the first element on the page, hidden until focused, that jumps to <code>&lt;main id=&quot;content&quot;&gt;</code>; otherwise keyboard users must Tab through the whole header on every page. Finally, make sure no widget traps focus: a modal should keep focus inside while open, but Escape and a close button must let users out, and focus should return to the button that opened it.</p><h3>Step 1: Test with the keyboard first</h3>
+      <p><b>What:</b> Put the mouse away. Press Tab repeatedly from the address bar. Can you see focus at every step? Can you reach every link, button and form field? Can you activate them with Enter or Space? <b>Why:</b> Five minutes of this finds most keyboard problems.</p>
+      
+  
+  
+  
+  <h3>Step 2: Add a skip link</h3>
+      <p><b>What:</b> First element in <code>&lt;body&gt;</code>: <code>&lt;a class=&quot;skip-link&quot; href=&quot;#content&quot;&gt;Skip to main content&lt;/a&gt;</code>, styled off-screen until <code>:focus</code>, and <code>&lt;main id=&quot;content&quot; tabindex=&quot;-1&quot;&gt;</code>. <b>Why:</b> tabindex=&quot;-1&quot; on main lets focus land there reliably in all browsers.</p>
+      
+  
+  
+  
+  <h3>Step 3: Restore and design focus styles</h3>
+      <p><b>What:</b> Remove any global <code>outline: none</code>. Add <code>:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }</code> and adjust for dark backgrounds. <b>Why:</b> Check the indicator has at least 3:1 contrast with its surroundings.</p>
+      
+  
+  
+  
+  <h4>:focus versus :focus-visible</h4><div class="scroll" tabindex="0" role="region" aria-label=":focus versus :focus-visible"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">:focus matches?</th><th scope="col">:focus-visible matches?</th></tr></thead>
+  <tbody><tr><th scope="row">Tabbing to a button</th><td>Yes</td><td>Yes</td></tr><tr><th scope="row">Clicking a button with the mouse</th><td>Yes</td><td>Usually no</td></tr><tr><th scope="row">Clicking into a text input</th><td>Yes</td><td>Yes (users need to see where they type)</td></tr><tr><th scope="row">Focus moved by script after keyboard use</th><td>Yes</td><td>Usually yes</td></tr></tbody></table></div>
+  <p>Style :focus-visible for indicators; avoid removing outlines on :focus.</p><h3>Step 4: Keep focus order logical</h3>
+      <p><b>What:</b> Make the HTML order match the visual reading order. If CSS reorders a layout at some breakpoint, check the Tab order there too. Remove positive tabindex values. <b>Why:</b> Users expect focus to move left to right, top to bottom in English layouts.</p>
+      
+  
+  
+  
+  <h4>tabindex values</h4><div class="scroll" tabindex="0" role="region" aria-label="tabindex values"><table>
+  <thead><tr><th scope="col">Value</th><th scope="col">Effect</th><th scope="col">Use</th></tr></thead>
+  <tbody><tr><th scope="row">None (native control)</th><td>Focusable in DOM order</td><td>Buttons, links, inputs</td></tr><tr><th scope="row">0</th><td>Focusable in DOM order</td><td>Custom interactive widgets</td></tr><tr><th scope="row">-1</th><td>Focusable only by script</td><td>Headings or containers you move focus to</td></tr><tr><th scope="row">Positive (1, 2, ...)</th><td>Jumps ahead of everything</td><td>Avoid</td></tr></tbody></table></div>
+  <p>If you need tabindex on many elements, you are probably not using native elements.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model Tab order: positive tabindex values go first, then everything with 0 or native focusability in DOM order:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> elements = [
+  { name: <span class="s">'logo link'</span>, tabindex: <span class="n">0</span> },
+  { name: <span class="s">'search'</span>, tabindex: <span class="n">0</span> },
+  { name: <span class="s">'promo banner'</span>, tabindex: <span class="n">3</span> },
+  { name: <span class="s">'main heading'</span>, tabindex: -<span class="n">1</span> },
+  { name: <span class="s">'add to cart'</span>, tabindex: <span class="n">0</span> },
+];
+<span class="k">const</span> positive = elements.<span class="f">filter</span>((e) =&gt; e.tabindex &gt; <span class="n">0</span>).<span class="f">sort</span>((a, b) =&gt; a.tabindex - b.tabindex);
+<span class="k">const</span> normal = elements.<span class="f">filter</span>((e) =&gt; e.tabindex === <span class="n">0</span>);
+console.<span class="f">log</span>([...positive, ...normal].<span class="f">map</span>((e) =&gt; e.name).<span class="f">join</span>(<span class="s">' -&gt; '</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">promo banner -&gt; logo link -&gt; search -&gt; add to cart</pre><p>The promo banner with tabindex 3 jumps ahead of everything, and the heading with -1 is skipped by Tab.</p></div>
+  <h3>Step 5: Use native controls and manage focus in widgets</h3>
+      <p><b>What:</b> Use <code>&lt;button&gt;</code>, <code>&lt;a href&gt;</code>, <code>&lt;input&gt;</code>, <code>&lt;select&gt;</code>. For custom widgets like tabs or menus, follow the ARIA Authoring Practices: one Tab stop for the widget and arrow keys inside (roving tabindex). <b>Why:</b> Custom widgets are where most keyboard traps and dead ends come from.</p>
+      
+  
+  
+  
+  <h3>Step 6: Move focus deliberately after big changes</h3>
+      <p><b>What:</b> After route changes in a single-page app, move focus to the new page's heading (with tabindex=&quot;-1&quot;). When a modal closes, return focus to the element that opened it. <b>Why:</b> Otherwise focus is lost to the top of the page or the body.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A site that keyboard and screen reader users can use quickly and confidently, meeting key WCAG requirements, without hurting the mouse experience.</p><p><b>What it does not:</b> Being reachable by keyboard is not the same as being usable. Focus must also be visible, in a sensible order, and widgets must respond to the keys users expect.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Focus styles in the design system</h3><p>Once you're comfortable with the basics, put focus styles in the design system as tokens and components, so every button, link and input has a consistent, tested indicator.</p><h3>Keyboard checks in end-to-end tests</h3><p>Add keyboard checks to end-to-end tests (Playwright can press Tab and assert which element is focused) for key journeys like sign-in and checkout.</p><h3>Tab test in five minutes</h3><ul><li><b>Skip link.</b> Appears on first Tab and jumps to main.</li><li><b>Visible focus.</b> Every stop clearly highlighted.</li><li><b>Order and exits.</b> Order follows layout; no traps; Escape closes overlays.</li></ul><h3>Focus management on route changes</h3><p>Handle focus on route changes in single-page apps centrally, for example in the router, so every page announces itself to screen reader users.</p><h3>Accessibility in the definition of done</h3><p>Track accessibility as part of the definition of done; keyboard support is far cheaper to build in than to retrofit.</p>
+  <h4>Keyboard problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Keyboard problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Cannot see where focus is</th><td>outline: none without replacement</td><td>:focus-visible style</td></tr><tr><th scope="row">Must Tab through the whole header every page</th><td>No skip link</td><td>Skip link to main</td></tr><tr><th scope="row">Focus jumps around the screen</th><td>Visual order differs from DOM order, or positive tabindex</td><td>Match DOM order; remove positive tabindex</td></tr><tr><th scope="row">Custom dropdown unreachable</th><td>Built from divs without tabindex or keys</td><td>Native elements or ARIA patterns</td></tr><tr><th scope="row">Focus lost after closing modal</th><td>No focus return</td><td>Focus the opener on close</td></tr></tbody></table></div>
+  <p>Every row is found by simply pressing Tab through the page.</p>
+  
+  <h3>Relevant WCAG criteria</h3><ul><li><b>2.1.1 Keyboard, 2.1.2 No Keyboard Trap.</b> Everything operable by keyboard, and you can always leave.</li><li><b>2.4.1, 2.4.3, 2.4.7.</b> Bypass blocks (skip links), focus order, focus visible.</li></ul>
+  <h3>What to measure</h3><ul><li>Keyboard-only completion of key journeys.</li><li>Automated axe checks plus manual Tab-through reviews.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> stopsBeforeMain = <span class="n">23</span>;
+console.<span class="f">log</span>(<span class="s">'Tab presses saved by a skip link:'</span>, stopsBeforeMain - <span class="n">1</span>);</code></pre></div><p><b>You should see:</b> <code>Tab presses saved by a skip link: 22</code>. On every page, for every keyboard user.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains who relies on the keyboard, never removes focus indicators and uses :focus-visible, adds skip links, keeps DOM order logical without positive tabindex, uses native controls or ARIA patterns, manages focus after route changes and modals, and tests by tabbing.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/:focus-visible" target="_blank" rel="noopener noreferrer">MDN: :focus-visible</a></li><li><a href="https://webaim.org/techniques/keyboard/" target="_blank" rel="noopener noreferrer">WebAIM: Keyboard Accessibility</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 2.4.7 Focus Visible</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See how positive tabindex disrupts the natural order:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Skip link, :focus-visible styles and a focusable main</span><button data-copy>Copy</button></div><pre tabindex="0"><code>&lt;!-- First thing in &lt;body&gt; --&gt;
+&lt;a class=<span class="s">&quot;skip-link&quot;</span> href=<span class="s">&quot;#content&quot;</span>&gt;Skip to main content&lt;/a&gt;
+&lt;header&gt;…navigation…&lt;/header&gt;
+&lt;main id=<span class="s">&quot;content&quot;</span> tabindex=<span class="s">&quot;-1&quot;</span>&gt;
+  &lt;h<span class="n">1</span>&gt;Laptops&lt;/h<span class="n">1</span>&gt;
+  …
+&lt;/main&gt;
+
+<span class="c">/* Skip link: off-screen until focused */</span>
+<span class="t">.skip-link</span> {
+  <span class="a">position</span>: absolute;
+  <span class="a">left</span>: <span class="n">8px</span>;
+  <span class="a">top</span>: <span class="n">-40px</span>;
+  <span class="a">padding</span>: <span class="n">8px</span> <span class="n">12px</span>;
+  <span class="a">background</span>: <span class="n">#111</span>;
+  <span class="a">color</span>: <span class="n">#fff</span>;
+  <span class="a">z-index</span>: <span class="n">1000</span>;
+}
+<span class="t">.skip-link</span>:focus {
+  <span class="a">top</span>: <span class="n">8px</span>;
+}
+
+<span class="c">/* Never do this without a replacement:
+   *:focus { outline: none; } */</span>
+
+<span class="c">/* Clear focus for keyboard users, no ring on mouse clicks */</span>
+<span class="t">:focus-visible</span> {
+  <span class="a">outline</span>: <span class="n">3px</span> solid <span class="n">#2563eb</span>;
+  <span class="a">outline-offset</span>: <span class="n">2px</span>;
+}
+<span class="t">.on-dark</span> <span class="t">:focus-visible</span> {
+  <span class="a">outline-color</span>: <span class="n">#fbbf24</span>;     <span class="c">/* keep contrast on dark backgrounds */</span>
+}
+
+<span class="c">/* main receives focus from the skip link but should not show a big ring */</span>
+main:focus { <span class="a">outline</span>: none; }
+
+// <span class="a">React</span>: return focus when a modal closes
+// const openerRef = <span class="f">useRef</span>(null);
+// function <span class="f">closeModal</span>() { <span class="f">setOpen</span>(false); openerRef.current?.<span class="f">focus</span>(); }</code></pre></div>
+    
+    <div class="notes"><p>The skip link is the first focusable element; it sits off-screen and slides into view when focused.</p><p><code>&lt;main id=&quot;content&quot; tabindex=&quot;-1&quot;&gt;</code> is the skip link's target; tabindex=&quot;-1&quot; makes focus land there reliably without adding it to the Tab order.</p><p><code>:focus-visible</code> gives keyboard users a strong outline with an offset, while mouse clicks on buttons do not show it.</p><p>A different outline colour keeps contrast on dark sections.</p><p>Removing the outline on <code>main:focus</code> is acceptable because main is a landmark target, not an interactive control.</p><p>The comment shows returning focus to the opener when a modal closes.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Tab order with tabindex</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> elements = [
+  { name: <span class="s">'logo link'</span>, tabindex: <span class="n">0</span> },
+  { name: <span class="s">'search'</span>, tabindex: <span class="n">0</span> },
+  { name: <span class="s">'promo banner'</span>, tabindex: <span class="n">3</span> },
+  { name: <span class="s">'main heading'</span>, tabindex: -<span class="n">1</span> },
+  { name: <span class="s">'add to cart'</span>, tabindex: <span class="n">0</span> },
+];
+<span class="c">// Positive values first (ascending), then 0 in DOM order; -1 is never reached by Tab</span>
+<span class="k">const</span> positive = elements.<span class="f">filter</span>((e) =&gt; e.tabindex &gt; <span class="n">0</span>).<span class="f">sort</span>((a, b) =&gt; a.tabindex - b.tabindex);
+<span class="k">const</span> normal = elements.<span class="f">filter</span>((e) =&gt; e.tabindex === <span class="n">0</span>);
+console.<span class="f">log</span>([...positive, ...normal].<span class="f">map</span>((e) =&gt; e.name).<span class="f">join</span>(<span class="s">' -&gt; '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>promo banner -&gt; logo link -&gt; search -&gt; add to cart</samp></pre>
+    <div class="notes"><p>The promo banner steals the first Tab stop, which is confusing and is why positive tabindex is discouraged.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/keyboard-navigation-focus">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Restore focus without annoying mouse users</h4><p><b>Task:</b> Designers removed outlines because they dislike the ring after clicking buttons. How do you satisfy them and keyboard users?</p>
+      <details><summary>Show a hint</summary><p>Which pseudo-class targets keyboard focus?</p></details><details><summary>Show the answer</summary><p>Remove the global outline: none and style :focus-visible, which browsers apply for keyboard focus but usually not for mouse clicks on buttons.</p></details></div><div class="exercise"><h4>Exercise 2: Focus jumps around</h4><p><b>Task:</b> At desktop width, a grid uses <code>order</code> to move the sidebar to the left, and Tab now goes right side, then left side. Why, and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>What does Tab follow?</p></details><details><summary>Show the answer</summary><p>Tab follows DOM order, not visual order. Change the HTML order to match the visual order instead of reordering with CSS.</p></details></div><div class="exercise"><h4>Exercise 3: After navigation, focus is lost</h4><p><b>Task:</b> In a single-page app, after clicking a link, keyboard focus stays on the old link or goes to body. What should happen?</p>
+      <details><summary>Show a hint</summary><p>Where should the user land?</p></details><details><summary>Show the answer</summary><p>Move focus to the new page's main heading (with tabindex=&quot;-1&quot;) so users and screen readers know the page changed.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Focus outlines are ugly and optional.</p><p><b>Reality:</b> They are essential for keyboard users; restyle them, never remove them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Positive tabindex fixes a bad order.</p><p><b>Reality:</b> It creates a confusing order; fix the DOM order instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only screen reader users use the keyboard.</p><p><b>Reality:</b> Many people with motor impairments and power users rely on it too.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> :focus-visible means no focus for mouse users.</p><p><b>Reality:</b> Inputs still show it on click, because users need to see where they type.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Skip links are outdated.</p><p><b>Reality:</b> They remain the simplest way to bypass repeated navigation (WCAG 2.4.1).</p></div><h3>Mistakes to avoid</h3><ul><li>Global outline: none.</li><li>Positive tabindex values.</li><li>Visual reordering that breaks Tab order.</li><li>Custom widgets with no keyboard support.</li><li>Not returning focus after closing dialogs.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Keyboard users, including screen reader users and people with motor impairments, navigate with Tab, Shift+Tab, Enter, Space and arrows, so they must be able to reach everything, see where focus is, and follow a logical order. I never remove outlines globally; I style :focus-visible, which browsers apply for keyboard focus but usually not for mouse clicks on buttons, with a high-contrast outline and offset. I add a skip link as the first element that appears on focus and jumps to main, which has tabindex -1. Tab follows DOM order, so I keep source order matching visual order instead of reordering with CSS, and avoid positive tabindex; tabindex 0 is only for custom widgets and -1 for programmatic focus targets. I use native controls, follow ARIA patterns for custom widgets, avoid keyboard traps, move focus to the heading after route changes and back to the opener after a modal closes, and test by tabbing through key journeys.</p><p>Close with: reachable, visible, logical, and always escapable.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is a roving tabindex?</summary><p>In widgets like tabs or toolbars, only the active item has tabindex 0 and the rest -1; arrow keys move between them.</p></details><details><summary>How large should a focus indicator be?</summary><p>WCAG 2.2's Focus Appearance (AAA) suggests an area at least as large as a 2px perimeter with 3:1 contrast; 2–3px outlines are a good practical default.</p></details><details><summary>What is :focus-within?</summary><p>Matches an element if it or any descendant has focus, useful for highlighting a whole form row or card.</p></details><details><summary>How do you test focus in Playwright?</summary><p>Press Tab with page.keyboard.press('Tab') and assert the focused element with toBeFocused().</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why is outline: none harmful?</summary><h4>Answer</h4><p>It removes the only visual cue keyboard users have for where focus is.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does a skip link do?</summary><h4>Answer</h4><p>Lets keyboard users jump past repeated navigation straight to the main content.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What decides default Tab order?</summary><h4>Answer</h4><p>DOM (source) order.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which tabindex makes an element focusable only by script?</summary><h4>Answer</h4><p>-1.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When does :focus-visible usually not match?</summary><h4>Answer</h4><p>When a button is clicked with a mouse.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where should focus go after a modal closes?</summary><h4>Answer</h4><p>Back to the element that opened it.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Never remove focus indicators; style :focus-visible.</li><li>Skip link first, jumping to main.</li><li>DOM order equals visual order; no positive tabindex.</li><li>Native controls, no traps, deliberate focus moves after big changes.</li><li>Test by tabbing through key journeys.</li><li>Check focus indicator contrast.</li></ul><p><b>The one rule to remember:</b> Reachable, visible, in order, and always a way out.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/semantic-html-landmarks.html">Semantic HTML5 landmarks, and button vs clickable div</a> <span class="tag Easy">Easy</span></li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li><li><a href="../css/z-index-stacking-contexts.html">Debugging &quot;z-index: 9999 does not work&quot; (stacking contexts)</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/accessibility">Accessibility</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/keyboard-navigation-focus">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/reflow-repaint-composite.html"><small>Previous</small>Reflow vs repaint vs composite, and fixing layout thrashing</a><a class="next" href="../css/cascade-layers-third-party.html"><small>Next</small>Taming third-party CSS with cascade layers (@layer)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

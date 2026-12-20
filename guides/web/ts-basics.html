@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>TypeScript basics: types, interfaces, unions and generics · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ts-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">ts-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">ts-basics</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/unions">unions</a><a class="tag chip concept-chip" href="../../index.html#/tag/generics">generics</a><a class="tag chip concept-chip" href="../../index.html#/tag/narrowing">narrowing</a></p>
+  <h1>TypeScript basics: types, interfaces, unions and generics</h1>
+  <p class="lede">You will be able to explain what TypeScript checks (and when it disappears), choose <code>type</code> vs <code>interface</code>, model impossible states away with discriminated unions, narrow safely, and write useful generics without over-engineering. The running example is a loading state <code>Load&lt;T&gt;</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does TypeScript check, and when do types exist?</li><li>When should you use <code>type</code> vs <code>interface</code>?</li><li>What is a discriminated union, and how do you narrow it safely?</li><li>Why use a generic like <code>first&lt;T&gt;(items: T[])</code> instead of <code>any</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers look for honesty about the compile-time/runtime boundary: types are erased before code runs, so external API responses still need runtime checks. They also check <code>type</code> vs <code>interface</code>, discriminated unions with <code>never</code> exhaustive checks, and why <code>strict</code> mode matters.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Type</dt><dd>A compile-time description of which values and operations are allowed.</dd></div><div><dt>Compile time</dt><dd>When TypeScript checks your code in your editor or CI, <em>before</em> the app runs.</dd></div><div><dt>Runtime</dt><dd>When the browser or Node actually executes JavaScript — all TypeScript types are already gone.</dd></div><div><dt>Type erasure</dt><dd>TypeScript stripping every type annotation when compiling to plain JavaScript.</dd></div><div><dt>Type inference</dt><dd>TypeScript automatically figuring out a variable's type from its initial value.</dd></div><div><dt><code>interface</code></dt><dd>Describes an object's shape and can be reopened (declaration merging) or <code>extends</code>-ed.</dd></div><div><dt><code>type</code> alias</dt><dd>Names <em>any</em> type — objects, primitives, tuples, unions or intersections.</dd></div><div><dt>Union (<code>A | B</code>)</dt><dd>A value that can be one of several types, like <code>'loading' | 'ready' | 'failed'</code>.</dd></div><div><dt>Discriminated union</dt><dd>A union of objects sharing one literal tag field (like <code>kind</code>) so <code>switch</code> narrows accurately.</dd></div><div><dt>Narrowing</dt><dd>Checking a value (<code>typeof</code>, <code>in</code>, <code>switch</code>) so TypeScript refines its type inside that branch.</dd></div><div><dt>Exhaustiveness check</dt><dd>Assigning the <code>default</code> branch to <code>never</code> so the compiler flags any union case you forgot.</dd></div><div><dt>Generic (<code>&lt;T&gt;</code>)</dt><dd>A type placeholder that preserves the link between an input's type and an output's type.</dd></div><div><dt><code>strict</code> mode</dt><dd>The <code>tsconfig.json</code> flag turning on full null-safety and banning implicit <code>any</code>.</dd></div><div><dt>Schema validation</dt><dd>Checking real runtime data (e.g. with Zod) and inferring the TS type from that same schema.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Blueprints and safety gates on a factory line</h4><p>Think of TypeScript as an inspector checking parts <em>before</em> shipping the box.</p>
+    <ul><li><b>Compile time</b> is the inspector checking your blueprint — catching a square peg aimed at a round hole before you press Play.</li><li><b>Type erasure</b> is leaving the blueprint in the office; once shipped to the browser, only plain JavaScript runs.</li><li><b>Discriminated union</b> is a parcel stamped <code>'loading'</code>, <code>'ready'</code> or <code>'failed'</code> — opening <code>'ready'</code> guarantees the goods are inside.</li><li><b>Generic (<code>&lt;T&gt;</code>)</b> is a clear shipping crate: whatever type you put in (<code>string[]</code>, <code>User[]</code>), the label remembers it on the way out.</li><li><b>Runtime schema (Zod)</b> is the customs officer opening deliveries from strangers (APIs) because strangers didn't read your blueprint.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Enable <code>strict: true</code><small>safety baseline</small></div><div><b>2</b> Infer locals; type boundaries<small>minimal noise</small></div><div><b>3</b> Model states as unions<small>no impossible states</small></div><div><b>4</b> Narrow with <code>switch</code> + <code>never</code><small>exhaustive checks</small></div><div><b>5</b> Validate external JSON at runtime<small>runtime truth</small></div></div>
+    <figcaption>TypeScript guards the inside of your app at compile time. Runtime validation guards the boundary where untrusted JSON arrives.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>TypeScript adds static type checking on top of JavaScript. Its biggest superpower is catching typos, missing <code>null</code> checks and mismatched function contracts right as you type — <b>before</b> a single user hits the bug.</p><p>The single rule beginners forget: <b>types disappear when compiled</b>. Writing <code>const user = (await res.json()) as User</code> does not check anything when the API changes <code>name</code> to <code>fullName</code>. Treat outside data as <code>unknown</code> and parse it at the boundary.</p><p>For everyday modelling, let TypeScript infer local variables, annotate function inputs and public exports, and replace sloppy bags of optional booleans (<code>{ loading?: boolean; error?: string; data?: T }</code>) with clean discriminated unions so impossible states cannot even be written.</p><h3>Step 1: Turn on <code>strict</code> from day one</h3>
+      <p><b>What:</b> Set <code>&quot;strict&quot;: true</code> in <code>tsconfig.json</code> (which enables <code>strictNullChecks</code>, <code>noImplicitAny</code> and more). <b>Why:</b> Without <code>strictNullChecks</code>, <code>null</code> and <code>undefined</code> sneak silently into every type and erase half the value of TypeScript.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> On a legacy JS codebase, migrate gradually file by file (<code>allowJs</code> + <code>checkJs</code> + lint rules banning new <code>any</code>) instead of halting product work for a big-bang rewrite.</p><h3>Step 2: Let inference handle locals; annotate inputs &amp; exports</h3>
+      <p><b>What:</b> Write <code>const count = 0;</code> (no need for <code>: number</code>), and add explicit parameter/return types on functions and shared module exports. <b>Why:</b> Reduces visual clutter while locking down the contracts between functions and teams.</p>
+      
+  
+  
+  
+  <h3>Step 3: Pick <code>type</code> or <code>interface</code> consistently</h3>
+      <p><b>What:</b> Both describe object shapes cleanly. Only <code>type</code> can name unions, primitives or tuples; only <code>interface</code> can be reopened via declaration merging. <b>Why:</b> Teams simply pick one default for objects (most pick <code>interface</code> or <code>type</code>) and stay consistent — stop wasting PR reviews debating it.</p>
+      <figure class="card parts diagram"><div><code>interface User</code><b>Objects &amp; merging</b><small>good for public object shapes</small></div><div><code>type Load&lt;T&gt;</code><b>Any type</b><small>required for unions/tuples</small></div></figure>
+  
+  
+  
+  <h4><code>type</code> vs <code>interface</code></h4><div class="scroll" tabindex="0" role="region" aria-label="type vs interface"><table>
+  <thead><tr><th scope="col">Capability</th><th scope="col"><code>interface</code></th><th scope="col"><code>type</code></th></tr></thead>
+  <tbody><tr><th scope="row">Describe object shape</th><td>Yes</td><td>Yes</td></tr><tr><th scope="row">Union (<code>'a' | 'b'</code>) or tuple</th><td>No</td><td>Yes</td></tr><tr><th scope="row">Extend / combine shapes</th><td><code>extends</code></td><td><code>&amp;</code> (intersection)</td></tr><tr><th scope="row">Declaration merging (reopen)</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Mapped / conditional types</th><td>No</td><td>Yes</td></tr></tbody></table></div>
+  <p>For 90% of object props either works identically — pick one convention for your team and move on.</p><h3>Step 4: Make invalid states unrepresentable with unions</h3>
+      <p><b>What:</b> Replace <code>{ isLoading: boolean; error?: string; data?: T }</code> with a discriminated union tagged by <code>kind: 'loading' | 'ready' | 'failed'</code>. <b>Why:</b> With booleans, <code>{ isLoading: true, error: 'Boom', data: [] }</code> is legal nonsense. With a union, <code>data</code> exists <em>only</em> in <code>'ready'</code> and <code>message</code> <em>only</em> in <code>'failed'</code>.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Bag of optionals</b><br><strong>{ loading, error?, data? }</strong><small>Allows impossible mixes like loading + error at once.</small></div><div><b>Discriminated union</b><br><strong>kind: 'loading' | 'ready' | 'failed'</strong><small>Each branch carries <em>only</em> the fields valid for that state.</small></div></div><figcaption>Notice how <code>state.data</code> is guaranteed to exist inside <code>case 'ready'</code> with zero <code>!</code> assertions.</figcaption></figure>
+  <h3>Step 5: Narrow safely and assert exhaustiveness with <code>never</code></h3>
+      <p><b>What:</b> Switch on <code>state.kind</code> and assign <code>default</code> to <code>const missed: never = state;</code>. <b>Why:</b> The day a teammate adds <code>| { kind: 'empty' }</code>, TypeScript highlights every single <code>switch</code> across the repo that forgot to handle it.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> If a helper accepts <code>T[]</code> and does not mutate it, prefer <code>readonly T[]</code> so callers passing <code>as const</code> arrays can use it cleanly.</p><h3>Step 6: Use generics to preserve relationships</h3>
+      <p><b>What:</b> Write <code>function first&lt;T&gt;(items: readonly T[]): T | undefined</code> instead of <code>items: any[]</code>. <b>Why:</b> Passing <code>[7, 8]</code> returns <code>number | undefined</code> automatically — reusable across every type with zero loss of safety.</p>
+      
+  
+  
+  
+  <h4>Common narrowing tools in TypeScript</h4><div class="scroll" tabindex="0" role="region" aria-label="Common narrowing tools in TypeScript"><table>
+  <thead><tr><th scope="col">Check</th><th scope="col">Narrows</th></tr></thead>
+  <tbody><tr><th scope="row"><code>typeof x === 'string'</code></th><td>Primitives (<code>string</code>, <code>number</code>, <code>boolean</code>, <code>undefined</code>, <code>function</code>)</td></tr><tr><th scope="row"><code>Array.isArray(x)</code></th><td>Arrays</td></tr><tr><th scope="row"><code>x instanceof Date</code></th><td>Class instances</td></tr><tr><th scope="row"><code>'message' in x</code></th><td>Object property presence</td></tr><tr><th scope="row"><code>switch (x.kind)</code></th><td>Discriminated unions cleanly</td></tr></tbody></table></div>
+  <p>Because <code>typeof null === 'object'</code>, always pair object checks with <code>x !== null</code>.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>In any TS project, run the compiler directly without emitting JS to verify every file.</p>
+  <div class="codebar"><span>Terminal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">npx</span> tsc <span class="a">--noEmit</span></code></pre>
+  <p>Zero output and exit code <code>0</code> means every type contract passed.</p></div>
+  <h3>Step 7: Remember types vanish at runtime</h3>
+      <p><b>What:</b> Never trust <code>as User</code> for API replies, <code>localStorage</code> or <code>JSON.parse</code>. Validate with a runtime check or schema library (like Zod) and derive your TS type from that schema. <b>Why:</b> One schema gives both runtime protection and compile-time accuracy so the two can never drift apart.</p>
+      
+  
+  <div class="block code"><div class="codebar"><span>TypeScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Runtime boundary: validate external data, derive type once</span>
+<span class="k">function</span> <span class="f">isUser</span>(x: unknown): x is { id: number; name: string } {
+  <span class="k">return</span> <span class="k">typeof</span> x === <span class="s">'object'</span> &amp;&amp; x !== <span class="n">null</span> &amp;&amp; <span class="s">'id'</span> <span class="k">in</span> x &amp;&amp; <span class="s">'name'</span> <span class="k">in</span> x;
+}</code></pre></div>
+  
+  <div class="card"><p><b>What this gives you:</b> TypeScript catches contract mismatches, typos, null bugs and forgotten union cases while you code — and turns refactors from guesswork into a compiler checklist.</p><p><b>What it does not:</b> TypeScript does <b>not</b> run in the browser or validate network JSON, <code>localStorage</code> or form inputs at runtime.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Make impossible states unrepresentable</h3><p>Design types so <b>illegal states are unrepresentable</b>. A discriminated union costs five extra lines once and eliminates dozens of defensive <code>if (data &amp;&amp; !error &amp;&amp; !loading)</code> checks across the entire UI.</p><h3>Schema once, type derived</h3><p>Share <b>one source of truth</b> at system boundaries: parse API responses, <code>localStorage</code> and env vars with a runtime schema (Zod, Valibot) and infer the TypeScript type directly (<code>z.infer&lt;typeof UserSchema&gt;</code>) so runtime checks and types never drift.</p><h3>How teams keep TypeScript pleasant</h3><ul><li><b>Ban casual <code>any</code> and <code>as</code>.</b> Use <code>unknown</code> + narrowing for dynamic data; document rare exceptions with a short comment.</li><li><b>Keep CI type-checking strict.</b> Remember Vite/esbuild <em>strip</em> types without checking them — always run <code>tsc --noEmit</code> in CI!</li><li><b>Avoid over-typing locals.</b> Let inference do its job so diffs stay focused on logic, not noisy annotations.</li></ul><h3>Incremental legacy migration</h3><p>Migrate legacy apps <b>incrementally</b>: enable <code>strict</code> for new code, fence off old files with clear boundaries, and block <em>new</em> <code>any</code> / <code>as</code> casts in ESLint so type safety trends upward every week.</p><h3>Prefer readable types over cleverness</h3><p>Resist type gymnastics. Overly clever recursive conditional types slow down editor autocomplete and confuse teammates during incidents. A slightly simpler, crystal-clear type almost always beats a 'perfect' unreadable one.</p>
+  <h4>TypeScript mistakes in real codebases</h4><div class="scroll" tabindex="0" role="region" aria-label="TypeScript mistakes in real codebases"><table>
+  <thead><tr><th scope="col">Mistake</th><th scope="col">What breaks</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Assuming <code>res.json() as User</code> checks data</th><td>Silent <code>undefined</code> crashes when API changes</td><td>Validate at runtime (Zod / type guard)</td></tr><tr><th scope="row">Vite build succeeds with type errors</th><td>Transpilers strip types without type-checking</td><td>Run <code>tsc --noEmit</code> in CI</td></tr><tr><th scope="row">Bag of optional booleans</th><td>Impossible states (<code>loading</code> + <code>error</code> together)</td><td>Use a discriminated union (<code>kind</code>)</td></tr><tr><th scope="row">Using <code>any</code> for generic helper</th><td>Callers lose autocomplete &amp; safety</td><td>Add generic parameter <code>&lt;T&gt;</code></td></tr><tr><th scope="row">Missing <code>strictNullChecks</code></th><td><code>Cannot read properties of undefined</code> in prod</td><td>Enable <code>&quot;strict&quot;: true</code></td></tr><tr><th scope="row">Silencing union default with <code>break</code></th><td>New union member quietly ignored</td><td>Assign default to <code>const _: never = x</code></td></tr></tbody></table></div>
+  <p>The #1 surprise in Vite/Next/esbuild teams is discovering a bundler compiled cleanly even with broken types — run <code>tsc --noEmit</code> separately.</p>
+  
+  <h3>Everyday generics sanity</h3><ul><li><b>Don't add <code>&lt;T&gt;</code> unless used twice.</b> If a type parameter appears only once in a function signature, you probably didn't need a generic.</li></ul>
+  <h3>What to measure</h3><ul><li><b><code>tsc --noEmit</code> in CI:</b> zero errors under <code>strict: true</code>.</li><li><b>Escape hatches trend:</b> count of <code>any</code>, <code>@ts-ignore</code> and unsafe <code>as</code> casts only drops over time.</li><li><b>Runtime validation rate:</b> all external API/storage entry points parsed before use.</li></ul>
+  <div class="block code"><div class="codebar"><span>TypeScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> first&lt;T&gt;(items: <span class="k">readonly</span> T[]): T | <span class="n">undefined</span> {
+  <span class="k">return</span> items[<span class="n">0</span>];
+}
+<span class="c">// Inferred return type: number | undefined</span>
+<span class="k">const</span> n = <span class="f">first</span>([<span class="n">7</span>, <span class="n">8</span>]);</code></pre></div><p><b>You should see:</b> <code>n</code> is automatically inferred as <code>number | undefined</code> — never <code>any</code>, and forced to handle empty arrays.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers separate compile-time proof from runtime validation, run <code>tsc --noEmit</code> in CI (knowing bundlers just strip types), model domains with discriminated unions + <code>never</code>, and choose simple readable types over clever type-level puzzles.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Narrowing</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Everyday Types</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Generics</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study the main <code>Load&lt;T&gt;</code> pattern, then compare two small everyday habits: runtime checks at boundaries and <code>readonly</code> safety.</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 3: discriminated union Load&lt;T&gt; + exhaustive check + generic</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">type</span> Load&lt;T&gt; =
+  | { kind: <span class="s">'loading'</span> }
+  | { kind: <span class="s">'ready'</span>; data: T }
+  | { kind: <span class="s">'failed'</span>; message: string };
+
+<span class="k">function</span> describe&lt;T&gt;(state: Load&lt;T[]&gt;): string {
+  <span class="k">switch</span> (state.kind) {
+    <span class="k">case</span> <span class="s">'loading'</span>: <span class="k">return</span> <span class="s">'Loading'</span>;
+    <span class="k">case</span> <span class="s">'ready'</span>: <span class="k">return</span> state.data.length + <span class="s">' items'</span>; <span class="c">// data exists only here</span>
+    <span class="k">case</span> <span class="s">'failed'</span>: <span class="k">return</span> <span class="s">'Problem: '</span> + state.message;
+    <span class="k">default</span>: {
+      <span class="k">const</span> missed: never = state; <span class="c">// compile error if a case is forgotten</span>
+      <span class="k">return</span> missed;
+    }
+  }
+}
+
+<span class="k">function</span> first&lt;T&gt;(items: <span class="k">readonly</span> T[]): T | <span class="n">undefined</span> {
+  <span class="k">return</span> items[<span class="n">0</span>];
+}
+
+console.<span class="f">log</span>(<span class="f">describe</span>({ kind: <span class="s">'ready'</span>, data: [<span class="s">'a'</span>, <span class="s">'b'</span>] })); <span class="c">// 2 items</span>
+console.<span class="f">log</span>(<span class="f">first</span>([<span class="n">7</span>, <span class="n">8</span>])); <span class="c">// 7, and its type is number | undefined</span></code></pre></div>
+    
+    <div class="notes"><p><code>Load&lt;T&gt;</code> is a generic discriminated union tagged by <code>kind</code>: impossible mixes like loading + data cannot exist.</p><p>Inside <code>case 'ready'</code>, TypeScript narrows <code>state</code> automatically so <code>state.data</code> is guaranteed present.</p><p>The <code>default: const missed: never = state;</code> guarantees a compile error if a new <code>kind</code> is ever added.</p><p><code>first&lt;T&gt;(items: readonly T[]): T | undefined</code> links input and output types without losing safety on empty arrays.</p></div><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">2 of 3: why <code>as</code> is dangerous on API data</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// UNSAFE: compiles cleanly, crashes if server sends null or { title } instead of { name }</span>
+<span class="c">// const user = (await res.json()) as { name: string };</span>
+
+<span class="c">// SAFE: treat outside JSON as unknown and check before reading</span>
+<span class="k">function</span> <span class="f">readName</span>(raw: unknown): string {
+  <span class="k">if</span> (<span class="k">typeof</span> raw === <span class="s">'object'</span> &amp;&amp; raw !== <span class="n">null</span> &amp;&amp; <span class="s">'name'</span> <span class="k">in</span> raw &amp;&amp; <span class="k">typeof</span> raw.name === <span class="s">'string'</span>) {
+    <span class="k">return</span> raw.name;
+  }
+  <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Unexpected API payload'</span>);
+}</code></pre></div>
+    
+    <div class="notes"><p>Type assertions (<code>as</code>) silence the compiler <em>without</em> generating any runtime check.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: what the browser actually receives (types erased)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">first</span>(items) {
+  <span class="k">return</span> items[<span class="n">0</span>];
+}
+console.<span class="f">log</span>(<span class="f">first</span>([<span class="n">7</span>, <span class="n">8</span>]));
+console.<span class="f">log</span>(<span class="f">first</span>([]));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>7
+undefined</samp></pre>
+    <div class="notes"><p>After compilation, every <code>: T</code> and <code>interface</code> disappears completely — only plain JavaScript runs.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ts-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Refactor sloppy optional fields</h4><p><b>Task:</b> Replace <code>type Status = { loading: boolean; data?: User[]; error?: string }</code> with a discriminated union.</p>
+      <details><summary>Show a hint</summary><p>Give each branch a literal <code>kind</code> field.</p></details><details><summary>Show the answer</summary><p><code>type Status = { kind: 'loading' } | { kind: 'ready'; data: User[] } | { kind: 'failed'; error: string };</code></p></details></div><div class="exercise"><h4>Exercise 2: Spot the runtime myth</h4><p><b>Task:</b> A dev writes <code>const cfg = JSON.parse(raw) as Config;</code> and says 'TypeScript guarantees <code>cfg.port</code> is a number.' What is wrong?</p>
+      <details><summary>Show a hint</summary><p>When do types get erased?</p></details><details><summary>Show the answer</summary><p>Types vanish at compile time; <code>as Config</code> adds zero runtime checks. Validate <code>unknown</code> data at runtime (e.g. with Zod).</p></details></div><div class="exercise"><h4>Exercise 3: Add a generic return type</h4><p><b>Task:</b> Write the signature for <code>last(items)</code> so passing <code>string[]</code> returns <code>string | undefined</code>.</p>
+      <details><summary>Show a hint</summary><p>Follow <code>first&lt;T&gt;</code> above.</p></details><details><summary>Show the answer</summary><p><code>function last&lt;T&gt;(items: readonly T[]): T | undefined { return items.at(-1); }</code></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> TypeScript validates API responses at runtime.</p><p><b>Reality:</b> All types are stripped when compiled — validate untrusted JSON with runtime checks or a schema library.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>type</code> and <code>interface</code> are totally interchangeable everywhere.</p><p><b>Reality:</b> Only <code>type</code> can express unions/tuples/mapped types; only <code>interface</code> supports declaration merging.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Vite or esbuild failing to error means my types are valid.</p><p><b>Reality:</b> Many fast bundlers strip types <em>without</em> checking them; run <code>tsc --noEmit</code> in CI.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>as Foo</code> safely converts a value into a <code>Foo</code>.</p><p><b>Reality:</b> <code>as</code> only overrides the compiler; it performs zero conversion or checking at runtime.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Generics are only for library authors.</p><p><b>Reality:</b> Simple generics like <code>first&lt;T&gt;</code> and <code>Load&lt;T&gt;</code> keep everyday app code clean and type-safe.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The cleverer the type definition, the better the engineering.</p><p><b>Reality:</b> Overly complex types hurt editor speed and readability; clarity wins.</p></div><h3>Mistakes to avoid</h3><ul><li>Turning off <code>strict</code> or <code>strictNullChecks</code> to avoid initial errors.</li><li>Typing <code>JSON.parse()</code> results with <code>as</code> instead of <code>unknown</code> + validation.</li><li>Forgetting to run <code>tsc --noEmit</code> in CI when using Vite/esbuild/SWC.</li><li>Adding unnecessary <code>&lt;T&gt;</code> generics where a concrete type is clearer.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>TypeScript checks types at compile time and then erases them completely, so it catches bugs before shipping but cannot validate API data at runtime — I validate external data with a schema and derive the type from it. Both type and interface describe objects, while only type names unions and only interface merges declarations. I model state as discriminated unions tagged by a kind field and narrow with switch plus a never default check, let inference handle locals, turn on strict mode, and use simple generics to link input and output types.</p><p>In team codebases I design types so impossible states cannot be written instead of bags of optional booleans, run tsc --noEmit separately in CI because bundlers strip types without checking, migrate legacy JS incrementally by blocking new any, and favour clear readable types over clever type-level puzzles.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>type</code> and <code>interface</code>?</summary><p>Both describe objects. Only <code>type</code> can name unions, primitives or tuples; only <code>interface</code> can be reopened for declaration merging.</p></details><details><summary>What does <code>never</code> buy you in a <code>switch</code>?</summary><p>Assigning <code>default</code> to <code>never</code> forces a compile error whenever a new union case is added and forgotten.</p></details><details><summary>Does <code>vite build</code> catch TypeScript errors?</summary><p>No — Vite uses esbuild/oxc to strip types quickly. Always run <code>tsc --noEmit</code> in CI.</p></details><details><summary>Why prefer <code>readonly T[]</code> on helper inputs?</summary><p>It guarantees the function won't mutate the caller's array and accepts <code>as const</code> tuples cleanly.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Do TypeScript types exist while JavaScript runs in the browser?</summary><h4>Answer</h4><p>No — they are completely erased at compile time.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you make a <code>switch</code> over a union catch missing cases automatically?</summary><h4>Answer</h4><p>Add <code>default: { const missed: never = state; return missed; }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which keyword can name a union: <code>type</code> or <code>interface</code>?</summary><h4>Answer</h4><p><code>type</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which <code>tsconfig</code> flag turns on <code>strictNullChecks</code> and <code>noImplicitAny</code>?</summary><h4>Answer</h4><p><code>&quot;strict&quot;: true</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why is <code>res.json() as User</code> unsafe?</summary><h4>Answer</h4><p><code>as</code> performs zero runtime validation if the API payload changes.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does a generic <code>&lt;T&gt;</code> preserve in <code>first&lt;T&gt;(items: T[]): T | undefined</code>?</summary><h4>Answer</h4><p>The exact element type between input array and return value.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Types exist only at compile time — validate external data at runtime.</li><li>Turn on <code>strict: true</code> and run <code>tsc --noEmit</code> in CI.</li><li>Model states as discriminated unions (<code>kind</code>) + exhaustive <code>never</code> checks.</li><li>Infer local variables; annotate inputs/exports; use simple generics (<code>&lt;T&gt;</code>).</li><li><code>type</code> for unions/aliases; <code>interface</code> for extensible/mergeable object shapes.</li><li>Simple, readable types beat clever type gymnastics.</li></ul><p><b>The one rule to remember:</b> Validate data at runtime where it enters, then let simple strict TypeScript types guard everything inside.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ts/unknown.html">What is the difference between any, unknown and never?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> <span class="tag Easy">Easy</span></li><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/typescript">TypeScript</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ts-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/npm-bundlers.html"><small>Previous</small>npm, package.json, Node and bundlers</a><a class="next" href="../web/react-basics.html"><small>Next</small>React basics: components, JSX, props, state and effects</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

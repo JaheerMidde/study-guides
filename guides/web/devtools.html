@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Browser DevTools: inspect, debug and measure · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/devtools">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">devtools</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">devtools</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/devtools">devtools</a><a class="tag chip concept-chip" href="../../index.html#/tag/debugging">debugging</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Browser DevTools: inspect, debug and measure</h1>
+  <p class="lede">You will be able to pick the right DevTools panel for any bug — CSS conflicts, JS crashes, failing API requests, slow loads or storage issues — and debug step by step without guessing. The running example is investigating a slow, broken storefront checkout.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you find out why a CSS style is not being applied?</li><li>How do you debug JavaScript without scattering <code>console.log</code> everywhere?</li><li>How do you diagnose a failed or slow network request?</li><li>How do you find out what is making a page feel slow or janky?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers love hearing practical debugging discipline: reading the Computed styles panel instead of guessing, setting conditional breakpoints instead of spamming <code>console.log</code>, throttling CPU/network to simulate real phones, and measuring before and after every change.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>DevTools</dt><dd>The built-in toolbox inside every browser (open with <code>F12</code> or <code>Cmd+Option+I</code> on Mac).</dd></div><div><dt>Elements panel</dt><dd>Shows the live DOM tree (after JavaScript runs), active CSS rules and box-model spacing.</dd></div><div><dt>Styles vs Computed</dt><dd>Styles shows every matching rule (crossed out = lost). Computed shows the single final winning value.</dd></div><div><dt>Console</dt><dd>Shows errors, warnings and logs, and lets you run live JavaScript against the current page.</dd></div><div><dt>Sources panel</dt><dd>Shows loaded files where you can pause code using breakpoints and step line by line.</dd></div><div><dt>Breakpoint</dt><dd>A pause marker on a line of JS so you can inspect exact variable values right as it runs.</dd></div><div><dt>Conditional breakpoint</dt><dd>A breakpoint that pauses <em>only</em> when an expression (like <code>id === 42</code>) is true.</dd></div><div><dt>Call stack</dt><dd>The chain of functions that called each other to reach the currently paused line.</dd></div><div><dt>Network panel</dt><dd>Records every HTTP request, its status, headers, payload, response body and timing bar.</dd></div><div><dt>Waterfall</dt><dd>The staggered timeline of network bars showing which requests waited on earlier ones.</dd></div><div><dt>Throttling</dt><dd>Artificially slowing CPU and network in DevTools to simulate an ordinary phone on mobile data.</dd></div><div><dt>Performance panel</dt><dd>Records main-thread work, frames, layout/paint steps and long tasks over time.</dd></div><div><dt>Long task</dt><dd>Any chunk of main-thread work lasting over <code>50 ms</code>, which delays clicks and scrolling.</dd></div><div><dt>Application panel</dt><dd>Inspects <code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code>, cookies, cache and service workers.</dd></div><div><dt>Source map</dt><dd>A file mapping minified production code back to your original readable source lines.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A mechanic's diagnostic bay for a car</h4><p>When a car makes a strange noise, a good mechanic does not randomly swap tyres.</p>
+    <ul><li><b>Elements</b> is popping the bonnet to see the live wiring after everything is assembled.</li><li><b>Console</b> is the dashboard warning-light readout.</li><li><b>Sources breakpoints</b> is stopping the engine in slow motion at the exact millisecond a valve fires.</li><li><b>Network</b> is checking the fuel line — what left, what returned, and how long it waited.</li><li><b>Performance</b> is a telemetry chart showing where the engine spent all its time.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Reproduce the bug reliably<small>minimal steps</small></div><div><b>2</b> Pick the matching DevTools panel<small>right tool</small></div><div><b>3</b> Pause or measure on a clean profile<small>no extensions noise</small></div><div><b>4</b> Change one thing at a time<small>isolated cause</small></div><div><b>5</b> Verify the fix with the same check<small>proof</small></div></div>
+    <figcaption>Debugging is a loop: start from a clear question and a baseline measurement, narrow to the right panel, change one variable, and confirm the result.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Most beginners live in <code>Console</code> and sprinkle <code>console.log</code> everywhere. That works for tiny scripts, yet wastes time on real apps where a single breakpoint or Network inspection exposes the bug in ten seconds.</p><p>Learn the job of each core panel: <b>Elements</b> (live DOM + winning CSS), <b>Console</b> (errors + quick scripts), <b>Sources</b> (step-through debugging), <b>Network</b> (status, payloads, waterfall timing), <b>Performance</b> (long tasks + frames), <b>Memory</b> (leaks) and <b>Application</b> (storage/cookies/service workers).</p><p>When measuring speed, always use a <b>clean/incognito profile</b> with <b>CPU and network throttling</b> enabled. Browser extensions and fast developer laptops routinely hide slowness real visitors hit daily.</p><h3>Step 1: Inspect DOM and CSS in Elements</h3>
+      <p><b>What:</b> Right-click the element → Inspect. Look at <b>Styles</b> for crossed-out rules (overridden by the cascade) and <b>Computed</b> for the final pixel value and winning file line. <b>Why:</b> Shows the exact <em>live</em> DOM created by React or JS — not just the initial HTML file.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Elements</b><br><strong>DOM &amp; CSS</strong><small>Why is this box misaligned or invisible?</small></div><div><b>Sources</b><br><strong>JS debugger</strong><small>What value does <code>price</code> hold right here?</small></div><div><b>Network</b><br><strong>HTTP traffic</strong><small>Did the API return <code>401</code>, <code>404</code> or slow JSON?</small></div><div><b>Performance</b><br><strong>Main thread</strong><small>Why did clicking this tab freeze for 400 ms?</small></div><div><b>Application</b><br><strong>Storage</strong><small>What cookie or service worker is cached?</small></div></div><figcaption>Match the symptom to the panel before editing a single line of code.</figcaption></figure>
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Click any element in Elements, then run this in Console.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>($<span class="n">0</span>?.tagName, <span class="f">getComputedStyle</span>($<span class="n">0</span>).display);</code></pre>
+  <p><code>$0</code> is a built-in DevTools shortcut for the currently selected DOM node.</p></div>
+  <h3>Step 2: Check Console errors first</h3>
+      <p><b>What:</b> Open Console and read the <b>first</b> red error from the top, clicking the filename link on the right to jump straight to the failing line. <b>Why:</b> Later errors are often ripple effects from the first uncaught exception.</p>
+      
+  
+  
+  
+  <h3>Step 3: Debug step by step with Sources breakpoints</h3>
+      <p><b>What:</b> Click a line number in Sources to pause execution, then use Step Over (<code>F10</code>), Step Into (<code>F11</code>) and Watch/Scope panes to inspect live variables. <b>Why:</b> Right-click a line number to add a <b>conditional breakpoint</b> (<code>item.id === 99</code>) or a <b>logpoint</b> (logs without editing source code!).</p>
+      <figure class="card parts diagram"><div><code>Breakpoint</code><b>Pauses here</b><small>inspect all variables</small></div><div><code>Conditional</code><b>Pauses if true</b><small>skip 999 boring iterations</small></div><div><code>Logpoint</code><b>Logs without pause</b><small>no source edit / rebuild</small></div></figure>
+  
+  
+  
+  <h4>Faster debugging than <code>console.log</code></h4><div class="scroll" tabindex="0" role="region" aria-label="Faster debugging than console.log"><table>
+  <thead><tr><th scope="col">Feature</th><th scope="col">Where</th><th scope="col">Why it beats <code>console.log</code></th></tr></thead>
+  <tbody><tr><th scope="row">Conditional breakpoint</th><td>Sources → right-click line</td><td>Stops only when <code>user.role === 'admin'</code></td></tr><tr><th scope="row">Logpoint</th><td>Sources → Add logpoint</td><td>Prints values without editing code or rebuilding</td></tr><tr><th scope="row">Pause on exceptions</th><td>Sources → octagon icon</td><td>Stops at the exact crashing line with full stack</td></tr><tr><th scope="row"><code>console.table(arr)</code></th><td>Console</td><td>Renders arrays of objects as readable columns</td></tr><tr><th scope="row"><code>$0</code></th><td>Console</td><td>Refers to the element currently selected in Elements</td></tr></tbody></table></div>
+  <p>Combine <code>console.log({ age, total })</code> (curly braces!) when you <em>do</em> log so values are printed with their variable names automatically.</p><h3>Step 4: Trace requests in Network</h3>
+      <p><b>What:</b> Filter by <code>Fetch/XHR</code>, tick <b>Preserve log</b> for redirects or reloads, and inspect Status, Headers, Payload, Response and Timing. <b>Why:</b> Tick <b>Disable cache</b> while debugging so you always see fresh responses instead of stale copies.</p>
+      <ol class="steps"><li>Right-click any request → <b>Copy as cURL</b> to replay or share the exact request with a backend teammate.</li><li>Open <b>Timing</b> to separate DNS, TCP/TLS, Waiting for server response (TTFB) and Content Download.</li><li>Enable <b>Preserve log</b> before reproducing login or redirect bugs so earlier requests don't vanish.</li></ol>
+  
+  
+  
+  <h3>Step 5: Simulate real users with throttling</h3>
+      <p><b>What:</b> In Network choose Slow/Fast 4G; in Performance choose <code>4×</code> or <code>6×</code> CPU slowdown; in Device toolbar check narrow phone widths. <b>Why:</b> A bundle that parses in 80 ms on a MacBook Pro can block input for 500 ms on a mid-range Android phone.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Testing in a regular browser profile with 10 extensions adds fake script time and skewed network timings; always use an incognito/clean profile for perf recordings.</p><h3>Step 6: Find slowness in Performance</h3>
+      <p><b>What:</b> Record the slow interaction (click, scroll or reload), then look for red-cornered <b>Long Tasks</b> (&gt; 50 ms) and purple <b>Layout / Forced reflow</b> markers. <b>Why:</b> Clicking a bar shows the bottom-up call tree pointing directly to the expensive function.</p>
+      
+  
+  
+  
+  <h4>Reading a Performance trace quickly</h4><div class="scroll" tabindex="0" role="region" aria-label="Reading a Performance trace quickly"><table>
+  <thead><tr><th scope="col">Colour in flame chart</th><th scope="col">Meaning</th><th scope="col">Typical fix</th></tr></thead>
+  <tbody><tr><th scope="row">Yellow</th><td>JavaScript execution</td><td>Do less work, memoise, split or move to worker</td></tr><tr><th scope="row">Purple</th><td>Layout / Style recalculation</td><td>Batch reads/writes, simplify selectors, virtualise</td></tr><tr><th scope="row">Green</th><td>Paint &amp; compositing</td><td>Animate <code>transform</code>/<code>opacity</code> instead of <code>top</code>/<code>left</code></td></tr><tr><th scope="row">Red corner triangle</th><td>Long task (&gt; 50 ms)</td><td>Break into chunks or defer non-urgent work</td></tr></tbody></table></div>
+  <p>Do not guess what is slow: record, zoom into the biggest yellow/purple bar, and fix the <em>widest</em> task first.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Paste in Console to list the 5 slowest files loaded on the current page.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">table</span>(performance.<span class="f">getEntriesByType</span>(<span class="s">'resource'</span>).<span class="f">sort</span>((a,b) =&gt; b.duration - a.duration).<span class="f">slice</span>(<span class="n">0</span>,<span class="n">5</span>).<span class="f">map</span>(r =&gt; ({ file: r.name.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">pop</span>(), ms: Math.<span class="f">round</span>(r.duration) })));</code></pre>
+  <p>A neat table highlighting which assets took the longest to fetch.</p></div>
+  <h3>Step 7: Inspect state in Application and Memory</h3>
+      <p><b>What:</b> Use <b>Application</b> to view/clear cookies, <code>localStorage</code>, <code>IndexedDB</code> and service workers. Use <b>Memory → Heap snapshot</b> to catch detached DOM leaks. <b>Why:</b> Stale service workers or old cached storage explain countless 'works on my machine' bug reports.</p>
+      
+  
+  
+  
+  <h3>Step 8: Read production traces with private source maps</h3>
+      <p><b>What:</b> Upload source maps directly to your error tracker (like Sentry) and <b>do not</b> serve <code>.map</code> files publicly if you don't want source code exposed. <b>Why:</b> Gives engineers readable stack traces pointing to real files and line numbers without exposing internals to everyone.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> DevTools lets you inspect exact live state, step through logic, read real HTTP traffic and pinpoint CPU bottlenecks with zero guesswork.</p><p><b>What it does not:</b> DevTools lab recordings on one laptop do not replace real-user monitoring (RUM) across varied phones, countries and networks.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Measure, change one thing, re-measure</h3><p>Follow the scientific loop: <b>question → baseline measurement → single change → re-measure</b>. Changing three things at once leaves you unable to tell which change helped or hurt.</p><h3>Follow long tasks to root cause</h3><p>In Performance recordings, zoom straight to <b>long tasks (&gt; 50 ms)</b> during the slow interaction and trace down the flame chart to the exact function causing JS or layout cost — and focus only on the biggest bottlenecks.</p><h3>How senior engineers debug faster</h3><ul><li><b>Reproduce on the smallest case.</b> Use Network 'Copy as cURL' or a minimal code snippet to split frontend vs backend bugs in seconds.</li><li><b>Keep DevTools open cleanly.</b> Toggle <code>Shift+Esc</code> in Chrome to see tab memory/CPU usage, and watch the Network Status column before reading frontend code.</li><li><b>Use Coverage to find dead code.</b> Open Command Menu (<code>Cmd+Shift+P</code>) → <b>Show Coverage</b> to see how much shipped JS/CSS never even ran on load.</li></ul><h3>Isolate from extensions &amp; fast laptops</h3><p>Always benchmark inside a <b>clean profile</b> (no extensions) with representative CPU/network throttling so results reflect real users rather than a developer workstation.</p><h3>Private source maps for production</h3><p>Treat <b>source maps</b> as production infrastructure: upload them privately during CI builds to your error monitoring service so stack traces point to real TypeScript/React lines without publicly shipping raw source.</p>
+  <h4>Debugging traps to watch for</h4><div class="scroll" tabindex="0" role="region" aria-label="Debugging traps to watch for"><table>
+  <thead><tr><th scope="col">Trap</th><th scope="col">Why it misleads you</th><th scope="col">Better habit</th></tr></thead>
+  <tbody><tr><th scope="row">Testing without throttling</th><td>Hides slow JS/image loads on mid-tier phones</td><td>Enable <code>4×</code> CPU + 4G throttling</td></tr><tr><th scope="row">Debugging with extensions on</th><td>Injected scripts bloat Performance traces</td><td>Use an incognito / clean Chrome profile</td></tr><tr><th scope="row">Reading only DevTools cache-hit load</th><td>Gives fake 0 ms network timings</td><td>Test both cold (<code>Disable cache</code>) &amp; warm visits</td></tr><tr><th scope="row">Reading the <em>last</em> Console error</th><td>Usually a side effect of the first throw</td><td>Fix the very first error at the top</td></tr><tr><th scope="row">Forgetting <code>Preserve log</code></th><td>Redirects clear the failing API request</td><td>Tick <code>Preserve log</code> in Network &amp; Console</td></tr><tr><th scope="row">Shipping <code>.map</code> files publicly</th><td>Exposes full unminified source on public CDN</td><td>Upload source maps privately to error tracker</td></tr></tbody></table></div>
+  <p>The single biggest time-saver in DevTools is checking <b>Network</b> and <b>the first Console error</b> before reading your own code.</p>
+  
+  <h3>Power shortcuts worth knowing</h3><ul><li><b><code>Cmd+Shift+P</code> (Command Menu).</b> Jump straight to Coverage, Rendering (paint flashing / layout shifts), or screenshot capture.</li><li><b>DOM breakpoints.</b> Right-click a node → Break on → subtree modifications to find <em>what code</em> moved or deleted an element.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Before/after numbers:</b> always record TTFB, LCP or task duration before editing code.</li><li><b>Heap snapshot diff:</b> take Snapshot 1 → open/close modal 5 times → Snapshot 2 → compare retained detached nodes.</li><li><b>Coverage report:</b> percentage of unused bytes on initial load.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> [nav] = performance.<span class="f">getEntriesByType</span>(<span class="s">'navigation'</span>);
+console.<span class="f">log</span>(<span class="s">'TTFB:'</span>, Math.<span class="f">round</span>(nav.responseStart), <span class="s">'ms | DCL:'</span>, Math.<span class="f">round</span>(nav.domContentLoadedEventEnd), <span class="s">'ms'</span>);</code></pre></div><p><b>You should see:</b> Two baseline timings in milliseconds for the current page load (TTFB and DOMContentLoaded).</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers debug systematically with measurements, clean profiles, throttling, conditional/DOM breakpoints and private source maps — and confirm every fix with a matching before/after trace.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.chrome.com/docs/devtools" target="_blank" rel="noopener noreferrer">Chrome DevTools official docs</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/What_are_browser_developer_tools" target="_blank" rel="noopener noreferrer">MDN: What are browser developer tools?</a></li><li><a href="https://developer.chrome.com/docs/devtools/performance/reference" target="_blank" rel="noopener noreferrer">web.dev: Performance analysis reference</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Paste the first block into any browser Console to inspect real timings, then try the two quick inspection snippets.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: measure slowest files, TTFB and custom marks</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Paste into the Console of any page</span>
+<span class="c">// 1. Which files took longest to load?</span>
+<span class="k">const</span> slow = performance.<span class="f">getEntriesByType</span>(<span class="s">'resource'</span>)
+  .<span class="f">sort</span>((a, b) =&gt; b.duration - a.duration)
+  .<span class="f">slice</span>(<span class="n">0</span>, <span class="n">5</span>)
+  .<span class="f">map</span>(r =&gt; ({ file: r.name.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">pop</span>().<span class="f">slice</span>(<span class="n">0</span>, <span class="n">40</span>), ms: Math.<span class="f">round</span>(r.duration) }));
+console.<span class="f">table</span>(slow);
+
+<span class="c">// 2. How long did the first byte of the page take?</span>
+<span class="k">const</span> [page] = performance.<span class="f">getEntriesByType</span>(<span class="s">'navigation'</span>);
+console.<span class="f">log</span>(<span class="s">'First byte:'</span>, Math.<span class="f">round</span>(page.responseStart), <span class="s">'ms'</span>);
+
+<span class="c">// 3. Time your own code</span>
+performance.<span class="f">mark</span>(<span class="s">'start'</span>);
+document.<span class="f">querySelectorAll</span>(<span class="s">'*'</span>).length;
+console.<span class="f">log</span>(<span class="s">'Took'</span>, performance.<span class="f">measure</span>(<span class="s">'count'</span>, <span class="s">'start'</span>).duration.<span class="f">toFixed</span>(<span class="n">2</span>), <span class="s">'ms'</span>);</code></pre></div>
+    
+    <div class="notes"><p><code>performance.getEntriesByType('resource')</code> gives exact timing entries for every script, CSS file and image loaded.</p><p>Sorting by <code>duration</code> and calling <code>console.table</code> spots the top 5 slowest assets immediately.</p><p><code>navigation[0].responseStart</code> measures Time to First Byte (TTFB) directly from the browser.</p><p><code>performance.mark</code> and <code>performance.measure</code> create named timings that even show up inside the Performance panel!</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: object-shorthand logging with names</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = <span class="n">3</span>, subtotal = <span class="n">1200</span>, discount = <span class="n">200</span>;
+console.<span class="f">log</span>({ items, subtotal, discount, total: subtotal - discount });</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ items: 3, subtotal: 1200, discount: 200, total: 1000 }</samp></pre>
+    <div class="notes"><p>Wrapping values in <code>{ ... }</code> labels every value automatically — far easier to scan than <code>console.log(3, 1200, 200)</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: group related logs neatly</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">group</span>(<span class="s">'Checkout calc'</span>);
+console.<span class="f">log</span>(<span class="s">'items:'</span>, <span class="n">3</span>);
+console.<span class="f">log</span>(<span class="s">'total:'</span>, <span class="n">1000</span>);
+console.<span class="f">groupEnd</span>();</code></pre></div>
+    
+    <div class="notes"><p>Use <code>console.groupCollapsed(...)</code> to keep noisy diagnostic output folded cleanly until needed.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/devtools">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    <div class="card"><h3>Throttle reality check</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo1"><p class="static-note"><a href="../../index.html#/guide/devtools">Open the interactive view</a> to try this demo.</p></div><p class="muted">Estimate how a 300 KB JS bundle feels on a fast laptop vs a real mobile phone.</p></div>
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Debug a 10,000-row loop without 10,000 logs</h4><p><b>Task:</b> A loop crashes only when <code>order.id === 'BAD-9'</code>. Which DevTools feature pauses on just that item?</p>
+      <details><summary>Show a hint</summary><p>Right-click the line number in Sources.</p></details><details><summary>Show the answer</summary><p>A <b>conditional breakpoint</b> with expression <code>order.id === 'BAD-9'</code> (or enable Pause on Exceptions).</p></details></div><div class="exercise"><h4>Exercise 2: Stop a redirect wiping your failing request</h4><p><b>Task:</b> Clicking Sign In fails and redirects back to <code>/login</code>, wiping the Network tab before you can read the <code>401</code>. What checkbox fixes this?</p>
+      <details><summary>Show a hint</summary><p>Look at the top toolbar of the Network tab.</p></details><details><summary>Show the answer</summary><p>Tick <b>Preserve log</b> so requests stay visible across navigations.</p></details></div><div class="exercise"><h4>Exercise 3: Find why an unrequested change happened to the DOM</h4><p><b>Task:</b> Something removes a <code>&lt;div id=&quot;toast&quot;&gt;</code> unexpectedly. Which feature pauses JS the moment a node is deleted?</p>
+      <details><summary>Show a hint</summary><p>Check the right-click menu inside Elements.</p></details><details><summary>Show the answer</summary><p>A <b>DOM breakpoint</b>: right-click <code>#toast</code> → Break on → node removal.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>console.log</code> is always faster than setting a breakpoint.</p><p><b>Reality:</b> Breakpoints let you inspect the entire scope and call stack instantly without editing, saving and reloading.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> If it feels fast in my normal browser tab, it is fast for users.</p><p><b>Reality:</b> Fast laptops and unthrottled Wi-Fi hide slow JS parsing and big downloads experienced on mid-range phones.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Browser extensions don't affect DevTools Performance traces.</p><p><b>Reality:</b> Ad-blockers and password managers inject JS and skew timings — always profile in a clean/incognito window.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The Computed tab only shows properties you wrote yourself.</p><p><b>Reality:</b> It shows every final resolved CSS property value, including inherited and browser-default values.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Source maps must be served publicly to work in error trackers.</p><p><b>Reality:</b> Upload <code>.map</code> files privately to your monitoring tool so users don't download raw source.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> DevTools Network shows <code>0 ms</code> means the server is instant.</p><p><b>Reality:</b> Usually it means the browser reused a local memory/disk cache entry.</p></div><h3>Mistakes to avoid</h3><ul><li>Reading the bottom Console error instead of the first error that triggered it.</li><li>Profiling performance with extensions enabled and no CPU throttling.</li><li>Forgetting to check <b>Disable cache</b> when debugging headers or fresh deploys.</li><li>Leaving temporary <code>console.log</code> statements inside committed PR code.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>I match the bug to the right DevTools panel: Elements with Styles and Computed for CSS, Console for the first error, Sources with conditional breakpoints and logpoints to step through logic without editing code, Network with Preserve log and Timing for API requests, Application for storage and service workers, and Performance for long tasks over 50 milliseconds. I always test on a clean profile with CPU and network throttling.</p><p>My workflow is to start from a question and a baseline measurement, change one thing at a time, and re-measure. In production, I upload source maps privately to error monitoring so stack traces stay readable without exposing source code, and verify memory leaks with before-and-after heap snapshots.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between Styles and Computed panels?</summary><p>Styles lists every matching rule and crosses out losers; Computed displays the single final resolved value and links to the winning line.</p></details><details><summary>What is a logpoint?</summary><p>A Sources marker that logs an expression to Console whenever that line executes — no code edits, rebuilds or pausing.</p></details><details><summary>How do you spot a memory leak in DevTools?</summary><p>Take a Heap Snapshot, repeat the suspect action (open/close view), take a second snapshot and filter for <code>Detached</code> DOM nodes or growing retained arrays.</p></details><details><summary>Why use <code>Copy as cURL</code> in Network?</summary><p>It copies the exact URL, method, headers and body so you can reproduce or share the request directly from a terminal.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does a crossed-out rule in the Elements Styles panel mean?</summary><h4>Answer</h4><p>It matched the element, but lost the cascade to a higher-priority or later declaration.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What counts as a 'long task' in the Performance panel?</summary><h4>Answer</h4><p>Main-thread work taking longer than <code>50 ms</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How do you stop JS only on iteration <code>id === 42</code> without changing source code?</summary><h4>Answer</h4><p>Set a conditional breakpoint (<code>id === 42</code>) in Sources.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which panel inspects cookies, <code>localStorage</code> and service workers?</summary><h4>Answer</h4><p>The Application panel.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why record Performance traces in a clean/incognito profile?</summary><h4>Answer</h4><p>Browser extensions inject scripts that distort timings and flame charts.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which checkbox keeps Network requests visible after a page redirect?</summary><h4>Answer</h4><p><code>Preserve log</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Elements (Styles vs Computed) for CSS; Sources (breakpoints/logpoints) for JS.</li><li>Network (Status, Timing, Preserve log, Disable cache) for HTTP requests.</li><li>Performance (long tasks &gt; 50 ms) with CPU/network throttling on a clean profile.</li><li>Application for storage/cookies/service workers; Memory for heap-snapshot leaks.</li><li>Start with a measurement, change one thing, and measure again.</li><li>Upload source maps privately to your error tracker for readable production stack traces.</li></ul><p><b>The one rule to remember:</b> Never guess what the browser is doing — open the matching panel, measure a baseline, change one thing, and verify.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/page-load.html">How does a browser load a page?</a> <span class="tag Easy">Easy</span></li><li><a href="../obs/vitals.html">What are Core Web Vitals?</a> <span class="tag Medium">Medium</span></li><li><a href="../web/dom-events.html">The DOM and events</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/devtools">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/async-js.html"><small>Previous</small>Asynchronous JavaScript: callbacks, promises, async/await and fetch</a><a class="next" href="../web/git-basics.html"><small>Next</small>Git and GitHub: commits, branches, merges and pull requests</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tell me about owning an ambiguous problem with no clear spec · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/beh-ambiguous-problem">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/behavioural">Behavioural</a></li><li aria-current="page">beh-ambiguous-problem</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">beh-ambiguous-problem</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/ownership">ownership</a><a class="tag chip concept-chip" href="../../index.html#/tag/problem-solving">problem solving</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a></p>
+  <h1>Tell me about owning an ambiguous problem with no clear spec</h1>
+  <p class="lede">You will be able to describe how you took a vague request and made it clear: the questions you asked, the small experiment you ran, the plan you wrote, and how you changed course when you learned something new.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Tell me about a time you worked on something with no clear requirements.</li><li>How did you decide what to do first?</li><li>How did you know you were solving the right problem?</li><li>What changed along the way?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see what you do when nobody tells you what to do. They listen for structure, talking to users, small tests instead of big guesses, writing things down, and owning the result to the end.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Ambiguous</dt><dd>Unclear, with more than one possible meaning. 'Make search better' is ambiguous.</dd></div><div><dt>Spec</dt><dd>Short for specification: a description of what should be built.</dd></div><div><dt>Problem statement</dt><dd>One or two sentences saying who has which problem and how we know.</dd></div><div><dt>Assumption</dt><dd>Something you believe but have not checked.</dd></div><div><dt>Hypothesis</dt><dd>An assumption written so that it can be tested, such as 'people leave because results are slow'.</dd></div><div><dt>Success metric</dt><dd>The number that will tell you it worked, such as fewer searches with no results.</dd></div><div><dt>Non-goal</dt><dd>Something you decide not to do, written down to avoid confusion.</dd></div><div><dt>Spike</dt><dd>A short, time-limited experiment to learn something, not to ship.</dd></div><div><dt>Prototype</dt><dd>A quick, rough version used to get reactions.</dd></div><div><dt>One-pager</dt><dd>A one-page document with the problem, the goal, the options and the plan.</dd></div><div><dt>Ownership</dt><dd>Staying responsible until the problem is solved, not only until your part is done.</dd></div><div><dt>Iteration</dt><dd>Building a little, learning, and adjusting.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Being told 'the house is cold, do something'</h4><p>You do not buy a new boiler straight away. You ask which rooms, and when. You check the windows with your hand. You seal one window for a night and measure. Only then do you decide what to buy.</p>
+    <ul><li><b>'Do something'</b> The vague request.</li><li><b>Which rooms, and when?</b> Questions that make the problem specific.</li><li><b>Sealing one window for a night</b> A small, cheap experiment.</li><li><b>Deciding after measuring</b> A plan based on evidence.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Write the vague request as a specific problem<small>make it specific</small></div><div><b>2</b> Talk to users and look at data<small>ask users</small></div><div><b>3</b> List assumptions and test the riskiest one cheaply<small>test the risk</small></div><div><b>4</b> Share a one-page plan with goals and non-goals<small>one page</small></div><div><b>5</b> Ship a small version, measure, adjust<small>ship small</small></div></div>
+    <figcaption>Show how the fog cleared step by step: from a vague sentence, to a specific problem, to a tested guess, to a one-page plan, to a small release that you measured.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>An ambiguous problem is one where the goal, the solution, or both are unclear. 'Customers complain about onboarding' tells you something hurts, but not what or why. The wrong reactions are to wait for a better spec, or to start building the first idea. The useful reaction is to do work that reduces uncertainty.</p><p>Begin by making the problem specific. Talk to a few people who have it, look at whatever data exists, and write one sentence: 'New shop owners leave at the bank details step, because they do not have the documents ready.' Next, list what you are assuming and ask which assumption would hurt most if it were wrong. Test that one first, in the cheapest way: a sketch shown to five users, or a two-day spike.</p><p>Then give other people something to react to. A one-page plan with the problem, the goal, what you will not do, and the options creates agreement faster than another meeting. Finally, show that you stayed with it: you shipped a small version, measured it, and changed the plan when you learned something. A change of direction is good evidence in this story, not a weakness.</p><h3>Step 1: Quote the vague request</h3>
+      <p><b>What:</b> Open with the real words, such as 'my manager said: onboarding feels broken, can you look?' <b>Why:</b> The listener feels the fog straight away.</p>
+      
+  
+  
+  
+  <h3>Step 2: Show how you made it specific</h3>
+      <p><b>What:</b> Mention two or three questions, who you spoke to, and what the data said. <b>Why:</b> It proves you did not guess.</p>
+      
+  
+  
+  
+  <h4>Questions that clear the fog</h4><div class="scroll" tabindex="0" role="region" aria-label="Questions that clear the fog"><table>
+  <thead><tr><th scope="col">Area</th><th scope="col">Question</th></tr></thead>
+  <tbody><tr><th scope="row">Who</th><td>Who has this problem, and how many of them?</td></tr><tr><th scope="row">Evidence</th><td>How do we know? Can I see an example?</td></tr><tr><th scope="row">Success</th><td>What would be different in three months if we solved it?</td></tr><tr><th scope="row">Limits</th><td>Is there a date, a budget or a system we cannot change?</td></tr><tr><th scope="row">History</th><td>Has anyone tried this before, and what happened?</td></tr></tbody></table></div>
+  <p>Two of these in your story are enough. Reciting all five sounds like a checklist.</p><h3>Step 3: State the problem in one sentence</h3>
+      <p><b>What:</b> Who has the problem, where, and why. <b>Why:</b> This is the turning point of the story.</p>
+      
+  
+  
+  
+  <h3>Step 4: Describe the cheapest test</h3>
+      <p><b>What:</b> Say which assumption was the riskiest and how you checked it in days rather than weeks. <b>Why:</b> It shows you spend effort carefully.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test the assumption that is both important and uncertain first:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> assumptions = [
+  { text: <span class="s">'users want a checklist'</span>, impact: <span class="n">5</span>, unsure: <span class="n">4</span> },
+  { text: <span class="s">'the page is too slow'</span>, impact: <span class="n">3</span>, unsure: <span class="n">2</span> },
+  { text: <span class="s">'colours are confusing'</span>, impact: <span class="n">1</span>, unsure: <span class="n">5</span> },
+];
+<span class="k">const</span> ranked = [...assumptions].<span class="f">sort</span>((a, b) =&gt; b.impact * b.unsure - a.impact * a.unsure);
+<span class="k">for</span> (<span class="k">const</span> a <span class="k">of</span> ranked) console.<span class="f">log</span>(a.impact * a.unsure, a.text);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">20 users want a checklist
+6 the page is too slow
+5 colours are confusing</pre><p>The top one gets the first small experiment.</p></div>
+  <h3>Step 5: Explain how you aligned people</h3>
+      <p><b>What:</b> Mention the one-pager, the non-goals and who agreed. <b>Why:</b> Ownership includes bringing people along.</p>
+      
+  
+  
+  
+  <h3>Step 6: Share the result and the change</h3>
+      <p><b>What:</b> Give the outcome, then one thing you learned that changed your plan. <b>Why:</b> It shows you follow evidence, not your first idea.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A story that shows you can be trusted with problems, not only with tasks.</p><p><b>What it does not:</b> It is not a story about having brilliant instincts. Show the steps that turned uncertainty into a decision.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Choosing the right problem</h3><p>Once you're comfortable with the basic story, show how you chose which problem to solve, not only how you solved it.</p><h3>Communicating while things are unclear</h3><p>Explain how you kept people calm during uncertainty, for example with short weekly notes: learned, next, risks.</p><h3>Knowing when to stop exploring</h3><p>Mention how you decided to stop exploring and commit. Too much research is also a failure.</p><h3>Ending a weak idea early</h3><p>Be ready to describe an option you ended because the evidence was weak.</p><h3>Write three sentences</h3><ul><li><b>Before.</b> The vague request, in quotes.</li><li><b>After.</b> The specific problem in one sentence.</li><li><b>Test.</b> The cheapest thing you did to check it.</li></ul>
+  <h4>Size of the fog by level</h4><div class="scroll" tabindex="0" role="region" aria-label="Size of the fog by level"><table>
+  <thead><tr><th scope="col">Level</th><th scope="col">Typical ambiguity</th></tr></thead>
+  <tbody><tr><th scope="row">Mid-level</th><td>The goal is known, but the solution is not</td></tr><tr><th scope="row">Senior</th><td>The problem is known, but the goal and the solution are not</td></tr><tr><th scope="row">Staff</th><td>Even the problem is unclear, and several teams are involved</td></tr></tbody></table></div>
+  <p>Pick a story that matches the level of the role.</p>
+  
+  <h3>Follow-ups to prepare</h3><ul><li><b>'What if users had disagreed with your idea?'.</b> Say what you would have tried next.</li><li><b>'How did you decide it was enough research?'.</b> Mention a time limit or the point where answers repeated.</li></ul>
+  <h3>What to measure</h3><ul><li>The success metric you chose, before and after.</li><li>Time from the vague request to the first thing users could try.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> request = <span class="s">'make onboarding better'</span>;
+<span class="k">const</span> problem = { who: <span class="s">'new shop owners'</span>, where: <span class="s">'bank details step'</span>, why: <span class="s">'documents not ready'</span> };
+console.<span class="f">log</span>(request + <span class="s">' =&gt; '</span> + problem.who + <span class="s">' stop at the '</span> + problem.where);</code></pre></div><p><b>You should see:</b> <code>make onboarding better =&gt; new shop owners stop at the bank details step</code>. The second half is something you can work on.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer turns a vague request into a specific problem, tests the riskiest assumption cheaply, aligns people with one page, ships small, and shows how learning changed the plan.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.amazon.jobs/content/en/our-workplace/leadership-principles" target="_blank" rel="noopener noreferrer">Amazon Leadership Principles (Ownership, Dive Deep)</a></li><li><a href="https://staffeng.com/guides/" target="_blank" rel="noopener noreferrer">StaffEng: Guides</a></li><li><a href="https://www.gov.uk/service-manual/agile-delivery/how-the-discovery-phase-works" target="_blank" rel="noopener noreferrer">GOV.UK Service Manual: How the discovery phase works</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A one-page plan can be this short:</p><div class="block code"><div class="codebar"><span>Text</span><span class="what">1 of 2: Example ambiguity story with each part labelled</span><button data-copy>Copy</button></div><pre tabindex="0"><code>EXAMPLE STORY (invented - replace every detail with your own true one)
+
+Headline   I turned 'onboarding feels broken' into one small change
+           that helped more shop owners finish signing up.
+
+Situation  My manager said: 'Onboarding feels broken. Can you look?'
+           There was no spec, no target and no owner.
+
+Task       I offered to own it: first find the problem, then fix it.
+
+Action     I watched six recorded sessions and spoke to four new
+           shop owners. Most stopped at the bank details step.
+           My first guess was that the form was too long.
+           I tested it with a paper sketch of a shorter form, and they
+           still stopped, because their documents were not at hand.
+           So I changed the plan: a 'save and finish later' link
+           and a short list of documents at the start.
+           I wrote one page with the goal, the options and what we
+           would not do, and the team agreed in one meeting.
+
+Result     Completed sign-ups rose from 58% to 71% in six weeks.
+
+Lesson     My first idea was wrong, and a one-hour test showed it.
+           I now test the riskiest guess before I write code.</code></pre></div>
+    
+    <div class="notes"><p>The quote shows how vague the request really was.</p><p>The candidate offers to own the whole problem, not only the code.</p><p>The first guess is wrong, and a cheap test shows it. This makes the story believable.</p><p>The one-pager turns a personal idea into a team decision.</p><p>The result uses one clear metric, and the lesson is about the method.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: One-pager outline</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Problem    Who is stuck, where, and how we know
+Goal       One metric and a target
+Not doing  Two or three things we will leave out
+Options    Two or three, with the one we recommend
+First step What we will try in the next two weeks</code></pre></div>
+    
+    <div class="notes"><p>Writing 'not doing' early prevents most later arguments.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/beh-ambiguous-problem">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Make it specific</h4><p><b>Task:</b> Turn 'the app is slow' into a problem statement.</p>
+      <details><summary>Show a hint</summary><p>Who, where, how do we know?</p></details><details><summary>Show the answer</summary><p>For example: 'Customers on older phones wait about six seconds for the product page, based on our monitoring.'</p></details></div><div class="exercise"><h4>Exercise 2: Pick the first test</h4><p><b>Task:</b> You assume users want email reminders. What is the cheapest test?</p>
+      <details><summary>Show a hint</summary><p>No code needed.</p></details><details><summary>Show the answer</summary><p>Send ten reminders by hand and see how many people come back.</p></details></div><div class="exercise"><h4>Exercise 3: Avoid the trap</h4><p><b>Task:</b> A candidate says 'I waited until product gave me a proper spec.' What is the problem?</p>
+      <details><summary>Show a hint</summary><p>What does the question test?</p></details><details><summary>Show the answer</summary><p>It shows no ownership. They could have asked users, gathered data and proposed a first version of the spec.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You need a big, strategic project for this question.</p><p><b>Reality:</b> A vague bug report that you turned into a fix can be enough.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Changing direction makes you look unsure.</p><p><b>Reality:</b> Changing because of evidence shows good judgement.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should wait for clear requirements.</p><p><b>Reality:</b> Creating clarity is the job being tested.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> More research is always better.</p><p><b>Reality:</b> Set a time limit. A small release teaches you more.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Ownership means doing it all alone.</p><p><b>Reality:</b> It means making sure it gets done, with others.</p></div><h3>Mistakes to avoid</h3><ul><li>Skipping how the problem became clear.</li><li>Presenting your first guess as if it was right from the start.</li><li>Forgetting to say what success meant.</li><li>Not mentioning the other people involved.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I turned 'onboarding feels broken' into one small change that helped more shop owners finish signing up. That sentence was the whole request: no spec, no target and no owner, so I offered to own it. I watched six recorded sessions and spoke to four new shop owners, and most of them stopped at the bank details step. My first guess was that the form was too long. I tested that with a paper sketch, and they still stopped, because their documents were not at hand. So I changed the plan to a save-and-finish-later link and a list of documents at the start. I wrote one page with the goal, the options and what we would not do, and the team agreed in one meeting. Completed sign-ups rose from 58 to 71 percent in six weeks. My first idea was wrong, and a one-hour test showed it, so now I test the riskiest guess before I write code.</p><p>That spoken answer is an invented example. Keep the path from fog to clarity and use your own facts.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How did you choose whom to talk to?</summary><p>People who had the problem recently, plus the support person who hears about it every day.</p></details><details><summary>What if there had been no data?</summary><p>I would collect a little by hand, such as ten sessions or a short survey.</p></details><details><summary>How did you keep your manager informed?</summary><p>A short weekly note: what I learned, what is next, and what might go wrong.</p></details><details><summary>When did you stop exploring?</summary><p>When new conversations stopped telling me new things.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the first thing to do with a vague request?</summary><h4>Answer</h4><p>Make it specific: who has the problem, where, and how we know.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which assumption should you test first?</summary><h4>Answer</h4><p>The one that is important and that you are least sure about.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is a non-goal?</summary><h4>Answer</h4><p>Something you decide and write down that you will not do.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is a spike?</summary><h4>Answer</h4><p>A short, time-limited experiment to learn something.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why include a wrong first guess in your story?</summary><h4>Answer</h4><p>It shows you follow evidence, and it makes the story believable.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What belongs in a one-pager?</summary><h4>Answer</h4><p>Problem, goal, non-goals, options with a recommendation, and the first step.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Quote the vague request, then show how it became specific.</li><li>Talk to users and test the riskiest guess cheaply.</li><li>Align people with one page.</li><li>Ship small, measure, and say what changed.</li><li>Set a time limit for research.</li><li>Own the result, not only your part.</li></ul><p><b>The one rule to remember:</b> Turn fog into one clear sentence, then into one small test.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../behavioural/beh-incomplete-data-decision.html">Tell me about a decision you made with incomplete data</a> <span class="tag Hard">Hard</span></li><li><a href="../behavioural/beh-proudest-project.html">Your proudest project: impact and metrics</a> <span class="tag Medium">Medium</span></li><li><a href="../behavioural/star.html">How do you answer “tell me about a time…”?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/behavioural-and-leadership-interviews">Behavioural and leadership interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/beh-ambiguous-problem">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-quality-vs-speed.html"><small>Previous</small>A tight-deadline trade-off: quality versus speed</a><a class="next" href="../behavioural/beh-incomplete-data-decision.html"><small>Next</small>Tell me about a decision you made with incomplete data</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

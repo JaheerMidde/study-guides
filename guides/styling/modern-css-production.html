@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Scroll-driven animations, nesting, :has() and other modern CSS in production · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/modern-css-production">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/styling">Modern CSS &amp; Styling</a></li><li aria-current="page">modern-css-production</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">modern-css-production</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/modern-css">modern css</a><a class="tag chip concept-chip" href="../../index.html#/tag/progressive-enhancement">progressive enhancement</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser-support">browser support</a></p>
+  <h1>Scroll-driven animations, nesting, :has() and other modern CSS in production</h1>
+  <p class="lede">You will be able to use new CSS features to remove JavaScript, such as a reading progress bar or a form that reacts to errors, and decide safely whether a feature is ready for your users.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which newer CSS features do you use in production?</li><li>What can <code>:has()</code> do that was not possible before?</li><li>How would you build a reading progress bar without JavaScript?</li><li>How do you decide whether a feature is safe to use?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want more than a list of new features. Show what each one replaces, how the page behaves in a browser without it, and how you decide: Baseline, your own user data, and <code>@supports</code>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>:has()</dt><dd>Selects an element by what it contains or what follows it, such as a label with a checked box.</dd></div><div><dt>Nesting</dt><dd>Writing rules inside other rules, with <code>&amp;</code> for the parent selector.</dd></div><div><dt>Scroll-driven animation</dt><dd>An animation whose progress depends on scrolling, not on time.</dd></div><div><dt>scroll()</dt><dd>A timeline that follows how far a container is scrolled.</dd></div><div><dt>view()</dt><dd>A timeline that follows an element as it moves through the visible area.</dd></div><div><dt>@supports</dt><dd>A rule that applies only if the browser understands a feature.</dd></div><div><dt>Progressive enhancement</dt><dd>Build a version that works for everyone, then add extras where they are supported.</dd></div><div><dt>Baseline</dt><dd>A label that shows whether a feature works in all major browsers, and since when.</dd></div><div><dt>Cascade layer</dt><dd><code>@layer</code> sets the order of groups of styles, independent of specificity.</dd></div><div><dt>Subgrid</dt><dd>A child grid that uses the lines of its parent grid.</dd></div><div><dt>Popover</dt><dd>An HTML attribute for content on top of the page, with built-in closing.</dd></div><div><dt>Anchor positioning</dt><dd>CSS that places one element next to another, such as a tooltip at its button.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Extra toppings on a good pizza</h4><p>First you bake a pizza that everyone enjoys. Then you add truffle for the guests who like it. If a guest gets no truffle, they still have a full meal. If truffle were the only ingredient, some guests would stay hungry.</p>
+    <ul><li><b>The good pizza</b> A page that works without the new feature.</li><li><b>Truffle</b> The new feature, inside <code>@supports</code>.</li><li><b>A guest without truffle</b> An older browser.</li><li><b>Only truffle</b> Content that is invisible without support.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Write down the need and the JavaScript used today<small>need</small></div><div><b>2</b> Look for a CSS feature that covers it<small>feature</small></div><div><b>3</b> Check Baseline and your own user data<small>support</small></div><div><b>4</b> Build the basic version first<small>basic version</small></div><div><b>5</b> Add the feature with <code>@supports</code>, and delete the script<small>enhance</small></div></div>
+    <figcaption>Ask at step 4: 'what does a person see without this feature?' If the answer is fine, you can ship it today.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>CSS has learned many things that needed JavaScript or a preprocessor before. <code>:has()</code> lets a parent react to its content: a form field can turn red when the input inside is invalid. Nesting lets you keep hover and media rules together with their component, without Sass. Scroll-driven animations connect an animation to the scroll position, so a progress bar or a fade-in needs no scroll listener. Because such an animation can run on the compositor, it stays smooth when the main thread is busy.</p><p>The important question is not 'is it new?' but 'what happens without it?' There are two kinds of features. Some are extras: without them the page is a little simpler, but complete. View Transitions and scroll effects are like this, and you can use them early. Others carry the layout or the meaning. If nesting is not understood, the rules are lost and the page looks broken. Those need broad support, or a build step that turns them into older CSS.</p><p>Make the decision with data. Baseline tells you when a feature reached all major browsers. Your own analytics tell you which browsers your customers really use, because an old tablet in a warehouse matters more than a world average. Then protect extras with <code>@supports</code>, and never hide content by default and rely on a new feature to show it.</p><h3>Step 1: Find scripts that CSS can replace</h3>
+      <p><b>What:</b> Look for scroll listeners, class toggles on a parent, and tooltip positions. <b>Why:</b> Less JavaScript means less to load and fewer bugs.</p>
+      
+  
+  
+  
+  <h4>What replaces what?</h4><div class="scroll" tabindex="0" role="region" aria-label="What replaces what?"><table>
+  <thead><tr><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Without support</th></tr></thead>
+  <tbody><tr><th scope="row">JavaScript adds a class to the parent</th><td><code>:has()</code></td><td>No special style</td></tr><tr><th scope="row">Sass nesting</th><td>Native nesting</td><td>Rules are lost, so compile it or wait</td></tr><tr><th scope="row">Scroll listener for a progress bar</th><td><code>animation-timeline: scroll()</code></td><td>No bar</td></tr><tr><th scope="row">IntersectionObserver for fade-in</th><td><code>animation-timeline: view()</code></td><td>Content is simply visible</td></tr><tr><th scope="row">Tooltip library for positions</th><td><code>popover</code> and anchor positioning</td><td>A simpler position</td></tr><tr><th scope="row"><code>!important</code> against a library</th><td><code>@layer</code></td><td>All layered rules are lost, so support must be broad</td></tr></tbody></table></div>
+  <p>The last column decides how early you can use a feature.</p><h3>Step 2: Check support twice</h3>
+      <p><b>What:</b> Baseline for the general picture, analytics for your users. <b>Why:</b> World averages can hide your most important customers.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Decide with your own data, not with a world average:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> visits = [
+  { browser: <span class="s">'Chrome 140'</span>, share: <span class="n">58</span>, supports: <span class="n">true</span> },
+  { browser: <span class="s">'Safari 18'</span>, share: <span class="n">27</span>, supports: <span class="n">false</span> },
+  { browser: <span class="s">'Firefox 140'</span>, share: <span class="n">9</span>, supports: <span class="n">false</span> },
+  { browser: <span class="s">'Chrome 100 (warehouse tablets)'</span>, share: <span class="n">6</span>, supports: <span class="n">false</span> },
+];
+<span class="k">const</span> covered = visits.<span class="f">filter</span>((v) =&gt; v.supports).<span class="f">reduce</span>((sum, v) =&gt; sum + v.share, <span class="n">0</span>);
+<span class="k">const</span> decide = (kind) =&gt; kind === <span class="s">'extra'</span> ? <span class="s">'ship with @supports'</span> : covered &gt;= <span class="n">97</span> ? <span class="s">'ship'</span> : <span class="s">'wait or compile'</span>;
+console.<span class="f">log</span>(<span class="s">'covered:'</span>, covered + <span class="s">'%'</span>);
+console.<span class="f">log</span>(<span class="s">'scroll effect:'</span>, <span class="f">decide</span>(<span class="s">'extra'</span>));
+console.<span class="f">log</span>(<span class="s">'layout feature:'</span>, <span class="f">decide</span>(<span class="s">'essential'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">covered: 58%
+scroll effect: ship with @supports
+layout feature: wait or compile</pre><p>The same numbers lead to two decisions. The difference is what happens without support. The shares and the limit of 97% are examples.</p></div>
+  <h3>Step 3: Sort it: extra or essential?</h3>
+      <p><b>What:</b> Ask what the page looks like without it. <b>Why:</b> Extras can ship early. Essential features must wait or be compiled.</p>
+      
+  
+  
+  
+  <h4>Extra or essential?</h4><div class="scroll" tabindex="0" role="region" aria-label="Extra or essential?"><table>
+  <thead><tr><th scope="col">Feature</th><th scope="col">Kind</th><th scope="col">Plan</th></tr></thead>
+  <tbody><tr><th scope="row">View Transitions, scroll effects</th><td>Extra</td><td>Use now, with <code>@supports</code></td></tr><tr><th scope="row"><code>:has()</code> for decoration</th><td>Extra</td><td>Use now</td></tr><tr><th scope="row"><code>:has()</code> for the main layout</th><td>Essential</td><td>Check your users first</td></tr><tr><th scope="row">Nesting, layers, container queries</th><td>Essential</td><td>Use when your users' browsers support them, or compile nesting</td></tr></tbody></table></div>
+  <p>Check the current Baseline status before you decide. Support changes every few months.</p><h3>Step 4: Write the basic version</h3>
+      <p><b>What:</b> Content is visible and usable with older CSS. <b>Why:</b> This is your safety net.</p>
+      
+  
+  
+  
+  <h3>Step 5: Add the extra</h3>
+      <p><b>What:</b> Put it inside <code>@supports</code>, and inside a reduced-motion query if it moves. <b>Why:</b> Nobody gets a broken half.</p>
+      
+  
+  
+  
+  <h3>Step 6: Test both and clean up</h3>
+      <p><b>What:</b> Check a browser without support. Delete the old script when you no longer need it. <b>Why:</b> An untested fallback often does not work.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Less JavaScript, smoother effects, and a calm way to use new features early.</p><p><b>What it does not:</b> New does not mean better for every case. <code>:has()</code> on the whole page can be slow or hard to follow, and deep nesting is as unpleasant as in Sass.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A written team rule</h3><p>Once you're comfortable with the features, write down the team's rule: which Baseline level is allowed, and who decides about exceptions. This ends many discussions.</p><h3>One list of browsers</h3><p>Put the list of supported browsers in one file (Browserslist), so the CSS build, the lint rules and the documentation agree.</p><h3>Replace three scripts</h3><ul><li><b>'Add <code>.has-error</code> to the field'.</b> <code>.field:has(:user-invalid)</code>.</li><li><b>'Update the bar on scroll'.</b> <code>animation-timeline: scroll()</code>.</li><li><b>'Stop the page scrolling behind a dialog'.</b> <code>body:has(dialog[open]) { overflow: hidden; }</code>.</li></ul><h3>Removing the old way</h3><p>Follow a feature to the end. When support is complete, remove the old script and the <code>@supports</code> block.</p><h3>The cost of broad selectors</h3><p>Be careful with <code>:has()</code> in very broad selectors such as <code>body:has(...)</code>. Changes deep in the page can cause a lot of style work, so measure it.</p>
+  <h4>Problems with new CSS in production</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems with new CSS in production"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Content is invisible in one browser</th><td><code>opacity: 0</code> outside <code>@supports</code></td><td>Hide it only inside the block that shows it again</td></tr><tr><th scope="row">A whole rule is ignored</th><td>One unknown selector in a list</td><td>Write <code>:has()</code> rules separately, or use <code>:is()</code></td></tr><tr><th scope="row">The scroll animation does nothing</th><td>The <code>animation</code> shorthand came after <code>animation-timeline</code></td><td>Write the timeline after the shorthand</td></tr><tr><th scope="row">A nested rule has unexpected strength</th><td><code>&amp;</code> counts like <code>:is()</code>: the strongest selector in the list wins</td><td>Nest simple class selectors</td></tr><tr><th scope="row">It works in tests but not for a client</th><td>Old company devices</td><td>Use your own analytics</td></tr></tbody></table></div>
+  <p>The first row is the most serious: users lose the content, not only the effect.</p>
+  
+  <h3>More features worth knowing</h3><ul><li><b>Subgrid.</b> Card titles and prices line up across a row.</li><li><b><code>text-wrap: balance</code>.</b> Headlines with lines of similar length.</li><li><b><code>:user-invalid</code>.</b> Shows errors only after the user has touched the field.</li><li><b><code>popover</code>.</b> Menus and hints that close with Escape, without a script.</li></ul>
+  <h3>What to measure</h3><ul><li>JavaScript removed, in KB.</li><li>Share of real users who get the enhanced version.</li><li>INP while scrolling, before and after.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> progress = (top, height, visible) =&gt; Math.<span class="f">min</span>(<span class="n">1</span>, Math.<span class="f">max</span>(<span class="n">0</span>, top / (height - visible)));
+console.<span class="f">log</span>([<span class="n">0</span>, <span class="n">600</span>, <span class="n">1200</span>].<span class="f">map</span>((y) =&gt; <span class="f">progress</span>(y, <span class="n">2000</span>, <span class="n">800</span>) * <span class="n">100</span> + <span class="s">'%'</span>).<span class="f">join</span>(<span class="s">' '</span>));</code></pre></div><p><b>You should see:</b> <code>0% 50% 100%</code>. This is what <code>scroll()</code> calculates for you, without a listener.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer names the script each feature replaces, describes the page without support, decides with Baseline and real user data, respects reduced motion, and deletes the old code afterwards.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:has" target="_blank" rel="noopener noreferrer">MDN: :has()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Scroll-driven_animations" target="_blank" rel="noopener noreferrer">MDN: CSS scroll-driven animations</a></li><li><a href="https://web.dev/baseline" target="_blank" rel="noopener noreferrer">web.dev: Baseline</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A dangerous version and a safe version of the same effect:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Nesting, :has() and scroll-driven effects with a safe basic version</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* 1. Nesting: everything about the field in one place */</span>
+<span class="t">.field</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">gap</span>: <span class="n">0.25rem</span>;
+
+  &amp; input { <span class="a">border</span>: <span class="n">1px</span> solid <span class="f">var</span>(<span class="a">--border</span>); }
+
+  <span class="c">/* 2. :has(): the parent reacts to its content */</span>
+  &amp;:<span class="f">has</span>(:user-invalid) {
+    &amp; input { <span class="a">border-color</span>: <span class="f">var</span>(<span class="a">--danger</span>); }
+    &amp; <span class="t">.error</span> { <span class="a">display</span>: block; }
+  }
+  &amp; <span class="t">.error</span> { <span class="a">display</span>: none; }
+
+  <span class="k">@media</span> (width &gt;= <span class="n">40rem</span>) { <span class="a">grid-template-columns</span>: <span class="n">10rem</span> <span class="n">1fr</span>; }
+}
+
+<span class="c">/* 3. No scrolling behind an open dialog */</span>
+body:<span class="f">has</span>(dialog[open]) { <span class="a">overflow</span>: hidden; }
+
+<span class="c">/* 4. A reading progress bar without JavaScript */</span>
+<span class="t">.progress</span> { <span class="a">display</span>: none; }                          <span class="c">/* basic version: no bar */</span>
+
+<span class="k">@supports</span> (<span class="a">animation-timeline</span>: <span class="f">scroll</span>()) {
+  <span class="t">.progress</span> {
+    <span class="a">display</span>: block;
+    <span class="a">position</span>: fixed;
+    <span class="a">inset</span>: <span class="n">0</span> <span class="n">0</span> auto <span class="n">0</span>;
+    <span class="a">height</span>: <span class="n">4px</span>;
+    <span class="a">background</span>: <span class="f">var</span>(<span class="a">--action</span>);
+    <span class="a">transform-origin</span>: left;
+    <span class="a">animation</span>: grow linear;
+    <span class="a">animation-timeline</span>: <span class="f">scroll</span>(root);                 <span class="c">/* after the shorthand */</span>
+  }
+  <span class="k">@keyframes</span> grow { from { <span class="a">transform</span>: <span class="f">scaleX</span>(<span class="n">0</span>); } to { <span class="a">transform</span>: <span class="f">scaleX</span>(<span class="n">1</span>); } }
+
+  <span class="c">/* 5. Cards fade in. Outside this block they are simply visible. */</span>
+  <span class="k">@media</span> (<span class="a">prefers-reduced-motion</span>: no-preference) {
+    <span class="t">.card</span> {
+      <span class="a">animation</span>: appear linear both;
+      <span class="a">animation-timeline</span>: <span class="f">view</span>();
+      <span class="a">animation-range</span>: entry <span class="n">0</span>% entry <span class="n">60</span>%;
+    }
+    <span class="k">@keyframes</span> appear { from { <span class="a">opacity</span>: <span class="n">0</span>; <span class="a">translate</span>: <span class="n">0</span> <span class="n">24px</span>; } }
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p>Nesting keeps the parts of <code>.field</code>, its error state and its media query together.</p><p><code>:has(:user-invalid)</code> styles the field and shows the message when the input inside is invalid. No class is added by a script. Connect the message to the input with <code>aria-describedby</code> in the HTML.</p><p>One line stops the page from scrolling while a dialog is open.</p><p>The progress bar exists only in browsers that can animate it. <code>animation-timeline</code> comes after the shorthand, because the shorthand resets it.</p><p>Cards start invisible only inside the <code>@supports</code> block. Everyone else sees them normally.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">2 of 2: Never hide content first</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* Dangerous: without support, the cards stay invisible */</span>
+<span class="t">.card</span> { <span class="a">opacity</span>: <span class="n">0</span>; <span class="a">animation</span>: appear linear both; <span class="a">animation-timeline</span>: <span class="f">view</span>(); }
+
+<span class="c">/* Safe: hiding and showing belong to the same block */</span>
+<span class="k">@supports</span> (<span class="a">animation-timeline</span>: <span class="f">view</span>()) {
+  <span class="t">.card</span> { <span class="a">animation</span>: appear linear both; <span class="a">animation-timeline</span>: <span class="f">view</span>(); }
+  <span class="k">@keyframes</span> appear { from { <span class="a">opacity</span>: <span class="n">0</span>; } }
+}</code></pre></div>
+    
+    <div class="notes"><p>In the safe version, <code>opacity: 0</code> exists only inside the keyframes.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/modern-css-production">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Use :has()</h4><p><b>Task:</b> Highlight a pricing card when the radio button inside it is selected.</p>
+      <details><summary>Show a hint</summary><p>Who is the parent?</p></details><details><summary>Show the answer</summary><p><code>.card:has(input:checked) { outline: 2px solid var(--action); }</code></p></details></div><div class="exercise"><h4>Exercise 2: Find the danger</h4><p><b>Task:</b> <code>.hero { opacity: 0; animation: show linear forwards; animation-timeline: view(); }</code> What happens in a browser without <code>view()</code> support?</p>
+      <details><summary>Show a hint</summary><p>Which line is ignored there?</p></details><details><summary>Show the answer</summary><p>The timeline is ignored, and an animation without a duration ends at once. The result depends on small details, and any mistake leaves the content hidden. Put the whole effect inside <code>@supports</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Decide</h4><p><b>Task:</b> You want subgrid for the main page layout, and 92% of your users have support. What do you do?</p>
+      <details><summary>Show a hint</summary><p>Extra or essential?</p></details><details><summary>Show the answer</summary><p>It is essential, so prepare a simpler grid as the basic version and put subgrid in <code>@supports (grid-template-columns: subgrid)</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You can use a feature only when everyone has it.</p><p><b>Reality:</b> Extras can ship much earlier, if the page is complete without them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>:has()</code> is only a parent selector.</p><p><b>Reality:</b> It can also look at following elements and at the whole page, such as <code>body:has(dialog[open])</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Native nesting works exactly like Sass.</p><p><b>Reality:</b> You cannot build names with <code>&amp;-title</code>, and <code>&amp;</code> behaves like <code>:is()</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Scroll-driven animations are just prettier scroll listeners.</p><p><b>Reality:</b> They need no script, and with cheap properties they can run apart from the main thread.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>@supports</code> proves that a feature works well.</p><p><b>Reality:</b> It only tells you that the browser understands the syntax. Test it, too.</p></div><h3>Mistakes to avoid</h3><ul><li>Hiding content outside <code>@supports</code>.</li><li>Using world averages instead of your own users.</li><li>Forgetting reduced motion for scroll effects.</li><li>Leaving the old script in the bundle.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I look at new CSS by asking which script it replaces and what happens without it. has lets a parent react to its content, so I can style a form field with an invalid input, or stop the page scrolling while a dialog is open, without toggling classes. Nesting keeps a component's rules together without Sass. Scroll-driven animations connect an animation to the scroll position, so a progress bar or a fade-in needs no listener and can stay smooth when the main thread is busy. For production I sort features into two groups. If it's an extra, like a scroll effect, I build a complete basic version and add it inside supports, even if only some browsers have it. If it carries the layout, I check Baseline and our own analytics, and wait or compile it. I never hide content first and rely on a new feature to show it. I respect reduced motion, test a browser without support, and delete the old script when it isn't needed any more.</p><p>Choose one feature you would really use, and explain the version without support.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you compile modern CSS?</summary><p>Tools such as Lightning CSS or PostCSS turn nesting into older CSS, based on your browser list. <code>:has()</code> cannot be compiled.</p></details><details><summary>Is <code>:has()</code> slow?</summary><p>Usually not. Browsers optimise it well, but very broad selectors on pages that change a lot should be measured.</p></details><details><summary>What is the difference between <code>scroll()</code> and <code>view()</code>?</summary><p><code>scroll()</code> follows the container's scroll position. <code>view()</code> follows one element while it passes through the visible area.</p></details><details><summary>How do you keep the team informed?</summary><p>A short written rule based on Baseline, and a lint plugin that warns about features outside it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What should you ask before using a new feature?</summary><h4>Answer</h4><p>What users see without it, and how many of your own users have support.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>:has()</code> do?</summary><h4>Answer</h4><p>It selects an element by its content or by what follows it.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which timeline fits a reading progress bar?</summary><h4>Answer</h4><p><code>scroll()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why write <code>animation-timeline</code> after <code>animation</code>?</summary><h4>Answer</h4><p>The shorthand resets the timeline.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is Baseline?</summary><h4>Answer</h4><p>A label that shows whether a feature works in all major browsers, and since when.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where should <code>opacity: 0</code> for a fade-in be?</summary><h4>Answer</h4><p>Inside the keyframes in the <code>@supports</code> block, so content stays visible elsewhere.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Ask what it replaces and what happens without it.</li><li>Extras early with <code>@supports</code>, essentials when your users have support.</li><li>Never hide content that only a new feature shows.</li><li>Decide with Baseline and your own analytics.</li><li><code>:has()</code> cannot be compiled to older CSS.</li><li>Delete the old script in the end.</li></ul><p><b>The one rule to remember:</b> Make it complete for everyone, then better for those who can have it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../styling/css-animation.html">CSS animation and transitions: what is cheap, FLIP, WAAPI and View Transitions</a> <span class="tag Hard">Hard</span></li><li><a href="../styling/container-queries.html">Media queries or container queries?</a> <span class="tag Medium">Medium</span></li><li><a href="../css/cascade-layers-third-party.html">Taming third-party CSS with cascade layers (@layer)</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a><a class="tag" href="../../index.html#/concepts/animation-and-the-rendering-pipeline">Animation and the rendering pipeline</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/modern-css-production">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../styling/css-animation.html"><small>Previous</small>CSS animation and transitions: what is cheap, FLIP, WAAPI and View Transitions</a><a class="next" href="../wc/custom-element.html"><small>Next</small>What is a web component?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

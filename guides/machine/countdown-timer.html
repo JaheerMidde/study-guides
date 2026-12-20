@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Countdown Timer (useCountdown hook) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/countdown-timer">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">countdown-timer</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">countdown-timer</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/custom-hooks">custom hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/dates">dates</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Countdown Timer (useCountdown hook)</h1>
+  <p class="lede">You will be able to write a reusable <code>useCountdown</code> hook that counts down to a target time (such as a sale ending) or for a duration (such as a 5-minute OTP), stays accurate by computing remaining time from timestamps, pauses and resets, calls a callback exactly once when it reaches zero, and formats days, hours, minutes and seconds.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Write a useCountdown hook and a component showing 'Sale ends in 02:13:45'.</li><li>Why store an end timestamp instead of decrementing a number every second?</li><li>How do you make onComplete fire exactly once?</li><li>What if the user's device clock is wrong?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers look for an accurate design (store an end timestamp, compute remaining = end − now), correct cleanup, an onComplete that fires once and uses the latest callback, sensible behaviour in background tabs, and server-time awareness for real sale deadlines.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Countdown</dt><dd>Showing the time remaining until a moment, updating every second.</dd></div><div><dt>Target time</dt><dd>A fixed moment, such as 'sale ends at 18:00 UTC'.</dd></div><div><dt>Duration countdown</dt><dd>Counting down a length of time from when it starts, such as 5 minutes.</dd></div><div><dt>End timestamp</dt><dd>The moment the countdown reaches zero, as milliseconds (Date.now() + duration).</dd></div><div><dt>Remaining</dt><dd>max(0, end − now): computed, not counted, so it never drifts.</dd></div><div><dt>Custom hook</dt><dd>A function starting with 'use' that packages state and effects for reuse.</dd></div><div><dt>onComplete</dt><dd>A callback run once when remaining reaches zero, such as 'enable the Resend code button'.</dd></div><div><dt>Latest callback ref</dt><dd>Keeping the newest onComplete in a ref so the timer effect does not restart when the parent re-renders.</dd></div><div><dt>Server time offset</dt><dd>The difference between the server's clock and the device's clock, used to correct wrong device times.</dd></div><div><dt>Background tab throttling</dt><dd>Browsers slow timers in hidden tabs; computing from timestamps keeps the value correct.</dd></div><div><dt>Intl.RelativeTimeFormat</dt><dd>Formats phrases like 'in 3 hours' in the user's language.</dd></div><div><dt>Tabular numbers</dt><dd>Keeps digits the same width so the display does not wobble.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Checking the clock against a deadline</h4><p>Instead of counting down seconds in your head, you write down when the train leaves and keep glancing at the station clock. Whatever happens, the time left is always 'departure minus now'. And if your watch is wrong, you check the station clock (server time).</p>
+    <ul><li><b>End timestamp</b> The train's departure time written down.</li><li><b>Remaining = end − now</b> Glancing at the station clock.</li><li><b>onComplete</b> The doors closing, exactly once.</li><li><b>Server offset</b> Trusting the station clock over your watch.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Store the end timestamp (target time, or now + duration)<small>end timestamp</small></div><div><b>2</b> Tick every second (aligned to the next whole second)<small>remaining = end − now</small></div><div><b>3</b> remaining = max(0, end − now)<small>cleanup</small></div><div><b>4</b> When remaining hits 0: stop ticking, call onComplete once<small>fire once</small></div><div><b>5</b> Format the parts; correct with server time for real deadlines<small>server time</small></div></div>
+    <figcaption>Store when the countdown ends, recompute remaining = end − now on each tick, stop and call onComplete exactly once at zero, keep the latest callback in a ref, clean up the interval, and use a server time offset for real deadlines.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The naive countdown keeps <code>secondsLeft</code> in state and decrements it with setInterval every second. Like a stopwatch built from ticks, it drifts: intervals fire late, hidden tabs are throttled, and after switching back the timer shows too much time left. The fix is the same idea as for a stopwatch: store the moment the countdown ends, and on each tick compute <code>remaining = Math.max(0, end - Date.now())</code>. For a target time, end is fixed (the sale's end). For a duration, end is <code>Date.now() + duration</code> when it starts.</p><p>Wrap it in a hook: <code>useCountdown({ endAt, onComplete })</code> returns the remaining milliseconds plus helpers like pause, resume and reset for duration timers. Inside, a useEffect starts an interval (or chained timeouts aligned to the next whole second, which looks smoother) and cleans it up. When remaining reaches zero, clear the timer and call onComplete. To call it exactly once, track a <code>completed</code> ref. To use the latest onComplete without restarting the timer whenever the parent passes a new function, store it in a ref that you update on each render (React's newer useEffectEvent does this too).</p><p>For real deadlines like flash sales, the device clock may be wrong by minutes. Fetch the server time once, compute an offset (<code>serverNow - Date.now()</code>), and use <code>Date.now() + offset</code> as now. Always treat the server as the source of truth for whether the sale has actually ended. Format the remaining time into days, hours, minutes and seconds with zero padding, use tabular digits, and do not announce every second to screen readers; a visible timer with an occasional polite announcement (for example at 1 minute left) is enough.</p><h3>Step 1: Decide end</h3>
+      <p><b>What:</b> Target: <code>endAt = new Date('2026-12-31T18:00:00Z').getTime()</code>. Duration: <code>endAt = Date.now() + 5 * 60_000</code> when the timer starts. <b>Why:</b> One number describes the whole countdown.</p>
+      
+  
+  
+  
+  <h4>Decrementing versus end timestamp</h4><div class="scroll" tabindex="0" role="region" aria-label="Decrementing versus end timestamp"><table>
+  <thead><tr><td></td><th scope="col">Decrement every second</th><th scope="col">End timestamp</th></tr></thead>
+  <tbody><tr><th scope="row">Late ticks</th><td>Drift (shows too much time)</td><td>Correct</td></tr><tr><th scope="row">Background tab</th><td>Badly wrong on return</td><td>Correct on next tick</td></tr><tr><th scope="row">Pause/resume</th><td>Easy but drift accumulates</td><td>Save remaining, new end on resume</td></tr><tr><th scope="row">Wrong device clock</th><td>Irrelevant for durations</td><td>Correct with server offset for deadlines</td></tr></tbody></table></div>
+  <p>Compute from time; render on ticks.</p><h3>Step 2: Tick and compute</h3>
+      <p><b>What:</b> In an effect: <code>const id = setInterval(() =&gt; setNow(Date.now() + offset), 1000); return () =&gt; clearInterval(id);</code> and <code>const remaining = Math.max(0, endAt - now);</code> <b>Why:</b> Accurate even if ticks are late.</p>
+      
+  
+  
+  
+  <h3>Step 3: Complete exactly once</h3>
+      <p><b>What:</b> <code>const done = useRef(false); if (remaining === 0 &amp;&amp; !done.current) { done.current = true; onCompleteRef.current?.(); }</code> inside an effect watching remaining; stop the interval at zero. <b>Why:</b> Reset <code>done</code> when endAt changes (new countdown).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Remaining time and formatting from an end timestamp:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">parts</span>(ms) {
+  <span class="k">const</span> s = Math.<span class="f">floor</span>(ms / <span class="n">1000</span>);
+  <span class="k">return</span> { d: Math.<span class="f">floor</span>(s / <span class="n">86400</span>), h: Math.<span class="f">floor</span>((s % <span class="n">86400</span>) / <span class="n">3600</span>), m: Math.<span class="f">floor</span>((s % <span class="n">3600</span>) / <span class="n">60</span>), s: s % <span class="n">60</span> };
+}
+<span class="k">const</span> pad = (n) =&gt; <span class="f">String</span>(n).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+<span class="k">const</span> end = <span class="n">1_000_000_000</span>;
+<span class="k">const</span> now = end - (<span class="n">2</span> * <span class="n">3600</span> + <span class="n">13</span> * <span class="n">60</span> + <span class="n">45</span>) * <span class="n">1000</span>;   <span class="c">// 2h 13m 45s before the end</span>
+<span class="k">const</span> p = <span class="f">parts</span>(Math.<span class="f">max</span>(<span class="n">0</span>, end - now));
+console.<span class="f">log</span>(<span class="s">'Sale ends in'</span>, <span class="f">pad</span>(p.h) + <span class="s">':'</span> + <span class="f">pad</span>(p.m) + <span class="s">':'</span> + <span class="f">pad</span>(p.s));
+console.<span class="f">log</span>(<span class="s">'after the end:'</span>, Math.<span class="f">max</span>(<span class="n">0</span>, end - (end + <span class="n">5000</span>)));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Sale ends in 02:13:45
+after the end: 0</pre><p>Remaining never goes negative, and the display comes from the timestamps.</p></div>
+  <h3>Step 4: Latest callback</h3>
+      <p><b>What:</b> <code>const onCompleteRef = useRef(onComplete); useEffect(() =&gt; { onCompleteRef.current = onComplete; });</code> <b>Why:</b> The timer effect does not restart when the parent re-renders with a new function.</p>
+      
+  
+  
+  
+  <h3>Step 5: Pause and reset (duration timers)</h3>
+      <p><b>What:</b> Pause: store <code>remaining</code> and stop ticking. Resume: <code>endAt = Date.now() + saved</code>. Reset: <code>endAt = Date.now() + duration</code>. <b>Why:</b> Same accumulate idea as a stopwatch.</p>
+      
+  
+  
+  
+  <h3>Step 6: Format and correct</h3>
+      <p><b>What:</b> Split ms into d, h, m, s with zero padding. For sales, get an offset from a server time endpoint and let the server decide whether purchase is still allowed. <b>Why:</b> The client countdown is display; the server is the truth.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A reusable, accurate countdown that survives background tabs, fires completion once, and handles wrong device clocks for real deadlines.</p><p><b>What it does not:</b> A client countdown cannot enforce a deadline; the server must reject late actions.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Aligning ticks to whole seconds</h3><p>Once you're comfortable with the hook, align ticks to the next whole second (setTimeout of 1000 − (now % 1000)) so the seconds change in sync with the system clock.</p><h3>One shared ticker for many countdowns</h3><p>Use a single shared ticker for pages with many countdowns (product grids) instead of one interval per card.</p><h3>Server time offsets</h3><p>Get a server time offset once per session and refresh it occasionally; never trust device time for business rules.</p><h3>Recomputing after sleep or tab switch</h3><p>Handle reconnection and sleep: when the tab becomes visible or the device wakes, recompute immediately.</p><h3>Build the hook</h3><ul><li><b>State.</b> endAt and now.</li><li><b>Effect.</b> interval with cleanup, stop at zero.</li><li><b>Complete.</b> once, with the latest callback.</li></ul>
+  <h4>Countdown bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Countdown bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Shows too much time after tab switch</th><td>Decrementing per tick</td><td>end − now</td></tr><tr><th scope="row">onComplete fires twice</th><td>No completed guard / StrictMode</td><td>completed ref, reset on new endAt</td></tr><tr><th scope="row">Timer restarts on every parent render</th><td>onComplete in effect dependencies</td><td>Latest-callback ref</td></tr><tr><th scope="row">Sale 'ends' early for some users</th><td>Wrong device clock</td><td>Server time offset; server enforces</td></tr><tr><th scope="row">Shows -00:00:01</th><td>No clamp</td><td>Math.max(0, …)</td></tr></tbody></table></div>
+  <p>Timestamps for truth, refs for callbacks, server for rules.</p>
+  
+  <h3>Hook API</h3><ul><li><b>Input.</b> { endAt, onComplete } or { duration }.</li><li><b>Output.</b> { remaining, parts, isDone, pause, resume, reset }.</li></ul>
+  <h3>What to measure</h3><ul><li>Compare with a reference clock across tab switches; unit tests with fake timers and mocked Date.now.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> deviceNow = <span class="n">1_000_000</span>;
+<span class="k">const</span> serverNow = <span class="n">1_090_000</span>;
+<span class="k">const</span> offset = serverNow - deviceNow;
+console.<span class="f">log</span>(<span class="s">'device clock is'</span>, offset / <span class="n">1000</span>, <span class="s">'s behind; use Date.now() + offset'</span>);</code></pre></div><p><b>You should see:</b> <code>device clock is 90 s behind; use Date.now() + offset</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer stores an end timestamp, computes remaining on each tick, clamps at zero, cleans up, fires onComplete once with a latest-callback ref, supports pause and reset for durations, formats with padding and uses server time for real deadlines.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/reusing-logic-with-custom-hooks" target="_blank" rel="noopener noreferrer">React Docs: Reusing Logic with Custom Hooks</a></li><li><a href="https://react.dev/reference/react/useEffectEvent" target="_blank" rel="noopener noreferrer">React Docs: useEffectEvent</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/now" target="_blank" rel="noopener noreferrer">MDN: Date.now()</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Remaining time and formatting from timestamps:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: useCountdown hook with accurate remaining time and one-time completion</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">useCountdown</span>({ endAt, onComplete, offset = <span class="n">0</span> }) {
+  <span class="k">const</span> [now, setNow] = <span class="f">useState</span>(() =&gt; Date.<span class="f">now</span>() + offset);
+  <span class="k">const</span> onCompleteRef = <span class="f">useRef</span>(onComplete);
+  <span class="k">const</span> done = <span class="f">useRef</span>(<span class="n">false</span>);
+
+  <span class="f">useEffect</span>(() =&gt; { onCompleteRef.current = onComplete; });      <span class="c">// always the latest callback</span>
+  <span class="f">useEffect</span>(() =&gt; { done.current = <span class="n">false</span>; <span class="f">setNow</span>(Date.<span class="f">now</span>() + offset); }, [endAt, offset]);
+
+  <span class="k">const</span> remaining = Math.<span class="f">max</span>(<span class="n">0</span>, endAt - now);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (remaining === <span class="n">0</span>) <span class="k">return</span>;                                  <span class="c">// nothing to tick</span>
+    <span class="k">const</span> id = <span class="f">setInterval</span>(() =&gt; <span class="f">setNow</span>(Date.<span class="f">now</span>() + offset), <span class="n">1000</span>);
+    <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(id);
+  }, [endAt, offset, remaining === <span class="n">0</span>]);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (remaining === <span class="n">0</span> &amp;&amp; !done.current) {
+      done.current = <span class="n">true</span>;                                        <span class="c">// fire exactly once</span>
+      onCompleteRef.current?.();
+    }
+  }, [remaining]);
+
+  <span class="k">const</span> s = Math.<span class="f">floor</span>(remaining / <span class="n">1000</span>);
+  <span class="k">return</span> {
+    remaining,
+    isDone: remaining === <span class="n">0</span>,
+    parts: { d: Math.<span class="f">floor</span>(s / <span class="n">86400</span>), h: Math.<span class="f">floor</span>((s % <span class="n">86400</span>) / <span class="n">3600</span>), m: Math.<span class="f">floor</span>((s % <span class="n">3600</span>) / <span class="n">60</span>), s: s % <span class="n">60</span> },
+  };
+}
+
+<span class="k">const</span> pad = (n) =&gt; <span class="f">String</span>(n).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">SaleBanner</span>({ endAt, serverOffset }) {
+  <span class="k">const</span> { parts, isDone } = <span class="f">useCountdown</span>({ endAt, offset: serverOffset, onComplete: () =&gt; console.<span class="f">log</span>(<span class="s">'Sale over'</span>) });
+  <span class="k">if</span> (isDone) <span class="k">return</span> &lt;p&gt;This sale has ended.&lt;/p&gt;;
+  <span class="k">return</span> (
+    <span class="t">&lt;p</span> <span class="a">style</span>={{ fontVariantNumeric: <span class="s">'tabular-nums'</span> }}&gt;
+      Sale ends <span class="k">in</span> {parts.d &gt; <span class="n">0</span> &amp;&amp; <span class="s">`${parts.d}d `</span>}{<span class="f">pad</span>(parts.h)}:{<span class="f">pad</span>(parts.m)}:{<span class="f">pad</span>(parts.s)}
+    <span class="t">&lt;/p</span>&gt;
+  );
+}
+
+<span class="c">// Duration use (OTP resend): const [endAt, setEndAt] = useState(() =&gt; Date.now() + 30_000);</span>
+<span class="c">// const { parts, isDone } = useCountdown({ endAt });  // reset with setEndAt(Date.now() + 30_000)</span></code></pre></div>
+    
+    <div class="notes"><p>The hook keeps <code>now</code> in state and receives a fixed <code>endAt</code>; remaining is always <code>endAt − now</code>, clamped at zero.</p><p>The interval only runs while time remains and is cleared on cleanup.</p><p>A ref stores the latest onComplete so the timer does not restart when the parent re-renders.</p><p>A <code>done</code> ref makes onComplete fire exactly once, and resets when a new endAt is given.</p><p>An optional offset corrects the device clock using server time.</p><p>The banner formats days, hours, minutes and seconds with padding and tabular digits; a duration timer is just an endAt of now plus the duration.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: end − now, clamped and formatted</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">parts</span>(ms) {
+  <span class="k">const</span> s = Math.<span class="f">floor</span>(ms / <span class="n">1000</span>);
+  <span class="k">return</span> { d: Math.<span class="f">floor</span>(s / <span class="n">86400</span>), h: Math.<span class="f">floor</span>((s % <span class="n">86400</span>) / <span class="n">3600</span>), m: Math.<span class="f">floor</span>((s % <span class="n">3600</span>) / <span class="n">60</span>), s: s % <span class="n">60</span> };
+}
+<span class="k">const</span> pad = (n) =&gt; <span class="f">String</span>(n).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+<span class="k">const</span> end = <span class="n">1_000_000_000</span>;
+<span class="k">const</span> now = end - (<span class="n">2</span> * <span class="n">3600</span> + <span class="n">13</span> * <span class="n">60</span> + <span class="n">45</span>) * <span class="n">1000</span>;   <span class="c">// 2h 13m 45s before the end</span>
+<span class="k">const</span> p = <span class="f">parts</span>(Math.<span class="f">max</span>(<span class="n">0</span>, end - now));
+console.<span class="f">log</span>(<span class="s">'Sale ends in'</span>, <span class="f">pad</span>(p.h) + <span class="s">':'</span> + <span class="f">pad</span>(p.m) + <span class="s">':'</span> + <span class="f">pad</span>(p.s));
+console.<span class="f">log</span>(<span class="s">'after the end:'</span>, Math.<span class="f">max</span>(<span class="n">0</span>, end - (end + <span class="n">5000</span>)));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>Sale ends in 02:13:45
+after the end: 0</samp></pre>
+    <div class="notes"><p>In the hook, now comes from Date.now() plus any server offset.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/countdown-timer">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix the drift</h4><p><b>Task:</b> A countdown decrements state every second and shows extra time after users return to the tab. What do you change?</p>
+      <details><summary>Show a hint</summary><p>Count or compute?</p></details><details><summary>Show the answer</summary><p>Store the end timestamp and compute remaining = end − Date.now() on each tick.</p></details></div><div class="exercise"><h4>Exercise 2: Twice!</h4><p><b>Task:</b> onComplete runs twice in development. Why, and how do you guard it?</p>
+      <details><summary>Show a hint</summary><p>StrictMode and effects.</p></details><details><summary>Show the answer</summary><p>Effects run twice in development and remaining hits zero in more than one render. Use a done ref so it fires once per endAt.</p></details></div><div class="exercise"><h4>Exercise 3: Wrong clocks</h4><p><b>Task:</b> Some customers see the sale ending 10 minutes early. What is happening?</p>
+      <details><summary>Show a hint</summary><p>Device time.</p></details><details><summary>Show the answer</summary><p>Their device clocks are wrong. Compute an offset from server time and let the server enforce the deadline.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> setInterval(…, 1000) gives an exact countdown.</p><p><b>Reality:</b> Intervals drift and are throttled; compute from an end timestamp.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Device time is good enough for sale deadlines.</p><p><b>Reality:</b> Device clocks can be wrong; use server time and server enforcement.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> onComplete can live in the effect dependencies.</p><p><b>Reality:</b> That restarts the timer on every parent render; use a ref.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Remaining can be negative briefly.</p><p><b>Reality:</b> Clamp with Math.max(0, …).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Announce every second to screen readers.</p><p><b>Reality:</b> Too noisy; announce occasionally.</p></div><h3>Mistakes to avoid</h3><ul><li>Decrementing a counter.</li><li>No interval cleanup.</li><li>onComplete firing multiple times.</li><li>Trusting device time for business rules.</li><li>Unpadded, jiggling digits.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I build useCountdown around an end timestamp: for a deadline it's fixed, for a duration it's Date.now() plus the duration. An interval updates 'now' every second, and remaining is max(0, end − now), so late or throttled ticks don't cause drift and the value is right as soon as a hidden tab returns. The interval is cleared in cleanup and stops at zero. onComplete fires exactly once via a done ref that resets when endAt changes, and I keep the latest onComplete in a ref so the timer doesn't restart on every parent render. Pause stores the remaining time and resume sets a new end. I return formatted parts with zero padding and tabular digits. For real sales I apply a server time offset because device clocks can be wrong, and the server decides whether the sale has ended.</p><p>Close with: compute from an end timestamp, fire once, trust the server.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you handle many countdowns on one page?</summary><p>One shared ticker (context or a module-level subscription) that updates all of them each second.</p></details><details><summary>How do you align to whole seconds?</summary><p>Schedule the next tick with setTimeout(1000 − (now % 1000)).</p></details><details><summary>How do you test it?</summary><p>Fake timers and a mocked Date.now, advancing time and asserting remaining and onComplete calls.</p></details><details><summary>What about time zones?</summary><p>Store deadlines in UTC; display local times with Intl.DateTimeFormat if needed.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How is remaining computed?</summary><h4>Answer</h4><p>max(0, end timestamp − now).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you ensure onComplete fires only once?</summary><h4>Answer</h4><p>A done ref guard, reset when a new endAt is set.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why keep onComplete in a ref?</summary><h4>Answer</h4><p>So the timer effect does not restart when the parent passes a new function.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you correct a wrong device clock?</summary><h4>Answer</h4><p>Use an offset from server time.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What stops the interval at zero?</summary><h4>Answer</h4><p>The effect does not schedule (and cleans up) when remaining is 0.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How is a duration countdown expressed?</summary><h4>Answer</h4><p>endAt = Date.now() + duration.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>End timestamp; remaining = max(0, end − now).</li><li>Interval with cleanup; stop at zero.</li><li>onComplete once, latest callback via ref.</li><li>Server offset and server enforcement for deadlines.</li><li>Pause saves remaining; resume sets a new end.</li><li>Pad digits and use tabular numbers.</li></ul><p><b>The one rule to remember:</b> Remember the deadline, not the seconds.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/stopwatch-laps.html">Stopwatch (start, pause, reset, laps)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/traffic-light.html">Traffic Light</a> <span class="tag Easy">Easy</span></li><li><a href="../react/custom-hooks-debounce-fetch.html">Write custom hooks: useDebouncedValue and a small, correct useFetch</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/countdown-timer">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/pagination-ellipsis.html"><small>Previous</small>Pagination with Ellipsis</a><a class="next" href="../machine/otp-input.html"><small>Next</small>OTP / Verification Code Input</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

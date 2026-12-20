@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>OTP / Verification Code Input · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/otp-input">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">otp-input</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">otp-input</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/focus-management">focus management</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>OTP / Verification Code Input</h1>
+  <p class="lede">You will be able to build a six-digit code input that moves focus automatically as digits are typed, handles Backspace and arrow keys, accepts a pasted code into all boxes at once, supports SMS autofill on phones, and stays accessible, or use the simpler single-input approach and explain the trade-off.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a 6-digit OTP input with one box per digit.</li><li>What happens when the user pastes '123456' into the first box?</li><li>How should Backspace behave in an empty box?</li><li>How do you make SMS autofill work on phones?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want careful focus management, paste handling, input restrictions (digits only), mobile autofill (autocomplete=&quot;one-time-code&quot; and inputMode=&quot;numeric&quot;), accessible labelling, and a clean way to submit when complete. Mentioning the single-input alternative shows maturity.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>OTP</dt><dd>One-time password: a short code sent by SMS, email or an app to verify the user.</dd></div><div><dt>Segmented input</dt><dd>One input box per digit.</dd></div><div><dt>Single input</dt><dd>One input with letter spacing styled to look like boxes; simpler and very robust.</dd></div><div><dt>Auto-advance</dt><dd>Moving focus to the next box after a digit is typed.</dd></div><div><dt>Backspace behaviour</dt><dd>In an empty box, Backspace moves to the previous box and clears it.</dd></div><div><dt>Paste handling</dt><dd>Reading the clipboard text, keeping digits, and filling all boxes.</dd></div><div><dt>autocomplete=&quot;one-time-code&quot;</dt><dd>Lets iOS and Android suggest the code from an SMS above the keyboard.</dd></div><div><dt>inputMode=&quot;numeric&quot;</dt><dd>Shows a number keypad on phones without the quirks of type=&quot;number&quot;.</dd></div><div><dt>WebOTP API</dt><dd><code>navigator.credentials.get({ otp: { transport: ['sms'] } })</code> reads a specially formatted SMS on Android Chrome.</dd></div><div><dt>aria-label per box</dt><dd>'Digit 1 of 6' so screen reader users know where they are.</dd></div><div><dt>role=&quot;group&quot;</dt><dd>Groups the boxes with a single label like 'Verification code'.</dd></div><div><dt>Auto-submit</dt><dd>Submitting when all digits are filled, while still offering a button.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Filling in a row of boxes on a form</h4><p>When you write a code into boxes on a paper form, your pen moves to the next box after each digit. If you make a mistake, you go back one box. If someone hands you a sticker with the whole code, you stick it across all the boxes at once.</p>
+    <ul><li><b>Auto-advance</b> Pen moving to the next box.</li><li><b>Backspace</b> Going back one box to fix a mistake.</li><li><b>Paste</b> The sticker covering all boxes.</li><li><b>one-time-code autofill</b> The code already printed on the sticker by your phone.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> State: array of 6 digits<small>digits array</small></div><div><b>2</b> Typing a digit: store it, focus next<small>auto-advance</small></div><div><b>3</b> Backspace: clear current, or move back if empty; arrows move<small>Backspace back</small></div><div><b>4</b> Paste: take digits, fill boxes, focus the last filled<small>paste fills all</small></div><div><b>5</b> When complete: call onComplete; autofill and a11y attributes<small>one-time-code</small></div></div>
+    <figcaption>Keep the code as an array of digits, advance focus on each digit, go back on Backspace in an empty box, fill all boxes from a paste, restrict to digits, add autocomplete=&quot;one-time-code&quot; and inputMode=&quot;numeric&quot;, label the group and boxes, and call onComplete when all are filled.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>There are two designs. The segmented version shows one input per digit and needs careful focus code. The single-input version is one <code>&lt;input&gt;</code> with <code>maxLength={6}</code>, wide letter spacing and a background drawing boxes; it gets paste, autofill, selection and screen reader behaviour right automatically. In interviews, building the segmented version and mentioning the single-input trade-off is a strong answer.</p><p>For segmented inputs, keep <code>digits</code> as an array of six strings and refs to each box. On input, keep only the last digit typed (<code>value.replace(/\D/g, '').slice(-1)</code>), store it, and focus the next box. On Backspace, if the current box has a digit, clear it; if it is empty, move to the previous box and clear that. ArrowLeft and ArrowRight move between boxes. On paste, prevent the default, read <code>clipboardData.getData('text')</code>, keep the digits, spread them across the boxes starting at the current one, and focus the box after the last filled digit. When every box has a digit, call <code>onComplete(code)</code>.</p><p>Mobile and accessibility details matter here. Put <code>autocomplete=&quot;one-time-code&quot;</code> on the first box (or the single input) so iOS and Android offer the SMS code above the keyboard; when it is chosen, the whole code arrives as one input event in the first box, which your paste-like logic should handle. Use <code>inputMode=&quot;numeric&quot;</code> and <code>pattern=&quot;[0-9]*&quot;</code> rather than type=&quot;number&quot;. Wrap the boxes in <code>role=&quot;group&quot;</code> with a label 'Verification code', and give each box an aria-label like 'Digit 2 of 6'. Show errors clearly with aria-describedby, and offer a Resend button with a countdown.</p><h3>Step 1: State and refs</h3>
+      <p><b>What:</b> <code>const [digits, setDigits] = useState(Array(6).fill('')); const refs = useRef([]);</code> <b>Why:</b> An array keeps each box's value and makes filling from paste easy.</p>
+      
+  
+  
+  
+  <h4>Segmented versus single input</h4><div class="scroll" tabindex="0" role="region" aria-label="Segmented versus single input"><table>
+  <thead><tr><td></td><th scope="col">Segmented boxes</th><th scope="col">Single input styled as boxes</th></tr></thead>
+  <tbody><tr><th scope="row">Code complexity</th><td>Higher (focus, paste)</td><td>Low</td></tr><tr><th scope="row">Paste and autofill</th><td>Must be handled</td><td>Works natively</td></tr><tr><th scope="row">Screen readers</th><td>Needs labels per box</td><td>One labelled field</td></tr><tr><th scope="row">Visual control</th><td>Full</td><td>Good with letter-spacing</td></tr></tbody></table></div>
+  <p>Both are acceptable; explain why you chose one.</p><h3>Step 2: Typing</h3>
+      <p><b>What:</b> onChange: <code>const d = e.target.value.replace(/\D/g, '');</code> If more than one digit arrived (autofill), treat it like a paste. Otherwise set <code>digits[i] = d.slice(-1)</code> and focus <code>i + 1</code>. <b>Why:</b> Only digits are accepted.</p>
+      
+  
+  
+  
+  <h3>Step 3: Backspace and arrows</h3>
+      <p><b>What:</b> onKeyDown: Backspace on an empty box → focus <code>i - 1</code> and clear it; ArrowLeft/ArrowRight → move focus. <b>Why:</b> Matches what users expect from paper-style boxes.</p>
+      
+  
+  
+  
+  <h4>Key and event handling</h4><div class="scroll" tabindex="0" role="region" aria-label="Key and event handling"><table>
+  <thead><tr><th scope="col">Event</th><th scope="col">In a box with a digit</th><th scope="col">In an empty box</th></tr></thead>
+  <tbody><tr><th scope="row">Type digit</th><td>Replace and move next</td><td>Fill and move next</td></tr><tr><th scope="row">Backspace</th><td>Clear this box</td><td>Move back and clear previous</td></tr><tr><th scope="row">ArrowLeft / ArrowRight</th><td>Move focus</td><td>Move focus</td></tr><tr><th scope="row">Paste '123456'</th><td>Fill from here onward</td><td>Fill from here onward</td></tr><tr><th scope="row">Non-digit key</th><td>Ignored</td><td>Ignored</td></tr></tbody></table></div>
+  <p>SMS autofill arrives like a paste in the first box.</p><h3>Step 4: Paste</h3>
+      <p><b>What:</b> onPaste: <code>e.preventDefault(); const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6 - i);</code> Fill from i onward, then focus the next empty box or the last. <b>Why:</b> Users often copy the code from email.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Distribute a pasted code into the boxes starting at the focused index:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">applyPaste</span>(digits, index, text) {
+  <span class="k">const</span> incoming = text.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>).<span class="f">slice</span>(<span class="n">0</span>, digits.length - index).<span class="f">split</span>(<span class="s">''</span>);
+  <span class="k">const</span> next = [...digits];
+  incoming.<span class="f">forEach</span>((d, k) =&gt; { next[index + k] = d; });
+  <span class="k">const</span> focus = Math.<span class="f">min</span>(index + incoming.length, digits.length - <span class="n">1</span>);
+  <span class="k">return</span> { next, focus };
+}
+console.<span class="f">log</span>(<span class="f">applyPaste</span>(<span class="f">Array</span>(<span class="n">6</span>).<span class="f">fill</span>(<span class="s">''</span>), <span class="n">0</span>, <span class="s">' 123-456 '</span>));
+console.<span class="f">log</span>(<span class="f">applyPaste</span>([<span class="s">'9'</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>], <span class="n">1</span>, <span class="s">'87'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ next: [ '1', '2', '3', '4', '5', '6' ], focus: 5 }
+{ next: [ '9', '8', '7', '', '', '' ], focus: 3 }</pre><p>Spaces and dashes are stripped, digits fill from the current box, and focus lands on the next empty box.</p></div>
+  <h3>Step 5: Complete and submit</h3>
+      <p><b>What:</b> When <code>digits.every(Boolean)</code>, call <code>onComplete(digits.join(''))</code> once. Keep a visible Verify button too. <b>Why:</b> Auto-submit is convenient but users should still be able to correct mistakes.</p>
+      
+  
+  
+  
+  <h3>Step 6: Autofill and accessibility</h3>
+      <p><b>What:</b> First box: <code>autoComplete=&quot;one-time-code&quot;</code>; all boxes: <code>inputMode=&quot;numeric&quot;</code>, <code>pattern=&quot;[0-9]*&quot;</code>, aria-label 'Digit n of 6'; wrapper: role=&quot;group&quot; with aria-labelledby. <b>Why:</b> Test on a real phone with an SMS code.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A code entry that is fast on desktop and mobile, accepts paste and SMS autofill, handles mistakes naturally and works with assistive technology.</p><p><b>What it does not:</b> The input does not secure the code. Rate-limit verification attempts, expire codes and compare on the server.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why single input is often better</h3><p>Once you're comfortable with the component, prefer the single-input approach in production unless design truly needs separate boxes; it has fewer edge cases.</p><h3>WebOTP on Android</h3><p>Use the WebOTP API on Android Chrome where SMS formats allow, while keeping one-time-code autofill for iOS.</p><h3>Resend countdown and rate limiting</h3><p>Pair with a resend countdown (useCountdown), rate limiting and clear error recovery; lock out after too many attempts on the server.</p><h3>Real-device testing</h3><p>Test with screen readers, paste from email, SMS autofill on iOS and Android, and password managers.</p><h3>Edge cases</h3><ul><li><b>Paste.</b> ' 123-456 ' fills all six boxes.</li><li><b>Backspace.</b> Empty box moves back.</li><li><b>Autofill.</b> iOS suggestion fills the code.</li></ul>
+  <h4>OTP input problems</h4><div class="scroll" tabindex="0" role="region" aria-label="OTP input problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Paste puts everything in box 1</th><td>No paste handling</td><td>Distribute digits across boxes</td></tr><tr><th scope="row">SMS suggestion missing on iPhone</th><td>No autocomplete=one-time-code</td><td>Add it to the first box</td></tr><tr><th scope="row">Letters accepted</th><td>No digit filtering</td><td>Strip non-digits</td></tr><tr><th scope="row">Backspace stuck in an empty box</th><td>No move-back logic</td><td>Focus previous and clear</td></tr><tr><th scope="row">Screen reader says 'edit text' six times</th><td>No group or per-box labels</td><td>role=group label and 'Digit n of 6'</td></tr></tbody></table></div>
+  <p>Paste and autofill are where segmented inputs usually fail.</p>
+  
+  <h3>Mobile attributes</h3><ul><li><b>Keyboard.</b> inputMode=&quot;numeric&quot; pattern=&quot;[0-9]*&quot;.</li><li><b>Autofill.</b> autocomplete=&quot;one-time-code&quot;.</li></ul>
+  <h3>What to measure</h3><ul><li>Real-device autofill tests; completion time and error rate.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> digits = [<span class="s">'1'</span>, <span class="s">'2'</span>, <span class="s">'3'</span>, <span class="s">'4'</span>, <span class="s">'5'</span>, <span class="s">''</span>];
+console.<span class="f">log</span>(digits.<span class="f">every</span>(Boolean) ? <span class="s">'complete: '</span> + digits.<span class="f">join</span>(<span class="s">''</span>) : <span class="s">'waiting for '</span> + digits.<span class="f">filter</span>((d) =&gt; !d).length + <span class="s">' digit'</span>);</code></pre></div><p><b>You should see:</b> <code>waiting for 1 digit</code>. onComplete fires only when every box is filled.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer keeps digits in an array, handles typing, Backspace, arrows and paste with careful focus moves, filters digits, supports one-time-code autofill and numeric keyboards, labels the group and boxes, completes once, and mentions the single-input alternative and server-side protections.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://web.dev/articles/sms-otp-form" target="_blank" rel="noopener noreferrer">web.dev: SMS OTP form best practices</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/autocomplete" target="_blank" rel="noopener noreferrer">MDN: autocomplete one-time-code</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebOTP_API" target="_blank" rel="noopener noreferrer">MDN: WebOTP API</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The paste logic as a pure function:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Segmented OTP input with paste, Backspace, arrows and autofill</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">OtpInput</span>({ length = <span class="n">6</span>, onComplete }) {
+  <span class="k">const</span> [digits, setDigits] = <span class="f">useState</span>(() =&gt; <span class="f">Array</span>(length).<span class="f">fill</span>(<span class="s">''</span>));
+  <span class="k">const</span> refs = <span class="f">useRef</span>([]);
+  <span class="k">const</span> labelId = <span class="f">useId</span>();
+
+  <span class="k">function</span> <span class="f">update</span>(next, focusIndex) {
+    <span class="f">setDigits</span>(next);
+    refs.current[Math.<span class="f">min</span>(focusIndex, length - <span class="n">1</span>)]?.<span class="f">focus</span>();
+    <span class="k">if</span> (next.<span class="f">every</span>(Boolean)) onComplete?.(next.<span class="f">join</span>(<span class="s">''</span>));
+  }
+
+  <span class="k">function</span> <span class="f">fill</span>(index, text) {
+    <span class="k">const</span> incoming = text.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>).<span class="f">slice</span>(<span class="n">0</span>, length - index).<span class="f">split</span>(<span class="s">''</span>);
+    <span class="k">const</span> next = [...digits];
+    incoming.<span class="f">forEach</span>((d, k) =&gt; { next[index + k] = d; });
+    <span class="f">update</span>(next, index + incoming.length);
+  }
+
+  <span class="k">function</span> <span class="f">onChange</span>(i, e) {
+    <span class="k">const</span> value = e.target.value.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>);
+    <span class="k">if</span> (value.length &gt; <span class="n">1</span>) <span class="k">return</span> <span class="f">fill</span>(i, value);            <span class="c">// autofill or fast typing</span>
+    <span class="k">const</span> next = [...digits];
+    next[i] = value;
+    <span class="f">update</span>(next, value ? i + <span class="n">1</span> : i);
+  }
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(i, e) {
+    <span class="k">if</span> (e.key === <span class="s">'Backspace'</span> &amp;&amp; !digits[i] &amp;&amp; i &gt; <span class="n">0</span>) {
+      e.<span class="f">preventDefault</span>();
+      <span class="k">const</span> next = [...digits];
+      next[i - <span class="n">1</span>] = <span class="s">''</span>;
+      <span class="f">update</span>(next, i - <span class="n">1</span>);
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span> &amp;&amp; i &gt; <span class="n">0</span>) refs.current[i - <span class="n">1</span>].<span class="f">focus</span>();
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span> &amp;&amp; i &lt; length - <span class="n">1</span>) refs.current[i + <span class="n">1</span>].<span class="f">focus</span>();
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;group&quot;</span> <span class="a">aria-labelledby</span>={labelId}&gt;
+      <span class="t">&lt;p</span> <span class="a">id</span>={labelId}&gt;Verification code&lt;/p&gt;
+      {digits.<span class="f">map</span>((d, i) =&gt; (
+        <span class="t">&lt;input</span>
+          <span class="a">key</span>={i}
+          <span class="a">ref</span>={(el) =&gt; (refs.current[i] = el)}
+          <span class="a">value</span>={d}
+          <span class="a">onChange</span>={(e) =&gt; <span class="f">onChange</span>(i, e)}
+          <span class="a">onKeyDown</span>={(e) =&gt; <span class="f">onKeyDown</span>(i, e)}
+          <span class="a">onPaste</span>={(e) =&gt; { e.<span class="f">preventDefault</span>(); <span class="f">fill</span>(i, e.clipboardData.<span class="f">getData</span>(<span class="s">'text'</span>)); }}
+          <span class="a">onFocus</span>={(e) =&gt; e.target.<span class="f">select</span>()}
+          <span class="a">inputMode</span>=<span class="s">&quot;numeric&quot;</span>
+          <span class="a">pattern</span>=<span class="s">&quot;[0-9]*&quot;</span>
+          <span class="a">autoComplete</span>={i === <span class="n">0</span> ? <span class="s">'one-time-code'</span> : <span class="s">'off'</span>}
+          <span class="a">aria-label</span>={<span class="s">`Digit ${i + 1} of ${length}`</span>}
+          <span class="a">className</span>=<span class="s">&quot;otp-box&quot;</span>
+        /&gt;
+      ))}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">// Simpler alternative: one input styled as boxes</span>
+<span class="c">// &lt;input inputMode=&quot;numeric&quot; autoComplete=&quot;one-time-code&quot; maxLength={6} pattern=&quot;[0-9]*&quot;</span>
+<span class="c">//        aria-label=&quot;Verification code&quot; style={{ letterSpacing: '1ch', fontFamily: 'monospace' }} /&gt;</span></code></pre></div>
+    
+    <div class="notes"><p>Digits live in an array; <code>update</code> stores them, moves focus and calls onComplete when every box is filled.</p><p><code>fill</code> strips non-digits and spreads them from the current box, used for paste and autofill.</p><p>Typing keeps only digits; more than one character at once (autofill) is treated as a fill.</p><p>Backspace in an empty box moves back and clears the previous digit; arrow keys move between boxes.</p><p>Boxes use inputMode numeric, pattern and per-box labels; the first has autocomplete=&quot;one-time-code&quot;; the group is labelled 'Verification code'.</p><p>Selecting on focus lets typing replace an existing digit; the comment shows the single-input alternative.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Distribute pasted digits</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">applyPaste</span>(digits, index, text) {
+  <span class="k">const</span> incoming = text.<span class="f">replace</span>(<span class="s">/\D/g</span>, <span class="s">''</span>).<span class="f">slice</span>(<span class="n">0</span>, digits.length - index).<span class="f">split</span>(<span class="s">''</span>);
+  <span class="k">const</span> next = [...digits];
+  incoming.<span class="f">forEach</span>((d, k) =&gt; { next[index + k] = d; });
+  <span class="k">const</span> focus = Math.<span class="f">min</span>(index + incoming.length, digits.length - <span class="n">1</span>);
+  <span class="k">return</span> { next, focus };
+}
+console.<span class="f">log</span>(<span class="f">applyPaste</span>(<span class="f">Array</span>(<span class="n">6</span>).<span class="f">fill</span>(<span class="s">''</span>), <span class="n">0</span>, <span class="s">' 123-456 '</span>));
+console.<span class="f">log</span>(<span class="f">applyPaste</span>([<span class="s">'9'</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>, <span class="s">''</span>], <span class="n">1</span>, <span class="s">'87'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ next: [ '1', '2', '3', '4', '5', '6' ], focus: 5 }
+{ next: [ '9', '8', '7', '', '', '' ], focus: 3 }</samp></pre>
+    <div class="notes"><p>SMS autofill delivers the whole code at once, so it reuses this logic.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/otp-input">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Paste</h4><p><b>Task:</b> The user pastes 'Code: 482 913' into the first box. What should happen?</p>
+      <details><summary>Show a hint</summary><p>Keep only digits.</p></details><details><summary>Show the answer</summary><p>Strip non-digits to '482913', fill all six boxes and focus the last; onComplete fires.</p></details></div><div class="exercise"><h4>Exercise 2: Backspace</h4><p><b>Task:</b> Focus is in empty box 4; the user presses Backspace. What happens?</p>
+      <details><summary>Show a hint</summary><p>Paper form intuition.</p></details><details><summary>Show the answer</summary><p>Move focus to box 3 and clear it.</p></details></div><div class="exercise"><h4>Exercise 3: No SMS suggestion</h4><p><b>Task:</b> iPhone users do not see the code suggestion above the keyboard. Why?</p>
+      <details><summary>Show a hint</summary><p>Autofill attribute.</p></details><details><summary>Show the answer</summary><p>autocomplete=&quot;one-time-code&quot; is missing on the input that should receive it.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> type=&quot;number&quot; is best for codes.</p><p><b>Reality:</b> It strips leading zeros and adds spinners; use inputMode numeric with a text input.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Paste works automatically in segmented inputs.</p><p><b>Reality:</b> It must be handled to spread digits across boxes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Auto-submit means no button.</p><p><b>Reality:</b> Keep a button for correction and accessibility.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Segmented boxes are always better UX.</p><p><b>Reality:</b> A single styled input is simpler and very robust.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The input makes OTP secure.</p><p><b>Reality:</b> Server-side expiry and rate limiting do.</p></div><h3>Mistakes to avoid</h3><ul><li>No paste handling.</li><li>Missing one-time-code autocomplete.</li><li>Accepting letters.</li><li>Unlabelled boxes.</li><li>No Backspace move-back.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I keep the code as an array of digits with refs to each box. Typing a digit stores it and moves focus to the next box; Backspace in an empty box moves back and clears the previous digit; arrows move between boxes. On paste I prevent the default, strip non-digits, spread them from the current box and focus the next empty one; SMS autofill delivers the whole code at once, so the change handler treats multiple characters the same way. Inputs use inputMode=&quot;numeric&quot; and pattern rather than type=&quot;number&quot;, the first box has autocomplete=&quot;one-time-code&quot; for iOS and Android suggestions, each box is labelled 'Digit n of 6' inside a labelled group, and onComplete fires when all are filled, while a Verify button remains. I'd also mention that a single input styled as boxes avoids most of these edge cases, and that the server must expire codes and rate-limit attempts.</p><p>Close with: digits array, smart focus, paste and autofill, and labels.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why select on focus?</summary><p>So typing a new digit replaces the existing one instead of being rejected by length.</p></details><details><summary>How does WebOTP work?</summary><p>On Android Chrome, the SMS ends with '@domain #code'; navigator.credentials.get({ otp }) returns the code with user consent.</p></details><details><summary>How do you show errors?</summary><p>Mark boxes aria-invalid, show a message linked with aria-describedby, clear the boxes and focus the first.</p></details><details><summary>How long should codes last?</summary><p>Short, typically a few minutes, with limited attempts enforced on the server.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which attribute enables SMS code suggestions?</summary><h4>Answer</h4><p>autocomplete=&quot;one-time-code&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What should Backspace do in an empty box?</summary><h4>Answer</h4><p>Move to the previous box and clear it.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which attribute shows a numeric keypad without type=number?</summary><h4>Answer</h4><p>inputMode=&quot;numeric&quot;.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What happens on paste?</summary><h4>Answer</h4><p>Non-digits are stripped and digits fill the boxes from the current one.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How are the boxes labelled for screen readers?</summary><h4>Answer</h4><p>role=group with a label, and 'Digit n of 6' per box.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What simpler design avoids most edge cases?</summary><h4>Answer</h4><p>A single input styled to look like boxes.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Digits array with refs; auto-advance on input.</li><li>Backspace moves back; arrows move; paste fills.</li><li>Digits only; inputMode numeric; one-time-code autofill.</li><li>Labelled group and boxes; onComplete once; server security.</li><li>Consider a single styled input.</li><li>Resend with a countdown.</li></ul><p><b>The one rule to remember:</b> One digit per box, smart focus, paste and autofill just work.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/password-field.html">Password Field (show/hide, rules, strength)</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/otp-input">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/countdown-timer.html"><small>Previous</small>Countdown Timer (useCountdown hook)</a><a class="next" href="../machine/tags-chips-input.html"><small>Next</small>Tags / Chips Input (invite by email)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

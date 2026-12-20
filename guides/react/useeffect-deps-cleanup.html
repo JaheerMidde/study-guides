@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>useEffect: the dependency array, cleanup, and when you do not need an effect · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/useeffect-deps-cleanup">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">useeffect-deps-cleanup</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">useeffect-deps-cleanup</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/effects">effects</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a></p>
+  <h1>useEffect: the dependency array, cleanup, and when you do not need an effect</h1>
+  <p class="lede">You will know the exact mental model of <code>useEffect</code> (synchronize with an external system), all 3 dependency-array forms, exact cleanup execution timing, why silencing <code>exhaustive-deps</code> causes stale bugs, and the top 4 places where you do not need an effect. The running example is a chat room viewer at <code>chat.example/room/general</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Explain how <code>useEffect</code>'s dependency array works (no array vs <code>[]</code> vs <code>[a, b]</code>).</li><li>When exactly does a <code>useEffect</code> cleanup function run?</li><li>Why shouldn't you silence the <code>exhaustive-deps</code> ESLint rule?</li><li>Give 3 examples of code people mistakenly put inside <code>useEffect</code> that shouldn't be there.</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a core React filter. A weak answer treats <code>useEffect</code> like <code>componentDidMount</code> and reaches for it to derive filtered lists or handle submit clicks. A strong candidate frames <code>useEffect</code> as external-system synchronization, traces cleanup running before every re-run with the old closure, never silences <code>exhaustive-deps</code>, guards fetches with <code>AbortController</code>, and knows when to delete unnecessary effects.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>useEffect(setup, deps)</code></dt><dd>Runs <code>setup()</code> <b>after commit</b> (after the browser paints) to synchronize React state with an <b>external system</b> (timer, socket, DOM, network).</dd></div><div><dt>Dependency array (<code>deps</code>)</dt><dd>List of reactive values read inside <code>setup</code>. React compares each item via <b><code>Object.is</code></b> between renders to decide whether to re-run.</dd></div><div><dt>No deps array</dt><dd>Runs after <b>every single render</b> (rarely what you want — easily causes infinite loops).</dd></div><div><dt>Empty deps array (<code>[]</code>)</dt><dd>Runs <b>once on mount</b> (twice in dev StrictMode) and cleans up on unmount.</dd></div><div><dt>Listed deps (<code>[id, query]</code>)</dt><dd>Runs on mount AND whenever <b>any</b> listed dependency changes by <code>Object.is</code>.</dd></div><div><dt>Cleanup function</dt><dd>Function returned from <code>setup</code>. React calls it <b>before every re-run</b> of the effect AND <b>once on unmount</b>.</dd></div><div><dt><code>exhaustive-deps</code> ESLint rule</dt><dd>Catches missing reactive values — suppressing it hides <b>stale closure bugs</b> where the effect reads frozen old values.</dd></div><div><dt>External system</dt><dd>Something React doesn't control: <code>window</code> listeners, <code>setInterval</code>, <code>IntersectionObserver</code>, third-party widgets, WebSockets, or <code>fetch</code>.</dd></div><div><dt>Reactive value</dt><dd>Any prop, state, or variable computed inside the component body — <b>every</b> reactive value used in an effect belongs in <code>deps</code>.</dd></div><div><dt>Infinite loop bug</dt><dd>Updating a state value inside an effect that <b>depends on that same value</b> (or on a fresh object <code>{}</code> recreated every render).</dd></div><div><dt>Fetch race condition</dt><dd>Typing <code>'ab'</code> then <code>'abc'</code>: the slower <code>'ab'</code> response arrives second and overwrites <code>'abc'</code> — fix with <code>AbortController</code> or an <code>ignore</code> boolean in cleanup.</dd></div><div><dt><code>useLayoutEffect</code></dt><dd>Synchronous twin that runs <b>before browser paint</b> — used only for DOM measurements/layout tweaks to avoid visual flicker.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Tuning a car radio whenever you drive into a new city</h4><p>This explains setup, re-run, cleanup, and dependencies effortlessly.</p>
+    <ul><li><b><code>setup()</code></b> Connecting to the radio frequency for <code>cityId</code>.</li><li><b><code>deps = [cityId]</code></b> Only retune when <b><code>cityId</code></b> actually changes — don't retune just because you adjusted the volume (<code>unrelatedState</code>).</li><li><b>Cleanup (<code>return () =&gt; ...</code>)</b> Disconnecting the <b>old</b> frequency <em>before</em> tuning into the new one (and turning it off when you park/unmount).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Ask first: <b>is this talking to an external system?</b> If NO -&gt; <b>don't use <code>useEffect</code>.</b><small>sync external only</small></div><div><b>2</b> Component renders &amp; commits to DOM -&gt; browser paints<small>3 deps forms</small></div><div><b>3</b> If deps changed (<code>Object.is</code>): run <b>previous cleanup</b> first<small>cleanup before re-run</small></div><div><b>4</b> Then run new <b><code>setup()</code></b><small>never lie to deps</small></div><div><b>5</b> On unmount: run final <b>cleanup()</b><small>no derived effect</small></div></div>
+    <figcaption><code>useEffect</code> is for <b>synchronizing with outside systems</b> — never for derived state or user clicks; always list <b>all reactive deps</b> and return a <b>cleanup</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Think of <b><code>useEffect</code></b> not as 'componentDidMount' but as <b>'keep this external system in sync with these reactive values'</b>. React runs your effect <b>after</b> committing to the DOM and painting the screen, so effects don't block the user from seeing your UI.</p><p>The dependency array has 3 exact modes: <b>omitted</b> (runs after <em>every</em> render), <b><code>[]</code></b> (mount + unmount only), and <b><code>[a, b]</code></b> (mount + whenever <code>a</code> or <code>b</code> changes by <code>Object.is</code>). Whenever an effect re-runs because <code>roomId</code> changed from <code>'A'</code> to <code>'B'</code>, React runs the <b>cleanup for <code>'A'</code> FIRST</b>, then runs the <b>setup for <code>'B'</code></b> — and finally runs cleanup for <code>'B'</code> on unmount.</p><p>Most production bugs come from two mistakes: (1) <b>lying to <code>deps</code></b> (silencing ESLint <code>exhaustive-deps</code> creates stale closures and leaks); (2) <b>using <code>useEffect</code> when you don't need it</b> — never use an effect to compute derived data (<code>useState</code> + <code>useEffect</code> causes a wasted extra render), never use it to handle button clicks (put logic inside the event handler), and never use it to reset state on prop change (pass <code>key={id}</code> instead).</p><h3>Step 1: Master the 3 dependency array forms</h3>
+      <p><b>What:</b> No array = every render. <code>[]</code> = mount/unmount. <code>[a, b]</code> = whenever <code>Object.is(prev, next)</code> is <code>false</code> for any item. <b>Why:</b> Unstable objects/functions recreated every render (<code>const opts = { a }</code>) re-trigger effects every render — move objects inside the effect.</p>
+      
+  
+  
+  
+  <h3>Step 2: Know exact cleanup execution timing</h3>
+      <p><b>What:</b> 1. Mount: <code>setup('A')</code>. 2. <code>id</code> changes <code>'A' → 'B'</code>: <b><code>cleanup('A')</code></b>, then <b><code>setup('B')</code></b>. 3. Unmount: <b><code>cleanup('B')</code></b>. <b>Why:</b> Cleanup uses the <b>closure snapshot from the render that created it</b> (so <code>cleanup('A')</code> disconnects <code>'A'</code>, NOT <code>'B'</code>).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Trace exact setup/cleanup order when <code>roomId</code> changes <code>'general' → 'random'</code> then unmounts:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> log = [];
+<span class="k">function</span> <span class="f">effectCycle</span>(rooms) {
+  <span class="k">let</span> cleanup = <span class="n">null</span>;
+  <span class="k">for</span> (<span class="k">const</span> room <span class="k">of</span> rooms) {
+    <span class="k">if</span> (cleanup) <span class="f">cleanup</span>();
+    log.<span class="f">push</span>(<span class="s">'setup:'</span> + room);
+    cleanup = () =&gt; log.<span class="f">push</span>(<span class="s">'cleanup:'</span> + room);
+  }
+  <span class="k">if</span> (cleanup) <span class="f">cleanup</span>();
+}
+<span class="f">effectCycle</span>([<span class="s">'general'</span>, <span class="s">'random'</span>]);
+console.<span class="f">log</span>(log);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[ 'setup:general', 'cleanup:general', 'setup:random', 'cleanup:random' ]</pre><p><b><code>cleanup:general</code> always runs BEFORE <code>setup:random</code></b>, using <code>'general'</code> from its original closure.</p></div>
+  <h3>Step 3: Never suppress <code>exhaustive-deps</code></h3>
+      <p><b>What:</b> If ESLint complains about a missing dependency, you have a real choice: <b>add it</b>, <b>move the helper/object inside the effect</b>, or use a <b>functional updater</b> (<code>setCount(c =&gt; c + 1)</code>) so <code>count</code> isn't needed as a dep at all. <b>Why:</b> Functional updater removes <code>count</code> honestly without lying to React.</p>
+      
+  
+  
+  
+  <h3>Step 4: Spot the 4 things that do NOT belong in <code>useEffect</code></h3>
+      <p><b>What:</b> 1. <b>Derived values</b> (<code>filteredItems</code>, <code>fullName</code>) → compute in render. 2. <b>User events</b> (analytics/POST on Submit) → put in <code>onClick</code>/<code>onSubmit</code>. 3. <b>Resetting state on prop change</b> → pass <code>key={id}</code>. 4. <b>Chained effects</b> (<code>A</code> changes <code>B</code> changes <code>C</code>) → compute in one event handler. <b>Why:</b> Deleting unnecessary effects is one of the highest-impact React refactors.</p>
+      
+  
+  
+  
+  <h4>Stop using <code>useEffect</code> for these 4 jobs.</h4><div class="scroll" tabindex="0" role="region" aria-label="Stop using useEffect for these 4 jobs."><table>
+  <thead><tr><th scope="col">Misuse</th><th scope="col">Why it hurts</th><th scope="col">Better React way</th></tr></thead>
+  <tbody><tr><th scope="row">Computing <code>fullName</code> / <code>filteredList</code></th><td>Extra wasted render + flicker</td><td><b>Plain variable during render</b> (<code>useMemo</code> if heavy)</td></tr><tr><th scope="row">Submitting a form / sending click POST</th><td>Runs again on refresh/StrictMode</td><td><b>Inside <code>onSubmit</code> / <code>onClick</code> handler</b></td></tr><tr><th scope="row">Resetting draft when <code>userId</code> changes</th><td>Stale flash for 1 frame</td><td><b>Pass <code>key={userId}</code></b> to child component</td></tr><tr><th scope="row">Chaining <code>setB</code> in effect watching <code>A</code></th><td>Cascading waterfall renders</td><td><b>Update both together</b> in event handler</td></tr></tbody></table></div>
+  <p>This matches React's official <b>'You Might Not Need an Effect'</b> guide verbatim.</p><h3>Step 5: Always guard async <code>fetch</code> inside <code>useEffect</code></h3>
+      <p><b>What:</b> Create <code>const ac = new AbortController()</code> (or <code>let ignore = false;</code>) and clean it up in <code>return () =&gt; ac.abort()</code> so fast prop changes never let an old reply overwrite fresh UI state. <b>Why:</b> Ignore <code>AbortError</code> in your <code>catch</code> block so aborted requests don't show a fake error banner.</p>
+      
+  
+  
+  
+  <h3>Step 6: Keep effects pure &amp; idempotent (survive StrictMode)</h3>
+      <p><b>What:</b> If running <code>setup → cleanup → setup</code> on mount breaks your feature, <b>your cleanup is missing or buggy</b>. <b>Why:</b> StrictMode double-runs effects in dev <em>specifically</em> to expose missing cleanups before production.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Leak-free subscriptions, race-free effects, zero stale closures, and cleaner components with far fewer wasted double-renders.</p><p><b>What it does not:</b> <code>useEffect</code> is <b>not</b> a substitute for data-fetching libraries (TanStack Query / Server Components) in larger apps, and <b>not</b> the right place for derived state or click handlers.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Eliminating stale closures with functional state updaters</h3><p><b>Trade-off: raw <code>useEffect</code> fetch vs server-state libraries.</b> On <code>chat.example/room/general</code>, raw <code>useEffect</code> gives no shared cache, deduplication, retry, or focus refetching — production teams graduate to TanStack Query, SWR, or Server Components.</p><h3>AbortController cleanup inside <code>useEffect</code> fetch</h3><p><b>Object/array dependencies failure mode:</b> passing <code>options={{ limit: 10 }}</code> triggers an effect on every render because <code>Object.is</code> compares references. Depend on primitives (<code>[options.limit]</code>) or build the object inside the effect.</p><h3>Before typing <code>useEffect(</code>, ask:</h3><ul><li><b>Is it user-triggered (click/submit)?.</b> Put it in the <b>event handler</b>, NOT <code>useEffect</code>.</li><li><b>Is it computable from props/state?.</b> Compute it <b>during render</b>.</li><li><b>Does it touch an external system?.</b> Yes → write <code>useEffect</code> with <b>honest <code>deps</code></b> and a <b>cleanup function</b>.</li></ul><h3>Why <code>useEffect</code> + <code>setState</code> derived values cause double renders</h3><p><b>Functional updater trick:</b> <code>setCount(c =&gt; c + 1)</code> removes <code>count</code> from <code>deps</code> honestly, eliminating stale closures and infinite loops without silencing ESLint.</p><h3>When to upgrade raw <code>useEffect</code> fetching to TanStack Query</h3><p><b>StrictMode under the hood:</b> dev StrictMode runs <code>setup → cleanup → setup</code> intentionally to expose missing cleanups before production — fix the cleanup, never remove <code>&lt;StrictMode&gt;</code>.</p>
+  <h4><code>useEffect</code> quick reference</h4><div class="scroll" tabindex="0" role="region" aria-label="useEffect quick reference"><table>
+  <thead><tr><th scope="col">Deps form</th><th scope="col">When <code>setup</code> runs</th><th scope="col">When <code>cleanup</code> runs</th></tr></thead>
+  <tbody><tr><th scope="row">Omitted</th><td>After <b>every</b> render</td><td>Before every re-run + unmount</td></tr><tr><th scope="row"><code>[]</code></th><td>Once on mount (2× in dev StrictMode)</td><td>Once on unmount</td></tr><tr><th scope="row"><code>[a, b]</code></th><td>Mount + whenever <code>a</code> or <code>b</code> changes (<code>Object.is</code>)</td><td>Before re-run + unmount</td></tr></tbody></table></div>
+  <p>Cleanup always runs with the <b>old render's closure values</b> (never the new ones).</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Async callback directly in <code>useEffect</code>.</b> Never write <code>useEffect(async () =&gt; ...)</code>! An <code>async</code> function returns a <b>Promise</b> instead of a cleanup function. Define <code>async function load() {}</code> inside.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Audit:</b> zero <code>eslint-disable-next-line react-hooks/exhaustive-deps</code> comments and zero <code>useEffect(async () =&gt; ...)</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isAsyncEffectValid = (ret) =&gt; ret === <span class="n">undefined</span> || <span class="k">typeof</span> ret === <span class="s">'function'</span>;
+console.<span class="f">log</span>(<span class="s">'returns Promise:'</span>, <span class="f">isAsyncEffectValid</span>(Promise.<span class="f">resolve</span>()), <span class="s">'| returns cleanup:'</span>, <span class="f">isAsyncEffectValid</span>(() =&gt; {}));</code></pre></div><p><b>You should see:</b> <code>returns Promise: false | returns cleanup: true</code> — why <code>useEffect(async () =&gt; ...)</code> is a bug.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers frame <code>useEffect</code> as <b>external-system synchronization</b>, catch <b><code>useEffect(async () =&gt; ...)</code></b>, eliminate <b>derived-state/event effects</b>, never silence <b><code>exhaustive-deps</code></b>, and guard fetch races with <b><code>AbortController</code></b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/learn/synchronizing-with-effects" target="_blank" rel="noopener noreferrer">React Docs: Synchronizing with Effects</a></li><li><a href="https://react.dev/learn/you-might-not-need-an-effect" target="_blank" rel="noopener noreferrer">React Docs: You Might Not Need an Effect</a></li><li><a href="https://react.dev/reference/react/useEffect" target="_blank" rel="noopener noreferrer">React Docs: <code>useEffect</code> API Reference</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the two classic <code>useEffect</code> bugs side by side:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Race-free useEffect fetch with AbortController cleanup</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">UserProfile</span>({ userId }) {
+  <span class="k">const</span> [user, setUser] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> [error, setError] = <span class="f">useState</span>(<span class="n">null</span>);
+
+  <span class="c">// Syncing with an EXTERNAL system (network) -&gt; valid useEffect!</span>
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>(); <span class="c">// prevents race conditions!</span>
+
+    <span class="c">// Define async fn INSIDE — NEVER make the effect callback itself async!</span>
+    <span class="k">async</span> <span class="k">function</span> <span class="f">loadUser</span>() {
+      <span class="f">setError</span>(<span class="n">null</span>);
+      <span class="k">try</span> {
+        <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/users/${userId}`</span>, { signal: controller.signal });
+        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'HTTP '</span> + res.status);
+        <span class="f">setUser</span>(<span class="k">await</span> res.<span class="f">json</span>());
+      } <span class="k">catch</span> (err) {
+        <span class="k">if</span> (err.name === <span class="s">'AbortError'</span>) <span class="k">return</span>; <span class="c">// normal cleanup, NOT an error!</span>
+        <span class="f">setError</span>(err.message);
+      }
+    }
+
+    <span class="f">loadUser</span>();
+
+    <span class="c">// Cleanup runs BEFORE next userId fetch AND on unmount!</span>
+    <span class="k">return</span> () =&gt; controller.<span class="f">abort</span>();
+  }, [userId]); <span class="c">// honest deps: re-sync whenever userId changes</span>
+
+  <span class="k">if</span> (error) <span class="k">return</span> &lt;p <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{error}<span class="t">&lt;/p</span>&gt;;
+  <span class="k">if</span> (!user) <span class="k">return</span> &lt;p&gt;Loading...&lt;/p&gt;;
+  <span class="c">// Derived value computed in render — NO second useEffect!</span>
+  <span class="k">const</span> fullName = <span class="s">`${user.first} ${user.last}`</span>;
+  <span class="k">return</span> &lt;h2&gt;{fullName}<span class="t">&lt;/h2</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Async function <code>loadUser()</code> lives <b>inside</b> the effect so the effect itself returns <code>() =&gt; controller.abort()</code> (a cleanup function, NOT a Promise).</p><p><code>controller.abort()</code> cancels the stale in-flight request if <code>userId</code> switches quickly or the component unmounts.</p><p>Ignoring <code>err.name === 'AbortError'</code> prevents flashing a fake error alert on intentional cancellation.</p><p><code>fullName</code> is <b>derived directly during render</b> — zero redundant state or extra effect.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Avoid both: derived-state effect &amp; async effect callback</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD 1: async callback returns a Promise instead of cleanup!</span>
+<span class="f">useEffect</span>(<span class="k">async</span> () =&gt; { <span class="k">await</span> <span class="f">fetchData</span>(); }, []);
+
+<span class="c">// BAD 2: redundant state + effect causes extra wasted render!</span>
+<span class="k">const</span> [items, setItems] = <span class="f">useState</span>([]);
+<span class="k">const</span> [count, setCount] = <span class="f">useState</span>(<span class="n">0</span>);
+<span class="f">useEffect</span>(() =&gt; <span class="f">setCount</span>(items.length), [items]);
+<span class="c">// GOOD: const count = items.length;</span></code></pre></div>
+    
+    <div class="notes"><p>TypeScript flags <code>useEffect(async () =&gt; ...)</code> immediately — plain JS only logs a warning.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/useeffect-deps-cleanup">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is <code>useEffect(async () =&gt; { ... }, [])</code> wrong?</h4><p><b>Task:</b> What does React expect an effect callback to return?</p>
+      <details><summary>Show a hint</summary><p>What does every <code>async</code> function return?</p></details><details><summary>Show the answer</summary><p>React expects either <code>undefined</code> or a <b>cleanup function</b>. Every <code>async</code> function returns a <b>Promise</b>, so cleanup breaks.</p></details></div><div class="exercise"><h4>Exercise 2: Trace cleanup timing on prop change</h4><p><b>Task:</b> <code>&lt;Chat roomId='A' /&gt;</code> updates to <code>roomId='B'</code>, then unmounts. Write the exact sequence of <code>setup</code> and <code>cleanup</code> calls.</p>
+      <details><summary>Show a hint</summary><p>Cleanup runs <em>before</em> the next setup.</p></details><details><summary>Show the answer</summary><p><code>setup('A')</code> → <b><code>cleanup('A')</code></b> → <code>setup('B')</code> → <code>cleanup('B')</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Spot the infinite loop</h4><p><b>Task:</b> <code>useEffect(() =&gt; { setFilters({ ...filters }); }, [filters]);</code> freezes the browser tab. Why?</p>
+      <details><summary>Show a hint</summary><p>Compare <code>{ ...filters }</code> by <code>Object.is</code>.</p></details><details><summary>Show the answer</summary><p>Every render creates a <b>brand-new object reference</b>, so <code>Object.is(prev, next)</code> is always <code>false</code> → re-runs forever.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useEffect</code> is the right place to compute derived state like <code>filteredItems</code>.</p><p><b>Reality:</b> That triggers a wasted extra render — compute derived values <b>during render</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding <code>// eslint-disable-next-line exhaustive-deps</code> is safe when you 'know better'.</p><p><b>Reality:</b> It hides real <b>stale closure bugs</b> — restructure with functional updaters or move helpers inside instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useEffect(async () =&gt; ...)</code> works just like a normal callback.</p><p><b>Reality:</b> It returns a Promise instead of a cleanup function — define the <code>async</code> helper <b>inside</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useEffect</code> cleanup only runs when the component unmounts.</p><p><b>Reality:</b> It runs <b>before every re-run</b> of the effect whenever a dependency changes, AND on unmount.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useEffect</code> blocks the browser from painting until it finishes.</p><p><b>Reality:</b> No — <code>useEffect</code> runs <b>after</b> paint (<code>useLayoutEffect</code> is the synchronous pre-paint hook).</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>useEffect(async () =&gt; ...)</code> directly.</li><li>Silencing <code>react-hooks/exhaustive-deps</code> instead of fixing the underlying closure.</li><li>Putting click/submit actions or derived state inside <code>useEffect</code>.</li><li>Forgetting to clean up timers, listeners, sockets, or abort in-flight <code>fetch</code> calls.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p><code>useEffect</code> is for synchronizing React with external systems like sockets, timers, DOM listeners, or <code>fetch</code> — not derived state or user clicks. On <code>chat.example/room/general</code>, it runs after paint with three modes: omitted (every render), <code>[]</code> (mount and unmount), or <code>[roomId]</code> (compared with <code>Object.is</code>). Cleanup runs before every re-run with the previous render's closure and once on unmount. I never write <code>useEffect(async () =&gt; ...)</code> or silence <code>exhaustive-deps</code>; I use functional updaters, <code>AbortController</code>, derived variables, and <code>key={roomId}</code> resets instead.</p><p>In production apps, for server state caching, deduplication and retries I usually replace raw useEffect fetches with TanStack Query, SWR or Server Components so I don't reinvent caching bugs.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>When does <code>useEffect</code> cleanup run?</summary><p>Before every re-run of the effect when dependencies change, AND once when the component unmounts — always using the old closure values.</p></details><details><summary>How do you remove <code>count</code> from deps in a <code>setInterval</code> effect honestly?</summary><p>Use the functional updater <code>setCount(c =&gt; c + 1)</code> so the effect no longer reads <code>count</code>.</p></details><details><summary>What are 3 things you should NOT put in <code>useEffect</code>?</summary><p>Derived calculations (compute in render), user event actions (put in handlers), and resetting child state on prop change (pass <code>key={id}</code>).</p></details><details><summary>How do you stop a slow old <code>fetch</code> overwriting a newer <code>fetch</code>?</summary><p>Create an <code>AbortController</code> inside the effect, pass <code>signal</code>, and call <code>controller.abort()</code> in cleanup (ignoring <code>AbortError</code>).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What breaks if you write <code>useEffect(async () =&gt; { ... }, [])</code> on <code>chat.example/room/general</code>?</summary><h4>Answer</h4><p>An <code>async</code> function returns a Promise instead of <code>undefined</code> or a cleanup function, so React cannot clean up the subscription or timer.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> When <code>roomId</code> switches from <code>'general'</code> to <code>'random'</code>, which room name does the cleanup function see and why?</summary><h4>Answer</h4><p>It sees <code>'general'</code>, because cleanup runs before the new setup and closes over the snapshot from the render that created it.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What goes wrong if you compute <code>fullName</code> or <code>filteredMessages</code> with <code>useState</code> plus <code>useEffect</code>?</summary><h4>Answer</h4><p>React renders once with stale data and immediately renders a second time; derive it as a plain variable during render instead.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How would you fix an interval effect that reads a stale <code>count</code> without silencing <code>exhaustive-deps</code>?</summary><h4>Answer</h4><p>Switch to the functional updater <code>setCount(c =&gt; c + 1)</code> so <code>count</code> is no longer needed inside the effect closure.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When should you choose <code>key={roomId}</code> over a <code>useEffect</code> that resets state?</summary><h4>Answer</h4><p>Whenever switching rooms should discard draft state and remount a fresh component instance with zero stale-frame flash.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What breaks if you remove <code>&lt;StrictMode&gt;</code> to stop a duplicate WebSocket connection in dev?</summary><h4>Answer</h4><p>You hide a missing cleanup function that will still leak connections in production whenever dependencies change or components remount.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>useEffect</code> is for <b>external systems only</b> — never derived state, clicks, or prop-resets.</li><li>Cleanup runs <b>before every re-run</b> (with old closure) <b>and on unmount</b>.</li><li>Never pass <code>async</code> directly or silence <b><code>exhaustive-deps</code></b>; use <b><code>AbortController</code></b> for fetches.</li><li>Prefer <b>functional updaters</b> (<code>c =&gt; c + 1</code>) and <b><code>key={id}</code></b> resets.</li><li>In real apps, replace raw <code>useEffect</code> fetching with TanStack Query / Server Components.</li><li><code>useEffect</code> runs <b>after</b> paint; <code>useLayoutEffect</code> runs synchronously before paint.</li></ul><p><b>The one rule to remember:</b> Don't use <code>useEffect</code> unless you're syncing outside React — and always clean up honestly.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/strictmode-double-effects.html">Why StrictMode runs effects twice in development, and what it is telling you</a> <span class="tag Easy">Easy</span></li><li><a href="../react/props-vs-state.html">Props vs state, lifting state up, and keeping state where it belongs</a> <span class="tag Easy">Easy</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/useeffect-deps-cleanup">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/controlled-vs-uncontrolled.html"><small>Previous</small>Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a><a class="next" href="../react/strictmode-double-effects.html"><small>Next</small>Why StrictMode runs effects twice in development, and what it is telling you</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

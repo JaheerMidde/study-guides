@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Lead an incident and write a blameless postmortem · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/staff-incident-blameless-postmortem">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/staff">Staff Skills</a></li><li aria-current="page">staff-incident-blameless-postmortem</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">staff-incident-blameless-postmortem</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/staff">staff</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a><a class="tag chip concept-chip" href="../../index.html#/tag/observability">observability</a><a class="tag chip concept-chip" href="../../index.html#/tag/leadership">leadership</a></p>
+  <h1>Lead an incident and write a blameless postmortem</h1>
+  <p class="lede">You will be able to <b>calmly lead a production incident (<code>SEV1/SEV2</code>) from alert → mitigation → communication → blameless postmortem</b> — prioritizing <b>stop the bleeding FIRST (rollback/flag &gt; debug)</b>, delegating clear <b>IC/Comms/Ops roles</b>, writing <b>factual timelines</b>, and turning <b>systemic root causes into owned preventive action items.</b></p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Walk through how you <b>lead a live <code>SEV1</code> frontend production incident</b>.</li><li>What goes into a great <b>blameless postmortem</b>?</li><li>Why is <b>'tell engineers to be more careful'</b> a bad action item?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Staff reliability &amp; leadership question. Interviewers immediately check <b>mitigate FIRST, investigate later</b>, <b>explicit Incident Commander (IC) vs Comms vs Debugger roles</b>, <b>honest calm stakeholder updates</b>, <b>truly <em>blameless</em> systems thinking (never 'Bob should be more careful' — fix the guardrail)</b>, and <b>prioritized action items with owners &amp; deadlines</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Mitigate first</dt><dd><b>#1 incident rule:</b> restore user service ASAP (<b>rollback, flip flag, disable widget</b>) <em>before</em> hunting the exact root-cause line of code.</dd></div><div><dt>Incident Commander (IC)</dt><dd>Single calm leader <b>coordinating roles, decisions, and updates</b> — does <b>NOT</b> dive deep into debugging code themselves.</dd></div><div><dt>Comms Lead</dt><dd>Posts concise, scheduled <b>status updates</b> (internal + customers) every 15–30 min so debuggers aren't interrupted.</dd></div><div><dt>Time-boxed triage</dt><dd>Checking <b>what changed recently</b> (deploys, flags, CDN, 3rd-party SDKs, APIs) in parallel — avoiding rabbit holes.</dd></div><div><dt>Blast radius &amp; severity</dt><dd>Quantifying <em>who</em> is hurt (<code>100% checkout</code> = <code>SEV1</code> vs <code>5% Safari dark-mode</code> = <code>SEV3</code>) to drive right urgency.</dd></div><div><dt>Blameless culture</dt><dd>Assuming good intent and fixing <b>broken systems/guardrails</b> — because blaming people makes teams <b>hide future incidents</b>.</dd></div><div><dt>Contributing factors (not 1 root cause)</dt><dd>Real outages rarely have <em>one</em> villain — usually a <b>chain</b> (missing test + bad deploy + missing alert + slow rollback).</dd></div><div><dt>Five Whys</dt><dd>Asking <em>'why?'</em> repeatedly to move past surface errors (<em>'bad PR'</em>) down to <b>systemic gaps</b> (<em>'no contract test / no canary'</em>).</dd></div><div><dt>Timeline (UTC, facts only)</dt><dd>Exact timestamped sequence (<code>14:02 deploy</code>, <code>14:05 alert</code>, <code>14:11 rollback</code>, <code>14:14 recovered</code>) — zero blame or hindsight bias.</dd></div><div><dt>MTTD &amp; MTTR</dt><dd><b>MTTD</b> (Mean Time to Detect) and <b>MTTR</b> (Mean Time to Recover) — track both to prove resilience improved.</dd></div><div><dt>Action items (SMART)</dt><dd>Concrete preventive fixes with <b>Priority (<code>P0</code>/<code>P1</code>), Owner, and Due Date</b> — <em>'Add canary 404 gate by May 15 — Ada'</em>.</dd></div><div><dt>Psychological safety</dt><dd>The real payoff of blamelessness: fast honest reporting, accurate timelines, and stronger systems after every outage.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Fire captain putting out the flames <em>before</em> inspecting the wiring.</h4><p>Never stand in a burning kitchen arguing whose toast started it while smoke fills the house.</p>
+    <ul><li><b>Mitigate first (<code>rollback</code>)</b> <b>Shut off the gas &amp; grab the extinguisher</b> <em>first</em> — inspect the stove <em>after</em> everyone is safe.</li><li><b>IC + Comms + Ops roles</b> <b>One captain calling shots</b>, one person calling the family/neighbors (<b>updates</b>), crew fighting the fire (<b>no 12 people shouting</b>).</li><li><b>Blameless postmortem</b> Installing <b>smoke alarms &amp; safer wiring</b> instead of hanging a <em>'Be careful'</em> sign.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Acknowledge &amp; size blast radius (<code>0–2 min</code>):</b> assign <b>IC</b> + <b>Comms</b> + <b>Investigators</b>; declare <code>SEV1/SEV2</code>; open <b>one dedicated incident channel</b><small>Mitigate FIRST.</small></div><div><b>2</b> <b>STOP THE BLEEDING FIRST (<code>2–10 min</code>):</b> check <em>recent changes</em> → <b>rollback remote / flip kill-switch / disable broken widget.</b><small>IC ≠ Debugger</small></div><div><b>3</b> <b>Communicate calmly every 15–30 min:</b> <em>Impact + Mitigation in progress + Next update time</em> (protects debuggers from 50 Slack pings)<small>Calm 15m updates</small></div><div><b>4</b> <b>Verify recovery:</b> watch <b>error rate, <code>404</code>s, checkout conversion, LCP</b> return to baseline → mark <b>RESOLVED</b><small>No 'be careful.'</small></div><div><b>5</b> <b>Blameless postmortem (within 48h):</b> factual <b>UTC timeline</b> → <b>contributing factors (<code>5 Whys</code>)</b> → <b>P0/P1 owned action items</b> w/ due dates.<small>Owned P0/P1 fixes</small></div></div>
+    <figcaption><b>Restore service before debugging</b>, keep <b>one calm IC coordinating roles</b>, <b>fix systems (never people)</b>, and ship <b>concrete owned guardrails</b> after every incident.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>During a live <b><code>SEV1</code></b>, adrenaline pushes engineers to stare at stack traces for 40 minutes trying to be clever — <b>DON'T.</b> <b>Rule #1 is Mitigate First:</b> check <em>what changed in the last hour</em> (deploy, feature flag, manifest flip, 3rd-party SDK, backend rollout) and <b>revert, roll back, or flip the kill-switch immediately</b>. Root-cause investigation happens comfortably <em>after</em> customers are healthy again.</p><p><b>Structure beats chaos:</b> assign <b>3 clear hats</b> immediately — <b>(1) Incident Commander (IC)</b> keeping the clock, decisions, and handoffs calm (<b>never</b> deep-debugging the stack trace themselves), <b>(2) Comms Lead</b> posting concise scheduled updates every 15–30 min (<code>Impact · Status · Next update</code>) so execs/support stop pinging engineers, and <b>(3) Investigators/Scribe</b> checking hypotheses in parallel and capturing timestamps live.</p><p><b>Write the blameless postmortem within 48 hours</b> while memories are fresh: include <b>Impact</b>, <b>MTTD/MTTR</b>, <b>factual UTC Timeline</b>, <b>What went well / got lucky</b>, <b>Contributing factors (<code>5 Whys</code>)</b>, and <b>concrete, owned Action Items (<code>Owner + Priority + Due date</code>)</b>. Ban useless <em>'Engineers should double-check PRs'</em> — <b>replace human willpower with systemic guardrails</b> (Playwright smoke gate, canary auto-rollback, CSP, contract test).</p><h3>Step 1: Declare severity, open <b>1 channel</b>, assign <b>IC / Comms / Ops</b></h3>
+      <p><b>What:</b> Keep all discussion in one incident room/thread. The <b>IC coordinates &amp; time-boxes</b>; <b>Comms</b> updates stakeholders; <b>Ops</b> checks logs/deploys. <b>Why:</b> Eliminates chaotic 20-person dogpiles where nobody knows who owns rollback or customer updates.</p>
+      
+  
+  
+  
+  <h3>Step 2: <b>Mitigate FIRST</b> (rollback / kill-switch / fallback &gt; hotfix)</h3>
+      <p><b>What:</b> Check last 1–2 hrs of <b>deploys, manifest flips, feature flags, CDN changes, and 3rd-party scripts</b>. Roll back to last-known-good <b>immediately</b>. <b>Why:</b> A 30-second rollback beats a clever 45-minute hotfix every single time.</p>
+      
+  
+  
+  
+  <h3>Step 3: Post <b>calm, scheduled updates</b> (every 15–30 min)</h3>
+      <p><b>What:</b> Format: <b>Impact</b> (who &amp; %), <b>Current Action</b>, <b>ETA/Next Update Time</b> (never promise a fake fix time — promise the next <em>update</em> time). <b>Why:</b> Shields active investigators from exec/support interruptions and builds trust.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare a <b>calm, executive-ready <code>SEV1</code> status update</b> vs a noisy Slack panic:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">formatIncidentUpdate</span>({ sev, impact, action, nextUpdateMins }) {
+  <span class="k">return</span> <span class="s">`[${sev}] Impact: ${impact} | Action: ${action} | Next update: in ${nextUpdateMins} min`</span>;
+}
+console.<span class="f">log</span>(<span class="f">formatIncidentUpdate</span>({
+  sev: <span class="s">'SEV1'</span>,
+  impact: <span class="s">'~25% mobile checkout failing with ChunkLoadError'</span>,
+  action: <span class="s">'Rolling back manifest pointer v42 -&gt; v41'</span>,
+  nextUpdateMins: <span class="n">15</span>,
+}));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[SEV1] Impact: ~25% mobile checkout failing with ChunkLoadError | Action: Rolling back manifest pointer v42 -&gt; v41 | Next update: in 15 min</pre><p>Clear blast radius, concrete action, <b>promised update time</b> (not a fake guessed ETA).</p></div>
+  <p><b>Trade-off:</b> Consistent 15-min cadence keeps VPs calm and <b>out of your debuggers' thread</b>.</p><h3>Step 4: Confirm <b>true recovery</b> (don't close prematurely)</h3>
+      <p><b>What:</b> Wait for <b>metrics</b> (error rate, <code>404</code>s, checkout conversion, p95 latency) to settle cleanly back to baseline — <b>save evidence/logs before clearing.</b> <b>Why:</b> Avoids the classic embarrassment of closing the incident 10 minutes before it flares back up.</p>
+      
+  
+  
+  
+  <h3>Step 5: Run a <b>blameless postmortem within 48 hours</b></h3>
+      <p><b>What:</b> Record <b>UTC Timeline</b>, <b>MTTD/MTTR</b>, <b>What went well</b>, <b>Where we got lucky</b>, and <b>Contributing factors (<code>5 Whys</code>)</b> — zero blame or hindsight judgment. <b>Why:</b> People report near-misses and mistakes <em>immediately</em> when they know postmortems fix systems, not scapegoats.</p>
+      
+  
+  
+  
+  <h4>Bad blame-y action items vs Strong systemic guardrails</h4><div class="scroll" tabindex="0" role="region" aria-label="Bad blame-y action items vs Strong systemic guardrails"><table>
+  <thead><tr><th scope="col">Bad (relies on willpower ❌)</th><th scope="col"><b>Strong (changes the system ✅)</b></th></tr></thead>
+  <tbody><tr><th scope="row">'Be more careful reviewing checkout PRs'</th><td>Add <b>Playwright checkout smoke + canary auto-rollback</b></td></tr><tr><th scope="row">'Don't deploy on Fridays'</th><td>Decouple deploys w/ <b>feature flags + 1-click <code>&lt; 60s</code> rollback</b></td></tr><tr><th scope="row">'Remember to check env vars'</th><td>Fail <b>CI build immediately</b> if required env var missing</td></tr><tr><th scope="row">'Catch errors faster next time'</th><td>Route <b><code>SEV1</code> chunk <code>404</code> alert</b> straight to team PagerDuty</td></tr></tbody></table></div>
+  <p>Whenever an action item starts with <em>'Remind devs…'</em> or <em>'Be more careful…'</em>, <b>rewrite it into an automated check.</b></p><h3>Step 6: Ship <b>systemic, owned action items</b> (ban <code>'be careful!'</code>)</h3>
+      <p><b>What:</b> Every fix gets <b><code>P0/P1</code>, Owner, Due Date</b>, and <b>link to Jira/Linear</b> (reviewed weekly until closed). Example: <em>'Add canary chunk-404 auto-rollback — Ada — May 20.'</em> <b>Why:</b> Turns one painful outage into permanent organizational resilience.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Dramatically shorter MTTR, calm stakeholder confidence, honest learning, and fewer repeat outages.</p><p><b>What it does not:</b> <b>Blameless ≠ unaccountable.</b> Everyone is accountable for <b>honest reporting, learning, and delivering assigned preventive fixes</b> — just never shamed for honest human error.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><b>Mitigate FIRST</b> (rollback/flag &gt; live debugging)</h3><p><b>Don't promise a fix ETA during an unknown incident — promise the next <em>update</em> time</b> (<em>'Next update in 15 min'</em> keeps credibility intact if mitigation takes longer.)</p><h3>The <b>3 Incident Roles</b> (IC, Comms Lead, Investigators/Scribe)</h3><p><b>Capture <code>'Where we got lucky'</code> in postmortems.</b> Example: <em>'It happened at 3 AM Sunday so only 200 users were hit — at noon Tuesday it would cost $50k.'</em> Reveals hidden P0 risks.</p><h3>Live <code>SEV1</code> quick card</h3><ul><li><b>Roles + Mitigate FIRST.</b> 1 <b>IC</b> (no deep debug), 1 <b>Comms</b>, <b>rollback / kill-switch ASAP.</b></li><li><b>Calm cadence.</b> Update every <b>15–30 min</b>: Impact · Action · <b>Next update time</b>.</li><li><b>Blameless + systemic.</b> 48h UTC timeline → <b><code>5 Whys</code></b> → <b>owned automated guardrails</b> (no <code>'be careful!'</code>).</li></ul><h3>Why <b>blameless postmortems</b> prevent hidden outages &amp; repeat bugs</h3><p><b>Don't forget a short postmortem <em>follow-through review</em>:</b> un-tracked postmortem docs are theater — review open <code>P0/P1</code> action items weekly in eng ops until closed.</p><h3>Turning <b><code>5 Whys</code></b> into <b>automated guardrails</b> (never <code>'be careful!'</code>)</h3><p><b>Respect IC handoffs during long incidents:</b> after <b>2–4 hours</b>, rotate the IC &amp; debuggers deliberately — tired engineers make compounding mistakes (like running the wrong rollback command).</p>
+  <h4>Incident roles &amp; responsibilities</h4><div class="scroll" tabindex="0" role="region" aria-label="Incident roles &amp; responsibilities"><table>
+  <thead><tr><th scope="col">Role</th><th scope="col">Owns</th><th scope="col">Does NOT do</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Incident Commander (IC)</b></th><td>Coordination, time-boxing, decisions, handoffs</td><td>Deep-dive code debugging.</td></tr><tr><th scope="row"><b>Comms Lead</b></th><td>15–30m updates to execs/support/status page</td><td>Edit prod configs</td></tr><tr><th scope="row"><b>Investigators (Ops)</b></th><td>Check deploys/logs, run rollback/flag</td><td>Answer 20 exec DMs</td></tr><tr><th scope="row"><b>Scribe</b></th><td>Live UTC timeline &amp; links</td><td>Drive incident decisions</td></tr></tbody></table></div>
+  <p>Rotate roles every <b>2–4 hours</b> on long incidents — fatigue causes secondary outages.</p>
+  
+  <h3>Non-obvious postmortem section</h3><ul><li><b>'Where we got lucky'.</b> Surfaces silent near-miss risks (<em>'happened during low traffic'</em>) before they strike at peak.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> <b>MTTD</b> (detection), <b>MTTR</b> (recovery), repeat-incident rate, and <b><code>% postmortem P0/P1 items closed on time</code></b>.</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Blameless Postmortem Skeleton:
+  Summary + Severity + Impact (users, $, duration)
+  MTTD / MTTR
+  Timeline (UTC, facts only — zero blame!)
+  Contributing factors (5 Whys) + Where we got lucky
+  Action items: [P0/P1] Concrete fix | Owner | Due date | Ticket</code></pre></div><p><b>You should see:</b> Fast to read, focused on <b>systemic learning &amp; owned prevention</b>!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>mitigate FIRST (rollback/flag &gt; hotfix)</b>, separate <b>IC / Comms / Ops / Scribe</b> (rotating on long incidents), <b>promise update times (not fake fix ETAs)</b>, run <b>truly blameless 48h postmortems</b> (incl. <em>'where we got lucky'</em>), and convert <b><code>5 Whys</code></b> into <b>automated guardrails with owners &amp; dates</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://sre.google/sre-book/postmortem-culture/" target="_blank" rel="noopener noreferrer">Google SRE Book: Managing Incidents &amp; Postmortem Culture</a></li><li><a href="https://response.pagerduty.com/" target="_blank" rel="noopener noreferrer">PagerDuty: Incident Response Documentation</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember the <b>exact <code>5 Whys</code> drill</b> moving past human blame into real fixes:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Incident MTTD &amp; MTTR tracker</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Simple incident metrics calculator (MTTD &amp; MTTR in minutes)</span>
+<span class="k">function</span> <span class="f">incidentMetrics</span>({ startedMin, detectedMin, mitigatedMin }) {
+  <span class="k">return</span> {
+    mttdMin: detectedMin - startedMin,
+    mttrMin: mitigatedMin - detectedMin,
+    totalImpactMin: mitigatedMin - startedMin,
+  };
+}
+
+console.<span class="f">log</span>(<span class="f">incidentMetrics</span>({ startedMin: <span class="n">0</span>, detectedMin: <span class="n">4</span>, mitigatedMin: <span class="n">15</span> }));</code></pre></div>
+    
+    <div class="notes"><p><b>MTTD (<code>4m</code>)</b> tells you how quickly alerting caught the outage — lower it with better SLO/synthetic alerts.</p><p><b>MTTR (<code>11m</code>)</b> tells you how quickly the team restored users — lower it with <b>1-click rollback &amp; kill-switches</b>.</p><p>Keep <b>total impact</b>, <b>MTTD</b>, and <b>MTTR</b> right at the top of every postmortem.</p><p>Track <b>postmortem action-item completion</b> weekly so lessons actually stick.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: 5 Whys turning a typo into a permanent guardrail</span><button data-copy>Copy</button></div><pre tabindex="0"><code>1. Why did checkout crash?          -&gt; Missing API field in JS
+2. Why did it reach 100% users?     -&gt; No canary rollback gate
+3. Why did tests stay green?        -&gt; MSW mock had old field name
+4. Why did mock drift silently?     -&gt; No OpenAPI/Zod contract check
+FIX: Add OpenAPI codegen + 5% canary error auto-rollback (NOT 'be careful!')</code></pre></div>
+    
+    <div class="notes"><p>Notice zero names appear — <b>the system gets permanently smarter.</b></p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/staff-incident-blameless-postmortem">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Checkout throws <code>TypeError</code> for 30% of users right after a deploy. Do you open a debugger to find the root cause or roll back first?</h4><p><b>Task:</b> What is Rule #1 of incident response?</p>
+      <details><summary>Show a hint</summary><p>Mitigate FIRST.</p></details><details><summary>Show the answer</summary><p><b>Roll back / flip the kill-switch FIRST</b> to restore users in seconds. Investigate the exact root cause <em>calmly after</em> recovery.</p></details></div><div class="exercise"><h4>Exercise 2: Why shouldn't the <b>Incident Commander (IC)</b> also be the main person SSH'ing or digging through stack traces?</h4><p><b>Task:</b> What gets dropped when one person debugs?</p>
+      <details><summary>Show a hint</summary><p>Coordination &amp; comms.</p></details><details><summary>Show the answer</summary><p>Deep debugging causes <b>tunnel vision</b> — nobody tracks the clock, coordinates parallel checks, sends stakeholder updates, or rotates tired responders.</p></details></div><div class="exercise"><h4>Exercise 3: A postmortem concludes: <em>'Action item: Developers must remember to test checkout before merging.'</em> Why should you reject that?</h4><p><b>Task:</b> Will reminders survive a busy Friday 6 months later?</p>
+      <details><summary>Show a hint</summary><p>System &gt; willpower.</p></details><details><summary>Show the answer</summary><p>Relies on human memory instead of systems. Replace with an <b>automated guardrail</b>: e.g., <b>Playwright checkout CI check + canary auto-rollback</b> with an owner &amp; due date.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Always find the exact root cause before rolling back.</p><p><b>Reality:</b> False — <b>mitigate FIRST</b>, debug later. Every minute of <code>SEV1</code> burns real users &amp; revenue.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Blameless postmortems mean zero accountability.</p><p><b>Reality:</b> False — people are fully accountable for <b>honest reporting &amp; closing assigned fixes</b>, just never shamed for honest mistakes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Give execs an optimistic ETA like <em>'fixed in 10 minutes'</em>.</p><p><b>Reality:</b> False — promise <b>when the next <em>update</em> arrives</b> (<em>'update in 15 min'</em>), never a guessed fix time.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Action items like <em>'be more careful'</em> prevent repeat outages.</p><p><b>Reality:</b> False — fix <b>systems, tests, alerts, &amp; automation</b>, never human willpower.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Skip postmortems on 'near misses' or fast rollbacks.</p><p><b>Reality:</b> False — near misses reveal the exact cracks that cause <b>next month's <code>SEV1</code></b>.</p></div><h3>Mistakes to avoid</h3><ul><li>20 engineers debugging in 4 different Slack channels simultaneously.</li><li>Forgetting to save logs/screenshots before rolling back or wiping state.</li><li>Leaving <code>P0/P1</code> postmortem action items un-owned with no deadline.</li><li>Keeping the same exhausted IC on shift for 10 hours straight.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 80 seconds at a calm pace. Use your own words, not these.</p><p>During a live SEV1 incident, my number-one rule is to mitigate first and debug later. Within the first two minutes I declare severity, open one dedicated channel, and assign clear hats: Incident Commander to coordinate decisions without diving into code, Comms Lead to post calm updates every 15 to 30 minutes promising the next update time rather than a guessed fix ETA, Investigators checking recent deploys, flags, and third-party scripts in parallel, and a Scribe capturing timestamps. As soon as we see a likely recent change, we roll back or flip a kill-switch to restore users fast, confirm recovery in real metrics like error rate, 404s, and conversion, and rotate roles if an incident runs long. Within 48 hours I run a blameless postmortem with a factual UTC timeline, MTTD and MTTR, where we got lucky, and 5 Whys contributing factors — turning them into P0 and P1 automated guardrails with owners and due dates, never vague advice like 'be more careful'.</p><p>I always remind teams that blameless doesn't mean unaccountable — it means fixing broken systems safely so people flag mistakes fast instead of hiding them, while still reviewing action items weekly until closed.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the difference between <b>MTTD</b> and <b>MTTR</b>?</summary><p><b>MTTD</b> = Mean Time to <b>Detect</b> (improved by better alerts/SLOs); <b>MTTR</b> = Mean Time to <b>Recover</b> (improved by fast rollback &amp; kill-switches).</p></details><details><summary>Why include <b>'Where we got lucky'</b> in a postmortem?</summary><p>Highlights hidden fragile risks (<em>'only hit at 3 AM Sunday'</em>) before they hit during peak traffic.</p></details><details><summary>What should <b>every <code>SEV1</code> status update</b> contain?</summary><p><b>Severity + Impact (who/%) + Current action + Next update time</b>.</p></details><details><summary>Why rotate <b>IC and investigators</b> every 2–4 hours?</summary><p>Fatigue causes <b>compounding secondary mistakes</b> (like rolling back the wrong service or misreading logs).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> During an active <code>SEV1</code>, what comes FIRST: <b>root-cause debugging</b> or <b>mitigating impact (rollback/flag)</b>?</summary><h4>Answer</h4><p><b>Mitigate FIRST</b> — restore users immediately, investigate calmly afterward.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What makes a postmortem <b>action item</b> actually work?</summary><h4>Answer</h4><p>A <b>systemic/automated guardrail</b> (not <code>'be more careful!'</code>) with <b>Priority, Owner, and Due Date</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Should the <b>Incident Commander (IC)</b> dive deep into fixing the code?</summary><h4>Answer</h4><p><b>No</b> — IC coordinates roles, decisions, clock, and handoffs (avoid tunnel vision).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should you <b>promise stakeholders</b> during an active unknown outage?</summary><h4>Answer</h4><p>When the <b>next <em>update</em></b> will arrive (e.g. <em>'in 15 min'</em>) — NOT a guessed fix ETA.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why keep postmortems <b>strictly blameless</b>?</summary><h4>Answer</h4><p>Psychological safety gets <b>fast honest reporting</b> and fixes <b>systemic flaws</b> instead of creating scapegoats.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which 2 metrics measure how fast you <b>spot</b> and <b>recover from</b> outages?</summary><h4>Answer</h4><p><b>MTTD</b> (detect) and <b>MTTR</b> (recover).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Mitigate FIRST:</b> check recent changes → <b>rollback / kill-switch ASAP</b> (debug after recovery).</li><li><b>Clear roles:</b> <b>IC</b> (coordinates, no deep debug), <b>Comms</b> (15–30m updates), <b>Ops</b>, <b>Scribe</b> — rotate every 2–4h.</li><li><b>Calm comms:</b> Impact + Action + <b>next <em>update</em> time</b> (no fake fix ETAs).</li><li><b>Blameless 48h postmortem:</b> UTC timeline, <b>MTTD/MTTR</b>, <em>'got lucky'</em>, <b><code>5 Whys</code></b> → <b>owned P0/P1 guardrails</b>.</li><li>Track postmortem action items weekly until closed — docs alone don't stop repeats.</li><li>Save key logs/traces before resetting or redeploying.</li></ul><p><b>The one rule to remember:</b> Put out the fire first, keep one calm captain in charge, and fix the wiring — never the person.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../staff/migration.html">How would you lead a large migration?</a> <span class="tag Hard">Hard</span></li><li><a href="../staff/staff-rfc-design-doc.html">Write an RFC or design doc that gets approved</a> <span class="tag Medium">Medium</span></li><li><a href="../design/mfe-independent-deploys-canaries.html">Independent deploys with per-remote canaries and rollback in seconds</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/staff-skills-and-leadership">Staff skills and leadership</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/staff-incident-blameless-postmortem">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../staff/migration.html"><small>Previous</small>How would you lead a large migration?</a><a class="next" href="../behavioural/beh-tell-me-about-yourself.html"><small>Next</small>Tell me about yourself, why you are leaving, and why this company</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

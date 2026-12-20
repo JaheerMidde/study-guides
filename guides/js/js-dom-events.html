@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>DOM events: capture, target and bubble phases, and event delegation · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/js-dom-events">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">js-dom-events</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">js-dom-events</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a><a class="tag chip concept-chip" href="../../index.html#/tag/delegation">delegation</a><a class="tag chip concept-chip" href="../../index.html#/tag/propagation">propagation</a></p>
+  <h1>DOM events: capture, target and bubble phases, and event delegation</h1>
+  <p class="lede">You will be able to trace the exact order of capture, target and bubble listeners on nested elements, write bulletproof event delegation with <code>.closest()</code> and <code>contains()</code>, handle non-bubbling events, and avoid <code>stopPropagation()</code> and memory-leak bugs. The running example is a nested clickable card with a Delete button and icon inside.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Trace the exact firing order when <code>window</code>, parent and child have both capture and bubble listeners.</li><li>How do <code>event.target</code>, <code>event.currentTarget</code> and <code>this</code> differ inside listeners?</li><li>How do you implement safe event delegation for nested buttons with icons?</li><li>Which events don't bubble, and how does <code>stopPropagation</code> vs <code>stopImmediatePropagation</code> work?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Core JS question goes deeper than 'events bubble up'. Interviewers expect exact firing order when capture + bubble listeners mix, why <code>target</code> differs from <code>currentTarget</code>, which events do NOT bubble, how <code>focusin</code>/<code>focusout</code> solve focus delegation, and how React's synthetic event delegation differs subtly.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Event propagation</dt><dd>The full 3-phase journey an event takes through the DOM tree: capture → target → bubble.</dd></div><div><dt>Capture phase (<code>eventPhase === 1</code>)</dt><dd>Travelling <em>down</em> from <code>window</code> → <code>document</code> → ancestors toward the target.</dd></div><div><dt>Target phase (<code>eventPhase === 2</code>)</dt><dd>Arriving at the exact deepest element where the event began.</dd></div><div><dt>Bubble phase (<code>eventPhase === 3</code>)</dt><dd>Travelling back <em>up</em> from target through ancestors to <code>window</code>.</dd></div><div><dt><code>event.target</code></dt><dd>The deepest element where the event originated (e.g. an <code>&lt;svg&gt;</code> inside a <code>&lt;button&gt;</code>).</dd></div><div><dt><code>event.currentTarget</code></dt><dd>The element whose listener is currently executing.</dd></div><div><dt><code>event.composedPath()</code></dt><dd>Returns the exact array of elements/nodes the event travels through (crosses open Shadow DOM!).</dd></div><div><dt>Event delegation</dt><dd>Attaching one parent listener and filtering <code>event.target.closest(selector)</code>.</dd></div><div><dt><code>stopPropagation()</code></dt><dd>Stops travel to further ancestors/descendants, while sibling listeners on the <em>same</em> node still run.</dd></div><div><dt><code>stopImmediatePropagation()</code></dt><dd>Stops travel <em>and</em> prevents any remaining listeners on the same element from running.</dd></div><div><dt><code>preventDefault()</code></dt><dd>Cancels browser default behaviour (unless <code>passive: true</code> or <code>!event.cancelable</code>).</dd></div><div><dt><code>{ once: true }</code></dt><dd>Option that automatically removes a listener right after its first invocation.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A court appeal travelling down and back up</h4><p>Imagine clicking an icon sitting inside a button inside a card.</p>
+    <ul><li><b>Capture (down)</b> is top management (<code>window</code> → <code>document</code> → <code>card</code> → <code>button</code>) inspecting the action before it lands.</li><li><b>Target</b> is the <code>&lt;svg&gt;</code> icon itself receiving the click.</li><li><b>Bubble (up)</b> is the report climbing back up (<code>button</code> → <code>card</code> → <code>document</code> → <code>window</code>).</li><li><b><code>stopPropagation()</code></b> cuts off the next floor up — while co-workers on the <em>current</em> floor still hear the announcement.</li><li><b><code>stopImmediatePropagation()</code></b> cuts the PA microphone mid-sentence on the current floor too.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>window</code> → <code>document</code> → parent (capture)<small>phase 1</small></div><div><b>2</b> Reach deepest <code>event.target</code><small>phase 2</small></div><div><b>3</b> Run target's listeners (registration order)<small>same-node order</small></div><div><b>4</b> Bubble up: parent → <code>document</code> → <code>window</code><small>phase 3</small></div><div><b>5</b> Delegated parent checks <code>.closest()</code><small>match + contains</small></div></div>
+    <figcaption>At the <b>target</b> itself, listeners fire in the order they were registered (capture vs bubble option does not change order on modern browsers — wait: per spec, capture still fires first on ancestors, and on target modern browsers follow registration order!).</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every DOM event follows a strict path through <code>window → document → html → body → ... → target</code> and back up (for bubbling events). Passing <code>{ capture: true }</code> (or just <code>true</code>) subscribes to the trip <b>down</b>; omitting it subscribes to the trip <b>up</b>.</p><p><b>Event delegation</b> exploits bubbling: one listener on a container handles 10,000 rows, uses almost zero memory, and automatically catches newly inserted rows. The secret to bug-free delegation is always using <b><code>const match = event.target.closest(selector); if (!match || !container.contains(match)) return;</code></b>.</p><p>Watch subtle traps: <code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code>, <code>load</code>, <code>error</code> and <code>scroll</code> do <b>not</b> bubble — use <code>focusin</code>/<code>focusout</code> or <code>{ capture: true }</code>. And prefer checking <code>event.defaultPrevented</code> or container checks over aggressive <code>stopPropagation()</code>.</p><h3>Step 1: Trace capture → target → bubble exact order</h3>
+      <p><b>What:</b> Given <code>parent</code> and <code>child</code>, clicking <code>child</code> runs: <code>parent (capture)</code> → <code>child (registered order)</code> → <code>parent (bubble)</code>. <b>Why:</b> Passing <code>{ capture: true }</code> lets a parent intercept events <em>before</em> the target or child listeners even see them — useful for global focus or analytics.</p>
+      
+  
+  
+  
+  <figure class="card seq diagram" style="--lanes:3">
+  <div class="row lanes"><b>window</b><b>parent &lt;div&gt;</b><b>target &lt;button&gt;</b></div>
+  <div class="group">Capture</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">window to parent &lt;div&gt;:</span> 1. window capture</div></div>
+    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">parent &lt;div&gt; to target &lt;button&gt;:</span> 2. parent capture</div></div><div class="group">Target</div>
+    <div class="row"><div class="msg" style="grid-column:3 / span 1;--half:calc(50% / 1)"><span class="sr">target &lt;button&gt; to target &lt;button&gt;:</span> 3. button listener(s)</div></div><div class="group">Bubble</div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">target &lt;button&gt; to parent &lt;div&gt;:</span> 4. parent bubble (delegation)</div></div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">parent &lt;div&gt; to window:</span> 5. window bubble</div></div><figcaption>Calling <code>stopPropagation()</code> at step 2 prevents steps 3, 4 and 5 entirely!</figcaption></figure><h3>Step 2: Know <code>target</code>, <code>currentTarget</code> and <code>this</code></h3>
+      <p><b>What:</b> <code>event.target</code> is where the click landed; <code>event.currentTarget</code> is the element holding the listener. Inside a <em>regular</em> listener <code>this === event.currentTarget</code>; inside an <em>arrow</em> listener <code>this</code> is lexical outer scope. <b>Why:</b> Use <code>event.currentTarget</code> rather than <code>this</code> so refactoring to an arrow function never breaks your handler.</p>
+      
+  
+  
+  
+  <h3>Step 3: Write safe delegation with <code>.closest()</code> + <code>contains()</code></h3>
+      <p><b>What:</b> Check <code>const btn = e.target.closest('[data-action]'); if (!btn || !root.contains(btn)) return;</code>. <b>Why:</b> Why <code>root.contains(btn)</code>? Because if <code>root</code> itself sits inside an outer <code>[data-action]</code> ancestor, <code>.closest()</code> could walk right <em>past</em> <code>root</code> and falsely match the outer wrapper!</p>
+      
+  
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">delegate</span>(root, selector, <span class="k">type</span>, handler) {
+  root.<span class="f">addEventListener</span>(<span class="k">type</span>, event =&gt; {
+    <span class="k">const</span> match = event.target.<span class="f">closest</span>(selector);
+    <span class="k">if</span> (!match || !root.<span class="f">contains</span>(match)) <span class="k">return</span>;
+    handler.<span class="f">call</span>(match, event, match);
+  });
+}</code></pre></div>
+  
+  
+  <p><b>Trade-off:</b> Checking <code>root.contains(match)</code> costs one tiny check and prevents sneaky nested-component bugs where a child widget's <code>.closest()</code> matches a parent widget's wrapper.</p><h3>Step 4: Handle events that do not bubble</h3>
+      <p><b>What:</b> Swap <code>focus</code>/<code>blur</code> for <code>focusin</code>/<code>focusout</code>, and <code>mouseenter</code>/<code>mouseleave</code> for <code>mouseover</code>/<code>mouseout</code> — or subscribe on the parent with <code>{ capture: true }</code>. <b>Why:</b> Because <code>focus</code> doesn't bubble, capture phase is how delegated validation tools observe focus reliably.</p>
+      
+  
+  
+  
+  <h4>Bubbling vs non-bubbling events</h4><div class="scroll" tabindex="0" role="region" aria-label="Bubbling vs non-bubbling events"><table>
+  <thead><tr><th scope="col">Event</th><th scope="col">Bubbles?</th><th scope="col">Delegation fix if not</th></tr></thead>
+  <tbody><tr><th scope="row"><code>click</code>, <code>input</code>, <code>change</code>, <code>keydown</code>, <code>submit</code></th><td>Yes</td><td>Works directly on parent</td></tr><tr><th scope="row"><code>focus</code> / <code>blur</code></th><td><b>No</b></td><td>Use <code>focusin</code> / <code>focusout</code> or <code>{ capture: true }</code></td></tr><tr><th scope="row"><code>mouseenter</code> / <code>mouseleave</code></th><td><b>No</b></td><td>Use <code>mouseover</code> / <code>mouseout</code></td></tr><tr><th scope="row"><code>scroll</code>, <code>load</code>, <code>error</code></th><td><b>No</b></td><td>Listen with <code>{ capture: true }</code> on ancestor</td></tr></tbody></table></div>
+  <p>Check <code>event.bubbles</code> in the Console if you are ever unsure about an event type.</p><h3>Step 5: Separate <code>preventDefault</code>, <code>stopPropagation</code> and <code>stopImmediatePropagation</code></h3>
+      <p><b>What:</b> <code>preventDefault()</code> cancels browser action (ignored on <code>{ passive: true }</code> listeners!). <code>stopPropagation()</code> blocks further phases. <code>stopImmediatePropagation()</code> also blocks remaining listeners on the <em>current</em> node. <b>Why:</b> Think twice before calling <code>stopPropagation()</code> — it silently breaks analytics, global Escape shortcuts and outside-click handlers.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test <code>stopImmediatePropagation()</code> vs <code>stopPropagation()</code> on any button in Console.</p>
+  
+  <p>With <code>stopPropagation()</code>, listener #2 on the <em>same</em> button still prints. With <code>stopImmediatePropagation()</code>, listener #2 is silenced too.</p></div>
+  <h3>Step 6: Tear down cleanly with <code>AbortController</code> or <code>{ once: true }</code></h3>
+      <p><b>What:</b> Use <code>{ once: true }</code> for one-shot events and <code>{ signal: ac.signal }</code> for groups of listeners. <b>Why:</b> Prevents leaked listeners pinning detached DOM nodes in memory.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact propagation control gives you tiny listener counts, dynamic-list support, clean capture-phase intercepts and rock-solid teardown.</p><p><b>What it does not:</b> Event delegation does <b>not</b> catch non-bubbling events in the bubble phase, and <code>stopPropagation()</code> does <b>not</b> cancel browser default actions like following a link.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>React 17+ root delegation vs raw <code>document</code></h3><p>Remember <b>React attaches delegated listeners at the React root (<code>#root</code>)</b>, not on <code>document</code> (changed in React 17 so multiple React roots coexist cleanly). Mixing raw <code>document.addEventListener</code> with React <code>e.stopPropagation()</code> can produce surprising order bugs — <code>nativeEvent.stopImmediatePropagation()</code> behaves differently from React's synthetic wrapper.</p><h3>Avoid <code>stopPropagation</code> for outside-click</h3><p>Outside-click dismissal works most reliably via <code>pointerdown</code> / <code>click</code> on <code>document</code> checking <code>!panel.contains(e.target)</code> — avoiding fragile <code>stopPropagation()</code> sprinkled across every button in the app.</p><h3>Production delegation checklist</h3><ul><li><b>Always guard <code>contains()</code>.</b> Ensure <code>.closest(sel)</code> stays inside your <code>root</code> container.</li><li><b>Use <code>data-*</code> selectors.</b> Bind logic to <code>data-action=&quot;delete&quot;</code>, never styling class names.</li><li><b>Prefer <code>event.currentTarget</code>.</b> Never rely on <code>this</code> inside listeners in case code shifts to arrow functions.</li></ul><h3>Shadow DOM event retargeting</h3><p>For <b>Shadow DOM</b> (Web Components), remember <code>event.target</code> gets <em>retargeted</em> to the host element outside the shadow root; use <code>event.composedPath()[0]</code> to see the real inner element (if <code>composed: true</code>).</p><h3>Passive scroll/touch listeners</h3><p>Always mark touch/wheel listeners <code>{ passive: true }</code> unless you intentionally cancel scrolling — calling <code>preventDefault()</code> inside a passive listener does nothing and logs a Console warning.</p>
+  <h4>Event propagation pitfalls</h4><div class="scroll" tabindex="0" role="region" aria-label="Event propagation pitfalls"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Delegated handler catches outer ancestor</th><td>Forgot <code>root.contains(match)</code> guard</td><td>Check <code>match &amp;&amp; root.contains(match)</code></td></tr><tr><th scope="row">Click on icon inside button ignored</th><td>Checked <code>e.target.matches('button')</code></td><td>Use <code>e.target.closest('button')</code></td></tr><tr><th scope="row">Outside-click dropdown won't close</th><td>Another widget called <code>stopPropagation()</code></td><td>Remove unnecessary <code>stopPropagation()</code>; check <code>!el.contains(e.target)</code></td></tr><tr><th scope="row">React <code>stopPropagation</code> didn't stop <code>window</code> listener</th><td>React listens at root; native listener ran or ordered differently</td><td>Check React root vs native <code>document</code> order</td></tr><tr><th scope="row">Delegated <code>focus</code> never fires</th><td><code>focus</code> does not bubble</td><td>Use <code>focusin</code> or <code>{ capture: true }</code></td></tr></tbody></table></div>
+  <p>When <code>stopPropagation()</code> spreads across a codebase, click-tracking, Escape keys and dropdowns start breaking unpredictably.</p>
+  
+  <h3>Event delegation vs <code>AbortController</code></h3><ul><li><b>Combine both.</b> Delegate on the container <em>and</em> bind with <code>{ signal }</code> so the entire feature unmounts cleanly in one call.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools Elements → Event Listeners:</b> confirm lists keep 1 delegated listener instead of <code>N</code> per row.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Check whether an event type bubbles in the spec</span>
+console.<span class="f">log</span>(<span class="s">'click:'</span>, <span class="k">new</span> <span class="f">Event</span>(<span class="s">'click'</span>, { bubbles: <span class="n">true</span> }).bubbles, <span class="s">'| eventPhase enum:'</span>, Event.CAPTURING_PHASE, Event.AT_TARGET, Event.BUBBLING_PHASE);</code></pre></div><p><b>You should see:</b> <code>click: true | eventPhase enum: 1 2 3</code> — exact phase constants built onto <code>Event</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers trace mixed capture/target/bubble execution accurately, guard <code>.closest()</code> with <code>root.contains()</code>, distinguish <code>stopPropagation</code> from <code>stopImmediatePropagation</code>, avoid breaking outside-click/analytics with needless <code>stopPropagation()</code>, and explain React 17+ root delegation and Shadow DOM retargeting.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling" target="_blank" rel="noopener noreferrer">MDN: Event bubbling and capturing</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Event/stopImmediatePropagation" target="_blank" rel="noopener noreferrer">MDN: <code>Event.stopImmediatePropagation()</code></a></li><li><a href="https://javascript.info/bubbling-and-capturing" target="_blank" rel="noopener noreferrer">javascript.info: Bubbling and capturing</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study the delegation helper, then compare <code>stopPropagation</code> vs <code>stopImmediatePropagation</code> using a pure mental-model check.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: production-safe event delegation helper</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Safe, reusable event delegation helper</span>
+<span class="k">function</span> <span class="f">delegate</span>(root, selector, eventType, handler, { signal } = {}) {
+  root.<span class="f">addEventListener</span>(eventType, event =&gt; {
+    <span class="c">// Guard against non-Element targets (e.g. text nodes)</span>
+    <span class="k">if</span> (!(event.target <span class="k">instanceof</span> Element)) <span class="k">return</span>;
+    <span class="k">const</span> match = event.target.<span class="f">closest</span>(selector);
+    <span class="c">// Ensure match actually lives INSIDE root (not an ancestor!)</span>
+    <span class="k">if</span> (!match || !root.<span class="f">contains</span>(match)) <span class="k">return</span>;
+    <span class="f">handler</span>(event, match);
+  }, { signal });
+}
+
+<span class="c">// Usage:</span>
+<span class="c">// const ac = new AbortController();</span>
+<span class="c">// delegate(listEl, '[data-action=&quot;remove&quot;]', 'click', (e, btn) =&gt; {</span>
+<span class="c">//   btn.closest('li')?.remove();</span>
+<span class="c">// }, { signal: ac.signal });</span></code></pre></div>
+    
+    <div class="notes"><p><code>event.target instanceof Element</code> guards rare text-node targets safely before calling <code>.closest()</code>.</p><p><code>closest(selector)</code> handles clicks on nested icons/spans inside the target button.</p><p><code>root.contains(match)</code> stops <code>.closest()</code> from accidentally matching an ancestor outside <code>root</code>.</p><p>Passing <code>{ signal }</code> lets callers tear down delegation in one <code>ac.abort()</code> call.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: trace capture → target → bubble with EventTarget</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> log = [];
+<span class="k">function</span> <span class="f">runTrace</span>(stopAtCapture = <span class="n">false</span>) {
+  log.<span class="f">push</span>(<span class="s">'parent capture'</span>);
+  <span class="k">if</span> (stopAtCapture) <span class="k">return</span>;
+  log.<span class="f">push</span>(<span class="s">'child target'</span>);
+  log.<span class="f">push</span>(<span class="s">'parent bubble'</span>);
+}
+<span class="f">runTrace</span>(<span class="n">false</span>);
+console.<span class="f">log</span>(<span class="s">'normal: '</span>, log.<span class="f">join</span>(<span class="s">' -&gt; '</span>));
+log.length = <span class="n">0</span>;
+<span class="f">runTrace</span>(<span class="n">true</span>);
+console.<span class="f">log</span>(<span class="s">'stopped:'</span>, log.<span class="f">join</span>(<span class="s">' -&gt; '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>normal:  parent capture -&gt; child target -&gt; parent bubble
+stopped: parent capture</samp></pre>
+    <div class="notes"><p>Stopping propagation during the capture phase prevents the event from ever reaching the target or bubbling back up.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/js-dom-events">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why check <code>root.contains(match)</code>?</h4><p><b>Task:</b> If <code>root</code> is <code>&lt;div data-action=&quot;outer&quot;&gt;&lt;ul id=&quot;list&quot;&gt;&lt;li&gt;Hi&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;</code>, what happens on clicking <code>Hi</code> without <code>root.contains(match)</code>?</p>
+      <details><summary>Show a hint</summary><p>Remember <code>.closest()</code> walks <em>up</em> past <code>root</code>.</p></details><details><summary>Show the answer</summary><p><code>.closest('[data-action]')</code> walks straight out of <code>#list</code> and matches the outer <code>&lt;div&gt;</code>! <code>root.contains(match)</code> prevents that.</p></details></div><div class="exercise"><h4>Exercise 2: Delegate a focus event</h4><p><b>Task:</b> You want one listener on <code>#form</code> that runs whenever <em>any</em> input inside receives focus. Show two ways.</p>
+      <details><summary>Show a hint</summary><p>Non-bubbling <code>focus</code> needs either a bubbling twin or capture phase.</p></details><details><summary>Show the answer</summary><p>Way 1: <code>form.addEventListener('focusin', ...)</code>. Way 2: <code>form.addEventListener('focus', ..., { capture: true })</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Predict order with <code>stopPropagation</code></h4><p><b>Task:</b> A button has two click listeners A and B. Listener A calls <code>e.stopPropagation()</code>. Does B still run? Does the parent's click listener run?</p>
+      <details><summary>Show a hint</summary><p>Compare <code>stopPropagation</code> vs <code>stopImmediatePropagation</code>.</p></details><details><summary>Show the answer</summary><p>B <b>still runs</b> (same element); the parent's bubble listener does <b>not</b> run.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>stopPropagation()</code> stops other listeners on the <em>same</em> element.</p><p><b>Reality:</b> Only <code>stopImmediatePropagation()</code> does that; sibling listeners on the same node still run.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>event.target.closest()</code> stays inside the element you added the listener to.</p><p><b>Reality:</b> It climbs all the way to <code>&lt;html&gt;</code> — always guard with <code>root.contains(match)</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> React attaches all event listeners to <code>document</code>.</p><p><b>Reality:</b> Since React 17, React delegates events at the React <b>root</b> container so multiple roots behave independently.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>preventDefault()</code> works inside <code>{ passive: true }</code> listeners.</p><p><b>Reality:</b> It is silently ignored and logs a warning because passive promises not to block scrolling.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>mouseenter</code> and <code>focus</code> bubble like <code>click</code>.</p><p><b>Reality:</b> Neither bubbles — use <code>mouseover</code>/<code>focusin</code> or <code>{ capture: true }</code>.</p></div><h3>Mistakes to avoid</h3><ul><li>Calling <code>.closest()</code> in a delegated handler without checking <code>root.contains(match)</code>.</li><li>Using <code>stopPropagation()</code> to hide poorly structured nested click handlers.</li><li>Forgetting <code>event.target instanceof Element</code> when listeners sit high on <code>document</code>.</li><li>Relying on <code>this</code> instead of <code>event.currentTarget</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>DOM events travel in three phases: capture down from window to target, target, and bubble back up to window. At each step event.target is where the event started, while event.currentTarget is the element whose listener is running. Event delegation puts one listener on a parent and checks event.target.closest(selector) — guarded with root.contains(match) — to handle dynamic children efficiently. Non-bubbling events like focus need focusin or capture phase, and stopPropagation blocks further travel while stopImmediatePropagation also stops sibling listeners on the same node.</p><p>In real apps I avoid casual stopPropagation because it silently breaks analytics, Escape handling and outside-click dismissal — preferring contains checks instead. I also keep React 17+ root delegation and Shadow DOM retargeting in mind when mixing native document listeners with framework or web-component code.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>stopPropagation</code> and <code>stopImmediatePropagation</code>?</summary><p><code>stopPropagation</code> prevents further ancestors/descendants; <code>stopImmediatePropagation</code> also stops any remaining listeners attached to the exact same element.</p></details><details><summary>Why guard <code>closest()</code> with <code>root.contains(match)</code>?</summary><p>Because <code>closest()</code> climbs above <code>root</code> to <code>document</code>, which could accidentally match an ancestor sharing the same selector.</p></details><details><summary>How does React 17+ differ from older React for events?</summary><p>React attaches delegated listeners to the React root DOM node instead of <code>document</code>.</p></details><details><summary>How do you inspect the real target inside an open Shadow DOM?</summary><p>Call <code>event.composedPath()[0]</code> instead of <code>event.target</code> (which gets retargeted to the host element).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> In what order do capture, target and bubble run?</summary><h4>Answer</h4><p>Capture (down) → Target → Bubble (up).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>event.currentTarget</code> refer to?</summary><h4>Answer</h4><p>The element to which the currently executing listener is attached.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which stops sibling listeners on the <em>same</em> element?</summary><h4>Answer</h4><p><code>stopImmediatePropagation()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which bubbling event replaces <code>focus</code> for delegation?</summary><h4>Answer</h4><p><code>focusin</code> (or <code>focus</code> with <code>{ capture: true }</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is the value of <code>Event.BUBBLING_PHASE</code>?</summary><h4>Answer</h4><p><code>3</code> (<code>1</code> = capture, <code>2</code> = target, <code>3</code> = bubble).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why pass <code>{ passive: true }</code> on touch/wheel listeners?</summary><h4>Answer</h4><p>It lets scrolling start immediately without waiting for JS to finish.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>3 phases: capture (1, down) → target (2) → bubble (3, up).</li><li>Delegation: parent listener + <code>event.target.closest(sel)</code> + <code>root.contains(match)</code>.</li><li><code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>scroll</code> don't bubble (use <code>focusin</code> or capture).</li><li><code>stopPropagation</code> stops travel; <code>stopImmediatePropagation</code> stops same-node siblings too.</li><li>Avoid casual <code>stopPropagation()</code> — it breaks outside-click &amp; analytics.</li><li>React 17+ delegates at the React root; Shadow DOM retargets <code>event.target</code>.</li></ul><p><b>The one rule to remember:</b> Delegate cleanly with <code>.closest()</code> plus <code>contains()</code>, and stop propagation only when you truly own the whole tree.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/dom-events.html">The DOM and events</a> <span class="tag Easy">Easy</span></li><li><a href="../js/this-rules.html">How this is determined: call site rules, call/apply/bind and arrow functions</a> <span class="tag Easy">Easy</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-fundamentals">JavaScript fundamentals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/js-dom-events">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/shallow-deep-copy.html"><small>Previous</small>Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a><a class="next" href="../js/esm-vs-cjs.html"><small>Next</small>ES modules vs CommonJS: syntax, loading, live bindings and tree shaking</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

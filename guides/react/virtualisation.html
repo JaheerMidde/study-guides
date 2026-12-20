@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How do you render a list of 10,000 rows? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/virtualisation">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">virtualisation</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">virtualisation</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/virtualisation">virtualisation</a></p>
+  <h1>How do you render a list of 10,000 rows?</h1>
+  <p class="lede">You will be able to render 10,000+ rows smoothly at 60 fps, derive the windowing index math (<code>start</code>, <code>end</code>, <code>offsetY</code>) from memory, compare virtualisation against pagination and CSS <code>content-visibility: auto</code>, and call out real trade-offs (<code>Ctrl+F</code>, focus loss, variable heights, ARIA counts). The running example is a log viewer at <code>logs.example/stream</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why is rendering 10,000 rows at once slow in the browser?</li><li>Walk through the exact windowing math (<code>scrollTop</code>, <code>rowHeight</code>, <code>viewportHeight</code>, <code>overscan</code>).</li><li>What breaks when you virtualise a list — and how do you mitigate it?</li><li>When is <b>CSS <code>content-visibility: auto</code></b> or <b>pagination</b> better than JS virtualisation?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a classic React performance filter. A weak answer jumps straight to <code>react-window</code> without questioning whether 10,000 rows belong in one scroll view or remembering virtualisation saves DOM cost, not network payload. A strong candidate writes the <code>translateY</code> windowing math, notes <code>overscan</code> and stable keys, flags <code>Ctrl+F</code>, focus, and <code>aria-setsize</code>, and considers <code>content-visibility: auto</code> for medium lists.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Virtualisation (windowing)</dt><dd>Rendering <b>only the visible slice</b> of rows (plus a small overscan buffer) inside a tall spacer sized to the full list.</dd></div><div><dt>Spacer / inner canvas</dt><dd>An empty container given <code>height: totalCount * rowHeight</code> so the native browser scrollbar looks and behaves as if all 10,000 rows exist.</dd></div><div><dt><code>scrollTop</code></dt><dd>How many pixels the scroll container has scrolled past the very top.</dd></div><div><dt>Overscan</dt><dd>Extra buffer rows rendered <em>above and below</em> the viewport (e.g. 3–6 rows) to prevent blank white flashes during fast wheel/flick scrolling.</dd></div><div><dt><code>transform: translateY(offset)</code></dt><dd>GPU-composited shift positioning the visible slice at its exact pixel offset inside the spacer (zero layout thrash).</dd></div><div><dt>DOM node budget</dt><dd>Each row with 8–10 elements turns 10,000 rows into <b>80,000–100,000 DOM nodes</b> — crushing memory, style recalc, layout, and React diff time.</dd></div><div><dt>Variable row heights</dt><dd>Harder than fixed heights: requires <b>estimated heights → <code>ResizeObserver</code> measure → prefix-sum/binary-search offset cache</b> (why libraries like TanStack Virtual shine).</dd></div><div><dt><code>content-visibility: auto</code></dt><dd>Pure-CSS optimization telling the browser to skip layout/paint for off-screen elements while <b>keeping them in the DOM</b> (<code>Ctrl+F</code> find-in-page still works).</dd></div><div><dt><code>contain-intrinsic-size</code></dt><dd>CSS companion giving off-screen <code>content-visibility: auto</code> items an estimated height so the scrollbar doesn't jump wildly.</dd></div><div><dt><code>Ctrl+F</code> / Find-in-page loss</dt><dd>Because unmounted rows <b>don't exist in the DOM</b>, browser find-in-page, print, and <code>Ctrl+A</code> select-all <b>miss off-screen rows</b>.</dd></div><div><dt>ARIA virtual attributes</dt><dd><code>aria-rowcount={total}</code> + <code>aria-rowindex={idx + 1}</code> (or <code>aria-setsize</code> + <code>aria-posinset</code>) tell screen readers the <em>real</em> list size.</dd></div><div><dt>Max browser div height</dt><dd>Browsers cap CSS element heights around <b>15M–33M px</b> — at 1,000,000 rows × 50 px (<code>50M px</code>), you hit browser clamping and need scaled scroll math.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Looking through a moving train window</h4><p>One picture locks windowing, spacers, and overscan in memory forever.</p>
+    <ul><li><b>10,000-row landscape</b> Your full dataset sitting cheaply in a JS array.</li><li><b>Train window (viewport)</b> Only ~15 rows actually visible at any instant — the <b>only</b> DOM nodes you create.</li><li><b>Overscan strip</b> 3–5 extra rows painted just outside the left/right frame so fast scrolling never flashes blank white space.</li><li><b>Track length (spacer <code>height</code>)</b> Keeps the scrollbar thumb accurate so dragging to 50% jumps straight to row <code>5,000</code>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> First ask: <b>does the user really need 10,000 rows?</b> (search/filter/pagination)<small>~20 DOM nodes</small></div><div><b>2</b> Keep full <code>height = items.length * ROW_HEIGHT</code> on an inner spacer<small>spacer height</small></div><div><b>3</b> Compute <b><code>first = Math.floor(scrollTop / ROW_HEIGHT)</code></b> + visible count + overscan<small><code>translateY</code> offset</small></div><div><b>4</b> Slice <b><code>items.slice(start, end)</code></b> -&gt; render <b>~20 DOM nodes</b>, not 10,000.<small><code>Ctrl+F</code> trade-off</small></div><div><b>5</b> Position slice via <b><code>transform: translateY(start * ROW_HEIGHT)</code></b> + add ARIA counts<small><code>aria-rowcount</code></small></div></div>
+    <figcaption>Render <b>only what fits in the viewport (+ overscan)</b>, size a spacer to the full list, shift with <b><code>translateY</code></b>, and always state the <b>find-in-page, focus, and variable-height trade-offs</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Rendering 10,000 rows (each with 8–10 tags) puts <b>~100,000 live DOM nodes</b> into memory — triggering multi-second initial mounts, sluggish React diffs, massive heap usage, and janky 10 fps scrolling on mid-range phones. Yet a user's screen can only show <b>~15–20 rows</b> at once.</p><p><b>Windowing / virtualisation</b> solves the DOM cost in <code>O(visible)</code> time regardless of list length: give an outer scroll box fixed height (<code>overflow: auto</code>), place an inner spacer with <code>height: total * ROW_HEIGHT</code> (so the native scrollbar works accurately), compute <code>start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - overscan)</code> and <code>end = Math.min(total, first + visible + overscan)</code>, render <b>only those ~20 rows</b> with <b>stable <code>item.id</code> keys</b>, and position them using <b><code>transform: translateY(start * ROW_HEIGHT)</code></b>.</p><p>Always mention <b>real-world trade-offs</b>: (1) virtualisation does <b>not</b> shrink your <b>network payload</b> — pair with pagination/cursor fetching for the API; (2) off-screen rows vanish from <b><code>Ctrl+F</code> find-in-page</b>, printing, and <code>Select All</code>; (3) keyboard focus is lost when a focused row unmounts; (4) <b>variable row heights</b> require measuring + correcting offsets (use <b>TanStack Virtual</b> or <b><code>react-window</code></b> rather than rolling it blindly); (5) for a few hundred rows, <b>CSS <code>content-visibility: auto</code></b> keeps <code>Ctrl+F</code> working with zero JS.</p><h3>Step 1: First ask if 10,000 rows even belong in one scroll view</h3>
+      <p><b>What:</b> Search, filters, and cursor pagination often beat a 10,000-row scroll list for real users — AND shrink network payloads (which virtualisation does <b>not</b>). <b>Why:</b> Mentioning this immediately shows Senior product judgment.</p>
+      
+  
+  
+  
+  <h3>Step 2: Size the inner spacer to the full list height</h3>
+      <p><b>What:</b> Container: <code>height: viewportHeight; overflow: auto; position: relative;</code>. Spacer: <code>height: items.length * ROW_HEIGHT; position: relative;</code>. <b>Why:</b> Note: watch extreme datasets (&gt;~500k rows) hitting browser max element height (~15M–33M px).</p>
+      
+  
+  
+  
+  <h3>Step 3: Compute the exact visible slice (+ overscan)</h3>
+      <p><b>What:</b> <code>first = Math.floor(scrollTop / ROW_HEIGHT)</code>, <code>visibleCount = Math.ceil(viewportHeight / ROW_HEIGHT)</code>, <code>start = Math.max(0, first - OVERSCAN)</code>, <code>end = Math.min(total, first + visibleCount + OVERSCAN)</code>. <b>Why:</b> Plain <code>O(1)</code> arithmetic — runs identically for 100 rows or 1,000,000 rows.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify the exact windowing math across different scroll offsets in Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ROW = <span class="n">40</span>, HEIGHT = <span class="n">600</span>, TOTAL = <span class="n">10000</span>, OVERSCAN = <span class="n">3</span>;
+<span class="k">const</span> range = (top) =&gt; {
+  <span class="k">const</span> first = Math.<span class="f">floor</span>(top / ROW);
+  <span class="k">const</span> start = Math.<span class="f">max</span>(<span class="n">0</span>, first - OVERSCAN);
+  <span class="k">const</span> end = Math.<span class="f">min</span>(TOTAL, first + Math.<span class="f">ceil</span>(HEIGHT / ROW) + OVERSCAN);
+  <span class="k">return</span> { start, end, rendered: end - start, offsetY: start * ROW };
+};
+console.<span class="f">log</span>(<span class="s">'top=0:'</span>, <span class="f">range</span>(<span class="n">0</span>));
+console.<span class="f">log</span>(<span class="s">'top=8000:'</span>, <span class="f">range</span>(<span class="n">8000</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">top=0: { start: 0, end: 18, rendered: 18, offsetY: 0 }
+top=8000: { start: 197, end: 218, rendered: 21, offsetY: 7880 }</pre><p>Whether at row <code>0</code> or row <code>200</code> (or row <code>9,980</code>!), only <b>~18–21 DOM nodes</b> ever exist.</p></div>
+  <h3>Step 4: Position the slice with <code>transform: translateY(...)</code> &amp; stable keys</h3>
+      <p><b>What:</b> Translate the slice wrapper by <code>start * ROW_HEIGHT</code> (compositor-friendly — avoids triggering layout on every scroll pixel). <b>Why:</b> Always key rows by <b><code>item.id</code></b> (never <code>index</code>) and memoize row components so unchanged visible rows skip re-rendering.</p>
+      
+  
+  
+  
+  <h3>Step 5: Call out &amp; fix accessibility + <code>Ctrl+F</code> downsides</h3>
+      <p><b>What:</b> Add <code>aria-rowcount={items.length}</code> + <code>aria-rowindex={i + 1}</code> (or <code>aria-setsize</code> / <code>aria-posinset</code>) so screen readers announce the true total count. <b>Why:</b> Keep the currently focused row mounted (or manage focus explicitly), and provide an in-app <b>Search / Filter / Export</b> since browser <code>Ctrl+F</code> misses unmounted rows.</p>
+      
+  
+  
+  
+  <h3>Step 6: Compare <code>content-visibility: auto</code> &amp; libraries for variable heights</h3>
+      <p><b>What:</b> For 300–1,000 medium rows where <code>Ctrl+F</code> matters, CSS <b><code>content-visibility: auto; contain-intrinsic-size: 64px;</code></b> skips off-screen paint with zero JS. For variable-height 10k+ lists, use <b><code>@tanstack/react-virtual</code></b> (uses <code>ResizeObserver</code> + cached measurements). <b>Why:</b> Virtualising has a cost, such as broken page search, so a simpler way is better when it is enough.</p>
+      
+  
+  
+  
+  <h4>Choosing the right long-list strategy</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing the right long-list strategy"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">DOM nodes</th><th scope="col"><code>Ctrl+F</code> works?</th><th scope="col">Network win?</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row">Server pagination</th><td>Small (e.g. 25–50)</td><td>Current page</td><td><b>Yes</b></td><td>Admin tables, search results</td></tr><tr><th scope="row"><b><code>content-visibility: auto</code></b></th><td>All in DOM</td><td><b>Yes.</b></td><td>No</td><td>300–1,500 items, docs, articles</td></tr><tr><th scope="row"><b>JS Virtualisation</b></th><td><b>Constant (~20)</b></td><td><b>No</b></td><td>Pair w/ paging</td><td>10,000+ rows, chat, logs, grids</td></tr><tr><th scope="row">Infinite scroll + virtualise</th><td><b>Constant (~20)</b></td><td><b>No</b></td><td><b>Yes</b></td><td>Social feeds, massive catalogs</td></tr></tbody></table></div>
+  <p>Combine <b>server cursor pagination</b> (network) with <b>virtualisation</b> (DOM) for truly huge feeds.</p><div class="card"><p><b>What this gives you:</b> Constant ~20–30 live DOM nodes whether the dataset has 500 rows or 100,000 rows — smooth 60 fps scrolling and tiny heap usage.</p><p><b>What it does not:</b> Virtualisation does <b>not</b> reduce API JSON download size (combine with server pagination/cursors) and does <b>not</b> preserve browser <code>Ctrl+F</code> find-in-page.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Variable row heights with <code>ResizeObserver</code> &amp; prefix-sum cache</h3><p><b>Trade-off: do not virtualise 80 simple rows.</b> On <code>logs.example/stream</code>, virtualisation adds code complexity and breaks <code>Ctrl+F</code>, printing, and select-all — measure first, and consider CSS <code>content-visibility: auto</code> for medium lists.</p><h3>CSS <code>content-visibility: auto</code> + <code>contain-intrinsic-size</code></h3><p><b>Row-cost failure mode:</b> virtualising 20 slow rows taking 8 ms each still misses the <code>16.6 ms</code> 60 fps frame budget. Simplify row markup and memoize row components first.</p><h3>Production virtual list checklist</h3><ul><li><b>Stable <code>key={item.id}</code>.</b> Never <code>index</code> — prevents recycled input state leaking across rows.</li><li><b>Real accessibility counts.</b> <code>aria-rowcount</code> + <code>aria-rowindex</code> (or <code>aria-setsize</code>/<code>aria-posinset</code>).</li><li><b>Provide in-app Search / Export.</b> Because browser <code>Ctrl+F</code> and Print miss unmounted rows.</li></ul><h3>Adjusting <code>scrollTop</code> when off-screen row heights change</h3><p><b>Under the hood: variable-height jump bug.</b> When dynamically measured rows change height <em>above</em> the viewport, you must shift <code>scrollTop</code> by the height delta so visible text does not jump.</p><h3>Combining cursor pagination with JS virtualisation</h3><p><b>Browser clamping limit:</b> above ~15M–33M px container height, browsers clamp scroll coordinates; libraries like <code>@tanstack/react-virtual</code> handle scaled scrolling.</p>
+  <h4>Virtualisation checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Virtualisation checklist"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Solution</th></tr></thead>
+  <tbody><tr><th scope="row">DOM cost</th><td>Constant <code>~visible + 2×overscan</code> rows (regardless of <code>TOTAL</code>!)</td></tr><tr><th scope="row">Positioning</th><td>Spacer <code>height: total * ROW</code> + <b><code>transform: translateY(start * ROW)</code></b></td></tr><tr><th scope="row">Scroll perf</th><td>Use <code>overscan</code> (3–6) + cheap memoized row components</td></tr><tr><th scope="row">Variable heights</th><td>Use <b><code>@tanstack/react-virtual</code></b> (estimated → measured + scroll adjustment)</td></tr><tr><th scope="row">Trade-offs</th><td>Breaks <code>Ctrl+F</code>, Print, Select-All &amp; focus if unguarded — add ARIA counts + in-app search</td></tr></tbody></table></div>
+  <p>For 300–1,500 rows, test <b>CSS <code>content-visibility: auto</code></b> first — preserves <code>Ctrl+F</code>!</p>
+  
+  <h3>Non-obvious CSS limit</h3><ul><li><b>Browser max element height.</b> Above ~15M–33M px (e.g. 1M rows × 50 px = 50M px), browsers clamp element heights — libraries handle virtual coordinate scaling.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools check:</b> verify DOM node count stays steady (~20 rows) while scrolling and 60 fps holds under 4× CPU slowdown on a mobile profile.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ROW = <span class="n">40</span>, vh = <span class="n">600</span>, top = <span class="n">4000</span>, overscan = <span class="n">3</span>;
+<span class="k">const</span> first = Math.<span class="f">floor</span>(top / ROW);
+console.<span class="f">log</span>(<span class="s">'first:'</span>, first, <span class="s">'| slice:'</span>, first - overscan, <span class="s">'to'</span>, first + Math.<span class="f">ceil</span>(vh / ROW) + overscan);</code></pre></div><p><b>You should see:</b> <code>first: 100 | slice: 97 to 118</code> — 21 rows drawn instead of 10,000.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers first <b>question whether 10,000 rows need one scroll view</b>, separate <b>DOM cost from network cost</b>, write the <b>exact <code>translateY</code> windowing math</b>, compare <b><code>content-visibility: auto</code></b>, and explicitly cover <b><code>Ctrl+F</code>, focus retention, <code>aria-rowcount</code>, variable heights, and max-height clamping</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/content-visibility" target="_blank" rel="noopener noreferrer">MDN: <code>content-visibility</code> (CSS Alternative)</a></li><li><a href="https://tanstack.com/virtual/latest" target="_blank" rel="noopener noreferrer">TanStack Virtual Docs</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowcount" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA: <code>aria-rowcount</code> &amp; <code>aria-rowindex</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare that with the pure-CSS alternative when you only have 300–1,500 rows and want <code>Ctrl+F</code> to keep working:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Fixed-height VirtualList from scratch</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> ROW_HEIGHT = <span class="n">44</span>;
+<span class="k">const</span> VIEWPORT_HEIGHT = <span class="n">528</span>; <span class="c">// 12 visible rows</span>
+<span class="k">const</span> OVERSCAN = <span class="n">4</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">VirtualList</span>({ items }) {
+  <span class="k">const</span> [scrollTop, setScrollTop] = <span class="f">useState</span>(<span class="n">0</span>);
+
+  <span class="k">const</span> first = Math.<span class="f">floor</span>(scrollTop / ROW_HEIGHT);
+  <span class="k">const</span> visibleCount = Math.<span class="f">ceil</span>(VIEWPORT_HEIGHT / ROW_HEIGHT);
+  <span class="k">const</span> start = Math.<span class="f">max</span>(<span class="n">0</span>, first - OVERSCAN);
+  <span class="k">const</span> end = Math.<span class="f">min</span>(items.length, first + visibleCount + OVERSCAN);
+  <span class="k">const</span> slice = items.<span class="f">slice</span>(start, end);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>
+      <span class="a">role</span>=<span class="s">&quot;list&quot;</span>
+      <span class="a">aria-rowcount</span>={items.length}
+      <span class="a">onScroll</span>={(e) =&gt; <span class="f">setScrollTop</span>(e.currentTarget.scrollTop)}
+      <span class="a">style</span>={{ height: VIEWPORT_HEIGHT, overflowY: <span class="s">'auto'</span>, position: <span class="s">'relative'</span> }}
+    &gt;
+      {<span class="c">/* Full-height spacer keeps native scrollbar honest */</span>}
+      <span class="t">&lt;div</span> <span class="a">style</span>={{ height: items.length * ROW_HEIGHT, position: <span class="s">'relative'</span> }}&gt;
+        {<span class="c">/* Shift only the rendered slice using GPU-friendly transform */</span>}
+        <span class="t">&lt;div</span> <span class="a">style</span>={{ transform: <span class="s">`translateY(${start * ROW_HEIGHT}px)`</span> }}&gt;
+          {slice.<span class="f">map</span>((item, i) =&gt; (
+            <span class="t">&lt;div</span>
+              <span class="a">key</span>={item.id} <span class="c">// NEVER array index!</span>
+              <span class="a">role</span>=<span class="s">&quot;listitem&quot;</span>
+              <span class="a">aria-posinset</span>={start + i + <span class="n">1</span>}
+              <span class="a">aria-setsize</span>={items.length}
+              <span class="a">style</span>={{ height: ROW_HEIGHT, display: <span class="s">'flex'</span>, alignItems: <span class="s">'center'</span> }}
+            &gt;
+              {item.label}
+            <span class="t">&lt;/div</span>&gt;
+          ))}
+        <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Outer container handles scrolling (<code>overflowY: 'auto'</code>); inner spacer sets exact full height (<code>items.length * ROW_HEIGHT</code>) for a truthful native scrollbar.</p><p>Pure <code>O(1)</code> math picks <code>[start, end)</code> — only ~20 rows exist in the DOM whether <code>items.length</code> is <code>500</code> or <code>100,000</code>!</p><p><code>transform: translateY(start * ROW_HEIGHT)</code> moves the slice on the compositor without triggering full layout recalculations.</p><p>Stable <b><code>key={item.id}</code></b> + <b><code>aria-setsize</code> / <code>aria-posinset</code></b> keep row state safe and screen readers accurately informed.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">2 of 2: Zero-JS alternative: CSS content-visibility: auto</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.catalog-row</span> {
+  <span class="a">content-visibility</span>: auto;
+  <span class="a">contain-intrinsic-size</span>: auto <span class="n">44px</span>; <span class="c">/* prevents scrollbar jump! */</span>
+}</code></pre></div>
+    
+    <div class="notes"><p>Browser skips layout &amp; paint for off-screen rows while keeping them in the DOM — <b><code>Ctrl+F</code> find-in-page keeps working.</b> Note: DOM memory is still used for all rows.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/virtualisation">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Compute the exact slice &amp; offset</h4><p><b>Task:</b> Rows are <code>50px</code> tall, viewport is <code>500px</code>, <code>overscan = 2</code>, <code>scrollTop = 1000px</code> (<code>total = 10,000</code>). Compute <code>start</code>, <code>end</code>, and <code>offsetY</code>.</p>
+      <details><summary>Show a hint</summary><p><code>first = scrollTop / rowHeight</code>.</p></details><details><summary>Show the answer</summary><p><code>first = 20</code>, <code>visible = 10</code>. With <code>overscan = 2</code>: <code>start = 18</code>, <code>end = 32</code> (<b>14 rows rendered</b>), <code>offsetY = 18 * 50 = 900px</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Argue against virtualising 80 rows</h4><p><b>Task:</b> A dev proposes adding <code>@tanstack/react-virtual</code> to a 80-row settings table. What do you say?</p>
+      <details><summary>Show a hint</summary><p>Cost vs benefit.</p></details><details><summary>Show the answer</summary><p>80 simple rows are cheap — virtualising adds code complexity, breaks <code>Ctrl+F</code> and printing, and gains almost nothing. Measure first.</p></details></div><div class="exercise"><h4>Exercise 3: What breaks if you omit <code>aria-setsize</code> / <code>aria-posinset</code>?</h4><p><b>Task:</b> A blind screen-reader user scrolls a 10,000-row virtual list showing 20 DOM rows. What does the screen reader announce?</p>
+      <details><summary>Show a hint</summary><p>What exists in the DOM?</p></details><details><summary>Show the answer</summary><p>It falsely announces <em>'List of <b>20 items</b>'</em> — completely hiding the other 9,980 rows. Always add ARIA total/position attributes.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Virtualisation reduces the API JSON download size.</p><p><b>Reality:</b> No — it limits <b>DOM rendering</b> only. Pair with server pagination/cursors for smaller network payloads.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every list over 50 items should be virtualised.</p><p><b>Reality:</b> False — breaks <code>Ctrl+F</code>, printing, and adds complexity. Measure first; try <code>content-visibility: auto</code> for medium lists.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using <code>key={index}</code> is safe inside a virtualised list.</p><p><b>Reality:</b> Index reuse causes recycled DOM rows to flash stale images or typed input text — always use <b><code>item.id</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Browser <code>Ctrl+F</code> works identically on virtualised lists.</p><p><b>Reality:</b> It <b>misses</b> every off-screen row because unmounted rows don't exist in the DOM.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Fixed-height <code>scrollTop / ROW_HEIGHT</code> handles variable heights automatically.</p><p><b>Reality:</b> Variable heights require estimating, measuring with <code>ResizeObserver</code>, and adjusting offsets — use <b><code>@tanstack/react-virtual</code></b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>key={index}</code> inside a virtualised slice.</li><li>Forgetting overscan (causing white flashes during fast flick scrolling).</li><li>Forgetting <code>aria-rowcount</code> / <code>aria-setsize</code> for screen readers.</li><li>Hand-rolling variable-height measurement + scroll-jump fixes instead of using TanStack Virtual.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>On <code>logs.example/stream</code>, rendering 10,000 rows creates tens of thousands of DOM nodes even though only ~15 fit on screen. First I check whether search or cursor pagination is better — because virtualisation cuts DOM cost, not network payload. When continuous scroll is required, I size a spacer to <code>total * rowHeight</code>, compute <code>first = floor(scrollTop / rowHeight)</code> with overscan, render only that slice with <code>item.id</code> keys, and shift it via <code>transform: translateY</code>. I flag trade-offs — broken <code>Ctrl+F</code>, print, focus loss, variable heights (use TanStack Virtual), and <code>aria-setsize</code> — and consider <code>content-visibility: auto</code> on medium lists.</p><p>For truly massive datasets above hundreds of thousands of rows, browsers clamp CSS container heights around 15 to 33 million pixels, so battle-tested libraries also add virtual coordinate scaling on top of ResizeObserver measurement.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Does virtualisation shrink the API response?</summary><p>No — it only cuts DOM nodes and rendering work. Combine with cursor pagination to shrink network downloads.</p></details><details><summary>What does <code>content-visibility: auto</code> do differently from JS virtualisation?</summary><p>Keeps all nodes in the DOM so <code>Ctrl+F</code> still works, while letting the browser skip layout and paint for off-screen items.</p></details><details><summary>Why shift rows with <code>transform: translateY(...)</code> instead of <code>padding-top</code> or <code>top</code>?</summary><p><code>transform</code> runs on the compositor layer without triggering layout recalculation on every scroll frame.</p></details><details><summary>How do you inform screen readers of the real list size?</summary><p>Use <code>aria-rowcount</code>/<code>aria-rowindex</code> (for grids/tables) or <code>aria-setsize</code>/<code>aria-posinset</code> (for lists).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does a virtualised <code>logs.example/stream</code> break browser <code>Ctrl+F</code> find-in-page, and how do you mitigate it?</summary><h4>Answer</h4><p>Off-screen rows are unmounted from the DOM so <code>Ctrl+F</code> cannot see them; provide an in-app search/filter or use CSS <code>content-visibility: auto</code> on smaller lists.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What goes wrong if you use <code>key={index}</code> inside a virtualised slice on <code>logs.example/stream</code>?</summary><h4>Answer</h4><p>As the slice window shifts, React reuses row instances across different log entries, leaking focus, selection, or input state into the wrong rows.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> When should you choose CSS <code>content-visibility: auto</code> over JS virtualisation?</summary><h4>Answer</h4><p>For medium lists (300–1,500 items) where preserving native <code>Ctrl+F</code> find-in-page and print matters more than minimizing DOM node count.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why do virtualised lists add overscan rows above and below the viewport?</summary><h4>Answer</h4><p>To prevent blank white flashes during fast wheel or touch flick scrolling while React renders the entering rows.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What breaks for a screen-reader user if a 10,000-row virtual list omits <code>aria-setsize</code> and <code>aria-posinset</code>?</summary><h4>Answer</h4><p>The screen reader announces only the ~20 mounted DOM rows, hiding the true dataset size and row position.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why does virtualisation still need server cursor pagination on very large feeds?</summary><h4>Answer</h4><p>Virtualisation reduces DOM rendering work only; it does not reduce API JSON payload size or initial download time.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>First question the UX (search/pagination also shrink <b>network</b> payloads).</li><li>Math: spacer <code>total * ROW</code>, <code>first = floor(scrollTop / ROW)</code>, <b><code>translateY(start * ROW)</code></b>.</li><li>Always use <b>overscan</b>, <b>stable <code>item.id</code> keys</b>, and <b><code>aria-setsize</code>/<code>aria-rowcount</code></b>.</li><li>Note trade-offs: breaks <b><code>Ctrl+F</code></b>, print, focus; use <b><code>content-visibility</code></b> for medium lists &amp; <b>TanStack Virtual</b> for variable heights.</li><li>Keep each row cheap too — 20 slow rows still drop frames.</li><li>Watch browser max element height (~15M–33M px) on extreme datasets.</li></ul><p><b>The one rule to remember:</b> Render only the viewport plus overscan — and name what virtualisation breaks before shipping it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/catalog-5000-dom-gpu-heap.html">Render a 5,000-product catalog without drowning the DOM, the GPU or the heap</a> <span class="tag Hard">Hard</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtual-dom-reconciliation-keys.html">Virtual DOM, reconciliation and why list keys matter</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/virtualisation">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/react-lazy-code-splitting.html"><small>Previous</small>Route-level code splitting with React.lazy: loading states, prefetch and chunk errors</a><a class="next" href="../react/react-profiler-slow-device-list.html"><small>Next</small>Use the React Profiler to find and fix a slow, re-rendering device list</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

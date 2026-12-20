@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Toggle Switch · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/toggle-switch">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">toggle-switch</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">toggle-switch</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Toggle Switch</h1>
+  <p class="lede">You will be able to build an on/off toggle switch that looks like a sliding switch, is announced correctly by screen readers ('Wi-Fi, switch, on'), works with Space and Enter, has a visible focus style, supports disabled and controlled states, and can submit with a form.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a toggle switch.</li><li>Which HTML and ARIA would you use, and why?</li><li>How does a screen reader know whether it is on or off?</li><li>How would this work inside a form?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see you pick the right semantics (a button with role=&quot;switch&quot; and aria-checked, or a styled checkbox), handle the label properly, keep animation optional, and make the component work for keyboard and screen reader users, not just look right.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Toggle switch</dt><dd>A control with two states, on and off, that takes effect immediately, like a light switch.</dd></div><div><dt>role=&quot;switch&quot;</dt><dd>The ARIA role for an on/off control. Screen readers announce it as 'switch, on' or 'switch, off'.</dd></div><div><dt>aria-checked</dt><dd>Tells assistive technology whether the switch is on (<code>true</code>) or off (<code>false</code>).</dd></div><div><dt>Checkbox</dt><dd><code>&lt;input type=&quot;checkbox&quot;&gt;</code> is also an on/off control; it can be styled as a switch and submits with forms natively.</dd></div><div><dt>Label</dt><dd>The visible text naming the switch, such as 'Email notifications'. It must be programmatically linked.</dd></div><div><dt>Controlled</dt><dd>The parent passes <code>checked</code> and <code>onChange</code>; the switch displays it.</dd></div><div><dt>Track and thumb</dt><dd>The visual parts: the rounded background (track) and the circle that slides (thumb).</dd></div><div><dt>Focus-visible</dt><dd>The focus style shown to keyboard users.</dd></div><div><dt>Disabled</dt><dd>Cannot be toggled; announced as dimmed or unavailable.</dd></div><div><dt>Hidden input</dt><dd>An <code>&lt;input type=&quot;hidden&quot;&gt;</code> that carries the switch value when a form is submitted, used with a button-based switch.</dd></div><div><dt>prefers-reduced-motion</dt><dd>A user setting to reduce animation; the thumb can jump instead of slide.</dd></div><div><dt>Switch vs checkbox</dt><dd>A switch takes effect immediately; a checkbox is usually confirmed with a submit button.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A light switch on the wall</h4><p>You flip it and the light changes straight away, you can feel which way it is pointing, and it has a label underneath saying which room it controls. A good digital switch is the same: immediate, clearly on or off, and labelled.</p>
+    <ul><li><b>role=&quot;switch&quot;</b> Telling everyone it is a light switch, not a doorbell.</li><li><b>aria-checked</b> Which way the switch is pointing.</li><li><b>Label</b> The sticker saying which light it controls.</li><li><b>Focus ring</b> A little glow so you can find it in the dark.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Choose semantics: button role=&quot;switch&quot; or a checkbox styled as a switch<small>right semantics</small></div><div><b>2</b> Link a visible label<small>label</small></div><div><b>3</b> Toggle state on click; Space/Enter work because it is a button or checkbox<small>aria-checked</small></div><div><b>4</b> Reflect state with aria-checked (or the checkbox's checked)<small>keyboard for free</small></div><div><b>5</b> Style track, thumb, focus, disabled, and respect reduced motion<small>focus and motion</small></div></div>
+    <figcaption>Build the switch on a native element: a <code>&lt;button role=&quot;switch&quot; aria-checked&gt;</code> or an <code>&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot;&gt;</code>. Link a visible label, toggle the state on click, let the native element give you keyboard support, style the track, thumb and focus, and add a hidden input or use the checkbox for forms.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A toggle switch is just an on/off control, but it is easy to build one that only works with a mouse. If you make it from a <code>&lt;div&gt;</code> with an onClick, keyboard users cannot reach it and screen readers do not know what it is or whether it is on. Start from a native element instead. The simplest robust choice is a <code>&lt;button type=&quot;button&quot; role=&quot;switch&quot; aria-checked={on}&gt;</code>: buttons are focusable and respond to Space and Enter, the switch role makes screen readers say 'switch', and aria-checked tells them 'on' or 'off'. Another good option is <code>&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot;&gt;</code> styled to look like a switch, which also submits with forms by itself.</p><p>The label matters as much as the control. Put visible text next to it and link them: wrap both in a <code>&lt;label&gt;</code> for a checkbox, or use <code>aria-labelledby</code> pointing at the text for a button. Do not change the label to 'On' and 'Off'; the state is already announced, and the label should say what the switch controls ('Dark mode').</p><p>Styling is the fun part: a rounded track and a circular thumb that moves with <code>transform: translateX()</code> when on. Use a strong <code>:focus-visible</code> outline, show disabled states clearly, and make sure on and off differ by more than colour (thumb position does this). Wrap the slide animation in <code>prefers-reduced-motion: no-preference</code>. For React, support controlled use (<code>checked</code> and <code>onCheckedChange</code>) and, if the switch must submit with a form, render a hidden input carrying its value.</p><h3>Step 1: Pick the element</h3>
+      <p><b>What:</b> <code>&lt;button type=&quot;button&quot; role=&quot;switch&quot; aria-checked={checked} onClick={() =&gt; setChecked(c =&gt; !c)}&gt;</code>. <b>Why:</b> Button gives focus, Space and Enter for free; role and aria-checked give the meaning.</p>
+      
+  
+  
+  
+  <h4>Choosing the element</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing the element"><table>
+  <thead><tr><th scope="col">Option</th><th scope="col">Pros</th><th scope="col">Cons</th></tr></thead>
+  <tbody><tr><th scope="row">&lt;button role=&quot;switch&quot; aria-checked&gt;</th><td>Focus and keys for free, easy to style</td><td>Needs a hidden input for forms</td></tr><tr><th scope="row">&lt;input type=&quot;checkbox&quot; role=&quot;switch&quot;&gt;</th><td>Submits with forms, label via &lt;label&gt;</td><td>Styling native checkboxes takes more CSS</td></tr><tr><th scope="row">&lt;div onClick&gt;</th><td>None</td><td>Not focusable, no keyboard, no role or state</td></tr></tbody></table></div>
+  <p>Both native options are fine; the div is not.</p><h3>Step 2: Link the label</h3>
+      <p><b>What:</b> <code>&lt;span id={labelId}&gt;Email notifications&lt;/span&gt;</code> and <code>aria-labelledby={labelId}</code> on the button. Clicking the text can also toggle it if you wrap both in a clickable container or use htmlFor with a checkbox. <b>Why:</b> Screen readers announce 'Email notifications, switch, off'.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model what a screen reader announces from the attributes:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">announce</span>({ label, role, checked, disabled }) {
+  <span class="k">return</span> [label, role, checked ? <span class="s">'on'</span> : <span class="s">'off'</span>, disabled ? <span class="s">'dimmed'</span> : <span class="s">''</span>].<span class="f">filter</span>(Boolean).<span class="f">join</span>(<span class="s">', '</span>);
+}
+console.<span class="f">log</span>(<span class="f">announce</span>({ label: <span class="s">'Email notifications'</span>, role: <span class="s">'switch'</span>, checked: <span class="n">false</span> }));
+console.<span class="f">log</span>(<span class="f">announce</span>({ label: <span class="s">'Dark mode'</span>, role: <span class="s">'switch'</span>, checked: <span class="n">true</span>, disabled: <span class="n">true</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Email notifications, switch, off
+Dark mode, switch, on, dimmed</pre><p>The label names it, the role says what it is, aria-checked says its state.</p></div>
+  <h3>Step 3: Style the track and thumb</h3>
+      <p><b>What:</b> The button is the track (<code>width: 44px; height: 24px; border-radius: 999px</code>), a span inside is the thumb, moved with <code>transform: translateX(20px)</code> when <code>[aria-checked=&quot;true&quot;]</code>. <b>Why:</b> Styling from the aria attribute keeps visuals and semantics in sync.</p>
+      
+  
+  
+  
+  <h3>Step 4: Focus, disabled and motion</h3>
+      <p><b>What:</b> <code>:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }</code>, <code>:disabled { opacity: 0.5; cursor: not-allowed; }</code>, and only animate the thumb when <code>prefers-reduced-motion: no-preference</code>. <b>Why:</b> Keep at least 3:1 contrast between the track and the background.</p>
+      
+  
+  
+  
+  <h3>Step 5: Controlled and uncontrolled</h3>
+      <p><b>What:</b> Accept <code>checked</code>, <code>defaultChecked</code> and <code>onCheckedChange</code>; if <code>checked</code> is provided, do not keep internal state. <b>Why:</b> Settings pages usually control switches and save changes immediately.</p>
+      
+  
+  
+  
+  <h3>Step 6: Forms</h3>
+      <p><b>What:</b> With a button switch, render <code>&lt;input type=&quot;hidden&quot; name={name} value={checked ? 'on' : 'off'} /&gt;</code>. With a checkbox switch, the native checkbox submits itself. <b>Why:</b> Remember a switch should take effect immediately; if changes need confirming, a checkbox may be the better UI.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A switch that looks polished and works for mouse, touch, keyboard and screen reader users, in settings pages and forms.</p><p><b>What it does not:</b> role=&quot;switch&quot; on a div does not make it keyboard accessible. The native element provides focus and key handling.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A design system Switch</h3><p>Once you're comfortable with the component, provide it in the design system with consistent sizes, labels and focus styles, so product teams never rebuild it.</p><h3>Optimistic saving with rollback</h3><p>For switches that save to a server, show optimistic state with a rollback and an error message if saving fails.</p><h3>Switch or checkbox?</h3><p>Decide when to use a switch versus a checkbox: switches for immediate settings, checkboxes for choices confirmed with a submit button.</p><h3>Screen reader testing</h3><p>Test with VoiceOver and NVDA; some screen readers announce switches slightly differently, so check the experience is clear.</p><h3>Build and verify</h3><ul><li><b>Mouse.</b> Click toggles it.</li><li><b>Keyboard.</b> Tab to it, Space toggles, focus visible.</li><li><b>Screen reader.</b> Announces label, switch, on/off.</li></ul>
+  <h4>Toggle switch mistakes</h4><div class="scroll" tabindex="0" role="region" aria-label="Toggle switch mistakes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Cannot reach it with Tab</th><td>Built from a div</td><td>Use a button or checkbox</td></tr><tr><th scope="row">Announced as 'button' with no state</th><td>Missing role or aria-checked</td><td>role=&quot;switch&quot; aria-checked</td></tr><tr><th scope="row">Announced with no name</th><td>Label not linked</td><td>aria-labelledby or &lt;label&gt;</td></tr><tr><th scope="row">Value missing on form submit</th><td>Button switch without hidden input</td><td>Hidden input or checkbox</td></tr><tr><th scope="row">State shown only by colour</th><td>Same thumb position for on and off</td><td>Move the thumb; add icons if needed</td></tr></tbody></table></div>
+  <p>Native element + role + state + label covers almost everything.</p>
+  
+  <h3>Keyboard</h3><ul><li><b>Button.</b> Space and Enter toggle it.</li><li><b>Checkbox.</b> Space toggles it.</li></ul>
+  <h3>What to measure</h3><ul><li>Keyboard and screen reader checks; colour contrast of track and focus ring.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> checked = <span class="n">false</span>;
+<span class="k">const</span> toggle = () =&gt; (checked = !checked);
+<span class="f">toggle</span>();
+console.<span class="f">log</span>(<span class="s">'aria-checked ='</span>, <span class="f">String</span>(checked));</code></pre></div><p><b>You should see:</b> <code>aria-checked = true</code>. The attribute must always mirror the state.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer chooses a native element with role switch and aria-checked (or a checkbox), links a label, styles from the state attribute with visible focus and reduced motion, supports controlled use and forms, and avoids colour-only state.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/switch/" target="_blank" rel="noopener noreferrer">W3C WAI: Switch Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/switch_role" target="_blank" rel="noopener noreferrer">MDN: ARIA switch role</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion" target="_blank" rel="noopener noreferrer">MDN: prefers-reduced-motion</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>What a screen reader reads from the switch's attributes:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accessible Switch component with controlled mode and form support</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Switch</span>({ label, checked: controlled, defaultChecked = <span class="n">false</span>, onCheckedChange, disabled = <span class="n">false</span>, name }) {
+  <span class="k">const</span> isControlled = controlled !== <span class="n">undefined</span>;
+  <span class="k">const</span> [internal, setInternal] = <span class="f">useState</span>(defaultChecked);
+  <span class="k">const</span> checked = isControlled ? controlled : internal;
+  <span class="k">const</span> labelId = <span class="f">useId</span>();
+
+  <span class="k">function</span> <span class="f">toggle</span>() {
+    <span class="k">const</span> next = !checked;
+    <span class="k">if</span> (!isControlled) <span class="f">setInternal</span>(next);
+    onCheckedChange?.(next);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;switch-row&quot;</span>&gt;
+      <span class="t">&lt;span</span> <span class="a">id</span>={labelId} <span class="a">onClick</span>={() =&gt; !disabled &amp;&amp; <span class="f">toggle</span>()}&gt;{label}<span class="t">&lt;/span</span>&gt;
+      <span class="t">&lt;button</span>
+        <span class="a">type</span>=<span class="s">&quot;button&quot;</span>
+        <span class="a">role</span>=<span class="s">&quot;switch&quot;</span>
+        <span class="a">aria-checked</span>={checked}
+        <span class="a">aria-labelledby</span>={labelId}
+        <span class="a">disabled</span>={disabled}
+        <span class="a">onClick</span>={toggle}
+        <span class="a">className</span>=<span class="s">&quot;switch&quot;</span>
+      &gt;
+        <span class="t">&lt;span</span> <span class="a">className</span>=<span class="s">&quot;thumb&quot;</span> <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span> /&gt;
+      <span class="t">&lt;/button</span>&gt;
+      {name &amp;&amp; <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;hidden&quot;</span> <span class="a">name</span>={name} <span class="a">value</span>={checked ? <span class="s">'on'</span> : <span class="s">'off'</span>} /&gt;}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">/* CSS
+.switch { width: 44px; height: 24px; border-radius: 999px; border: 0; padding: 2px;
+          background: #9ca3af; cursor: pointer; }
+.switch[aria-checked=&quot;true&quot;] { background: #2563eb; }
+.thumb { display: block; width: 20px; height: 20px; border-radius: 50%; background: white; }
+.switch[aria-checked=&quot;true&quot;] .thumb { transform: translateX(20px); }
+.switch:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.switch:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) { .thumb { transition: transform 150ms ease; } }
+*/</span>
+
+<span class="c">// &lt;Switch label=&quot;Email notifications&quot; checked={prefs.email} onCheckedChange={(v) =&gt; save('email', v)} /&gt;</span></code></pre></div>
+    
+    <div class="notes"><p>The control is a native button with role=&quot;switch&quot;, so it is focusable and toggles with Space and Enter.</p><p>aria-checked mirrors the state and aria-labelledby links the visible label, giving 'Email notifications, switch, off'.</p><p>Clicking the label text also toggles it, as users expect.</p><p>The component is controlled when <code>checked</code> is passed and uncontrolled otherwise.</p><p>A hidden input carries the value for forms when <code>name</code> is given.</p><p>CSS styles the track and thumb from aria-checked, shows a clear focus ring, a disabled look, and only animates for users who allow motion.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: From attributes to announcement</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">announce</span>({ label, role, checked, disabled }) {
+  <span class="k">return</span> [label, role, checked ? <span class="s">'on'</span> : <span class="s">'off'</span>, disabled ? <span class="s">'dimmed'</span> : <span class="s">''</span>].<span class="f">filter</span>(Boolean).<span class="f">join</span>(<span class="s">', '</span>);
+}
+console.<span class="f">log</span>(<span class="f">announce</span>({ label: <span class="s">'Email notifications'</span>, role: <span class="s">'switch'</span>, checked: <span class="n">false</span> }));
+console.<span class="f">log</span>(<span class="f">announce</span>({ label: <span class="s">'Dark mode'</span>, role: <span class="s">'switch'</span>, checked: <span class="n">true</span>, disabled: <span class="n">true</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>Email notifications, switch, off
+Dark mode, switch, on, dimmed</samp></pre>
+    <div class="notes"><p>Exact wording varies between screen readers, but these three pieces must be present.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/toggle-switch">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Choose semantics</h4><p><b>Task:</b> Why is <code>&lt;div className=&quot;switch&quot; onClick={toggle}&gt;</code> not acceptable?</p>
+      <details><summary>Show a hint</summary><p>Think keyboard and screen reader.</p></details><details><summary>Show the answer</summary><p>It is not focusable, ignores Space and Enter, and has no role or state for screen readers. Use a button with role=&quot;switch&quot; or a checkbox.</p></details></div><div class="exercise"><h4>Exercise 2: Label text</h4><p><b>Task:</b> Should the label change from 'Notifications on' to 'Notifications off'?</p>
+      <details><summary>Show a hint</summary><p>Is the state already announced?</p></details><details><summary>Show the answer</summary><p>No. Keep a stable label ('Notifications'); aria-checked announces on or off.</p></details></div><div class="exercise"><h4>Exercise 3: Form submission</h4><p><b>Task:</b> A settings form posts with a regular submit. How does a button-based switch send its value?</p>
+      <details><summary>Show a hint</summary><p>Buttons do not submit values like inputs.</p></details><details><summary>Show the answer</summary><p>Render a hidden input with the switch's name and value, or use a checkbox styled as a switch.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> role=&quot;switch&quot; makes any element accessible.</p><p><b>Reality:</b> You still need focus and keyboard support; use a native element.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Colour alone shows the state.</p><p><b>Reality:</b> Users with colour vision deficiency need another cue, like thumb position.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The label should say On/Off.</p><p><b>Reality:</b> The state is announced separately; the label names the setting.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Switches and checkboxes are interchangeable in UX.</p><p><b>Reality:</b> Switches act immediately; checkboxes usually need a submit.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Animations are harmless.</p><p><b>Reality:</b> Respect prefers-reduced-motion.</p></div><h3>Mistakes to avoid</h3><ul><li>Building it from a div.</li><li>Forgetting aria-checked.</li><li>No linked label.</li><li>No focus style.</li><li>Button switch without form value.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>I build the switch on a native element: a button with type=&quot;button&quot;, role=&quot;switch&quot; and aria-checked bound to the state, which gives focus and Space/Enter for free, or a checkbox with role=&quot;switch&quot; if it needs to submit natively. A visible label is linked with aria-labelledby, so screen readers say 'Email notifications, switch, off'; the label names the setting and never changes to On/Off. Clicking toggles the state with a single toggle function that supports controlled use via checked and onCheckedChange, or internal state. I style the track and thumb from the aria-checked attribute, move the thumb so state isn't colour-only, add a strong focus-visible outline and disabled styling, and only animate when prefers-reduced-motion allows. For forms, a hidden input carries the value.</p><p>Close with: native element, switch role, live state, linked label.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>When would you choose a checkbox instead?</summary><p>When the choice is confirmed later with a submit button, or native form submission matters.</p></details><details><summary>How do you handle a failed save?</summary><p>Show the new state optimistically, then roll back and show an error if the request fails.</p></details><details><summary>What about a loading state?</summary><p>Use aria-busy or disable briefly, and keep the label and state announced.</p></details><details><summary>How large should the touch target be?</summary><p>At least 24×24 CSS px (WCAG 2.2), ideally around 44×44 including padding.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which attributes make a button a switch for screen readers?</summary><h4>Answer</h4><p>role=&quot;switch&quot; and aria-checked.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why use a native button?</summary><h4>Answer</h4><p>It is focusable and responds to Space and Enter without extra code.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does aria-checked=&quot;true&quot; announce?</summary><h4>Answer</h4><p>On.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you link the visible label to a button switch?</summary><h4>Answer</h4><p>aria-labelledby pointing at the label's id.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How can a button switch submit with a form?</summary><h4>Answer</h4><p>With a hidden input carrying its value.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How should the state differ visually besides colour?</summary><h4>Answer</h4><p>Thumb position (and optionally icons).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Native button with role=&quot;switch&quot; and aria-checked (or a checkbox).</li><li>Linked, stable label.</li><li>Focus-visible, disabled and reduced-motion styles.</li><li>Controlled/uncontrolled props and form support.</li><li>Switch = immediate effect; checkbox = confirm later.</li><li>State not by colour alone.</li></ul><p><b>The one rule to remember:</b> Native element, switch role, live state, real label.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/counter-quantity-stepper.html">Counter / Quantity Stepper (step, min, max)</a> <span class="tag Easy">Easy</span></li><li><a href="../css/semantic-html-landmarks.html">Semantic HTML5 landmarks, and button vs clickable div</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/toggle-switch">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/counter-quantity-stepper.html"><small>Previous</small>Counter / Quantity Stepper (step, min, max)</a><a class="next" href="../machine/textarea-character-counter.html"><small>Next</small>Textarea with Character Counter</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

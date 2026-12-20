@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Building a chat interface: message state, stop, retry, regenerate and scrolling · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ai-chat-ui-state-scroll">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/ai">AI Interfaces</a></li><li aria-current="page">ai-chat-ui-state-scroll</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">ai-chat-ui-state-scroll</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/ai">ai</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/ux">ux</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a></p>
+  <h1>Building a chat interface: message state, stop, retry, regenerate and scrolling</h1>
+  <p class="lede">You will be able to engineer a <b>ChatGPT/Claude-grade chat UI</b> — <b>clean message state machine (<code>pending | streaming | done | stopped | error</code>), smart stick-to-bottom auto-scroll (never fight the user reading above), optimistic user sends, Stop/Retry/Regenerate without duplicate messages, keyboard composer UX, and virtualizing long threads</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you model <b>message state</b> in an AI chat interface with <b>Stop, Retry, and Regenerate</b>?</li><li>How do you implement <b>auto-scroll while streaming</b> <em>without</em> ripping the screen away when the user scrolls up?</li><li>What subtle bugs break <b>composer keyboard UX</b>, <b>Regenerate</b>, and <b>long conversations</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic hands-on AI product engineering question. Interviewers immediately test <b>stick-to-bottom scroll logic (<code>atBottom</code> threshold — stop hijacking scroll when the user scrolls up)</b>, <b>explicit message status states</b>, <b>preventing duplicate messages on Retry / Regenerate</b>, <b>IME-safe <code>Enter</code> vs <code>Shift+Enter</code></b>, and <b>persisting drafts + handling concurrent Stop→Send races</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Message state machine</dt><dd>Per-message status: <b><code>queued | streaming | complete | stopped | error</code></b> — never scattered booleans (<code>isLoading &amp;&amp; !isStopped &amp;&amp; ...</code>).</dd></div><div><dt>Stick-to-bottom auto-scroll</dt><dd>Auto-scrolls to newest token <b>ONLY while the user is near the bottom</b> (e.g. <code>&lt;= 80px</code>); pause the instant they scroll up.</dd></div><div><dt>Scroll threshold (<code>distanceFromBottom</code>)</dt><dd><code>scrollHeight - scrollTop - clientHeight &lt;= 80</code> — true means <em>follow stream</em>; false means <em>show floating 'Jump to latest ↓' button</em>.</dd></div><div><dt>Optimistic user message</dt><dd>Renders user's message with a <b><code>clientId</code></b> immediately on Enter — marks <b><code>Failed · Retry</code></b> (keeps text) if network drops.</dd></div><div><dt>Regenerate semantics</dt><dd>Creates a <b>new assistant version (<code>branch</code> or replace target)</b> using the <b>same preceding user prompt</b> — <b>NEVER duplicates the user prompt.</b></dd></div><div><dt>Retry failed prompt</dt><dd>Re-submits using the <b>same <code>clientId</code> / <code>Idempotency-Key</code></b> so a flaky retry never inserts two identical messages.</dd></div><div><dt>Run ID (<code>activeRunId</code>) race guard</dt><dd>Incrementing run token per Send/Regenerate — clicking <b>Stop</b> then immediately <b>Send</b> must NEVER let old stream's trailing chunk corrupt the new reply.</dd></div><div><dt>IME composition trap (<code>isComposing</code>)</dt><dd>Pressing <b><code>Enter</code> to confirm a Japanese/Chinese/Korean word</b> must <b>NOT</b> submit the chat. Check <b><code>!e.nativeEvent.isComposing</code></b>.</dd></div><div><dt><code>Enter</code> vs <code>Shift+Enter</code></dt><dd><code>Enter</code> sends; <code>Shift+Enter</code> inserts a newline; auto-growing <code>&lt;textarea&gt;</code> capped at max height.</dd></div><div><dt><code>overflow-anchor: none</code></dt><dd>Prevents browser scroll-anchoring quirks fighting your stick-to-bottom logic while streaming.</dd></div><div><dt>Draft persistence</dt><dd>Saving unsent composer text per <code>conversationId</code> in memory/<code>localStorage</code> (switch threads without losing half-typed prompts).</dd></div><div><dt>Memoized past messages</dt><dd>While message #42 streams, <b>messages #1–#41 must NOT re-render</b> (<code>React.memo</code>) — massive INP/CPU win.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Reading a live sports ticker while deciding whether to flip back up to the replay</h4><p>Never let a chat window yank the newspaper out of your hands while you're re-reading paragraph 2.</p>
+    <ul><li><b>Stick-to-bottom (<code>&lt;= 80px</code>)</b> If you're watching the bottom edge, follow automatically; the instant you scroll up, <b>freeze right where you are</b> and show <b><code>↓ Jump to latest</code></b>.</li><li><b><code>activeRunId</code> race guard</b> Tagging every new reply with a <b>fresh ticket #</b> so yesterday's stopped answer can't scribble onto today's reply.</li><li><b>Memoized old messages</b> Keeping finished pages <b>laminated</b> so only the <b>one active streaming page</b> re-renders.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Submit (<code>Enter</code> &amp; <code>!e.isComposing</code>):</b> append optimistic user msg (<code>clientId</code>) + empty assistant slot (<code>status: 'streaming'</code>, <b><code>activeRunId++</code></b>)<small>Message FSM</small></div><div><b>2</b> <b>While streaming:</b> append buffered deltas <b>only if <code>runId === activeRunId</code></b>; <b>only memoized active bubble re-renders</b>; stick-to-bottom <b>ONLY if <code>atBottom</code>!</b><small>Stick-to-bottom (<code>80px</code>)</small></div><div><b>3</b> <b>User scrolls up mid-stream:</b> set <code>follow = false</code> immediately → show floating <b><code>↓ Latest</code></b> pill (zero scroll fight)<small><code>activeRunId</code> guard</small></div><div><b>4</b> <b>Stop / Error:</b> abort <code>controller</code>, set <b><code>status: 'stopped' | 'error'</code></b>, <b>keep partial text</b>, show <b><code>Retry</code> / <code>Continue</code></b><small>IME <code>!isComposing</code></small></div><div><b>5</b> <b>Regenerate:</b> replace/version assistant slot <b>from preceding user prompt</b> (never duplicate user message) + keep <b>branch history</b> (<code>&lt; 2 / 3 &gt;</code>) optional.<small>Memo old bubbles</small></div></div>
+    <figcaption><b>Follow the user — never fight their scroll</b>, guard every stream with <b><code>activeRunId</code></b>, handle <b>IME <code>isComposing</code></b>, <b>memoize finished messages</b>, and make <b>Retry/Regenerate idempotent</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Three subtle bugs immediately separate a toy AI demo from a polished chat UI: <b>(1) Scroll hijacking</b> — calling <code>scrollIntoView()</code> on every streamed token rips the screen away when a user scrolls up to re-read an earlier snippet. Track <b><code>distanceFromBottom = scrollHeight - scrollTop - clientHeight &lt;= 80</code></b>. Follow new tokens <b>only while <code>follow === true</code></b>; the moment the user scrolls upward, pause auto-scroll and show a calm floating <b><code>↓ Jump to bottom</code></b> button.</p><p><b>(2) Stream race conditions (<code>Stop → Send</code>!)</b> — every message carries an explicit status (<code>pending | streaming | complete | stopped | error</code>) and every stream gets a unique <b><code>runId</code></b>. If a user hits <b>Stop</b> and immediately fires a new <b>Send</b> (or <b>Regenerate</b>), any late chunk from the cancelled stream sees <code>runId !== activeRunId</code> and gets <b>dropped immediately</b>. Make <b>Retry</b> reuse the same <code>clientId</code> (no duplicate user messages) and <b>Regenerate</b> re-run the <em>same preceding user message</em> (never pushing a duplicate user turn).</p><p><b>(3) Performance &amp; keyboard polish</b> — while token #400 streams into the last message, <b>wrap finished messages in <code>React.memo</code></b> so messages #1–#39 don't re-parse markdown 60 times a second. In the composer, support <code>Enter</code> to send / <code>Shift+Enter</code> for newline, <b>check <code>!e.nativeEvent.isComposing</code></b> so CJK IME users don't accidentally send half-finished words, persist unsent drafts per conversation, and <b>virtualize</b> threads past ~100–200 messages.</p><h3>Step 1: Model each message with an <b>explicit status enum</b></h3>
+      <p><b>What:</b> <code>{ id, clientId, role, content, status: 'pending' | 'streaming' | 'complete' | 'stopped' | 'error', error? }</code>. <b>Why:</b> Makes rendering Stop, Retry, Regenerate, and Copy buttons trivial with zero impossible boolean states.</p>
+      
+  
+  
+  
+  <h3>Step 2: Guard every stream with <b><code>AbortController</code> + <code>activeRunId</code></b></h3>
+      <p><b>What:</b> Increment <code>activeRunId</code> on every Send/Regenerate/thread switch; ignore deltas/errors/finally updates if <code>myRunId !== activeRunId</code>! <b>Why:</b> Prevents late chunks from a stopped thread from <b>corrupting a brand-new conversation</b>.</p>
+      
+  
+  
+  
+  <h3>Step 3: Implement <b>polite stick-to-bottom scrolling</b></h3>
+      <p><b>What:</b> On scroll event, compute <code>atBottom = scrollHeight - scrollTop - clientHeight &lt;= 80</code>. Auto-scroll <b>only if <code>atBottom</code> was true</b>; else show <b><code>↓ Jump to latest</code></b>. <b>Why:</b> Never fights a reader copying code from 3 messages above while the bottom keeps streaming.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test this <b>exact stick-to-bottom threshold check</b> in Node/Console:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">shouldAutoScroll</span>({ scrollHeight, scrollTop, clientHeight }, threshold = <span class="n">80</span>) {
+  <span class="k">const</span> distance = scrollHeight - scrollTop - clientHeight;
+  <span class="k">return</span> { stick: distance &lt;= threshold, distance };
+}
+console.<span class="f">log</span>(<span class="s">'at bottom:'</span>, <span class="f">shouldAutoScroll</span>({ scrollHeight: <span class="n">1000</span>, scrollTop: <span class="n">580</span>, clientHeight: <span class="n">400</span> }));
+console.<span class="f">log</span>(<span class="s">'scrolled up:'</span>, <span class="f">shouldAutoScroll</span>({ scrollHeight: <span class="n">1000</span>, scrollTop: <span class="n">200</span>, clientHeight: <span class="n">400</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">at bottom: { stick: true, distance: 20 }
+scrolled up: { stick: false, distance: 400 }</pre><p>When user scrolls <code>400px</code> up to read code, <b><code>stick: false</code></b> freezes the viewport and shows <b><code>↓ Jump to latest</code></b>.</p></div>
+  <p><b>Trade-off:</b> When the <b>user themselves</b> sends a brand-new message, explicitly reset <b><code>stick = true</code></b> and scroll down.</p><h3>Step 4: Make <b>Stop, Retry &amp; Regenerate</b> clean &amp; duplicate-free</h3>
+      <p><b>What:</b> <b>Stop:</b> abort + keep partial text (<code>status: 'stopped'</code>). <b>Retry:</b> reuse <code>clientId</code>. <b>Regenerate:</b> replace/branch assistant reply from the <b>preceding user message</b> (don't append another user message). <b>Why:</b> Keeps conversation history clean so the LLM doesn't receive duplicated prompts.</p>
+      
+  
+  
+  
+  <h4>Chat actions and exact state-machine behavior</h4><div class="scroll" tabindex="0" role="region" aria-label="Chat actions and exact state-machine behavior"><table>
+  <thead><tr><th scope="col">Action</th><th scope="col">Appends user msg?</th><th scope="col">Network effect</th><th scope="col">Message state outcome</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Send</b></th><td>Yes (optimistic <code>clientId</code>)</td><td><code>POST /api/chat</code> stream</td><td><code>streaming → complete</code></td></tr><tr><th scope="row"><b>Stop</b></th><td>No</td><td><code>controller.abort()</code> (+ server cancel)</td><td><code>stopped</code> (<b>keeps partial</b>)</td></tr><tr><th scope="row"><b>Retry</b> (failed send)</th><td><b>No</b> (reuses <code>clientId</code>!)</td><td>Re-sends same request</td><td><code>streaming → complete</code></td></tr><tr><th scope="row"><b>Regenerate</b></th><td><b>No</b> (uses prior user turn)</td><td>New completion for last prompt</td><td>Replaces or adds <b>branch <code>&lt; 2/2 &gt;</code></b></td></tr></tbody></table></div>
+  <p>Notice <b>Regenerate</b> &amp; <b>Retry</b> NEVER duplicate the user's message inside history.</p><h3>Step 5: Nail <b>composer UX (<code>isComposing</code>!)</b> &amp; draft saving</h3>
+      <p><b>What:</b> <code>Enter</code> sends only if <b><code>!e.shiftKey &amp;&amp; !e.nativeEvent.isComposing</code></b>. Disable double-send while starting; save drafts per <code>conversationId</code>; auto-focus cleanly. <b>Why:</b> Prevents sending half-typed Japanese/Chinese/Korean words and never loses drafts when switching chats.</p>
+      
+  
+  
+  
+  <h3>Step 6: Keep long chats fast (<b><code>React.memo</code> + virtualization</b>)</h3>
+      <p><b>What:</b> Memoize completed <code>&lt;MessageBubble /&gt;</code>s so only the <b>single streaming message</b> re-renders; virtualize threads <code>&gt; 100</code> messages (or paginate older history upward with scroll anchoring). <b>Why:</b> Keeps the <b>Stop</b> button &amp; scrolling silky at 60 fps even on 3,000-word replies.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Calm, responsive, race-free chat UX matching best-in-class AI assistants.</p><p><b>What it does not:</b> Don't virtualize poorly with broken anchor scrolling — keep completed messages memoized first, then add height-cached virtualization for very long threads.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Stick-to-bottom auto-scroll + <b><code>↓ Jump to latest</code></b> pill</h3><p><b>Don't forget <code>e.nativeEvent.isComposing</code>!</b> It's one of the most common real-world chat bugs reported by Japanese, Chinese, and Korean users — hitting Enter to accept an IME candidate prematurely fires the prompt.</p><h3><b><code>activeRunId</code></b> preventing <code>Stop → Send</code> &amp; thread-switch leaks</h3><p><b>Keep scroll stable when switching threads:</b> cancel active stream cleanly on thread change (<code>activeRunId++</code>!), reset/restore scroll position, and guard against Thread A's response painting inside Thread B.</p><h3>Chat UI golden rules</h3><ul><li><b>Explicit states + <code>runId</code>.</b> <code>pending|streaming|complete|stopped|error</code> + ignore stale <code>runId</code> chunks.</li><li><b>Polite auto-scroll.</b> Stick only when <b><code>distance &lt;= 80px</code></b>; pause &amp; show <b><code>↓ Latest</code></b> when scrolled up.</li><li><b>Duplicate-free &amp; fast.</b> IME <code>!isComposing</code>, memoize old bubbles, <b>Regenerate</b> never duplicates user msg.</li></ul><h3>IME <b><code>isComposing</code></b> trap on <code>Enter</code> vs <code>Shift+Enter</code></h3><p><b>Disable Copy/Feedback on half-streamed messages?</b> Or allow <b>Copy partial</b> cleanly, while showing <b>Thumbs up/down &amp; Regenerate</b> once <code>status !== 'streaming'</code>!</p><h3>Memoizing finished bubbles + branching Regenerate (<code>&lt; 1 / 2 &gt;</code>)</h3><p><b>Keyboard &amp; screen-reader polish:</b> <code>Escape</code> stops streaming (optional), focus stays cleanly in composer or returns logically, and avoid <code>aria-live</code> screaming every single streamed word.</p>
+  <h4>AI chat UI architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="AI chat UI architecture"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Implementation</th><th scope="col">Bug prevented</th></tr></thead>
+  <tbody><tr><th scope="row">Message state</th><td>Explicit status enum + <code>clientId</code></td><td>Impossible boolean soup &amp; dupes</td></tr><tr><th scope="row">Fast Stop → Send</th><td><code>AbortController</code> + <b><code>activeRunId</code></b></td><td>Old chunks corrupting new reply</td></tr><tr><th scope="row">Streaming scroll</th><td>Sticky <code>distance &lt;= 80px</code> + pill</td><td>Yanking screen away while reading</td></tr><tr><th scope="row">Composer keyboard</th><td><code>!e.shiftKey &amp;&amp; !e.nativeEvent.isComposing</code></td><td>CJK IME premature sends</td></tr><tr><th scope="row">Render perf</th><td><code>React.memo</code> on finished messages</td><td>Lagging Stop button on long chats</td></tr></tbody></table></div>
+  <p>Always reset <code>stick = true</code> when the <b>user explicitly clicks Send</b>.</p>
+  
+  <h3>Non-obvious UX bug</h3><ul><li><b>Thread-switch stream leak.</b> User hits Send in Chat A, switches immediately to Chat B — without <b><code>activeRunId</code></b> + abort/keyed state, Chat A's tokens stream <b>right into Chat B.</b></li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> frame drops / INP during long streaming replies, Stop-to-cancel latency, Retry success rate, and scroll-away rate.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">if</span> (e.key === <span class="s">'Enter'</span> &amp;&amp; !e.shiftKey &amp;&amp; !e.nativeEvent.isComposing) {
+  e.<span class="f">preventDefault</span>();
+  <span class="f">submitPrompt</span>();
+}</code></pre></div><p><b>You should see:</b> Handles <code>Enter</code> submit, <code>Shift+Enter</code> newline, <b>AND</b> Japanese/Chinese/Korean <b>IME composition</b> cleanly!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers model an <b>explicit message FSM + <code>activeRunId</code> race guard</b>, implement <b>polite <code>distance &lt;= 80px</code> stick-to-bottom scrolling</b>, catch the <b>IME <code>isComposing</code> bug</b>, handle <b>thread-switch stream leaks</b>, make <b>Retry/Regenerate duplicate-free</b>, and <b>memoize completed messages</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/isComposing" target="_blank" rel="noopener noreferrer">MDN: <code>KeyboardEvent.isComposing</code> (IME safety)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow-anchor" target="_blank" rel="noopener noreferrer">MDN: CSS <code>overflow-anchor</code> (scroll anchoring)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the <b>exact IME-safe <code>onKeyDown</code> handler</b> every chat composer should use:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Chat controller with activeRunId guard &amp; clean Regenerate</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Focused chat run-id &amp; regenerate state reducer (zero dupes, zero stale leaks!)</span>
+<span class="k">function</span> <span class="f">createChatController</span>() {
+  <span class="k">let</span> runId = <span class="n">0</span>;
+  <span class="k">let</span> messages = [];
+
+  <span class="k">return</span> {
+    <span class="f">send</span>(text, clientId) {
+      <span class="k">const</span> myRun = ++runId;
+      messages = [
+        ...messages,
+        { id: clientId, role: <span class="s">&quot;user&quot;</span>, content: text, status: <span class="s">&quot;complete&quot;</span> },
+        { id: <span class="s">&quot;a-&quot;</span> + myRun, role: <span class="s">&quot;assistant&quot;</span>, content: <span class="s">&quot;&quot;</span>, status: <span class="s">&quot;streaming&quot;</span>, runId: myRun },
+      ];
+      <span class="k">return</span> myRun;
+    },
+    <span class="f">appendDelta</span>(targetRun, delta) {
+      <span class="k">if</span> (targetRun !== runId) <span class="k">return</span> <span class="n">false</span>; <span class="c">// stale cancelled run -&gt; ignore!</span>
+      messages = messages.<span class="f">map</span>(m =&gt;
+        m.runId === targetRun ? { ...m, content: m.content + delta } : m
+      );
+      <span class="k">return</span> <span class="n">true</span>;
+    },
+    <span class="f">regenerate</span>() {
+      <span class="k">const</span> lastUser = [...messages].<span class="f">reverse</span>().<span class="f">find</span>(m =&gt; m.role === <span class="s">&quot;user&quot;</span>);
+      <span class="k">if</span> (!lastUser) <span class="k">return</span> <span class="n">null</span>;
+      <span class="k">const</span> myRun = ++runId;
+      <span class="c">// Drop old trailing assistant reply instead of duplicating user prompt!</span>
+      <span class="k">const</span> base = messages[messages.length - <span class="n">1</span>]?.role === <span class="s">&quot;assistant&quot;</span> ? messages.<span class="f">slice</span>(<span class="n">0</span>, -<span class="n">1</span>) : messages;
+      messages = [...base, { id: <span class="s">&quot;a-&quot;</span> + myRun, role: <span class="s">&quot;assistant&quot;</span>, content: <span class="s">&quot;&quot;</span>, status: <span class="s">&quot;streaming&quot;</span>, runId: myRun }];
+      <span class="k">return</span> myRun;
+    },
+    getMessages: () =&gt; messages,
+  };
+}
+
+<span class="k">const</span> chat = <span class="f">createChatController</span>();
+<span class="k">const</span> r1 = chat.<span class="f">send</span>(<span class="s">&quot;Hi!&quot;</span>, <span class="s">&quot;u1&quot;</span>);
+chat.<span class="f">appendDelta</span>(r1, <span class="s">&quot;Hello&quot;</span>);
+<span class="k">const</span> r2 = chat.<span class="f">regenerate</span>();
+console.<span class="f">log</span>(<span class="s">&quot;stale delta dropped:&quot;</span>, chat.<span class="f">appendDelta</span>(r1, <span class="s">&quot; LATE_GARBAGE&quot;</span>));
+chat.<span class="f">appendDelta</span>(r2, <span class="s">&quot;Hey there!&quot;</span>);
+console.<span class="f">log</span>(<span class="s">&quot;count:&quot;</span>, chat.<span class="f">getMessages</span>().length, <span class="s">&quot;reply:&quot;</span>, chat.<span class="f">getMessages</span>()[<span class="n">1</span>].content);</code></pre></div>
+    
+    <div class="notes"><p><code>targetRun !== runId</code> drops <b><code>LATE_GARBAGE</code></b> from the superseded stream automatically.</p><p><code>regenerate()</code> replaces the trailing assistant reply <b>without duplicating the user message</b>.</p><p>Every message holds a clean <b><code>status</code></b> enum (<code>complete | streaming | stopped | error</code>).</p><p>In React, wrap completed <code>&lt;MessageBubble /&gt;</code> components in <b><code>React.memo</code></b> so only the active bubble re-renders.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: IME-safe Enter vs Shift+Enter composer handler</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">shouldSendOnKey</span>({ key, shiftKey, isComposing }) {
+  <span class="k">return</span> key === <span class="s">'Enter'</span> &amp;&amp; !shiftKey &amp;&amp; !isComposing;
+}
+console.<span class="f">log</span>(<span class="s">'normal Enter:'</span>, <span class="f">shouldSendOnKey</span>({ key: <span class="s">'Enter'</span>, shiftKey: <span class="n">false</span>, isComposing: <span class="n">false</span> }));
+console.<span class="f">log</span>(<span class="s">'IME confirm:'</span>, <span class="f">shouldSendOnKey</span>({ key: <span class="s">'Enter'</span>, shiftKey: <span class="n">false</span>, isComposing: <span class="n">true</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>normal Enter: true
+IME confirm: false</samp></pre>
+    <div class="notes"><p>Prevents accidentally sending unfinished Japanese/Chinese/Korean words.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ai-chat-ui-state-scroll">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: A user scrolls up to copy code while the AI is still streaming — and <b>every new token yanks them back to the bottom</b>. How do you fix it?</h4><p><b>Task:</b> Check scroll distance before scrolling.</p>
+      <details><summary>Show a hint</summary><p>Sticky threshold.</p></details><details><summary>Show the answer</summary><p>Track <b><code>distance = scrollHeight - scrollTop - clientHeight</code></b>. Auto-scroll <b>only when <code>distance &lt;= 80px</code></b>; when scrolled up, freeze and show a floating <b><code>↓ Jump to latest</code></b> button.</p></details></div><div class="exercise"><h4>Exercise 2: Why do Japanese/Chinese users complain your chat <b>randomly sends half-finished sentences</b> when pressing <code>Enter</code>?</h4><p><b>Task:</b> What keyboard event property signals IME selection?</p>
+      <details><summary>Show a hint</summary><p><code>isComposing</code>!</p></details><details><summary>Show the answer</summary><p>Pressing <code>Enter</code> confirms an IME character candidate — guard with <b><code>!e.nativeEvent.isComposing</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: User clicks <b>Stop</b>, then immediately clicks <b>Send</b>. A split second later, a leftover token from reply #1 appears inside reply #2. What's the fix?</h4><p><b>Task:</b> Tag every run.</p>
+      <details><summary>Show a hint</summary><p><code>activeRunId</code>.</p></details><details><summary>Show the answer</summary><p>Assign an incrementing <b><code>activeRunId</code></b> on every Send/Regenerate/thread switch, and <b>ignore chunks where <code>chunkRunId !== activeRunId</code></b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Call <code>bottomRef.scrollIntoView()</code> on every streamed token.</p><p><b>Reality:</b> False — <b>hijacks scroll</b> whenever a user reads earlier text. Use <b><code>distance &lt;= 80px</code></b> stick-to-bottom.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>e.key === 'Enter' &amp;&amp; !e.shiftKey</code> is all a chat box needs.</p><p><b>Reality:</b> False — breaks <b>Japanese/Chinese/Korean IME</b> typing. Always check <b><code>!e.nativeEvent.isComposing</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Regenerate</code> just calls <code>send(lastUserPrompt)</code> again.</p><p><b>Reality:</b> False — appends a <b>duplicate user bubble</b> into the chat history. Replace/branch only the <b>assistant slot</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Re-rendering the whole message array on every token is fine.</p><p><b>Reality:</b> False — re-parses old markdown blocks 60×/sec. Wrap finished bubbles in <b><code>React.memo</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> One global <code>isLoading</code> boolean handles chat state cleanly.</p><p><b>Reality:</b> False — leads to impossible states; use an <b>explicit per-message <code>status</code> enum</b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Losing unsent composer drafts when switching between conversations.</li><li>Letting Chat A's late stream chunks write into Chat B after switching threads.</li><li>Using raw <code>overflow-anchor: auto</code> fighting custom stick-to-bottom logic.</li><li>Wiping failed user prompts from the screen instead of offering Retry.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>When building an AI chat interface, I model each message with an explicit status state machine — pending, streaming, complete, stopped, or error — and assign every Send, Regenerate, or thread switch a unique activeRunId alongside AbortController so stale chunks from a cancelled run or previous conversation can never bleed into the current reply. For scrolling, I never yank the user down unconditionally; I compute distance from bottom and stick only within roughly 80 pixels, pausing immediately when the user scrolls up and surfacing a floating 'Jump to latest' button, while explicitly resetting stick-to-bottom on a new user send. Retry reuses the same clientId so flaky retries never duplicate messages, and Regenerate re-runs from the preceding user prompt without appending a second user bubble. In the composer, Enter submits only when Shift isn't held and isComposing is false so CJK IME users aren't cut off, drafts persist per conversation, and completed messages are wrapped in React.memo so only the single active streaming bubble re-renders.</p><p>For very long threads past 100 to 200 messages, I add height-cached virtualization while keeping completed bubbles memoized so the Stop button stays instant even on huge outputs.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <b>Retry</b> and <b>Regenerate</b>?</summary><p><b>Retry</b> repeats a <b>failed</b> turn using the same <code>clientId</code>; <b>Regenerate</b> asks for a <b>fresh assistant answer</b> to the preceding user prompt (replacing or branching it, never duplicating the user message).</p></details><details><summary>What if the user <b>sends a new message while scrolled far up</b>?</summary><p>Explicitly set <b><code>stick = true</code></b> and smoothly scroll down to show their newly sent message + incoming reply.</p></details><details><summary>Why <b>persist drafts per <code>conversationId</code></b>?</summary><p>Users switching threads to copy context shouldn't lose a 4-paragraph prompt sitting in the input box.</p></details><details><summary>Why wrap finished messages in <b><code>React.memo</code></b>?</summary><p>Prevents re-running heavy markdown/syntax-highlighting parsers on 40 unchanged old bubbles 60 times a second.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> When should a streaming chat UI <b>auto-scroll to the bottom</b>?</summary><h4>Answer</h4><p>ONLY when the user is already <b>near the bottom</b> (e.g. <code>distance &lt;= 80px</code>) — or right when <b>they</b> send a new message.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which keyboard property prevents <b>CJK IME confirmation</b> from prematurely sending?</summary><h4>Answer</h4><p><b><code>!e.nativeEvent.isComposing</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What prevents a <b>cancelled old stream</b> from appending into a new Send/Regenerate?</summary><h4>Answer</h4><p>An incrementing <b><code>activeRunId</code></b> guard (drop chunks where <code>runId !== activeRunId</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Should <b>Regenerate</b> append another copy of the user's message?</summary><h4>Answer</h4><p><b>No</b> — re-use the <b>preceding user prompt</b> and replace or branch the assistant message.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you stop <b>40 old messages</b> from hurting streaming frame rate?</summary><h4>Answer</h4><p>Wrap completed bubbles in <b><code>React.memo</code></b> (plus <code>rAF</code> batching + virtualization on huge threads).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What UI control should appear when the user <b>scrolls up during streaming</b>?</summary><h4>Answer</h4><p>A floating <b><code>↓ Jump to latest</code></b> button.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Message FSM + <code>activeRunId</code>:</b> explicit statuses + drop late chunks after Stop/Regenerate/thread switch.</li><li><b>Polite stick-to-bottom:</b> follow only when <b><code>distance &lt;= 80px</code></b>; show <b><code>↓ Jump to latest</code></b> when up.</li><li><b>Clean actions:</b> <b>Retry</b> reuses <code>clientId</code>; <b>Regenerate</b> never duplicates user message.</li><li><b>Polish &amp; perf:</b> <b><code>!e.nativeEvent.isComposing</code></b>, per-thread drafts, <b><code>React.memo</code></b> on finished bubbles.</li><li>Consider <code>overflow-anchor: none</code> if browser scroll anchoring fights streaming.</li><li>Allow copying partial answers even after <code>stopped</code> / <code>error</code>.</li></ul><p><b>The one rule to remember:</b> Never hijack the reader's scroll, never duplicate prompts on retry, and tag every stream so stale tokens die silently.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ai/streaming.html">How do you stream a model’s reply into the page?</a> <span class="tag Medium">Medium</span></li><li><a href="../ai/rendering-model-output-safely.html">Rendering model output safely: markdown, code blocks, XSS, link and image tricks, prompt injection</a> <span class="tag Hard">Hard</span></li><li><a href="../ai/ai-latency-cost-a11y-eval.html">Making AI features fast, affordable, accessible and trustworthy: latency, cost, a11y and evaluation</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/ai-and-llm-interfaces">AI and LLM interfaces</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ai-chat-ui-state-scroll">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ai/streaming.html"><small>Previous</small>How do you stream a model’s reply into the page?</a><a class="next" href="../ai/rendering-model-output-safely.html"><small>Next</small>Rendering model output safely: markdown, code blocks, XSS, link and image tricks, prompt injection</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

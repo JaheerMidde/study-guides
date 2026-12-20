@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Accessibility: pages everyone can use · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/accessibility-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">accessibility-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">accessibility-basics</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/keyboard">keyboard</a><a class="tag chip concept-chip" href="../../index.html#/tag/dialog">dialog</a><a class="tag chip concept-chip" href="../../index.html#/tag/aria">aria</a></p>
+  <h1>Accessibility: pages everyone can use</h1>
+  <p class="lede">You will be able to build pages usable by everyone — keyboard users, screen-reader users, low-vision readers and people on bright mobile screens — test with just a keyboard, manage dialog focus cleanly, use live regions, and follow the first rule of ARIA. The running example is an accessible delete-confirmation dialog.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Who benefits from web accessibility, and where do you start?</li><li>How do you test a page using only a keyboard?</li><li>When should you use ARIA — and what is the risk of wrong ARIA?</li><li>What should happen to keyboard focus when a modal dialog opens and closes?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Hiring teams look for practical habits over memorised jargon: starting with native HTML, completing flows with keyboard alone, keeping focus visible (<code>:focus-visible</code>), managing focus on dialogs (<code>&lt;dialog&gt;</code> + <code>showModal()</code>), announcing dynamic updates with live regions, and knowing automated tools catch only part of the picture.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Accessibility (a11y)</dt><dd>Designing and building apps so people with visual, motor, hearing or cognitive differences can use them independently.</dd></div><div><dt>WCAG 2.2 AA</dt><dd>The widely adopted international standard for web accessibility (covering contrast, focus, labels, reflow and more).</dd></div><div><dt>Keyboard navigation</dt><dd>Moving through and using an app via <code>Tab</code>, <code>Shift+Tab</code>, <code>Enter</code>, <code>Space</code>, arrow keys and <code>Escape</code>.</dd></div><div><dt>Focus indicator</dt><dd>The visible outline showing which interactive element currently receives keystrokes (<code>:focus-visible</code>).</dd></div><div><dt>Focus trap</dt><dd>Keeping <code>Tab</code> focus cycling <em>inside</em> an open modal dialog so it cannot wander behind the backdrop.</dd></div><div><dt>Focus restoration</dt><dd>Returning focus back to the exact button that opened a dialog once it closes.</dd></div><div><dt>Accessibility tree</dt><dd>A simplified tree browsers build from HTML/ARIA containing each element's role, name and state for assistive tools.</dd></div><div><dt>Role / Name / State</dt><dd>What screen readers announce: e.g. <code>button</code> (role), <code>Delete photo</code> (name), <code>expanded</code> (state).</dd></div><div><dt>ARIA</dt><dd>Accessible Rich Internet Applications: attributes adding roles/states <em>only</em> when native HTML has no equivalent.</dd></div><div><dt>Live region</dt><dd>An element with <code>role=&quot;status&quot;</code> or <code>aria-live=&quot;polite&quot;</code> that announces dynamic updates (like '3 results') automatically.</dd></div><div><dt>Native <code>&lt;dialog&gt;</code></dt><dd>Built-in HTML modal element whose <code>showModal()</code> gives focus management, backdrop and <code>Escape</code> closing for free.</dd></div><div><dt><code>prefers-reduced-motion</code></dt><dd>A CSS media query respecting users who experience dizziness or discomfort from animations.</dd></div><div><dt>Colour contrast</dt><dd>Luminance ratio between text and background: <code>4.5:1</code> minimum for normal text (<code>3:1</code> for large text / UI graphics).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Building a public library with ramps, signs and clear lighting</h4><p>Notice how ramps do not help only wheelchair users — they help parents with pushchairs, travellers with suitcases and delivery couriers too.</p>
+    <ul><li><b>Semantic HTML</b> is building proper doors, ramps and labelled rooms into the blueprint instead of taping signs on later.</li><li><b>Focus outline (<code>:focus-visible</code>)</b> is a bright highlight showing <em>where</em> your hand is when navigating without a mouse.</li><li><b>ARIA</b> is adding a braille plaque <em>only</em> when a custom control has no standard shape.</li><li><b>Live region (<code>role=&quot;status&quot;</code>)</b> is a polite announcement speaker saying '3 results found' or 'Photo deleted'.</li><li><b>Automated tests</b> are checking stair height with a ruler — essential, yet they cannot replace actually walking through the building.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Start with native HTML elements<small>roles for free</small></div><div><b>2</b> Keep focus visible &amp; logical<small><code>:focus-visible</code></small></div><div><b>3</b> Handle dialogs &amp; live regions<small><code>&lt;dialog&gt;</code> + status</small></div><div><b>4</b> Add ARIA only where HTML lacks it<small>minimal &amp; accurate</small></div><div><b>5</b> Test keyboard + screen reader + CI<small>human + axe</small></div></div>
+    <figcaption>Accessibility is cheapest when designed in from box 1. Retrofitting missing labels, keyboard support and focus management right before launch costs far more.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Accessibility is not an edge case for a tiny audience: it serves blind and low-vision users, people using keyboards after a wrist injury, older readers, anyone reading on a sunlit phone, and everyone who prefers fast keyboard shortcuts.</p><p>The <b>First Rule of ARIA</b>: if a native HTML element already has the semantics and keyboard behaviour you need (<code>&lt;button&gt;</code>, <code>&lt;a&gt;</code>, <code>&lt;label&gt;</code>, <code>&lt;dialog&gt;</code>), <b>use it</b> instead of rebuilding it on a <code>&lt;div&gt;</code>. Wrong ARIA is worse than none because it lies to users.</p><p>Automated checks like axe-core or Lighthouse catch roughly 30–50% of issues (contrast, missing <code>alt</code>, empty labels). Always combine them with a quick manual keyboard walkthrough and a real screen-reader test on key flows.</p><h3>Step 1: Start with native HTML semantics</h3>
+      <p><b>What:</b> Use <code>&lt;button&gt;</code>, <code>&lt;a href&gt;</code>, <code>&lt;label for&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;select&gt;</code> and <code>&lt;dialog&gt;</code> before reaching for <code>&lt;div&gt;</code> + ARIA. <b>Why:</b> Native elements already carry the exact role, keyboard keys and browser accessibility tree wiring.</p>
+      
+  
+  
+  
+  <h3>Step 2: Keep focus unmistakably visible</h3>
+      <p><b>What:</b> Style <code>:focus-visible</code> with a clear high-contrast ring (<code>outline: 3px solid ...; outline-offset: 2px;</code>). Never write <code>outline: none</code> without a strong replacement. <b>Why:</b> Keyboard users literally navigate by sight of that ring — removing it is like hiding the mouse cursor.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> <code>:focus-visible</code> shows focus rings cleanly for keyboard users while avoiding loud outlines on casual mouse clicks — giving both groups a polished experience.</p><h3>Step 3: Verify full keyboard navigation</h3>
+      <p><b>What:</b> Press <code>Tab</code> (forward), <code>Shift+Tab</code> (backward), <code>Enter</code>/<code>Space</code> (activate), arrows (radios/menus) and <code>Escape</code> (close overlays). <b>Why:</b> Focus order must follow visual reading order, reach every control, and never get trapped unintentionally.</p>
+      <ol class="steps"><li>Open your page, put your mouse aside, and press <code>Tab</code> from the address bar to the bottom.</li><li>Ask: can I always see where focus is? Does the order match the visual page? Can I activate everything and close every modal with <code>Escape</code>?</li><li>Add a <code>&lt;a href=&quot;#main&quot; class=&quot;skip-link&quot;&gt;Skip to main content&lt;/a&gt;</code> on pages with long navigation headers.</li></ol>
+  
+  
+  
+  <h3>Step 4: Manage focus properly in dialogs</h3>
+      <p><b>What:</b> When a dialog opens, move focus inside it, trap focus within it (inert background), close on <code>Escape</code>, and <b>return focus</b> to the trigger button on close. <b>Why:</b> Using native <code>&lt;dialog&gt;</code> with <code>dialog.showModal()</code> gives you top-layer rendering, focus trapping, <code>Escape</code> closing and focus return out of the box.</p>
+      
+  
+  
+  
+  <h4>Modal dialog accessibility checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Modal dialog accessibility checklist"><table>
+  <thead><tr><th scope="col">Requirement</th><th scope="col">Native <code>&lt;dialog&gt;.showModal()</code></th><th scope="col">Custom <code>&lt;div&gt;</code> modal</th></tr></thead>
+  <tbody><tr><th scope="row">Moves focus inside on open</th><td>Built-in</td><td>Manual (<code>useEffect</code> / <code>focus()</code>)</td></tr><tr><th scope="row">Keeps focus trapped / background inert</th><td>Built-in</td><td>Manual focus trap + <code>inert</code></td></tr><tr><th scope="row">Closes on <code>Escape</code></th><td>Built-in (<code>cancel</code> event)</td><td>Manual <code>keydown</code> listener</td></tr><tr><th scope="row">Returns focus to trigger on close</th><td>Built-in</td><td>Manual ref restore</td></tr><tr><th scope="row">Top-layer (beats <code>z-index</code>/<code>overflow</code>)</th><td>Built-in</td><td>Manual portal + <code>z-index</code></td></tr></tbody></table></div>
+  <p>Prefer native <code>&lt;dialog&gt;</code> whenever possible — it eliminates hundreds of lines of delicate focus-trap code.</p><h3>Step 5: Announce dynamic changes with live regions</h3>
+      <p><b>What:</b> Render an element with <code>role=&quot;status&quot;</code> (<code>aria-live=&quot;polite&quot;</code>) for routine updates ('3 results found', 'Photo deleted') or <code>role=&quot;alert&quot;</code> (<code>assertive</code>) for urgent errors. <b>Why:</b> Without a live region, screen-reader users get zero feedback when JS updates text elsewhere on the page.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>role=&quot;status&quot;</b><br><strong>polite</strong><small>Waits for a quiet moment ('Saved', '3 results').</small></div><div><b>role=&quot;alert&quot;</b><br><strong>assertive</strong><small>Interrupts immediately (critical submit/network error).</small></div><div><b>aria-hidden=&quot;true&quot;</b><br><strong>hidden</strong><small>Hides decorative icons from screen readers (never focusable items!).</small></div></div><figcaption>Mount the empty live region container <em>before</em> injecting text into it, or some screen readers miss the first announcement.</figcaption></figure>
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>In Chrome DevTools, open Elements → <b>Accessibility</b> pane to inspect the exact Role and Name announced for any button or link.</p>
+  
+  <p>If an icon button shows <code>Name: &quot;&quot;</code>, screen readers just say 'button' with no idea what it does!</p></div>
+  <h3>Step 6: Never use colour alone &amp; meet contrast</h3>
+      <p><b>What:</b> Ensure <code>4.5:1</code> contrast on body text (<code>3:1</code> on large text &amp; interactive borders), and pair error/status colours with text or icons. <b>Why:</b> About 1 in 12 men have colour-vision deficiency; a red dot alone conveys nothing.</p>
+      
+  
+  
+  
+  <h3>Step 7: Respect user preferences</h3>
+      <p><b>What:</b> Support <code>prefers-reduced-motion: reduce</code>, keep text scaling in <code>rem</code> so 200% zoom reflows cleanly, and never block pinch-zoom in the viewport meta tag. <b>Why:</b> Zooming and motion sensitivity are everyday accessibility requirements under WCAG 2.2.</p>
+      
+  
+  
+  
+  <h3>Step 8: Combine automated checks with human testing</h3>
+      <p><b>What:</b> Run axe-core in CI and Playwright tests, <b>plus</b> manual keyboard passes and real screen-reader tests (VoiceOver on Mac, NVDA on Windows). <b>Why:</b> Automation cannot tell if <code>alt=&quot;image1&quot;</code> is helpful or whether Tab order makes logical sense.</p>
+      
+  
+  
+  
+  <h4>What automated tools catch vs miss</h4><div class="scroll" tabindex="0" role="region" aria-label="What automated tools catch vs miss"><table>
+  <thead><tr><th scope="col">Automated (axe / Lighthouse)</th><th scope="col">Needs human testing</th></tr></thead>
+  <tbody><tr><th scope="row">Missing <code>alt</code>, missing <code>&lt;label&gt;</code></th><td>Is the <code>alt</code> text actually <em>meaningful</em>?</td></tr><tr><th scope="row">Low colour contrast</th><td>Does the Tab order feel logical and predictable?</td></tr><tr><th scope="row">Empty button/link name</th><td>Do live regions announce clearly without spam?</td></tr><tr><th scope="row">Duplicate IDs / invalid ARIA attributes</th><td>Can a real user finish checkout with VoiceOver/NVDA?</td></tr></tbody></table></div>
+  <p>Think of automated a11y checks as a safety net — necessary in CI, never sufficient alone.</p>
+  <p><b>Trade-off:</b> Involving disabled users in research catches real workflow blockers that no checklist or linter can ever spot.</p><div class="card"><p><b>What this gives you:</b> Accessible pages work seamlessly for screen readers, keyboards, voice control, switch devices, zoom users and mobile readers — and naturally improve SEO and testability.</p><p><b>What it does not:</b> Passing an automated Lighthouse/axe 100 score does not prove an app is actually usable for disabled people.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Bake a11y into design &amp; shared components</h3><p>Shift accessibility <b>left</b>: bake it into design reviews (contrast, target sizes, focus states), shared design-system components (semantic tags, dialog focus management, live-region helpers) and the PR definition of done. Retrofitting at launch costs multiples more.</p><h3>How teams keep apps accessible at scale</h3><ul><li><b>Test by accessible role.</b> Queries like <code>getByRole('dialog', { name: 'Delete this photo?' })</code> catch missing names/roles right in unit and E2E tests.</li><li><b>Keep icon-only buttons labelled.</b> Make the <code>IconButton</code> component <em>require</em> an <code>aria-label</code> prop in TypeScript so nobody forgets it.</li><li><b>Target size &amp; spacing.</b> Ensure clickable controls are comfortable to hit on touchscreens (WCAG 2.2 AA requires at least <code>24×24 CSS px</code> target size or spacing).</li></ul><h3>Target WCAG 2.2 AA explicitly</h3><p>Anchor work to a clear named standard like <b>WCAG 2.2 AA</b> and understand legal requirements for your product (EAA, ADA, Section 508, Equality Act) so teams share concrete acceptance criteria instead of vague intentions.</p><h3>Wrong ARIA is worse than none</h3><p>Remember: <b>wrong ARIA is worse than no ARIA</b>. A <code>div</code> stamped with <code>role=&quot;combobox&quot;</code> or <code>aria-expanded</code> promises keyboard interactions that do not exist, confusing assistive technology far more than plain markup.</p><h3>Go beyond automated checklists</h3><p>Automated checks (axe-core, <code>eslint-plugin-jsx-a11y</code>) are table stakes, not proof. Pair them with scripted keyboard journeys, regular screen-reader smoke checks and usability testing with disabled users.</p>
+  <h4>High-impact accessibility failures</h4><div class="scroll" tabindex="0" role="region" aria-label="High-impact accessibility failures"><table>
+  <thead><tr><th scope="col">Failure</th><th scope="col">Impact</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>outline: none</code> globally</th><td>Keyboard users completely lose where they are</td><td>Style <code>:focus-visible</code> with high-contrast ring</td></tr><tr><th scope="row">Icon-only <code>&lt;button&gt;</code> with no label</th><td>Announced only as 'button'</td><td>Add <code>aria-label</code> + <code>aria-hidden=&quot;true&quot;</code> on SVG</td></tr><tr><th scope="row">Modal forgets focus trap/return</th><td>Tab wanders behind overlay or jumps to top</td><td>Use <code>&lt;dialog&gt;.showModal()</code></td></tr><tr><th scope="row"><code>aria-hidden=&quot;true&quot;</code> on focusable item</th><td>Invisible to screen reader yet still Tab-stop</td><td>Never hide focusable elements; use <code>inert</code></td></tr><tr><th scope="row">Status toast with no live region</th><td>Blind users miss 'Saved' or errors entirely</td><td>Render text inside pre-mounted <code>role=&quot;status&quot;</code></td></tr><tr><th scope="row">Color-only error state</th><td>Invisible to colour-blind users</td><td>Add clear message text + icon</td></tr></tbody></table></div>
+  <p>The best accessibility fixes simultaneously make the app faster and clearer for power keyboard users and mobile shoppers.</p>
+  
+  <h3>Five-minute manual PR check</h3><ul><li><b>Tab + Enter + Space + Escape.</b> Run the changed flow without touching your mouse or trackpad.</li><li><b>Zoom to 200%.</b> Confirm text and buttons reflow with no clipping or horizontal scroll.</li></ul>
+  <h3>What to measure</h3><ul><li><b>axe-core in CI:</b> zero critical/serious violations on core flows.</li><li><b>Keyboard smoke check:</b> all controls reachable, visible <code>:focus-visible</code>, dialogs trap &amp; return focus.</li><li><b>Screen-reader check:</b> test key flows quarterly with VoiceOver (Safari/Mac) or NVDA (Windows).</li></ul>
+  <div class="block code"><div class="codebar"><span>CSS</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">:focus-visible</span> {
+  <span class="a">outline</span>: <span class="n">3px</span> solid <span class="n">#3346c4</span>;
+  <span class="a">outline-offset</span>: <span class="n">2px</span>;
+}
+<span class="k">@media</span> (<span class="a">prefers-reduced-motion</span>: reduce) {
+  *, *::before, *::after { <span class="a">animation-duration</span>: <span class="n">0.01ms</span> <span class="k">!important</span>; <span class="a">transition-duration</span>: <span class="n">0.01ms</span> <span class="k">!important</span>; }
+}</code></pre></div><p><b>You should see:</b> Clear keyboard focus ring only when navigating by keyboard, plus respectful reduced-motion defaults.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers embed accessibility into design reviews, shared component APIs (required labels, native <code>&lt;dialog&gt;</code>), WCAG 2.2 AA acceptance criteria, automated CI checks, manual keyboard/screen-reader passes and research with disabled users.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility" target="_blank" rel="noopener noreferrer">MDN: Accessibility learning path</a></li><li><a href="https://www.w3.org/TR/using-aria/#rule1" target="_blank" rel="noopener noreferrer">W3C WAI: First Rule of ARIA Use</a></li><li><a href="https://web.dev/learn/accessibility" target="_blank" rel="noopener noreferrer">web.dev: Learn Accessibility</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog" target="_blank" rel="noopener noreferrer">MDN: <code>&lt;dialog&gt;</code> element</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study the complete native <code>&lt;dialog&gt;</code> example first, then inspect two tiny patterns used on almost every site: skip link and screen-reader-only text.</p><div class="block code"><div class="codebar"><span>HTML</span><span class="what">1 of 3: native accessible confirm dialog + live region</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;style</span>&gt;:focus-visible { outline: 3px solid #3346c4; outline-offset: 2px; }<span class="t">&lt;/style</span>&gt;
+
+<span class="t">&lt;button</span> <span class="a">id</span>=<span class="s">&quot;open&quot;</span>&gt;Delete photo<span class="t">&lt;/button</span>&gt;
+<span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;status&quot;</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;<span class="t">&lt;/p</span>&gt;
+
+<span class="t">&lt;dialog</span> <span class="a">id</span>=<span class="s">&quot;confirm&quot;</span> <span class="a">aria-labelledby</span>=<span class="s">&quot;title&quot;</span>&gt;
+  <span class="t">&lt;h2</span> <span class="a">id</span>=<span class="s">&quot;title&quot;</span>&gt;Delete this photo?<span class="t">&lt;/h2</span>&gt;
+  <span class="t">&lt;form</span> <span class="a">method</span>=<span class="s">&quot;dialog&quot;</span>&gt;
+    <span class="t">&lt;button</span> <span class="a">value</span>=<span class="s">&quot;cancel&quot;</span>&gt;Keep it<span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;button</span> <span class="a">value</span>=<span class="s">&quot;delete&quot;</span>&gt;Delete<span class="t">&lt;/button</span>&gt;
+  <span class="t">&lt;/form</span>&gt;
+<span class="t">&lt;/dialog</span>&gt;
+
+<span class="t">&lt;script</span>&gt;
+  const dialog = document.getElementById(<span class="s">'confirm'</span>);
+  // showModal moves focus in, handles Escape, and returns focus on close
+  document.getElementById(<span class="s">'open'</span>).addEventListener(<span class="s">'click'</span>, () =&gt; {
+    dialog.returnValue = <span class="s">''</span>;
+    dialog.showModal();
+  });
+  dialog.addEventListener(<span class="s">'close'</span>, () =&gt; {
+    document.getElementById(<span class="s">'status'</span>).textContent =
+      dialog.returnValue === <span class="s">'delete'</span> ? <span class="s">'Photo deleted'</span> : <span class="s">'Nothing was deleted'</span>;
+  });
+<span class="t">&lt;/script</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p><code>:focus-visible</code> keeps a crisp visible ring for keyboard users without showing outlines on mouse clicks.</p><p><code>&lt;p id=&quot;status&quot; role=&quot;status&quot;&gt;</code> is pre-mounted so screen readers politely announce the result text as soon as it updates.</p><p><code>&lt;dialog&gt;</code> linked via <code>aria-labelledby=&quot;title&quot;</code> gives the modal an accessible name automatically.</p><p><code>showModal()</code> handles top-layer rendering, background inertness, focus moving inside, <code>Escape</code> closing and restoring focus to <code>#open</code>.</p><p>Resetting <code>dialog.returnValue = ''</code> ensures pressing <code>Escape</code> reports <code>'Nothing was deleted'</code> instead of reusing a previous click's value.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 3: skip link for keyboard users</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;a</span> <span class="a">class</span>=<span class="s">&quot;skip-link&quot;</span> <span class="a">href</span>=<span class="s">&quot;#main&quot;</span>&gt;Skip to main content<span class="t">&lt;/a</span>&gt;
+<span class="t">&lt;header</span>&gt;...<span class="t">&lt;/header</span>&gt;
+<span class="t">&lt;main</span> <span class="a">id</span>=<span class="s">&quot;main&quot;</span> <span class="a">tabindex</span>=<span class="s">&quot;-1&quot;</span>&gt;...<span class="t">&lt;/main</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>Lets keyboard users jump past long repeated navbars on the very first <code>Tab</code> press.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">3 of 3: visually hidden text (keeps it for screen readers)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.sr-only</span> {
+  <span class="a">position</span>: absolute; <span class="a">width</span>: <span class="n">1px</span>; <span class="a">height</span>: <span class="n">1px</span>;
+  <span class="a">overflow</span>: hidden; <span class="a">clip-path</span>: <span class="f">inset</span>(<span class="n">50</span>%); <span class="a">white-space</span>: nowrap;
+}</code></pre></div>
+    
+    <div class="notes"><p>Unlike <code>display: none</code> or <code>visibility: hidden</code>, <code>.sr-only</code> hides text visually while keeping it readable by assistive technology.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/accessibility-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix an icon-only button</h4><p><b>Task:</b> A close button is <code>&lt;button&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;...&lt;/svg&gt;&lt;/button&gt;</code>. What do screen readers hear, and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Add a name to the button and hide the decorative vector.</p></details><details><summary>Show the answer</summary><p>Screen readers hear just 'button'. Fix: <code>&lt;button type=&quot;button&quot; aria-label=&quot;Close dialog&quot;&gt;&lt;svg aria-hidden=&quot;true&quot; ...&gt;&lt;/svg&gt;&lt;/button&gt;</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the <code>display: none</code> trap</h4><p><b>Task:</b> Someone adds <code>display: none</code> to hide helper text meant only for screen readers. Why does that fail?</p>
+      <details><summary>Show a hint</summary><p><code>display: none</code> removes elements from the accessibility tree too.</p></details><details><summary>Show the answer</summary><p>Use a <code>.sr-only</code> CSS class instead (1×1 clipped box) so screen readers still announce it.</p></details></div><div class="exercise"><h4>Exercise 3: Fix the dialog Escape bug</h4><p><b>Task:</b> In the example above, why do we reset <code>dialog.returnValue = ''</code> right before <code>dialog.showModal()</code>?</p>
+      <details><summary>Show a hint</summary><p>What happens if the user previously clicked Delete, reopens the dialog, and presses Escape?</p></details><details><summary>Show the answer</summary><p>Pressing Escape does not overwrite <code>returnValue</code>, so it would still hold <code>'delete'</code> and falsely announce <code>'Photo deleted'</code>!</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Accessibility only matters for blind users.</p><p><b>Reality:</b> It helps keyboard-only, low-vision, motor-impaired, deaf, neurodivergent, elderly and mobile-in-sunlight users.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding more ARIA always makes a page more accessible.</p><p><b>Reality:</b> Wrong ARIA is worse than none — native HTML beats custom ARIA every time.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A 100 Lighthouse Accessibility score proves the page is accessible.</p><p><b>Reality:</b> Automated tools miss ~50%+ of real usability issues (meaningful alt, logical focus, announcements).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>outline: none</code> is fine because it looks cleaner.</p><p><b>Reality:</b> It strands keyboard users completely; use <code>:focus-visible</code> with a crisp visible outline instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>display: none</code> hides text visually while leaving it for screen readers.</p><p><b>Reality:</b> <code>display: none</code> and <code>visibility: hidden</code> remove the element from screen readers too — use <code>.sr-only</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Colour alone (a red border) is enough to signal an error.</p><p><b>Reality:</b> Always pair colour with text or an icon for colour-blind and screen-reader users.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>outline: none</code> without a <code>:focus-visible</code> replacement.</li><li>Building custom <code>&lt;div&gt;</code> modals instead of native <code>&lt;dialog&gt;.showModal()</code>.</li><li>Using <code>aria-hidden=&quot;true&quot;</code> on an element that can receive keyboard focus.</li><li>Skipping manual keyboard-only testing before merging a PR.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Accessibility starts with native HTML elements, because they bring roles and keyboard behaviour automatically. I test by tabbing through the whole page with no mouse — checking focus stays visible via focus-visible, order makes sense and nothing traps me. For dialogs, native dialog with showModal moves focus in, keeps the background inert, handles Escape and restores focus on close. I announce dynamic updates with live regions, add ARIA only when HTML has no equivalent, and combine automated checks with manual testing.</p><p>At a team level, I push accessibility into design reviews, shared components and the definition of done, targeting WCAG 2.2 AA. Retrofitting at the end is far more expensive than baking correct markup and labels into primitives. Wrong ARIA is worse than none, and passing an automated checklist doesn't replace manual keyboard, screen-reader and disabled-user testing.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the First Rule of ARIA?</summary><p>Never use ARIA when a native HTML element or attribute already provides the semantics and behaviour you need.</p></details><details><summary>What should happen to focus when a modal closes?</summary><p>Focus must return to the exact element that opened the modal (unless it was removed).</p></details><details><summary>Difference between <code>role=&quot;status&quot;</code> and <code>role=&quot;alert&quot;</code>?</summary><p><code>status</code> is polite (waits for the screen reader to finish speaking); <code>alert</code> is assertive (interrupts immediately for urgent errors).</p></details><details><summary>How much can automated tools like axe catch?</summary><p>Only part of the picture (~30–50% of WCAG issues) — manual keyboard and screen-reader checks are always needed.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why is wrong ARIA worse than no ARIA?</summary><h4>Answer</h4><p>It promises roles and keyboard behaviours that aren't implemented, misleading screen-reader users.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Name three things <code>dialog.showModal()</code> gives you for free.</summary><h4>Answer</h4><p>Focus moved inside, focus trapped / background inert, <code>Escape</code> closes it, and focus returns to trigger on close (plus top-layer rendering).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which pseudo-class shows focus rings cleanly for keyboard users without cluttering mouse clicks?</summary><h4>Answer</h4><p><code>:focus-visible</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which attribute announces routine updates like '3 results found'?</summary><h4>Answer</h4><p><code>role=&quot;status&quot;</code> (or <code>aria-live=&quot;polite&quot;</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does <code>display: none</code> leave text readable for screen readers?</summary><h4>Answer</h4><p>No — use a visually-hidden <code>.sr-only</code> class instead.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why should you never put <code>aria-hidden=&quot;true&quot;</code> on a focusable button?</summary><h4>Answer</h4><p>Keyboard users can still Tab onto it, while screen readers skip announcing it entirely.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Use native HTML first; add ARIA only when HTML has no equivalent.</li><li>Test every flow by keyboard only (<code>Tab</code>, <code>Enter</code>, <code>Space</code>, <code>Escape</code>, visible <code>:focus-visible</code>).</li><li>Dialogs (<code>&lt;dialog&gt;.showModal()</code>): move focus in, keep it inside, return it on close.</li><li>Announce dynamic changes with live regions (<code>role=&quot;status&quot;</code> / <code>role=&quot;alert&quot;</code>).</li><li>Automated checks catch only part of accessibility — always test by hand too.</li><li>Target WCAG 2.2 AA early inside design reviews and shared components.</li></ul><p><b>The one rule to remember:</b> Start with semantic HTML, keep focus visible and honest, and test your UI without a mouse.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/html-basics.html">HTML basics: structure, text, links, images, lists and tables</a> <span class="tag Easy">Easy</span></li><li><a href="../web/html-forms.html">HTML forms: inputs, labels and built-in validation</a> <span class="tag Easy">Easy</span></li><li><a href="../web/css-basics.html">CSS basics: selectors, the cascade, units and colour</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/accessibility">Accessibility</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/accessibility-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/html-forms.html"><small>Previous</small>HTML forms: inputs, labels and built-in validation</a><a class="next" href="../web/css-basics.html"><small>Next</small>CSS basics: selectors, the cascade, units and colour</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

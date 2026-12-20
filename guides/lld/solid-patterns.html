@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>SOLID and the factory, strategy and adapter patterns in frontend code · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/solid-patterns">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/lld">LLD &amp; Patterns</a></li><li aria-current="page">solid-patterns</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">solid-patterns</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/low-level-design">low-level design</a><a class="tag chip concept-chip" href="../../index.html#/tag/design-patterns">design patterns</a><a class="tag chip concept-chip" href="../../index.html#/tag/solid">solid</a><a class="tag chip concept-chip" href="../../index.html#/tag/refactoring">refactoring</a></p>
+  <h1>SOLID and the factory, strategy and adapter patterns in frontend code</h1>
+  <p class="lede">You will be able to explain the five SOLID ideas with frontend examples, and recognise three useful patterns: strategy (choose a behaviour), adapter (translate a shape) and factory (decide what to create).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Explain SOLID with examples from frontend work.</li><li>This function has a growing if/else for payment types. How would you improve it?</li><li>When do you use an adapter?</li><li>Can you overuse design patterns?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer does not want textbook definitions. They want everyday examples from UI code, the problem that each idea solves, and the judgement to leave simple code alone.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>SOLID</dt><dd>Five design ideas that help code stay easy to change.</dd></div><div><dt>Single responsibility (S)</dt><dd>One part should have one reason to change.</dd></div><div><dt>Open/closed (O)</dt><dd>You can add new behaviour without editing code that already works.</dd></div><div><dt>Liskov substitution (L)</dt><dd>A replacement must keep the promises of the thing it replaces.</dd></div><div><dt>Interface segregation (I)</dt><dd>Do not make code depend on things it does not use.</dd></div><div><dt>Dependency inversion (D)</dt><dd>Important code depends on a small agreed shape, not on a certain library.</dd></div><div><dt>Design pattern</dt><dd>A known solution to a common problem, with a name people recognise.</dd></div><div><dt>Strategy</dt><dd>Several interchangeable ways to do one job, chosen while the program runs.</dd></div><div><dt>Adapter</dt><dd>A translator between the shape you receive and the shape you want.</dd></div><div><dt>Factory</dt><dd>A function that decides which object to create and how.</dd></div><div><dt>Over-engineering</dt><dd>Adding flexibility that nobody needs yet.</dd></div><div><dt>Rule of three</dt><dd>Wait until you have seen the same need about three times before you create an abstraction.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Travelling with your electronics</h4><p>A travel plug lets your charger fit a foreign socket (adapter). You choose between train, bus or taxi depending on the day, and all of them get you there (strategy). The rental desk hands you a suitable car, and you do not build it yourself (factory).</p>
+    <ul><li><b>Travel plug</b> Adapter: the shape is translated.</li><li><b>Train, bus or taxi</b> Strategy: same goal, different way.</li><li><b>Rental desk</b> Factory: it decides what you get.</li><li><b>Not packing ten plugs for one country</b> Do not over-engineer.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Notice the pain: one change touches many places<small>what changes</small></div><div><b>2</b> Name the part that keeps changing<small>what stays</small></div><div><b>3</b> Separate it from the part that stays the same<small>separate them</small></div><div><b>4</b> Choose the smallest pattern that fits<small>small pattern</small></div><div><b>5</b> Stop when the next change becomes easy<small>stop early</small></div></div>
+    <figcaption>All of these ideas do the same thing: they put the part that changes often behind a small, stable shape, so a change stays in one place.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>SOLID came from object-oriented programming, but the ideas work well in frontend code. Single responsibility: a component that loads data, formats money and draws a chart has three reasons to change, so split it. Open/closed: adding a new notification type should mean adding an entry to a map, not editing a long switch. Liskov: if your <code>FancyInput</code> replaces <code>&lt;input&gt;</code>, it must still support <code>value</code>, <code>onChange</code>, <code>disabled</code> and focus. Interface segregation: an <code>Avatar</code> should receive <code>name</code> and <code>imageUrl</code>, not a whole <code>user</code> object. Dependency inversion: your checkout knows <code>pay(amount)</code>, not the name of a payment company.</p><p>Three patterns cover most needs. Strategy replaces a growing <code>if/else</code>. Put each behaviour in an object under a name, and look it up. In JavaScript this is often simply a map of functions. Adapter protects you from shapes you do not control. When the API sends <code>first_name</code> and a date as text, translate it once, at the border, into the shape your app uses. If the API changes, you edit one file. Factory puts the decision 'which one, and how is it set up?' in one function, such as <code>createLogger('production')</code>.</p><p>Judgement matters more than names. Each abstraction has a cost: one more step for the reader. If there are two payment types and no plan for a third, an <code>if</code> is fine. A good habit is the rule of three: wait until the need has appeared a few times, and then you will know what really varies. In an interview, saying 'I would not use a pattern here yet' is often the most senior answer.</p><h3>Step 1: Start from a problem</h3>
+      <p><b>What:</b> Find a change that touches many files or a condition that keeps growing. <b>Why:</b> A pattern without a problem is decoration.</p>
+      
+  
+  
+  
+  <h3>Step 2: Split by reason to change</h3>
+      <p><b>What:</b> Move data loading into a hook, formatting into a function, and keep the component for display. <b>Why:</b> Each part can be tested and changed alone.</p>
+      
+  
+  
+  
+  <h4>SOLID in everyday UI code</h4><div class="scroll" tabindex="0" role="region" aria-label="SOLID in everyday UI code"><table>
+  <thead><tr><th scope="col">Idea</th><th scope="col">Warning sign</th><th scope="col">Better</th></tr></thead>
+  <tbody><tr><th scope="row">S</th><td>A 600-line component that loads, formats and draws</td><td>A hook, a formatter and a small view</td></tr><tr><th scope="row">O</th><td>Each new type edits the same switch</td><td>A map from type to component</td></tr><tr><th scope="row">L</th><td>A custom button that ignores <code>disabled</code></td><td>Pass on all native button props</td></tr><tr><th scope="row">I</th><td><code>&lt;Avatar user={user} /&gt;</code> needs the whole user</td><td><code>&lt;Avatar name imageUrl /&gt;</code></td></tr><tr><th scope="row">D</th><td>Components import a payment library directly</td><td>They use your own <code>pay()</code> function</td></tr></tbody></table></div>
+  <p>You will use S and I almost daily, and the others less often.</p><h3>Step 3: Replace long conditions with strategies</h3>
+      <p><b>What:</b> <code>const strategies = { card, paypal }; strategies[type](order)</code>. <b>Why:</b> Adding a type means adding one entry.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>From a growing condition to a map of strategies:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> shipping = {
+  standard: (kg) =&gt; <span class="n">4</span> + kg * <span class="n">1</span>,
+  express: (kg) =&gt; <span class="n">9</span> + kg * <span class="n">2</span>,
+  pickup: () =&gt; <span class="n">0</span>,
+};
+<span class="k">function</span> <span class="f">price</span>(method, kg) {
+  <span class="k">if</span> (!Object.<span class="f">hasOwn</span>(shipping, method)) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Unknown method: '</span> + method);
+  <span class="k">return</span> shipping[method](kg);
+}
+<span class="k">for</span> (<span class="k">const</span> m <span class="k">of</span> Object.<span class="f">keys</span>(shipping)) console.<span class="f">log</span>(m, <span class="f">price</span>(m, <span class="n">3</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">standard 7
+express 15
+pickup 0</pre><p>A new method is one new line. <code>price</code> never changes.</p></div>
+  <h3>Step 4: Translate at the border</h3>
+      <p><b>What:</b> Write <code>toProduct(apiProduct)</code> and use it where the data arrives. <b>Why:</b> The rest of the app never sees the API's shape.</p>
+      
+  
+  
+  
+  <h3>Step 5: Centralise creation</h3>
+      <p><b>What:</b> Use a factory when setting something up needs decisions or several steps. <b>Why:</b> Callers ask for what they want, not how to build it.</p>
+      
+  
+  
+  
+  <h3>Step 6: Check if it helped</h3>
+      <p><b>What:</b> Make the next real change and count the files you touched. <b>Why:</b> If the number did not fall, undo the abstraction.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Changes that stay small, and names that help a team discuss design quickly.</p><p><b>What it does not:</b> SOLID is not a law, and more patterns do not mean better code. They are tools for code that really changes.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Patterns as team borders</h3><p>Once you're comfortable with the patterns, use them to draw borders between teams. An adapter at the edge lets two teams change at different speeds.</p><h3>Duplication before the wrong abstraction</h3><p>Prefer duplication to the wrong abstraction. Two similar components are cheaper than one with fifteen options.</p><h3>Removing abstractions</h3><p>Remove abstractions that no longer help. A strategy map with one entry is just a detour.</p><h3>Talking about design in reviews</h3><p>In code reviews, talk about the change that hurts ('this would touch five files'), not about the principle's name.</p><h3>Match the problem to the pattern</h3><ul><li><b>'The API sends snake_case names'.</b> Adapter.</li><li><b>'Sort by price, rating or date'.</b> Strategy.</li><li><b>'Different logger in development and production'.</b> Factory.</li></ul>
+  <h4>Too little, right, or too much</h4><div class="scroll" tabindex="0" role="region" aria-label="Too little, right, or too much"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Too little</th><th scope="col">Too much</th></tr></thead>
+  <tbody><tr><th scope="row">Two payment types</th><td>Copying the whole checkout page</td><td>An abstract class with six layers</td></tr><tr><th scope="row">API data</th><td><code>user.first_name</code> in forty components</td><td>Three translation layers for one field</td></tr><tr><th scope="row">A shared button</th><td>Seven slightly different buttons</td><td>One button with twenty options</td></tr></tbody></table></div>
+  <p>The right answer is usually a small function or a plain object.</p>
+  
+  <h3>Patterns you already use</h3><ul><li><b>Observer.</b> <code>addEventListener</code> and store subscriptions.</li><li><b>Decorator.</b> A function that wraps another, such as <code>memo(Component)</code>.</li><li><b>Facade.</b> A custom hook that hides several steps behind one call.</li></ul>
+  <h3>What to measure</h3><ul><li>Files touched for a typical change.</li><li>How long a new teammate needs to find where something happens.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> toUser = (api) =&gt; ({ id: <span class="f">String</span>(api.user_id), name: (api.first_name + <span class="s">' '</span> + (api.last_name ?? <span class="s">''</span>)).<span class="f">trim</span>() });
+console.<span class="f">log</span>(<span class="f">toUser</span>({ user_id: <span class="n">7</span>, first_name: <span class="s">'Ana'</span>, last_name: <span class="n">null</span> }));</code></pre></div><p><b>You should see:</b> <code>{ id: '7', name: 'Ana' }</code>. The missing last name and the number id are handled once, at the border.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains each idea through a UI problem, shows strategy as a map of functions, adapter at the API border and factory for setup, and says clearly when a plain <code>if</code> is better.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://refactoring.guru/design-patterns/strategy" target="_blank" rel="noopener noreferrer">Refactoring Guru: Strategy pattern</a></li><li><a href="https://refactoring.guru/design-patterns" target="_blank" rel="noopener noreferrer">Refactoring Guru: Design Patterns</a></li><li><a href="https://kentcdodds.com/blog/aha-programming" target="_blank" rel="noopener noreferrer">Kent C. Dodds: AHA Programming (Avoid Hasty Abstractions)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See the adapter and the strategy work together:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Adapter, strategy, factory and single responsibility in one feature</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// ADAPTER: translate the API's shape once, where the data arrives</span>
+<span class="k">const</span> toOrder = (api) =&gt; ({
+  id: <span class="f">String</span>(api.order_id),
+  total: api.total_cents / <span class="n">100</span>,
+  placedAt: <span class="k">new</span> <span class="f">Date</span>(api.created_at),
+  payment: api.payment_type ?? <span class="s">'card'</span>,
+});
+
+<span class="c">// STRATEGY: one job, several interchangeable ways</span>
+<span class="k">const</span> paymentMethods = {
+  card: { label: <span class="s">'Card'</span>, fee: (total) =&gt; total * <span class="n">0.02</span> },
+  wallet: { label: <span class="s">'Wallet'</span>, fee: () =&gt; <span class="n">0</span> },
+  invoice: { label: <span class="s">'Invoice'</span>, fee: () =&gt; <span class="n">1.5</span> },
+};
+
+<span class="k">function</span> <span class="f">paymentFee</span>(order) {
+  <span class="k">const</span> method = paymentMethods[order.payment];
+  <span class="k">if</span> (!method) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Unsupported payment: '</span> + order.payment);
+  <span class="k">return</span> method.<span class="f">fee</span>(order.total);
+}
+
+<span class="c">// FACTORY: decide what to create, in one place</span>
+<span class="k">function</span> <span class="f">createLogger</span>(env) {
+  <span class="k">if</span> (env === <span class="s">'test'</span>) <span class="k">return</span> { <span class="f">error</span>() {} };                 <span class="c">// silent</span>
+  <span class="k">if</span> (env === <span class="s">'production'</span>) <span class="k">return</span> { error: (m) =&gt; <span class="f">sendToMonitoring</span>(m) };
+  <span class="k">return</span> { error: (m) =&gt; console.<span class="f">error</span>(m) };                 <span class="c">// development</span>
+}
+
+<span class="c">// SINGLE RESPONSIBILITY: loading, logic and display are separate</span>
+<span class="k">function</span> <span class="f">useOrder</span>(id) {
+  <span class="k">return</span> <span class="f">useQuery</span>({ queryKey: [<span class="s">'order'</span>, id], queryFn: () =&gt; <span class="f">getJson</span>(<span class="s">'/orders/'</span> + id).<span class="f">then</span>(toOrder) });
+}
+<span class="k">function</span> <span class="f">OrderSummary</span>({ total, fee }) {                      <span class="c">// only what it needs</span>
+  <span class="k">return</span> &lt;p&gt;Total {total.<span class="f">toFixed</span>(<span class="n">2</span>)} (fee {fee.<span class="f">toFixed</span>(<span class="n">2</span>)})&lt;/p&gt;;
+}
+<span class="k">function</span> <span class="f">OrderPage</span>({ id }) {
+  <span class="k">const</span> { data: order } = <span class="f">useOrder</span>(id);
+  <span class="k">if</span> (!order) <span class="k">return</span> &lt;p&gt;Loading…<span class="t">&lt;/p</span>&gt;;
+  <span class="k">return</span> &lt;OrderSummary <span class="a">total</span>={order.total} <span class="a">fee</span>={<span class="f">paymentFee</span>(order)} /&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>toOrder</code> is the only code that knows about cents, text dates and snake_case names.</p><p><code>paymentMethods</code> is a map of strategies. A new method is one new entry, with its label and fee together.</p><p>An unknown type gives a clear error instead of a silent wrong price.</p><p><code>createLogger</code> hides the decision about which logger to use.</p><p>The hook loads, the function calculates and the component displays. <code>OrderSummary</code> receives two numbers, not the whole order.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Messy API data in, clean result out</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> toOrder = (api) =&gt; ({ id: <span class="f">String</span>(api.order_id), total: api.total_cents / <span class="n">100</span>, payment: api.payment_type ?? <span class="s">'card'</span> });
+<span class="k">const</span> fees = { card: (t) =&gt; t * <span class="n">0.02</span>, wallet: () =&gt; <span class="n">0</span>, invoice: () =&gt; <span class="n">1.5</span> };
+<span class="k">const</span> fromApi = [
+  { order_id: <span class="n">1</span>, total_cents: <span class="n">5000</span> },
+  { order_id: <span class="n">2</span>, total_cents: <span class="n">8000</span>, payment_type: <span class="s">'invoice'</span> },
+];
+<span class="k">for</span> (<span class="k">const</span> o <span class="k">of</span> fromApi.<span class="f">map</span>(toOrder)) console.<span class="f">log</span>(o.id, o.payment, o.total, <span class="s">'fee'</span>, fees[o.payment](o.total));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>1 card 50 fee 1
+2 invoice 80 fee 1.5</samp></pre>
+    <div class="notes"><p>The fee code never sees cents or a missing payment type.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/solid-patterns">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Name the problem</h4><p><b>Task:</b> <code>&lt;Invoice user={user} /&gt;</code> uses only <code>user.email</code>. Which idea helps, and why?</p>
+      <details><summary>Show a hint</summary><p>What does it depend on?</p></details><details><summary>Show the answer</summary><p>Interface segregation. Pass <code>email</code>, so the component can be used and tested without a whole user.</p></details></div><div class="exercise"><h4>Exercise 2: Refactor it</h4><p><b>Task:</b> A <code>formatMessage</code> function has a switch with eight notification types, and more are coming. What do you do?</p>
+      <details><summary>Show a hint</summary><p>What keeps changing?</p></details><details><summary>Show the answer</summary><p>Use a map from type to format function, with a clear fallback for unknown types.</p></details></div><div class="exercise"><h4>Exercise 3: Spot the broken promise</h4><p><b>Task:</b> <code>IconButton</code> replaces <code>&lt;button&gt;</code> but ignores <code>type</code> and <code>disabled</code>. Which principle is broken?</p>
+      <details><summary>Show a hint</summary><p>Can it stand in for a button?</p></details><details><summary>Show the answer</summary><p>Liskov substitution. Pass the native props through, so it behaves like a button.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> SOLID is only for classes.</p><p><b>Reality:</b> The ideas work for functions, hooks and components.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Single responsibility means one function per file.</p><p><b>Reality:</b> It means one reason to change. Closely related code can stay together.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> More patterns make code more professional.</p><p><b>Reality:</b> Simple code with a clear purpose is better.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should remove every <code>if</code>.</p><p><b>Reality:</b> A small, stable condition is easier to read than a pattern.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Strategy needs an interface and several classes.</p><p><b>Reality:</b> In JavaScript a plain object of functions is enough.</p></div><h3>Mistakes to avoid</h3><ul><li>Creating an abstraction after seeing the need once.</li><li>Letting the API's field names spread through the app.</li><li>A shared component with a new option for each team.</li><li>Explaining principles without an example.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I think of SOLID as ways to keep a change in one place. Single responsibility: I separate loading, calculating and displaying, because they change for different reasons. Open/closed: if new notification types keep arriving, I use a map from type to component, so adding one doesn't edit working code. Liskov: a custom button must still behave like a button, including disabled and type. Interface segregation: an avatar gets a name and an image, not the whole user. Dependency inversion: checkout calls my own pay function, not a payment company's library. Three patterns cover most cases. Strategy is a map of functions instead of a growing if. Adapter translates API data once, at the border, so field names don't spread. Factory decides which version to create, such as a silent logger in tests. I also try not to overdo it. With two stable cases, a simple if is easier to read, and I prefer a little duplication to the wrong abstraction.</p><p>Use one example from your own project. It is stronger than five definitions.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Which principle do you use most?</summary><p>Single responsibility and small interfaces, because they help in almost every component.</p></details><details><summary>What is the difference between adapter and facade?</summary><p>An adapter changes a shape to one you expect. A facade hides several steps behind a simpler call.</p></details><details><summary>Where does the adapter go?</summary><p>Where data enters: the API client or the query function.</p></details><details><summary>Tell me about an abstraction you regret.</summary><p>Prepare one, such as a shared component with too many options, and how you split it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does single responsibility mean?</summary><h4>Answer</h4><p>A part should have one reason to change.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which pattern replaces a growing if/else of behaviours?</summary><h4>Answer</h4><p>Strategy: a map from name to function.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which pattern translates API field names?</summary><h4>Answer</h4><p>Adapter.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which pattern decides what to create?</summary><h4>Answer</h4><p>Factory.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why pass <code>name</code> instead of <code>user</code> to a small component?</summary><h4>Answer</h4><p>It then depends only on what it uses (interface segregation).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the rule of three?</summary><h4>Answer</h4><p>Wait until the same need has appeared about three times before you abstract it.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Separate what changes from what stays the same.</li><li>Strategy: a map of functions. Adapter: translate at the border. Factory: one place to create.</li><li>Pass components only what they use.</li><li>A plain <code>if</code> is often the right design.</li><li>Prefer duplication to the wrong abstraction.</li><li>Judge by how many files a change touches.</li></ul><p><b>The one rule to remember:</b> Give the part that changes its own small place, and leave the rest alone.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../lld/dependency-injection.html">What is dependency injection?</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/component-api-design.html">Design a reusable component API: controlled and uncontrolled, compound and headless</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/plugin-pipeline.html">Design a plugin or middleware pipeline</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/low-level-design-and-patterns">Low-level design and patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/solid-patterns">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../lld/dependency-injection.html"><small>Previous</small>What is dependency injection?</a><a class="next" href="../lld/component-api-design.html"><small>Next</small>Design a reusable component API: controlled and uncontrolled, compound and headless</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Nested Checkbox Tree (indeterminate parents) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/nested-checkbox-tree">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">nested-checkbox-tree</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">nested-checkbox-tree</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/recursion">recursion</a><a class="tag chip concept-chip" href="../../index.html#/tag/trees">trees</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Nested Checkbox Tree (indeterminate parents)</h1>
+  <p class="lede">You will be able to build a tree of checkboxes (like category filters or permissions) where checking a parent checks all its children, checking some children makes the parent show a dash (indeterminate), and the state stays consistent, using recursion, a set of checked leaf ids and derived parent states.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a nested checkbox list where parents reflect their children.</li><li>What do you store in state: every node's checked value or just the leaves?</li><li>How do you show the indeterminate state in React?</li><li>How does checking a parent affect its descendants?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers focus on data modelling (store only leaf selections, derive parents), recursion for rendering and for computing states, setting the indeterminate property via a ref (it cannot be set in HTML), performance for large trees, and accessibility.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Tree</dt><dd>Data where each node can have children, such as Electronics → Laptops → Gaming laptops.</dd></div><div><dt>Leaf</dt><dd>A node with no children; the actual selectable items.</dd></div><div><dt>Recursion</dt><dd>A function that calls itself for each child, natural for trees.</dd></div><div><dt>Indeterminate</dt><dd>A third visual checkbox state (a dash) meaning 'some, but not all, children are selected'.</dd></div><div><dt>checkbox.indeterminate</dt><dd>A DOM property set with JavaScript; there is no HTML attribute for it.</dd></div><div><dt>Derived state</dt><dd>Parent checked/indeterminate computed from leaf selections, never stored separately.</dd></div><div><dt>Set of checked ids</dt><dd>Storing selected leaf ids in a Set makes lookups fast and updates simple.</dd></div><div><dt>Cascade down</dt><dd>Checking a parent selects all its descendant leaves; unchecking clears them.</dd></div><div><dt>Bubble up</dt><dd>A parent's state reflects its descendants: all checked → checked, none → unchecked, some → indeterminate.</dd></div><div><dt>aria-checked=&quot;mixed&quot;</dt><dd>The accessible equivalent of indeterminate for custom (non-native) checkboxes; native inputs expose it automatically.</dd></div><div><dt>Memoisation</dt><dd>Caching computed descendant lists or states to keep large trees fast.</dd></div><div><dt>Tree view pattern</dt><dd>For large expandable trees, the WAI tree pattern adds expand/collapse and arrow-key navigation.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Selecting folders on a computer</h4><p>When you tick a folder, every file inside is selected. If you then untick one file, the folder shows a partial mark because only some of its contents are selected. The folder's mark is never chosen on its own: it simply reflects its files.</p>
+    <ul><li><b>Leaf</b> A file.</li><li><b>Parent</b> A folder.</li><li><b>Indeterminate</b> The partial mark on a folder.</li><li><b>Derived parent state</b> The folder's mark reflecting its files.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Store only checked leaf ids in a Set<small>store leaves only</small></div><div><b>2</b> Helper: get all leaf ids under a node (recursive)<small>recursive helpers</small></div><div><b>3</b> Parent state: all leaves checked → checked; none → unchecked; else indeterminate<small>derive parent state</small></div><div><b>4</b> Toggling a node: add or remove all its leaves<small>cascade on toggle</small></div><div><b>5</b> Render recursively; set indeterminate via ref; label each checkbox<small>indeterminate via ref</small></div></div>
+    <figcaption>Store only the selected leaf ids. A node's state is derived: checked if all its leaves are selected, unchecked if none are, indeterminate otherwise. Toggling any node adds or removes all of its leaves. Render the tree recursively, set the indeterminate property through a ref, and label every checkbox.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The cleanest model stores only what the user truly selects: the leaf items. Keep a Set of checked leaf ids. Do not store a checked flag on every node; parents would then need to be kept in sync with children in both directions, which is where bugs come from. Instead, derive each parent's state from its leaves on every render.</p><p>Two recursive helpers do the work. <code>leafIds(node)</code> returns all leaf ids beneath a node (or the node itself if it is a leaf). A node's state is then: count how many of its leaf ids are in the Set; if all, checked; if none, unchecked; otherwise indeterminate. Toggling a node is also simple: if the node is fully checked, remove all its leaf ids from the Set; otherwise add them all. This single rule handles leaves, parents and the root, and automatically keeps everything consistent.</p><p>For rendering, a recursive <code>TreeNode</code> component renders a checkbox and a nested list of children. The indeterminate look cannot be set with an HTML attribute; set <code>inputRef.current.indeterminate = state === 'mixed'</code> in an effect. Native checkboxes then expose the mixed state to screen readers. Each checkbox needs a label, and nested lists keep the structure clear. For big trees, memoise leaf lists per node, and consider the WAI tree view pattern with expand and collapse and arrow keys.</p><h3>Step 1: Model the data</h3>
+      <p><b>What:</b> Tree nodes <code>{ id, label, children? }</code>; state <code>const [checked, setChecked] = useState(new Set())</code> with leaf ids only. <b>Why:</b> One source of truth.</p>
+      
+  
+  
+  
+  <h3>Step 2: Leaf helper</h3>
+      <p><b>What:</b> <code>function leafIds(node) { return node.children?.length ? node.children.flatMap(leafIds) : [node.id]; }</code> <b>Why:</b> Recursion follows the shape of the tree.</p>
+      
+  
+  
+  
+  <h3>Step 3: Derive state</h3>
+      <p><b>What:</b> <code>function stateOf(node, checked) { const ids = leafIds(node); const n = ids.filter(id =&gt; checked.has(id)).length; return n === 0 ? 'unchecked' : n === ids.length ? 'checked' : 'mixed'; }</code> <b>Why:</b> No parent flags to keep in sync.</p>
+      
+  
+  
+  
+  <h4>Parent state from leaves</h4><div class="scroll" tabindex="0" role="region" aria-label="Parent state from leaves"><table>
+  <thead><tr><th scope="col">Leaves checked</th><th scope="col">Parent shows</th><th scope="col">Clicking the parent</th></tr></thead>
+  <tbody><tr><th scope="row">None</th><td>Unchecked</td><td>Checks all leaves</td></tr><tr><th scope="row">Some</th><td>Indeterminate (dash)</td><td>Checks all leaves</td></tr><tr><th scope="row">All</th><td>Checked</td><td>Unchecks all leaves</td></tr></tbody></table></div>
+  <p>Many designs check all from the indeterminate state; be consistent.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Derive parent states and toggle with cascade, without React:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> tree = { id: <span class="s">'all'</span>, children: [
+  { id: <span class="s">'laptops'</span>, children: [{ id: <span class="s">'gaming'</span> }, { id: <span class="s">'ultrabook'</span> }] },
+  { id: <span class="s">'phones'</span>, children: [{ id: <span class="s">'android'</span> }, { id: <span class="s">'iphone'</span> }] },
+] };
+<span class="k">const</span> leafIds = (n) =&gt; (n.children ? n.children.<span class="f">flatMap</span>(leafIds) : [n.id]);
+<span class="k">const</span> stateOf = (n, <span class="k">set</span>) =&gt; { <span class="k">const</span> ids = <span class="f">leafIds</span>(n); <span class="k">const</span> c = ids.<span class="f">filter</span>((id) =&gt; <span class="k">set</span>.<span class="f">has</span>(id)).length; <span class="k">return</span> c === <span class="n">0</span> ? <span class="s">'unchecked'</span> : c === ids.length ? <span class="s">'checked'</span> : <span class="s">'mixed'</span>; };
+<span class="k">function</span> <span class="f">toggle</span>(n, <span class="k">set</span>) { <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(<span class="k">set</span>); <span class="k">const</span> ids = <span class="f">leafIds</span>(n); <span class="k">const</span> all = ids.<span class="f">every</span>((id) =&gt; <span class="k">set</span>.<span class="f">has</span>(id)); ids.<span class="f">forEach</span>((id) =&gt; (all ? next.<span class="k">delete</span>(id) : next.<span class="f">add</span>(id))); <span class="k">return</span> next; }
+<span class="k">let</span> checked = <span class="f">toggle</span>(tree.children[<span class="n">0</span>], <span class="k">new</span> <span class="f">Set</span>());          <span class="c">// check 'laptops'</span>
+checked = <span class="f">toggle</span>({ id: <span class="s">'android'</span> }, checked);              <span class="c">// check one phone</span>
+console.<span class="f">log</span>(<span class="s">'all:'</span>, <span class="f">stateOf</span>(tree, checked), <span class="s">'| laptops:'</span>, <span class="f">stateOf</span>(tree.children[<span class="n">0</span>], checked), <span class="s">'| phones:'</span>, <span class="f">stateOf</span>(tree.children[<span class="n">1</span>], checked));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">all: mixed | laptops: checked | phones: mixed</pre><p>Only leaves are stored; every parent state is computed.</p></div>
+  <h3>Step 4: Toggle with cascade</h3>
+      <p><b>What:</b> <code>function toggle(node) { setChecked(prev =&gt; { const next = new Set(prev); const ids = leafIds(node); const all = ids.every(id =&gt; prev.has(id)); ids.forEach(id =&gt; all ? next.delete(id) : next.add(id)); return next; }); }</code> <b>Why:</b> Checking a parent selects its whole subtree; unchecking clears it.</p>
+      
+  
+  
+  
+  <h3>Step 5: Render recursively with indeterminate</h3>
+      <p><b>What:</b> <code>TreeNode</code> renders <code>&lt;input type=&quot;checkbox&quot; checked={state === 'checked'} ref={ref} onChange={() =&gt; toggle(node)} /&gt;</code> and, in an effect, <code>ref.current.indeterminate = state === 'mixed'</code>; children render as a nested <code>&lt;ul&gt;</code>. <b>Why:</b> The property must be set with JavaScript.</p>
+      
+  
+  
+  
+  <h3>Step 6: Performance and accessibility</h3>
+      <p><b>What:</b> Memoise leaf ids per node (a Map built once), wrap each checkbox in a label, and for very large trees add expand/collapse with the tree pattern. <b>Why:</b> Large category trees can have thousands of nodes.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A consistent tree where parents always reflect their children, toggling works at any level, and screen readers hear 'mixed' for partial selections.</p><p><b>What it does not:</b> The indeterminate look is visual only; it does not submit a value. Submit the selected leaf ids.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Precomputed maps for large trees</h3><p>Once you're comfortable with the component, precompute a parent map and leaf lists once for large trees, and update counts incrementally if needed.</p><h3>Select-all with search filters</h3><p>Support 'select all matching' with search: filter visible nodes but apply toggles only to visible leaves, and explain this to users.</p><h3>Virtualised trees</h3><p>Use virtualisation for trees with thousands of visible rows.</p><h3>Matching backend permission rules</h3><p>For permissions, think about implicit inheritance on the server; the UI tree should match the backend's rules.</p><h3>Verify the states</h3><ul><li><b>Check a parent.</b> All descendants checked.</li><li><b>Uncheck one leaf.</b> Parent and ancestors become indeterminate.</li><li><b>Check the last leaf.</b> Parent becomes checked.</li></ul>
+  <h4>Checkbox tree bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Checkbox tree bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Parents out of sync with children</th><td>Storing checked flags on every node</td><td>Store leaves only; derive parents</td></tr><tr><th scope="row">No dash on partial parents</th><td>indeterminate set as attribute</td><td>Set the DOM property via ref</td></tr><tr><th scope="row">Slow on large trees</th><td>Recomputing leaf lists every render</td><td>Memoise leaf lists per node</td></tr><tr><th scope="row">Submitting parent ids too</th><td>Mixed selection model</td><td>Submit leaf ids (or a clear server contract)</td></tr><tr><th scope="row">Unlabelled checkboxes</th><td>Text not linked</td><td>Wrap inputs in labels</td></tr></tbody></table></div>
+  <p>Leaves are truth; parents are views.</p>
+  
+  <h3>Toggle rule</h3><ul><li><b>Fully checked node.</b> Remove all its leaves.</li><li><b>Otherwise.</b> Add all its leaves.</li></ul>
+  <h3>What to measure</h3><ul><li>Render time on the largest tree; correctness tests for cascade and derived states.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> leaves = [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>];
+<span class="k">const</span> checked = <span class="k">new</span> <span class="f">Set</span>([<span class="s">'a'</span>]);
+<span class="k">const</span> c = leaves.<span class="f">filter</span>((l) =&gt; checked.<span class="f">has</span>(l)).length;
+console.<span class="f">log</span>(c === <span class="n">0</span> ? <span class="s">'unchecked'</span> : c === leaves.length ? <span class="s">'checked'</span> : <span class="s">'mixed'</span>);</code></pre></div><p><b>You should see:</b> <code>mixed</code>. One of three leaves selected gives an indeterminate parent.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer stores only checked leaves, derives parent states recursively, toggles by adding or removing all leaves under a node, sets indeterminate via a ref, renders recursively with labels, and memoises for large trees.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/indeterminate" target="_blank" rel="noopener noreferrer">MDN: HTMLInputElement indeterminate</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/" target="_blank" rel="noopener noreferrer">W3C WAI: Checkbox Pattern (mixed state)</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" target="_blank" rel="noopener noreferrer">W3C WAI: Tree View Pattern</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The whole logic without React:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Recursive checkbox tree with derived parent states</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useMemo, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> leafIds = (node) =&gt; (node.children?.length ? node.children.<span class="f">flatMap</span>(leafIds) : [node.id]);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CheckboxTree</span>({ tree, onChange }) {
+  <span class="k">const</span> [checked, setChecked] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Set</span>());
+  <span class="c">// Precompute leaf lists once per tree for speed</span>
+  <span class="k">const</span> leaves = <span class="f">useMemo</span>(() =&gt; {
+    <span class="k">const</span> map = <span class="k">new</span> <span class="f">Map</span>();
+    <span class="k">const</span> walk = (n) =&gt; { map.<span class="k">set</span>(n.id, <span class="f">leafIds</span>(n)); n.children?.<span class="f">forEach</span>(walk); };
+    <span class="f">walk</span>(tree);
+    <span class="k">return</span> map;
+  }, [tree]);
+
+  <span class="k">function</span> <span class="f">stateOf</span>(node) {
+    <span class="k">const</span> ids = leaves.<span class="k">get</span>(node.id);
+    <span class="k">const</span> count = ids.<span class="f">filter</span>((id) =&gt; checked.<span class="f">has</span>(id)).length;
+    <span class="k">return</span> count === <span class="n">0</span> ? <span class="s">'unchecked'</span> : count === ids.length ? <span class="s">'checked'</span> : <span class="s">'mixed'</span>;
+  }
+
+  <span class="k">function</span> <span class="f">toggle</span>(node) {
+    <span class="k">const</span> ids = leaves.<span class="k">get</span>(node.id);
+    <span class="k">const</span> all = ids.<span class="f">every</span>((id) =&gt; checked.<span class="f">has</span>(id));
+    <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(checked);
+    ids.<span class="f">forEach</span>((id) =&gt; (all ? next.<span class="k">delete</span>(id) : next.<span class="f">add</span>(id)));   <span class="c">// cascade down</span>
+    <span class="f">setChecked</span>(next);
+    onChange?.([...next]);                                         <span class="c">// submit leaf ids</span>
+  }
+
+  <span class="k">return</span> &lt;ul <span class="a">className</span>=<span class="s">&quot;tree&quot;</span>&gt;<span class="t">&lt;TreeNode</span> <span class="a">node</span>={tree} <span class="a">stateOf</span>={stateOf} <span class="a">toggle</span>={toggle} <span class="s">/&gt;&lt;/u</span>l&gt;;
+}
+
+<span class="k">function</span> <span class="f">TreeNode</span>({ node, stateOf, toggle }) {
+  <span class="k">const</span> ref = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> state = <span class="f">stateOf</span>(node);
+  <span class="f">useEffect</span>(() =&gt; { <span class="k">if</span> (ref.current) ref.current.indeterminate = state === <span class="s">'mixed'</span>; }, [state]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;li</span>&gt;
+      <span class="t">&lt;label</span>&gt;
+        <span class="t">&lt;input</span> <span class="a">ref</span>={ref} <span class="a">type</span>=<span class="s">&quot;checkbox&quot;</span> <span class="a">checked</span>={state === <span class="s">'checked'</span>} <span class="a">onChange</span>={() =&gt; <span class="f">toggle</span>(node)} /&gt;
+        {node.label}
+      <span class="t">&lt;/label</span>&gt;
+      {node.children?.length &gt; <span class="n">0</span> &amp;&amp; (
+        <span class="t">&lt;ul</span>&gt;
+          {node.children.<span class="f">map</span>((child) =&gt; (
+            <span class="t">&lt;TreeNode</span> <span class="a">key</span>={child.id} <span class="a">node</span>={child} <span class="a">stateOf</span>={stateOf} <span class="a">toggle</span>={toggle} /&gt;
+          ))}
+        <span class="t">&lt;/ul</span>&gt;
+      )}
+    <span class="t">&lt;/li</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>leafIds</code> recursively collects the leaves under any node; a Map caches them per node.</p><p>State is a Set of checked leaf ids only.</p><p><code>stateOf</code> derives checked, unchecked or mixed from how many of a node's leaves are selected.</p><p><code>toggle</code> removes all of a node's leaves if it is fully checked, otherwise adds them all, which cascades to every descendant.</p><p><code>TreeNode</code> renders recursively; an effect sets the native indeterminate property, so screen readers announce 'mixed'.</p><p>Each checkbox is wrapped in a label, and onChange reports the selected leaf ids.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Leaves stored, parents derived</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> tree = { id: <span class="s">'all'</span>, children: [
+  { id: <span class="s">'laptops'</span>, children: [{ id: <span class="s">'gaming'</span> }, { id: <span class="s">'ultrabook'</span> }] },
+  { id: <span class="s">'phones'</span>, children: [{ id: <span class="s">'android'</span> }, { id: <span class="s">'iphone'</span> }] },
+] };
+<span class="k">const</span> leafIds = (n) =&gt; (n.children ? n.children.<span class="f">flatMap</span>(leafIds) : [n.id]);
+<span class="k">const</span> stateOf = (n, <span class="k">set</span>) =&gt; { <span class="k">const</span> ids = <span class="f">leafIds</span>(n); <span class="k">const</span> c = ids.<span class="f">filter</span>((id) =&gt; <span class="k">set</span>.<span class="f">has</span>(id)).length; <span class="k">return</span> c === <span class="n">0</span> ? <span class="s">'unchecked'</span> : c === ids.length ? <span class="s">'checked'</span> : <span class="s">'mixed'</span>; };
+<span class="k">function</span> <span class="f">toggle</span>(n, <span class="k">set</span>) { <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(<span class="k">set</span>); <span class="k">const</span> ids = <span class="f">leafIds</span>(n); <span class="k">const</span> all = ids.<span class="f">every</span>((id) =&gt; <span class="k">set</span>.<span class="f">has</span>(id)); ids.<span class="f">forEach</span>((id) =&gt; (all ? next.<span class="k">delete</span>(id) : next.<span class="f">add</span>(id))); <span class="k">return</span> next; }
+<span class="k">let</span> checked = <span class="f">toggle</span>(tree.children[<span class="n">0</span>], <span class="k">new</span> <span class="f">Set</span>());          <span class="c">// check 'laptops'</span>
+checked = <span class="f">toggle</span>({ id: <span class="s">'android'</span> }, checked);              <span class="c">// check one phone</span>
+console.<span class="f">log</span>(<span class="s">'all:'</span>, <span class="f">stateOf</span>(tree, checked), <span class="s">'| laptops:'</span>, <span class="f">stateOf</span>(tree.children[<span class="n">0</span>], checked), <span class="s">'| phones:'</span>, <span class="f">stateOf</span>(tree.children[<span class="n">1</span>], checked));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>all: mixed | laptops: checked | phones: mixed</samp></pre>
+    <div class="notes"><p>The same toggle function works for leaves, parents and the root.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/nested-checkbox-tree">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: What to store</h4><p><b>Task:</b> Should each parent node store its own checked boolean?</p>
+      <details><summary>Show a hint</summary><p>Think about keeping things in sync.</p></details><details><summary>Show the answer</summary><p>No. Store only selected leaf ids and derive parent states; storing parents creates two-way sync bugs.</p></details></div><div class="exercise"><h4>Exercise 2: Indeterminate in React</h4><p><b>Task:</b> <code>&lt;input type=&quot;checkbox&quot; indeterminate /&gt;</code> does nothing. Why, and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Attribute or property?</p></details><details><summary>Show the answer</summary><p>indeterminate is a DOM property only. Set ref.current.indeterminate in an effect.</p></details></div><div class="exercise"><h4>Exercise 3: Parent click</h4><p><b>Task:</b> A parent is indeterminate (some children checked). What should clicking it do?</p>
+      <details><summary>Show a hint</summary><p>Pick a consistent rule.</p></details><details><summary>Show the answer</summary><p>Commonly: check all its leaves (because it was not fully checked). Clicking again unchecks all.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> indeterminate is an HTML attribute.</p><p><b>Reality:</b> It is a JavaScript property only.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Each node needs its own state.</p><p><b>Reality:</b> Leaves are enough; parents are derived.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Indeterminate is a submitted value.</p><p><b>Reality:</b> It is visual; submit leaf selections.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Recursion is too slow for UI.</p><p><b>Reality:</b> It is fine; memoise for very large trees.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Custom checkboxes are easier.</p><p><b>Reality:</b> Native inputs give mixed state and keyboard support for free.</p></div><h3>Mistakes to avoid</h3><ul><li>Storing parent checked flags.</li><li>Trying to set indeterminate as an attribute.</li><li>Recomputing leaf lists repeatedly in large trees.</li><li>Unlabelled checkboxes.</li><li>Inconsistent rules for clicking indeterminate parents.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I store only what users truly select: a Set of checked leaf ids. A recursive leafIds helper returns all leaves under a node, cached per node in a Map. Each node's state is derived: if none of its leaves are selected it's unchecked, if all are it's checked, otherwise it's indeterminate. Toggling any node uses one rule: if it's fully checked, remove all its leaves, otherwise add them all, which cascades to descendants and automatically updates every ancestor's derived state. I render the tree with a recursive TreeNode, wrap each checkbox in a label, and set the native indeterminate property through a ref in an effect, because it isn't an HTML attribute; native checkboxes then report 'mixed' to screen readers. The form submits leaf ids, and very large trees get memoisation, virtualisation or the tree view pattern.</p><p>Close with: leaves are the truth, parents are computed, indeterminate is a property.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you show counts like 'Laptops (3/5)'?</summary><p>Use the same leaf list and count how many are checked.</p></details><details><summary>How would expand/collapse work?</summary><p>Keep a separate Set of expanded node ids; render children only when expanded, following the tree view pattern for keys.</p></details><details><summary>What if the server wants parent ids?</summary><p>Convert on submit: include a parent id when all its leaves are selected, as agreed in the API contract.</p></details><details><summary>How do you make it fast for 10,000 nodes?</summary><p>Precompute maps, update counts incrementally, virtualise visible rows.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does the indeterminate state mean?</summary><h4>Answer</h4><p>Some, but not all, of a node's leaves are selected.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you set it in React?</summary><h4>Answer</h4><p>Set ref.current.indeterminate in an effect.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What should state store?</summary><h4>Answer</h4><p>Only the selected leaf ids.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does clicking a fully checked parent do?</summary><h4>Answer</h4><p>Unchecks all its leaves.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What ARIA value corresponds to indeterminate?</summary><h4>Answer</h4><p>aria-checked=&quot;mixed&quot; (native inputs expose it automatically).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which technique renders nested levels?</summary><h4>Answer</h4><p>Recursion (a component rendering itself for children).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Store selected leaf ids in a Set.</li><li>Derive parent state: checked, unchecked or mixed.</li><li>Toggle adds or removes all leaves under a node.</li><li>Render recursively; set indeterminate via ref; label everything.</li><li>Memoise leaf lists for large trees.</li><li>Submit leaf ids.</li></ul><p><b>The one rule to remember:</b> Store the leaves, compute the branches.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/accordion.html">Accordion (single or multiple open)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/multi-step-form-wizard.html">Multi-step Form Wizard</a> <span class="tag Medium">Medium</span></li><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/nested-checkbox-tree">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/multi-step-form-wizard.html"><small>Previous</small>Multi-step Form Wizard</a><a class="next" href="../machine/tic-tac-toe-nxn.html"><small>Next</small>Tic-Tac-Toe (N x N, history, keyboard)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

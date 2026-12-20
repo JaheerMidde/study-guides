@@ -5,8 +5,8 @@ registerGuide("mfe-auth-bff-step-up", {
   level: "Hard",
   title: "Authentication across remotes: BFF, single-flight refresh, and step-up for sensitive actions",
   concepts: ["microfrontends", "security", "auth", "architecture"],
-  goal: "You will be able to design **secure, seamless authentication across 6 federated remotes** — **BFF (`HttpOnly; Secure; SameSite` cookies — zero tokens in JS), CSRF defense, single-flight refresh coordinated across remotes AND tabs (`Web Locks`!), step-up MFA for sensitive actions (`403 step_up_required`), and instant cross-tab logout clearing every remote cache**.",
-  expects: "Principal-level security + MFE architecture question. Interviewers check: **why JWTs must NOT sit in `localStorage` or `window` events**, **how the BFF keeps access/refresh tokens strictly server-side**, **single-flight refresh shared across 6 remotes + N tabs**, **step-up auth returning to the exact action cleanly**, and **wiping remote caches on logout**.",
+  goal: "You will be able to design secure authentication across 6 federated micro-frontends — using a BFF with `HttpOnly; Secure; SameSite` cookies (zero tokens in JS), CSRF protection, single-flight refresh with `Web Locks`, step-up MFA (`403 STEP_UP_REQUIRED`), and global logout cache wiping. The running example is a banking shell at `bank.example` with 6 remotes.",
+  expects: "This is a principal-level security and micro-frontend architecture filter. A weak answer puts JWTs in `localStorage` or broadcasts tokens on `window`, or assumes an in-memory promise stops multi-tab refresh races. A strong candidate keeps OAuth tokens on the BFF, pairs `HttpOnly` cookies with CSRF defense and CSP, locks rotating refreshes with `Web Locks` and Redis, centralizes step-up MFA with idempotent replay, and wipes every remote cache on logout.",
   ask: [
     "How do you handle **authentication across 6 federated micro-frontends** safely?",
     "How do **6 remotes firing parallel requests** handle an expired session without **refreshing 6 times**?",
@@ -45,8 +45,8 @@ registerGuide("mfe-auth-bff-step-up", {
   who: ["BFF (`HttpOnly` cookie)", "0 tokens in JS", "`Web Locks` refresh", "Step-up MFA modal", "Global logout wipe"],
   read: "**Keep tokens on the BFF (never in browser JS)**, **coordinate single-flight refresh across remotes AND tabs**, **centralize step-up MFA in the Shell**, and **wipe every remote's cache on logout**.",
   explain: [
-    "In a 6-remote micro-frontend platform, **one XSS bug in the lowest-priority promo remote can steal every token stored in `localStorage` or emitted on `window`!** That's why the **BFF (Backend-for-Frontend)** pattern is the gold standard: the BFF completes OAuth 2.0 + PKCE server-side, stores access/refresh tokens in encrypted server state (Redis), and gives the browser **only an opaque `HttpOnly; Secure; SameSite=Lax` cookie**. Add **Origin checks + CSRF headers** because cookies auto-attach.",
-    "Next, prevent the **refresh-token rotation race**: with 6 remotes AND 3 open tabs, an expired session triggers 12 simultaneous `401`s. If two requests send the same rotating refresh token concurrently, the IdP triggers **reuse detection and logs the user out**. Solve it at **two levels**: **(1)** the BFF handles silent refresh atomically on the server (with a Redis lock per `sessionId`!), and **(2)** on the browser side, the Shell exposes **one shared `authFetch`** combining an in-memory **single-flight promise** + **`Web Locks`** across tabs.",
+    "In a 6-remote micro-frontend platform like `bank.example`, **one XSS bug in the lowest-priority promo remote can steal every token stored in `localStorage` or emitted on `window`.** That is why the **BFF (Backend-for-Frontend)** pattern is standard: the BFF completes OAuth 2.0 + PKCE server-side, stores access/refresh tokens in encrypted server state (Redis), and gives the browser only an opaque `HttpOnly; Secure; SameSite=Lax` cookie paired with Origin checks and CSRF headers.",
+    "Next, prevent the **refresh-token rotation race**: with 6 remotes AND 3 open tabs, an expired session triggers 12 simultaneous `401`s. If two requests send the same rotating refresh token concurrently, the IdP triggers **reuse detection and logs the user out**. Solve it at **two levels**: **(1)** the BFF handles silent refresh atomically on the server (with a Redis lock per `sessionId`), and **(2)** on the browser side, the Shell exposes **one shared `authFetch`** combining an in-memory **single-flight promise** + **`Web Locks`** across tabs.",
     "For **sensitive actions** (changing password/bank/MFA, deleting workspace), use **step-up authentication**: backend checks `auth_time` freshness, returns **`403 { code: 'STEP_UP_REQUIRED' }`** (leaving the user logged in normally). The **Shell** pops its central MFA/WebAuthn modal (so remotes never build 6 inconsistent password dialogs), upgrades the server session's `auth_time`, and replays the pending request **once with its `Idempotency-Key`** — never losing the form the user just filled. On logout, revoke on BFF and broadcast **`auth:logout`** over **`BroadcastChannel`** so every tab & remote clears its React Query / IndexedDB caches immediately."
   ],
   steps: [
@@ -67,7 +67,7 @@ registerGuide("mfe-auth-bff-step-up", {
     ],
     [
       "Centralize **step-up auth** in the **Shell** (`403 step_up_required`)",
-      "Sensitive API checks `now - auth_time > 300s` → returns structured challenge → Shell runs MFA/Passkey modal → upgrades session → **replays pending action once** with `Idempotency-Key`!",
+      "Sensitive API checks `now - auth_time > 300s` → returns structured challenge → Shell runs MFA/Passkey modal → upgrades session → **replays pending action once** with `Idempotency-Key`.",
       "One security-audited MFA flow shared across all 6 teams — zero lost form state."
     ],
     [
@@ -109,10 +109,10 @@ registerGuide("mfe-auth-bff-step-up", {
     }
   },
   staff: [
-    "**Don't forget `POST` body replay after step-up.** Always attach the **same `Idempotency-Key`** when replaying a sensitive mutation after MFA so a flaky network can never double-execute a wire transfer.",
-    "**Multi-tab logout must wipe ALL stores:** remember to clear **React Query**, **Redux**, **Zustand**, **IndexedDB**, and **Service Worker user API caches** — not just redirect the URL.",
-    "**Avoid step-up on page load if only 1 button needs it:** let the user browse Settings freely; trigger step-up **just-in-time** when they click *'Update bank account'*.",
-    "**Zero tokens in `window.postMessage` or `CustomEvent`!** If a partner remote needs auth, never hand it your user's OAuth token — keep it sandboxed in a **separate origin `iframe`** with tightly scoped backend tokens."
+    "**Failure mode: replaying a sensitive `POST` without `Idempotency-Key`.** On `bank.example`, after step-up MFA succeeds, always replay the pending wire transfer with the exact same `Idempotency-Key` so a transient retry cannot execute it twice.",
+    "**Trade-off: centralized Shell step-up vs per-remote dialogs.** Letting each remote build its own MFA prompt creates 6 inconsistent security surfaces; keeping one Shell modal triggered by `403 STEP_UP_REQUIRED` keeps auditing and UX uniform.",
+    "**Under the hood: multi-tab logout must wipe every cache.** Redirecting Tab 1 leaves User A's private records inside React Query, Redux, Zustand, IndexedDB, and Service Worker caches on sibling tabs — broadcast `LOGOUT` over `BroadcastChannel` so every remote wipes cleanly.",
+    "**Zero tokens on `window` or `CustomEvent`:** isolate untrusted partner remotes in a cross-origin `iframe` with narrowly scoped backend tokens rather than sharing cookies or origins."
   ],
   deeper: {
     titles: [
@@ -159,7 +159,7 @@ registerGuide("mfe-auth-bff-step-up", {
     code: {
       lang: "js",
       src: "// Logout fan-out across tabs & remotes:\nconst authCh = new BroadcastChannel('auth');\nauthCh.postMessage({ type: 'LOGOUT' }); // every remote clears caches + redirects!",
-      see: "One message clears **all 6 remotes' private caches across every open tab** instantly!"
+      see: "One message clears **all 6 remotes' private caches across every open tab** instantly."
     },
     add: "Senior engineers use **BFF + opaque `HttpOnly; Secure; SameSite` cookies (0 tokens in JS)**, add **CSRF + CSP**, stop **refresh-token rotation races** via **Shell single-flight + `Web Locks` + BFF Redis lock**, centralize **just-in-time step-up MFA (`403 STEP_UP_REQUIRED` + idempotent replay)**, and **broadcast logout to wipe every remote's cache**."
   },
@@ -219,14 +219,15 @@ Promise.all([auth.refreshOnce(), auth.refreshOnce(), auth.refreshOnce()])
     ]
   },
   demo: {
+    read: "Before switching between the three auth events on `bank.example`, predict how many refresh requests fire when 3 tabs and 6 remotes all hit `401` simultaneously.",
     controls: [
       { id: "action", label: "Event (0=6x 401 expiry, 1=step-up wire transfer, 2=logout)", min: 0, max: 2, value: 0 },
       { id: "tabs", label: "Open tabs", min: 1, max: 6, value: 3 }
     ],
     run: v => {
-      if (v.action === 0) return `<b class='is-good'>SINGLE-FLIGHT + WEB LOCKS:</b> ${v.tabs} tabs &amp; 6 remotes trigger <b>EXACTLY 1 refresh</b> (no reuse-detection logout!)`;
-      if (v.action === 1) return "<b class='is-warn'>STEP-UP MFA:</b> <code>403 STEP_UP_REQUIRED</code> → Shell MFA modal → replay <b>once</b> with same <code>Idempotency-Key</code>!";
-      return `<b class='is-info'>GLOBAL LOGOUT:</b> BFF revokes cookie + <code>BroadcastChannel</code> wipes caches across all <b>${v.tabs} tabs &amp; 6 remotes</b>!`;
+      if (v.action === 0) return `<b class='is-good'>Single-flight + Web Locks:</b> ${v.tabs} tabs &amp; 6 remotes trigger <b>exactly 1 refresh</b> (no reuse-detection logout).`;
+      if (v.action === 1) return "<b class='is-warn'>Step-up MFA:</b> <code>403 STEP_UP_REQUIRED</code> → Shell MFA modal → replay <b>once</b> with same <code>Idempotency-Key</code>.";
+      return `<b class='is-info'>Global logout:</b> BFF revokes cookie + <code>BroadcastChannel</code> wipes caches across all <b>${v.tabs} tabs &amp; 6 remotes</b>.`;
     }
   },
   exercises: [
@@ -262,7 +263,7 @@ Promise.all([auth.refreshOnce(), auth.refreshOnce(), auth.refreshOnce()])
     "Forgetting CSRF defense (`SameSite`, `Origin` check, custom header) when using cookies.",
     "Leaving User A's TanStack Query / IndexedDB data behind after logout."
   ],
-  say: "Across six federated remotes, I keep OAuth tokens strictly out of browser JavaScript using the BFF pattern: the BFF holds access and refresh tokens encrypted server-side and gives the browser only an opaque HttpOnly, Secure, SameSite=Lax session cookie, paired with Origin checks, CSRF protection, and strict CSP because HttpOnly prevents token theft rather than active XSS forging. To stop concurrent 401s across six remotes and multiple tabs from triggering refresh-token rotation reuse detection and logging users out, the Shell coordinates single-flight refresh with an in-memory promise plus Web Locks across tabs — backed by a per-session Redis lock on the BFF. For sensitive actions like payout changes, the API returns 403 STEP_UP_REQUIRED based on auth_time; the Shell opens one central MFA or passkey modal and replays the exact pending request once with the same Idempotency-Key so users never lose form state. Finally, logout revokes the session on the BFF and broadcasts over BroadcastChannel so every remote and tab wipes its private caches immediately.",
+  say: "On `bank.example`, I keep OAuth tokens strictly on a BFF and give browsers only an opaque `HttpOnly; Secure; SameSite=Lax` cookie — paired with CSRF checks and CSP because `HttpOnly` prevents token theft, not active XSS forging. To stop concurrent `401`s across 6 remotes and multiple tabs from triggering refresh-token rotation reuse detection, the Shell shares one single-flight promise plus `Web Locks`, backed by a Redis lock per `sessionId` on the BFF. Sensitive actions return `403 STEP_UP_REQUIRED`, opening one Shell MFA modal and replaying once with `Idempotency-Key`. Logout revokes on the BFF and broadcasts via `BroadcastChannel` so every remote wipes its caches.",
   follow: [
     "I also keep a clear rule for untrusted partner remotes: never share your origin or session cookie — isolate them in a sandboxed cross-origin iframe with narrowly scoped backend tokens.",
     ["Why **BFF + Redis lock** beats browser-only refresh locking?", "Browser locks cover same-browser tabs; a **Redis lock per `sessionId`** also handles multi-device or dropped-network races cleanly."],
@@ -271,14 +272,14 @@ Promise.all([auth.refreshOnce(), auth.refreshOnce(), auth.refreshOnce()])
     ["Why still enforce **RBAC on the server** if Shell passes `rolesHint`?", "Shell props are **UI hints only** — any user can edit JS memory in DevTools."]
   ],
   check: [
-    ["Where do **OAuth access and refresh tokens** live under the **BFF pattern**?", "**Encrypted on the BFF server** (browser holds only an opaque **`HttpOnly; Secure; SameSite`** cookie)."],
-    ["Why combine **in-memory single-flight** with **`Web Locks`**?", "In-memory dedupes **within 1 tab**; **`Web Locks`** dedupes **across multiple open tabs**."]
+    ["What goes wrong on `bank.example` if two open tabs refresh the same rotating refresh token at the same time?", "The IdP triggers reuse detection, assumes the token was stolen, and revokes the entire session — serialize with single-flight, `Web Locks`, and a BFF Redis lock."],
+    ["Why is an in-memory `refreshPromise` inside the Shell insufficient by itself across 3 open tabs of `bank.example`?", "JavaScript memory is scoped per tab, so sibling tabs can still race each other; coordinate across tabs with `navigator.locks` and on the BFF with Redis."]
   ],
   quiz: [
-    ["What happens if 2 tabs concurrently submit the **same rotating refresh token**?", "IdP triggers **reuse detection** and **revokes the entire session** (forced logout)."],
-    ["Who should render the **Step-Up MFA / Passkey dialog** across 6 remotes?", "The **Shell** (centralized single audited flow triggered by `403 STEP_UP_REQUIRED`!)."],
-    ["Does `HttpOnly` replace the need for **CSP and XSS sanitization**?", "**No** — stops **token exfiltration**, not active XSS making API calls on the user's behalf."],
-    ["What API tells **all sibling open tabs** to wipe caches immediately on logout?", "**`BroadcastChannel`**."]
+    ["Why should `bank.example` return `403 STEP_UP_REQUIRED` for a wire transfer instead of forcing MFA on every login?", "It keeps ordinary browsing frictionless while demanding fresh `auth_time` only for high-risk actions, with one Shell MFA modal replaying the idempotent request."],
+    ["What breaks if logout only clears the session cookie and redirects Tab 1?", "Sibling tabs and persistent stores (React Query, Redux, IndexedDB, SW caches) retain User A's private data on a shared device until `BroadcastChannel` triggers a full wipe."],
+    ["When should you choose a sandboxed cross-origin `iframe` instead of loading a partner remote inside `bank.example`'s origin?", "Whenever the code is untrusted or owned outside your security boundary — sharing an origin shares cookies and DOM access."],
+    ["Why does `HttpOnly` not replace CSP and XSS sanitization across the 6 remotes?", "`HttpOnly` stops JavaScript from reading the cookie value, but an active XSS payload can still issue authenticated requests as the victim while open."]
   ],
   keys: [
     "**BFF + opaque `HttpOnly; Secure; SameSite=Lax` cookie** — 0 tokens in JS, + CSRF & CSP.",

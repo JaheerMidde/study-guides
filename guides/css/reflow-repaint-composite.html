@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Reflow vs repaint vs composite, and fixing layout thrashing · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/reflow-repaint-composite">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">reflow-repaint-composite</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">reflow-repaint-composite</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering-pipeline">rendering pipeline</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/layout-thrashing">layout thrashing</a><a class="tag chip concept-chip" href="../../index.html#/tag/animation">animation</a></p>
+  <h1>Reflow vs repaint vs composite, and fixing layout thrashing</h1>
+  <p class="lede">You will be able to explain the steps a browser takes to draw a change on screen (style, layout, paint, composite), which CSS changes trigger which steps, why reading layout values in a loop while writing styles makes pages janky (layout thrashing), and how to fix it by batching reads and writes and animating transform and opacity.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between reflow (layout), repaint and composite?</li><li>Which properties are cheapest to animate, and why?</li><li>What is layout thrashing, and how do you fix it?</li><li>How do you find these problems in DevTools?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want the pipeline explained simply, a clear mapping from properties to cost (width triggers layout, colour triggers paint, transform usually only composite), a concrete thrashing example with its fix, and how you would confirm it in the Performance panel.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Rendering pipeline</dt><dd>The steps the browser runs to turn HTML and CSS changes into pixels: style, layout, paint, composite.</dd></div><div><dt>Style recalculation</dt><dd>Working out which CSS rules apply to which elements after something changes.</dd></div><div><dt>Layout (reflow)</dt><dd>Calculating the size and position of every affected element. Expensive because one change can move many elements.</dd></div><div><dt>Paint (repaint)</dt><dd>Filling in pixels: text, colours, borders, shadows, images, for the areas that changed.</dd></div><div><dt>Composite</dt><dd>Combining already-painted layers into the final image, often on the GPU. Cheap.</dd></div><div><dt>Compositor-only properties</dt><dd>transform and opacity, which can usually change without layout or paint, just recompositing.</dd></div><div><dt>Forced synchronous layout</dt><dd>When JavaScript reads a layout value (like offsetHeight) after changing styles, the browser must run layout immediately to give a correct answer.</dd></div><div><dt>Layout thrashing</dt><dd>Repeatedly writing styles and then reading layout in a loop, forcing many layouts in one frame instead of one.</dd></div><div><dt>Frame budget</dt><dd>At 60 frames per second, about 16 ms per frame, of which roughly 10 ms is available for your work.</dd></div><div><dt>requestAnimationFrame</dt><dd>Runs a callback just before the next frame is drawn; the right place for visual updates.</dd></div><div><dt>Layer</dt><dd>A part of the page painted separately so it can move independently, for example an element being transformed.</dd></div><div><dt>Performance panel</dt><dd>The DevTools recording that shows each frame's scripting, style, layout, paint and composite time.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Rearranging furniture versus repainting versus sliding a picture</h4><p>Moving a wall (layout) means every room's furniture might need to move: slow. Repainting a wall (paint) is a smaller job, but you still need a painter. Sliding a framed picture along a rail (composite) is quick, because nothing else changes. Layout thrashing is measuring the room again after every single piece of furniture you move, instead of planning all the moves first.</p>
+    <ul><li><b>Layout</b> Moving walls: everything around may shift.</li><li><b>Paint</b> Repainting a wall.</li><li><b>Composite</b> Sliding a picture already hanging on a rail.</li><li><b>Layout thrashing</b> Re-measuring the room after every small move.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> JavaScript or CSS changes something<small>style</small></div><div><b>2</b> Style: which rules apply now?<small>layout</small></div><div><b>3</b> Layout: sizes and positions (skipped if geometry did not change)<small>paint</small></div><div><b>4</b> Paint: pixels for changed areas (skipped if appearance did not change)<small>composite</small></div><div><b>5</b> Composite: layers combined into the frame<small>batch reads and writes</small></div></div>
+    <figcaption>Changing size or position triggers layout, then paint, then composite. Changing colours or shadows skips layout but repaints. Changing transform or opacity usually only recomposites, which is why they are best for animation. Layout thrashing happens when code alternates writing styles and reading layout; read everything first, then write.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When something on a page changes, the browser runs a pipeline to update the screen. First it recalculates styles. Then it runs layout (often called reflow): working out the size and position of elements. Then paint: drawing pixels for the parts that look different. Finally composite: combining painted layers into the final frame, usually on the GPU. Each step is only needed if the change affects it. Changing <code>width</code>, <code>height</code>, <code>margin</code>, <code>top</code> or font size changes geometry, so layout, paint and composite all run. Changing <code>color</code>, <code>background</code> or <code>box-shadow</code> does not move anything, so layout is skipped but paint runs. Changing <code>transform</code> or <code>opacity</code> on an element that has its own layer can skip both layout and paint and only recomposite, which is why smooth animations use them.</p><p>Layout thrashing is a JavaScript problem. The browser normally batches style changes and runs layout once per frame. But if your code changes a style and then immediately reads a layout value, such as <code>offsetHeight</code> or <code>getBoundingClientRect()</code>, the browser must run layout right away to give a correct answer. Do this inside a loop, write, read, write, read, and you force a layout on every iteration. With 100 items, that is 100 layouts in one frame instead of one, and the page stutters.</p><p>The fix is to batch: read all the values you need first, then make all the writes. Do visual updates inside <code>requestAnimationFrame</code> so they line up with the frame. Animate <code>transform</code> and <code>opacity</code> instead of <code>left</code>, <code>top</code> or <code>width</code>. Use DevTools' Performance panel to confirm: long purple 'Layout' blocks, often with a warning about forced reflow pointing to the line of JavaScript responsible, are the tell-tale sign.</p><h3>Step 1: Know what each property costs</h3>
+      <p><b>What:</b> Geometry (width, height, margin, padding, top, left, font-size) triggers layout. Appearance only (color, background, box-shadow, border-radius) triggers paint. transform and opacity are usually composite only. <b>Why:</b> csstriggers-style tables are a good reference, but always measure in your browser.</p>
+      
+  
+  
+  
+  <h4>What each kind of change triggers</h4><div class="scroll" tabindex="0" role="region" aria-label="What each kind of change triggers"><table>
+  <thead><tr><th scope="col">Change</th><th scope="col">Layout</th><th scope="col">Paint</th><th scope="col">Composite</th></tr></thead>
+  <tbody><tr><th scope="row">width, height, margin, top, font-size</th><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row">color, background, box-shadow</th><td>No</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row">transform, opacity (on its own layer)</th><td>No</td><td>No</td><td>Yes</td></tr><tr><th scope="row">Adding or removing elements</th><td>Yes</td><td>Yes</td><td>Yes</td></tr></tbody></table></div>
+  <p>Exact behaviour can vary by browser and situation; confirm with the Performance panel.</p><h3>Step 2: Animate transform and opacity</h3>
+      <p><b>What:</b> Instead of animating <code>left: 0 → 300px</code>, animate <code>transform: translateX(300px)</code>. Instead of <code>height</code> for expand effects, consider <code>transform: scaleY()</code> or the newer <code>interpolate-size</code> where supported, or animate <code>grid-template-rows</code> from 0fr to 1fr. <b>Why:</b> Compositor animations stay smooth even when the main thread is busy.</p>
+      
+  
+  
+  
+  <h3>Step 3: Spot layout thrashing</h3>
+      <p><b>What:</b> Look for loops that set a style and read a layout property: <code>el.style.height = ...; total += el.offsetHeight;</code>. Layout-reading properties include offsetWidth/Height/Top, clientWidth, scrollTop, getBoundingClientRect() and getComputedStyle(). <b>Why:</b> Each read after a write forces a fresh layout.</p>
+      
+  
+  
+  
+  <h3>Step 4: Batch reads, then writes</h3>
+      <p><b>What:</b> First loop: read all measurements into an array. Second loop: apply all style changes. Or schedule writes in <code>requestAnimationFrame</code>. <b>Why:</b> Libraries such as fastdom formalise this pattern.</p>
+      
+  
+  
+  
+  <h4>Thrashing versus batching (100 items)</h4><div class="scroll" tabindex="0" role="region" aria-label="Thrashing versus batching (100 items)"><table>
+  <thead><tr><th scope="col">Pattern</th><th scope="col">Forced layouts per frame</th></tr></thead>
+  <tbody><tr><th scope="row">Write, read, write, read in one loop</th><td>About 100</td></tr><tr><th scope="row">Read all, then write all</th><td>1</td></tr><tr><th scope="row">Writes in requestAnimationFrame, reads before</th><td>1</td></tr></tbody></table></div>
+  <p>A single layout of a big page can take several milliseconds; 100 of them blow the frame budget.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Count forced layouts: a read after a write forces one, a read with no pending write is free:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">countLayouts</span>(ops) {
+  <span class="k">let</span> dirty = <span class="n">false</span>, layouts = <span class="n">0</span>;
+  <span class="k">for</span> (<span class="k">const</span> op <span class="k">of</span> ops) {
+    <span class="k">if</span> (op === <span class="s">'write'</span>) dirty = <span class="n">true</span>;
+    <span class="k">if</span> (op === <span class="s">'read'</span> &amp;&amp; dirty) { layouts++; dirty = <span class="n">false</span>; }
+  }
+  <span class="k">return</span> layouts;
+}
+<span class="k">const</span> items = <span class="n">100</span>;
+<span class="k">const</span> interleaved = Array.<span class="k">from</span>({ length: items }, () =&gt; [<span class="s">'write'</span>, <span class="s">'read'</span>]).<span class="f">flat</span>();
+<span class="k">const</span> batched = [...<span class="f">Array</span>(items).<span class="f">fill</span>(<span class="s">'read'</span>), ...<span class="f">Array</span>(items).<span class="f">fill</span>(<span class="s">'write'</span>)];
+console.<span class="f">log</span>(<span class="s">'interleaved:'</span>, <span class="f">countLayouts</span>(interleaved), <span class="s">'forced layouts'</span>);
+console.<span class="f">log</span>(<span class="s">'batched:'</span>, <span class="f">countLayouts</span>(batched), <span class="s">'forced layouts'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">interleaved: 100 forced layouts
+batched: 0 forced layouts</pre><p>Batched code forces none during the loop; the browser does one normal layout before the next frame.</p></div>
+  <h3>Step 5: Measure in the Performance panel</h3>
+      <p><b>What:</b> Record while reproducing the jank. Look for long tasks, purple Layout blocks and 'Forced reflow' warnings, and click through to the JavaScript line. Enable Rendering &gt; Paint flashing to see repaint areas. <b>Why:</b> Compare before and after the fix; aim for frames under 16 ms.</p>
+      
+  
+  
+  
+  <h3>Step 6: Reduce the area affected</h3>
+      <p><b>What:</b> Use <code>contain: layout paint</code> or <code>content-visibility: auto</code> for independent sections so changes inside them do not trigger work across the whole page. <b>Why:</b> Smaller layout and paint areas make every update cheaper.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Smooth animations and interactions, fewer janky frames, and better Interaction to Next Paint scores.</p><p><b>What it does not:</b> transform and opacity are not always free: very large layers use GPU memory, and promoting too many elements to layers costs performance too.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Team animation guidelines</h3><p>Once you're comfortable with the pipeline, set animation guidelines for the team: transform and opacity only, durations and easing tokens, and prefers-reduced-motion support.</p><h3>Thrashing as a cause of poor INP</h3><p>Watch INP in the field: layout thrashing in click handlers is a common cause of slow interactions, and the fix is usually batching or moving measurements earlier.</p><h3>Containment to shrink work</h3><p>Use containment (<code>contain</code>, <code>content-visibility</code>) on large independent sections like long lists or off-screen content to shrink layout and paint work.</p><h3>The cost of too many layers</h3><p>Avoid blanket layer promotion (<code>will-change</code> everywhere); each layer costs memory, especially on low-end phones.</p><h3>Find the forced reflow</h3><ul><li><b>Record.</b> Performance panel while the jank happens.</li><li><b>Look.</b> Purple Layout blocks with 'Forced reflow' warnings.</li><li><b>Fix.</b> Read first, then write; animate transform.</li></ul>
+  <h4>Rendering performance problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Rendering performance problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Janky slide-in animation</th><td>Animating left or width</td><td>Animate transform</td></tr><tr><th scope="row">Stutter when resizing a list of cards</th><td>Write/read loop (thrashing)</td><td>Batch reads, then writes</td></tr><tr><th scope="row">Slow click on a big page</th><td>Layout across the whole document</td><td>Containment, smaller DOM, batch DOM changes</td></tr><tr><th scope="row">Large paint areas on hover</th><td>box-shadow changes on many elements</td><td>Animate opacity of a pseudo-element shadow</td></tr><tr><th scope="row">High memory on mobile</th><td>Too many promoted layers</td><td>Remove unnecessary will-change</td></tr></tbody></table></div>
+  <p>Measure first; the Performance panel shows which step is expensive.</p>
+  
+  <h3>Layout-reading APIs</h3><ul><li><b>Element.</b> offsetWidth/Height/Top/Left, clientWidth, scrollTop, getBoundingClientRect().</li><li><b>Window.</b> getComputedStyle(), innerWidth, scrollY.</li></ul>
+  <h3>What to measure</h3><ul><li>Frame times and Layout/Paint durations in the Performance panel.</li><li>Field INP for pages with heavy interactions.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> frameBudget = <span class="n">16.7</span>;
+<span class="k">const</span> layoutCost = <span class="n">2.5</span>;
+console.<span class="f">log</span>(<span class="s">'layouts that fit in one frame:'</span>, Math.<span class="f">floor</span>(frameBudget / layoutCost));</code></pre></div><p><b>You should see:</b> <code>layouts that fit in one frame: 6</code>. With thrashing, 100 forced layouts would take far longer than one frame.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains style, layout, paint and composite, maps properties to their cost, animates transform and opacity, identifies and fixes layout thrashing by batching, and confirms with the Performance panel.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://web.dev/articles/rendering-performance" target="_blank" rel="noopener noreferrer">web.dev: Rendering performance</a></li><li><a href="https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing" target="_blank" rel="noopener noreferrer">web.dev: Avoid large, complex layouts and layout thrashing</a></li><li><a href="https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count" target="_blank" rel="noopener noreferrer">web.dev: Stick to compositor-only properties</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Count how many layouts each pattern forces:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Fixing layout thrashing, compositor-friendly animation and containment</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: layout thrashing — each read forces a layout because of the previous write</span>
+<span class="k">function</span> <span class="f">equaliseHeightsBad</span>(cards) {
+  <span class="k">for</span> (<span class="k">const</span> card <span class="k">of</span> cards) {
+    card.style.height = <span class="s">'auto'</span>;                 <span class="c">// write</span>
+    <span class="k">const</span> h = card.offsetHeight;                <span class="c">// read -&gt; forced layout</span>
+    card.style.height = h + <span class="n">20</span> + <span class="s">'px'</span>;          <span class="c">// write</span>
+  }
+}
+
+<span class="c">// GOOD: read everything first, then write everything</span>
+<span class="k">function</span> <span class="f">equaliseHeightsGood</span>(cards) {
+  cards.<span class="f">forEach</span>((c) =&gt; { c.style.height = <span class="s">'auto'</span>; });          <span class="c">// writes</span>
+  <span class="k">const</span> heights = cards.<span class="f">map</span>((c) =&gt; c.offsetHeight);            <span class="c">// one layout, then reads</span>
+  <span class="f">requestAnimationFrame</span>(() =&gt; {
+    cards.<span class="f">forEach</span>((c, i) =&gt; { c.style.height = heights[i] + <span class="n">20</span> + <span class="s">'px'</span>; }); <span class="c">// writes</span>
+  });
+}
+
+<span class="c">/* CSS: animate transform and opacity, not left/top/width */</span>
+.panel {
+  transform: <span class="f">translateX</span>(-<span class="n">100</span>%);
+  opacity: <span class="n">0</span>;
+  transition: transform 200ms ease, opacity 200ms ease;
+}
+.panel.open {
+  transform: <span class="f">translateX</span>(<span class="n">0</span>);
+  opacity: <span class="n">1</span>;
+}
+
+<span class="c">/* Shrink the work for independent sections */</span>
+.comments {
+  content-visibility: auto;          <span class="c">/* skip rendering until near the viewport */</span>
+  contain-intrinsic-size: auto 800px; <span class="c">/* reserve space so the scrollbar is stable */</span>
+}</code></pre></div>
+    
+    <div class="notes"><p><code>equaliseHeightsBad</code> writes a style and then reads <code>offsetHeight</code> in each loop iteration, forcing a layout every time.</p><p><code>equaliseHeightsGood</code> does all the writes, then all the reads (one layout), then schedules the final writes in <code>requestAnimationFrame</code>.</p><p>The panel slides and fades using transform and opacity, which usually only need compositing.</p><p><code>content-visibility: auto</code> lets the browser skip layout and paint for the comments section until it is near the viewport, with <code>contain-intrinsic-size</code> reserving space.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Interleaved versus batched</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">countLayouts</span>(ops) {
+  <span class="k">let</span> dirty = <span class="n">false</span>, layouts = <span class="n">0</span>;
+  <span class="k">for</span> (<span class="k">const</span> op <span class="k">of</span> ops) {
+    <span class="k">if</span> (op === <span class="s">'write'</span>) dirty = <span class="n">true</span>;                       <span class="c">// styles changed</span>
+    <span class="k">if</span> (op === <span class="s">'read'</span> &amp;&amp; dirty) { layouts++; dirty = <span class="n">false</span>; } <span class="c">// read must run layout now</span>
+  }
+  <span class="k">return</span> layouts;
+}
+<span class="k">const</span> items = <span class="n">100</span>;
+<span class="k">const</span> interleaved = Array.<span class="k">from</span>({ length: items }, () =&gt; [<span class="s">'write'</span>, <span class="s">'read'</span>]).<span class="f">flat</span>();
+<span class="k">const</span> batched = [...<span class="f">Array</span>(items).<span class="f">fill</span>(<span class="s">'read'</span>), ...<span class="f">Array</span>(items).<span class="f">fill</span>(<span class="s">'write'</span>)];
+console.<span class="f">log</span>(<span class="s">'interleaved:'</span>, <span class="f">countLayouts</span>(interleaved), <span class="s">'forced layouts'</span>);
+console.<span class="f">log</span>(<span class="s">'batched:'</span>, <span class="f">countLayouts</span>(batched), <span class="s">'forced layouts'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>interleaved: 100 forced layouts
+batched: 0 forced layouts</samp></pre>
+    <div class="notes"><p>After the batched loop, the browser runs one ordinary layout before the next frame.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/reflow-repaint-composite">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which step?</h4><p><b>Task:</b> Changing an element's <code>background-color</code> on hover triggers which steps?</p>
+      <details><summary>Show a hint</summary><p>Does anything move or change size?</p></details><details><summary>Show the answer</summary><p>Style, paint and composite; layout is skipped because geometry does not change.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the loop</h4><p><b>Task:</b> A loop sets <code>item.style.width</code> and reads <code>item.offsetWidth</code> for 200 items. How do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Separate reads from writes.</p></details><details><summary>Show the answer</summary><p>Read all widths first into an array, then apply all style changes (optionally in requestAnimationFrame).</p></details></div><div class="exercise"><h4>Exercise 3: Smooth the drawer</h4><p><b>Task:</b> A side drawer animates <code>left: -300px → 0</code> and stutters on phones. What do you change?</p>
+      <details><summary>Show a hint</summary><p>Which properties are compositor-friendly?</p></details><details><summary>Show the answer</summary><p>Animate <code>transform: translateX(-100%) → translateX(0)</code> (plus opacity if needed).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Every style change causes a reflow.</p><p><b>Reality:</b> Only geometry changes do; colour changes only repaint.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Reading offsetHeight is always cheap.</p><p><b>Reality:</b> After a style change it forces a synchronous layout.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> transform and opacity are completely free.</p><p><b>Reality:</b> They are cheap, but large or many layers cost GPU memory.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Thrashing is a CSS problem.</p><p><b>Reality:</b> It is caused by JavaScript interleaving style writes and layout reads.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding will-change everywhere speeds things up.</p><p><b>Reality:</b> Too many layers waste memory and can slow the page.</p></div><h3>Mistakes to avoid</h3><ul><li>Animating width, height, top or left.</li><li>Reading layout inside a loop that writes styles.</li><li>Doing visual updates outside requestAnimationFrame.</li><li>Leaving will-change on permanently.</li><li>Guessing instead of recording a performance profile.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>When something changes, the browser recalculates styles, runs layout to compute sizes and positions, paints pixels for changed areas, then composites layers into the frame. Each step runs only if needed: geometry changes like width, margin or top trigger layout, paint and composite; appearance changes like colour or box-shadow skip layout but repaint; transform and opacity on their own layer usually only recomposite, which is why I animate them instead of left or width. Layout thrashing is when JavaScript writes a style and then reads a layout value like offsetHeight or getBoundingClientRect in a loop, forcing a synchronous layout every iteration. The fix is to batch: read everything first, then write, with visual writes in requestAnimationFrame. I confirm with the Performance panel, looking for purple layout blocks and forced reflow warnings, and shrink work with containment and content-visibility.</p><p>Close with: change as little of the pipeline as possible, and never read layout right after writing styles.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does content-visibility: auto do?</summary><p>Lets the browser skip rendering work for off-screen content until it nears the viewport.</p></details><details><summary>Does getComputedStyle force layout?</summary><p>Reading some properties (especially layout-related ones) can force style and layout.</p></details><details><summary>How does this relate to INP?</summary><p>Expensive layout in event handlers delays the next paint, which worsens INP.</p></details><details><summary>Is Paint flashing useful?</summary><p>Yes; DevTools Rendering &gt; Paint flashing highlights repainted areas in green.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What are the steps of the rendering pipeline?</summary><h4>Answer</h4><p>Style, layout, paint, composite.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is layout thrashing?</summary><h4>Answer</h4><p>Interleaving style writes and layout reads so the browser runs layout many times in one frame.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which properties are best for animation?</summary><h4>Answer</h4><p>transform and opacity.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does changing color trigger layout?</summary><h4>Answer</h4><p>No, only paint and composite.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Name two properties whose reading can force layout.</summary><h4>Answer</h4><p>Any two of offsetHeight, offsetWidth, clientWidth, scrollTop, getBoundingClientRect().</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where should visual DOM writes go?</summary><h4>Answer</h4><p>In requestAnimationFrame, after reads.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Pipeline: style, layout, paint, composite.</li><li>Geometry triggers layout; appearance triggers paint; transform/opacity usually composite only.</li><li>Thrashing: write then read in a loop; fix by reading first, then writing.</li><li>Measure in the Performance panel; use containment for big sections.</li><li>Animate transform and opacity.</li><li>Use will-change sparingly.</li></ul><p><b>The one rule to remember:</b> Read, then write; animate what only needs compositing.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/z-index-stacking-contexts.html">Debugging &quot;z-index: 9999 does not work&quot; (stacking contexts)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/inp-5000-filter-optimization.html">Bring INP on a 5,000-product filter from 620 ms to under 200 ms</a> <span class="tag Hard">Hard</span></li><li><a href="../web/page-load.html">How does a browser load a page?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/animation-and-the-rendering-pipeline">Animation and the rendering pipeline</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/reflow-repaint-composite">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/container-queries-product-card.html"><small>Previous</small>Container queries for a reusable product card</a><a class="next" href="../css/keyboard-navigation-focus.html"><small>Next</small>Keyboard navigation: skip links, focus order and :focus-visible</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

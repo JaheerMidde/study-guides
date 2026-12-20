@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Implement Array.prototype.map, filter and reduce the way the spec does · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/map-filter-reduce-spec">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">map-filter-reduce-spec</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">map-filter-reduce-spec</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/arrays">arrays</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfills">polyfills</a><a class="tag chip concept-chip" href="../../index.html#/tag/spec">spec</a></p>
+  <h1>Implement Array.prototype.map, filter and reduce the way the spec does</h1>
+  <p class="lede">You will be able to write spec-accurate <code>myMap</code>, <code>myFilter</code> and <code>myReduce</code> — handling the exact edge cases naive implementations miss: <code>thisArg</code>, sparse array holes (<code>i in arr</code>), length snapshotting, <code>reduce</code> with vs without initial value (including empty arrays!), and passing <code>(value, index, array)</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement <code>map</code>, <code>filter</code> and <code>reduce</code> without calling the built-ins.</li><li>How do <code>map</code> and <code>filter</code> handle sparse arrays (<code>[1, , 3]</code>)?</li><li>What happens when <code>reduce</code> is called with no initial value on <code>[]</code> or <code>[, , 5]</code>?</li><li>Why snapshot <code>const len = this.length</code> before looping?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Almost anyone can write a 4-line <code>for</code> loop. Medium/senior interviewers check whether you know <b>what the ECMAScript spec actually does</b>: skipping <b>holes in sparse arrays</b> while <em>preserving</em> them in <code>map</code>, snapshotting <code>length</code> once, supporting <code>thisArg</code>, throwing <code>TypeError</code> on <code>reduce([])</code> with no initial value, and starting <code>reduce</code> at the <em>first present element</em> when no initial value is given.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Polyfill</dt><dd>A custom implementation recreating a built-in language method according to the specification.</dd></div><div><dt>Sparse array</dt><dd>An array containing empty <b>holes</b> where indexes do not exist at all (e.g. <code>[1, , 3]</code> — <code>1 in arr</code> is <code>false</code>).</dd></div><div><dt>Dense array</dt><dd>A normal array where every index from <code>0</code> to <code>length - 1</code> exists (even if its value is <code>undefined</code>).</dd></div><div><dt><code>in</code> operator check</dt><dd><code>i in arr</code> returns <code>true</code> for existing indexes (including explicit <code>undefined</code>), <code>false</code> for sparse holes.</dd></div><div><dt><code>thisArg</code></dt><dd>Optional 2nd argument to <code>map</code>/<code>filter</code> setting <code>this</code> inside the callback (<code>fn.call(thisArg, ...)</code>).</dd></div><div><dt>Length snapshot</dt><dd>Saving <code>const len = arr.length</code> upfront so pushing inside the callback does not cause an infinite loop.</dd></div><div><dt>Accumulator</dt><dd>The running combined value passed from step to step inside <code>reduce</code>.</dd></div><div><dt>Initial value</dt><dd>Optional 2nd argument to <code>reduce</code>; checked via <code>arguments.length &gt;= 2</code> (NOT <code>if (init)</code> or <code>init !== undefined</code>!).</dd></div><div><dt>Callback signature</dt><dd><code>map</code>/<code>filter</code>: <code>(value, index, array)</code>. <code>reduce</code>: <code>(accumulator, value, index, array)</code>.</dd></div><div><dt>Array-like object</dt><dd>Objects with numeric keys and <code>.length</code> (like <code>{ 0: 'a', 1: 'b', length: 2 }</code>) — usable via <code>.call()</code>.</dd></div><div><dt><code>TypeError</code></dt><dd>Error thrown by spec when callback isn't callable, or <code>reduce</code> has no initial value and zero present elements.</dd></div><div><dt>Pure transform</dt><dd>Never mutating the source array inside <code>map</code>/<code>filter</code>/<code>reduce</code> (though callbacks themselves theoretically could).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Inspecting numbered lockers down a hallway</h4><p>Think of an array as lockers <code>0</code> through <code>length - 1</code>.</p>
+    <ul><li><b><code>undefined</code> value</b> is a locker that exists with an empty note saying <code>'undefined'</code> inside.</li><li><b>Sparse hole (<code>[1, , 3]</code>)</b> is a <b>missing slot</b> where no locker was ever installed.</li><li><b><code>map</code></b> skips missing slots and keeps empty gaps at the same positions in the new hallway.</li><li><b><code>filter</code></b> skips missing slots and packs only the matching items tightly with zero gaps.</li><li><b><code>reduce</code> (no init)</b> walks down until finding the <b>first installed locker</b> to use as its starting accumulator.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Validate callback is a function<small>TypeError guard</small></div><div><b>2</b> Snapshot <code>const len = arr.length</code><small>no infinite loop</small></div><div><b>3</b> Loop <code>0..len-1</code>, skip holes (<code>!(i in arr)</code>)<small>sparse-safe</small></div><div><b>4</b> Call <code>fn.call(thisArg, arr[i], i, arr)</code><small>full spec args</small></div><div><b>5</b> <code>reduce</code>: throw if empty &amp; no init<small>exact <code>arguments.length</code></small></div></div>
+    <figcaption>The sneaky <code>reduce</code> test case: passing <code>undefined</code> <b>explicitly</b> as the initial value (<code>arr.reduce(fn, undefined)</code>) is valid — check <code>arguments.length &gt;= 2</code>, never <code>init !== undefined</code>!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Naive polyfills break on four real spec details: they run callbacks on <b>sparse holes</b> (<code>[1, , 3]</code>), forget to <b>preserve holes</b> in <code>map</code> (<code>new Array(len)</code>), ignore <b><code>thisArg</code></b>, and break <code>reduce</code> when the initial value is <code>0</code>, <code>false</code> or explicitly <code>undefined</code>.</p><p>Always check <code>arguments.length &gt;= 2</code> (or default sentinel) in <code>reduce</code> to tell whether an initial value was supplied. When omitted, scan forward for the <b>first present index</b> (<code>k in arr</code>); if none exists, throw a <code>TypeError</code>.</p><p>Snapshotting <code>const len = arr.length</code> before looping also guarantees that if a callback pushes new items onto the source array mid-loop, your implementation does not spin infinitely!</p><h3>Step 1: Guard invalid inputs upfront</h3>
+      <p><b>What:</b> Throw <code>TypeError</code> if <code>typeof callback !== 'function'</code> (or <code>this == null</code>). <b>Why:</b> Matches ECMAScript spec validation cleanly.</p>
+      
+  
+  
+  
+  <h3>Step 2: Snapshot <code>len</code> and allocate output properly</h3>
+      <p><b>What:</b> Save <code>const len = arr.length &gt;&gt;&gt; 0;</code>. For <code>myMap</code>, allocate <code>const out = new Array(len);</code> so skipped holes stay holes automatically! For <code>myFilter</code>, start with <code>const out = [];</code> (no holes). <b>Why:</b> Using <code>out = []</code> + <code>.push()</code> in <code>myMap</code> would wrongly destroy sparse array length and holes.</p>
+      
+  
+  
+  
+  <h3>Step 3: Check <code>i in arr</code> to skip sparse holes</h3>
+      <p><b>What:</b> Before invoking <code>callback</code>, verify <code>if (!(i in arr)) continue;</code>. <b>Why:</b> Explicit <code>[undefined]</code> passes <code>0 in arr</code> (<code>true</code>); hole <code>[,]</code> fails <code>0 in arr</code> (<code>false</code>).</p>
+      
+  
+  
+  
+  <h4>Naive vs Spec-accurate behaviour</h4><div class="scroll" tabindex="0" role="region" aria-label="Naive vs Spec-accurate behaviour"><table>
+  <thead><tr><th scope="col">Edge case</th><th scope="col">Naive loop</th><th scope="col">ECMAScript spec</th></tr></thead>
+  <tbody><tr><th scope="row"><code>[1, , 3].map(x =&gt; x * 2)</code></th><td><code>[2, NaN, 6]</code></td><td><code>[2, &lt;1 empty item&gt;, 6]</code></td></tr><tr><th scope="row"><code>[1, , 3].filter(() =&gt; true)</code></th><td><code>[1, undefined, 3]</code></td><td><code>[1, 3]</code> (holes dropped!)</td></tr><tr><th scope="row"><code>[, ,].reduce((a, b) =&gt; a + b)</code></th><td><code>undefined</code></td><td>Throws <code>TypeError</code></td></tr><tr><th scope="row"><code>arr.reduce(fn, 0)</code></th><td>Breaks if coded <code>if (init)</code></td><td>Starts with <code>acc = 0</code></td></tr><tr><th scope="row"><code>arr.map(cb, customThis)</code></th><td>Ignores <code>thisArg</code></td><td>Calls <code>cb.call(customThis, ...)</code></td></tr><tr><th scope="row">Callback pushes to <code>arr</code></th><td>Infinite loop!</td><td>Stops at snapshotted <code>len</code></td></tr></tbody></table></div>
+  <p>Spotting <b>sparse holes</b> and <b><code>arguments.length &gt;= 2</code></b> immediately separates senior JS engineers from beginners.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify native sparse-array handling in Node/Console right now.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> sparse = [<span class="n">1</span>, , <span class="n">3</span>];
+console.<span class="f">log</span>(<span class="s">'map:'</span>, sparse.<span class="f">map</span>(x =&gt; x * <span class="n">2</span>), <span class="s">'has 1?'</span>, <span class="n">1</span> <span class="k">in</span> sparse.<span class="f">map</span>(x =&gt; x * <span class="n">2</span>));
+console.<span class="f">log</span>(<span class="s">'filter:'</span>, sparse.<span class="f">filter</span>(() =&gt; <span class="n">true</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">map: [ 2, &lt;1 empty item&gt;, 6 ] has 1? false
+filter: [ 1, 3 ]</pre><p><code>map</code> preserves the hole; <code>filter</code> drops it completely.</p></div>
+  <h3>Step 4: Pass full args + <code>thisArg</code></h3>
+      <p><b>What:</b> For <code>map</code>/<code>filter</code>, invoke <code>callback.call(thisArg, arr[i], i, arr)</code>. For <code>filter</code>, push <code>arr[i]</code> when the result is truthy. <b>Why:</b> Notice <code>filter</code> pushes the original <code>arr[i]</code> value, never the boolean callback return!</p>
+      
+  
+  
+  
+  <h3>Step 5: Handle <code>myReduce</code> initial value accurately</h3>
+      <p><b>What:</b> Check <code>const hasInit = arguments.length &gt;= 2;</code>. If omitted, loop forward until finding the first <code>i in arr</code> to seed <code>acc</code>; if none exists, throw <code>TypeError('Reduce of empty array with no initial value')</code>. <b>Why:</b> Never write <code>if (initialValue)</code> — <code>0</code>, <code>''</code> and <code>false</code> are completely valid initial values!</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>reduce(fn, 0)</b><br><strong>hasInit = true</strong><small>Starts with <code>acc = 0</code>, calls <code>fn</code> from index 0.</small></div><div><b>reduce(fn, undefined)</b><br><strong>hasInit = true</strong><small>Starts with <code>acc = undefined</code>, calls <code>fn</code> from index 0.</small></div><div><b>reduce(fn) on []</b><br><strong>hasInit = false</strong><small>Throws <code>TypeError</code>!</small></div><div><b>reduce(fn) on [,,5]</b><br><strong>hasInit = false</strong><small>Returns <code>5</code> directly (0 calls to <code>fn</code>)!</small></div></div><figcaption>Notice why <b><code>arguments.length &gt;= 2</code></b> beats <code>initialValue !== undefined</code> every single time.</figcaption></figure>
+  <h3>Step 6: Handle <code>myReduce</code> on remaining present elements</h3>
+      <p><b>What:</b> Start the main loop right after the seed index and update <code>acc = callback(acc, arr[i], i, arr)</code> (skipping holes with <code>i in arr</code>). <b>Why:</b> Handles <code>[ , , 5]</code> (returns <code>5</code> with 0 callback calls!) just like native <code>Array.prototype.reduce</code>.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Spec-faithful <code>myMap</code>, <code>myFilter</code> and <code>myReduce</code> handle sparse arrays, <code>thisArg</code>, falsy/undefined initial values, array-like objects and mutation safety.</p><p><b>What it does not:</b> In everyday app code, always use native <code>.map</code>/<code>.filter</code>/<code>.reduce</code> — never overwrite built-in <code>Array.prototype</code> methods in production.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Spec thinking = edge-case discipline</h3><p>Writing <code>myMap</code>/<code>myFilter</code>/<code>myReduce</code> is a great interview lens for <b>attention to contracts</b>: validating input types, handling empty/falsy edges (<code>0</code>, <code>''</code>, <code>undefined</code>), avoiding infinite loops if inputs mutate, and thinking about array-like objects.</p><h3>Avoid <code>O(n²)</code> spread inside <code>reduce</code></h3><p>Watch real-world <code>reduce</code> performance: avoid <code>{ ...acc }</code> spread inside <code>.reduce()</code> (<code>O(n²)</code> copying!). Mutating a fresh local accumulator inside one reducer helper stays <code>O(n)</code>.</p><h3>Quick self-tests after writing them</h3><ul><li><b>Sparse hole test.</b> <code>[1, , 3]</code> — <code>map</code> preserves hole, <code>filter</code> drops hole.</li><li><b>Single-element <code>reduce</code>.</b> <code>[42].reduce(fn)</code> returns <code>42</code> with <code>fn</code> called <b>0 times</b>.</li><li><b>Explicit <code>undefined</code> init.</b> <code>[1].reduce((a, b) =&gt; a, undefined)</code> returns <code>undefined</code> (not <code>1</code>!).</li></ul><h3>Never patch <code>Array.prototype</code> in prod</h3><p>In interviews, <b>never patch <code>Array.prototype.map</code></b> directly in production code — write standalone helpers <code>myMap(arr, fn, thisArg)</code> or explain explicitly that prototype attachment is for demonstration only.</p><h3>Array-like objects &amp; <code>&gt;&gt;&gt; 0</code></h3><p>Notice the <code>len = this.length &gt;&gt;&gt; 0</code> idiom from the spec (<code>ToUint32</code>): it converts weird array-like lengths safely to unsigned 32-bit integers.</p>
+  <h4>Polyfill bugs interviewers test for</h4><div class="scroll" tabindex="0" role="region" aria-label="Polyfill bugs interviewers test for"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Failing test</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Used <code>if (initialValue)</code></th><td><code>reduce(sum, 0)</code> breaks</td><td>Check <code>arguments.length &gt;= 2</code></td></tr><tr><th scope="row">Used <code>initialValue !== undefined</code></th><td><code>reduce((a)=&gt;a, undefined)</code> ignores init</td><td>Check <code>arguments.length &gt;= 2</code></td></tr><tr><th scope="row">Didn't check <code>i in arr</code></th><td>Calls callback on sparse holes</td><td>Skip when <code>!(i in arr)</code></td></tr><tr><th scope="row">Used <code>out.push()</code> in <code>myMap</code></th><td>Destroys holes / index alignment</td><td>Allocate <code>new Array(len)</code> &amp; assign <code>out[i]</code></td></tr><tr><th scope="row">Read <code>arr.length</code> each loop</th><td>Callback pushing causes infinite loop</td><td>Snapshot <code>const len = arr.length &gt;&gt;&gt; 0</code></td></tr></tbody></table></div>
+  <p>Running those 5 tiny assertions takes 10 seconds and proves total spec mastery.</p>
+  
+  <h3>Note on <code>myMap</code> calling callback on <code>undefined</code></h3><ul><li><b>Explicit vs hole.</b> <code>[undefined]</code> has <code>0 in arr === true</code> (callback runs!). <code>[,]</code> has <code>0 in arr === false</code> (skipped!).</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify all 5 edge cases</b> with <code>node:assert/strict</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = [<span class="n">undefined</span>], b = [,];
+console.<span class="f">log</span>(<span class="s">'explicit undefined in a?'</span>, <span class="n">0</span> <span class="k">in</span> a, <span class="s">'| hole in b?'</span>, <span class="n">0</span> <span class="k">in</span> b);</code></pre></div><p><b>You should see:</b> <code>explicit undefined in a? true | hole in b? false</code> — exact difference <code>in</code> detects.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain <em>why</em> each spec detail exists: sparse hole preservation vs removal, <code>arguments.length &gt;= 2</code> vs truthy/undefined checks, length snapshotting, <code>thisArg</code> forwarding, and why real code shouldn't mutate <code>Array.prototype</code>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map" target="_blank" rel="noopener noreferrer">MDN: <code>Array.prototype.map()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter" target="_blank" rel="noopener noreferrer">MDN: <code>Array.prototype.filter()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce" target="_blank" rel="noopener noreferrer">MDN: <code>Array.prototype.reduce()</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the three helpers directly in Node/Console, then test the sneaky explicit-<code>undefined</code> and empty-array edge cases.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: spec-faithful myMap, myFilter &amp; myReduce</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">myMap</span>(arr, fn, thisArg) {
+  <span class="k">if</span> (<span class="k">typeof</span> fn !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(fn + <span class="s">' is not a function'</span>);
+  <span class="k">const</span> len = arr.length &gt;&gt;&gt; <span class="n">0</span>;
+  <span class="k">const</span> out = <span class="k">new</span> <span class="f">Array</span>(len);
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; len; i++) {
+    <span class="k">if</span> (i <span class="k">in</span> arr) out[i] = fn.<span class="f">call</span>(thisArg, arr[i], i, arr);
+  }
+  <span class="k">return</span> out;
+}
+
+<span class="k">function</span> <span class="f">myFilter</span>(arr, fn, thisArg) {
+  <span class="k">if</span> (<span class="k">typeof</span> fn !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(fn + <span class="s">' is not a function'</span>);
+  <span class="k">const</span> len = arr.length &gt;&gt;&gt; <span class="n">0</span>;
+  <span class="k">const</span> out = [];
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; len; i++) {
+    <span class="k">if</span> (i <span class="k">in</span> arr &amp;&amp; fn.<span class="f">call</span>(thisArg, arr[i], i, arr)) out.<span class="f">push</span>(arr[i]);
+  }
+  <span class="k">return</span> out;
+}
+
+<span class="k">function</span> <span class="f">myReduce</span>(arr, fn, initialValue) {
+  <span class="k">if</span> (<span class="k">typeof</span> fn !== <span class="s">'function'</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(fn + <span class="s">' is not a function'</span>);
+  <span class="k">const</span> len = arr.length &gt;&gt;&gt; <span class="n">0</span>;
+  <span class="k">let</span> i = <span class="n">0</span>, acc;
+  <span class="k">if</span> (arguments.length &gt;= <span class="n">3</span>) {
+    acc = initialValue;
+  } <span class="k">else</span> {
+    <span class="k">while</span> (i &lt; len &amp;&amp; !(i <span class="k">in</span> arr)) i++;
+    <span class="k">if</span> (i &gt;= len) <span class="k">throw</span> <span class="k">new</span> <span class="f">TypeError</span>(<span class="s">'Reduce of empty array with no initial value'</span>);
+    acc = arr[i++];
+  }
+  <span class="k">for</span> (; i &lt; len; i++) {
+    <span class="k">if</span> (i <span class="k">in</span> arr) acc = <span class="f">fn</span>(acc, arr[i], i, arr);
+  }
+  <span class="k">return</span> acc;
+}
+
+console.<span class="f">log</span>(<span class="s">'map:'</span>, <span class="f">myMap</span>([<span class="n">1</span>, , <span class="n">3</span>], x =&gt; x * <span class="n">2</span>));
+console.<span class="f">log</span>(<span class="s">'filter:'</span>, <span class="f">myFilter</span>([<span class="n">1</span>, , <span class="n">3</span>, <span class="n">4</span>], x =&gt; x % <span class="n">2</span> === <span class="n">0</span>));
+console.<span class="f">log</span>(<span class="s">'reduce sum:'</span>, <span class="f">myReduce</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], (a, b) =&gt; a + b, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="s">'reduce sparse:'</span>, <span class="f">myReduce</span>([, , <span class="n">5</span>], (a, b) =&gt; a + b));</code></pre></div>
+    
+    <div class="notes"><p>Note: in standalone form <code>myReduce(arr, fn, initialValue)</code> checks <code>arguments.length &gt;= 3</code> (whereas on <code>Array.prototype.myReduce</code>, <code>arr</code> is <code>this</code> so it checks <code>arguments.length &gt;= 2</code>).</p><p><code>myMap</code> pre-allocates <code>new Array(len)</code> and writes <code>out[i]</code> only when <code>i in arr</code>, preserving sparse holes.</p><p><code>myFilter</code> pushes original <code>arr[i]</code> values into <code>out</code>, stripping holes cleanly.</p><p><code>myReduce</code> scans past leading holes when no initial value is given and throws <code>TypeError</code> if zero elements exist.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: verify subtle edge cases</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="s">'explicit undef init:'</span>, <span class="f">myReduce</span>([<span class="n">1</span>, <span class="n">2</span>], a =&gt; a, <span class="n">undefined</span>));
+<span class="k">try</span> { <span class="f">myReduce</span>([, ,], (a, b) =&gt; a + b); } <span class="k">catch</span> (e) { console.<span class="f">log</span>(<span class="s">'caught:'</span>, e.name); }
+console.<span class="f">log</span>(<span class="s">'thisArg:'</span>, <span class="f">myMap</span>([<span class="n">2</span>, <span class="n">3</span>], <span class="k">function</span>(x) { <span class="k">return</span> x * <span class="k">this</span>.m; }, { m: <span class="n">10</span> }));</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>explicit undef init: undefined
+caught: TypeError
+thisArg: [ 20, 30 ]</samp></pre>
+    <div class="notes"><p>All three tricky spec tests pass cleanly: explicit <code>undefined</code> initial value, all-hole array throwing <code>TypeError</code>, and <code>thisArg</code> forwarding.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/map-filter-reduce-spec">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why <code>arguments.length</code> instead of <code>init !== undefined</code>?</h4><p><b>Task:</b> What does <code>[1, 2].reduce((acc) =&gt; acc, undefined)</code> return under the spec?</p>
+      <details><summary>Show a hint</summary><p>Explicit <code>undefined</code> counts as providing an initial value.</p></details><details><summary>Show the answer</summary><p>It returns <b><code>undefined</code></b> (not <code>1</code>). Checking <code>arguments.length</code> catches that.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the hole bug</h4><p><b>Task:</b> <code>const res = []; for (let i = 0; i &lt; arr.length; i++) res.push(fn(arr[i]));</code> fails on <code>[1, , 3]</code>. Why?</p>
+      <details><summary>Show a hint</summary><p>It lacks <code>i in arr</code> and uses <code>.push()</code>.</p></details><details><summary>Show the answer</summary><p>It calls <code>fn(undefined)</code> on index 1 and removes the hole. Allocate <code>new Array(len)</code> and guard with <code>if (i in arr) out[i] = ...</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Prevent infinite mutation loop</h4><p><b>Task:</b> If a <code>map</code> callback executes <code>arr.push(99)</code>, why doesn't native <code>map</code> run forever?</p>
+      <details><summary>Show a hint</summary><p>When is <code>len</code> read?</p></details><details><summary>Show the answer</summary><p>It snapshots <code>const len = arr.length &gt;&gt;&gt; 0</code> <b>once</b> before the loop starts.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>[1, , 3]</code> and <code>[1, undefined, 3]</code> behave identically in <code>map</code>/<code>filter</code>/<code>reduce</code>.</p><p><b>Reality:</b> Holes fail <code>i in arr</code> and are skipped; explicit <code>undefined</code> passes and runs the callback.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>reduce(fn)</code> on <code>[, ,]</code> returns <code>undefined</code>.</p><p><b>Reality:</b> It throws <code>TypeError: Reduce of empty array with no initial value</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>initialValue = undefined</code> means 'no initial value was passed'.</p><p><b>Reality:</b> By spec, passing <code>undefined</code> explicitly <em>does</em> count as an initial value.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>map</code> always returns a dense array.</p><p><b>Reality:</b> It preserves sparse holes from the input array.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Attaching polyfills directly to <code>Array.prototype</code> is fine in apps.</p><p><b>Reality:</b> Use standalone helpers unless actually polyfilling a missing spec feature carefully.</p></div><h3>Mistakes to avoid</h3><ul><li>Checking <code>if (initialValue)</code> or <code>initialValue !== undefined</code> inside <code>myReduce</code>.</li><li>Forgetting <code>i in arr</code> checks for sparse holes.</li><li>Re-reading <code>arr.length</code> on every iteration instead of snapshotting once.</li><li>Forgetting <code>thisArg</code> support on <code>map</code>/<code>filter</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Spec-faithful map, filter and reduce do four subtle things beyond a basic loop: they validate the callback is a function, snapshot length once so pushing inside a callback cannot loop forever, skip sparse holes using i in arr while preserving holes in map and dropping them in filter, and forward thisArg plus the full value, index and array arguments. For reduce, I check arguments.length rather than truthiness or undefined so explicit undefined works, skip leading holes when seeding acc, and throw TypeError if no present element exists.</p><p>In interviews I also keep a note about real-world use: never overwrite Array.prototype in production code, and avoid object-spread copying inside reduce accumulators on large arrays so linear work doesn't accidentally become quadratic.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How does <code>map</code> differ from <code>filter</code> on sparse holes?</summary><p>Both skip invoking the callback on holes, while <code>map</code> preserves holes at the same indexes and <code>filter</code> omits them cleanly.</p></details><details><summary>What does <code>[, , 5].reduce((a, b) =&gt; a + b)</code> return?</summary><p><code>5</code> — with zero callback invocations.</p></details><details><summary>Why snapshot <code>len = arr.length &gt;&gt;&gt; 0</code>?</summary><p>It prevents infinite loops if a callback appends items to the array and coerces array-like lengths safely.</p></details><details><summary>Why check <code>arguments.length</code> in <code>myReduce</code>?</summary><p>Because <code>0</code>, <code>false</code>, <code>''</code> and even explicit <code>undefined</code> are all valid initial values.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does <code>0 in [,]</code> return <code>true</code> or <code>false</code>?</summary><h4>Answer</h4><p><code>false</code> (sparse hole). <code>0 in [undefined]</code> is <code>true</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>[].reduce((a, b) =&gt; a + b)</code> do?</summary><h4>Answer</h4><p>Throws <code>TypeError</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Does <code>[1, , 3].map(x =&gt; x * 2)</code> keep the empty hole at index 1?</summary><h4>Answer</h4><p>Yes (<code>new Array(len)</code> + <code>i in arr</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does <code>[1, , 3].filter(() =&gt; true)</code> keep the hole?</summary><h4>Answer</h4><p>No — returns <code>[1, 3]</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you know inside <code>myReduce</code> if an initial value was passed?</summary><h4>Answer</h4><p>Check <code>arguments.length</code> (never <code>if (init)</code> or <code>init !== undefined</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What 4 arguments does <code>reduce</code> pass to its callback?</summary><h4>Answer</h4><p><code>(accumulator, currentValue, index, array)</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Validate callback, snapshot <code>len = arr.length &gt;&gt;&gt; 0</code>, guard <code>i in arr</code>.</li><li><code>map</code> preserves holes (<code>new Array(len)</code>); <code>filter</code> drops holes (<code>[]</code>).</li><li>Forward <code>thisArg</code> with <code>fn.call(thisArg, arr[i], i, arr)</code>.</li><li><code>reduce</code>: check <code>arguments.length</code>, skip leading holes, throw <code>TypeError</code> if empty with no init.</li><li>Explicit <code>undefined</code> is a valid <code>reduce</code> initial value.</li><li>Never mutate <code>Array.prototype</code> in real apps.</li></ul><p><b>The one rule to remember:</b> Respect the spec edges — holes (<code>i in arr</code>), length snapshot, <code>thisArg</code> and <code>arguments.length</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span></li><li><a href="../js/prototypes-classes.html">Prototypal inheritance and what the class keyword really creates</a> <span class="tag Easy">Easy</span></li><li><a href="../js/this-rules.html">How this is determined: call site rules, call/apply/bind and arrow functions</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/map-filter-reduce-spec">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/debounce-throttle-full.html"><small>Previous</small>Implement debounce and throttle, with cancel, flush and leading/trailing options</a><a class="next" href="../js/curry-compose-pipe.html"><small>Next</small>Implement curry, compose and pipe, and know when they help</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

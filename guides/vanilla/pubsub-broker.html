@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Pub/Sub Broker (wildcards, priority, sticky, AbortSignal) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/pubsub-broker">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">pubsub-broker</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">pubsub-broker</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/patterns">patterns</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a></p>
+  <h1>Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)</h1>
+  <p class="lede">You will be able to design and implement a <b>full-featured Pub/Sub Broker</b> supporting <b>wildcard topics</b> (<code>user.*</code>, <code>orders.**</code>), <b>execution priority</b> (higher runs first), <b>sticky/retained events</b> (late subscribers receive the last message), <b><code>AbortSignal</code> unsubscription</b>, <b><code>once</code></b>, <b>deduping double-matches</b>, and <b>safe snapshots during publish</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design a Pub/Sub Broker supporting wildcards (<code>*</code>, <code>**</code>), priority, sticky events, and <code>AbortSignal</code>.</li><li>What is the difference between a single-segment wildcard (<code>*</code>) and multi-segment wildcard (<code>**</code>)?</li><li>How do <b>sticky (retained)</b> messages work — and what memory trap do they create if unbounded?</li><li>How do you wire <code>AbortSignal</code> cleanly so listeners are never leaked (even if the signal is <b>already aborted</b>)?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Hard architecture/LLD question goes beyond a basic <code>EventEmitter</code>: interviewers test <b>topic-matching semantics</b> (<code>*</code> single segment vs <code>**</code> multi-segment), <b>priority ordering</b>, <b>sticky/retained replay</b> (classic MQTT / <code>BehaviorSubject</code> pattern), <b><code>AbortSignal</code> lifecycle cleanup</b>, and avoiding <b>duplicate delivery</b> when one subscriber matches twice or mutates the broker mid-publish.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Pub/Sub Broker</dt><dd>Central message bus decoupling publishers from subscribers via named <b>topics</b> (e.g. <code>'cart.item.added'</code>).</dd></div><div><dt>Single-segment wildcard (<code>*</code>)</dt><dd>Matches <b>exactly one</b> dot-separated segment: <code>'user.*'</code> matches <code>'user.login'</code>, NOT <code>'user.profile.edit'</code>.</dd></div><div><dt>Multi-segment wildcard (<code>**</code>)</dt><dd>Matches <b>zero or more</b> segments: <code>'orders.**'</code> matches <code>'orders'</code>, <code>'orders.created'</code>, <code>'orders.eu.paid'</code>.</dd></div><div><dt>Priority ordering</dt><dd>Higher numeric <code>priority</code> runs first (e.g. <code>logger (100)</code> before <code>analytics (10)</code> before <code>default (0)</code>); FIFO ties keep registration order.</dd></div><div><dt>Sticky / retained message</dt><dd>The broker remembers the <b>last published payload</b> for a topic — late subscribers immediately receive it (great for <code>'auth.state'</code>).</dd></div><div><dt><code>AbortSignal</code> cleanup</dt><dd>Passing <code>{ signal }</code> unsubscribes automatically on <code>abort</code> — AND checking <b><code>signal.aborted</code></b> upfront avoids registering a dead listener.</dd></div><div><dt>ReDoS-safe matcher</dt><dd>Splitting topics on <code>'.'</code> and matching segment-by-segment (zero catastrophic backtracking from naive dynamic <code>RegExp</code>!).</dd></div><div><dt>Snapshot publish</dt><dd>Collecting + sorting matching subscriptions <b>before</b> invoking any callback so mid-publish <code>subscribe</code>/<code>unsubscribe</code> never corrupts delivery.</dd></div><div><dt>Sticky replay cap (LRU/TTL)</dt><dd>Prevents unbounded memory growth if publishers emit sticky messages on millions of unique dynamic topics (<code>order.123</code>, <code>order.124</code>…).</dd></div><div><dt><code>once</code> + <code>AbortSignal</code> listener leak</dt><dd>Remember to remove the <code>'abort'</code> listener from <code>signal</code> when the subscriber unsubscribes manually — otherwise <code>signal</code> leaks the subscription closure.</dd></div><div><dt>Monotonic <code>seq</code> tie-breaker</dt><dd>Auto-incrementing counter ensuring two subscribers with equal <code>priority</code> always fire in predictable registration order.</dd></div><div><dt>EventEmitter vs Pub/Sub Broker</dt><dd>EventEmitter is local exact-name events on one object; a Broker adds <b>topic routing, wildcards, priority, sticky state, and lifecycle controls</b>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: An office mailroom bulletin board + priority routing</h4><p>Four features, one crystal-clear picture.</p>
+    <ul><li><b>Wildcards (<code>user.*</code> / <code>orders.**</code>)</b> A manager subscribing to <code>'orders.**'</code> automatically gets <em>every</em> memo under <code>orders/</code> without listing 40 sub-topics.</li><li><b>Priority</b> Urgent safety team (<code>priority: 100</code>) reads the memo <b>before</b> the newsletter team (<code>priority: 0</code>).</li><li><b>Sticky (retained) message</b> Pinning the <em>latest</em> company status (<code>'auth.user'</code>) on the corkboard so a <b>new hire arriving late</b> immediately sees the current state.</li><li><b><code>AbortSignal</code></b> An automated badge reader that cancels all your subscriptions the moment your project ends.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> If <code>signal?.aborted</code> -&gt; return no-op immediately.<small><code>*</code> &amp; <code>**</code> matcher</small></div><div><b>2</b> Store <code>{ id, pattern, parts, fn, priority, once, seq }</code><small>priority+FIFO</small></div><div><b>3</b> Hook <code>signal</code> <code>'abort'</code> listener (and remove it on manual <code>unsub()</code>!)<small>sticky replay</small></div><div><b>4</b> On <code>subscribe</code>: if sticky messages match, replay them in order<small><code>AbortSignal</code></small></div><div><b>5</b> On <code>publish</code>: match all, <b>sort by <code>(priority DESC, seq ASC)</code></b>, snapshot, remove <code>once</code>, invoke safely<small>no leak</small></div></div>
+    <figcaption>Match topics <b>segment-by-segment</b> (no ReDoS), <b>sort a snapshot</b> by <code>(priority DESC, seq ASC)</code>, <b>replay sticky</b> safely on subscribe, and <b>clean up the <code>'abort'</code> listener</b> on manual unsubscribe.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Unlike a plain <code>EventEmitter</code> (exact string keys), a <b>Pub/Sub Broker</b> routes structured dot-separated topics (<code>'cart.item.added'</code>). Writing a clean <b>segment-by-segment wildcard matcher</b> (<code>*</code> = 1 segment, <code>**</code> = 0+ segments) avoids regex escaping bugs and <b>ReDoS</b> catastrophic backtracking.</p><p>Three subtleties separate a good solution from a Staff-level solution: (1) <b>Deterministic ordering</b> — sort matched subscribers by <code>priority DESC</code>, breaking ties by registration <code>seq ASC</code> (FIFO) <b>on a snapshot</b> before firing any callback. (2) <b>Sticky (retained) messages</b> — store the last payload per topic (bounded by <code>maxSticky</code> or explicit <code>sticky: true</code>!) so late subscribers immediately receive the current state (matching both exact and wildcard patterns). (3) <b>Two-way <code>AbortSignal</code> hygiene</b> — first check <code>if (signal?.aborted) return () =&gt; {};</code> <em>before</em> registering; second, <b>remove the <code>'abort'</code> event listener inside <code>unsubscribe()</code></b> so a long-lived <code>AbortSignal</code> doesn't retain dead subscriber closures forever.</p><h3>Step 1: Design the segment-by-segment wildcard matcher (<code>*</code> and <code>**</code>)</h3>
+      <p><b>What:</b> Split both <code>pattern</code> and <code>topic</code> on <code>'.'</code>. Match recursively/DP: <code>*</code> consumes 1 segment, <code>**</code> consumes <code>0..N</code> segments (memoized or iterative pointers -&gt; <b>O(P × T)</b>, zero ReDoS). <b>Why:</b> Example: <code>'orders.**'</code> matches <code>'orders'</code>, <code>'orders.paid'</code>, and <code>'orders.eu.paid'</code>; <code>'user.*'</code> matches <code>'user.login'</code> only.</p>
+      
+  
+  
+  
+  <h4>Wildcard matching examples (<code>*</code> vs <code>**</code>)</h4><div class="scroll" tabindex="0" role="region" aria-label="Wildcard matching examples (* vs )"><table>
+  <thead><tr><th scope="col">Pattern</th><th scope="col"><code>user.login</code></th><th scope="col"><code>user.profile.edit</code></th><th scope="col"><code>user</code></th></tr></thead>
+  <tbody><tr><th scope="row"><code>user.login</code></th><td>Match</td><td>No</td><td>No</td></tr><tr><th scope="row"><code>user.*</code></th><td><b>Match</b> (1 seg)</td><td>No (2 segs)</td><td>No (0 segs)</td></tr><tr><th scope="row"><code>user.**</code></th><td><b>Match</b></td><td><b>Match</b></td><td><b>Match</b> (0+ segs)</td></tr><tr><th scope="row"><code>**.edit</code></th><td>No</td><td><b>Match</b></td><td>No</td></tr></tbody></table></div>
+  <p>Segment matching handles <code>**</code> in <b>O(P × T)</b> worst-case — zero regex backtracking / ReDoS risk.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test the clean, ReDoS-free iterative wildcard matcher on tricky cases:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">matchTopic</span>(patternParts, topicParts) {
+  <span class="k">let</span> pi = <span class="n">0</span>, ti = <span class="n">0</span>, starIdx = -<span class="n">1</span>, matchIdx = <span class="n">0</span>;
+  <span class="k">while</span> (ti &lt; topicParts.length) {
+    <span class="k">if</span> (pi &lt; patternParts.length &amp;&amp; (patternParts[pi] === topicParts[ti] || patternParts[pi] === <span class="s">'*'</span>)) {
+      pi++; ti++;
+    } <span class="k">else</span> <span class="k">if</span> (pi &lt; patternParts.length &amp;&amp; patternParts[pi] === <span class="s">'**'</span>) {
+      starIdx = pi++; matchIdx = ti;
+    } <span class="k">else</span> <span class="k">if</span> (starIdx !== -<span class="n">1</span>) {
+      pi = starIdx + <span class="n">1</span>; ti = ++matchIdx;
+    } <span class="k">else</span> {
+      <span class="k">return</span> <span class="n">false</span>;
+    }
+  }
+  <span class="k">while</span> (pi &lt; patternParts.length &amp;&amp; patternParts[pi] === <span class="s">'**'</span>) pi++;
+  <span class="k">return</span> pi === patternParts.length;
+}
+console.<span class="f">log</span>(<span class="s">'user.* vs user.login:'</span>, <span class="f">matchTopic</span>([<span class="s">'user'</span>,<span class="s">'*'</span>], [<span class="s">'user'</span>,<span class="s">'login'</span>]));
+console.<span class="f">log</span>(<span class="s">'user.* vs user.a.b:'</span>, <span class="f">matchTopic</span>([<span class="s">'user'</span>,<span class="s">'*'</span>], [<span class="s">'user'</span>,<span class="s">'a'</span>,<span class="s">'b'</span>]));
+console.<span class="f">log</span>(<span class="s">'orders.** vs orders:'</span>, <span class="f">matchTopic</span>([<span class="s">'orders'</span>,<span class="s">'**'</span>], [<span class="s">'orders'</span>]));
+console.<span class="f">log</span>(<span class="s">'**.paid vs orders.eu.paid:'</span>, <span class="f">matchTopic</span>([<span class="s">'**'</span>,<span class="s">'paid'</span>], [<span class="s">'orders'</span>,<span class="s">'eu'</span>,<span class="s">'paid'</span>]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">user.* vs user.login: true
+user.* vs user.a.b: false
+orders.** vs orders: true
+**.paid vs orders.eu.paid: true</pre><p>Classic linear-ish <b>two-pointer wildcard matcher</b> — zero recursion, zero dynamic <code>RegExp</code>, zero ReDoS.</p></div>
+  <h3>Step 2: Add <code>priority</code> + monotonic <code>seq</code> tie-breaker</h3>
+      <p><b>What:</b> Every subscription gets <code>seq = ++this.#nextSeq</code>. When publishing, sort matched entries by <code>b.priority - a.priority || a.seq - b.seq</code>. <b>Why:</b> Guarantees critical handlers (auth/logging/validation) run first, with predictable FIFO ties.</p>
+      
+  
+  
+  
+  <h3>Step 3: Guard <code>AbortSignal</code> BOTH ways (zero leaks)</h3>
+      <p><b>What:</b> 1. If <code>signal?.aborted</code> is already <code>true</code> when <code>subscribe()</code> runs, return a no-op immediately (never register or replay sticky). <b>Why:</b> 2. When <code>unsubscribe()</code> runs manually (or when <code>once</code> auto-removes), call <code>signal.removeEventListener('abort', onAbort)</code> so a long-lived <code>AbortController</code> never leaks dead closures.</p>
+      
+  
+  
+  
+  <h3>Step 4: Implement bounded sticky (retained) messages</h3>
+      <p><b>What:</b> When <code>publish(topic, payload, { sticky: true })</code> is called, save <code>{ topic, payload, ts }</code> in <code>this.#sticky</code> (a <code>Map</code> preserving insertion order; evict oldest key if <code>size &gt; maxSticky</code>!). <b>Why:</b> When a new subscriber joins with pattern <code>P</code>, replay matching retained entries immediately (honoring <code>once</code> — if <code>once: true</code> and 1 sticky matches, fire once and auto-unsub).</p>
+      
+  
+  
+  
+  <h3>Step 5: Snapshot &amp; remove <code>once</code> before invoking</h3>
+      <p><b>What:</b> Collect &amp; sort all matching subscriptions <em>before</em> calling the first handler. Remove any <code>once</code> entry <b>before</b> invoking <code>entry.fn(...)</code> so re-entrant publishes can't infinite-loop. <b>Why:</b> Wrap each callback in <code>try/catch</code> so one throwing subscriber doesn't kill lower-priority handlers.</p>
+      
+  
+  
+  
+  <h3>Step 6: Support <code>clearSticky(topic)</code> &amp; inspection helpers</h3>
+      <p><b>What:</b> Expose <code>clearSticky(topic)</code> (in MQTT, publishing retained empty clears it), <code>subscriberCount</code>, and <code>destroy()</code> for clean shutdown in tests and SPAs. <b>Why:</b> Note: keep wildcard delivery clean — every subscription matches a given topic at most once.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> ReDoS-free wildcard routing, priority-ordered delivery, bounded sticky replay, and leak-free <code>AbortSignal</code> lifecycle management.</p><p><b>What it does not:</b> An in-memory browser Pub/Sub Broker is <b>not</b> a distributed message queue (no persistence, acks, cross-tab sync unless paired with <code>BroadcastChannel</code>, or network retries).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Two-pointer <code>**</code> matcher (zero ReDoS, zero recursion)</h3><p>Always watch <b>unbounded sticky topic leaks</b>: if someone publishes <code>{ sticky: true }</code> on <code>chat.msg.${uuid}</code> forever, <code>this.#sticky</code> eats all RAM. Cap with <code>maxSticky</code> (evicting oldest via <code>Map</code> insertion order or LRU) and expose <code>clearSticky(topic)</code>.</p><h3>Preventing <code>AbortSignal</code> listener leaks on short-lived subs</h3><p>Always detach the <b><code>'abort'</code> listener</b> from <code>AbortSignal</code> inside <code>unsubscribe()</code> — a global <code>appShutdownController.signal</code> passed to 10,000 short-lived subscriptions leaks <b>every closure</b> unless cleaned up.</p><h3>Quick smoke checks for your broker</h3><ul><li><b>Already-aborted signal.</b> Pass <code>AbortSignal.abort()</code> -&gt; never fires even for matching sticky events.</li><li><b>Priority tie-break.</b> <code>p:10</code> runs before <code>p:0</code>; two <code>p:0</code> run in exact subscribe order.</li><li><b>Sticky + <code>once</code>.</b> Subscribing <code>{ once: true }</code> when a sticky event exists fires <b>once</b> and auto-unsubscribes.</li></ul><h3>Bounding sticky/retained memory with <code>maxSticky</code> eviction</h3><p>For <b>cross-tab frontend pub/sub</b> (syncing logout/cart across browser tabs), bridge selected topics onto <b><code>BroadcastChannel</code></b> (guarding against echo loops).</p><h3>Bridging Pub/Sub across browser tabs with <code>BroadcastChannel</code></h3><p>If subscribers are <b>async</b>, decide explicitly whether <code>publish()</code> is fire-and-forget synchronous vs <code>publishAsync()</code> (awaiting sequentially by priority vs <code>Promise.allSettled</code>).</p>
+  <h4>Pub/Sub Broker feature matrix</h4><div class="scroll" tabindex="0" role="region" aria-label="Pub/Sub Broker feature matrix"><table>
+  <thead><tr><th scope="col">Feature</th><th scope="col">Implementation detail</th></tr></thead>
+  <tbody><tr><th scope="row">Wildcards (<code>*</code>, <code>**</code>)</th><td>Two-pointer segment matcher (no <code>RegExp</code>, no ReDoS)</td></tr><tr><th scope="row">Priority</th><td>Sort snapshot by <code>b.priority - a.priority || a.seq - b.seq</code></td></tr><tr><th scope="row">Sticky replay</th><td>Bounded <code>Map</code> (<code>maxSticky</code> eviction) + immediate replay on subscribe</td></tr><tr><th scope="row"><code>AbortSignal</code></th><td>Early-return if <code>signal.aborted</code>; <b>remove <code>'abort'</code> listener</b> on manual <code>unsub()</code></td></tr><tr><th scope="row">Safety</th><td>Remove <code>once</code> before invoke; <code>try/catch</code> isolation; <code>clearSticky()</code></td></tr></tbody></table></div>
+  <p>The two-way <code>AbortSignal</code> cleanup (check <code>aborted</code> upfront <b>and</b> call <code>removeEventListener</code> on <code>unsub</code>) is a classic Staff-level touch.</p>
+  
+  <h3>Subtle sticky + <code>once</code> interaction</h3><ul><li><b>Stop replaying after first hit.</b> Break out of the sticky-replay loop immediately after firing a <code>{ once: true }</code> subscription.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Leak test:</b> subscribe/unsubscribe 10,000 times sharing one long-lived <code>AbortController.signal</code> — confirm listener count stays <code>0</code> and heap stays flat.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> subs = [{ name: <span class="s">'log'</span>, p: <span class="n">100</span>, s: <span class="n">1</span> }, { name: <span class="s">'ui'</span>, p: <span class="n">0</span>, s: <span class="n">2</span> }, { name: <span class="s">'first'</span>, p: <span class="n">0</span>, s: <span class="n">0</span> }];
+subs.<span class="f">sort</span>((a, b) =&gt; b.p - a.p || a.s - b.s);
+console.<span class="f">log</span>(<span class="s">'Order:'</span>, subs.<span class="f">map</span>(x =&gt; x.name));</code></pre></div><p><b>You should see:</b> <code>Order: [ 'log', 'first', 'ui' ]</code> — highest priority first, FIFO (<code>seq</code>) breaks ties!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers build a <b>ReDoS-free two-pointer matcher</b>, ensure <b>priority + FIFO determinism</b>, bound <b>sticky memory</b>, prevent <b><code>AbortSignal</code> retention leaks</b>, and handle <b>sticky + <code>once</code> + already-aborted</b> edge cases cleanly.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal" target="_blank" rel="noopener noreferrer">MDN: <code>AbortSignal</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel" target="_blank" rel="noopener noreferrer">MDN: <code>BroadcastChannel</code> (cross-tab pub/sub)</a></li><li><a href="https://www.hivemq.com/blog/mqtt-essentials-part-5-mqtt-topics-best-practices/" target="_blank" rel="noopener noreferrer">MQTT Essentials: Topics, Wildcards &amp; Retained Messages</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run one verified scenario covering sticky replay, wildcards, priority, <code>once</code>, and <code>AbortSignal</code>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Complete Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">matchTopic</span>(patternParts, topicParts) {
+  <span class="k">let</span> pi = <span class="n">0</span>, ti = <span class="n">0</span>, starIdx = -<span class="n">1</span>, matchIdx = <span class="n">0</span>;
+  <span class="k">while</span> (ti &lt; topicParts.length) {
+    <span class="k">if</span> (pi &lt; patternParts.length &amp;&amp; (patternParts[pi] === topicParts[ti] || patternParts[pi] === <span class="s">'*'</span>)) {
+      pi++; ti++;
+    } <span class="k">else</span> <span class="k">if</span> (pi &lt; patternParts.length &amp;&amp; patternParts[pi] === <span class="s">'**'</span>) {
+      starIdx = pi++; matchIdx = ti;
+    } <span class="k">else</span> <span class="k">if</span> (starIdx !== -<span class="n">1</span>) {
+      pi = starIdx + <span class="n">1</span>; ti = ++matchIdx;
+    } <span class="k">else</span> <span class="k">return</span> <span class="n">false</span>;
+  }
+  <span class="k">while</span> (pi &lt; patternParts.length &amp;&amp; patternParts[pi] === <span class="s">'**'</span>) pi++;
+  <span class="k">return</span> pi === patternParts.length;
+}
+
+<span class="k">class</span> PubSubBroker {
+  #subs = <span class="k">new</span> <span class="f">Set</span>();
+  #sticky = <span class="k">new</span> <span class="f">Map</span>(); <span class="c">// topic -&gt; payload (insertion-ordered for bounded eviction)</span>
+  #nextSeq = <span class="n">0</span>;
+  #maxSticky;
+
+  <span class="f">constructor</span>({ maxSticky = <span class="n">500</span> } = {}) {
+    <span class="k">this</span>.#maxSticky = maxSticky;
+  }
+
+  <span class="f">subscribe</span>(pattern, fn, { priority = <span class="n">0</span>, once = <span class="n">false</span>, signal, replaySticky = <span class="n">true</span> } = {}) {
+    <span class="k">if</span> (signal?.aborted) <span class="k">return</span> () =&gt; {}; <span class="c">// dead signal: do nothing!</span>
+
+    <span class="k">const</span> entry = {
+      pattern,
+      parts: pattern.<span class="f">split</span>(<span class="s">'.'</span>),
+      fn,
+      priority,
+      once,
+      seq: <span class="k">this</span>.#nextSeq++,
+      unsub: <span class="n">null</span>,
+    };
+
+    <span class="k">const</span> onAbort = () =&gt; entry.<span class="f">unsub</span>();
+    entry.unsub = () =&gt; {
+      <span class="k">if</span> (!<span class="k">this</span>.#subs.<span class="k">delete</span>(entry)) <span class="k">return</span>;
+      signal?.<span class="f">removeEventListener</span>(<span class="s">'abort'</span>, onAbort); <span class="c">// avoid AbortSignal leak!</span>
+    };
+
+    <span class="k">this</span>.#subs.<span class="f">add</span>(entry);
+    signal?.<span class="f">addEventListener</span>(<span class="s">'abort'</span>, onAbort, { once: <span class="n">true</span> });
+
+    <span class="c">// Replay matching sticky/retained messages immediately</span>
+    <span class="k">if</span> (replaySticky &amp;&amp; <span class="k">this</span>.#sticky.size &gt; <span class="n">0</span>) {
+      <span class="k">for</span> (<span class="k">const</span> [topic, payload] <span class="k">of</span> [...<span class="k">this</span>.#sticky.<span class="f">entries</span>()]) {
+        <span class="k">if</span> (!<span class="k">this</span>.#subs.<span class="f">has</span>(entry)) <span class="k">break</span>; <span class="c">// unsubbed or aborted mid-replay!</span>
+        <span class="k">if</span> (<span class="f">matchTopic</span>(entry.parts, topic.<span class="f">split</span>(<span class="s">'.'</span>))) {
+          <span class="k">if</span> (entry.once) entry.<span class="f">unsub</span>();
+          entry.<span class="f">fn</span>(payload, topic);
+          <span class="k">if</span> (entry.once) <span class="k">break</span>;
+        }
+      }
+    }
+    <span class="k">return</span> entry.unsub;
+  }
+
+  <span class="f">publish</span>(topic, payload, { sticky = <span class="n">false</span> } = {}) {
+    <span class="k">if</span> (sticky) {
+      <span class="k">this</span>.#sticky.<span class="k">delete</span>(topic); <span class="c">// refresh recency</span>
+      <span class="k">this</span>.#sticky.<span class="k">set</span>(topic, payload);
+      <span class="k">if</span> (<span class="k">this</span>.#sticky.size &gt; <span class="k">this</span>.#maxSticky) {
+        <span class="k">const</span> oldest = <span class="k">this</span>.#sticky.<span class="f">keys</span>().<span class="f">next</span>().value;
+        <span class="k">this</span>.#sticky.<span class="k">delete</span>(oldest);
+      }
+    }
+
+    <span class="k">const</span> topicParts = topic.<span class="f">split</span>(<span class="s">'.'</span>);
+    <span class="k">const</span> matched = [...<span class="k">this</span>.#subs]
+      .<span class="f">filter</span>((s) =&gt; <span class="f">matchTopic</span>(s.parts, topicParts))
+      .<span class="f">sort</span>((a, b) =&gt; b.priority - a.priority || a.seq - b.seq);
+
+    <span class="k">const</span> errors = [];
+    <span class="k">for</span> (<span class="k">const</span> entry <span class="k">of</span> matched) {
+      <span class="k">if</span> (!<span class="k">this</span>.#subs.<span class="f">has</span>(entry)) <span class="k">continue</span>; <span class="c">// unsubbed by an earlier higher-priority handler!</span>
+      <span class="k">if</span> (entry.once) entry.<span class="f">unsub</span>();        <span class="c">// BEFORE invoking (re-entrancy safe!)</span>
+      <span class="k">try</span> {
+        entry.<span class="f">fn</span>(payload, topic);
+      } <span class="k">catch</span> (err) {
+        errors.<span class="f">push</span>(err);
+      }
+    }
+    <span class="k">if</span> (errors.length === <span class="n">1</span>) <span class="k">throw</span> errors[<span class="n">0</span>];
+    <span class="k">if</span> (errors.length &gt; <span class="n">1</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">AggregateError</span>(errors, <span class="s">'Multiple subscriber errors'</span>);
+    <span class="k">return</span> matched.length;
+  }
+
+  <span class="f">clearSticky</span>(topic) {
+    <span class="k">if</span> (topic === <span class="n">undefined</span>) <span class="k">this</span>.#sticky.<span class="f">clear</span>();
+    <span class="k">else</span> <span class="k">this</span>.#sticky.<span class="k">delete</span>(topic);
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p>Two-pointer <code>matchTopic</code> matches <code>*</code> (1 segment) and <code>**</code> (0+ segments) with <b>zero <code>RegExp</code></b> and <b>zero ReDoS risk</b>.</p><p><code>entry.unsub()</code> deletes the subscription <b>and</b> calls <code>signal.removeEventListener('abort', onAbort)</code> — preventing long-lived <code>AbortSignal</code> leaks.</p><p><code>this.#sticky</code> caps retained messages at <code>maxSticky</code> by refreshing recency on publish and evicting the oldest topic.</p><p><code>matched</code> is snapshotted and sorted by <b><code>priority DESC, seq ASC</code></b>, checking <code>this.#subs.has(entry)</code> in case a higher-priority handler unsubscribed a lower-priority one.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify wildcards, priority, sticky &amp; AbortSignal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> bus = <span class="k">new</span> <span class="f">PubSubBroker</span>();
+<span class="k">const</span> log = [];
+
+<span class="c">// Sticky published BEFORE subscriber joins!</span>
+bus.<span class="f">publish</span>(<span class="s">'auth.user'</span>, <span class="s">'alice'</span>, { sticky: <span class="n">true</span> });
+bus.<span class="f">subscribe</span>(<span class="s">'auth.*'</span>, (p, t) =&gt; log.<span class="f">push</span>(<span class="s">`sticky:${t}=${p}`</span>), { once: <span class="n">true</span> });
+
+<span class="c">// Priority + wildcard + AbortSignal</span>
+<span class="k">const</span> ac = <span class="k">new</span> <span class="f">AbortController</span>();
+bus.<span class="f">subscribe</span>(<span class="s">'orders.**'</span>, (p) =&gt; log.<span class="f">push</span>(<span class="s">'low:'</span> + p), { priority: <span class="n">1</span> });
+bus.<span class="f">subscribe</span>(<span class="s">'orders.*'</span>, (p) =&gt; log.<span class="f">push</span>(<span class="s">'high:'</span> + p), { priority: <span class="n">10</span> });
+bus.<span class="f">subscribe</span>(<span class="s">'orders.**'</span>, (p) =&gt; log.<span class="f">push</span>(<span class="s">'aborted:'</span> + p), { signal: ac.signal });
+ac.<span class="f">abort</span>();
+
+bus.<span class="f">publish</span>(<span class="s">'orders.paid'</span>, <span class="n">99</span>);
+bus.<span class="f">publish</span>(<span class="s">'auth.user'</span>, <span class="s">'bob'</span>); <span class="c">// once() already unsubbed!</span>
+console.<span class="f">log</span>(log);</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>[ 'sticky:auth.user=alice', 'high:99', 'low:99' ]</samp></pre>
+    <div class="notes"><p>Late <code>once</code> subscriber got sticky <code>'alice'</code> (and skipped <code>'bob'</code>), <code>'high'</code> beat <code>'low'</code>, and the aborted subscriber stayed completely silent.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/pubsub-broker">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Test <code>*</code> vs <code>**</code> edge case</h4><p><b>Task:</b> Does <code>'cart.*'</code> match <code>'cart.items.add'</code>? What about <code>'cart.**'</code>?</p>
+      <details><summary>Show a hint</summary><p>Count dot-separated segments.</p></details><details><summary>Show the answer</summary><p><code>'cart.*'</code> → <b><code>false</code></b> (1 segment only); <code>'cart.**'</code> → <b><code>true</code></b> (0 or more segments).</p></details></div><div class="exercise"><h4>Exercise 2: Find the subtle <code>AbortSignal</code> memory leak</h4><p><b>Task:</b> A SPA creates 1 global <code>appSignal</code> on startup. 5,000 components subscribe with <code>{ signal: appSignal }</code>, then unmount calling <code>unsub()</code>. If <code>unsub()</code> forgets <code>signal.removeEventListener('abort', onAbort)</code>, what happens?</p>
+      <details><summary>Show a hint</summary><p>Who holds a reference to <code>onAbort</code>?</p></details><details><summary>Show the answer</summary><p><code>appSignal</code> retains all 5,000 <code>onAbort</code> closures (and the components' closures) <b>for the entire lifetime of the tab</b>.</p></details></div><div class="exercise"><h4>Exercise 3: Why cap sticky messages with <code>maxSticky</code>?</h4><p><b>Task:</b> Someone publishes <code>{ sticky: true }</code> to <code>'tracking.session.' + sessionId</code> for every user. What breaks over 24 hours?</p>
+      <details><summary>Show a hint</summary><p>Does <code>this.#sticky</code> shrink on its own?</p></details><details><summary>Show the answer</summary><p>Never. Unbounded <code>Map</code> growth leaks gigabytes of RAM — cap with <code>maxSticky</code> (FIFO/LRU eviction) and provide <code>clearSticky(topic)</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Compiling wildcards to <code>new RegExp(pattern.replace('**', '.*'))</code> is safe.</p><p><b>Reality:</b> Forgetting regex escaping (<code>.</code> matches <em>any</em> char) AND nested <code>*</code> invites <b>ReDoS</b> — use a segment matcher.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Passing <code>{ signal }</code> to <code>subscribe()</code> only needs <code>signal.addEventListener('abort', ...)</code>. </p><p><b>Reality:</b> You must <b>also</b> check <code>signal.aborted</code> upfront AND call <code>removeEventListener</code> on manual <code>unsub()</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Sticky messages should be kept forever for every topic.</p><p><b>Reality:</b> Unbounded dynamic topics leak memory — cap <code>maxSticky</code> and expose <code>clearSticky()</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> If subscriber A has <code>once: true</code> and matches 2 sticky messages, it should fire twice.</p><p><b>Reality:</b> Break immediately after the first sticky match so <code>once</code> means <b>exactly once</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A throwing subscriber shouldn't be isolated — let it abort the whole <code>publish()</code>.</p><p><b>Reality:</b> In a broker, one buggy analytics listener shouldn't crash core UI listeners; catch per subscriber and rethrow/report cleanly.</p></div><h3>Mistakes to avoid</h3><ul><li>Turning <code>.</code> topics into unescaped <code>RegExp</code> patterns (where <code>.</code> matches any character).</li><li>Forgetting to remove the <code>'abort'</code> listener inside manual <code>unsub()</code>.</li><li>Not checking <code>signal.aborted</code> <em>before</em> replaying sticky messages.</li><li>Letting <code>this.#sticky</code> grow without a <code>maxSticky</code> cap.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I design a Pub/Sub Broker with four clean guarantees. First, topics are dot-separated and matched by a two-pointer segment matcher supporting <code>*</code> for one segment and <code>**</code> for zero or more — avoiding regex escaping bugs and ReDoS. Second, each subscription stores priority and a monotonic sequence id so publish snapshots and sorts matches deterministically by priority descending, FIFO on ties. Third, sticky retained messages live in a bounded Map with maxSticky eviction so late subscribers immediately get the latest state without leaking memory. Fourth, AbortSignal is guarded both ways: return early if already aborted, and remove the abort listener on manual unsubscribe so long-lived signals never leak closures.</p><p>In a multi-tab web app, I can bridge selected topics over BroadcastChannel while tagging messages with a tabId to prevent echo loops, and if a subscriber removes a lower-priority sibling during publish, checking this.#subs.has(entry) respects that cancellation cleanly.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>*</code> and <code>**</code> in topic routing?</summary><p><code>*</code> matches exactly one dot-separated segment; <code>**</code> matches zero or more segments.</p></details><details><summary>Why remove the <code>'abort'</code> listener inside <code>unsub()</code>?</summary><p>Otherwise a long-lived <code>AbortSignal</code> retains references to dead subscription closures forever.</p></details><details><summary>What if <code>subscribe()</code> receives an already-aborted <code>AbortSignal</code>?</summary><p>Return a no-op unsubscribe immediately — never register or replay sticky messages.</p></details><details><summary>Why prefer a segment matcher over dynamic <code>RegExp</code>?</summary><p>Avoids unescaped-dot bugs and prevents catastrophic regex backtracking (ReDoS).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does <code>'orders.*'</code> match <code>'orders.eu.paid'</code>?</summary><h4>Answer</h4><p><b>No</b> — <code>*</code> matches only <b>one</b> segment. Use <code>'orders.**'</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What happens if you pass <code>AbortSignal.abort()</code> to <code>subscribe()</code>?</summary><h4>Answer</h4><p>Returns a no-op immediately without registering or replaying sticky messages.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How are ties between two subscribers with the same <code>priority</code> broken?</summary><h4>Answer</h4><p>Monotonic registration sequence (<code>seq ASC</code> — FIFO order).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What causes memory leaks if <code>sticky: true</code> is used on dynamic UUID topics?</summary><h4>Answer</h4><p>Unbounded <code>Map</code> growth — bound with <code>maxSticky</code> eviction and <code>clearSticky()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why call <code>signal.removeEventListener('abort', onAbort)</code> inside manual <code>unsub()</code>?</summary><h4>Answer</h4><p>Prevents a long-lived <code>AbortSignal</code> from retaining dead subscriber closures.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What browser API bridges Pub/Sub events across multiple tabs?</summary><h4>Answer</h4><p><code>BroadcastChannel</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Use a <b>two-pointer segment matcher</b> (<code>*</code> = 1 seg, <code>**</code> = 0+ segs; zero ReDoS).</li><li>Snapshot &amp; sort by <b><code>priority DESC, seq ASC</code></b>; remove <code>once</code> <b>before</b> invoking.</li><li>Bound sticky messages (<b><code>maxSticky</code></b> eviction + <code>clearSticky()</code>).</li><li>Guard <b><code>AbortSignal</code> both ways</b>: check <code>signal.aborted</code> upfront AND <code>removeEventListener</code> on <code>unsub()</code>.</li><li>Check <code>this.#subs.has(entry)</code> during sticky replay and publish loops for mid-flight unsubscribes.</li><li>Isolate subscriber exceptions with <code>try/catch</code> + <code>AggregateError</code>.</li></ul><p><b>The one rule to remember:</b> Match by segment, sort a snapshot, bound sticky memory, and clean up <code>AbortSignal</code> both ways.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../vanilla/custom-event-emitter.html">Custom EventEmitter</a> <span class="tag Medium">Medium</span></li><li><a href="../js/cancellation-abort-backpressure.html">Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a> <span class="tag Hard">Hard</span></li><li><a href="../js/find-memory-leak.html">Find and fix a memory leak: listeners, detached DOM nodes and caches</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/pubsub-broker">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/deep-clone-full.html"><small>Previous</small>Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</a><a class="next" href="../vanilla/lightweight-virtual-dom.html"><small>Next</small>Lightweight Virtual DOM with Keyed Diffing</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

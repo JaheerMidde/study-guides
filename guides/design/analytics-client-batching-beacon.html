@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a lightweight analytics client: batching, delivery on page exit, consent · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/analytics-client-batching-beacon">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">analytics-client-batching-beacon</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">analytics-client-batching-beacon</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/privacy">privacy</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a></p>
+  <h1>Design a lightweight analytics client: batching, delivery on page exit, consent</h1>
+  <p class="lede">You will be able to design a <b>tiny, zero-jank, privacy-safe analytics SDK</b> — <b>in-memory event batching (<code>size</code> + <code>timer</code>), reliable exit flush (<code>visibilitychange</code> / <code>pagehide</code> + <code>sendBeacon</code> / <code>fetch keepalive</code>), strict consent gating (NO pre-consent tracking or PII leaks), idempotent <code>eventId</code>, and backpressure caps</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design a <b>lightweight frontend analytics client</b> (<code>track(name, props)</code>).</li><li>How do you ensure events aren't lost when the user <b>closes the tab or switches apps</b>?</li><li>How do you handle <b>user consent (GDPR)</b>, <b>ad blockers</b>, and <b>avoiding main-thread jank</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Very common real-world frontend platform design question. Interviewers test <b><code>visibilitychange</code>/<code>pagehide</code> over <code>unload</code></b>, <b><code>sendBeacon</code> (<code>64 KB</code> cap &amp; no custom headers)</b> vs <b><code>fetch(..., { keepalive: true })</code></b>, <b>batching off the hot path</b>, <b>consent queue/drop</b>, <b>PII scrubbing</b>, and <b>event-level deduplication (<code>eventId</code>)</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Batching</dt><dd>Collecting events in an array and flushing once <b><code>batchSize</code> (e.g. 20)</b> OR <b><code>flushInterval</code> (e.g. 5s)</b> hits — saves HTTP &amp; battery.</dd></div><div><dt><code>navigator.sendBeacon()</code></dt><dd>Fire-and-forget POST surviving tab close/navigation (<b><code>~64 KB</code> cap</b>, <b>no custom headers</b>, plain <code>Blob</code>/<code>FormData</code>/<code>string</code>).</dd></div><div><dt><code>fetch(..., { keepalive: true })</code></dt><dd>Modern alternative to <code>sendBeacon</code> that <b>supports custom headers</b> (<code>Authorization</code>) &amp; <code>POST</code> JSON — also shares the <b><code>~64 KB</code> budget</b>.</dd></div><div><dt><code>visibilitychange</code> / <code>pagehide</code></dt><dd>Reliable page-exit hooks (<code>document.visibilityState === 'hidden'</code>). <b>Never rely on <code>unload</code> or <code>beforeunload</code></b> (breaks <b>bfcache</b> &amp; fails on mobile).</dd></div><div><dt><code>bfcache</code> (Back/Forward Cache)</dt><dd>Adding an <b><code>unload</code></b> listener permanently disables instant Back/Forward restoration in browsers.</dd></div><div><dt>Consent gating</dt><dd>Blocking <b>all</b> identifiers, cookies, and outbound network beacons until consent is granted (or using strict cookieless mode).</dd></div><div><dt>PII scrubbing</dt><dd>Allowlisting event properties and stripping emails, tokens, passwords, and query secrets <b>before</b> queuing.</dd></div><div><dt>Event ID (<code>eventId</code>)</dt><dd>Client UUID per event so backend deduplicates retries cleanly (at-least-once delivery).</dd></div><div><dt>Bounded queue (backpressure)</dt><dd>Capping max queued events (e.g. <code>maxQueue = 200</code>, dropping oldest) so an offline user doesn't leak unbounded RAM.</dd></div><div><dt><code>requestIdleCallback</code></dt><dd>Running non-urgent serialization/compression when the browser is idle so <code>track()</code> never hurts <b>INP</b>.</dd></div><div><dt>Transport failure handling</dt><dd>Swallowing ad-blocker/offline errors silently — <b>analytics must NEVER crash or slow the product UI</b>.</dd></div><div><dt>Schema versioning</dt><dd>Sending <code>{ schemaVersion: 1, eventId, ts, name, props }</code> so downstream pipelines evolve safely.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Dropping postcards into a mailbag and handing it off at shift end</h4><p>Never run to the post office after every single click.</p>
+    <ul><li><b><code>queue[]</code> + timer</b> Dropping postcards into the bag until <b>20 cards</b> collect (or <b>5 seconds</b> pass).</li><li><b><code>visibilitychange</code> + <code>sendBeacon</code></b> Tossing the mailbag through the <b>night-drop slot</b> the instant the office door locks — even as you walk out.</li><li><b>Consent gate</b> Never writing anyone's address on a postcard <b>until they signed the permission slip</b>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Call <code>track(name, props)</code>:</b> check <b>consent gate</b> (drop if denied) → scrub PII → attach <b><code>eventId</code> + <code>ts</code></b> → push to bounded <code>queue[]</code><small>Consent + PII scrub</small></div><div><b>2</b> <b>Flush trigger #1:</b> <code>queue.length &gt;= 20</code> OR timer hits <code>5s</code> (run lazily off hot click path)<small>Batch (20 / 5s)</small></div><div><b>3</b> <b>Flush trigger #2 (exit):</b> <b><code>visibilitychange</code> (<code>hidden</code>)</b> / <b><code>pagehide</code></b> (NOT <code>unload</code>!) → <b><code>sendBeacon</code></b> or <b><code>fetch keepalive</code></b> (<code>&lt;= 64 KB</code> chunks)<small><code>pagehide</code> + Beacon</small></div><div><b>4</b> <b>Failure / offline:</b> cap queue (<code>max 200</code>), drop oldest if full, <b>never throw into app UI</b>, deduplicate server-side by <b><code>eventId</code></b>.<small>Cap + dedupe</small></div></div>
+    <figcaption>Make <code>track()</code> <b>tiny, O(1), consent-gated, PII-free, and crash-proof</b> — batch in memory, flush on <b><code>visibilitychange</code>/<code>pagehide</code></b> in <code>&lt;= 64 KB</code> chunks, and <b>never register <code>unload</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Firing a separate <code>fetch()</code> on every click wastes connections, hurts mobile battery, and slows user interactions (<b>INP</b>). A lightweight analytics client pushes scrubbed events onto an <b>in-memory bounded array</b> (<code>maxQueue = 200</code> to prevent RAM leaks) and flushes when either <b><code>20</code> events</b> accumulate or a <b><code>5s</code> timer</b> fires — silently catching every error so an <b>ad blocker or network drop can never break the app</b>.</p><p>The <b>#1 classic pitfall is page-exit delivery</b>: never use <code>unload</code> (it fails reliably on mobile Safari AND <b>breaks the browser's <code>bfcache</code></b>). Instead listen for <b><code>visibilitychange</code> (<code>document.visibilityState === 'hidden'</code>)</b> and <b><code>pagehide</code></b>, and flush remaining events using <b><code>navigator.sendBeacon()</code></b> or <b><code>fetch(..., { keepalive: true })</code></b> (use <code>keepalive</code> if you need custom headers). Remember both share a <b><code>~64 KB</code> per-request/total pending cap</b> — so if a queue grows big, <b>chunk it</b> or drop oldest.</p><p>Finally, treat <b>privacy and hygiene as Day-1 requirements</b>: gate <b>before</b> generating IDs or sending beacons (<b>no pre-consent cookies/network calls</b> — queue or drop until granted, and wipe on revoke), <b>allowlist/scrub PII</b> (emails, tokens, raw URL query params), attach a <b><code>eventId</code> UUID</b> for server-side dedupe, and keep the SDK tiny (<b>&lt; 3 KB gzipped</b>).</p><h3>Step 1: Gate on <b>consent <em>before</em> creating IDs or sending bytes</b></h3>
+      <p><b>What:</b> States: <code>'pending' | 'granted' | 'denied'</code>. When <code>'denied'</code>, <code>track()</code> is an instant no-op (and clear any queued items/IDs on revoke). <b>Why:</b> Meets GDPR/ePrivacy rules cleanly with zero sneaky pre-consent tracking.</p>
+      
+  
+  
+  
+  <h3>Step 2: Scrub <b>PII</b> &amp; attach <b><code>eventId</code> + client timestamp</b></h3>
+      <p><b>What:</b> Strip emails/phones/tokens/URL secrets via allowlist; add <code>eventId = crypto.randomUUID()</code> + <code>clientTs</code> + <code>schemaVersion</code>. <b>Why:</b> Prevents accidental privacy incidents and lets the server <b>dedupe retried batches</b> cleanly.</p>
+      
+  
+  
+  
+  <h3>Step 3: Batch in a <b>bounded in-memory queue</b></h3>
+      <p><b>What:</b> Flush at <code>batchSize = 20</code> or <code>interval = 5000ms</code>. Cap <code>queue.length &lt;= 200</code> (dropping oldest on overflow). <b>Why:</b> Tiny network footprint, zero battery drain, zero unbounded memory leak when offline.</p>
+      
+  
+  
+  
+  <h3>Step 4: Flush reliably on <b><code>visibilitychange</code> / <code>pagehide</code></b> (NOT <code>unload</code>!)</h3>
+      <p><b>What:</b> Chunk payload below <b><code>60 KB</code></b> (leaving headroom under the <code>64 KB</code> limit) and call <b><code>fetch(..., { keepalive: true })</code></b> or <b><code>navigator.sendBeacon()</code></b>. <b>Why:</b> Survives tab close and preserves instant <b>Back/Forward Cache (<code>bfcache</code>)</b>.</p>
+      
+  
+  
+  
+  <figure class="card stepper"><b>Batching and reliable exit flush</b>
+  <div class="frame"><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 164" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-0" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-0)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">track() event</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">Consent + PII scrub</text></g></svg></div><p><b>1 of 4.</b> Events hit a consent gate <em>first</em> — no tracking fires before consent, and emails/tokens are scrubbed before queuing.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 164" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-1" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-1)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-1)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">track() event</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">Consent + PII scrub</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Bounded queue</text></g></svg></div><p><b>2 of 4.</b> Valid events push in <code>O(1)</code> into a capped in-memory queue with a unique <code>eventId</code> for server deduplication.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 164" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-2" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-2)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-2)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-2)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">track() event</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">Consent + PII scrub</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Bounded queue</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="128">sendBeacon /</text><text x="685" y="144">keepalive</text></g></svg></div><p><b>3 of 4.</b> Flush when the batch hits <code>batchSize</code> (for example 20) OR the timer fires (5 s) — keeping HTTP quiet on the hot path.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 164" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-3" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-3)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-3)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-3)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">track() event</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">Consent + PII scrub</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Bounded queue</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="128">sendBeacon /</text><text x="685" y="144">keepalive</text></g></svg></div><p><b>4 of 4.</b> On <code>visibilitychange</code> (hidden) or <code>pagehide</code>, send remaining bytes with <code>sendBeacon</code> (≤ 64 KB) or <code>fetch(..., { keepalive: true })</code>.</p></div>
+  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
+  <p class="sr" aria-live="polite"></p></figure><h4><code>sendBeacon</code> vs <code>fetch({ keepalive: true })</code> vs plain <code>fetch</code></h4><div class="scroll" tabindex="0" role="region" aria-label="sendBeacon vs fetch({ keepalive: true }) vs plain fetch"><table>
+  <thead><tr><th scope="col">API</th><th scope="col">Survives tab close?</th><th scope="col">Custom headers?</th><th scope="col">Size limit</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row">Plain <code>fetch</code></th><td><b>No</b> (cancelled on unload)</td><td>Yes</td><td>Large</td><td>Normal background flushes</td></tr><tr><th scope="row"><b><code>navigator.sendBeacon()</code></b></th><td><b>Yes</b></td><td><b>No.</b></td><td><code>~64 KB</code></td><td>Simple exit beacons (no auth header)</td></tr><tr><th scope="row"><b><code>fetch({ keepalive: true })</code></b></th><td><b>Yes</b></td><td><b>Yes.</b></td><td><code>~64 KB</code> (shared)</td><td>Exit flushes <b>needing custom headers / JSON.</b></td></tr></tbody></table></div>
+  <p>Always set <code>Content-Type: application/json</code> via <code>new Blob([body], { type: 'application/json' })</code> if sending JSON with <code>sendBeacon</code> — remember CORS preflight traps cross-origin.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test this <b>byte-safe batch chunker</b> keeping every exit beacon safely under the <b>64 KB</b> cap:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">chunkByBytes</span>(events, maxBytes = <span class="n">60000</span>) {
+  <span class="k">const</span> chunks = [];
+  <span class="k">let</span> cur = [], size = <span class="n">2</span>;
+  <span class="k">for</span> (<span class="k">const</span> ev <span class="k">of</span> events) {
+    <span class="k">const</span> b = JSON.<span class="f">stringify</span>(ev).length + <span class="n">1</span>;
+    <span class="k">if</span> (cur.length &amp;&amp; size + b &gt; maxBytes) { chunks.<span class="f">push</span>(cur); cur = []; size = <span class="n">2</span>; }
+    cur.<span class="f">push</span>(ev); size += b;
+  }
+  <span class="k">if</span> (cur.length) chunks.<span class="f">push</span>(cur);
+  <span class="k">return</span> chunks;
+}
+console.<span class="f">log</span>(<span class="s">'chunks:'</span>, <span class="f">chunkByBytes</span>([{ a: <span class="s">'x'</span>.<span class="f">repeat</span>(<span class="n">35000</span>) }, { b: <span class="s">'y'</span>.<span class="f">repeat</span>(<span class="n">35000</span>) }]).length);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">chunks: 2</pre><p>Two 35 KB batches split cleanly into <b>2 safe beacons</b> — instead of silently returning <b><code>false</code></b> from <code>sendBeacon</code>!</p></div>
+  <p><b>Trade-off:</b> Remember real UTF-8 chars can be multi-byte — use <code>new TextEncoder().encode(str).length</code> for exact byte sizing.</p><h3>Step 5: Keep <code>track()</code> <b>O(1) &amp; completely fault-tolerant</b></h3>
+      <p><b>What:</b> Never block click handlers with heavy <code>JSON.stringify</code>/sync <code>localStorage</code>; wrap network flushes in silent <code>try/catch</code> (handle ad-blockers cleanly). <b>Why:</b> Your analytics SDK should <b>never</b> cause a console crash, red toast, or slow <b>INP</b>.</p>
+      
+  
+  
+  
+  <h3>Step 6: Add <b>first-party proxy / sampling</b> &amp; contract tests</h3>
+      <p><b>What:</b> Send via same-origin <code>/api/e</code> (cleaner cookies/CORS), optionally sample noisy perf events (<code>5–10%</code>), and validate payloads against a schema. <b>Why:</b> Cuts ingestion bills and keeps dashboard numbers trustworthy.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Sub-3 KB, zero-jank, GDPR-clean analytics with near-100% delivery even on tab close.</p><p><b>What it does not:</b> Even with <code>sendBeacon</code> + <code>keepalive</code>, <b>ad blockers and abrupt OS kills</b> mean browser analytics is always <em>best-effort</em> — never bill customers or track revenue strictly from client beacons.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>unload</code> kills <b>bfcache</b> (and why <code>visibilitychange</code>/<code>pagehide</code> win)</h3><p><b><code>sendBeacon</code> returns a boolean (<code>false</code> = rejected):</b> if the payload exceeds 64 KB, <code>sendBeacon</code> <b>doesn't throw — it silently returns <code>false</code></b>. Check its return value and fall back/chunk.</p><h3><code>sendBeacon</code> <code>64 KB</code> silent-<code>false</code> trap &amp; <code>TextEncoder</code> UTF-8 sizing</h3><p><b>Cross-origin <code>application/json</code> <code>Blob</code> pitfall with <code>sendBeacon</code>:</b> some browsers reject non-simple CORS content types during unload without preflight — send <b><code>text/plain</code></b> or use a <b>same-origin <code>/api/e</code> endpoint</b>.</p><h3>Lightweight SDK blueprint</h3><ul><li><b>Tiny &amp; silent.</b> Consent gate → PII scrub → bounded <code>queue[]</code> (<code>max 200</code>, never throws).</li><li><b>Smart flush.</b> <b>20 events / 5s timer</b> + <b><code>visibilitychange</code>/<code>pagehide</code></b> on exit (NO <code>unload</code>!).</li><li><b>64 KB safe.</b> Chunk below 60 KB, use <b><code>sendBeacon</code></b> or <b><code>fetch keepalive</code></b>, dedupe by <code>eventId</code>.</li></ul><h3>Same-origin proxy + <code>eventId</code> server deduplication</h3><p><b>Never trust <code>clientTs</code> alone:</b> a user's laptop clock might be off by 3 hours. Send <code>clientTs</code> + server stamps <code>receivedAt</code> (plus relative <code>offsetMs</code> from <code>performance.now()</code>).</p><h3>Consent state machine (<code>pending → granted / denied → revoked</code>)</h3><p><b>Revenue / billing events belong on the backend:</b> ad blockers drop 15–30% of browser analytics — track purchases/signups from the <b>server API</b>.</p>
+  <h4>Analytics client architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Analytics client architecture"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Design</th><th scope="col">Prevents</th></tr></thead>
+  <tbody><tr><th scope="row">Consent</th><td>Gate before IDs/network; wipe on revoke</td><td>GDPR violations</td></tr><tr><th scope="row">Privacy</th><td>Allowlist props + scrub URL queries</td><td>PII leaks in warehouse</td></tr><tr><th scope="row">Hot-path perf</th><td>O(1) push + timer/size batching</td><td>INP jank &amp; request spam</td></tr><tr><th scope="row">Exit delivery</th><td><code>visibilitychange</code>/<code>pagehide</code> + <code>sendBeacon</code>/<code>keepalive</code></td><td>Lost events + <b>bfcache preserved.</b></td></tr><tr><th scope="row">Safety</th><td>Max queue <code>200</code>, <code>&lt; 60 KB</code> chunks, silent catch</td><td>RAM leaks &amp; ad-block crashes</td></tr></tbody></table></div>
+  <p>Remember <b><code>sendBeacon()</code></b> returns <code>false</code> (no throw) if payload exceeds the 64 KB quota.</p>
+  
+  <h3>Non-obvious business rule</h3><ul><li><b>Ad blockers drop 15–30% of client events.</b> Never build <b>billing, payouts, or core conversion SLAs</b> solely on client beacons — emit authoritative events <b>server-side</b>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> dropped-event count (queue cap / beacon <code>false</code>), batch size p95, <b>SDK gzip size (&lt; 3 KB)</b>, and server duplicate <code>eventId</code> rate.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>document.<span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, () =&gt; {
+  <span class="k">if</span> (document.visibilityState === <span class="s">'hidden'</span>) <span class="f">flushBeacon</span>();
+});</code></pre></div><p><b>You should see:</b> Reliable on desktop <b>and</b> mobile — without poisoning <b>bfcache</b> like <code>unload</code> does!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers combine <b>O(1) bounded batching</b>, <b><code>visibilitychange</code>/<code>pagehide</code> (banning <code>unload</code> to save <code>bfcache</code>)</b>, <b><code>sendBeacon</code> vs <code>fetch keepalive</code> (<code>64 KB</code> chunking + silent <code>false</code> check)</b>, <b>strict pre-consent gating + PII allowlisting</b>, <b><code>eventId</code> dedupe</b>, and <b>server-side tracking for critical revenue</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon" target="_blank" rel="noopener noreferrer">MDN: <code>Navigator.sendBeacon()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API" target="_blank" rel="noopener noreferrer">MDN: Page Visibility API (<code>visibilitychange</code>)</a></li><li><a href="https://web.dev/articles/bfcache" target="_blank" rel="noopener noreferrer">web.dev: Back/Forward Cache (<code>bfcache</code> — avoid <code>unload</code>!)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the safe <b>PII scrubbing allowlist</b> before queuing properties:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Consent-gated bounded analytics SDK</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Tiny, consent-gated, bounded batching analytics client</span>
+<span class="k">function</span> <span class="f">createAnalytics</span>({ endpoint, batchSize = <span class="n">20</span>, maxQueue = <span class="n">200</span>, send = () =&gt; <span class="n">true</span> }) {
+  <span class="k">let</span> consent = <span class="s">&quot;denied&quot;</span>;
+  <span class="k">let</span> queue = [];
+
+  <span class="k">function</span> <span class="f">flush</span>(exit = <span class="n">false</span>) {
+    <span class="k">if</span> (consent !== <span class="s">&quot;granted&quot;</span> || !queue.length) <span class="k">return</span>;
+    <span class="k">const</span> batch = queue.<span class="f">splice</span>(<span class="n">0</span>, batchSize);
+    <span class="k">try</span> {
+      <span class="f">send</span>(endpoint, JSON.<span class="f">stringify</span>({ events: batch }), exit);
+    } <span class="k">catch</span> {
+      <span class="c">// Analytics must NEVER crash the product UI!</span>
+    }
+  }
+
+  <span class="k">return</span> {
+    <span class="f">setConsent</span>(next) {
+      consent = next;
+      <span class="k">if</span> (next !== <span class="s">&quot;granted&quot;</span>) queue = []; <span class="c">// wipe immediately on revoke!</span>
+    },
+    <span class="f">track</span>(name, props = {}) {
+      <span class="k">if</span> (consent !== <span class="s">&quot;granted&quot;</span>) <span class="k">return</span>;
+      <span class="k">if</span> (queue.length &gt;= maxQueue) queue.<span class="f">shift</span>(); <span class="c">// drop oldest (bounded RAM)</span>
+      queue.<span class="f">push</span>({ id: Math.<span class="f">random</span>().<span class="f">toString</span>(<span class="n">36</span>).<span class="f">slice</span>(<span class="n">2</span>), ts: Date.<span class="f">now</span>(), name, props });
+      <span class="k">if</span> (queue.length &gt;= batchSize) <span class="f">flush</span>(<span class="n">false</span>);
+    },
+    flush,
+    pending: () =&gt; queue.length,
+  };
+}
+
+<span class="k">const</span> sent = [];
+<span class="k">const</span> sdk = <span class="f">createAnalytics</span>({ endpoint: <span class="s">&quot;/api/e&quot;</span>, batchSize: <span class="n">2</span>, send: (_, body) =&gt; sent.<span class="f">push</span>(JSON.<span class="f">parse</span>(body).events.length) });
+sdk.<span class="f">track</span>(<span class="s">&quot;before_consent&quot;</span>);
+sdk.<span class="f">setConsent</span>(<span class="s">&quot;granted&quot;</span>);
+sdk.<span class="f">track</span>(<span class="s">&quot;page_view&quot;</span>);
+sdk.<span class="f">track</span>(<span class="s">&quot;click_cta&quot;</span>);
+console.<span class="f">log</span>(<span class="s">&quot;batches sent:&quot;</span>, sent, <span class="s">&quot;pending:&quot;</span>, sdk.<span class="f">pending</span>());</code></pre></div>
+    
+    <div class="notes"><p><code>before_consent</code> was dropped immediately — <b>zero queue, zero IDs, zero network calls</b> until granted.</p><p><code>setConsent('denied')</code> wipes any buffered events right away on revoke.</p><p><code>maxQueue</code> bounds RAM usage by dropping the oldest event during long offline stretches.</p><p><code>send(...)</code> wraps failures silently — in the browser pass <code>navigator.sendBeacon(url, body)</code> or <code>fetch(url, { method: 'POST', body, keepalive: true })</code> on exit.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Strip sensitive keys before events leave the browser</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> BLOCKED = <span class="k">new</span> <span class="f">Set</span>([<span class="s">'email'</span>, <span class="s">'password'</span>, <span class="s">'token'</span>, <span class="s">'phone'</span>, <span class="s">'ssn'</span>]);
+<span class="k">function</span> <span class="f">scrub</span>(props) {
+  <span class="k">return</span> Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(props).<span class="f">filter</span>(([k]) =&gt; !BLOCKED.<span class="f">has</span>(k.<span class="f">toLowerCase</span>())));
+}
+console.<span class="f">log</span>(<span class="f">scrub</span>({ plan: <span class="s">'pro'</span>, email: <span class="s">'a@b.com'</span>, token: <span class="s">'secret'</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ plan: 'pro' }</samp></pre>
+    <div class="notes"><p>Prefer a strict <b>allowlist</b> per event schema in production so unexpected new PII fields can never sneak in.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/analytics-client-batching-beacon">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why shouldn't you attach an <code>unload</code> listener to flush analytics?</h4><p><b>Task:</b> What modern browser optimization does <code>unload</code> permanently disable?</p>
+      <details><summary>Show a hint</summary><p>Back/Forward cache.</p></details><details><summary>Show the answer</summary><p><code>unload</code> <b>breaks <code>bfcache</code></b> AND fails reliably on mobile browsers. Use <b><code>visibilitychange</code> (<code>hidden</code>)</b> / <b><code>pagehide</code></b> instead.</p></details></div><div class="exercise"><h4>Exercise 2: Your <code>navigator.sendBeacon(url, hugeString)</code> silently drops events with no exception thrown. Why?</h4><p><b>Task:</b> What is the browser size limit and return value?</p>
+      <details><summary>Show a hint</summary><p>64 KB limit.</p></details><details><summary>Show the answer</summary><p><code>sendBeacon</code> caps around <b><code>64 KB</code></b> and <b>returns <code>false</code></b> (no error thrown) when exceeded — always <b>chunk payloads</b> below ~60 KB.</p></details></div><div class="exercise"><h4>Exercise 3: A company tracks paid subscriptions solely via client analytics beacons. Why are their finance numbers 22% low?</h4><p><b>Task:</b> What blocks client beacons?</p>
+      <details><summary>Show a hint</summary><p>Ad blockers.</p></details><details><summary>Show the answer</summary><p>Browser <b>ad blockers, privacy browsers, and abrupt tab kills</b> drop 15–30% of beacons. Track <b>authoritative revenue events server-side</b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Use <code>window.addEventListener('unload', ...)</code> for exit tracking.</p><p><b>Reality:</b> False — <b>breaks <code>bfcache</code></b> and fails on mobile. Use <b><code>visibilitychange</code> / <code>pagehide</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>navigator.sendBeacon()</code> throws an error if the payload is too big.</p><p><b>Reality:</b> False — silently <b>returns <code>false</code></b> past ~<code>64 KB</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>sendBeacon()</code> supports custom <code>Authorization</code> headers.</p><p><b>Reality:</b> False — use <b><code>fetch(..., { keepalive: true })</code></b> when custom headers are needed.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Collect events first and just ask consent later before reading them.</p><p><b>Reality:</b> False — GDPR forbids storing/sending tracking identifiers <b>before consent</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Client analytics is exact enough for billing or revenue reporting.</p><p><b>Reality:</b> False — ad blockers drop 15–30%; <b>always emit critical events server-side</b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Sending one HTTP request per button click.</li><li>Registering an <code>unload</code> handler (kills <code>bfcache</code>).</li><li>Letting an offline queue grow without a max cap (memory leak).</li><li>Forgetting to wipe queued events when consent is revoked.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I design a lightweight analytics client as a tiny, O(1), crash-proof wrapper that never throws into product UI. Every track call first checks consent — if denied or revoked, it's an immediate no-op and clears any buffered items so zero pre-consent data leaves the browser. Next it scrubs PII using an allowlist, attaches a unique eventId for server-side deduplication plus clientTs, and pushes into a bounded in-memory queue capped around 200 events. Normal flushes batch by size or timer — for example 20 events or 5 seconds — using plain fetch off the hot path. On tab exit I never use unload because it fails on mobile and disables bfcache; instead I flush on visibilitychange hidden and pagehide, chunking payloads under 60 KB via sendBeacon or fetch keepalive when custom headers are needed, and checking sendBeacon's boolean return value. Finally, since ad blockers drop client events, critical revenue metrics always fire server-side.</p><p>For cross-origin beacons remember Blob with application/json can trigger CORS edge cases during unload, so a same-origin proxy endpoint keeps delivery cleaner and avoids preflights.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>When should you pick <b><code>fetch keepalive</code></b> over <b><code>sendBeacon</code></b>?</summary><p>When you need <b>custom HTTP headers</b> (like <code>Authorization</code>), specific methods, or cleaner JSON response handling — both share the ~64 KB exit budget.</p></details><details><summary>How do you prevent <b>duplicate events</b> if a flush retries?</summary><p>Attach a client-generated <b><code>eventId</code> UUID</b> to every event and deduplicate on the ingestion backend.</p></details><details><summary>Why cap <code>queue.length</code> at e.g. <b><code>200</code></b>?</summary><p>Users stuck offline on a plane or behind an aggressive ad blocker won't leak unbounded memory.</p></details><details><summary>How do you handle <b>server clock vs client clock skew</b>?</summary><p>Send <code>clientTs</code> (and relative <code>offsetMs</code>), and always record authoritative <b><code>receivedAt</code></b> on the server.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which two events replace <b><code>unload</code></b> so you don't break <b><code>bfcache</code></b>?</summary><h4>Answer</h4><p><b><code>visibilitychange</code></b> (<code>hidden</code>) and <b><code>pagehide</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is the approximate payload limit of <b><code>sendBeacon()</code></b> and <b><code>fetch keepalive</code></b>?</summary><h4>Answer</h4><p><b><code>~64 KB</code></b> (chunk larger queues below ~60 KB).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>navigator.sendBeacon()</code> do if the payload exceeds <b><code>64 KB</code></b>?</summary><h4>Answer</h4><p>Silently <b>returns <code>false</code></b> (does NOT throw).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which exit API supports <b>custom HTTP headers</b>?</summary><h4>Answer</h4><p><b><code>fetch(..., { keepalive: true })</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Should <code>track()</code> run before consent is granted?</summary><h4>Answer</h4><p><b>No</b> — gate before creating IDs, buffering, or sending network calls.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where should authoritative <b>revenue/payment analytics</b> be emitted?</summary><h4>Answer</h4><p><b>Server-side</b> (ad blockers drop 15–30% of browser beacons).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Consent first + PII allowlist</b> — wipe queue on revoke, zero pre-consent tracking.</li><li><b>Bounded batching</b> (<code>20</code> events / <code>5s</code> timer, <code>maxQueue = 200</code>, never throws).</li><li><b>Exit delivery:</b> <b><code>visibilitychange</code>/<code>pagehide</code></b> (ban <code>unload</code> to keep <b><code>bfcache</code></b>) + <b><code>&lt;= 60 KB</code> chunks</b>.</li><li><b><code>sendBeacon</code> vs <code>fetch keepalive</code></b> + <b><code>eventId</code> dedupe</b> + server-side billing events.</li><li>Use <code>TextEncoder</code> for exact UTF-8 byte lengths when chunking beacons.</li><li>Check <code>sendBeacon()</code>'s boolean return value — it fails silently.</li></ul><p><b>The one rule to remember:</b> Gate on consent, batch safely, flush on <code>pagehide</code> under 60 KB, and never let analytics crash or slow the app.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/client-feature-flags-no-flicker.html">Design client-side feature flags with safe defaults and no flicker</a> <span class="tag Medium">Medium</span></li><li><a href="../design/frontend-api-client.html">Design a frontend API client: timeouts, retries, errors and idempotency</a> <span class="tag Medium">Medium</span></li><li><a href="../design/same-origin-cors.html">Same-origin policy and CORS: why the request failed and how to fix it properly</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/analytics-client-batching-beacon">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/client-feature-flags-no-flicker.html"><small>Previous</small>Design client-side feature flags with safe defaults and no flicker</a><a class="next" href="../design/design-frontend-i18n.html"><small>Next</small>Design i18n for a frontend: message loading, Intl formatting, plurals and RTL</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

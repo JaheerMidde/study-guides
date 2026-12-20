@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design the client data layer for a news feed with likes and comments · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/news-feed-client-data-layer">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">news-feed-client-data-layer</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">news-feed-client-data-layer</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a></p>
+  <h1>Design the client data layer for a news feed with likes and comments</h1>
+  <p class="lede">You will be able to design a rock-solid <b>client data layer</b> (entities, feed lists, pagination meta, optimistic mutations, race-condition ordering, comment threads, cache invalidation, and TanStack Query vs normalized stores) for a social feed with <b>likes and comments</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you structure the <b>client-side cache</b> for posts, authors, likes, and nested comments?</li><li>How do you handle <b>optimistic comments</b> before the server assigns a real <code>id</code>?</li><li>What happens if the user <b>likes, unlikes, and edits</b> while the network is flaky?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Deep follow-up to 'Design an infinite news feed'. Interviewers look for <b>normalized entity tables (<code>posts</code>, <code>users</code>, <code>comments</code>)</b>, <b>separating server state from UI state</b>, <b>temp-ID reconciliation for optimistic comments</b>, <b>per-entity mutation ordering</b>, and <b>eviction/staleness rules</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Normalized store</dt><dd>Flat tables keyed by <code>id</code> (<code>usersById</code>, <code>postsById</code>, <code>commentsById</code>) referencing each other by ID — <b>zero duplicate copies</b>.</dd></div><div><dt>List / Edge record</dt><dd>Ordered <code>ids[]</code> plus pagination meta (<code>cursor</code>, <code>hasMore</code>, <code>status</code>) separate from the entities themselves.</dd></div><div><dt>Temp ID (<code>clientId</code>)</dt><dd>Client-generated UUID (<code>tmp-abc</code>) used as React <code>key</code> and server <b>idempotency key</b> until the real server <code>id</code> comes back.</dd></div><div><dt>Reconciliation</dt><dd>Swapping <code>tmp-abc</code> for real server <code>id: 'c_918'</code> in-place when <code>POST /comments</code> resolves — <b>without flickering or duplicating</b>.</dd></div><div><dt>Outbox / Mutation queue</dt><dd>Per-entity ordered queue ensuring <code>like → unlike</code> executes in exact user order instead of racing.</dd></div><div><dt>Server state vs UI state</dt><dd><b>Server state</b> (posts, comments, likes — async, cached, staleable) vs <b>UI state</b> (draft text, expanded reply box, active modal).</dd></div><div><dt>Garbage collection (GC)</dt><dd>Reference counting or TTL eviction dropping orphaned <code>users</code>/<code>comments</code> no active screen renders.</dd></div><div><dt>Stale-while-revalidate</dt><dd>Showing cached feed immediately while silently refetching fresh counts in the background (<code>staleTime</code> / <code>gcTime</code>).</dd></div><div><dt>Patch vs full replace</dt><dd>Merging <code>{ liked, likeCount }</code> carefully so a sparse response never wipes out <code>post.body</code> or <code>post.comments</code>!</dd></div><div><dt>Denormalized counter drift</dt><dd><code>post.commentCount</code> falling out of sync when you add/delete a comment — <b>always update in one atomic reducer/transaction</b>.</dd></div><div><dt>Selective subscription</dt><dd>Components subscribe only to <code>postsById[id]</code> (not the entire feed array) so liking post #4 <b>never re-renders posts #1–#50</b>.</dd></div><div><dt>Cross-tab sync</dt><dd>Propagating likes/logouts/deleted posts across open tabs via <code>BroadcastChannel</code> or shared cache invalidation.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A relational database inside your browser tab</h4><p>Never photocopy a user's avatar onto 40 different sticky notes — keep one card and point to it.</p>
+    <ul><li><b><code>usersById</code> / <code>postsById</code></b> One master card per person, post, and comment — edit once, <b>every view updates</b>.</li><li><b><code>feeds['home']</code></b> Just a <b>playlist of IDs</b> + cursor bookmark (<code>nextCursor</code>, <code>hasMore</code>).</li><li><b>Temp ID (<code>clientId</code>)</b> A numbered coat-check ticket while your comment is being saved — swapped cleanly for the permanent ID.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Entities:</b> <code>usersById</code>, <code>postsById</code>, <code>commentsById</code> (each stored <b>once</b>)<small><code>byId</code> entities</small></div><div><b>2</b> <b>Lists:</b> <code>homeFeed = { ids[], cursor, status }</code>, <code>postComments[postId] = { ids[], cursor }</code><small>List <code>ids[]</code> + meta</small></div><div><b>3</b> <b>UI State:</b> <code>draftByPostId</code>, <code>openReplyBoxId</code>, <code>pendingMutations</code><small><code>clientId</code> temp ID</small></div><div><b>4</b> <b>Optimistic comment:</b> insert <code>tmp-id</code> + <code>+1 commentCount</code> → send <b><code>clientId</code></b> → swap in-place on <code>200</code> (or keep marked <b>Failed · Retry</b>)<small>Per-entity queue</small></div><div><b>5</b> <b>Selectors:</b> each <code>&lt;PostCard id={id}&gt;</code> subscribes <b>only</b> to <code>postsById[id]</code>!<small>Atomic count patch</small></div></div>
+    <figcaption>Normalize <b>shared mutable entities</b>, keep <b>lists as ID arrays + cursors</b>, reconcile optimistic comments via <b><code>clientId</code></b>, and subscribe <b>per card ID</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>If you store a raw nested JSON tree (<code>feed = [{ author: { name }, comments: [...] }]</code>), two painful bugs appear fast: <b>(1)</b> updating Alice's avatar or liking a post visible on <em>both</em> Home and Search leaves stale copies behind, and <b>(2)</b> every single <code>like</code> forces the whole feed list to re-render. A <b>normalized data layer</b> separates <b>entities</b> (<code>usersById</code>, <code>postsById</code>, <code>commentsById</code>), <b>list pointers</b> (<code>feeds.home.ids[]</code>, <code>commentsByPost[id].ids[]</code>), and <b>local UI state</b> (comment drafts, expanded threads).</p><p><b>Optimistic comments</b> are trickier than likes because you don't have a server <code>id</code> yet. Generate a <b><code>clientId = crypto.randomUUID()</code></b>, insert the comment immediately with <code>status: 'pending'</code>, increment <code>post.commentCount</code>, and send <code>clientId</code> as an <b>idempotency key</b> so retries never post duplicates. When the server replies <code>{ id: 'c_918', clientId }</code>, <b>reconcile in-place</b> (keeping <code>clientId</code> as the stable React <code>key</code> avoids unmounting animations). On error, mark it <code>status: 'failed'</code> with <b>Retry</b> / <b>Discard</b> — never wipe out what the user typed.</p><p><b>Bonus senior touch:</b> keep mutations <b>serialized per entity</b> (e.g., <code>like → unlike</code> queue) and <b>choose the right tool</b> — <b>TanStack Query</b> (document cache with manual <code>setQueriesData</code> updates) shines for simpler apps, while <b>Apollo/Relay/Redux normalized entities</b> win when the exact same post/comment/user appears across 6 overlapping screens.</p><h3>Step 1: Split state into <b>Entities</b>, <b>Lists</b>, and <b>UI State</b></h3>
+      <p><b>What:</b> Entities: <code>usersById</code>, <code>postsById</code>, <code>commentsById</code>. Lists: <code>{ ids[], nextCursor, hasMore }</code>. UI: <code>drafts</code>, <code>expandedIds</code>. <b>Why:</b> Every view stays 100% consistent without duplicating objects or refetching unchanged screens.</p>
+      
+  
+  
+  
+  <h4>Document Cache (TanStack Query) vs Normalized Cache (Relay/Apollo/Custom)</h4><div class="scroll" tabindex="0" role="region" aria-label="Document Cache (TanStack Query) vs Normalized Cache (Relay/Apollo/Custom)"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col">Document Cache (key → JSON)</th><th scope="col">Normalized Cache (<code>byId</code> maps)</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Setup effort</b></th><td><b>Very low</b> (great default)</td><td>Medium (<code>id</code>, <code>__typename</code>, GC)</td></tr><tr><th scope="row"><b>Same post on 3 screens</b></th><td>Must patch each matching key or invalidate</td><td><b>Updates everywhere automatically.</b></td></tr><tr><th scope="row"><b>Optimistic comment</b></th><td><code>setQueryData</code> on post's comment list</td><td>Atomic entity + list + count update</td></tr><tr><th scope="row"><b>Memory / GC</b></th><td>Automatic <b><code>gcTime</code></b> per query key</td><td>Needs TTL / reachability GC</td></tr><tr><th scope="row"><b>Best fit</b></th><td>Most CRUD &amp; medium social apps</td><td><b>Dense social graphs</b> (FB, X, Linear)</td></tr></tbody></table></div>
+  <p>In <b>TanStack Query</b>, you can still keep <code>queryClient.setQueriesData({ queryKey: ['feed'] }, ...)</code> crisp without building a full database.</p><h3>Step 2: Subscribe <b>per ID</b>, never to the whole map</h3>
+      <p><b>What:</b> <code>&lt;PostCard postId={id} /&gt;</code> selects only <code>postsById[id]</code> + <code>usersById[post.authorId]</code>. <b>Why:</b> Liking post #12 re-renders <b>1 card</b>, not all 100 mounted cards.</p>
+      
+  
+  
+  
+  <h3>Step 3: Reconcile optimistic comments with <b><code>clientId</code></b></h3>
+      <p><b>What:</b> Insert <code>{ id: clientId, clientId, status: 'pending' }</code> → POST with <code>Idempotency-Key: clientId</code> → replace with server <code>id</code> <b>keeping <code>clientId</code> as React <code>key</code></b>. <b>Why:</b> Eliminates duplicate comments on retry <b>and</b> prevents image/animation flicker on confirmation.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test <b>in-place <code>clientId</code> reconciliation</b> — zero duplicate comments, stable <code>key</code>!</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">reconcileComment</span>(list, clientId, serverRow) {
+  <span class="k">return</span> list.<span class="f">map</span>(c =&gt; c.clientId === clientId ? { ...serverRow, clientId, status: <span class="s">'synced'</span> } : c);
+}
+<span class="k">const</span> initial = [{ id: <span class="s">'tmp-1'</span>, clientId: <span class="s">'tmp-1'</span>, text: <span class="s">'Nice!'</span>, status: <span class="s">'pending'</span> }];
+console.<span class="f">log</span>(<span class="f">reconcileComment</span>(initial, <span class="s">'tmp-1'</span>, { id: <span class="s">'c_99'</span>, text: <span class="s">'Nice!'</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[ { id: 'c_99', text: 'Nice!', clientId: 'tmp-1', status: 'synced' } ]</pre><p>Real server <b><code>id: 'c_99'</code></b> swaps in seamlessly while <b><code>clientId: 'tmp-1'</code></b> stays stable for React's <code>key</code>!</p></div>
+  <p><b>Trade-off:</b> Using <code>key={c.clientId || c.id}</code> stops React from unmounting/remounting the DOM node when <code>POST</code> returns.</p><h3>Step 4: Update parent <b>counters atomically</b> (and rollback together)</h3>
+      <p><b>What:</b> Adding a comment inserts into <code>commentsById</code>, appends to <code>commentsByPost[postId]</code>, and bumps <code>commentCount + 1</code> in <b>one transaction</b>. <b>Why:</b> Guarantees the comment badge never says <code>3 comments</code> when 4 are visible (or vice versa).</p>
+      
+  
+  
+  
+  <h3>Step 5: Serialize conflicting mutations per entity</h3>
+      <p><b>What:</b> Queue <code>like</code>/<code>unlike</code> per <code>postId</code> (or use <code>version</code> / <code>updatedAt</code> timestamps to ignore stale out-of-order responses). <b>Why:</b> Stops a slow <code>like</code> response from silently flipping back a newer <code>unlike</code> tap.</p>
+      
+  
+  
+  
+  <h3>Step 6: Plan <b>invalidation, GC, and logout wipe</b></h3>
+      <p><b>What:</b> Refetch stale lists silently on focus; evict unreferenced entities via <code>gcTime</code>/ref-count; wipe all stores on logout. <b>Why:</b> Prevents unbounded memory leaks on long sessions and prevents private data leaking across accounts.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Single source of truth across feeds/profiles/details, instant optimistic comments with zero duplicates, and surgical re-renders.</p><p><b>What it does not:</b> Full manual normalization has boilerplate — only hand-roll when TanStack Query or Relay/Apollo doesn't already cover your overlap needs.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Reconciling optimistic <code>clientId</code> without React remount flicker</h3><p><b>Don't wipe user drafts on failure.</b> If a comment <code>POST</code> fails offline, keep the bubble marked <b><code>Failed · Retry · Delete</code></b> (or restore text into the composer) — losing someone's 3-paragraph reply destroys trust.</p><h3>Per-entity mutation queues &amp; out-of-order response guards</h3><p><b>Partial/sparse PATCH responses:</b> when <code>POST /posts/:id/like</code> returns only <code>{ id, likeCount, liked }</code>, <b>merge (<code>{ ...prev, ...patch }</code>)</b>, never blindly replace <code>postsById[id]</code>!</p><h3>Data-layer mental blueprint</h3><ul><li><b>3 clear buckets.</b> <b>Entities</b> (<code>byId</code>), <b>Lists</b> (<code>ids[] + cursor</code>), <b>UI</b> (drafts, modals).</li><li><b>Stable optimistic keys.</b> Send <b><code>clientId</code></b> as idempotency key; keep <code>key={c.clientId ?? c.id}</code>.</li><li><b>Merge, never clobber.</b> Patch <code>{ ...prev, ...delta }</code> + update <code>commentCount</code> atomically.</li></ul><h3>Garbage collection (<code>gcTime</code> vs entity reference counting)</h3><p><b>Soft-deleting entities:</b> when a post is deleted, mark it <code>{ deleted: true }</code> or strip its ID from all cached feed lists (<code>Object.values(feeds)</code>), and confirm <code>author</code> fallback (<code>Deleted user</code>) doesn't crash UI.</p><h3>TanStack Query vs Relay/Apollo normalized store trade-offs</h3><p><b>Multi-tab consistency:</b> if a user deletes a post in Tab 1, emit <code>{ type: 'POST_DELETED', id }</code> over <b><code>BroadcastChannel</code></b> so Tab 2 drops it right away.</p>
+  <h4>Client data layer shape</h4><div class="scroll" tabindex="0" role="region" aria-label="Client data layer shape"><table>
+  <thead><tr><th scope="col">Bucket</th><th scope="col">Example</th><th scope="col">Responsibility</th></tr></thead>
+  <tbody><tr><th scope="row"><code>entities</code></th><td><code>postsById</code>, <code>usersById</code>, <code>commentsById</code></td><td>Single canonical copy per record</td></tr><tr><th scope="row"><code>lists</code></th><td><code>feeds.home = { ids[], cursor, hasMore }</code></td><td>Ordering &amp; pagination state</td></tr><tr><th scope="row"><code>mutations</code></th><td><code>pendingByEntity[postId]</code></td><td>Rollback snapshots + sequencing</td></tr><tr><th scope="row"><code>ui</code></th><td><code>drafts</code>, <code>expandedThreads</code></td><td>Ephemeral local-only state</td></tr></tbody></table></div>
+  <p>Keep <b>stale server responses</b> from overwriting newer optimistic state using a monotonic <b><code>seq</code> counter</b>.</p>
+  
+  <h3>Hidden re-render killer</h3><ul><li><b>Subscribing to <code>postsById</code> root.</b> Passing the whole <code>postsById</code> map into every card causes <b>O(N) re-renders per like</b> — always select <b><code>postsById[id]</code></b>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify with React Profiler:</b> liking 1 post in a 50-post feed should re-render <b>exactly 1 <code>&lt;PostCard&gt;</code></b> (not 50).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> state = {
+  entities: { users: {}, posts: {}, comments: {} },
+  lists: { home: { ids: [], cursor: <span class="n">null</span>, hasMore: <span class="n">true</span> } },
+  ui: { draftsByPost: {} }
+};</code></pre></div><p><b>You should see:</b> Clean separation makes likes, nested comments, deletions, and cache eviction trivial to reason about!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers separate <b>entities, list pointers, mutations, and UI state</b>, solve optimistic comment creation with <b><code>clientId</code> idempotency + stable React keys</b>, prevent <b>out-of-order response overwrites</b>, update <b>counts atomically</b>, and know <b>when TanStack Query beats a custom normalized store</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://redux.js.org/usage/structuring-reducers/normalizing-state-shape" target="_blank" rel="noopener noreferrer">Redux Docs: Normalizing State Shape</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates" target="_blank" rel="noopener noreferrer">TanStack Query: Optimistic Updates Guide</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the naive rollback trap — what happens when <b>two</b> optimistic mutations overlap?</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Atomic optimistic comment store with confirm/rollback</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Minimal normalized feed store slice: atomic comment add + reconcile + rollback</span>
+<span class="k">function</span> <span class="f">createFeedStore</span>() {
+  <span class="k">let</span> state = {
+    posts: { p1: { id: <span class="s">&quot;p1&quot;</span>, text: <span class="s">&quot;Hello&quot;</span>, likes: <span class="n">0</span>, liked: <span class="n">false</span>, commentCount: <span class="n">0</span> } },
+    comments: {},
+    commentsByPost: { p1: [] },
+  };
+
+  <span class="k">return</span> {
+    getState: () =&gt; state,
+    <span class="f">addOptimisticComment</span>(postId, text, clientId) {
+      <span class="k">const</span> prev = state;
+      state = {
+        ...state,
+        posts: { ...state.posts, [postId]: { ...state.posts[postId], commentCount: state.posts[postId].commentCount + <span class="n">1</span> } },
+        comments: { ...state.comments, [clientId]: { id: clientId, clientId, text, status: <span class="s">&quot;pending&quot;</span> } },
+        commentsByPost: { ...state.commentsByPost, [postId]: [...(state.commentsByPost[postId] || []), clientId] },
+      };
+      <span class="k">return</span> {
+        <span class="f">confirm</span>(serverComment) {
+          state = {
+            ...state,
+            comments: { ...state.comments, [clientId]: { ...serverComment, clientId, status: <span class="s">&quot;synced&quot;</span> } },
+          };
+        },
+        <span class="f">rollback</span>() { state = prev; },
+      };
+    },
+  };
+}
+
+<span class="k">const</span> store = <span class="f">createFeedStore</span>();
+<span class="k">const</span> tx = store.<span class="f">addOptimisticComment</span>(<span class="s">&quot;p1&quot;</span>, <span class="s">&quot;Great post!&quot;</span>, <span class="s">&quot;tmp-1&quot;</span>);
+console.<span class="f">log</span>(<span class="s">&quot;pending count:&quot;</span>, store.<span class="f">getState</span>().posts.p1.commentCount);
+tx.<span class="f">confirm</span>({ id: <span class="s">&quot;c_42&quot;</span>, text: <span class="s">&quot;Great post!&quot;</span> });
+console.<span class="f">log</span>(<span class="s">&quot;synced comment:&quot;</span>, store.<span class="f">getState</span>().comments[<span class="s">&quot;tmp-1&quot;</span>]);</code></pre></div>
+    
+    <div class="notes"><p><code>posts</code>, <code>comments</code>, and <code>commentsByPost</code> stay <b>flat &amp; normalized</b> — zero duplicate objects.</p><p><code>addOptimisticComment</code> updates <b>both</b> the comment list and <code>commentCount</code> <b>atomically</b> and returns <code>{ confirm, rollback }</code>.</p><p><code>confirm()</code> swaps in the server <code>id</code> (<code>c_42</code>) while preserving <b><code>clientId</code></b> so React never remounts the DOM node.</p><p>Notice production stores also track a <b><code>mutationSeq</code></b> so a rollback doesn't clobber unrelated newer edits.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Why naive full-state rollback breaks overlapping edits</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Better: rollback ONLY the failed entity/delta, never the whole store!</span>
+<span class="k">function</span> <span class="f">applyDelta</span>(count, delta) { <span class="k">return</span> count + delta; }
+<span class="k">const</span> afterTwoOptimistic = <span class="f">applyDelta</span>(<span class="f">applyDelta</span>(<span class="n">10</span>, +<span class="n">1</span>), +<span class="n">1</span>); <span class="c">// 12</span>
+<span class="k">const</span> rollbackFirstOnly = <span class="f">applyDelta</span>(afterTwoOptimistic, -<span class="n">1</span>); <span class="c">// 11 (keeps 2nd!)</span>
+console.<span class="f">log</span>(<span class="s">'kept second edit:'</span>, rollbackFirstOnly);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>kept second edit: 11</samp></pre>
+    <div class="notes"><p>Restoring a stale whole-object snapshot wipes out concurrent edits — undo <b>only the failed delta</b> (or track per-entity snapshots).</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/news-feed-client-data-layer">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why shouldn't a comment's React <code>key</code> switch from <code>tmp-1</code> to <code>c_42</code> when the server responds?</h4><p><b>Task:</b> What does React do when a list item's <code>key</code> changes?</p>
+      <details><summary>Show a hint</summary><p>Unmount + remount.</p></details><details><summary>Show the answer</summary><p>React <b>destroys and recreates</b> the DOM node (losing focus, resetting CSS animations, flickering images). Keep <b><code>key={c.clientId ?? c.id}</code></b> stable.</p></details></div><div class="exercise"><h4>Exercise 2: Why is <code>store = prevState</code> dangerous when two optimistic requests are in flight?</h4><p><b>Task:</b> Trace A fails <em>after</em> B succeeded.</p>
+      <details><summary>Show a hint</summary><p>Lost update.</p></details><details><summary>Show the answer</summary><p>Restoring <code>prevState</code> from before A <b>wipes out B's successful update</b>. Roll back <b>only the failed item/delta</b> (or refetch that entity).</p></details></div><div class="exercise"><h4>Exercise 3: Liking post #3 causes all 40 visible <code>&lt;PostCard&gt;</code>s to re-render. What's the bug?</h4><p><b>Task:</b> Look at what each card subscribes to.</p>
+      <details><summary>Show a hint</summary><p>Selector granularity.</p></details><details><summary>Show the answer</summary><p>Cards subscribed to the whole <code>posts</code> map/array instead of <b>only <code>postsById[id]</code></b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Always hand-roll a full normalized Redux store for every app.</p><p><b>Reality:</b> False — <b>TanStack Query</b> covers 80% of apps with far less code; normalize deeply only when entities overlap heavily across views.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Rolling back the whole store snapshot is safe for optimistic updates.</p><p><b>Reality:</b> False — breaks concurrent edits. Undo <b>only the failed entity/delta</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Updating <code>comment</code> list without touching <code>commentCount</code> is fine.</p><p><b>Reality:</b> False — causes mismatched badges (<code>3 comments</code> showing 4). Update <b>atomically</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Switching React <code>key</code> from <code>tempId</code> to <code>serverId</code> is seamless.</p><p><b>Reality:</b> False — causes full <b>unmount/remount flicker</b>; keep <code>clientId</code> as stable key.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Client caches never need garbage collection.</p><p><b>Reality:</b> Long-lived tabs bloat RAM endlessly — always enforce <b><code>gcTime</code> / eviction</b> and wipe on logout.</p></div><h3>Mistakes to avoid</h3><ul><li>Copying full <code>author</code> and <code>comment</code> objects inside every feed list array.</li><li>Sending optimistic comments with no <code>clientId</code> idempotency key (retries post duplicates).</li><li>Rolling back a stale global snapshot when one request fails.</li><li>Deleting a failed comment silently instead of offering Retry / Restore to input.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I split the client data layer into four clean buckets: normalized entity maps keyed by id for users, posts, and comments so each record exists once; list records holding ordered id arrays plus cursor pagination metadata; a mutation layer tracking pending optimistic updates; and local-only UI state like comment drafts. Every PostCard subscribes only to its own entity id so liking one post never re-renders the whole list. For optimistic comments, I generate a clientId UUID, use it as both the React key and server Idempotency-Key, atomically append the comment and bump commentCount, and swap in the real server id in place when it resolves so nothing flickers or duplicates. On failure I never restore a stale global snapshot — I roll back only that entity's delta and show Retry/Discard so the user never loses typed text. Finally, I guard memory with gcTime eviction and wipe caches on logout.</p><p>If the app is simpler with low entity overlap, I'd start with TanStack Query's document cache and explicit invalidation rather than maintaining a custom normalized store by hand.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you prevent <b>duplicate comments</b> when retrying a timed-out <code>POST</code>?</summary><p>Send the client-generated <b><code>clientId</code></b> as an <b><code>Idempotency-Key</code></b>; server deduplicates retries cleanly.</p></details><details><summary>How do you handle a <b>deleted user/post</b> gracefully?</summary><p>Mark <code>{ deleted: true }</code> or filter the ID out of every cached list, and render a safe <code>'Deleted user'</code> fallback.</p></details><details><summary>What if a <b>sparse <code>PATCH</code> response</b> omits <code>post.body</code>?</summary><p><b>Merge (<code>{ ...prev, ...patch }</code>)</b>, never replace the whole entity object blindly.</p></details><details><summary>How do you sync a <b>deleted post across 2 open tabs</b>?</summary><p>Publish <code>{ type: 'POST_DELETED', id }</code> over <b><code>BroadcastChannel</code></b> and drop it from sibling tab caches.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Name the 3 normalized buckets separating data cleanly.</summary><h4>Answer</h4><p><b>Entities</b> (<code>byId</code>), <b>Lists</b> (<code>ids[] + cursor</code>), and <b>UI State</b> (drafts/modals).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What stops an optimistic comment retry from posting <b>twice</b>?</summary><h4>Answer</h4><p>Sending a client-generated <b><code>clientId</code></b> as an <b><code>Idempotency-Key</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why keep <b><code>clientId</code></b> as the React <code>key</code> even after the server returns <code>id</code>?</summary><h4>Answer</h4><p>Prevents React from <b>unmounting/remounting</b> the comment node (no flicker/lost focus).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why is <b>whole-store snapshot rollback</b> buggy?</summary><h4>Answer</h4><p>Can <b>erase unrelated concurrent edits</b> that happened while the failing request was in flight.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you keep liking 1 post from re-rendering 50 cards?</summary><h4>Answer</h4><p>Each card selects <b>only <code>postsById[id]</code></b> (memoized per-ID subscription).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When should you prefer <b>TanStack Query</b> over a custom normalized store?</summary><h4>Answer</h4><p>When entity overlap across screens is modest and you want <b>low boilerplate + built-in <code>gcTime</code></b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>3-bucket architecture:</b> <b>Entities</b> (<code>byId</code>) + <b>Lists</b> (<code>ids[]</code>, <code>cursor</code>) + <b>UI state</b> (drafts).</li><li><b>Optimistic comments:</b> <code>clientId</code> = <b>React <code>key</code> + <code>Idempotency-Key</code></b>; reconcile in-place.</li><li><b>Safe concurrency:</b> atomic parent counts, <b>per-entity delta rollback</b>, serialize <code>like → unlike</code> per ID.</li><li><b>Performance &amp; safety:</b> subscribe <b>per ID</b>, merge sparse patches, GC unused entities, wipe on logout.</li><li>Verify with React Profiler: 1 like = <b>1 re-rendered card</b>.</li><li>Never silently erase a user's failed comment text — offer <b>Retry</b> or restore to draft.</li></ul><p><b>The one rule to remember:</b> Store entities once, point to them from lists, reconcile by <code>clientId</code>, and never roll back someone else's edit.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li><li><a href="../design/offset-vs-cursor-pagination.html">Offset vs cursor pagination, and which one a feed needs</a> <span class="tag Easy">Easy</span></li><li><a href="../design/frontend-api-client.html">Design a frontend API client: timeouts, retries, errors and idempotency</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/news-feed-client-data-layer">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/feed.html"><small>Previous</small>Design an infinite news feed</a><a class="next" href="../design/responsive-product-image-gallery.html"><small>Next</small>Design a responsive, fast product image gallery (srcset, sizes, formats, CLS)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/i18n-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/i18n">Internationalisation</a></li><li aria-current="page">i18n-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">i18n-basics</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/internationalisation">internationalisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/unicode">unicode</a><a class="tag chip concept-chip" href="../../index.html#/tag/locales">locales</a></p>
+  <h1>Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</h1>
+  <p class="lede">You will be able to explain what internationalisation really includes, read a language tag such as <code>zh-Hant-TW</code>, avoid the usual text bugs with Unicode, and show why translating word by word does not work.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between internationalisation and localisation?</li><li>What does a tag like <code>en-GB</code> or <code>zh-Hant-TW</code> mean?</li><li>Why does an emoji have a length of more than 1?</li><li>Why can't you just translate each string?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want to hear that translation is only one part. Then they listen for three things: a locale is not a country, text length in JavaScript is surprising, and sentences must not be built from pieces.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Internationalisation (i18n)</dt><dd>Preparing the app so it can work in many languages. There are 18 letters between i and n.</dd></div><div><dt>Localisation (l10n)</dt><dd>Adapting it to one language and region: texts, formats, images.</dd></div><div><dt>Locale</dt><dd>A language plus regional habits, such as German in Austria.</dd></div><div><dt>Language tag (BCP 47)</dt><dd>The standard text form of a locale: <code>de-AT</code>, <code>zh-Hant-TW</code>.</dd></div><div><dt>Script</dt><dd>The writing system: Latin, Cyrillic, Arabic, Han.</dd></div><div><dt>Unicode</dt><dd>One big list that gives a number to every character in the world.</dd></div><div><dt>Code point</dt><dd>The number of one character, such as U+00E9 for é.</dd></div><div><dt>UTF-8</dt><dd>The usual way to store Unicode as bytes. Use it everywhere.</dd></div><div><dt>Code unit</dt><dd>The pieces JavaScript counts with <code>.length</code>. Some characters need two.</dd></div><div><dt>Grapheme</dt><dd>What a person sees as one character. It can have several code points.</dd></div><div><dt>Normalisation</dt><dd>Turning different spellings of the same character into one form.</dd></div><div><dt>Fallback</dt><dd>The language to use when a text is missing.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Cooking a recipe in another country</h4><p>Translating the recipe is not enough. The oven uses other units, the shop sells other flour, and guests eat at another time. A good cookbook leaves space for these differences from the start.</p>
+    <ul><li><b>The translated recipe</b> Translation.</li><li><b>Units, shops and times</b> Formats, plurals and reading direction.</li><li><b>A book with space for differences</b> Internationalisation.</li><li><b>The edition for one country</b> Localisation.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Take all texts out of the code<small>texts out</small></div><div><b>2</b> Work out the user's locale, and let them change it<small>locale</small></div><div><b>3</b> Load the texts for that locale, with a fallback<small>load</small></div><div><b>4</b> Format numbers and dates with <code>Intl</code><small>format</small></div><div><b>5</b> Set <code>lang</code> and <code>dir</code> on the page<small>lang and dir</small></div></div>
+    <figcaption>Only step 3 is about translation. The other four are engineering work, and you can do them before the first translation exists.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Internationalisation means building an app that does not assume one language. Localisation is the work you do afterwards for each language. If you do the first part early, the second is mostly filling in texts. If you do it late, you have to touch nearly every screen.</p><p>A locale is written as a language tag. <code>en</code> is English, and <code>en-GB</code> is English as used in the United Kingdom. <code>zh-Hant-TW</code> has three parts: Chinese, in traditional characters, as used in Taiwan. The region changes formats, such as the order of day and month. A locale is not a country: Switzerland has four national languages, and Spanish is used in about twenty countries. It is also not a currency. That belongs to the price.</p><p>Texts have two traps. The first is building sentences from pieces, such as <code>'Delete ' + count + ' files'</code>. Other languages need another word order, other endings, and more plural forms. Always translate complete sentences with named gaps. The second is Unicode. What you see as one character may be several code points, so the length of a family emoji is 8 in JavaScript. And é can be stored in two ways that look the same but are not equal. If you cut, count or compare text, use the tools made for it.</p><h3>Step 1: Move texts out of the code</h3>
+      <p><b>What:</b> Give each text a key and store it in a file for each language. <b>Why:</b> Translators should not need to read code.</p>
+      
+  
+  
+  
+  <h3>Step 2: Write whole sentences with gaps</h3>
+      <p><b>What:</b> <code>'Delete {count} files'</code>, never pieces joined with <code>+</code>. <b>Why:</b> Each language can then choose its own word order.</p>
+      
+  
+  
+  
+  <h4>Why pieces don't work</h4><div class="scroll" tabindex="0" role="region" aria-label="Why pieces don't work"><table>
+  <thead><tr><th scope="col">Assumption from English</th><th scope="col">Reality</th></tr></thead>
+  <tbody><tr><th scope="row">There are two forms: 1 file, 2 files</th><td>Arabic has six, Polish has four, Japanese has one</td></tr><tr><th scope="row">The verb comes at the start</th><td>In German and Japanese it can be at the end</td></tr><tr><th scope="row">One word for 'Open'</th><td>The button and the state ('is open') need different words</td></tr><tr><th scope="row">Names have a first and last part</th><td>Many cultures write names in another way</td></tr><tr><th scope="row">Texts have a similar length</th><td>German is often a third longer, and Chinese is shorter</td></tr></tbody></table></div>
+  <p>Give translators the whole sentence and a note about where it appears.</p><h3>Step 3: Choose the locale politely</h3>
+      <p><b>What:</b> First the saved choice, then the URL, then the browser's languages. Always show a switch. <b>Why:</b> A person in Berlin may prefer English, so location is a bad hint.</p>
+      
+  
+  
+  
+  <h4>Reading a language tag</h4><div class="scroll" tabindex="0" role="region" aria-label="Reading a language tag"><table>
+  <thead><tr><th scope="col">Tag</th><th scope="col">Language</th><th scope="col">Script</th><th scope="col">Region</th></tr></thead>
+  <tbody><tr><th scope="row"><code>en</code></th><td>English</td><td>Not given (Latin)</td><td>Not given</td></tr><tr><th scope="row"><code>pt-BR</code></th><td>Portuguese</td><td>Not given (Latin)</td><td>Brazil</td></tr><tr><th scope="row"><code>zh-Hant-TW</code></th><td>Chinese</td><td>Traditional</td><td>Taiwan</td></tr><tr><th scope="row"><code>sr-Latn</code></th><td>Serbian</td><td>Latin (it is also written in Cyrillic)</td><td>Not given</td></tr></tbody></table></div>
+  <p>Use the script when a language is written in more than one way.</p><h3>Step 4: Use UTF-8 everywhere</h3>
+      <p><b>What:</b> <code>&lt;meta charset='utf-8'&gt;</code>, the database and all files. <b>Why:</b> Otherwise names like Zoë turn into strange characters.</p>
+      
+  
+  
+  
+  <h3>Step 5: Count and cut by grapheme</h3>
+      <p><b>What:</b> Use <code>Intl.Segmenter</code>, not <code>slice</code>, for text that people typed. <b>Why:</b> Cutting an emoji in half shows a broken symbol.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>What you see and what JavaScript counts are different things:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> family = <span class="s">'👨‍👩‍👧'</span>;
+<span class="k">const</span> people = (s) =&gt; [...<span class="k">new</span> Intl.<span class="f">Segmenter</span>(<span class="s">'en'</span>, { granularity: <span class="s">'grapheme'</span> }).<span class="f">segment</span>(s)].length;
+console.<span class="f">log</span>(<span class="s">'length:'</span>, family.length);
+console.<span class="f">log</span>(<span class="s">'code points:'</span>, [...family].length);
+console.<span class="f">log</span>(<span class="s">'what people see:'</span>, <span class="f">people</span>(family));
+<span class="k">const</span> a = <span class="s">'\u00e9'</span>, b = <span class="s">'e\u0301'</span>;
+console.<span class="f">log</span>(<span class="s">'both look like é, equal?'</span>, a === b, <span class="s">'| after normalize:'</span>, a.<span class="f">normalize</span>() === b.<span class="f">normalize</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">length: 8
+code points: 5
+what people see: 1
+both look like é, equal? false | after normalize: true</pre><p>A limit of '10 characters' should count what people see. A search should compare normalised text.</p></div>
+  <h3>Step 6: Tell the browser the language</h3>
+      <p><b>What:</b> Set <code>&lt;html lang='de' dir='ltr'&gt;</code>. <b>Why:</b> Screen readers, hyphenation and translation tools depend on it.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> An app that can get a new language without changes to the code.</p><p><b>What it does not:</b> It does not make texts good. You still need real translators, and they need context, such as where a text appears.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Lint rules for texts</h3><p>Once you're comfortable with the basics, make it hard to do it wrong: a lint rule that reports texts written directly in components.</p><h3>Pseudo-localisation</h3><p>Use a pseudo-locale in development, such as '[Ŝéţţîñĝš one two]'. It shows missing keys, boxes that are too small, and joined sentences, without any translation.</p><h3>Four separate settings</h3><p>Keep language, region, currency and time zone as four separate settings. One person can need any combination.</p><h3>Look at one screen of your app</h3><ul><li><b>Find.</b> Every text written directly in the code, including <code>alt</code>, <code>title</code> and error messages.</li><li><b>Find.</b> Every sentence built with <code>+</code> or with a count.</li><li><b>Imagine.</b> The same screen with texts that are 40% longer.</li></ul><h3>Owning the texts</h3><p>Plan who is responsible for texts. Technology is the smaller part of keeping twenty languages correct.</p>
+  <h4>Typical bugs in a first version</h4><div class="scroll" tabindex="0" role="region" aria-label="Typical bugs in a first version"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">'Zoë' appears as 'ZoÃ«'</th><td>The text was read with the wrong encoding</td><td>UTF-8 in every place</td></tr><tr><th scope="row">A search for 'José' finds nothing</th><td>Two forms of é</td><td><code>normalize()</code> before saving and searching</td></tr><tr><th scope="row">'1 files'</th><td>English grammar in the code</td><td>Plural rules</td></tr><tr><th scope="row">A user in Belgium always gets French</th><td>The region was used as a language</td><td>Use the browser's languages and a switch</td></tr><tr><th scope="row">A screen reader reads German with an English voice</th><td><code>lang</code> is wrong</td><td>Set <code>lang</code> from the current locale</td></tr></tbody></table></div>
+  <p>None of these are translation mistakes.</p>
+  
+  <h3>Small facts worth knowing</h3><ul><li><b>Upper case.</b> 'straße' becomes 'STRASSE', and Turkish 'i' becomes 'İ'. Use <code>toLocaleUpperCase</code> for shown text.</li><li><b>Flags.</b> A flag stands for a country, not a language. Show language names in their own language: Deutsch, 日本語.</li><li><b>Accept-Language.</b> The browser sends a list in order of preference. Check it in order.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of texts written directly in the code.</li><li>Missing translations for each release.</li><li>Screens that break with the pseudo-locale.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> pick = (wanted, available, fallback) =&gt; {
+  <span class="k">for</span> (<span class="k">const</span> tag <span class="k">of</span> wanted) {
+    <span class="k">const</span> parts = tag.<span class="f">split</span>(<span class="s">'-'</span>);
+    <span class="k">while</span> (parts.length) { <span class="k">const</span> t = parts.<span class="f">join</span>(<span class="s">'-'</span>); <span class="k">if</span> (available.<span class="f">includes</span>(t)) <span class="k">return</span> t; parts.<span class="f">pop</span>(); }
+  }
+  <span class="k">return</span> fallback;
+};
+console.<span class="f">log</span>(<span class="f">pick</span>([<span class="s">'de-AT'</span>, <span class="s">'en'</span>], [<span class="s">'en'</span>, <span class="s">'de'</span>, <span class="s">'fr'</span>], <span class="s">'en'</span>), <span class="f">pick</span>([<span class="s">'ja'</span>], [<span class="s">'en'</span>, <span class="s">'de'</span>], <span class="s">'en'</span>));</code></pre></div><p><b>You should see:</b> <code>de en</code>. Austrian German falls back to German. Japanese is not available, so the default is used. In a real app use a tested library for this.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates preparing from translating, reads tags correctly, gives a Unicode example, insists on whole sentences, and sets <code>lang</code> and <code>dir</code>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/International/articles/language-tags/" target="_blank" rel="noopener noreferrer">W3C: Language tags in HTML and XML</a></li><li><a href="https://www.w3.org/International/questions/qa-i18n" target="_blank" rel="noopener noreferrer">W3C: Localization vs. Internationalization</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter" target="_blank" rel="noopener noreferrer">MDN: Intl.Segmenter</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Two text bugs you can avoid:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Choosing a locale and finding texts</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Texts are outside the code: one object for each language</span>
+<span class="k">const</span> messages = {
+  en: { greeting: <span class="s">'Hello {name}'</span>, <span class="s">'files.delete'</span>: <span class="s">'Delete the selected files?'</span> },
+  de: { greeting: <span class="s">'Hallo {name}'</span> },                   <span class="c">// one text is still missing</span>
+};
+
+<span class="c">// 1. Choose a locale: the user's choice first, then the browser</span>
+<span class="k">function</span> <span class="f">chooseLocale</span>({ saved, browser, available, fallback }) {
+  <span class="k">for</span> (<span class="k">const</span> tag <span class="k">of</span> [saved, ...browser].<span class="f">filter</span>(Boolean)) {
+    <span class="k">if</span> (available.<span class="f">includes</span>(tag)) <span class="k">return</span> tag;
+    <span class="k">const</span> language = tag.<span class="f">split</span>(<span class="s">'-'</span>)[<span class="n">0</span>];               <span class="c">// de-AT -&gt; de</span>
+    <span class="k">if</span> (available.<span class="f">includes</span>(language)) <span class="k">return</span> language;
+  }
+  <span class="k">return</span> fallback;
+}
+
+<span class="c">// 2. Find the text, fill the gaps, and report what is missing</span>
+<span class="k">function</span> <span class="f">createT</span>(locale, fallback = <span class="s">'en'</span>) {
+  <span class="k">return</span> (key, values = {}) =&gt; {
+    <span class="k">const</span> text = messages[locale]?.[key] ?? messages[fallback][key];
+    <span class="k">if</span> (messages[locale]?.[key] === <span class="n">undefined</span>) console.<span class="f">log</span>(<span class="s">'missing in '</span> + locale + <span class="s">':'</span>, key);
+    <span class="k">if</span> (text === <span class="n">undefined</span>) <span class="k">return</span> key;
+    <span class="k">return</span> text.<span class="f">replace</span>(<span class="s">/\{(\w+)\}/g</span>, (_, name) =&gt; values[name] ?? <span class="s">'{'</span> + name + <span class="s">'}'</span>);
+  };
+}
+
+<span class="k">const</span> locale = <span class="f">chooseLocale</span>({ saved: <span class="n">null</span>, browser: [<span class="s">'de-AT'</span>, <span class="s">'en'</span>], available: [<span class="s">'en'</span>, <span class="s">'de'</span>], fallback: <span class="s">'en'</span> });
+<span class="k">const</span> t = <span class="f">createT</span>(locale);
+console.<span class="f">log</span>(locale, <span class="s">'|'</span>, <span class="f">t</span>(<span class="s">'greeting'</span>, { name: <span class="s">'Zoë'</span> }));
+console.<span class="f">log</span>(<span class="f">t</span>(<span class="s">'files.delete'</span>));
+
+<span class="c">// 3. In the browser, also tell the page:</span>
+<span class="c">// document.documentElement.lang = locale;</span></code></pre></div>
+    
+    <div class="notes"><p>The texts are data. The code knows only their keys.</p><p><code>chooseLocale</code> respects a saved choice first, then the browser's list. <code>de-AT</code> falls back to <code>de</code>.</p><p><code>createT</code> uses the text of the current language or the fallback, and reports missing ones.</p><p>The gap <code>{name}</code> can be anywhere in the sentence, so translators can move it.</p><p>The example prints the German greeting, then reports the missing text and shows the English one.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Cut text without breaking characters</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> name = <span class="s">'Ana 👩‍🚀 Lee'</span>;
+console.<span class="f">log</span>(<span class="s">'slice breaks it:'</span>, name.<span class="f">slice</span>(<span class="n">0</span>, <span class="n">5</span>).length, <span class="s">'units, last one is half an emoji'</span>);
+
+<span class="k">const</span> shorten = (text, max) =&gt; {
+  <span class="k">const</span> parts = [...<span class="k">new</span> Intl.<span class="f">Segmenter</span>(<span class="s">'en'</span>, { granularity: <span class="s">'grapheme'</span> }).<span class="f">segment</span>(text)].<span class="f">map</span>((s) =&gt; s.segment);
+  <span class="k">return</span> parts.length &lt;= max ? text : parts.<span class="f">slice</span>(<span class="n">0</span>, max).<span class="f">join</span>(<span class="s">''</span>) + <span class="s">'…'</span>;
+};
+console.<span class="f">log</span>(<span class="f">shorten</span>(name, <span class="n">5</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>slice breaks it: 5 units, last one is half an emoji
+Ana 👩‍🚀…</samp></pre>
+    <div class="notes"><p>For display only, CSS with <code>text-overflow: ellipsis</code> is even simpler.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/i18n-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Repair the sentence</h4><p><b>Task:</b> <code>'You have ' + n + ' new messages from ' + name</code> should be translated. What do you change?</p>
+      <details><summary>Show a hint</summary><p>Who decides the word order?</p></details><details><summary>Show the answer</summary><p>Use one text with gaps, 'You have {count} new messages from {name}', and plural forms for <code>count</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Read the tag</h4><p><b>Task:</b> What does <code>sr-Latn-RS</code> mean?</p>
+      <details><summary>Show a hint</summary><p>Language, script, region.</p></details><details><summary>Show the answer</summary><p>Serbian, written in Latin letters, as used in Serbia.</p></details></div><div class="exercise"><h4>Exercise 3: Choose a language</h4><p><b>Task:</b> A user has an IP address in Canada, and the browser asks for <code>fr-CA, en</code>. What do you show?</p>
+      <details><summary>Show a hint</summary><p>Which hint comes from the person?</p></details><details><summary>Show the answer</summary><p>French, because the browser setting comes from the person. Add a visible switch and remember the choice.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> i18n means translating the texts.</p><p><b>Reality:</b> It also includes formats, plurals, sorting, direction, time zones and layout.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> One country, one language.</p><p><b>Reality:</b> Many countries have several, and many languages are used in several countries.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>.length</code> is the number of characters.</p><p><b>Reality:</b> It counts code units. An emoji can count as 8.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can add languages at the end.</p><p><b>Reality:</b> Joined sentences and fixed widths are then everywhere, so it costs much more.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A flag is a good symbol for a language.</p><p><b>Reality:</b> Flags stand for countries. Write the language's own name.</p></div><h3>Mistakes to avoid</h3><ul><li>Joining pieces of sentences.</li><li>Guessing the language from the location.</li><li>Forgetting <code>lang</code> on the page.</li><li>Cutting user text with <code>slice</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>Internationalisation is preparing the app so it can work in any language, and localisation is adapting it to one. Translation is only a part of it. Formats, plurals, sorting, reading direction and text length change too. A locale is written as a tag: a language, sometimes a script, and a region, like zh-Hant-TW. It's not a country, and it doesn't decide the currency. I take texts out of the code and translate whole sentences with named gaps, because word order and plural forms differ. I choose the language from the user's saved choice, then the browser's list, never only from the location, and always offer a switch. With Unicode I'm careful: what people see as one character can be several code points, so a family emoji has a length of eight. I use Intl.Segmenter to count or cut, and normalise text before comparing. I also set lang and dir on the page, so screen readers use the right voice. And I test with a pseudo-locale before we pay for translations.</p><p>Give one Unicode example. It is short and people remember it.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you add i18n to an old app?</summary><p>Screen by screen: first a lint rule for new code, then the most used pages, with a pseudo-locale to find what is left.</p></details><details><summary>Should keys be English sentences or ids?</summary><p>Ids are stable when the English text changes. Sentences are easier to read. Choose one and stay with it.</p></details><details><summary>What is a pseudo-locale?</summary><p>A fake language made by a script, with accents and longer texts. It shows problems without translators.</p></details><details><summary>How do you sort names?</summary><p>With <code>Intl.Collator</code> for the user's locale. Plain sorting puts ä after z.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What are the parts of <code>zh-Hant-TW</code>?</summary><h4>Answer</h4><p>Language (Chinese), script (traditional) and region (Taiwan).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why should sentences not be joined from pieces?</summary><h4>Answer</h4><p>Word order, endings and plural forms are different in each language.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is the difference between i18n and l10n?</summary><h4>Answer</h4><p>i18n prepares the app for many languages. l10n adapts it to one.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which hint should decide the language first?</summary><h4>Answer</h4><p>The user's saved choice, then the browser's language list.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you compare two texts that look the same?</summary><h4>Answer</h4><p>Normalise both with <code>normalize()</code> first.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why set <code>lang</code> on the html element?</summary><h4>Answer</h4><p>For the right voice in screen readers, hyphenation and translation tools.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Translation is one part of the work.</li><li>Tag: language, script, region.</li><li>Whole sentences with gaps.</li><li>People see graphemes, and JavaScript counts code units.</li><li>Language, region, currency and time zone are separate.</li><li>Test with a pseudo-locale.</li></ul><p><b>The one rule to remember:</b> Do not assume your own language anywhere in the code.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../i18n/intl.html">How do you format numbers and dates for any language?</a> <span class="tag Easy">Easy</span></li><li><a href="../i18n/intl-apis.html">The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a> <span class="tag Medium">Medium</span></li><li><a href="../i18n/translating-react-app.html">Translating a React app: message catalogs, ICU MessageFormat, loading locales and fallbacks</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/internationalisation-and-localisation">Internationalisation and localisation</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/i18n-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../wc/web-components-production.html"><small>Previous</small>Web Components in production: design systems, Lit, framework interop, SSR and when not to</a><a class="next" href="../i18n/intl.html"><small>Next</small>How do you format numbers and dates for any language?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

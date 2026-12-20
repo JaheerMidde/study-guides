@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Web performance basics: what slow means and how to measure it · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/performance-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">performance-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">performance-basics</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/vitals">vitals</a><a class="tag chip concept-chip" href="../../index.html#/tag/lcp">lcp</a><a class="tag chip concept-chip" href="../../index.html#/tag/measurement">measurement</a></p>
+  <h1>Web performance basics: what slow means and how to measure it</h1>
+  <p class="lede">You will be able to define 'slow' in measurable user terms (LCP, INP, CLS and TTFB), explain lab vs field data, pick the 75th percentile over averages, and spot the biggest quick wins before optimising blindly. The running example is a slow mobile product page.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does 'slow' mean for a real web user — which metrics measure it?</li><li>What is the difference between lab data (Lighthouse) and field data (RUM / CrUX)?</li><li>Why do teams look at the 75th percentile (p75) instead of averages?</li><li>Where do you look first when a page feels slow?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want to hear that you <em>measure before optimising</em>, know the three Core Web Vitals (<b>LCP</b>, <b>INP</b>, <b>CLS</b>) plus <b>TTFB</b>, understand why real-user field data (p75) beats a single laptop Lighthouse score, and attack the biggest bottleneck first (images, JS size, main-thread blocking, layout shifts).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>TTFB</dt><dd>Time to First Byte: how long the browser waits after requesting a page until the very first byte of HTML arrives.</dd></div><div><dt>FCP</dt><dd>First Contentful Paint: when the first piece of text or image appears on screen.</dd></div><div><dt>LCP</dt><dd>Largest Contentful Paint: when the main visible content (hero image or big heading) finishes painting. Target: <code>≤ 2.5 s</code>.</dd></div><div><dt>INP</dt><dd>Interaction to Next Paint: how fast the page visually responds to clicks, taps or keystrokes. Target: <code>≤ 200 ms</code>.</dd></div><div><dt>CLS</dt><dd>Cumulative Layout Shift: how much visible content jumps unexpectedly while loading. Target: <code>≤ 0.1</code>.</dd></div><div><dt>Core Web Vitals</dt><dd>Google's three primary user-experience metrics: <b>LCP</b> (loading), <b>INP</b> (responsiveness) and <b>CLS</b> (stability).</dd></div><div><dt>Lab data</dt><dd>Measurements taken on a synthetic test machine under fixed conditions (e.g. Lighthouse, DevTools).</dd></div><div><dt>Field data (RUM)</dt><dd>Real User Monitoring collected from actual visitors across real phones, networks and countries (e.g. CrUX).</dd></div><div><dt>75th percentile (p75)</dt><dd>The value that 75% of real visits meet or beat — exposes slow mobile users hidden by averages.</dd></div><div><dt>Main thread</dt><dd>Where JS execution, layout and paint work queue up; heavy JS stalls both loading and clicks.</dd></div><div><dt>Long task</dt><dd>Main-thread work taking over <code>50 ms</code>, which delays responses to taps and clicks.</dd></div><div><dt>Performance budget</dt><dd>An agreed cap (e.g. <code>≤ 170 KB</code> initial gzipped JS, <code>LCP ≤ 2.5 s</code>) enforced in CI.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Timing a restaurant from a customer's seat</h4><p>Saying 'the kitchen feels slow' is vague — diners notice three specific things.</p>
+    <ul><li><b>LCP</b> is how long until your <b>main dish</b> actually hits the table (<code>≤ 2.5 s</code>).</li><li><b>INP</b> is how fast the waiter reacts when you <b>raise your hand</b> (<code>≤ 200 ms</code>).</li><li><b>CLS</b> is whether the table <b>suddenly jerks</b> right as you reach for your fork (<code>≤ 0.1</code>).</li><li><b>Lab vs field data</b> lab data is a quiet Tuesday dress rehearsal; field data is Saturday night rush hour with real diners.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Measure real users (field p75)<small>RUM / CrUX</small></div><div><b>2</b> Spot failing metric (LCP / INP / CLS)<small>diagnose symptom</small></div><div><b>3</b> Reproduce in lab (DevTools / Lighthouse)<small>throttled profile</small></div><div><b>4</b> Fix biggest bottleneck first<small>images / JS / layout</small></div><div><b>5</b> Verify in field &amp; guard with CI budget<small>prevent regression</small></div></div>
+    <figcaption>Always start with <b>field data</b> to know <em>if</em> users hurt, use <b>lab data</b> to figure out <em>why</em>, then confirm the win back in the field.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>'Make it faster' means nothing until you split <b>slow</b> into three human questions: <em>Did the main content load quickly?</em> (<b>LCP</b>), <em>Does tapping respond right away?</em> (<b>INP</b>), and <em>Does the page stay still?</em> (<b>CLS</b>).</p><p>A single fast score on your laptop proves very little. Real users visit on mid-range phones, crowded train Wi-Fi and long round trips. That is why teams measure the <b>75th percentile (p75)</b> of <b>field data</b> (Real User Monitoring) — averages hide the slowest 25% of visitors.</p><p>Once you know <em>which</em> metric failed, the biggest wins are usually simple: shrink and prioritise the hero image (LCP), ship less JS and break up long tasks (INP), and reserve space for images/ads/fonts (CLS).</p><h3>Step 1: Measure the right metrics (TTFB, LCP, INP, CLS)</h3>
+      <p><b>What:</b> Focus on Core Web Vitals plus TTFB rather than old metrics like <code>window.onload</code>. <b>Why:</b> Users care when the main content is usable and responsive — not when a tiny tracking pixel finished downloading.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>LCP ≤ 2.5 s</b><br><strong>Loading</strong><small>Time until main hero image or heading paints.</small></div><div><b>INP ≤ 200 ms</b><br><strong>Responsiveness</strong><small>Worst tap/click/key latency during the visit.</small></div><div><b>CLS ≤ 0.1</b><br><strong>Visual stability</strong><small>Unexpected movement of visible elements.</small></div></div><figcaption>Green thresholds are Google's official Core Web Vitals targets measured at the <b>75th percentile</b>.</figcaption></figure>
+  
+  <p><b>Trade-off:</b> Don't chase micro-optimisations like rewriting <code>.map()</code> into a <code>for</code> loop before fixing a 2 MB hero image or a 600 KB JS bundle.</p><h3>Step 2: Separate lab data from field data</h3>
+      <p><b>What:</b> Use <b>field data</b> (CrUX, <code>web-vitals</code> library sent to analytics) to know how real users experience the site, and <b>lab data</b> (DevTools, Lighthouse) to debug and reproduce. <b>Why:</b> Lab tests are repeatable; field data tells the truth.</p>
+      
+  
+  
+  
+  <h4>Lab data vs Field data</h4><div class="scroll" tabindex="0" role="region" aria-label="Lab data vs Field data"><table>
+  <thead><tr><td></td><th scope="col">Lab (Lighthouse / DevTools)</th><th scope="col">Field (RUM / CrUX)</th></tr></thead>
+  <tbody><tr><th scope="row">Who</th><td>Simulated single machine</td><td>Actual visitors &amp; devices</td></tr><tr><th scope="row">Repeatability</th><td>High (great for debugging &amp; CI)</td><td>Varies by traffic &amp; geography</td></tr><tr><th scope="row">Captures real INP?</th><td>No (only approximates via TBT)</td><td><b>Yes</b> (real clicks &amp; taps)</td></tr><tr><th scope="row">Use for</th><td>Reproducing bugs &amp; catching PR bloat</td><td>Measuring real UX &amp; business impact</td></tr></tbody></table></div>
+  <p>Total Blocking Time (<b>TBT</b>) is the lab proxy for <b>INP</b> — high TBT usually predicts sluggish clicks on phones.</p><h3>Step 3: Read percentiles (p75 / p95), never just averages</h3>
+      <p><b>What:</b> If 9 visits take 1 s and 1 visit takes 20 s, the average looks calm (~2.9 s) while 1 in 10 users stares at a blank screen. <b>Why:</b> Core Web Vitals score the <b>75th percentile</b> — three out of four visits must hit 'Good'.</p>
+      
+  
+  
+  
+  <h4>Core Web Vitals thresholds</h4><div class="scroll" tabindex="0" role="region" aria-label="Core Web Vitals thresholds"><table>
+  <thead><tr><th scope="col">Metric</th><th scope="col">Good</th><th scope="col">Needs work</th><th scope="col">Poor</th></tr></thead>
+  <tbody><tr><th scope="row"><b>LCP</b> (loading)</th><td><code>≤ 2.5 s</code></td><td><code>2.5 – 4.0 s</code></td><td><code>&gt; 4.0 s</code></td></tr><tr><th scope="row"><b>INP</b> (responsiveness)</th><td><code>≤ 200 ms</code></td><td><code>200 – 500 ms</code></td><td><code>&gt; 500 ms</code></td></tr><tr><th scope="row"><b>CLS</b> (stability)</th><td><code>≤ 0.1</code></td><td><code>0.1 – 0.25</code></td><td><code>&gt; 0.25</code></td></tr><tr><th scope="row"><b>TTFB</b> (supporting)</th><td><code>≤ 800 ms</code></td><td><code>800 – 1800 ms</code></td><td><code>&gt; 1800 ms</code></td></tr></tbody></table></div>
+  <p>Always split metrics by <b>device type (mobile vs desktop)</b> — mixing desktop Wi-Fi hides mobile pain.</p><h3>Step 4: Improve LCP (<code>≤ 2.5 s</code>)</h3>
+      <p><b>What:</b> Speed up TTFB (CDN, caching), discover the hero image early in HTML (never lazy-load it!), serve modern responsive formats (AVIF/WebP + <code>srcset</code>), and add <code>fetchpriority=&quot;high&quot;</code>. <b>Why:</b> Most LCP delays come from either slow HTML/TTFB or a hidden hero image discovered late.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>In Chrome Console on any site, read its current LCP entry via <code>PerformanceObserver</code>.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">new</span> <span class="f">PerformanceObserver</span>(l =&gt; console.<span class="f">log</span>(<span class="s">'LCP:'</span>, Math.<span class="f">round</span>(l.<span class="f">getEntries</span>().<span class="f">at</span>(-<span class="n">1</span>).startTime), <span class="s">'ms'</span>)).<span class="f">observe</span>({ <span class="k">type</span>: <span class="s">'largest-contentful-paint'</span>, buffered: <span class="n">true</span> });</code></pre>
+  <p>Prints the exact LCP timestamp in milliseconds for this page load.</p></div>
+  <h3>Step 5: Improve INP (<code>≤ 200 ms</code>)</h3>
+      <p><b>What:</b> Ship less JavaScript, remove unused third-party scripts, avoid expensive re-renders, and break up long tasks (&gt; 50 ms) so taps don't wait behind JS. <b>Why:</b> The cheapest code to run on a slow phone is code you never shipped.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Removing one heavy third-party chat/analytics tag often wins back more INP than weeks of React memoisation.</p><h3>Step 6: Improve CLS (<code>≤ 0.1</code>)</h3>
+      <p><b>What:</b> Add explicit <code>width</code> and <code>height</code> (or <code>aspect-ratio</code>) to images/videos/embeds, reserve min-height slots for dynamic banners/ads, and avoid inserting bars above existing content after load. <b>Why:</b> Also pair web fonts with <code>font-display: swap</code> and matched fallback metrics to curb text jumps.</p>
+      
+  
+  
+  
+  <h3>Step 7: Keep speed fixed with performance budgets</h3>
+      <p><b>What:</b> Set JS/CSS/image size budgets and Lighthouse CI thresholds on pull requests. <b>Why:</b> Pages rarely slow down overnight — they slow down 30 KB at a time across twenty PRs.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Clear metrics (TTFB, LCP, INP, CLS), field p75 tracking and simple CI budgets turn performance from opinions into measurable engineering wins.</p><p><b>What it does not:</b> A Lighthouse 100 score on an empty test laptop does <b>not</b> guarantee fast INP or LCP for real mobile customers.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Tie p75 field data to business outcomes</h3><p>Always tie performance work to <b>business impact</b> (conversion, bounce rate, search rank) and <b>real user field data</b> at p75 split by device and country. Lab scores persuade engineers; real-user curves persuade leadership.</p><figure class="card bars diagram"><b>Where a 3.2 s LCP often hides (example mobile visit)</b><p>Before (unoptimised): <b>3200 ms</b></p>
+    <div class="bar-row" style="width:100%"><div class="ttfb" style="flex:800">TTFB</div><div class="discovery" style="flex:600">Discovery</div><div class="download" style="flex:1400">Download</div><div class="render" style="flex:400">Render</div></div><p>After (CDN + eager hero + AVIF): <b>1000 ms</b></p>
+    <div class="bar-row" style="width:31.25%"><div class="ttfb" style="flex:250">TTFB</div><div class="discovery" style="flex:100">Discovery</div><div class="download" style="flex:500">Download</div><div class="render" style="flex:150">Render</div></div>
+    <figcaption>Cutting TTFB with a CDN, removing <code>loading=&quot;lazy&quot;</code> from the hero image and compressing it turns 3.2 s (Poor) into 1.0 s (Good) without rewriting your framework!</figcaption></figure><h3>Fix the biggest bar first</h3><p>Attack the <b>largest bottleneck first</b> by reading the waterfall and flame chart: usually TTFB/redirects, an unoptimised or lazy-loaded hero image, oversized JS bundles or heavy third-party scripts.</p><h3>Quickest high-impact wins on most sites</h3><ul><li><b>LCP hero image.</b> Never lazy-load it; serve WebP/AVIF with <code>srcset</code> and <code>fetchpriority=&quot;high&quot;</code>.</li><li><b>Bundle hygiene.</b> Code-split routes, drop unused dependencies and audit third-party tags.</li><li><b>Zero-shift layout.</b> Always set <code>width</code>/<code>height</code> or <code>aspect-ratio</code> on media and reserve space for dynamic slots.</li></ul><h3>Prevent regressions with CI budgets</h3><p>Enforce <b>automated budgets in CI</b> (route JS size, image caps, Lighthouse CI) so performance stops regressing silently between big cleanup sprints.</p><h3>Audit third-party scripts</h3><p>Audit <b>third-party scripts</b> regularly (analytics, A/B testing, chat widgets). Defer them, load them after interaction, or remove unused ones — they frequently own half of main-thread blocking time.</p>
+  <h4>Fast triage guide by failing metric</h4><div class="scroll" tabindex="0" role="region" aria-label="Fast triage guide by failing metric"><table>
+  <thead><tr><th scope="col">Bad metric</th><th scope="col">First suspects</th><th scope="col">Quickest check</th></tr></thead>
+  <tbody><tr><th scope="row">High TTFB (<code>&gt; 800 ms</code>)</th><td>Slow DB/SSR, no CDN, redirect chains</td><td>Network tab → first HTML Timing bar</td></tr><tr><th scope="row">Slow LCP (<code>&gt; 2.5 s</code>)</th><td>Lazy hero image, huge unresized photo, render-blocking CSS</td><td>Performance panel → LCP subpart breakdown</td></tr><tr><th scope="row">High INP (<code>&gt; 200 ms</code>)</th><td>Long JS tasks, massive re-renders, third-party scripts</td><td>Performance trace around slow tap</td></tr><tr><th scope="row">High CLS (<code>&gt; 0.1</code>)</th><td>Missing image dims, injected banners, font swaps</td><td>DevTools Rendering → Layout Shift Regions</td></tr></tbody></table></div>
+  <p>Break LCP into its 4 sub-parts (TTFB, Resource Load Delay, Resource Load Duration, Render Delay) before guessing a fix.</p>
+  
+  <h3>Avoiding premature optimisation</h3><ul><li><b>Measure → change → re-measure.</b> Micro-optimising a 0.2 ms loop while shipping a 1.5 MB PNG wastes everyone's time.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Field p75 (RUM / CrUX):</b> LCP, INP and CLS split by mobile vs desktop.</li><li><b>Lab baseline:</b> throttled Lighthouse + DevTools Performance trace on a clean profile.</li><li><b>CI budgets:</b> initial JS KB per route and image size warnings.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> [n] = performance.<span class="f">getEntriesByType</span>(<span class="s">'navigation'</span>);
+console.<span class="f">log</span>(<span class="s">'TTFB:'</span>, Math.<span class="f">round</span>(n.responseStart), <span class="s">'ms | HTML size:'</span>, n.transferSize, <span class="s">'bytes'</span>);</code></pre></div><p><b>You should see:</b> Your page's exact Time to First Byte and compressed HTML transfer size.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers anchor speed discussions in field p75 Core Web Vitals segmented by device, break LCP/INP/CLS down into root-cause sub-parts before touching code, tame third-party scripts, and guard wins permanently with CI budgets.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://web.dev/articles/vitals" target="_blank" rel="noopener noreferrer">web.dev: Core Web Vitals</a></li><li><a href="https://web.dev/articles/optimize-lcp" target="_blank" rel="noopener noreferrer">web.dev: Optimize LCP</a></li><li><a href="https://web.dev/articles/optimize-inp" target="_blank" rel="noopener noreferrer">web.dev: Optimize INP</a></li><li><a href="https://web.dev/articles/lab-and-field-data-differences" target="_blank" rel="noopener noreferrer">web.dev: Lab and field data</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Paste the observer snippet into any page Console, then compare averages vs percentiles in Node.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: measure TTFB, LCP and CLS live with PerformanceObserver</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Paste into Chrome Console to inspect Core Web Vitals timing entries</span>
+<span class="k">const</span> [nav] = performance.<span class="f">getEntriesByType</span>(<span class="s">'navigation'</span>);
+console.<span class="f">log</span>(<span class="s">'TTFB:'</span>, Math.<span class="f">round</span>(nav.responseStart), <span class="s">'ms'</span>);
+
+<span class="c">// Largest Contentful Paint (target &lt;= 2500 ms)</span>
+<span class="k">new</span> <span class="f">PerformanceObserver</span>(list =&gt; {
+  <span class="k">const</span> last = list.<span class="f">getEntries</span>().<span class="f">at</span>(-<span class="n">1</span>);
+  console.<span class="f">log</span>(<span class="s">'LCP:'</span>, Math.<span class="f">round</span>(last.startTime), <span class="s">'ms'</span>, last.element?.tagName);
+}).<span class="f">observe</span>({ <span class="k">type</span>: <span class="s">'largest-contentful-paint'</span>, buffered: <span class="n">true</span> });
+
+<span class="c">// Cumulative Layout Shift (target &lt;= 0.1)</span>
+<span class="k">let</span> cls = <span class="n">0</span>;
+<span class="k">new</span> <span class="f">PerformanceObserver</span>(list =&gt; {
+  <span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> list.<span class="f">getEntries</span>()) <span class="k">if</span> (!e.hadRecentInput) cls += e.value;
+  console.<span class="f">log</span>(<span class="s">'CLS:'</span>, cls.<span class="f">toFixed</span>(<span class="n">3</span>));
+}).<span class="f">observe</span>({ <span class="k">type</span>: <span class="s">'layout-shift'</span>, buffered: <span class="n">true</span> });</code></pre></div>
+    
+    <div class="notes"><p><code>navigation[0].responseStart</code> gives exact Time to First Byte (TTFB).</p><p>Passing <code>buffered: true</code> lets <code>PerformanceObserver</code> report entries that already fired before you pasted the script.</p><p>For CLS, skipping entries with <code>e.hadRecentInput</code> ensures intentional user-triggered shifts (like opening an accordion) are not penalised.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: why p75 exposes slow users hidden by averages</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> times = [<span class="n">900</span>, <span class="n">950</span>, <span class="n">1000</span>, <span class="n">1000</span>, <span class="n">1050</span>, <span class="n">1100</span>, <span class="n">1200</span>, <span class="n">2900</span>, <span class="n">3400</span>, <span class="n">4200</span>];
+<span class="k">const</span> avg = times.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>) / times.length;
+<span class="k">const</span> p75 = times[Math.<span class="f">ceil</span>(times.length * <span class="n">0.75</span>) - <span class="n">1</span>];
+console.<span class="f">log</span>(<span class="s">'avg:'</span>, avg, <span class="s">'ms | p75:'</span>, p75, <span class="s">'ms'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>avg: 1770 ms | p75: 2900 ms</samp></pre>
+    <div class="notes"><p>The average (<code>1770 ms</code>) looks 'Good' (<code>≤ 2500 ms</code>), while the real <b>p75</b> (<code>2900 ms</code>) reveals 1 in 4 users actually experience a slow load!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/performance-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Diagnose a bad metric</h4><p><b>Task:</b> A product page loads fast (LCP 1.6 s) and never shifts (CLS 0.02), yet mobile users complain filters feel frozen when tapped. Which metric is failing and what do you inspect?</p>
+      <details><summary>Show a hint</summary><p>Which metric measures tap/click responsiveness?</p></details><details><summary>Show the answer</summary><p><b>INP</b> (<code>&gt; 200 ms</code>). Record a Performance trace of tapping the filter with 4× CPU throttling and look for long JS/layout tasks (<code>&gt; 50 ms</code>).</p></details></div><div class="exercise"><h4>Exercise 2: Fix a lazy hero image</h4><p><b>Task:</b> A page's top hero banner has <code>loading=&quot;lazy&quot;</code> and LCP is 3.9 s. What two attributes fix discovery and priority?</p>
+      <details><summary>Show a hint</summary><p>Think about removing delay and signalling urgency.</p></details><details><summary>Show the answer</summary><p>Remove <code>loading=&quot;lazy&quot;</code> and add <code>fetchpriority=&quot;high&quot;</code> (plus responsive <code>srcset</code>/<code>sizes</code> and explicit <code>width</code>/<code>height</code>).</p></details></div><div class="exercise"><h4>Exercise 3: Explain p75 vs average</h4><p><b>Task:</b> Why do Core Web Vitals judge sites on the 75th percentile instead of the mean?</p>
+      <details><summary>Show a hint</summary><p>What does an average hide when most users are fast desktop visitors?</p></details><details><summary>Show the answer</summary><p>A few extreme outliers or a large slow-mobile tail get hidden inside an average; p75 guarantees three out of four real visits meet the target.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Lighthouse 100 on my laptop means users experience a fast site.</p><p><b>Reality:</b> It's one synthetic run; always verify real-user <b>field data (p75)</b> split by mobile vs desktop.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>loading=&quot;lazy&quot;</code> should be added to <em>every</em> image on the page.</p><p><b>Reality:</b> Lazy-loading the above-the-fold hero image delays discovery and hurts LCP.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Average load time is the best summary metric.</p><p><b>Reality:</b> Averages mask the slowest 25% of mobile visitors; use p75/p95.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Performance means micro-optimising JS loops first.</p><p><b>Reality:</b> Big images, slow TTFB, unused JS bundles and third-party scripts dominate real bottlenecks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> CLS only matters for ads.</p><p><b>Reality:</b> Un-sized images, late cookie banners and font swaps cause CLS on any site.</p></div><h3>Mistakes to avoid</h3><ul><li>Optimising without measuring a baseline first.</li><li>Lazy-loading the LCP hero image.</li><li>Ignoring mobile devices by testing only on desktop Wi-Fi.</li><li>Skipping CI budgets, allowing bundle bloat to creep back in.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Instead of vague 'slow', I measure Core Web Vitals: LCP for loading under 2.5 seconds, INP for tap responsiveness under 200 milliseconds, and CLS for visual stability under 0.1 — plus TTFB. I use real-user field data at the 75th percentile to see what visitors actually feel, because averages and fast laptops hide mobile pain, and lab tools like DevTools and Lighthouse to reproduce and diagnose. Then I fix the biggest bottleneck first — usually hero images, heavy JS or third-party scripts, or unsized layout slots.</p><p>To make wins stick, I break LCP down into sub-parts before editing code, measure before and after every change on a clean throttled profile, audit third-party scripts regularly, and enforce bundle and Lighthouse budgets in CI so regressions fail the PR that introduced them.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between lab data and field data?</summary><p>Lab runs in controlled synthetic environments (great for debugging and CI). Field data (RUM/CrUX) records real users on real phones and networks.</p></details><details><summary>What is the lab proxy for INP?</summary><p>Total Blocking Time (TBT) — high main-thread blocking during load usually correlates with sluggish taps.</p></details><details><summary>How do you quickly reduce CLS?</summary><p>Set explicit <code>width</code>/<code>height</code> or <code>aspect-ratio</code> on media, reserve space for dynamic banners/ads, and avoid inserting bars above existing content.</p></details><details><summary>Why not lazy-load the hero image?</summary><p>It is visible immediately; lazy-loading waits for layout and JS, delaying your LCP.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What do LCP, INP and CLS each measure?</summary><h4>Answer</h4><p>Loading (LCP), responsiveness to input (INP), and visual stability / layout shifts (CLS).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What percentile do Core Web Vitals evaluate?</summary><h4>Answer</h4><p>The <b>75th percentile (p75)</b> of real page visits.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What are the 'Good' targets for LCP, INP and CLS?</summary><h4>Answer</h4><p>LCP <code>≤ 2.5 s</code>, INP <code>≤ 200 ms</code>, CLS <code>≤ 0.1</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does a laptop Lighthouse run differ from field data?</summary><h4>Answer</h4><p>Real users have slower CPUs, variable networks, extensions and actual click interactions.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is a 'long task'?</summary><h4>Answer</h4><p>Main-thread work lasting longer than <code>50 ms</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the single cheapest way to speed up JS execution?</summary><h4>Answer</h4><p>Ship less JavaScript (remove/defer unused bundles and third-party scripts).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Core Web Vitals: <b>LCP</b> <code>≤ 2.5 s</code>, <b>INP</b> <code>≤ 200 ms</code>, <b>CLS</b> <code>≤ 0.1</code> (plus TTFB).</li><li>Use <b>field data (p75)</b> to know <em>if</em> users hurt; <b>lab data</b> to find <em>why</em>.</li><li>Fix biggest bottlenecks first: eager hero images, less JS, reserved layout dimensions.</li><li>Protect gains with automated CI performance budgets.</li><li>Averages hide slow mobile users — always track p75/p95 split by device.</li><li>Measure → change one thing → re-measure.</li></ul><p><b>The one rule to remember:</b> Never guess what makes a page slow — believe field p75 first, use the lab to explain it, and fix the widest bar first.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../obs/vitals.html">What are Core Web Vitals?</a> <span class="tag Medium">Medium</span></li><li><a href="../web/page-load.html">How does a browser load a page?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/devtools.html">Browser DevTools: inspect, debug and measure</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/performance-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/testing-basics.html"><small>Previous</small>Testing basics: unit, integration and end-to-end tests</a><a class="next" href="../web/security-basics.html"><small>Next</small>Web security basics: HTTPS, XSS, CSRF and never trusting the client</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

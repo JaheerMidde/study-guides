@@ -5,8 +5,9 @@ registerGuide("useeffect-deps-cleanup", {
   level: "Easy",
   title: "useEffect: the dependency array, cleanup, and when you do not need an effect",
   concepts: ["react", "hooks", "effects", "async"],
-  goal: "You will know the **exact mental model of `useEffect`** (*synchronize with an external system*), all **3 dependency-array forms**, **exact cleanup execution timing**, **why lying to the dependency array causes stale bugs**, and the **top 4 places where you do NOT need an effect at all**.",
-  expects: "Perhaps the #1 React interview question in 2025–2026. Modern React interviewers explicitly look for the official React.dev framing: **`useEffect` is NOT a lifecycle hook for transforming data or handling clicks — it is an escape hatch to synchronize with something outside React** (timers, subscriptions, DOM APIs, fetch).",
+  goal: "You will know the exact mental model of `useEffect` (synchronize with an external system), all 3 dependency-array forms, exact cleanup execution timing, why silencing `exhaustive-deps` causes stale bugs, and the top 4 places where you do not need an effect. The running example is a chat room viewer at `chat.example/room/general`.",
+  verified: "2026-12-20",
+  expects: "This is a core React filter. A weak answer treats `useEffect` like `componentDidMount` and reaches for it to derive filtered lists or handle submit clicks. A strong candidate frames `useEffect` as external-system synchronization, traces cleanup running before every re-run with the old closure, never silences `exhaustive-deps`, guards fetches with `AbortController`, and knows when to delete unnecessary effects.",
   ask: [
     "Explain how `useEffect`'s dependency array works (no array vs `[]` vs `[a, b]`).",
     "When exactly does a `useEffect` cleanup function run?",
@@ -37,7 +38,7 @@ registerGuide("useeffect-deps-cleanup", {
     ]
   ],
   flow: [
-    "Ask first: **is this talking to an external system?** If NO -> **don't use `useEffect`!**",
+    "Ask first: **is this talking to an external system?** If NO -> **don't use `useEffect`.**",
     "Component renders & commits to DOM -> browser paints",
     "If deps changed (`Object.is`): run **previous cleanup** first",
     "Then run new **`setup()`**",
@@ -59,7 +60,7 @@ registerGuide("useeffect-deps-cleanup", {
     [
       "Know exact cleanup execution timing",
       "1. Mount: `setup('A')`. 2. `id` changes `'A' → 'B'`: **`cleanup('A')`**, then **`setup('B')`**. 3. Unmount: **`cleanup('B')`**.",
-      "Cleanup uses the **closure snapshot from the render that created it** (so `cleanup('A')` disconnects `'A'`, NOT `'B'`!)."
+      "Cleanup uses the **closure snapshot from the render that created it** (so `cleanup('A')` disconnects `'A'`, NOT `'B'`)."
     ],
     [
       "Never suppress `exhaustive-deps`",
@@ -68,7 +69,7 @@ registerGuide("useeffect-deps-cleanup", {
     ],
     [
       "Spot the 4 things that do NOT belong in `useEffect`",
-      "1. **Derived values** (`filteredItems`, `fullName`) → compute in render. 2. **User events** (analytics/POST on Submit) → put in `onClick`/`onSubmit`! 3. **Resetting state on prop change** → pass `key={id}`! 4. **Chained effects** (`A` changes `B` changes `C`) → compute in one event handler.",
+      "1. **Derived values** (`filteredItems`, `fullName`) → compute in render. 2. **User events** (analytics/POST on Submit) → put in `onClick`/`onSubmit`. 3. **Resetting state on prop change** → pass `key={id}`. 4. **Chained effects** (`A` changes `B` changes `C`) → compute in one event handler.",
       "Deleting unnecessary effects is one of the highest-impact React refactors."
     ],
     [
@@ -110,10 +111,10 @@ registerGuide("useeffect-deps-cleanup", {
     }
   },
   staff: [
-    "**Data fetching in `useEffect`:** explain why production teams prefer **TanStack Query / SWR / Next.js Server Components** (deduping, caching, retries, stale-while-revalidate, focus refetch) — raw `useEffect` fetch lacks all of those.",
-    "**Object/array dependencies:** if a caller passes `options={{ limit: 10 }}`, primitive deps (`[options.limit]`) or moving object construction inside the effect prevents firing on every single render.",
-    "**Functional updater trick:** `setCount(c => c + 1)` eliminates `count` from `deps`, fixing infinite loops *honestly* without suppressing ESLint.",
-    "**StrictMode double-invocation** is a gift — never remove `<StrictMode>` to 'fix' a duplicate socket/event bug; fix the missing `return () => cleanup()`!"
+    "**Trade-off: raw `useEffect` fetch vs server-state libraries.** On `chat.example/room/general`, raw `useEffect` gives no shared cache, deduplication, retry, or focus refetching — production teams graduate to TanStack Query, SWR, or Server Components.",
+    "**Object/array dependencies failure mode:** passing `options={{ limit: 10 }}` triggers an effect on every render because `Object.is` compares references. Depend on primitives (`[options.limit]`) or build the object inside the effect.",
+    "**Functional updater trick:** `setCount(c => c + 1)` removes `count` from `deps` honestly, eliminating stale closures and infinite loops without silencing ESLint.",
+    "**StrictMode under the hood:** dev StrictMode runs `setup → cleanup → setup` intentionally to expose missing cleanups before production — fix the cleanup, never remove `<StrictMode>`."
   ],
   deeper: {
     titles: [
@@ -158,7 +159,7 @@ registerGuide("useeffect-deps-cleanup", {
     code: {
       lang: "js",
       src: "const isAsyncEffectValid = (ret) => ret === undefined || typeof ret === 'function';\nconsole.log('returns Promise:', isAsyncEffectValid(Promise.resolve()), '| returns cleanup:', isAsyncEffectValid(() => {}));",
-      see: "`returns Promise: false | returns cleanup: true` — why `useEffect(async () => ...)` is a bug!"
+      see: "`returns Promise: false | returns cleanup: true` — why `useEffect(async () => ...)` is a bug."
     },
     add: "Senior engineers frame `useEffect` as **external-system synchronization**, catch **`useEffect(async () => ...)`**, eliminate **derived-state/event effects**, never silence **`exhaustive-deps`**, and guard fetch races with **`AbortController`**."
   },
@@ -224,14 +225,15 @@ export function UserProfile({ userId }) {
     ]
   },
   demo: {
+    read: "Before changing the dependency mode, predict how many times `setup` and `cleanup` run when `chat.example/room/general` switches rooms once across 4 renders.",
     controls: [
       { id: "depsMode", label: "Deps (0=omitted, 1=[], 2=[userId])", min: 0, max: 2, value: 2 },
       { id: "renders", label: "Total renders (userId changed once)", min: 1, max: 5, value: 4 }
     ],
     run: v => {
-      if (v.depsMode === 0) return `<b>Omitted deps:</b> runs setup <b>${v.renders}×</b> (and cleanup ${v.renders - 1}× before re-runs + 1× on unmount) — usually a bug!`;
-      if (v.depsMode === 1) return `<b>Empty <code>[]</code>:</b> runs setup <b>1×</b> on mount (2× in dev StrictMode), ignores <code>userId</code> changes (<b>stale bug!</b>).`;
-      return `<b><code>[userId]</code>:</b> runs setup on mount + <b>once when <code>userId</code> changes</b> (cleans up old <code>userId</code> first!) — <b>exact right sync!</b>`;
+      if (v.depsMode === 0) return `<b>Omitted deps:</b> runs setup <b>${v.renders}×</b> (and cleanup ${v.renders - 1}× before re-runs + 1× on unmount) — usually a bug.`;
+      if (v.depsMode === 1) return `<b>Empty <code>[]</code>:</b> runs setup <b>1×</b> on mount (2× in dev StrictMode), ignores <code>userId</code> changes (<b>stale bug</b>).`;
+      return `<b><code>[userId]</code>:</b> runs setup on mount + <b>once when <code>userId</code> changes</b> (cleans up old <code>userId</code> first) — <b>exact right sync.</b>`;
     }
   },
   exercises: [
@@ -267,23 +269,23 @@ export function UserProfile({ userId }) {
     "Putting click/submit actions or derived state inside `useEffect`.",
     "Forgetting to clean up timers, listeners, sockets, or abort in-flight `fetch` calls."
   ],
-  say: "I think of useEffect strictly as an escape hatch for synchronizing React with external systems like timers, subscriptions, DOM APIs or fetch — not for derived state or user clicks. It runs after the browser paints, supports three dependency modes — omitted for every render, empty array for mount and unmount, or listed reactive values compared with Object.is. Cleanup runs both before every re-run with the previous closure snapshot and once on unmount. I never suppress exhaustive-deps or pass an async function directly to useEffect; instead I declare async helpers inside, use AbortController to prevent fetch races, use functional updaters to drop honest dependencies, and rely on plain variables or key resets when no effect is actually needed.",
+  say: "`useEffect` is for synchronizing React with external systems like sockets, timers, DOM listeners, or `fetch` — not derived state or user clicks. On `chat.example/room/general`, it runs after paint with three modes: omitted (every render), `[]` (mount and unmount), or `[roomId]` (compared with `Object.is`). Cleanup runs before every re-run with the previous render's closure and once on unmount. I never write `useEffect(async () => ...)` or silence `exhaustive-deps`; I use functional updaters, `AbortController`, derived variables, and `key={roomId}` resets instead.",
   follow: [
     "In production apps, for server state caching, deduplication and retries I usually replace raw useEffect fetches with TanStack Query, SWR or Server Components so I don't reinvent caching bugs.",
     ["When does `useEffect` cleanup run?", "Before every re-run of the effect when dependencies change, AND once when the component unmounts — always using the old closure values."],
-    ["How do you remove `count` from deps in a `setInterval` effect honestly?", "Use the functional updater `setCount(c => c + 1)` so the effect no longer reads `count`!"],
+    ["How do you remove `count` from deps in a `setInterval` effect honestly?", "Use the functional updater `setCount(c => c + 1)` so the effect no longer reads `count`."],
     ["What are 3 things you should NOT put in `useEffect`?", "Derived calculations (compute in render), user event actions (put in handlers), and resetting child state on prop change (pass `key={id}`)."],
     ["How do you stop a slow old `fetch` overwriting a newer `fetch`?", "Create an `AbortController` inside the effect, pass `signal`, and call `controller.abort()` in cleanup (ignoring `AbortError`)."]
   ],
   check: [
-    ["When does `useEffect`'s cleanup function run (two moments)?", "**Before every re-run** (when deps change) AND **once on unmount**."],
-    ["Why can't you write `useEffect(async () => ...)`?", "An `async` function returns a **Promise**, not `undefined` or a cleanup function."]
+    ["What breaks if you write `useEffect(async () => { ... }, [])` on `chat.example/room/general`?", "An `async` function returns a Promise instead of `undefined` or a cleanup function, so React cannot clean up the subscription or timer."],
+    ["When `roomId` switches from `'general'` to `'random'`, which room name does the cleanup function see and why?", "It sees `'general'`, because cleanup runs before the new setup and closes over the snapshot from the render that created it."]
   ],
   quiz: [
-    ["What equality check compares items in `useEffect`'s dependency array?", "`Object.is()`."],
-    ["How do you compute `fullName = first + ' ' + last` cleanly in React?", "As a plain variable **during render** (NOT `useState` + `useEffect`!)."],
-    ["How do you reset a form cleanly when `userId` changes without an effect?", "Pass **`key={userId}`** to the form component."],
-    ["Which error name should you ignore when aborting a `fetch` in cleanup?", "`AbortError` (`err.name === 'AbortError'`)."]
+    ["What goes wrong if you compute `fullName` or `filteredMessages` with `useState` plus `useEffect`?", "React renders once with stale data and immediately renders a second time; derive it as a plain variable during render instead."],
+    ["How would you fix an interval effect that reads a stale `count` without silencing `exhaustive-deps`?", "Switch to the functional updater `setCount(c => c + 1)` so `count` is no longer needed inside the effect closure."],
+    ["When should you choose `key={roomId}` over a `useEffect` that resets state?", "Whenever switching rooms should discard draft state and remount a fresh component instance with zero stale-frame flash."],
+    ["What breaks if you remove `<StrictMode>` to stop a duplicate WebSocket connection in dev?", "You hide a missing cleanup function that will still leak connections in production whenever dependencies change or components remount."]
   ],
   keys: [
     "`useEffect` is for **external systems only** — never derived state, clicks, or prop-resets.",

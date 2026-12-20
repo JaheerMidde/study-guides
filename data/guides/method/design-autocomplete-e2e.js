@@ -5,13 +5,13 @@ registerGuide("design-autocomplete-e2e", {
   level: "Hard",
   title: "Design an autocomplete service end to end: client, API, ranking and caching",
   concepts: ["system-design", "performance", "caching", "accessibility"],
-  goal: "You will be able to **design an end-to-end Google/Amazon-style Autocomplete system** covering **all 4 layers** — **Client** (debounce, `AbortController`, local LRU cache, WAI-ARIA Combobox), **API & Transport** (normalized queries, rate limits, cursor/limit), **Backend Ranking** (prefix trie vs search index, recency/popularity/personalization + offline aggregation), and **Multi-tier Caching** (browser `Map`/LRU → CDN edge → Redis → index).",
-  expects: "Flagship Hard full-stack/frontend system design question. Interviewers expect you to connect **frontend craft** (race-free cancellation, client cache, `<mark>` XSS safety, Combobox a11y, INP) cleanly with **backend reality** (**Trie vs Elasticsearch/inverted index**, **top-K precomputation**, **multi-tier caching**, **hot-prefix protection**, and **typo tolerance**).",
+  goal: "You will be able to design an end-to-end autocomplete service covering all 4 layers — Client (debounce, `AbortController`, LRU cache, WAI-ARIA Combobox), API (normalized queries, cache headers), Backend Ranking (Top-K Prefix Trie vs search index, offline aggregation), and Multi-tier Caching (browser, CDN edge, Redis). The running example is product search at `shop.example/suggest`.",
+  expects: "This is a system-design filter that bridges frontend craft and backend scale. A weak answer hits Postgres with `LIKE 'q%'` or mixes personalized history into a shared CDN cache. A strong candidate keeps `/suggest` public per `(locale, q)` while merging private recent searches client-side, adds client LRU + `AbortController` + ARIA Combobox, precomputes Top-K Trie snapshots offline, and ensures pressing Enter to search still works if Suggest fails.",
   ask: [
     "Clarify scope & sketch the end-to-end architecture for an autocomplete serving **10k QPS** at **`< 100 ms` p95**.",
     "How do the **client** layers cut requests and prevent out-of-order stale suggestions?",
     "Compare a **Prefix Trie (with precomputed Top-K)** vs **Search Engine / Inverted Index** for ranking & typos.",
-    "Design the **multi-tier caching strategy** from keystroke to storage — and handle hot prefixes like `'a'` or `'ip'`!"
+    "Design the **multi-tier caching strategy** from keystroke to storage — and handle hot prefixes like `'a'` or `'ip'`."
   ],
   words: [
     ["p95 latency budget (`< 100 ms`)", "Typing feels instantaneous below ~100 ms — split across debounce (`150 ms`), network/CDN (`20 ms`), backend lookup (`15 ms`), and render (`10 ms`)."],
@@ -25,7 +25,10 @@ registerGuide("design-autocomplete-e2e", {
     ["Multi-tier caching", "**Client LRU** → **HTTP `Cache-Control` / CDN edge** (`'a'`, `'i'`, `'ip'` served from edge) → **Redis** → **Trie / Search index**."],
     ["Hot-prefix protection", "Short 1–2 char prefixes (`'a'`, `'s'`, `'i'`) receive **massive QPS** — cache aggressively at CDN edge (same public response for all users in a locale)."],
     ["WAI-ARIA Combobox", "`role='combobox'`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, `role='listbox'`/`'option'`, live-region count announcement, IME `isComposing` safety."],
-    ["Zero-query / trending", "Showing recent searches (local) + trending popular queries (CDN-cached) the instant the user focuses an empty input."]
+    ["Zero-query / trending", "Showing recent searches (local) + trending popular queries (CDN-cached) the instant the user focuses an empty input."],
+    ["DAU (Daily Active Users)", "Number of unique users visiting the product each day — used to estimate peak query volume."],
+    ["PII (Personally Identifiable Information)", "Private user data like emails, phone numbers, or addresses that must never leak into shared caches or global suggestions."],
+    ["JSX (JavaScript XML)", "React's syntax extension that escapes highlighted suggestion text safely, avoiding `innerHTML` XSS."]
   ],
   like: [
     "A quick bookstore clerk standing right next to a sorted card wall",
@@ -38,7 +41,7 @@ registerGuide("design-autocomplete-e2e", {
     ]
   ],
   flow: [
-    "**User types** (IME safe) -> normalize (`'  iPh  '` -> `'iph'`) -> **check client LRU** (hit = `0 ms`!)",
+    "**User types** (IME safe) -> normalize (`'  iPh  '` -> `'iph'`) -> **check client LRU** (hit = `0 ms`)",,
     "Debounce (`150 ms`) -> **abort previous** `AbortController` -> `GET /v1/suggest?q=iph&locale=en-IN`",
     "**CDN Edge cache** (hot 1–2 char prefixes cached long `Cache-Control: s-maxage=300`)",
     "**API + Redis -> Prefix Trie (Top-K)** / Search Index (typos + blocklist + locale rank)",
@@ -47,8 +50,8 @@ registerGuide("design-autocomplete-e2e", {
   who: ["Client LRU", "CDN hot prefixes", "Trie + Top-K", "offline ranking", "ARIA Combobox"],
   read: "Keep **hot prefixes fast with 3-tier caching** (Client LRU → CDN → Redis), make lookups **`O(L)` via precomputed Top-K Trie** (plus search index for typos), **rebuild rankings offline**, and guard **races + IME + Combobox a11y**.",
   explain: [
-    "Start by scoping with concrete numbers: e.g. **10M DAU, 10k peak QPS, max 10 suggestions, `< 100 ms` server+network p95, multi-locale, typo tolerance for long queries, keyboard + screen-reader accessible, NO PII leaked in shared caches.**",
-    "**Client layer:** keep typing lag-free (urgent `<input>`), ignore `e.nativeEvent.isComposing`, normalize query (`trim + lowercase + collapse spaces`), check an **in-memory LRU cache (`max ~100, TTL 60s`)** so Backspace is instant (`0 ms`), debounce (`150–200 ms`, optionally skipping debounce on very fast local cache hits), cancel obsolete fetches via **`AbortController`**, render **bold match highlights safely with React nodes** (zero `innerHTML`!), and follow **WAI-ARIA Combobox (`aria-activedescendant`)**.",
+    "Start by scoping with concrete numbers for `shop.example/suggest`: 10M DAU, 10k peak QPS, max 10 suggestions, `< 100 ms` server+network p95, multi-locale, typo tolerance for long queries, keyboard and screen-reader accessible, and zero PII leaked in shared caches.",
+    "**Client layer:** keep typing lag-free (urgent `<input>`), ignore `e.nativeEvent.isComposing`, normalize query (`trim + lowercase + collapse spaces`), check an in-memory LRU cache (`max ~100, TTL 60s`) so Backspace is instant (`0 ms`), debounce (`150–200 ms`), cancel obsolete fetches via `AbortController`, render bold match highlights safely with React JSX (zero `innerHTML`), and follow WAI-ARIA Combobox (`aria-activedescendant`).",
     "**Backend & Caching layer:** **never** write `SELECT ... LIKE 'ip%' ORDER BY popularity` directly on a production DB at 10k QPS — it melts. Instead, **pre-aggregate popularity/CTR asynchronously** (sampled query logs → hourly/daily batch job → immutable Trie/index snapshot). For **pure prefix speed**, a **Trie storing Top-K (10) suggestions at every node** gives **`O(prefixLength)`** reads. For **typos, synonyms, and personalized facets**, pair with an **inverted / edge-ngram index** (Elasticsearch/Typesense). Cache **non-personalized** prefixes aggressively at **CDN edge** (especially hot 1–2 char prefixes like `'a'`, `'i'`, `'ip'`) — **separating** public CDN suggestions from tiny private recent-searches merged client-side so CDN cache keys never poison across users."
   ],
   steps: [
@@ -59,7 +62,7 @@ registerGuide("design-autocomplete-e2e", {
     ],
     [
       "Design the Client (input, LRU, debounce, abort, highlight)",
-      "1. Normalize query (`trim`, collapse spaces, lowercase). 2. Check **client LRU** (`max 100`, TTL `60s`) — Backspace is `0 ms`! 3. Debounce `150 ms` (respect **`isComposing`**). 4. Cancel prior call via **`AbortController`**. 5. Render safe JSX highlight (`<mark>` / `<b>`, never `innerHTML`).",
+      "1. Normalize query (`trim`, collapse spaces, lowercase). 2. Check **client LRU** (`max 100`, TTL `60s`) — Backspace is `0 ms`. 3. Debounce `150 ms` (respect **`isComposing`**). 4. Cancel prior call via **`AbortController`**. 5. Render safe JSX highlight (`<mark>` / `<b>`, never `innerHTML`).",
       "Most of the speed people feel comes from requests that are never sent."
     ],
     [
@@ -124,10 +127,10 @@ registerGuide("design-autocomplete-e2e", {
     }
   },
   staff: [
-    "**Don't pollute CDN cache keys with `userId` or `Authorization` cookies.** Serve a **public, locale-scoped** suggestion payload from CDN, and merge the user's private recent searches (from `localStorage`/separate cached endpoint) on the **client**.",
-    "**Don't log every intermediate keystroke synchronously** — log **sampled final queries + selected suggestions** asynchronously, or you'll 10× your ingestion bill with junk prefixes (`'i'`, `'ip'`, `'iph'`).",
-    "**Remember safety & moderation:** block offensive/PII/legal-takedown suggestions **during snapshot build AND via an emergency runtime denylist** (takes effect in seconds without waiting for the next hourly Trie build).",
-    "**Watch `Cache-Control: stale-while-revalidate`:** serves hot prefixes in `< 10 ms` from CDN while quietly refreshing trending queries in the background."
+    "**Trade-off: public CDN caching vs personalization.** On `shop.example/suggest`, mixing `userId` or cookies into `/v1/suggest` destroys CDN hit rate on hot prefixes (`'a'`, `'i'`, `'ip'`) or risks leaking User A's history to User B. Serve a public locale-scoped payload from CDN and merge private recent searches client-side.",
+    "**Cost trade-off: never log every keystroke synchronously.** Emit sampled final queries and clicked suggestions asynchronously; otherwise junk prefixes (`'i'`, `'ip'`, `'iph'`) inflate ingestion costs 10×.",
+    "**Failure mode: slow moderation takedowns.** Filter offensive, legal, and PII suggestions during snapshot builds and backstop with a tiny runtime denylist that blocks bad strings in seconds without waiting for the next hourly Trie build.",
+    "**Stale-while-revalidate:** `Cache-Control: public, s-maxage=300, stale-while-revalidate=600` serves hot prefixes in under 10 ms while refreshing trending terms quietly in the background."
   ],
   deeper: {
     titles: [
@@ -174,7 +177,7 @@ registerGuide("design-autocomplete-e2e", {
     code: {
       lang: "js",
       src: "const prefixLen = 3, topK = 10;\nconsole.log('Trie lookup time: O(prefixLen) =', prefixLen, 'steps -> returns precomputed', topK, 'hits!');",
-      see: "`Trie lookup time: O(prefixLen) = 3 steps -> returns precomputed 10 hits!` — zero DFS at request time."
+      see: "`Trie lookup time: O(prefixLen) = 3 steps -> returns precomputed 10 hits` — zero DFS at request time."
     },
     add: "Senior/Staff engineers connect **all 4 layers cleanly**: **client** (LRU, abort, Combobox, safe highlight), **public CDN caching** (splitting private recents client-side), **Top-K Trie + fuzzy index**, **async offline snapshots + k-anonymity PII scrubbing + live denylist**, and **graceful degradation**."
   },
@@ -271,15 +274,16 @@ class AutocompleteClient {
     ]
   },
   demo: {
+    read: "Before moving the tier slider, predict the latency difference between a Backspace hit in the client LRU and a cold Top-K Trie miss on `shop.example/suggest`.",
     controls: [
       { id: "hitTier", label: "Resolved at tier (0=Client LRU, 1=CDN Edge, 2=Redis, 3=Trie/Index)", min: 0, max: 3, value: 1 }
     ],
     run: v => {
       const tiers = [
-        "<b>Tier 1 — Client LRU (<code>Map</code>):</b> <b>~0 ms</b> (0 network calls — Backspace instant!)",
-        "<b>Tier 2 — CDN Edge:</b> <b>~15–30 ms</b> (serves hot prefixes like <code>'a'</code>, <code>'ip'</code> for millions!)",
+        "<b>Tier 1 — Client LRU (<code>Map</code>):</b> <b>~0 ms</b> (0 network calls — Backspace instant)",
+        "<b>Tier 2 — CDN Edge:</b> <b>~15–30 ms</b> (serves hot prefixes like <code>'a'</code>, <code>'ip'</code> for millions)",
         "<b>Tier 3 — Redis:</b> <b>~35–55 ms</b> (warm long-tail shared across API pods)",
-        "<b>Tier 4 — Top-K Trie / Search Index:</b> <b>~55–90 ms</b> (cold miss, still under 100 ms budget!)"
+        "<b>Tier 4 — Top-K Trie / Search Index:</b> <b>~55–90 ms</b> (cold miss, still under 100 ms budget)"
       ];
       return tiers[v.hitTier];
     }
@@ -289,7 +293,7 @@ class AutocompleteClient {
       "Why keep personalization OUT of the CDN-cached endpoint?",
       "A dev adds `Authorization: Bearer ...` and mixes the user's recent searches directly into `GET /v1/suggest?q=ip`. What breaks?",
       "CDN hit rate & privacy.",
-      "Either CDN **refuses to cache** (destroying hit rate on hot `'ip'`!) OR worse, **leaks User A's search history to User B**. Keep `/suggest` public per `(locale, q)` and merge recent searches **client-side**."
+      "Either CDN **refuses to cache** (destroying hit rate on hot `'ip'`) OR worse, **leaks User A's search history to User B**. Keep `/suggest` public per `(locale, q)` and merge recent searches **client-side**."
     ],
     [
       "Why store **Top-K** suggestions on every Trie node?",
@@ -317,7 +321,7 @@ class AutocompleteClient {
     "Not storing Top-K at each Trie node (slow DFS on 1-char prefixes).",
     "Forgetting k-anonymity/PII scrubbing when feeding user queries into global suggestions."
   ],
-  say: "I design autocomplete end to end across four layers under a 100 ms budget. On the client, I normalize queries, check a TTL-bounded LRU cache for instant 0 ms Backspace hits, debounce at 150 ms while respecting IME composition, cancel obsolete fetches with AbortController, highlight matches safely with React JSX, and follow the WAI-ARIA Combobox pattern. To protect hot prefixes like 'a' or 'ip', I keep the suggestion API strictly public per locale and normalized query — merging private recent searches client-side — so the CDN edge can serve them with s-maxage and stale-while-revalidate. On the backend, I avoid SQL LIKE queries and synchronous Trie writes: I aggregate sampled logs offline into immutable Top-K Trie snapshots for O(L) prefix reads (paired with a fuzzy search index for typos and multi-word queries), scrub PII with k-anonymity, apply an instant runtime denylist for moderation, and degrade gracefully so pressing Enter to search always works.",
+  say: "For `shop.example/suggest`, I design four layers under a 100 ms budget. On the client: normalize queries, hit a TTL LRU cache for 0 ms Backspace, debounce 150 ms respecting `isComposing`, cancel stale calls with `AbortController`, highlight via JSX, and implement WAI-ARIA Combobox. I keep `/v1/suggest` public per `(locale, q)` — merging private recent searches client-side — so CDNs absorb hot prefixes with `s-maxage` and `stale-while-revalidate`. Behind it, I swap immutable Top-K Trie snapshots built offline from sampled logs (paired with a fuzzy index for typos), enforce k-anonymity and a runtime denylist, and ensure Enter still runs full search if Suggest fails.",
   follow: [
     "Key metrics I monitor after launch are p95 latency across every tier, client and CDN cache hit rate, suggestion CTR on slots 1 to 3, zero-result rate, abort rate, and denylist hits.",
     ["Why split private recent searches from the public `/suggest` response?", "So the CDN edge can safely cache hot prefixes across millions of users without losing hit rate or leaking User A's history to User B."],
@@ -326,14 +330,14 @@ class AutocompleteClient {
     ["Why use `stale-while-revalidate` on CDN headers?", "Serves hot prefixes instantly from edge cache while refreshing trending popularity asynchronously in the background."]
   ],
   check: [
-    ["What time complexity is lookup in a **Trie with precomputed Top-K**?", "**`O(prefixLength)`** (`O(L)`), regardless of millions of total phrases."],
-    ["Where should **private recent searches** be merged so CDN caching stays safe?", "**On the client** (keep the shared `/suggest` API public per `(locale, q)`!)."]
+    ["What breaks if `shop.example/suggest` includes `Authorization` cookies and personal recent searches in its CDN-cached response?", "Either the CDN bypasses cache and collapses under hot prefixes like `'a'`/`'ip'`, or worse, it leaks User A's private search history to User B."],
+    ["Why does a Trie without precomputed Top-K slow down badly on 1-character prefixes?", "Every `'a'` keystroke would traverse and sort hundreds of thousands of descendant nodes at request time instead of returning a pre-ranked `O(1)` list."]
   ],
   quiz: [
-    ["Why apply `normalize('NFKC').trim().toLowerCase().replace(/\\s+/g, ' ')`?", "Collapses messy duplicate inputs into one canonical key, boosting **Client/CDN/Redis cache hit rates**."],
-    ["Why NOT update Trie weights synchronously on every keystroke?", "Massive write contention — aggregate **sampled logs offline** and atomically swap immutable snapshots."],
-    ["What prevents an offensive suggestion from showing while waiting for the next hourly Trie build?", "A small **runtime emergency denylist** checked before returning responses."],
-    ["What must happen when the Suggest API times out or returns `503`?", "Fail silently / keep stale hits — typing & pressing **`Enter` to full search must still work**."]
+    ["How would you remove a harmful suggestion from `shop.example/suggest` immediately if Trie snapshots only rebuild hourly?", "Check a small fast runtime denylist right before returning suggestions, and also scrub it from the next offline batch snapshot."],
+    ["Why should you avoid mutating Trie popularity weights synchronously on every keystroke?", "Write contention locks hot nodes at high QPS; aggregate sampled final queries offline and atomically swap immutable snapshots."],
+    ["When should you choose an inverted search index over a Prefix Trie?", "When users need typo tolerance, reordered multi-word matches (`'pro iphone'`), synonyms, or category facet filtering."],
+    ["What must happen in the UI if `/v1/suggest` times out or returns `503`?", "Degrade quietly or keep stale suggestions while ensuring typing and pressing `Enter` to full search still works."]
   ],
   keys: [
     "**Client:** normalize, **0 ms LRU** (Backspace), debounce `150ms`, **`AbortController`**, JSX `<mark>`, **Combobox**.",

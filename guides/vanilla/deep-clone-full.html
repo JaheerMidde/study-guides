@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/deep-clone-full">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">deep-clone-full</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">deep-clone-full</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/js">js</a><a class="tag chip concept-chip" href="../../index.html#/tag/memory">memory</a><a class="tag chip concept-chip" href="../../index.html#/tag/recursion">recursion</a><a class="tag chip concept-chip" href="../../index.html#/tag/structures">structures</a></p>
+  <h1>Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</h1>
+  <p class="lede">You will be able to write a <b>complete, cycle-safe <code>deepClone(value, seen = new WeakMap())</code></b> supporting <b><code>Date</code>, <code>RegExp</code> (including <code>lastIndex</code>), <code>Map</code>, <code>Set</code>, <code>ArrayBuffer</code> / <code>TypedArray</code>s / <code>DataView</code>, <code>Symbol</code> keys, custom prototypes, property descriptors</b>, and <b>circular references</b> — and know exactly when <b><code>structuredClone()</code></b> beats a custom clone.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Write a <code>deepClone</code> handling circular references, <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, and typed arrays.</li><li>Why must <code>seen.set(source, copy)</code> happen <b>before</b> recursively cloning its children?</li><li>Why use <code>WeakMap</code> instead of <code>Map</code> for tracking visited objects?</li><li>Where does native <code>structuredClone()</code> still fall short compared to a custom deep clone?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Hard JS coding task separates memorized <code>JSON.parse(JSON.stringify(x))</code> answers from genuine JS mastery. Interviewers probe: <b>circular references (<code>WeakMap</code> <em>before</em> recursing)</b>, <b>built-in types (<code>Date</code>, <code>RegExp.lastIndex</code>, <code>Map</code>, <code>Set</code>, <code>Uint8Array</code>)</b>, <b><code>Symbol</code> keys</b>, <b>non-enumerable/descriptor preservation</b>, and <b>cross-realm <code>Object.prototype.toString.call()</code></b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Deep clone</dt><dd>Creates a completely independent copy of an object graph so mutating nested objects never affects the original.</dd></div><div><dt>Circular reference</dt><dd>When <code>a.self = a</code> (or <code>a → b → a</code>) — causes naive recursion to crash with <code>RangeError: Maximum call stack size exceeded</code>!</dd></div><div><dt><code>WeakMap</code> (<code>seen</code>)</dt><dd>Maps each source object to its clone shell so cycles return the existing clone immediately without leaking memory.</dd></div><div><dt><code>Object.prototype.toString.call(x)</code></dt><dd>Cross-realm-safe type tag check (returns <code>'[object Date]'</code>, <code>'[object RegExp]'</code>, <code>'[object Uint8Array]'</code> even across iframes).</dd></div><div><dt><code>RegExp.lastIndex</code></dt><dd>Stateful cursor on global/sticky regexes (<code>g</code>/<code>y</code>) — <code>new RegExp(r.source, r.flags)</code> resets it to <code>0</code> unless you copy <code>copy.lastIndex = r.lastIndex</code>!</dd></div><div><dt><code>ArrayBuffer</code> / <code>TypedArray</code></dt><dd>Binary buffers (<code>Uint8Array</code>, <code>Int32Array</code>, <code>Float64Array</code>) — clone via <code>source.slice(0)</code> or <code>new TypedArray(source.buffer.slice(...))</code> so buffers aren't shared.</dd></div><div><dt><code>Reflect.ownKeys(obj)</code></dt><dd>Returns <b>both</b> string keys AND <code>Symbol</code> keys (including non-enumerable own keys) — strictly richer than <code>Object.keys()</code>!</dd></div><div><dt><code>Object.getOwnPropertyDescriptors</code></dt><dd>Preserves <code>writable</code>, <code>enumerable</code>, <code>configurable</code>, and getters/setters when needed.</dd></div><div><dt><code>Object.getPrototypeOf(obj)</code></dt><dd>Preserves the prototype chain when creating the clone shell via <code>Object.create(proto)</code>.</dd></div><div><dt><code>structuredClone(val)</code></dt><dd>Built-in modern Web/Node API handling cycles, <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, <code>TypedArray</code>, <code>Error</code>, <code>BigInt</code> natively.</dd></div><div><dt><code>JSON.parse(JSON.stringify(x))</code></dt><dd>Broken shortcut: drops <code>undefined</code>, functions, <code>Symbol</code>s; turns <code>Date</code> → string, <code>NaN</code>/<code>Infinity</code> → <code>null</code>, <code>RegExp</code>/<code>Map</code>/<code>Set</code> → <code>{}</code>; crashes on cycles.</dd></div><div><dt><code>WeakMap</code> key order bug</dt><dd>Wait: inserting <code>seen.set(val, clone)</code> <b>before</b> recursing into children/Map keys/Set values is what breaks infinite cycles.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Photocopying a choose-your-own-adventure book with cross-references</h4><p>This explains the <code>WeakMap</code> 'register-before-recurse' trick forever.</p>
+    <ul><li><b><code>seen = new WeakMap()</code></b> Your master index card: <em>'Original Chapter 4 → Photocopy Page 12'</em>.</li><li><b>Register <b>before</b> copying contents</b> Reserve blank Photocopy Page 12 <b>first</b> — so if Chapter 4 says <em>'see Chapter 4'</em>, you immediately write <em>'see Photocopy Page 12'</em> instead of photocopying infinitely.</li><li><b><code>Date</code> / <code>RegExp</code> / <code>Uint8Array</code></b> Special fold-out maps/charts that need their exact tool (not a plain blank sheet <code>{}</code>).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Primitive or function? Return directly (no cloning needed)<small><code>WeakMap</code> FIRST</small></div><div><b>2</b> Already in <code>seen</code> (<code>WeakMap</code>)? Return cached clone (breaks cycles)<small><code>toString</code> tags</small></div><div><b>3</b> Handle built-in tags: <code>Date</code>, <code>RegExp</code> (+<code>lastIndex</code>), <code>ArrayBuffer</code>, <code>TypedArray</code>, <code>DataView</code><small><code>RegExp.lastIndex</code></small></div><div><b>4</b> Allocate shell (<code>[]</code>, <code>new Map()</code>, <code>new Set()</code>, <code>Object.create(proto)</code>)<small><code>TypedArray</code> buffer</small></div><div><b>5</b> <b><code>seen.set(val, copy)</code> FIRST</b>, then recursively copy children + <code>Reflect.ownKeys</code><small><code>Reflect.ownKeys</code></small></div></div>
+    <figcaption>Create the <b>empty shell</b>, store <b><code>seen.set(source, copy)</code> immediately</b>, <em>then</em> recursively fill <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, <code>TypedArray</code>, and <code>Reflect.ownKeys</code>!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Naive <code>JSON.parse(JSON.stringify(x))</code> fails badly: it destroys <code>Date</code> (becomes string), <code>RegExp</code>/<code>Map</code>/<code>Set</code> (become <code>{}</code>), <code>undefined</code>/functions/<code>Symbol</code>s (dropped), <code>NaN</code>/<code>Infinity</code> (become <code>null</code>), and <b>throws on circular references</b>. In production apps, reach for built-in <b><code>structuredClone(x)</code></b> first — it natively handles cycles, <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, <code>ArrayBuffer</code>, <code>TypedArray</code>, <code>BigInt</code>, and <code>Error</code>!</p><p>When implementing <code>deepClone</code> yourself (or when you need to handle <b>functions, custom prototypes, <code>Symbol</code> keys, or getters/descriptors</b> that <code>structuredClone</code> throws on or strips), the single most important invariant is <b>registering the empty shell in <code>seen = new WeakMap()</code> <em>before</em> recursing into any child property, Map key/value, or Set item</b>. That handles <code>a.self = a</code>, mutual cycles (<code>a.b = b; b.a = a</code>), and <b>shared references (DAGs)</b> preserving exact graph topology.</p><p>Use <b><code>Object.prototype.toString.call(val)</code></b> for realm-safe built-in detection (works even across iframes and Node <code>vm</code> contexts where <code>instanceof Date</code> fails).</p><h3>Step 1: Short-circuit primitives &amp; functions</h3>
+      <p><b>What:</b> If <code>val === null || typeof val !== 'object'</code>, return <code>val</code> (note: primitives are immutable; functions are returned by reference — explain why). <b>Why:</b> Notice <code>typeof null === 'object'</code> in JS, so check <code>val === null</code> explicitly.</p>
+      
+  
+  
+  
+  <h3>Step 2: Check <code>seen = new WeakMap()</code> immediately</h3>
+      <p><b>What:</b> If <code>seen.has(val)</code>, return <code>seen.get(val)</code>. <b>Why:</b> Breaks cycles <b>AND</b> preserves shared DAG references (<code>clone.x === clone.y</code> when <code>orig.x === orig.y</code>).</p>
+      
+  
+  
+  
+  <h3>Step 3: Detect exact type via <code>Object.prototype.toString.call(val)</code></h3>
+      <p><b>What:</b> Realm-safe even across iframes and <code>vm.runInNewContext</code> (beats <code>instanceof</code>!). <b>Why:</b> Handle value-leaf types cleanly: <code>Date</code> (<code>new Date(val.getTime())</code>), <code>RegExp</code> (<code>new RegExp(val.source, val.flags)</code> + copy <code>lastIndex</code>), <code>ArrayBuffer</code> (<code>val.slice(0)</code>), <code>DataView</code> (clone underlying buffer + <code>byteOffset</code> + <code>byteLength</code>), and <code>TypedArray</code> (<code>ArrayBuffer.isView(val)</code> -&gt; <code>new val.constructor(val.buffer.slice(val.byteOffset, val.byteOffset + val.byteLength))</code>).</p>
+      
+  
+  
+  
+  <h4><code>JSON</code> vs <code>structuredClone</code> vs Custom <code>deepClone</code></h4><div class="scroll" tabindex="0" role="region" aria-label="JSON vs structuredClone vs Custom deepClone"><table>
+  <thead><tr><th scope="col">Type / Feature</th><th scope="col"><code>JSON.parse(stringify)</code></th><th scope="col"><code>structuredClone()</code></th><th scope="col">Our <code>deepClone()</code></th></tr></thead>
+  <tbody><tr><th scope="row">Circular references</th><td><b>Crashes</b></td><td>Supported</td><td><b>Supported (<code>WeakMap</code>)</b></td></tr><tr><th scope="row"><code>Date</code> / <code>RegExp</code></th><td>String / <code>{}</code></td><td>Supported (<code>lastIndex</code> reset)</td><td><b>Supported (+ <code>lastIndex</code>!)</b></td></tr><tr><th scope="row"><code>Map</code> / <code>Set</code></th><td><code>{}</code> / <code>{}</code></td><td>Supported</td><td><b>Supported (incl. cycle keys)</b></td></tr><tr><th scope="row"><code>ArrayBuffer</code> / <code>TypedArray</code></th><td>Corrupted object</td><td>Supported</td><td><b>Supported (copied buffer)</b></td></tr><tr><th scope="row"><code>Symbol</code> keys / prototypes</th><td>Dropped / stripped</td><td>Stripped / throws</td><td><b>Preserved (<code>Reflect.ownKeys</code>)</b></td></tr><tr><th scope="row">Functions / <code>undefined</code></th><td>Dropped</td><td>Throws on fn</td><td>Returns fn / keeps <code>undefined</code></td></tr></tbody></table></div>
+  <p>Fun subtlety: <b><code>structuredClone(/a/g)</code> resets <code>lastIndex</code> to <code>0</code></b>, whereas our custom clone copies <code>copy.lastIndex = val.lastIndex</code> explicitly.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify <code>TypedArray</code> buffer independence (changing clone bytes must NOT mutate original):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> orig = <span class="k">new</span> <span class="f">Uint8Array</span>([<span class="n">10</span>, <span class="n">20</span>, <span class="n">30</span>]);
+<span class="k">const</span> view = orig.<span class="f">subarray</span>(<span class="n">1</span>, <span class="n">3</span>); <span class="c">// shares orig's buffer!</span>
+<span class="k">const</span> copy = <span class="k">new</span> view.<span class="f">constructor</span>(view.buffer.<span class="f">slice</span>(view.byteOffset, view.byteOffset + view.byteLength));
+copy[<span class="n">0</span>] = <span class="n">99</span>;
+console.<span class="f">log</span>(<span class="s">'orig:'</span>, [...orig], <span class="s">'| view:'</span>, [...view], <span class="s">'| copy:'</span>, [...copy]);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">orig: [ 10, 20, 30 ] | view: [ 20, 30 ] | copy: [ 99, 30 ]</pre><p>Slicing with <b><code>byteOffset</code> &amp; <code>byteLength</code></b> clones only the subarray's window into a brand-new <code>ArrayBuffer</code> — zero accidental shared memory.</p></div>
+  <h3>Step 4: Handle <code>Map</code> and <code>Set</code> (register shell BEFORE recursing)</h3>
+      <p><b>What:</b> Allocate <code>const copy = new Map(); seen.set(val, copy);</code> then <code>for (const [k, v] of val) copy.set(deepClone(k, seen), deepClone(v, seen));</code> — cloning <b>both</b> keys AND values. <b>Why:</b> Same for <code>Set</code>: <code>seen.set(val, copy)</code> before adding <code>deepClone(item, seen)</code> — handles self-referencing <code>set.add(set)</code>!</p>
+      
+  
+  
+  
+  <h3>Step 5: Handle <code>Array</code> &amp; plain/class objects (preserve prototype)</h3>
+      <p><b>What:</b> Allocate <code>Array.isArray(val) ? [] : Object.create(Object.getPrototypeOf(val))</code>, then <b><code>seen.set(val, copy)</code></b> immediately. <b>Why:</b> Loop <code>Reflect.ownKeys(val)</code> so both string AND <code>Symbol</code> own keys are copied (watch descriptors if copying non-enumerables or getters/setters).</p>
+      
+  
+  
+  
+  <h3>Step 6: Know when to use <code>structuredClone()</code> vs custom</h3>
+      <p><b>What:</b> <code>structuredClone()</code> is native C++ fast and handles cycles + <code>Date</code>/<code>RegExp</code>/<code>Map</code>/<code>Set</code>/<code>TypedArray</code>/<code>BigInt</code> — <b>but</b> throws <code>DataCloneError</code> on <b>functions</b>, <b>DOM nodes</b>, and <b>Symbols</b> (and strips custom class prototypes/getters). <b>Why:</b> Mention <code>WeakMap</code> vs <code>Map</code> too: <code>WeakMap</code> lets temporary clone graphs be garbage-collected automatically if an error aborts mid-clone.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact graph-preserving deep clone surviving cycles, shared refs, <code>Date</code>, <code>RegExp.lastIndex</code>, <code>Map</code>, <code>Set</code>, <code>ArrayBuffer</code>, <code>TypedArray</code>, <code>DataView</code>, <code>Symbol</code> keys, and cross-realm values.</p><p><b>What it does not:</b> Does <b>not</b> clone DOM nodes, closures inside functions, or private <code>#fields</code> (native <code>structuredClone</code> throws <code>DataCloneError</code> on those too).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><code>subarray</code> <code>byteOffset</code> + <code>byteLength</code> buffer cloning</h3><p>Always <b>prefer <code>structuredClone()</code></b> in modern application code unless you specifically need functions, custom class prototypes, <code>Symbol</code> keys, <code>RegExp.lastIndex</code>, or getter/descriptor preservation.</p><h3>Preserving <code>RegExp.lastIndex</code> &amp; <code>Reflect.ownKeys</code></h3><p>Watch <b><code>subarray()</code> offset bug</b>: <code>new Uint8Array(view.buffer.slice(0))</code> copies the <em>entire</em> underlying buffer (even bytes outside the subarray). Always slice <code>(view.byteOffset, view.byteOffset + view.byteLength)</code>!</p><h3>Quick verification tests</h3><ul><li><b>Self-cycle.</b> <code>a.self = a</code> → <code>c.self === c &amp;&amp; c !== a</code>.</li><li><b>Mutating cloned <code>TypedArray</code> / <code>Map</code> / <code>Date</code>.</b> Never mutates the original.</li><li><b>Shared reference preserved.</b> <code>orig.x === orig.y</code> → <code>clone.x === clone.y</code> (same DAG shape).</li></ul><h3>Getter/descriptor cloning vs simple assignment</h3><p>Copy <b>non-zero <code>RegExp.lastIndex</code></b> — stateful regexes with <code>/g</code> or <code>/y</code> flags silently break if you only call <code>new RegExp(r.source, r.flags)</code>.</p><h3>Comparing <code>deepClone</code> with <code>deepEqual</code> (dual graph traversal)</h3><p>Mention <b>descriptor subtlety</b>: if an object has a getter <code>get full()</code>, reading <code>val[key]</code> invokes it and turns it into a static data property; using <code>Object.getOwnPropertyDescriptor</code> preserves getters/setters &amp; writability intact (except on <code>Array.length</code>, which is handled safely via <code>[]</code>!).</p>
+  <h4>Complete <code>deepClone</code> architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Complete deepClone architecture"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Solution</th></tr></thead>
+  <tbody><tr><th scope="row">Cycles &amp; shared DAGs</th><td><code>WeakMap</code> (<code>seen.set(val, copy)</code> <b>before</b> recursing)</td></tr><tr><th scope="row">Cross-realm safety</th><td><code>Object.prototype.toString.call(val)</code> (beats <code>instanceof</code>)</td></tr><tr><th scope="row"><code>Date</code> / <code>RegExp</code></th><td><code>new Date(val.getTime())</code> / <code>new RegExp(source, flags)</code> + <code>lastIndex</code></td></tr><tr><th scope="row"><code>Map</code> / <code>Set</code></th><td>Register empty shell first, recursively clone <b>keys AND values</b></td></tr><tr><th scope="row">Binary views</th><td><code>ArrayBuffer.isView(val)</code> -&gt; clone <code>(byteOffset, byteOffset + byteLength)</code></td></tr><tr><th scope="row">Keys &amp; proto</th><td><code>Object.create(Object.getPrototypeOf(val))</code> + <code>Reflect.ownKeys(val)</code></td></tr></tbody></table></div>
+  <p>Passing a default <code>seen = new WeakMap()</code> scopes the cache per top-level call — zero stale state across calls.</p>
+  
+  <h3>Cross-realm trap</h3><ul><li><b>Why <code>val instanceof Date</code> fails.</b> A <code>Date</code> created inside an <code>&lt;iframe&gt;</code> or Node <code>vm</code> has a <em>different</em> <code>Date.prototype</code>, so <code>instanceof Date</code> returns <code>false</code>!</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verification:</b> verify cycles, <code>Date</code>, <code>RegExp.lastIndex</code>, <code>Map</code>, <code>Set</code>, <code>Uint8Array</code> subarray, <code>Symbol</code> key, and <code>orig !== clone</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> re = <span class="s">/a/g</span>; re.<span class="f">exec</span>(<span class="s">'aba'</span>);
+<span class="k">const</span> cloned = <span class="k">new</span> <span class="f">RegExp</span>(re.source, re.flags); cloned.lastIndex = re.lastIndex;
+console.<span class="f">log</span>(<span class="s">'orig lastIndex:'</span>, re.lastIndex, <span class="s">'| cloned:'</span>, cloned.lastIndex);</code></pre></div><p><b>You should see:</b> <code>orig lastIndex: 1 | cloned: 1</code> — stateful regex cursor preserved!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>register the shell in <code>WeakMap</code> before recursing</b>, use <b>realm-safe <code>toString</code> tags</b>, slice <b><code>TypedArray</code> by <code>byteOffset/byteLength</code></b>, preserve <b><code>RegExp.lastIndex</code> + <code>Symbol</code> keys + prototype</b>, and state clearly when <b><code>structuredClone()</code></b> is the right default.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone" target="_blank" rel="noopener noreferrer">MDN: <code>structuredClone()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap" target="_blank" rel="noopener noreferrer">MDN: <code>WeakMap</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer/isView" target="_blank" rel="noopener noreferrer">MDN: <code>ArrayBuffer.isView()</code> &amp; Typed Arrays</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run one comprehensive check covering circular refs, <code>Date</code>, <code>RegExp.lastIndex</code>, <code>Map</code>, <code>Set</code>, <code>Uint8Array</code>, and <code>Symbol</code> keys:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Cycle-safe deepClone covering all JS built-ins</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">deepClone</span>(value, seen = <span class="k">new</span> <span class="f">WeakMap</span>()) {
+  <span class="c">// 1. Primitives &amp; functions</span>
+  <span class="k">if</span> (value === <span class="n">null</span> || <span class="k">typeof</span> value !== <span class="s">'object'</span>) <span class="k">return</span> value;
+
+  <span class="c">// 2. Break cycles &amp; preserve shared DAG references</span>
+  <span class="k">if</span> (seen.<span class="f">has</span>(value)) <span class="k">return</span> seen.<span class="k">get</span>(value);
+
+  <span class="k">const</span> tag = Object.prototype.toString.<span class="f">call</span>(value); <span class="c">// cross-realm safe!</span>
+
+  <span class="c">// 3. Leaf built-ins</span>
+  <span class="k">if</span> (tag === <span class="s">'[object Date]'</span>) <span class="k">return</span> <span class="k">new</span> <span class="f">Date</span>(value.<span class="f">getTime</span>());
+  <span class="k">if</span> (tag === <span class="s">'[object RegExp]'</span>) {
+    <span class="k">const</span> copy = <span class="k">new</span> <span class="f">RegExp</span>(value.source, value.flags);
+    copy.lastIndex = value.lastIndex; <span class="c">// preserve stateful /g or /y cursor!</span>
+    <span class="k">return</span> copy;
+  }
+  <span class="k">if</span> (tag === <span class="s">'[object ArrayBuffer]'</span>) <span class="k">return</span> value.<span class="f">slice</span>(<span class="n">0</span>);
+  <span class="k">if</span> (ArrayBuffer.<span class="f">isView</span>(value)) {
+    <span class="k">const</span> bufCopy = value.buffer.<span class="f">slice</span>(value.byteOffset, value.byteOffset + value.byteLength);
+    <span class="k">if</span> (tag === <span class="s">'[object DataView]'</span>) <span class="k">return</span> <span class="k">new</span> <span class="f">DataView</span>(bufCopy);
+    <span class="k">return</span> <span class="k">new</span> value.<span class="f">constructor</span>(bufCopy); <span class="c">// Uint8Array, Int32Array, Float64Array, etc.</span>
+  }
+
+  <span class="c">// 4. Container built-ins (register in seen BEFORE recursing!)</span>
+  <span class="k">if</span> (tag === <span class="s">'[object Map]'</span>) {
+    <span class="k">const</span> copy = <span class="k">new</span> <span class="f">Map</span>();
+    seen.<span class="k">set</span>(value, copy);
+    <span class="k">for</span> (<span class="k">const</span> [k, v] <span class="k">of</span> value.<span class="f">entries</span>()) {
+      copy.<span class="k">set</span>(<span class="f">deepClone</span>(k, seen), <span class="f">deepClone</span>(v, seen));
+    }
+    <span class="k">return</span> copy;
+  }
+  <span class="k">if</span> (tag === <span class="s">'[object Set]'</span>) {
+    <span class="k">const</span> copy = <span class="k">new</span> <span class="f">Set</span>();
+    seen.<span class="k">set</span>(value, copy);
+    <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> value.<span class="f">values</span>()) {
+      copy.<span class="f">add</span>(<span class="f">deepClone</span>(item, seen));
+    }
+    <span class="k">return</span> copy;
+  }
+
+  <span class="c">// 5. Arrays &amp; objects (preserve prototype + Symbol &amp; string own keys!)</span>
+  <span class="k">const</span> copy = Array.<span class="f">isArray</span>(value)
+    ? <span class="k">new</span> <span class="f">Array</span>(value.length)
+    : Object.<span class="f">create</span>(Object.<span class="f">getPrototypeOf</span>(value));
+  seen.<span class="k">set</span>(value, copy);
+
+  <span class="k">for</span> (<span class="k">const</span> key <span class="k">of</span> Reflect.<span class="f">ownKeys</span>(value)) {
+    <span class="k">const</span> desc = Object.<span class="f">getOwnPropertyDescriptor</span>(value, key);
+    <span class="k">if</span> (!desc) <span class="k">continue</span>;
+    <span class="k">if</span> (<span class="s">'value'</span> <span class="k">in</span> desc) {
+      desc.value = <span class="f">deepClone</span>(desc.value, seen);
+    }
+    Object.<span class="f">defineProperty</span>(copy, key, desc);
+  }
+  <span class="k">return</span> copy;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>seen.has(value)</code> immediately returns the cached shell clone, breaking self-cycles (<code>a.self = a</code>) and preserving shared DAG structure.</p><p><code>Object.prototype.toString.call(value)</code> detects <code>Date</code>, <code>RegExp</code>, <code>ArrayBuffer</code>, <code>Map</code>, <code>Set</code> safely even across iframes or Node <code>vm</code> realms.</p><p><code>value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)</code> handles <code>TypedArray.subarray()</code> without leaking extra buffer bytes.</p><p><code>Reflect.ownKeys(value)</code> + <code>Object.defineProperty</code> copies string keys, <code>Symbol</code> keys, descriptors, and getters/setters while keeping the prototype chain intact.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify every built-in &amp; cycle invariant</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> sym = <span class="f">Symbol</span>(<span class="s">'id'</span>);
+<span class="k">const</span> re = <span class="s">/x/g</span>; re.<span class="f">exec</span>(<span class="s">'axb'</span>);
+<span class="k">const</span> orig = {
+  date: <span class="k">new</span> <span class="f">Date</span>(<span class="n">1700000000000</span>),
+  re,
+  map: <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'k'</span>, { n: <span class="n">1</span> }]]),
+  <span class="k">set</span>: <span class="k">new</span> <span class="f">Set</span>([{ s: <span class="n">2</span> }]),
+  bytes: <span class="k">new</span> <span class="f">Uint8Array</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]).<span class="f">subarray</span>(<span class="n">1</span>, <span class="n">3</span>),
+  [sym]: <span class="s">'secret'</span>
+};
+orig.self = orig;
+
+<span class="k">const</span> copy = <span class="f">deepClone</span>(orig);
+copy.bytes[<span class="n">0</span>] = <span class="n">99</span>;
+copy.map.<span class="k">get</span>(<span class="s">'k'</span>).n = <span class="n">42</span>;
+console.<span class="f">log</span>(<span class="s">'cycle ok:'</span>, copy.self === copy &amp;&amp; copy !== orig);
+console.<span class="f">log</span>(<span class="s">'date ok:'</span>, copy.date.<span class="f">getTime</span>() === orig.date.<span class="f">getTime</span>() &amp;&amp; copy.date !== orig.date);
+console.<span class="f">log</span>(<span class="s">'re.lastIndex:'</span>, copy.re.lastIndex);
+console.<span class="f">log</span>(<span class="s">'orig bytes/map untouched:'</span>, [...orig.bytes], orig.map.<span class="k">get</span>(<span class="s">'k'</span>).n);
+console.<span class="f">log</span>(<span class="s">'symbol ok:'</span>, copy[sym]);</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>cycle ok: true
+date ok: true
+re.lastIndex: 2
+orig bytes/map untouched: [ 2, 3 ] 1
+symbol ok: secret</samp></pre>
+    <div class="notes"><p>Every built-in, subarray buffer, <code>RegExp.lastIndex</code>, <code>Symbol</code> key, and circular reference passes cleanly.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/deep-clone-full">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why register <code>seen.set(value, copy)</code> <em>before</em> recursing?</h4><p><b>Task:</b> What happens if you write <code>const copy = cloneChildren(value); seen.set(value, copy);</code> on <code>a.self = a</code>?</p>
+      <details><summary>Show a hint</summary><p>Is <code>a</code> inside <code>seen</code> during recursion?</p></details><details><summary>Show the answer</summary><p>No <code>seen.has(a)</code> is <code>false</code> on every recursive call → <b><code>RangeError: Maximum call stack size exceeded</code></b>.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the <code>TypedArray</code> subarray bug</h4><p><b>Task:</b> A dev clones <code>const sub = new Uint8Array([1,2,3,4]).subarray(2, 4)</code> using <code>new sub.constructor(sub.buffer.slice(0))</code>. What is <code>cloned.length</code>?</p>
+      <details><summary>Show a hint</summary><p>What does <code>sub.buffer</code> point to?</p></details><details><summary>Show the answer</summary><p><code>cloned.length</code> is <b><code>4</code></b> (<code>[1,2,3,4]</code>), NOT <code>2</code> (<code>[3,4]</code>). Always pass <code>(sub.byteOffset, sub.byteOffset + sub.byteLength)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Why use <code>Object.prototype.toString.call(val)</code>?</h4><p><b>Task:</b> Give one real environment where <code>val instanceof Date</code> returns <code>false</code> even though <code>val</code> IS a real <code>Date</code>.</p>
+      <details><summary>Show a hint</summary><p>Multiple JS realms.</p></details><details><summary>Show the answer</summary><p>Cross-iframe objects or Node <code>vm.runInNewContext</code> realms (each realm has its own <code>Date</code> constructor).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>JSON.parse(JSON.stringify(x))</code> is a safe deep clone.</p><p><b>Reality:</b> Destroys <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, <code>undefined</code>, <code>NaN</code>, <code>Infinity</code>, <code>Symbol</code>s and crashes on cycles.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>structuredClone()</code> clones every JS value including functions and DOM nodes.</p><p><b>Reality:</b> It throws <b><code>DataCloneError</code></b> on functions, DOM nodes, and strips class prototypes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>instanceof Date</code> works safely everywhere in browsers and Node.</p><p><b>Reality:</b> Fails across iframes / Node <code>vm</code> realms — use <b><code>Object.prototype.toString.call(val)</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>new RegExp(r.source, r.flags)</code> copies everything about a <code>RegExp</code>.</p><p><b>Reality:</b> It resets <b><code>lastIndex</code></b> to <code>0</code> on <code>/g</code> and <code>/y</code> regexes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>new Map()</code> and <code>new WeakMap()</code> are interchangeable for <code>seen</code>.</p><p><b>Reality:</b> <code>WeakMap</code> allows garbage collection and never holds strong refs to source objects if cloning fails partway.</p></div><h3>Mistakes to avoid</h3><ul><li>Calling <code>seen.set(val, copy)</code> <em>after</em> recursing (infinite loop on cycles).</li><li>Cloning <code>Map</code> values without cloning <code>Map</code> <b>keys</b> too.</li><li>Copying <code>value.buffer.slice(0)</code> without <code>byteOffset</code> / <code>byteLength</code> on <code>TypedArray</code> views.</li><li>Using <code>Object.keys()</code> and silently dropping <code>Symbol</code> own keys.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>In production I reach for structuredClone first, because it natively handles cycles, Date, RegExp, Map, Set, ArrayBuffer and TypedArrays. When writing a custom deepClone — for example to keep Symbol keys, prototypes, RegExp.lastIndex or functions — I pass a WeakMap named seen to break cycles and preserve shared references. I detect built-ins with Object.prototype.toString.call for cross-realm safety, clone TypedArrays using byteOffset and byteLength so subarrays stay exact, copy RegExp.lastIndex, and for containers like Map, Set, arrays and objects I always create the empty shell and call seen.set before recursing into children or keys. Finally I copy string and Symbol keys using Reflect.ownKeys and property descriptors.</p><p>Note that if a graph contains deeply nested non-cyclic objects (50,000 levels deep), switching recursion to an explicit stack prevents stack overflow just like iterative array flattening.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why <code>seen.set(value, copy)</code> before recursing?</summary><p>Ensures self-cycles and mutual cycles immediately resolve to the shell clone instead of recursing forever.</p></details><details><summary>Why slice with <code>byteOffset</code> and <code>byteLength</code>?</summary><p>A <code>subarray()</code> shares its parent <code>ArrayBuffer</code>; slicing <code>(0)</code> copies bytes outside the view.</p></details><details><summary>What does <code>Reflect.ownKeys</code> catch that <code>Object.keys</code> misses?</summary><p><code>Symbol</code> keys and non-enumerable own keys.</p></details><details><summary>When does <code>structuredClone()</code> throw?</summary><p>On functions, DOM nodes, Symbols, and objects containing non-cloneable host handles.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> When must <code>seen.set(value, copy)</code> be called to prevent infinite recursion on cycles?</summary><h4>Answer</h4><p><b>Before</b> recursing into any child property, Map key/value, or Set item.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which built-in API should you prefer over <code>JSON.parse(JSON.stringify(x))</code>?</summary><h4>Answer</h4><p><code>structuredClone(x)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which <code>RegExp</code> property gets lost by <code>new RegExp(r.source, r.flags)</code>?</summary><h4>Answer</h4><p><code>lastIndex</code> (stateful cursor for <code>/g</code> and <code>/y</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why use <code>Object.prototype.toString.call(x)</code> instead of <code>x instanceof Date</code>?</summary><h4>Answer</h4><p>Works safely across iframes and Node <code>vm</code> realms.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What bug happens if you clone a <code>Uint8Array.subarray</code> via <code>value.buffer.slice(0)</code>?</summary><h4>Answer</h4><p>Copies the entire backing buffer instead of just the subarray's <code>[byteOffset, byteOffset + byteLength]</code> slice.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which JS method returns both string AND <code>Symbol</code> own keys?</summary><h4>Answer</h4><p><code>Reflect.ownKeys(value)</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Prefer <b><code>structuredClone()</code></b> in app code; custom <code>deepClone</code> handles <b>fn, <code>Symbol</code>, proto, <code>lastIndex</code></b>.</li><li>Always <b><code>seen.set(val, copy)</code> BEFORE recursing</b> (<code>WeakMap</code> for GC safety).</li><li>Use <b>realm-safe <code>Object.prototype.toString.call()</code></b> and <b><code>byteOffset/byteLength</code></b> for <code>TypedArray</code>.</li><li>Clone <b>both Map keys &amp; values</b>, preserve <b><code>RegExp.lastIndex</code></b>, copy via <b><code>Reflect.ownKeys</code></b>.</li><li>Watch <code>Array.prototype.subarray</code> views sharing a larger backing <code>ArrayBuffer</code>.</li><li>Keep <code>seen = new WeakMap()</code> scoped as a default parameter (never a module global).</li></ul><p><b>The one rule to remember:</b> Register the shell in <code>WeakMap</code> first, respect cross-realm tags and buffer offsets, and copy <code>Symbol</code> keys too.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/shallow-deep-copy.html">Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a> <span class="tag Easy">Easy</span></li><li><a href="../js/deep-equal.html">Implement deepEqual: objects, arrays, Dates, Maps, Sets, NaN and cycles</a> <span class="tag Medium">Medium</span></li><li><a href="../js/find-memory-leak.html">Find and fix a memory leak: listeners, detached DOM nodes and caches</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/deep-clone-full">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/custom-modal-overlay.html"><small>Previous</small>Custom Modal Overlay (native DOM, accessible)</a><a class="next" href="../vanilla/pubsub-broker.html"><small>Next</small>Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

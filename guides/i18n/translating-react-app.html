@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Translating a React app: message catalogs, ICU MessageFormat, loading locales and fallbacks · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/translating-react-app">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/i18n">Internationalisation</a></li><li aria-current="page">translating-react-app</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">translating-react-app</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/internationalisation">internationalisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/message-catalogs">message catalogs</a><a class="tag chip concept-chip" href="../../index.html#/tag/code-splitting">code splitting</a></p>
+  <h1>Translating a React app: message catalogs, ICU MessageFormat, loading locales and fallbacks</h1>
+  <p class="lede">You will be able to set up translations in a React app: texts in catalogs, plurals and gaps in ICU format, only one language loaded, a safe fallback, and links inside sentences without cutting them into pieces.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you organise translations in a React app?</li><li>What is ICU MessageFormat?</li><li>How do you load only the language that is needed?</li><li>How do you translate a sentence with a link in it?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want to see that you treat texts as data with rules, that you don't send all languages to every user, and that a missing translation never shows an empty button.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Message</dt><dd>One text the user sees, usually a whole sentence.</dd></div><div><dt>Message catalog</dt><dd>All messages for one language, usually a JSON file.</dd></div><div><dt>Key</dt><dd>The name of a message in the code, such as <code>cart.items</code>.</dd></div><div><dt>Placeholder</dt><dd>A named gap in a message: <code>Hello {name}</code>.</dd></div><div><dt>ICU MessageFormat</dt><dd>A common way to write messages with gaps, plurals and choices.</dd></div><div><dt>plural</dt><dd>The ICU part that chooses a form by number.</dd></div><div><dt>select</dt><dd>The ICU part that chooses by a value, such as a role.</dd></div><div><dt>Rich text</dt><dd>A message with marked parts, such as <code>&lt;link&gt;terms&lt;/link&gt;</code>.</dd></div><div><dt>Namespace</dt><dd>A group of messages, for example for one page.</dd></div><div><dt>Fallback</dt><dd>What you show if a message is missing: usually another language.</dd></div><div><dt>Extraction</dt><dd>A tool collects all messages from the code into a file for translators.</dd></div><div><dt>Provider</dt><dd>A component that gives the current language and messages to the whole app.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sheet music for an orchestra</h4><p>The musicians do not invent the notes. Each gets a sheet for the same piece, written for their instrument. You hand out only the sheet each player needs, not the whole library. If a page is missing, they play from a simpler version instead of stopping.</p>
+    <ul><li><b>The piece</b> Your app.</li><li><b>A sheet for each instrument</b> A catalog for each language.</li><li><b>Only the sheet they need</b> Load one language.</li><li><b>The simpler version</b> The fallback language.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Find the language from the URL or the user's setting<small>language</small></div><div><b>2</b> Load the catalog for this language and page<small>load</small></div><div><b>3</b> A provider passes it to the app<small>provide</small></div><div><b>4</b> Components ask for a message by key, with values<small>ask by key</small></div><div><b>5</b> Missing messages use the fallback and are reported<small>fallback</small></div></div>
+    <figcaption>Components know keys and values. They never know which language is active.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In a translated app, a component does not contain text. It asks for a message: <code>t('cart.items', { count: 3 })</code>. The messages are in one file for each language, called a catalog. A provider at the top loads the right catalog and gives the function <code>t</code> to all components. Libraries such as FormatJS (react-intl), i18next, next-intl and Lingui do this work. They differ in details, but the idea is the same.</p><p>Messages need rules. ICU MessageFormat writes these rules inside the message: <code>{count, plural, one {# item} other {# items}}</code>. The <code>#</code> becomes the number. A Polish translator can add <code>few</code> and <code>many</code> without any change in the code. With <code>select</code> you choose by a word, for example a role. Links inside sentences work with tags: <code>I accept the &lt;link&gt;terms&lt;/link&gt;</code>. The translator moves the tag to the right place, and your code decides what the link is.</p><p>Then think about loading. Twenty languages with 200 KB each should not be in your bundle. Load only the active one with a dynamic import, and split it by page if it is large. On a server you can choose the messages for each request and send only what client components need. Finally, plan for missing texts. New features are often released before all translations are ready. Show the fallback language, report the key, and let the build fail only if the source language itself has a gap.</p><h3>Step 1: Use a library</h3>
+      <p><b>What:</b> Choose one that supports ICU, TypeScript and your framework. <b>Why:</b> Plurals, caching and loading are solved and tested.</p>
+      
+  
+  
+  
+  <h3>Step 2: Write messages as whole sentences</h3>
+      <p><b>What:</b> With named gaps, a plural where there is a number, and a comment for translators. <b>Why:</b> 'Open' could be a verb or a state. Only context makes it clear.</p>
+      
+  
+  
+  
+  <h4>ICU MessageFormat in five examples</h4><div class="scroll" tabindex="0" role="region" aria-label="ICU MessageFormat in five examples"><table>
+  <thead><tr><th scope="col">Need</th><th scope="col">Message</th></tr></thead>
+  <tbody><tr><th scope="row">Gap</th><td><code>Hello {name}</code></td></tr><tr><th scope="row">Plural</th><td><code>{count, plural, =0 {No items} one {# item} other {# items}}</code></td></tr><tr><th scope="row">Choice</th><td><code>{role, select, admin {Manage users} other {View users}}</code></td></tr><tr><th scope="row">Number and date</th><td><code>{price, number, ::currency/EUR}</code> and <code>{day, date, medium}</code></td></tr><tr><th scope="row">Link</th><td><code>I accept the &lt;link&gt;terms&lt;/link&gt;</code></td></tr></tbody></table></div>
+  <p><code>other</code> is required in plural and select. <code>=0</code> is an exact number and wins over the categories.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>A tiny version of the plural rule, to see what the library does:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> messages = {
+  en: { zero: <span class="s">'Your cart is empty'</span>, one: <span class="s">'# item'</span>, other: <span class="s">'# items'</span> },
+  pl: { zero: <span class="s">'Koszyk jest pusty'</span>, one: <span class="s">'# produkt'</span>, few: <span class="s">'# produkty'</span>, many: <span class="s">'# produktów'</span>, other: <span class="s">'# produktu'</span> },
+};
+<span class="k">const</span> items = (locale, n) =&gt; {
+  <span class="k">const</span> m = messages[locale];
+  <span class="k">const</span> text = n === <span class="n">0</span> ? m.zero : m[<span class="k">new</span> Intl.<span class="f">PluralRules</span>(locale).<span class="f">select</span>(n)] ?? m.other;
+  <span class="k">return</span> text.<span class="f">replace</span>(<span class="s">'#'</span>, n);
+};
+<span class="k">for</span> (<span class="k">const</span> n <span class="k">of</span> [<span class="n">0</span>, <span class="n">1</span>, <span class="n">3</span>, <span class="n">5</span>]) console.<span class="f">log</span>(<span class="f">items</span>(<span class="s">'en'</span>, n), <span class="s">'|'</span>, <span class="f">items</span>(<span class="s">'pl'</span>, n));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Your cart is empty | Koszyk jest pusty
+1 item | 1 produkt
+3 items | 3 produkty
+5 items | 5 produktów</pre><p>The code never mentions English or Polish grammar. All of it is in the messages.</p></div>
+  <h3>Step 3: Handle links with tags</h3>
+      <p><b>What:</b> <code>t.rich('terms', { link: (text) =&gt; &lt;a href='/terms'&gt;{text}&lt;/a&gt; })</code>. <b>Why:</b> Cutting the sentence into three messages forces English word order on everyone.</p>
+      
+  
+  
+  
+  <h3>Step 4: Load one language</h3>
+      <p><b>What:</b> <code>await import('./messages/' + locale + '.json')</code>. <b>Why:</b> Users do not pay for nineteen languages they can't read.</p>
+      
+  
+  
+  
+  <h4>Where should the messages come from?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where should the messages come from?"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">Good</th><th scope="col">Less good</th></tr></thead>
+  <tbody><tr><th scope="row">All languages in the bundle</th><td>Simple</td><td>Every user downloads everything</td></tr><tr><th scope="row">Dynamic import for each language</th><td>Small, cached, works offline later</td><td>New texts need a deployment</td></tr><tr><th scope="row">From a server or CDN at run time</th><td>Texts change without a deployment</td><td>One more request, and it can fail</td></tr><tr><th scope="row">Rendered on the server</th><td>Text is already in the HTML</td><td>Client components still need their messages</td></tr></tbody></table></div>
+  <p>Start with the second row, or the fourth in a framework such as Next.js.</p><h3>Step 5: Define the fallback</h3>
+      <p><b>What:</b> For example <code>de-AT</code> → <code>de</code> → <code>en</code>, and report each missing key. <b>Why:</b> A button with English text is better than a button with no text.</p>
+      
+  
+  
+  
+  <h3>Step 6: Check it automatically</h3>
+      <p><b>What:</b> Typed keys, a check for equal placeholders, and a pseudo-locale in tests. <b>Why:</b> A typo in a key should fail in the build and not in front of a user.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Texts that translators can change without developers, and small downloads for every user.</p><p><b>What it does not:</b> A library does not give you good translations. Screenshots, comments and a review by a native speaker do.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Automatic exchange with translators</h3><p>Once you're comfortable with the setup, connect it to a translation platform: extraction in CI sends new texts out, and finished ones come back as a pull request.</p><h3>Removing old messages</h3><p>Delete unused messages regularly. Old keys cost money in every language.</p><h3>Messages on the server</h3><p>Keep messages on the server where possible. With Server Components, most texts never need to reach the browser as JSON.</p><h3>Safe rich text</h3><p>Treat messages as code for security. A translated text should not be able to insert HTML.</p><h3>Turn these into messages</h3><ul><li><b><code>'Hi ' + name + '!'</code>.</b> <code>Hi {name}!</code></li><li><b><code>n + ' result' + (n === 1 ? '' : 's')</code>.</b> <code>{n, plural, one {# result} other {# results}}</code></li><li><b><code>Read our &lt;a&gt;guide&lt;/a&gt; first</code>.</b> <code>Read our &lt;link&gt;guide&lt;/link&gt; first</code></li></ul>
+  <h4>What goes wrong in translated apps</h4><div class="scroll" tabindex="0" role="region" aria-label="What goes wrong in translated apps"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>cart.items</code> is shown as text</th><td>Missing key and no fallback</td><td>Fallback language, typed keys</td></tr><tr><th scope="row">A short flash of English</th><td>The catalog is loaded after the first render</td><td>Load it before rendering, or render on the server</td></tr><tr><th scope="row">'{nmae}' appears</th><td>The translator changed a placeholder</td><td>Compare placeholders in CI</td></tr><tr><th scope="row">The bundle grew by 1 MB</th><td>All catalogs were imported</td><td>Dynamic import for each language</td></tr><tr><th scope="row">The date stays English after switching</th><td><code>Intl</code> was called without the locale</td><td>Use the library's formatters</td></tr></tbody></table></div>
+  <p>The third row is easy to check with a small script and saves many bugs.</p>
+  
+  <h3>Key or sentence as the id?</h3><ul><li><b>Key: <code>checkout.pay</code>.</b> Stable when the English text changes. You need to look up the text.</li><li><b>Sentence: <code>Pay now</code>.</b> Easy to read. A small change in English creates a new message.</li><li><b>Same English, different meaning.</b> Use two messages: 'Order' as a noun and as a verb.</li></ul>
+  <h3>What to measure</h3><ul><li>Missing messages for each language and release.</li><li>KB of messages for each page.</li><li>Days from a new text to its translation.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> names = (s) =&gt; [...s.<span class="f">matchAll</span>(<span class="s">/\{(\w+)/g</span>)].<span class="f">map</span>((m) =&gt; m[<span class="n">1</span>]).<span class="f">sort</span>().<span class="f">join</span>();
+<span class="k">const</span> en = { hi: <span class="s">'Hello {name}'</span>, left: <span class="s">'{days} days left'</span> };
+<span class="k">const</span> de = { hi: <span class="s">'Hallo {nmae}'</span>, left: <span class="s">'Noch {days} Tage'</span> };
+<span class="k">for</span> (<span class="k">const</span> key <span class="k">in</span> en) <span class="k">if</span> (<span class="f">names</span>(en[key]) !== <span class="f">names</span>(de[key])) console.<span class="f">log</span>(<span class="s">'check'</span>, key + <span class="s">':'</span>, <span class="f">names</span>(en[key]), <span class="s">'!='</span>, <span class="f">names</span>(de[key]));</code></pre></div><p><b>You should see:</b> <code>check hi: name != nmae</code>. Run a check like this for every language before merging.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer uses a library with ICU messages, loads one language, plans the fallback chain, keeps links inside the sentence, and checks keys and placeholders automatically.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://formatjs.github.io/docs/core-concepts/icu-syntax/" target="_blank" rel="noopener noreferrer">FormatJS: ICU Message syntax</a></li><li><a href="https://next-intl.dev/docs/usage/translations" target="_blank" rel="noopener noreferrer">next-intl: Rendering translations</a></li><li><a href="https://www.i18next.com/principles/fallback" target="_blank" rel="noopener noreferrer">i18next: Fallback</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The fallback chain on its own:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: react-intl with lazy loading and a fallback</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// messages/en.json</span>
+<span class="c">// {</span>
+<span class="c">//   &quot;cart.title&quot;: &quot;Your cart&quot;,</span>
+<span class="c">//   &quot;cart.items&quot;: &quot;{count, plural, =0 {Your cart is empty} one {# item} other {# items}}&quot;,</span>
+<span class="c">//   &quot;cart.terms&quot;: &quot;By ordering you accept our &lt;link&gt;terms&lt;/link&gt;.&quot;</span>
+<span class="c">// }</span>
+
+<span class="k">import</span> { IntlProvider, FormattedMessage, useIntl } <span class="k">from</span> <span class="s">'react-intl'</span>;
+<span class="k">import</span> en <span class="k">from</span> <span class="s">'./messages/en.json'</span>;                       <span class="c">// the fallback is always there</span>
+
+<span class="c">// 1. Only the active language is loaded</span>
+<span class="k">const</span> loaders = {
+  en: () =&gt; Promise.<span class="f">resolve</span>({ <span class="k">default</span>: en }),
+  de: () =&gt; <span class="k">import</span>(<span class="s">'./messages/de.json'</span>),
+  pl: () =&gt; <span class="k">import</span>(<span class="s">'./messages/pl.json'</span>),
+};
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">loadMessages</span>(locale) {
+  <span class="k">const</span> language = locale.<span class="f">split</span>(<span class="s">'-'</span>)[<span class="n">0</span>];                   <span class="c">// de-AT -&gt; de</span>
+  <span class="k">const</span> load = loaders[locale] ?? loaders[language] ?? loaders.en;
+  <span class="k">try</span> {
+    <span class="k">const</span> { <span class="k">default</span>: messages } = <span class="k">await</span> <span class="f">load</span>();
+    <span class="k">return</span> { ...en, ...messages };                         <span class="c">// English fills the gaps</span>
+  } <span class="k">catch</span> (error) {
+    <span class="f">reportError</span>(error);                                    <span class="c">// file could not be loaded</span>
+    <span class="k">return</span> en;
+  }
+}
+
+<span class="c">// 2. Load before the first render, so there is no flash</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">start</span>(root, locale) {
+  <span class="k">const</span> messages = <span class="k">await</span> <span class="f">loadMessages</span>(locale);
+  document.documentElement.lang = locale;
+  root.<span class="f">render</span>(
+    <span class="t">&lt;IntlProvider</span> <span class="a">locale</span>={locale} <span class="a">messages</span>={messages} <span class="a">defaultLocale</span>=<span class="s">&quot;en&quot;</span>&gt;
+      <span class="t">&lt;Cart</span> <span class="a">count</span>={<span class="n">3</span>} /&gt;
+    <span class="t">&lt;/IntlProvider</span>&gt;,
+  );
+}
+
+<span class="c">// 3. Components know only keys and values</span>
+<span class="k">function</span> <span class="f">Cart</span>({ count }) {
+  <span class="k">const</span> intl = <span class="f">useIntl</span>();
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span> <span class="a">aria-label</span>={intl.<span class="f">formatMessage</span>({ id: <span class="s">'cart.title'</span> })}&gt;
+      <span class="t">&lt;h2</span>&gt;<span class="t">&lt;FormattedMessage</span> <span class="a">id</span>=<span class="s">&quot;cart.title&quot;</span> /&gt;<span class="t">&lt;/h2</span>&gt;
+      <span class="t">&lt;p</span>&gt;<span class="t">&lt;FormattedMessage</span> <span class="a">id</span>=<span class="s">&quot;cart.items&quot;</span> <span class="a">values</span>={{ count }} <span class="s">/&gt;&lt;/</span>p&gt;
+      <span class="t">&lt;small</span>&gt;
+        <span class="t">&lt;FormattedMessage</span>
+          <span class="a">id</span>=<span class="s">&quot;cart.terms&quot;</span>
+          <span class="a">values</span>={{ link: (text) =&gt; <span class="t">&lt;a</span> <span class="a">href</span>=<span class="s">&quot;/terms&quot;</span>&gt;{text}<span class="t">&lt;/a</span>&gt; }}   <span class="c">// the translator places it</span>
+        /&gt;
+      <span class="t">&lt;/small</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>The messages are complete sentences. The plural rule and the place of the link are in the message.</p><p>Each language has its own file and is downloaded only when needed.</p><p><code>loadMessages</code> mixes English with the active language, so a missing text appears in English. If the file cannot be loaded, the app still works.</p><p>The messages are loaded before the first render, and <code>lang</code> is set at the same time.</p><p>The component contains no text. The link is given as a function, so it can stand anywhere in the sentence.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: From the most exact language to the safest</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> catalogs = {
+  en: { pay: <span class="s">'Pay now'</span>, help: <span class="s">'Help'</span> },
+  de: { pay: <span class="s">'Jetzt bezahlen'</span>, help: <span class="s">'Hilfe'</span> },
+  <span class="s">'de-CH'</span>: { help: <span class="s">'Hilfe &amp; Kontakt'</span> },
+};
+<span class="k">const</span> chain = (locale) =&gt; [...<span class="k">new</span> <span class="f">Set</span>([locale, locale.<span class="f">split</span>(<span class="s">'-'</span>)[<span class="n">0</span>], <span class="s">'en'</span>])];
+<span class="k">function</span> <span class="f">t</span>(locale, key) {
+  <span class="k">for</span> (<span class="k">const</span> l <span class="k">of</span> <span class="f">chain</span>(locale)) <span class="k">if</span> (catalogs[l]?.[key]) <span class="k">return</span> catalogs[l][key] + <span class="s">' ('</span> + l + <span class="s">')'</span>;
+  <span class="k">return</span> key;
+}
+console.<span class="f">log</span>(<span class="f">chain</span>(<span class="s">'de-CH'</span>).<span class="f">join</span>(<span class="s">' -&gt; '</span>));
+console.<span class="f">log</span>(<span class="f">t</span>(<span class="s">'de-CH'</span>, <span class="s">'help'</span>), <span class="s">'|'</span>, <span class="f">t</span>(<span class="s">'de-CH'</span>, <span class="s">'pay'</span>), <span class="s">'|'</span>, <span class="f">t</span>(<span class="s">'fr'</span>, <span class="s">'pay'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>de-CH -&gt; de -&gt; en
+Hilfe &amp; Kontakt (de-CH) | Jetzt bezahlen (de) | Pay now (en)</samp></pre>
+    <div class="notes"><p>Swiss German needs only the few texts that are different.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/translating-react-app">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Write the message</h4><p><b>Task:</b> Show 'No results', '1 result' or '5 results'. Write it in ICU format.</p>
+      <details><summary>Show a hint</summary><p>Three cases, one message.</p></details><details><summary>Show the answer</summary><p><code>{count, plural, =0 {No results} one {# result} other {# results}}</code></p></details></div><div class="exercise"><h4>Exercise 2: Fix the link</h4><p><b>Task:</b> Three messages are joined: 'Please read our', 'privacy policy', 'before you continue.'. What is the problem, and what is better?</p>
+      <details><summary>Show a hint</summary><p>Can a translator change the order?</p></details><details><summary>Show the answer</summary><p>The order is fixed to English. Use one message: <code>Please read our &lt;link&gt;privacy policy&lt;/link&gt; before you continue.</code></p></details></div><div class="exercise"><h4>Exercise 3: Find the flash</h4><p><b>Task:</b> Users with German settings see English for half a second. Why?</p>
+      <details><summary>Show a hint</summary><p>When is the catalog loaded?</p></details><details><summary>Show the answer</summary><p>It is loaded in an effect after the first render. Load it before rendering, or render the right language on the server.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Translation means a JSON file with words.</p><p><b>Reality:</b> It needs whole sentences, plural rules, context and a process.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should reuse 'Open' everywhere.</p><p><b>Reality:</b> The same English word can need different translations. Use one message for each meaning.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A missing translation should stop the release.</p><p><b>Reality:</b> Use a fallback and report it. Only the source language must be complete.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Developers should write plural logic in components.</p><p><b>Reality:</b> Put it into the message, because translators know the forms.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All languages can be in the bundle, text is small.</p><p><b>Reality:</b> Twelve languages with 80 KB are almost 1 MB.</p></div><h3>Mistakes to avoid</h3><ul><li>Cutting a sentence into pieces around a link.</li><li>Sending keys to translators without context.</li><li>Loading messages after the first render.</li><li>Putting translated text into <code>dangerouslySetInnerHTML</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I keep all texts in catalogs, one file for each language, and components ask for a message by key with values. I use a library like react-intl or next-intl, because plurals and loading are solved there. Messages are whole sentences in ICU format, so the plural rule is inside the message. English has one and other, and a Polish translator adds few and many without touching the code. For links I use tags inside the sentence, so the translator can move them, and the code decides what the tag renders. I load only the active language with a dynamic import, before the first render, or render it on the server, so there's no flash and no extra languages in the bundle. For missing texts there's a fallback chain, like de-CH, then de, then English, and each missing key is reported. In CI I check typed keys and compare placeholders between languages, and I test with a pseudo-locale to find hard-coded texts. Translators also get context, because a word like Open can be a verb or a state.</p><p>Show one ICU plural message. It proves you have really done this.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How does this work with Server Components?</summary><p>Load messages for each request on the server and render text there. Pass only the few messages that client components need.</p></details><details><summary>How do you get typed keys?</summary><p>Create the key type from the source catalog: <code>type Key = keyof typeof en</code>.</p></details><details><summary>How do you translate error messages from an API?</summary><p>The API sends a code and values. The client maps the code to a message.</p></details><details><summary>How do you switch the language without a reload?</summary><p>Load the new catalog, then update the provider, <code>lang</code>, <code>dir</code> and the URL.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>#</code> mean in an ICU plural?</summary><h4>Answer</h4><p>The formatted number.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you keep a link inside a translated sentence?</summary><h4>Answer</h4><p>With a tag in the message and a function in the code that renders it.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which plural form must always be there?</summary><h4>Answer</h4><p><code>other</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why load messages before the first render?</summary><h4>Answer</h4><p>Otherwise users see a flash of the wrong language or of keys.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is a fallback chain?</summary><h4>Answer</h4><p>The order of languages to try, such as <code>de-CH</code>, <code>de</code>, <code>en</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why do translators need context?</summary><h4>Answer</h4><p>The same English word can have several meanings.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Keys and values in components, sentences in catalogs.</li><li>ICU: gaps, plural, select, tags.</li><li>Load one language, before the first render.</li><li>Fallback and report, never an empty button.</li><li>Check placeholders in CI.</li><li>One message for each meaning.</li></ul><p><b>The one rule to remember:</b> Components ask, catalogs answer, and translators decide how the sentence is built.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../i18n/intl-apis.html">The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a> <span class="tag Medium">Medium</span></li><li><a href="../i18n/i18n-basics.html">Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</a> <span class="tag Easy">Easy</span></li><li><a href="../i18n/i18n-at-scale.html">Internationalisation at scale: routing, SEO, caching, rollouts and translation operations</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/internationalisation-and-localisation">Internationalisation and localisation</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/translating-react-app">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../i18n/dates-time-zones.html"><small>Previous</small>How do you store dates and time zones?</a><a class="next" href="../i18n/rtl-layout.html"><small>Next</small>Layout for any language: RTL, bidirectional text, logical CSS properties and text expansion</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

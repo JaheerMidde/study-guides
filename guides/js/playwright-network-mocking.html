@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Mocking network requests in Playwright: route ordering, service workers, HAR replay and race-free waits · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/playwright-network-mocking">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">playwright-network-mocking</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">playwright-network-mocking</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a><a class="tag chip concept-chip" href="../../index.html#/tag/playwright">playwright</a><a class="tag chip concept-chip" href="../../index.html#/tag/network">network</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a></p>
+  <h1>Mocking network requests in Playwright: route ordering, service workers, HAR replay and race-free waits</h1>
+  <p class="lede">You will be able to mock HTTP traffic reliably in Playwright — mastering <b>LIFO route ordering</b> (last registered wins!), bypassing or testing <b>service workers</b>, recording and replaying <b>HAR archives</b>, calling <b><code>route.fallback()</code></b> cleanly, and writing <b>race-free <code>waitForResponse</code> patterns</b> where the listener starts <em>before</em> the click.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>If you register two <code>page.route('/api/**', ...)</code> handlers, which one runs first — and how do you chain them?</li><li>Why can a Service Worker completely hide network calls from <code>page.route()</code>?</li><li>How do you wait for a network response without introducing a race condition?</li><li>When should you use <code>page.routeFromHAR()</code> vs handwritten mocks vs real staging endpoints?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Hard E2E testing scenario checks whether you know the real failure modes of <code>page.route()</code>: why a second mock overrides the first (LIFO), why requests vanish behind a Service Worker, how HAR replay drifts over time, and why awaiting a response <em>after</em> clicking causes classic race conditions.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>page.route(url, handler)</code></dt><dd>Playwright interceptor that captures matching HTTP requests from the browser page before they leave.</dd></div><div><dt><code>context.route()</code></dt><dd>Same interceptor attached to the whole browser context — catches requests across popups and new tabs too.</dd></div><div><dt>LIFO ordering</dt><dd>Last-In, First-Out: Playwright evaluates the <b>most recently registered</b> matching route handler <b>first</b>!</dd></div><div><dt><code>route.fallback()</code></dt><dd>Hands the request down to the <em>previous</em> matching route handler instead of letting it hit the real network.</dd></div><div><dt><code>route.continue()</code></dt><dd>Lets the request proceed to the real network (optionally modifying headers, URL or POST body) — skips earlier <code>page.route</code> handlers.</dd></div><div><dt><code>route.fulfill()</code></dt><dd>Immediately replies with a synthetic status, headers and JSON/body without touching the backend.</dd></div><div><dt><code>serviceWorkers: 'block'</code></dt><dd>Context option that prevents a Service Worker from intercepting requests before Playwright sees them (older PW needed <code>allow</code> vs <code>block</code> care).</dd></div><div><dt>HAR (HTTP Archive)</dt><dd>JSON recording of real browser requests and responses that <code>page.routeFromHAR()</code> can replay deterministically.</dd></div><div><dt><code>update: true</code> (HAR)</dt><dd>Playwright flag that refreshes a recorded HAR file from the live backend during controlled maintenance runs.</dd></div><div><dt>Race-free wait</dt><dd>Creating <code>const resPromise = page.waitForResponse(...)</code> <b>before</b> <code>await button.click()</code> so fast responses are never missed.</dd></div><div><dt>Glob vs RegExp matcher</dt><dd>Passing <code>'**/api/users*'</code> (easy glob) vs <code>/\/api\/users\/\d+$/</code> (precise regex) or a predicate <code>(url) =&gt; ...</code>.</dd></div><div><dt>Mock drift</dt><dd>When mocked JSON stays green in CI while the real backend changed a field name or status code in production.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A stack of mailroom sorting rules</h4><p>Think of each <code>page.route()</code> call as taping a new sticky note on <b>top</b> of the mailroom desk.</p>
+    <ul><li><b>LIFO order</b> When a letter arrives, the clerk reads the <b>top (newest)</b> sticky note first!</li><li><b><code>route.fallback()</code> vs <code>route.continue()</code></b> <code>fallback()</code> says <em>'not mine — read the sticky note underneath'</em>; <code>continue()</code> says <em>'send it straight to the post office'</em>!</li><li><b>Service Worker</b> Like an eager roommate grabbing the mail at the curb <em>before</em> it reaches the mailroom desk — unless you block them or mock at context level.</li><li><b>Race-free <code>waitForResponse</code></b> Tell the clerk <em>'watch for reply #42'</em> <b>before</b> you drop the letter in the chute — not after it might already be back.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Register broad fallback routes first, specific overrides last (LIFO)<small>LIFO stack</small></div><div><b>2</b> Chain handlers with <code>route.fallback()</code>, never <code>route.continue()</code><small><code>fallback()</code></small></div><div><b>3</b> Handle Service Workers explicitly (<code>block</code> or test SW separately)<small>SW aware</small></div><div><b>4</b> Attach <code>waitForResponse()</code> <b>before</b> the triggering action<small><code>Promise.all</code></small></div><div><b>5</b> Use HAR replay for read-heavy flows; pair with contract checks<small>no mock drift</small></div></div>
+    <figcaption>In Playwright, <b>newest route wins (LIFO)</b>, <b><code>route.fallback()</code> chains</b>, and <b>listeners always start before clicks</b> — remember those three rules and 90% of mocking bugs vanish.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Playwright evaluates matching <code>page.route()</code> handlers in <b>LIFO (reverse registration) order</b> — the <b>last</b> matching handler registered runs <b>first</b>. That is <em>deliberate</em>: you can register a broad baseline mock in <code>beforeEach</code> (<code>**/api/**</code>), then override one endpoint inside a single test (<code>**/api/orders</code>) cleanly! If the specific handler decides not to handle a request (say, only mocking <code>POST</code> and passing <code>GET</code>), call <b><code>route.fallback()</code></b> so the earlier baseline handler gets its turn. Calling <code>route.continue()</code> skips remaining handlers and goes straight to the network.</p><p>A subtle production trap is <b>Service Workers</b>: because a Service Worker sits inside the browser between the page and the network, cached or SW-generated responses can bypass naive expectations or behave differently across Playwright versions. Configure <code>serviceWorkers: 'block'</code> in tests focused on UI mocking, and keep a dedicated test suite (with SW enabled) to verify offline/caching behaviour explicitly.</p><p>Finally, avoid the #1 E2E race condition: never <code>await page.click()</code> <em>then</em> <code>await page.waitForResponse()</code>. If the mocked reply returns in 2 ms, the event fires before <code>waitForResponse()</code> even starts listening! Always start both together with <code>Promise.all([page.waitForResponse(...), page.click(...)])</code>.</p><h3>Step 1: Register baseline routes first, overrides last (LIFO)</h3>
+      <p><b>What:</b> Put generic fallback mocks in <code>test.beforeEach</code> and test-specific overrides (like a <code>500</code> error for one endpoint) inside the individual <code>test(...)</code> block. <b>Why:</b> Because <b>last registered runs first</b>, the test-specific mock cleanly overrides the baseline without mutating global state.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify LIFO ordering in a tiny synchronous simulation:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> routes = [];
+routes.<span class="f">push</span>((req) =&gt; <span class="s">'baseline-200'</span>); <span class="c">// registered first (beforeEach)</span>
+routes.<span class="f">push</span>((req) =&gt; req === <span class="s">'POST'</span> ? <span class="s">'override-500'</span> : <span class="n">null</span>); <span class="c">// registered last (test)</span>
+<span class="k">function</span> <span class="f">dispatch</span>(req) {
+  <span class="k">for</span> (<span class="k">let</span> i = routes.length - <span class="n">1</span>; i &gt;= <span class="n">0</span>; i--) {
+    <span class="k">const</span> res = routes[i](req);
+    <span class="k">if</span> (res !== <span class="n">null</span>) <span class="k">return</span> res;
+  }
+}
+console.<span class="f">log</span>(<span class="s">'GET -&gt;'</span>, <span class="f">dispatch</span>(<span class="s">'GET'</span>), <span class="s">'| POST -&gt;'</span>, <span class="f">dispatch</span>(<span class="s">'POST'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">GET -&gt; baseline-200 | POST -&gt; override-500</pre><p>Newest handler (<code>override-500</code>) runs first; returning <code>null</code> mirrors <code>route.fallback()</code>, falling back to <code>baseline-200</code>!</p></div>
+  <h3>Step 2: Use <code>route.fallback()</code> to chain, <code>route.continue()</code> to send out</h3>
+      <p><b>What:</b> Inside a conditional handler (e.g. <code>if (req.method() !== 'POST') return route.fallback()</code>), <code>fallback()</code> passes control to the <em>next</em> older matching route handler. <b>Why:</b> By contrast, <code>route.continue()</code> jumps past all other registered route handlers and hits the real network (useful only when intentionally modifying headers/body on the way out).</p>
+      
+  
+  
+  
+  <h4>Playwright route actions compared</h4><div class="scroll" tabindex="0" role="region" aria-label="Playwright route actions compared"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">What it does</th><th scope="col">Runs older <code>route()</code> handlers?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>route.fulfill(...)</code></th><td>Returns synthetic status, headers and body immediately</td><td>No — finishes request</td></tr><tr><th scope="row"><code>route.fallback(...)</code></th><td>Hands request to the next older matching route handler</td><td><b>Yes</b> — chains LIFO stack</td></tr><tr><th scope="row"><code>route.continue(...)</code></th><td>Sends request straight to the real server (can tweak headers/body)</td><td>No — skips older handlers (except if using <code>route.fallback()</code> overrides)</td></tr><tr><th scope="row"><code>route.abort(...)</code></th><td>Fails request immediately (e.g. <code>'failed'</code>, <code>'timedout'</code>)</td><td>No — simulates offline/error</td></tr></tbody></table></div>
+  <p>Playwright also lets you pass <code>url</code>, <code>method</code>, <code>headers</code>, <code>postData</code> to <code>fallback()</code> so an older handler sees the modified request.</p><h3>Step 3: Unblock or isolate Service Workers</h3>
+      <p><b>What:</b> If mocked requests still return cached data or never trigger your handler, check whether a registered Service Worker is intercepting <code>fetch</code>. <b>Why:</b> Use <code>test.use({ serviceWorkers: 'block' })</code> for pure UI/mock tests; keep a separate small spec with SW enabled to test real caching/offline logic.</p>
+      
+  
+  
+  
+  <h3>Step 4: Record &amp; replay with <code>page.routeFromHAR()</code> carefully</h3>
+      <p><b>What:</b> Use <code>page.routeFromHAR('tests/hars/checkout.har', { notFound: 'abort' })</code> to freeze complex read-heavy payloads so tests fail loudly on unexpected requests rather than silently hitting staging. <b>Why:</b> Pair HAR files with periodic <code>update</code> runs or API schema checks so you catch <b>mock drift</b> before production does.</p>
+      
+  
+  
+  
+  <h4>Choosing your Playwright test network strategy</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing your Playwright test network strategy"><table>
+  <thead><tr><th scope="col">Strategy</th><th scope="col">Best for</th><th scope="col">Main risk</th></tr></thead>
+  <tbody><tr><th scope="row"><code>page.route()</code> inline JSON</th><td>Edge cases: <code>500</code>, <code>429</code>, slow loading spinners, empty states</td><td>Mock drift from real API schema</td></tr><tr><th scope="row"><code>page.routeFromHAR()</code></th><td>Complex read-heavy pages with 15+ catalog calls</td><td>Stale HARs &amp; sensitive tokens accidentally committed</td></tr><tr><th scope="row">Real staging / ephemeral env</th><td>Thin critical-path smoke tests (login → checkout)</td><td>Slower, data pollution &amp; transient network flakes</td></tr></tbody></table></div>
+  <p>Sanitise cookies, auth tokens and PII before committing any <code>.har</code> file to Git!</p><h3>Step 5: Eliminate races with <code>Promise.all</code> around <code>waitForResponse</code></h3>
+      <p><b>What:</b> Always register <code>const respPromise = page.waitForResponse(r =&gt; ...)</code> <b>before</b> triggering the click/navigation/typing that fires the request. <b>Why:</b> Awaiting them via <code>Promise.all</code> guarantees the listener is attached before the 1 ms mocked response resolves!</p>
+      
+  
+  
+  
+  <h3>Step 6: Clean up &amp; prevent leaked requests across tests</h3>
+      <p><b>What:</b> Use <code>notFound: 'abort'</code> (or a catch-all <code>**/api/**</code> returning <code>501</code> in <code>beforeEach</code>) in isolated UI specs so unmocked calls fail deterministically instead of flaking against staging. <b>Why:</b> Call <code>page.unrouteAll({ behavior: 'wait' })</code> if tearing down mid-test so in-flight handlers never crash after test completion.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Deterministic, blazing-fast E2E tests that run identically offline on a laptop and across 10 CI shards.</p><p><b>What it does not:</b> 100% mocked Playwright tests do <b>not</b> verify backend contracts, CORS headers or auth cookies — always keep a thin smoke suite hitting a real environment!</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Deterministic out-of-order response testing with deferred routes</h3><p>Always <b>scrub secrets &amp; PII from HAR files</b> (<code>Authorization</code>, <code>Set-Cookie</code>, session IDs, emails) before committing them to Git — treat HARs like fixtures reviewed in security audits.</p><h3>Scrubbing auth headers from committed HAR archives</h3><p>Combine <b>80–90% mocked deterministic UI specs</b> with <b>a thin real-backend smoke suite</b> (or OpenAPI/Zod schema validation of mocks) so you get speed <em>without</em> blind mock drift.</p><h3>Race-free mocking checklist</h3><ul><li><b>Start <code>waitForResponse</code> before clicking.</b> Always wrap listener + action in <code>Promise.all([...])</code>.</li><li><b>Use <code>fallback()</code> to chain.</b> Never use <code>continue()</code> when you meant to defer to <code>beforeEach</code>.</li><li><b>Fail unmocked calls loudly.</b> Use <code>notFound: 'abort'</code> in HAR replay or a strict catch-all.</li></ul><h3><code>context.route()</code> for OAuth popups &amp; iframes</h3><p>In <b>micro-frontend / multi-tab flows</b> (OAuth popups, payment redirects), use <b><code>context.route()</code></b> instead of <code>page.route()</code> — popups spawn a new <code>Page</code> inside the same <code>BrowserContext</code>.</p><h3>Preventing mock drift with OpenAPI/Zod contracts</h3><p>When testing <b>race conditions / out-of-order responses</b> intentionally, hold two deferred promises inside <code>page.route()</code> and resolve the <em>older</em> request <em>after</em> the newer one!</p>
+  <h4>Playwright mocking architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Playwright mocking architecture"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Recommended pattern</th></tr></thead>
+  <tbody><tr><th scope="row">Scope</th><td><code>context.route()</code> for multi-tab/popup flows; <code>page.route()</code> for single-page specs</td></tr><tr><th scope="row">Ordering</th><td>Baseline in <code>beforeEach</code>, overrides in <code>test()</code>, chain via <code>route.fallback()</code></td></tr><tr><th scope="row">Service Workers</th><td><code>serviceWorkers: 'block'</code> for UI mock specs; dedicated SW spec separately</td></tr><tr><th scope="row">Waiting</th><td><code>Promise.all([page.waitForResponse(...), action()])</code> — never click then wait</td></tr><tr><th scope="row">Contract safety</th><td>Validate mock JSON against shared TypeScript/Zod/OpenAPI schemas + thin smoke test</td></tr></tbody></table></div>
+  <p>Playwright warns/errors if you forget <code>await</code> on <code>page.route</code> setup before <code>page.goto()</code> — always <code>await page.route(...)</code> first.</p>
+  
+  <h3>Controlled out-of-order race test</h3><ul><li><b>Deferred resolution.</b> Store the <code>fulfill</code> resolver per request ID inside <code>page.route()</code> so your test proves stale response #1 never overwrites fresh response #2!</li></ul>
+  <h3>What to measure</h3><ul><li><b>Audit:</b> verify zero <code>waitForResponse</code> calls appear <em>after</em> <code>click()</code>, zero uncommitted secrets in <code>.har</code> files, and zero unexpected live calls via <code>notFound: 'abort'</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> handlers = [<span class="s">'beforeEach-default'</span>, <span class="s">'test-override'</span>];
+console.<span class="f">log</span>(<span class="s">'Evaluated order:'</span>, [...handlers].<span class="f">reverse</span>().<span class="f">join</span>(<span class="s">' -&gt; '</span>));</code></pre></div><p><b>You should see:</b> <code>Evaluated order: test-override -&gt; beforeEach-default</code> — LIFO lets each test override <code>beforeEach</code> cleanly.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain <b>why</b> Playwright uses LIFO route order, distinguish <b><code>route.fallback()</code></b> from <b><code>route.continue()</code></b>, watch for <b>Service Workers</b> intercepting mocks, scrub <b>HAR files</b> and validate mocks against real contracts.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://playwright.dev/docs/mock" target="_blank" rel="noopener noreferrer">Playwright Docs: Mock APIs (<code>page.route</code> &amp; <code>routeFromHAR</code>)</a></li><li><a href="https://playwright.dev/docs/api/class-route" target="_blank" rel="noopener noreferrer">Playwright Docs: Network &amp; <code>route.fallback()</code></a></li><li><a href="https://playwright.dev/docs/service-workers" target="_blank" rel="noopener noreferrer">Playwright Docs: Service Workers</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare inline <code>page.route()</code> with <code>routeFromHAR</code> and learn the strict <code>notFound: 'abort'</code> option.</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 2: LIFO routes, fallback() &amp; race-free wait</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { test, expect } <span class="k">from</span> <span class="s">'@playwright/test'</span>;
+
+test.<span class="f">use</span>({ serviceWorkers: <span class="s">'block'</span> }); <span class="c">// keep UI mocks predictable</span>
+
+test.<span class="f">beforeEach</span>(<span class="k">async</span> ({ page }) =&gt; {
+  <span class="c">// 1. Broad baseline route registered FIRST (runs LAST in LIFO order)</span>
+  <span class="k">await</span> page.<span class="f">route</span>(<span class="s">'**/api/**'</span>, (route) =&gt;
+    route.<span class="f">fulfill</span>({ status: <span class="n">501</span>, json: { error: <span class="s">'Unmocked: '</span> + route.<span class="f">request</span>().<span class="f">url</span>() } })
+  );
+  <span class="k">await</span> page.<span class="f">route</span>(<span class="s">'**/api/cart'</span>, (route) =&gt;
+    route.<span class="f">fulfill</span>({ status: <span class="n">200</span>, json: { items: [<span class="s">'Phone'</span>] } })
+  );
+});
+
+<span class="f">test</span>(<span class="s">'handles 500 on checkout without losing the cart'</span>, <span class="k">async</span> ({ page }) =&gt; {
+  <span class="c">// 2. Test-specific override registered LAST (runs FIRST in LIFO order)</span>
+  <span class="k">await</span> page.<span class="f">route</span>(<span class="s">'**/api/checkout'</span>, <span class="k">async</span> (route) =&gt; {
+    <span class="k">if</span> (route.<span class="f">request</span>().<span class="f">method</span>() !== <span class="s">'POST'</span>) <span class="k">return</span> route.<span class="f">fallback</span>();
+    <span class="k">return</span> route.<span class="f">fulfill</span>({ status: <span class="n">500</span>, json: { error: <span class="s">'Payment gateway down'</span> } });
+  });
+
+  <span class="k">await</span> page.<span class="f">goto</span>(<span class="s">'/checkout'</span>);
+
+  <span class="c">// 3. Race-free wait: attach waitForResponse BEFORE clicking!</span>
+  <span class="k">const</span> [response] = <span class="k">await</span> Promise.<span class="f">all</span>([
+    page.<span class="f">waitForResponse</span>((r) =&gt; r.<span class="f">url</span>().<span class="f">includes</span>(<span class="s">'/api/checkout'</span>) &amp;&amp; r.<span class="f">request</span>().<span class="f">method</span>() === <span class="s">'POST'</span>),
+    page.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Pay now'</span> }).<span class="f">click</span>()
+  ]);
+
+  <span class="f">expect</span>(response.<span class="f">status</span>()).<span class="f">toBe</span>(<span class="n">500</span>);
+  <span class="k">await</span> <span class="f">expect</span>(page.<span class="f">getByRole</span>(<span class="s">'alert'</span>)).<span class="f">toContainText</span>(<span class="s">'Payment gateway down'</span>);
+});</code></pre></div>
+    
+    <div class="notes"><p><code>serviceWorkers: 'block'</code> guarantees an active Service Worker won't intercept or serve stale cached responses underneath your test.</p><p>The broad <code>**/api/**</code> returning <code>501</code> in <code>beforeEach</code> ensures unmocked endpoints fail loudly instead of accidentally hitting staging.</p><p>Inside the test, <code>**/api/checkout</code> runs <em>first</em> (LIFO). Non-<code>POST</code> requests call <code>route.fallback()</code> to pass down cleanly.</p><p><code>Promise.all([page.waitForResponse(...), click()])</code> attaches the listener before the click fires — zero race conditions even on 1 ms mocks!</p></div><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">2 of 2: Strict HAR replay (no silent live requests)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">await</span> page.<span class="f">routeFromHAR</span>(<span class="s">'tests/hars/catalog.har'</span>, {
+  url: <span class="s">'**/api/**'</span>,
+  notFound: <span class="s">'abort'</span>, <span class="c">// fail loudly instead of leaking to staging</span>
+  update: process.env.UPDATE_HAR === <span class="s">'1'</span>
+});</code></pre></div>
+    
+    <div class="notes"><p>Never run <code>update: true</code> in normal CI — run it deliberately when updating fixtures and inspect the Git diff for secrets/tokens!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/playwright-network-mocking">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Predict LIFO handler order</h4><p><b>Task:</b> <code>beforeEach</code> registers <code>**/api/**</code> returning <code>{ ok: true }</code>. A test registers <code>**/api/profile</code> returning <code>500</code>. Which runs when <code>/api/profile</code> is fetched?</p>
+      <details><summary>Show a hint</summary><p>Newest registered wins.</p></details><details><summary>Show the answer</summary><p>The <code>500</code> override runs first (LIFO). <code>beforeEach</code> only runs if the override calls <code>route.fallback()</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Fix a flaky <code>waitForResponse</code></h4><p><b>Task:</b> Rewrite: <code>await page.getByText('Save').click(); const res = await page.waitForResponse('/api/save');</code></p>
+      <details><summary>Show a hint</summary><p>Listener must start first.</p></details><details><summary>Show the answer</summary><p><code>const [res] = await Promise.all([page.waitForResponse('/api/save'), page.getByText('Save').click()]);</code></p></details></div><div class="exercise"><h4>Exercise 3: <code>fallback()</code> vs <code>continue()</code></h4><p><b>Task:</b> When does <code>route.continue()</code> create a nasty surprise in Playwright tests?</p>
+      <details><summary>Show a hint</summary><p>What does it skip?</p></details><details><summary>Show the answer</summary><p>It skips all earlier <code>page.route()</code> handlers (like your <code>beforeEach</code> mocks) and sends the request straight to the real network!</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Playwright runs <code>page.route()</code> handlers in the order they were registered (FIFO).</p><p><b>Reality:</b> Playwright runs them <b>LIFO (newest first)</b> so individual tests can override <code>beforeEach</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>route.continue()</code> falls back to earlier <code>page.route()</code> mocks.</p><p><b>Reality:</b> <code>continue()</code> skips older mocks and goes to the network; <b><code>route.fallback()</code></b> chains mocks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>await click(); await waitForResponse()</code> is safe because network calls take &gt;50 ms.</p><p><b>Reality:</b> Mocked responses resolve in &lt;2 ms — always start <code>waitForResponse</code> <b>before</b> clicking.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>page.route()</code> automatically catches popup window requests.</p><p><b>Reality:</b> Use <b><code>context.route()</code></b> to intercept requests across new tabs and popups.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> HAR files are always safe to commit straight from Chrome DevTools.</p><p><b>Reality:</b> They often contain cookies, Bearer tokens and PII — always scrub them before committing!</p></div><h3>Mistakes to avoid</h3><ul><li>Registering the catch-all <code>**/api/**</code> <em>after</em> specific mocks inside a test (it overrides them!).</li><li>Calling <code>route.continue()</code> instead of <code>route.fallback()</code> inside conditional overrides.</li><li>Forgetting <code>Promise.all</code> around <code>waitForResponse</code> + triggering action.</li><li>Forgetting to check for Service Workers or committing unredacted HAR auth tokens.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Three rules make Playwright network mocking reliable. First, Playwright evaluates matching routes in LIFO order — the last registered handler runs first — so I put baseline mocks in beforeEach and overrides inside each test, chaining conditionally with route.fallback() instead of route.continue(). Second, I handle Service Workers explicitly with serviceWorkers set to block for pure UI mock tests, and use context.route() when popups or multiple tabs are involved. Third, I avoid race conditions by starting waitForResponse before clicking via Promise.all, and when using HAR replay I set notFound to abort and scrub any auth tokens before committing.</p><p>To test out-of-order race conditions like stale search replies, I hold deferred fulfill promises inside page.route() and resolve the older request after the newer one, verifying the UI ignores stale data.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>route.fallback()</code> and <code>route.continue()</code>?</summary><p><code>fallback()</code> passes control down to the next older matching route handler; <code>continue()</code> skips remaining handlers and hits the real network.</p></details><details><summary>Why do mocks sometimes never trigger on a PWA?</summary><p>An active Service Worker can intercept <code>fetch</code> requests — set <code>serviceWorkers: 'block'</code> for UI mock specs.</p></details><details><summary>How do you prevent mock drift?</summary><p>Validate mock payloads against shared Zod/TypeScript/OpenAPI schemas and keep a thin real-backend smoke suite.</p></details><details><summary>Why prefer <code>context.route()</code> for OAuth/payment flows?</summary><p>Popups open a new <code>Page</code> inside the same <code>BrowserContext</code>, which <code>page.route()</code> alone does not intercept.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> In what order does Playwright run matching <code>page.route()</code> handlers?</summary><h4>Answer</h4><p>LIFO — newest (last registered) runs first.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which method hands a request down to the previous route handler?</summary><h4>Answer</h4><p><code>route.fallback()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens if you <code>await click()</code> before calling <code>page.waitForResponse()</code>?</summary><h4>Answer</h4><p>Race condition — a fast/mocked response can arrive before the listener attaches, hanging until timeout.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which route method intercepts popups and new tabs too?</summary><h4>Answer</h4><p><code>context.route()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What HAR option stops unrecorded requests from hitting the live server?</summary><h4>Answer</h4><p><code>notFound: 'abort'</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should you always do before committing a <code>.har</code> file to Git?</summary><h4>Answer</h4><p>Scrub secrets, <code>Authorization</code> headers, cookies and PII.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Playwright runs matching routes <b>LIFO</b> — register baselines first, overrides last.</li><li>Use <b><code>route.fallback()</code></b> to chain handlers; <code>route.continue()</code> skips straight to the network.</li><li>Wrap <b><code>waitForResponse()</code> + action</b> inside <code>Promise.all</code> to eliminate race conditions.</li><li>Block Service Workers in UI mock specs, use <code>context.route()</code> for popups, and scrub HAR secrets.</li><li>Pair deterministic mocks with a thin real-backend smoke suite to catch mock drift.</li><li>Use a strict catch-all (<code>501</code>) or <code>notFound: 'abort'</code> so unmocked requests fail loudly.</li></ul><p><b>The one rule to remember:</b> Newest route wins (LIFO), <code>fallback()</code> chains, and <code>waitForResponse</code> always starts before the click.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/testing-basics.html">Testing basics: unit, integration and end-to-end tests</a> <span class="tag Easy">Easy</span></li><li><a href="../js/vitest-async-mocking.html">Test async code with Vitest: fake timers, mocked fetch, and module mocks</a> <span class="tag Medium">Medium</span></li><li><a href="../js/playwright-flaky-e2e.html">Why the E2E suite is 7% flaky: actionability, web-first assertions, isolation and retries that lie</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/testing-and-quality">Testing and quality</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/playwright-network-mocking">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/vitest-sonarqube-coverage.html"><small>Previous</small>Vitest shows 86% coverage, SonarQube shows 0% (then 61%): make coverage numbers trustworthy</a><a class="next" href="../js/playwright-flaky-e2e.html"><small>Next</small>Why the E2E suite is 7% flaky: actionability, web-first assertions, isolation and retries that lie</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

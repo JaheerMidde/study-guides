@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>CSR, SSR, SSG and ISR: which and when? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/rendering-modes">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">rendering-modes</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">rendering-modes</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/ssr">ssr</a><a class="tag chip concept-chip" href="../../index.html#/tag/ssg">ssg</a><a class="tag chip concept-chip" href="../../index.html#/tag/isr">isr</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/seo">seo</a></p>
+  <h1>CSR, SSR, SSG and ISR: which and when?</h1>
+  <p class="lede">You will be able to explain the four classic ways a page can be produced, client-side rendering, server-side rendering, static site generation and incremental static regeneration, in plain words, and pick the right one for a page by asking how fresh its data must be and who it is for.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>When and where is the HTML created in CSR, SSR, SSG and ISR?</li><li>Which mode would you choose for a blog, a product page and a logged-in dashboard?</li><li>What does ISR add on top of static generation?</li><li>How do these modes map to the App Router?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a very common interview question. The interviewer wants you to explain when and where the HTML is made for each mode, the trade-offs in speed, freshness, cost and SEO, and to choose sensibly for real pages like a blog post, a product page and a dashboard.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Rendering</dt><dd>Turning components and data into HTML that the browser can show.</dd></div><div><dt>CSR (client-side rendering)</dt><dd>The server sends an almost empty HTML page and JavaScript; the browser builds the page and fetches data itself.</dd></div><div><dt>SSR (server-side rendering)</dt><dd>The server builds fresh HTML for every request, with the data already in it.</dd></div><div><dt>SSG (static site generation)</dt><dd>HTML is built once at build time and served as a file to everyone, usually from a CDN.</dd></div><div><dt>ISR (incremental static regeneration)</dt><dd>Static pages that are rebuilt in the background after a time limit or when told to, without rebuilding the whole site.</dd></div><div><dt>Build time</dt><dd>When you run <code>next build</code> before deploying. SSG pages are created then.</dd></div><div><dt>Request time</dt><dd>When a user's request reaches the server. SSR pages are created then.</dd></div><div><dt>CDN</dt><dd>A network of servers around the world that store copies of files close to users, so static pages load very quickly.</dd></div><div><dt>Time to First Byte (TTFB)</dt><dd>How long until the first byte of the response arrives. Static files from a CDN are fastest; SSR depends on server work.</dd></div><div><dt>SEO</dt><dd>Search engine optimisation. Pages with content in the initial HTML are easiest for search engines to read.</dd></div><div><dt>Revalidation</dt><dd>Refreshing a cached static page, either after a set time (<code>revalidate: 60</code>) or on demand (<code>revalidateTag</code>, <code>revalidatePath</code>).</dd></div><div><dt>Hydration</dt><dd>After HTML arrives, React attaches event handlers so the page becomes interactive. SSR, SSG and ISR pages all hydrate.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Four ways to run a bakery</h4><p>You can give customers ingredients and let them bake at home (CSR), bake each loaf when it is ordered (SSR), bake everything in the morning and sell from the shelf (SSG), or bake in the morning and quietly replace loaves on the shelf when they get old (ISR).</p>
+    <ul><li><b>CSR</b> Handing over flour and a recipe: the customer does the work.</li><li><b>SSR</b> Baking each loaf when ordered: always fresh, but you wait.</li><li><b>SSG</b> Morning bake on the shelf: instant, but the same all day.</li><li><b>ISR</b> Shelf loaves replaced in the background when they pass their time limit.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Ask: does the content depend on who the user is?<small>where HTML is made</small></div><div><b>2</b> Ask: how fresh must it be: live, minutes, or until the next deploy?<small>when it is made</small></div><div><b>3</b> Public and rarely changing: SSG<small>freshness</small></div><div><b>4</b> Public, changes sometimes: ISR (time or on-demand revalidation)<small>personalisation</small></div><div><b>5</b> Personal or must be live on every request: SSR; highly interactive private app areas: CSR is acceptable<small>SEO and speed</small></div></div>
+    <figcaption>CSR builds the page in the browser, SSR builds fresh HTML per request on the server, SSG builds HTML once at build time, and ISR is SSG that refreshes in the background. Choose by freshness and personalisation: static when you can, ISR when it changes sometimes, SSR when it must be live or personal.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every web page has to become HTML at some point. The four modes differ in where and when that happens. With CSR, the server sends a nearly empty page plus JavaScript, and the browser fetches data and builds everything. It is simple to host, but users see a blank page or spinner first, and search engines get little content. With SSR, the server builds complete HTML for every request using the latest data. Users see real content quickly and it is always fresh, but every request costs server time.</p><p>With SSG, the HTML is built once during <code>next build</code> and served as a static file, typically from a CDN close to the user. It is the fastest and cheapest option, but the page stays the same until you rebuild. ISR fixes that: a static page can be given a time limit (for example 60 seconds) or refreshed on demand when data changes. After the limit, the next visitor still gets the old page instantly while Next.js rebuilds it in the background; later visitors get the new one. That is the 'stale-while-revalidate' idea.</p><p>In the App Router you do not pick these by name. Next.js decides per route based on what your code does. A route that only uses cached data is prerendered at build time (static, SSG). Adding <code>revalidate</code> makes it ISR. Using <code>cookies()</code>, <code>headers()</code>, search params or uncached data makes it dynamic (SSR). Client Components that fetch in <code>useEffect</code> give CSR for that part. Newer Next.js versions can also mix them in one page, with a static shell and dynamic parts streamed in, which the next guide covers.</p><h3>Step 1: Classify the page by freshness and personalisation</h3>
+      <p><b>What:</b> Write two answers for each page: does it depend on the user (cookies, login)? How stale can it be (never, minutes, until deploy)? <b>Why:</b> These two answers decide the mode almost every time.</p>
+      
+  
+  
+  
+  <h4>The four modes side by side</h4><div class="scroll" tabindex="0" role="region" aria-label="The four modes side by side"><table>
+  <thead><tr><th scope="col">Mode</th><th scope="col">HTML made</th><th scope="col">Fresh?</th><th scope="col">Speed</th><th scope="col">SEO</th><th scope="col">Good for</th></tr></thead>
+  <tbody><tr><th scope="row">CSR</th><td>In the browser</td><td>Yes</td><td>Slow first view</td><td>Weak</td><td>Private, interactive dashboards</td></tr><tr><th scope="row">SSR</th><td>On the server, every request</td><td>Always</td><td>Good, depends on server</td><td>Strong</td><td>Personal or live pages</td></tr><tr><th scope="row">SSG</th><td>At build time</td><td>Until next build</td><td>Fastest</td><td>Strong</td><td>Docs, blogs, marketing</td></tr><tr><th scope="row">ISR</th><td>At build, then refreshed in background</td><td>Within the time limit or on edit</td><td>Fastest</td><td>Strong</td><td>Products, news, catalogues</td></tr></tbody></table></div>
+  <p>SSR, SSG and ISR all send real HTML and then hydrate; CSR sends a shell first.</p><h3>Step 2: Use SSG for content that changes rarely</h3>
+      <p><b>What:</b> Marketing pages, docs and blog posts can be built at build time. In the App Router, a page with no dynamic functions and cached data is static automatically. For dynamic segments like <code>[slug]</code>, export <code>generateStaticParams</code> to list which pages to build. <b>Why:</b> Static pages are served from a CDN, so they are fast everywhere and cost almost nothing.</p>
+      
+  
+  
+  
+  <h3>Step 3: Use ISR for content that changes sometimes</h3>
+      <p><b>What:</b> Product details or a news page: add <code>export const revalidate = 300</code> to the route, or <code>fetch(url, { next: { revalidate: 300, tags: ['product-42'] } })</code>, and call <code>revalidateTag('product-42', 'max')</code> when the content is edited. <b>Why:</b> Visitors always get a fast static page, and edits appear without a full rebuild.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model stale-while-revalidate: the visitor after the time limit still gets the old page instantly, and the rebuild happens in the background:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> page = { html: <span class="s">'v1'</span>, builtAt: <span class="n">0</span> };
+<span class="k">const</span> revalidate = <span class="n">60</span>;
+<span class="k">function</span> <span class="f">visit</span>(now) {
+  <span class="k">const</span> served = page.html;
+  <span class="k">if</span> (now - page.builtAt &gt; revalidate) page = { html: <span class="s">'v2'</span>, builtAt: now }; <span class="c">// background rebuild</span>
+  <span class="k">return</span> served;
+}
+console.<span class="f">log</span>(<span class="s">'t=30s:'</span>, <span class="f">visit</span>(<span class="n">30</span>));
+console.<span class="f">log</span>(<span class="s">'t=90s:'</span>, <span class="f">visit</span>(<span class="n">90</span>));
+console.<span class="f">log</span>(<span class="s">'t=95s:'</span>, <span class="f">visit</span>(<span class="n">95</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">t=30s: v1
+t=90s: v1
+t=95s: v2</pre><p>The visitor at 90 s triggers the rebuild but still gets v1 instantly; the visitor at 95 s gets v2.</p></div>
+  <h3>Step 4: Use SSR for personal or live content</h3>
+      <p><b>What:</b> An order history, a cart or live prices need fresh, user-specific HTML. Reading <code>cookies()</code> or using <code>fetch</code> with <code>cache: 'no-store'</code> makes the route render on every request. <b>Why:</b> Keep SSR pages efficient: load data in parallel and stream slow parts with Suspense.</p>
+      
+  
+  
+  
+  <figure class="card seq diagram" style="--lanes:3">
+  <div class="row lanes"><b>Browser</b><b>Server</b><b>Database</b></div>
+  <div class="group">SSR request</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Browser to Server:</span> GET /account</div></div>
+    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Server to Database:</span> Load this person’s data</div></div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Database to Server:</span> Rows</div></div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Server to Browser:</span> Finished HTML</div></div><div class="group">Hydration</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Browser to Server:</span> GET the JavaScript</div></div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Server to Browser:</span> Code that makes buttons work</div></div><figcaption>This is server rendering. With SSG, the two database messages happen once, at build time, so the visitor never waits for them.</figcaption></figure><h3>Step 5: Use CSR for highly interactive private screens</h3>
+      <p><b>What:</b> Parts of a logged-in dashboard with charts and filters can load data in the browser, for example with TanStack Query in Client Components. SEO does not matter there. <b>Why:</b> Even then, render the page shell on the server so users see layout immediately.</p>
+      
+  
+  
+  
+  <h3>Step 6: Check what Next.js decided</h3>
+      <p><b>What:</b> Run <code>next build</code>. The output marks each route as static (prerendered) or dynamic (rendered on demand). If a page you expected to be static is dynamic, look for <code>cookies()</code>, <code>headers()</code>, search params or uncached fetches. <b>Why:</b> One accidental <code>cookies()</code> call in a shared layout can make every page dynamic.</p>
+      
+  
+  
+  
+  <h4>What makes an App Router route dynamic</h4><div class="scroll" tabindex="0" role="region" aria-label="What makes an App Router route dynamic"><table>
+  <thead><tr><th scope="col">Code</th><th scope="col">Effect</th></tr></thead>
+  <tbody><tr><th scope="row"><code>cookies()</code> or <code>headers()</code></th><td>Dynamic (per request)</td></tr><tr><th scope="row">Reading <code>searchParams</code> in the page</th><td>Dynamic</td></tr><tr><th scope="row"><code>fetch(url, { cache: 'no-store' })</code></th><td>Dynamic</td></tr><tr><th scope="row"><code>export const revalidate = 60</code></th><td>Static with ISR</td></tr><tr><th scope="row">Only cached data and no dynamic functions</th><td>Static (SSG)</td></tr></tbody></table></div>
+  <p><code>next build</code> output confirms which one you got.</p><div class="card"><p><b>What this gives you:</b> Pages that are as fast and cheap as possible while still being as fresh and personal as they need to be.</p><p><b>What it does not:</b> No mode is best everywhere. The right answer depends on each page's data, and a single site normally uses several modes.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Mixing modes within one page</h3><p>Once you're comfortable with the four modes, think per section rather than per page: a product page can have a static description, an ISR price list and a dynamic, personal 'recently viewed' strip streamed in.</p><h3>On-demand revalidation from the CMS</h3><p>Use on-demand revalidation from your CMS or catalogue service so content is fresh within seconds of an edit, and keep time-based revalidation only as a safety net.</p><h3>Pick a mode for five pages</h3><ul><li><b>Blog post.</b> SSG (or ISR if it is edited often).</li><li><b>Product page.</b> ISR with on-demand revalidation; live price via SSR or client fetch.</li><li><b>Order history.</b> SSR (personal, must be fresh).</li></ul><h3>Cost of SSR on high-traffic pages</h3><p>Watch costs: SSR on a high-traffic page means a server render per request; moving it to ISR can cut server load dramatically.</p><h3>Finding accidental dynamic rendering</h3><p>Audit for accidental dynamic rendering: a <code>cookies()</code> call in a shared layout or a personalised header can turn a whole static site dynamic.</p>
+  <h4>Choosing and verifying the mode</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing and verifying the mode"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Blank page before content</th><td>CSR for public content</td><td>SSG, ISR or SSR</td></tr><tr><th scope="row">High server cost on a popular page</th><td>SSR for content that is the same for everyone</td><td>ISR</td></tr><tr><th scope="row">Edits take an hour to appear</th><td>Long time-based revalidation only</td><td>On-demand revalidateTag</td></tr><tr><th scope="row">Static site became dynamic</th><td>cookies() or headers() in a shared layout</td><td>Move personal parts into a smaller dynamic component</td></tr><tr><th scope="row">One user's data shown to others</th><td>Personal data rendered into a static page</td><td>Personal data must be dynamic or client-side</td></tr></tbody></table></div>
+  <p>Static by default, dynamic only where needed, and never personal data in a shared static page.</p>
+  
+  <h3>Two deciding questions</h3><ul><li><b>Personal?.</b> If yes: SSR or client-side for that part.</li><li><b>How fresh?.</b> Never changes: SSG; sometimes: ISR; always: SSR.</li></ul>
+  <h3>What to measure</h3><ul><li>TTFB and LCP per route in field data.</li><li>Server render count per minute for SSR routes.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> page = { personal: <span class="n">false</span>, freshness: <span class="s">'minutes'</span> };
+<span class="k">const</span> mode = page.personal ? <span class="s">'SSR'</span> : page.freshness === <span class="s">'never'</span> ? <span class="s">'SSG'</span> : page.freshness === <span class="s">'minutes'</span> ? <span class="s">'ISR'</span> : <span class="s">'SSR'</span>;
+console.<span class="f">log</span>(<span class="s">'choose:'</span>, mode);</code></pre></div><p><b>You should see:</b> <code>choose: ISR</code>. Public content that changes every few minutes.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains where and when HTML is made in each mode, chooses by personalisation and freshness, maps the modes to App Router behaviour, uses on-demand revalidation, and checks the build output for accidental dynamic routes.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nextjs.org/docs/app/guides/incremental-static-regeneration" target="_blank" rel="noopener noreferrer">Next.js Docs: Incremental Static Regeneration</a></li><li><a href="https://nextjs.org/docs/app/api-reference/functions/generate-static-params" target="_blank" rel="noopener noreferrer">Next.js Docs: generateStaticParams</a></li><li><a href="https://web.dev/articles/rendering-on-the-web" target="_blank" rel="noopener noreferrer">web.dev: Rendering on the Web</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See stale-while-revalidate, the idea behind ISR, in a tiny model:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: SSG, ISR, SSR and CSR in the App Router</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// SSG: app/blog/[slug]/page.js — built at build time</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">generateStaticParams</span>() {
+  <span class="k">const</span> posts = <span class="k">await</span> <span class="f">getAllPosts</span>();
+  <span class="k">return</span> posts.<span class="f">map</span>((p) =&gt; ({ slug: p.slug }));   <span class="c">// which pages to prebuild</span>
+}
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">Post</span>({ params }) {
+  <span class="k">const</span> { slug } = <span class="k">await</span> params;
+  <span class="k">const</span> post = <span class="k">await</span> <span class="f">getPost</span>(slug);
+  <span class="k">return</span> &lt;article&gt;<span class="t">&lt;h1</span>&gt;{post.title}<span class="t">&lt;/h1</span>&gt;<span class="t">&lt;/article</span>&gt;;
+}
+
+<span class="c">// ISR: app/laptops/[id]/page.js — static, refreshed in the background</span>
+<span class="k">export</span> <span class="k">const</span> revalidate = <span class="n">300</span>;                     <span class="c">// at most 5 minutes old</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">Laptop</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`${API}/laptops/${id}`</span>, { next: { tags: [<span class="s">`laptop-${id}`</span>] } });
+  <span class="k">const</span> laptop = <span class="k">await</span> res.<span class="f">json</span>();
+  <span class="k">return</span> &lt;h1&gt;{laptop.name}<span class="t">&lt;/h1</span>&gt;;
+}
+<span class="c">// elsewhere, when the laptop is edited: revalidateTag(`laptop-${id}`, 'max')</span>
+
+<span class="c">// SSR: app/orders/page.js — personal, rendered on every request</span>
+<span class="k">import</span> { cookies } <span class="k">from</span> <span class="s">'next/headers'</span>;
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">Orders</span>() {
+  <span class="k">const</span> session = (<span class="k">await</span> <span class="f">cookies</span>()).<span class="k">get</span>(<span class="s">'session'</span>)?.value;  <span class="c">// makes it dynamic</span>
+  <span class="k">const</span> orders = <span class="k">await</span> <span class="f">getOrders</span>(session);
+  <span class="k">return</span> &lt;ul&gt;{orders.<span class="f">map</span>((o) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={o.id}&gt;{o.total}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+}
+
+<span class="c">// CSR: part of a private dashboard, data loaded in the browser</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { useQuery } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+<span class="k">export</span> <span class="k">function</span> <span class="f">SalesChart</span>() {
+  <span class="k">const</span> { data, isLoading } = <span class="f">useQuery</span>({ queryKey: [<span class="s">'sales'</span>], queryFn: getSales });
+  <span class="k">if</span> (isLoading) <span class="k">return</span> &lt;p&gt;Loading chart…<span class="t">&lt;/p</span>&gt;;
+  <span class="k">return</span> &lt;Chart <span class="a">data</span>={data} /&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>The blog page uses <code>generateStaticParams</code>, so every post is built into HTML during <code>next build</code> (SSG).</p><p>The laptop page sets <code>revalidate = 300</code> and tags its fetch, so it is static but refreshed at most every 5 minutes, or immediately with <code>revalidateTag</code> (ISR).</p><p>The orders page reads <code>cookies()</code>, which makes Next.js render it fresh on every request with the user's own orders (SSR).</p><p><code>SalesChart</code> is a Client Component that loads data in the browser (CSR), acceptable inside a private dashboard.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: ISR serves the old page while rebuilding</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> page = { html: <span class="s">'v1'</span>, builtAt: <span class="n">0</span> };
+<span class="k">const</span> revalidate = <span class="n">60</span>; <span class="c">// seconds</span>
+<span class="k">function</span> <span class="f">visit</span>(now) {
+  <span class="k">const</span> served = page.html;                                 <span class="c">// always instant</span>
+  <span class="k">if</span> (now - page.builtAt &gt; revalidate) page = { html: <span class="s">'v2'</span>, builtAt: now }; <span class="c">// background rebuild</span>
+  <span class="k">return</span> served;
+}
+console.<span class="f">log</span>(<span class="s">'t=30s:'</span>, <span class="f">visit</span>(<span class="n">30</span>));
+console.<span class="f">log</span>(<span class="s">'t=90s:'</span>, <span class="f">visit</span>(<span class="n">90</span>));
+console.<span class="f">log</span>(<span class="s">'t=95s:'</span>, <span class="f">visit</span>(<span class="n">95</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>t=30s: v1
+t=90s: v1
+t=95s: v2</samp></pre>
+    <div class="notes"><p>Nobody waits for the rebuild; one visitor sees the old version once more.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/rendering-modes">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Pick the mode</h4><p><b>Task:</b> A product page is the same for everyone, gets heavy traffic, and its description changes a few times a week. Which mode?</p>
+      <details><summary>Show a hint</summary><p>Public, changes sometimes.</p></details><details><summary>Show the answer</summary><p>ISR with on-demand revalidation when the description is edited (plus a time-based safety net).</p></details></div><div class="exercise"><h4>Exercise 2: Why is my blog dynamic?</h4><p><b>Task:</b> <code>next build</code> shows the blog as dynamic. The root layout reads <code>cookies()</code> to show the user's name. What happened?</p>
+      <details><summary>Show a hint</summary><p>What does cookies() do to a route?</p></details><details><summary>Show the answer</summary><p>Reading cookies in the shared layout makes every route under it dynamic. Move the personal greeting into a small client or separately streamed component.</p></details></div><div class="exercise"><h4>Exercise 3: CSR for SEO?</h4><p><b>Task:</b> A marketing landing page is built with CSR and ranks poorly. Why, and what would you change?</p>
+      <details><summary>Show a hint</summary><p>What is in the first HTML?</p></details><details><summary>Show the answer</summary><p>The initial HTML is nearly empty, so crawlers and users wait for JavaScript. Use SSG so the content is in the HTML from the CDN.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> SSR is always better than CSR.</p><p><b>Reality:</b> SSR costs server work on every request; static pages are faster and cheaper when content is not personal.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Static pages can never change without a redeploy.</p><p><b>Reality:</b> ISR refreshes them by time or on demand.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> ISR makes visitors wait for the rebuild.</p><p><b>Reality:</b> The old page is served instantly while the rebuild happens in the background.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> In the App Router you choose a mode with a setting.</p><p><b>Reality:</b> Next.js decides per route from what your code uses; settings like revalidate influence it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> One site uses one mode.</p><p><b>Reality:</b> Real sites mix them, and newer Next.js can mix them within a single page.</p></div><h3>Mistakes to avoid</h3><ul><li>Using CSR for public pages that need SEO.</li><li>Using SSR for pages that are identical for everyone.</li><li>Rendering personal data into a static or ISR page.</li><li>Reading cookies in a shared layout by accident.</li><li>Relying only on long time-based revalidation for edited content.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>The four modes differ in where and when HTML is created. CSR sends a shell and the browser fetches data and builds the page, which is fine for private interactive dashboards but weak for first load and SEO. SSR builds fresh HTML on the server for every request, right for personal or live pages, at the cost of server work per request. SSG builds HTML once at build time and serves it from a CDN, the fastest and cheapest option for content that rarely changes. ISR is SSG plus background regeneration after a time limit or on demand, using stale-while-revalidate, which suits product pages and news. I choose by two questions: is it personal, and how fresh must it be? In the App Router Next.js picks per route: cached data means static, revalidate gives ISR, and cookies, headers, search params or no-store fetches make it dynamic. I confirm with the next build output and use revalidateTag for edits.</p><p>Close with: static when you can, ISR when it changes, SSR when it is personal or live.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is generateStaticParams for?</summary><p>Listing which dynamic segment values to prebuild at build time.</p></details><details><summary>What happens to an ISR page that was never built?</summary><p>It is generated on the first request, then cached (depending on dynamicParams).</p></details><details><summary>How does streaming relate to SSR?</summary><p>Streaming sends SSR HTML in pieces, so fast parts appear before slow data is ready.</p></details><details><summary>What is Partial Prerendering?</summary><p>A newer approach where a page has a static shell served instantly and dynamic holes streamed in, combining static and dynamic in one route.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Where is the HTML created in SSG?</summary><h4>Answer</h4><p>At build time, once, then served as a static file.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does ISR add to SSG?</summary><h4>Answer</h4><p>Background regeneration after a time limit or on demand, without rebuilding the whole site.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which mode suits a logged-in order history?</summary><h4>Answer</h4><p>SSR (personal and must be fresh).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which App Router code makes a route dynamic?</summary><h4>Answer</h4><p>cookies(), headers(), searchParams or fetch with cache: 'no-store'.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which function triggers on-demand ISR refresh by label?</summary><h4>Answer</h4><p>revalidateTag.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why is CSR weak for SEO?</summary><h4>Answer</h4><p>The initial HTML has little content until JavaScript runs.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>CSR: browser builds it. SSR: server per request. SSG: build time. ISR: static plus background refresh.</li><li>Choose by personalisation and freshness.</li><li>In the App Router, your code's use of dynamic functions and caching decides the mode.</li><li>Check next build output and use on-demand revalidation for edits.</li><li>Never render personal data into shared static pages.</li><li>Sites mix modes; newer Next.js mixes them within a page.</li></ul><p><b>The one rule to remember:</b> Static when you can, refreshed when it changes, per request when it is personal.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../next/app-router-rendering.html">Rendering in the App Router: static, dynamic and streaming, and what decides which</a> <span class="tag Medium">Medium</span></li><li><a href="../react/gssp-to-app-router.html">Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a> <span class="tag Hard">Hard</span></li><li><a href="../react/hydration-mismatch-production.html">Triage a hydration mismatch that only happens in production for some users</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/next-js">Next.js</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/rendering-modes">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/nextjs-from-zero.html"><small>Previous</small>Next.js from zero: what it adds to React, the App Router and its file conventions</a><a class="next" href="../next/app-router-rendering.html"><small>Next</small>Rendering in the App Router: static, dynamic and streaming, and what decides which</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

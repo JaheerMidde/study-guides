@@ -5,8 +5,8 @@ registerGuide("xss", {
   level: "Easy",
   title: "What is cross-site scripting (XSS)?",
   concepts: ["security", "html", "browser"],
-  goal: "You will be able to spot **cross-site scripting (XSS)** immediately — distinguishing **Stored, Reflected, and DOM-based XSS**, understanding **context-aware output encoding & safe React boundaries (`href='javascript:'`!)**, and layering **DOMPurify + CSP + `HttpOnly` cookies**.",
-  expects: "Foundational security question. Interviewers check if you explain the **root cause (untrusted data executed as code)**, all **3 types (Stored, Reflected, DOM-based)**, **where React protects you vs where it does NOT (`dangerouslySetInnerHTML`, `javascript:` URLs)**, and **defense-in-depth (escaping + sanitising + CSP + `HttpOnly`)**.",
+  goal: "You will be able to spot cross-site scripting (XSS) immediately — distinguishing Stored, Reflected, and DOM-based XSS, knowing where React protects you and where it does not (`dangerouslySetInnerHTML`, `javascript:` URLs, SSR JSON), and layering DOMPurify, CSP, and `HttpOnly` cookies. The running example is a comment thread at `forum.example/posts/42`.",
+  expects: "This is a foundational security filter. A weak answer says 'React prevents XSS automatically' or proposes regex stripping of `<script>`. A strong candidate explains the three XSS types, identifies React's real blind spots (`javascript:` URLs, `dangerouslySetInnerHTML`, inline SSR JSON), chooses DOMPurify for rich HTML, and clarifies that `HttpOnly` stops token theft rather than active same-origin abuse.",
   ask: [
     "What is **cross-site scripting (XSS)**, and what can an attacker steal with it?",
     "Compare **Stored**, **Reflected**, and **DOM-based** XSS.",
@@ -24,7 +24,9 @@ registerGuide("xss", {
     ["Context-aware escaping", "HTML text escaping ≠ HTML attribute ≠ JS string ≠ URL validation — each context needs its **own** safe API."],
     ["`javascript:` URL trap", "`<a href={userUrl}>` executes code when clicked if `userUrl = 'javascript:alert(1)'` — **React does NOT block this safely in all flows.**"],
     ["Content Security Policy (CSP)", "HTTP header (`script-src 'nonce-...'`) blocking unauthorized inline/external scripts as a **second safety net**."],
-    ["`HttpOnly` cookie", "Blocks `document.cookie` reads — stops XSS from **exfiltrating** your session cookie (though XSS can still act *as* you while open)."]
+    ["`HttpOnly` cookie", "Blocks `document.cookie` reads — stops XSS from **exfiltrating** your session cookie (though XSS can still act *as* you while open)."],
+    ["JSX (JavaScript XML)", "React's syntax extension that escapes text expressions `{value}` by default, though it does not block `javascript:` URLs or `dangerouslySetInnerHTML`."],
+    ["LLM (Large Language Model)", "An AI model whose output must be treated as untrusted input because prompt injection can embed malicious links, HTML, or image beacons."]
   ],
   like: [
     "Reading audience notes aloud on stage",
@@ -44,9 +46,9 @@ registerGuide("xss", {
   who: ["Data from outside", "Unsafe sink", "Runs as your site", "Escape + sanitise + CSP"],
   read: "**Keep data as data** using context-safe APIs (`textContent`, JSX `{val}`), **allowlist URLs (`https:`)**, **sanitise rich HTML with DOMPurify**, and **backstop mistakes with CSP + `HttpOnly` cookies**.",
   explain: [
-    "**XSS happens whenever untrusted data is interpreted as executable code** inside your origin. An attacker doesn't need to hack your server — if their script runs in a victim's tab, it inherits **the victim's exact session**: reading private emails, clicking Transfer, scraping `localStorage` tokens, and showing fake login overlays. All 3 types differ only by *where the payload travels*: **Stored** (saved in DB, hits every viewer), **Reflected** (bounced from URL/query by server), and **DOM-based** (client JS moves a source like `location.hash` straight into a sink like `innerHTML`!).",
-    "**React escapes text inside `{value}` automatically** — which stops classic `<script>` injection in JSX text nodes. **Watch the 3 gaps where React does NOT save you:** **(1) `dangerouslySetInnerHTML`** (raw HTML bypasses escaping), **(2) `href={untrustedUrl}` / `src={...}`** (`javascript:` URLs execute code when clicked — validate with `new URL()` allowing only `https:`/`http:`/`mailto:`!), and **(3) spreading arbitrary props `{...userProps}`** or writing raw server-rendered `<script>window.__DATA__=${json}</script>` (always escape `<` as `\\u003c`!).",
-    "**Never write your own regex HTML sanitiser** (`str.replace(/<script>/g, '')` is trivially bypassed with `<img src=x onerror=...>`!). Use a maintained parser-based sanitiser like **DOMPurify** when you truly must render rich HTML, and always pair primary fixes with **defense-in-depth**: strict **CSP (`nonce`)**, **Trusted Types**, and **`HttpOnly; Secure; SameSite` cookies**."
+    "**XSS happens whenever untrusted data is interpreted as executable code** inside your origin. An attacker doesn't need to hack your server — if their script runs in a victim's tab, it inherits **the victim's exact session**: reading private emails, clicking Transfer, scraping `localStorage` tokens, and showing fake login overlays. All 3 types differ only by *where the payload travels*: **Stored** (saved in DB, hits every viewer), **Reflected** (bounced from URL/query by server), and **DOM-based** (client JS moves a source like `location.hash` straight into a sink like `innerHTML`).",
+    "**React escapes text inside `{value}` automatically** — which stops classic `<script>` injection in JSX text nodes. **Watch the 3 gaps where React does NOT save you:** **(1) `dangerouslySetInnerHTML`** (raw HTML bypasses escaping), **(2) `href={untrustedUrl}` / `src={...}`** (`javascript:` URLs execute code when clicked — validate with `new URL()` allowing only `https:`/`http:`/`mailto:`), and **(3) spreading arbitrary props `{...userProps}`** or writing raw server-rendered `<script>window.__DATA__=${json}</script>` (always escape `<` as `\\u003c`).",
+    "**Never write your own regex HTML sanitiser** (`str.replace(/<script>/g, '')` is trivially bypassed with `<img src=x onerror=...>`). Use a maintained parser-based sanitiser like **DOMPurify** when you truly must render rich HTML, and always pair primary fixes with **defense-in-depth**: strict **CSP (`nonce`)**, **Trusted Types**, and **`HttpOnly; Secure; SameSite` cookies**."
   ],
   steps: [
     [
@@ -120,10 +122,10 @@ registerGuide("xss", {
     }
   },
   staff: [
-    "**Don't stop at `<script>` — XSS loves `<img onerror>`, `<svg onload>`, and `href='javascript:'`!** Regex filters fail every time because HTML parsers accept dozens of obscure encodings.",
-    "**Audit React `dangerouslySetInnerHTML` + `markdown` renderers + `href`:** markdown libraries with raw HTML enabled (`rehype-raw`) or unchecked links silently re-introduce XSS — **even inside LLM chat output.**",
-    "**`HttpOnly` limits damage — it does NOT stop XSS.** An attacker running JS on your origin still calls `fetch('/api/transfer', { credentials: 'include' })` **as the victim** while the tab is open.",
-    "**Scale defense with tooling:** ban raw `dangerouslySetInnerHTML` via ESLint (require wrapper `<SafeHtml />` calling DOMPurify) and roll out **CSP + Trusted Types** across the org."
+    "**Failure mode: regex stripping fails on HTML parser edge cases.** On `forum.example/posts/42`, attackers skip `<script>` and ship `<img src=x onerror=...>`, `<svg onload=...>`, or `href='javascript:'`; only a real HTML parser allowlist like DOMPurify holds up.",
+    "**Audit secondary sinks:** Markdown renderers with raw HTML enabled (`rehype-raw`) or unchecked links silently re-introduce XSS — including inside LLM chat output.",
+    "**Trade-off: `HttpOnly` reduces blast radius but does not stop XSS.** An active script on your origin can still call `fetch('/api/transfer', { credentials: 'include' })` as the victim while the tab stays open.",
+    "**Scale defense with tooling:** ban raw `dangerouslySetInnerHTML` via ESLint (require one `<SafeHtml />` wrapper calling DOMPurify) and roll out CSP plus Trusted Types."
   ],
   deeper: {
     titles: [
@@ -168,7 +170,7 @@ registerGuide("xss", {
     code: {
       lang: "js",
       src: "function safeHref(raw) {\n  try {\n    const u = new URL(raw, 'https://example.com');\n    return ['https:', 'http:', 'mailto:'].includes(u.protocol) ? u.href : '#';\n  } catch { return '#'; }\n}",
-      see: "Blocks **`javascript:`**, **`data:`**, and **`vbscript:`** URL XSS cleanly!"
+      see: "Blocks **`javascript:`**, **`data:`**, and **`vbscript:`** URL XSS cleanly."
     },
     add: "Senior engineers explain **all 3 XSS types**, catch **React's blind spots (`javascript:` URLs, `dangerouslySetInnerHTML`, prop spread, SSR JSON)**, ban **regex sanitisers in favor of DOMPurify**, clarify **`HttpOnly` stops token theft (not forged same-origin calls)**, and enforce **CSP + Trusted Types + ESLint guardrails**."
   },
@@ -195,7 +197,7 @@ console.log("evil js link:", safeHref("javascript:alert(1)"));
 console.log("good link:", safeHref("https://developer.mozilla.org"));
 console.log("script json:", safeJsonScript({ name: "</script><b>hi</b>" }));`,
   walk: [
-    "`safeHref` parses with `new URL()` and **allowlists** safe protocols — defeating tricks like `  JaVaScRiPt:...`!",
+    "`safeHref` parses with `new URL()` and **allowlists** safe protocols — defeating tricks like `  JaVaScRiPt:...`.",
     "`safeJsonScript` escapes `<` to `\\u003c` so user text containing `</script>` can never break out of an SSR data tag.",
     "Always pair plain text with `textContent` / JSX `{value}`, and rich HTML with **DOMPurify**.",
     "Backstop everything with a **nonce-based CSP** and **`HttpOnly` cookies**."
@@ -217,16 +219,17 @@ console.log("script json:", safeJsonScript({ name: "</script><b>hi</b>" }));`,
     ]
   },
   demo: {
+    read: "Before changing the output API on `forum.example/posts/42`, predict whether regex stripping stops `<svg onload>` or whether `textContent` alone blocks `href='javascript:'`.",
     controls: [
       { id: "sink", label: "Output API (0=innerHTML, 1=regex strip, 2=textContent/DOMPurify+CSP)", min: 0, max: 2, value: 2 },
       { id: "scheme", label: "Link check (0=raw href, 1=https:/mailto: allowlist)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.sink === 0) return "<b class='is-bad'>VULNERABLE!</b> <code>innerHTML</code> executes <code>&lt;img onerror=...&gt;</code> straight inside victim's origin!";
-      if (v.sink === 1) return "<b class='is-bad'>BYPASSABLE!</b> Regex filters miss <code>&lt;svg onload&gt;</code>, nesting &amp; encoding tricks — use <b>DOMPurify</b>!";
+      if (v.sink === 0) return "<b class='is-bad'>Vulnerable.</b> <code>innerHTML</code> executes <code>&lt;img onerror=...&gt;</code> straight inside victim's origin.";
+      if (v.sink === 1) return "<b class='is-bad'>Bypassable.</b> Regex filters miss <code>&lt;svg onload&gt;</code>, nesting &amp; encoding tricks — use <b>DOMPurify</b>.";
       return v.scheme
-        ? "<b class='is-good'>DEFENSE-IN-DEPTH SAFE!</b> Text escaped / DOMPurify allowlisted, URL scheme checked, CSP backstops mistakes!"
-        : "<b class='is-warn'>PARTIAL GAP!</b> Text is safe, <b>BUT</b> raw <code>href={userUrl}</code> still allows <code>javascript:</code> XSS clicks!";
+        ? "<b class='is-good'>Defense-in-depth safe.</b> Text escaped / DOMPurify allowlisted, URL scheme checked, CSP backstops mistakes."
+        : "<b class='is-warn'>Partial gap.</b> Text is safe, <b>but</b> raw <code>href={userUrl}</code> still allows <code>javascript:</code> XSS clicks.";
     }
   },
   exercises: [
@@ -240,7 +243,7 @@ console.log("script json:", safeJsonScript({ name: "</script><b>hi</b>" }));`,
       "A dev writes `bio.replace(/<script>/gi, '')` to prevent XSS. Name **2 payloads** that bypass it immediately.",
       "Think event handlers & nested tags.",
       "Beyond `<script>`.",
-      "**`<img src=x onerror=alert(1)>`**, **`<svg onload=alert(1)>`**, or `<scr<script>ipt>`! Never use regex — use **DOMPurify**."
+      "**`<img src=x onerror=alert(1)>`**, **`<svg onload=alert(1)>`**, or `<scr<script>ipt>`. Never use regex — use **DOMPurify**."
     ],
     [
       "Your session cookie is **`HttpOnly`**. Does that mean XSS can no longer hurt the user?",
@@ -262,7 +265,7 @@ console.log("script json:", safeJsonScript({ name: "</script><b>hi</b>" }));`,
     "Writing custom regex HTML sanitisers instead of DOMPurify.",
     "Assuming `HttpOnly` eliminates the need for XSS escaping and CSP."
   ],
-  say: "Cross-site scripting happens when untrusted data is interpreted as executable code inside a victim's browser session. There are three flavors: Stored XSS saved in a database hitting every viewer, Reflected XSS bounced straight from a URL or request, and DOM-based XSS where client JS copies an untrusted source like location.hash into a dangerous sink like innerHTML. The primary fix is context-aware output safety: use textContent or React JSX text nodes by default, never build regex HTML sanitisers — use a maintained parser like DOMPurify when rich HTML is required — allowlist URL schemes like https:, http:, and mailto: because React does not protect href='javascript:', and escape less-than characters in embedded SSR JSON. Then add defense-in-depth: strict nonce-based CSP, Trusted Types, and HttpOnly cookies — noting that HttpOnly stops token theft but not an active XSS script making authenticated requests on the user's behalf.",
+  say: "On `forum.example/posts/42`, XSS happens when untrusted data executes as code inside a victim's browser — whether Stored in the DB, Reflected from a URL, or DOM-based from `location.hash` into `innerHTML`. I keep data as data using `textContent` or JSX text nodes, DOMPurify (never regex) for required rich HTML, an `https:`/`http:`/`mailto:` allowlist for links since React does not block `javascript:` URLs, and `<` escaping in SSR JSON. Then I layer strict nonce-based CSP, Trusted Types, and `HttpOnly` cookies — remembering `HttpOnly` prevents token theft, not active same-origin requests.",
   follow: [
     "In larger teams I also add ESLint rules banning raw innerHTML or dangerouslySetInnerHTML outside one audited SafeHtml component wrapped in DOMPurify.",
     ["Difference between **escaping** and **sanitising**?", "**Escaping** turns special characters into harmless **plain text** (`<` → `&lt;`). **Sanitising** parses **HTML you want to keep** (`<b>`, `<a>`) and strips dangerous tags/attributes/schemes."],
@@ -271,14 +274,14 @@ console.log("script json:", safeJsonScript({ name: "</script><b>hi</b>" }));`,
     ["What's the #1 XSS risk in **AI/LLM chat apps**?", "Rendering model output as **unsanitised markdown/HTML** or unchecked links/images — prompt injection can trick models into emitting XSS payloads."]
   ],
   check: [
-    ["What is the **root cause** of every XSS vulnerability?", "**Untrusted data** being treated/executed as **code/HTML**."],
-    ["Does React JSX protect you against **`<a href='javascript:...'>`**?", "**NO** — validate & **allowlist** URL schemes (`https:`, `http:`, `mailto:`) explicitly."]
+    ["Why does `<a href={userUrl}>Website</a>` on `forum.example/posts/42` stay vulnerable even though React escapes JSX?", "React renders `href` verbatim, so a `javascript:` URL runs code on click; parse and allowlist `https:`, `http:`, and `mailto:` explicitly."],
+    ["If session cookies are `HttpOnly`, what damage can an XSS payload on `forum.example/posts/42` still cause?", "It cannot read `document.cookie`, but it can still make authenticated `fetch` calls as the user, read visible DOM data, and inject fake login forms."]
   ],
   quiz: [
-    ["Which type of XSS happens **entirely in client JS** without the server echoing the payload?", "**DOM-based XSS** (untrusted source → sink like `innerHTML`)."],
-    ["Why shouldn't you use regex to sanitise HTML?", "Trivially bypassed by `<img onerror>`, `<svg onload>`, and malformed nesting — use **DOMPurify**."],
-    ["What can XSS still do **even when cookies are `HttpOnly`**?", "Call authenticated APIs **as the victim**, read visible DOM data, and inject fake forms."],
-    ["What HTTP header acts as a **second safety net** blocking unauthorized scripts?", "**Content Security Policy (CSP)** (`script-src 'nonce-...'`)."]
+    ["Why does stripping `<script>` tags with regex fail immediately against real XSS payloads?", "Attackers bypass regex with `<img src=x onerror=...>`, `<svg onload=...>`, and nested tags; use a real HTML parser like DOMPurify."],
+    ["How would you tell Stored XSS apart from DOM-based XSS during an incident?", "Stored XSS comes from untrusted data persisted in the database; DOM-based XSS runs entirely in client JS copying a source like `location.hash` into a sink like `innerHTML`."],
+    ["What breaks if you interpolate raw `JSON.stringify(post)` inside an inline `<script>` tag for SSR?", "A comment containing `</script>` closes the tag early and lets the rest execute as HTML/JS; escape `<` as `\\u003c`."],
+    ["When should you choose DOMPurify over `textContent`?", "Use `textContent` whenever plain text is enough; reach for DOMPurify only when rich HTML formatting must be preserved."]
   ],
   keys: [
     "**3 types:** **Stored** (DB), **Reflected** (request/URL), **DOM-based** (client source → sink).",

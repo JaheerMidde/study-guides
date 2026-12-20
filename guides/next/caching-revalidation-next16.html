@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Caching and revalidation in Next.js 16: what is cached, where, for how long and how to invalidate · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/caching-revalidation-next16">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">caching-revalidation-next16</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">caching-revalidation-next16</span><span class="tag chip">About 19 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/revalidation">revalidation</a><a class="tag chip concept-chip" href="../../index.html#/tag/use-cache">use cache</a><a class="tag chip concept-chip" href="../../index.html#/tag/cache-components">cache components</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Caching and revalidation in Next.js 16: what is cached, where, for how long and how to invalidate</h1>
+  <p class="lede">You will be able to explain the different caches in a Next.js app in plain words (per-request memoisation, the server data cache, prerendered routes and the browser's router cache), how Next.js 16's <code>'use cache'</code> model makes caching explicit, how long things are kept with <code>cacheLife</code>, and how to invalidate them with tags when data changes.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which caches exist in a Next.js app, and where does each one live?</li><li>What changed about caching defaults in Next.js 15 and 16?</li><li>How do <code>'use cache'</code>, <code>cacheLife</code> and <code>cacheTag</code> work together?</li><li>A product's price changes in the admin panel. How do you make every page show the new price?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Caching is the part of Next.js people find most confusing, so a clear structure stands out. Say what each cache stores, where it lives and how long, then explain that recent versions moved from 'cached unless you opt out' to 'dynamic unless you opt in', and show tag-based invalidation for a real change such as a price update.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Cache</dt><dd>A store of saved results, so the same work is not repeated. Every cache needs an answer to: for how long, and how do we clear it?</dd></div><div><dt>Request memoisation</dt><dd>Within one server render, identical requests (same fetch URL and options, or the same <code>React.cache()</code> function and arguments) run only once.</dd></div><div><dt>Server data cache</dt><dd>Saved results of data requests or cached functions on the server, reused across many requests and users.</dd></div><div><dt>Prerendered route</dt><dd>HTML and RSC payload produced ahead of time for a static route (or a static shell), served without rendering again.</dd></div><div><dt>Router cache</dt><dd>The browser-side memory of pages already visited, used for instant back and forward navigation.</dd></div><div><dt>'use cache'</dt><dd>A Next.js 16 directive (with Cache Components enabled) that marks a function, component or file as cacheable. Its result is stored and reused.</dd></div><div><dt>cacheLife</dt><dd>Sets how long a cached result stays fresh and when it expires, using profiles like <code>'minutes'</code>, <code>'hours'</code>, <code>'days'</code> or custom values.</dd></div><div><dt>cacheTag</dt><dd>Labels a cached result, such as <code>'product-42'</code>, so you can invalidate exactly that later.</dd></div><div><dt>revalidateTag</dt><dd>Marks everything with a tag as stale so it is refreshed. In Next.js 16 you pass a cacheLife profile as the second argument, giving stale-while-revalidate behaviour.</dd></div><div><dt>updateTag</dt><dd>A Next.js 16 function for Server Actions that expires a tag immediately, so the user who made a change sees it straight away (read-your-own-writes).</dd></div><div><dt>revalidatePath</dt><dd>Refreshes cached data for a specific path rather than a tag.</dd></div><div><dt>Stale-while-revalidate</dt><dd>Serving the old cached value while a fresh one is computed in the background.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Notes on a kitchen whiteboard</h4><p>A busy kitchen writes prepared answers on a whiteboard: 'soup of the day: tomato, valid until 3 pm'. Cooks read the board instead of asking the chef every time. Each note has a label, so when the chef changes the soup, they wipe every note labelled 'soup'.</p>
+    <ul><li><b>'use cache'</b> Deciding a question's answer can be written on the board.</li><li><b>cacheLife</b> The 'valid until' time on each note.</li><li><b>cacheTag</b> The label on the note, such as 'soup'.</li><li><b>revalidateTag / updateTag</b> Wiping every note with that label, either soon or immediately.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Per request: identical calls are memoised automatically<small>four caches</small></div><div><b>2</b> Across requests: cache shared data explicitly with 'use cache' (or fetch cache options in older setups)<small>dynamic by default</small></div><div><b>3</b> Choose freshness with cacheLife and label results with cacheTag<small>'use cache'</small></div><div><b>4</b> When data changes: updateTag in the action (instant for the editor) or revalidateTag (background refresh)<small>cacheLife and cacheTag</small></div><div><b>5</b> In the browser: the router cache handles visited pages; refresh() or revalidation updates them<small>tag invalidation</small></div></div>
+    <figcaption>Next.js has per-request memoisation, a server cache for shared data, prerendered routes and a browser router cache. In Next.js 16 with Cache Components, data is dynamic unless you mark it with <code>'use cache'</code>, set its lifetime with <code>cacheLife</code>, label it with <code>cacheTag</code>, and invalidate it with <code>updateTag</code> or <code>revalidateTag</code> when the data changes.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>It helps to list the caches separately. First, request memoisation: during one server render, if two components ask for the same product with the same fetch call or the same <code>React.cache()</code> function, it runs once. It lasts only for that request. Second, a server cache for data and computed results that many requests can share, such as a product's details. Third, prerendered output: static routes (or static shells) are rendered ahead of time and served as-is. Fourth, in the browser, the router cache remembers pages you visited so going back is instant.</p><p>The defaults have changed over versions, which is why people get confused. In Next.js 14, <code>fetch</code> results were cached by default, and teams were surprised by stale data. Next.js 15 flipped that: fetch and GET Route Handlers are not cached unless you opt in. Next.js 16 goes further with Cache Components (enabled with <code>cacheComponents: true</code>): everything is dynamic by default, and you mark what can be cached with the <code>'use cache'</code> directive on a function, component or file. Inside a cached function you call <code>cacheLife('hours')</code> to choose how long it stays fresh and <code>cacheTag('product-42')</code> to label it.</p><p>Invalidation is how cached data stays correct. When a product's price changes, the code that saves it should invalidate the product's tag. In a Server Action, <code>updateTag('product-42')</code> expires it immediately, so the admin who saved sees the new price at once. From elsewhere, such as a webhook from the pricing system, <code>revalidateTag('product-42', 'max')</code> marks it stale and refreshes it in the background while visitors briefly see the old value. Time-based expiry through <code>cacheLife</code> is a safety net. And truly live, per-user data, such as the cart, simply should not be cached in a shared cache.</p><h3>Step 1: List the data and decide freshness</h3>
+      <p><b>What:</b> For each data source write how fresh it must be and whether it is shared or per user: product details (shared, hours, invalidate on edit), price (shared, seconds or on change), cart (per user, live). <b>Why:</b> Caching decisions come from the data, not from the framework's defaults.</p>
+      
+  
+  
+  
+  <h4>The caches in a Next.js app</h4><div class="scroll" tabindex="0" role="region" aria-label="The caches in a Next.js app"><table>
+  <thead><tr><th scope="col">Cache</th><th scope="col">Lives</th><th scope="col">Lasts</th><th scope="col">Cleared by</th></tr></thead>
+  <tbody><tr><th scope="row">Request memoisation</th><td>Server, one render</td><td>One request</td><td>Automatically after the request</td></tr><tr><th scope="row">Server data cache ('use cache', fetch cache)</th><td>Server, shared</td><td>Per cacheLife or revalidate</td><td>updateTag, revalidateTag, revalidatePath, expiry</td></tr><tr><th scope="row">Prerendered routes / static shell</th><td>Server or CDN</td><td>Until revalidated or redeployed</td><td>Revalidation of its data, redeploy</td></tr><tr><th scope="row">Router cache</th><td>Browser memory</td><td>Session, with staleness rules</td><td>Navigation refresh, router.refresh(), server-side revalidation</td></tr></tbody></table></div>
+  <p>Most stale-data bugs come from not knowing which of these is holding the old value.</p><h3>Step 2: Rely on request memoisation for duplicates</h3>
+      <p><b>What:</b> If <code>generateMetadata</code>, the page and a component all need the product, call the same function. Wrap non-fetch functions in <code>React.cache()</code> so they run once per request. <b>Why:</b> This removes duplicate work within a request without any risk of stale data.</p>
+      
+  
+  
+  
+  <h3>Step 3: Cache shared data explicitly</h3>
+      <p><b>What:</b> With Cache Components enabled, write <code>async function getProduct(id) { 'use cache'; cacheLife('hours'); cacheTag('product-' + id); return db.product.find(id); }</code>. Arguments become part of the cache key, so each id is cached separately. <b>Why:</b> On older setups the equivalent is <code>fetch(url, { next: { revalidate: 3600, tags: ['product-' + id] } })</code> or <code>unstable_cache</code>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Keep per-user and live data out of shared caches</h3>
+      <p><b>What:</b> Do not cache functions that read <code>cookies()</code> or return user-specific data in a shared cache. Leave them dynamic, inside Suspense, so the rest of the page can still be part of the static shell. <b>Why:</b> Caching personal data in a shared cache can show one customer another customer's data.</p>
+      
+  
+  
+  
+  <h3>Step 5: Invalidate with tags when data changes</h3>
+      <p><b>What:</b> In the Server Action that saves a price: <code>updateTag('product-' + id)</code> so the editor sees it immediately. In a webhook from another system: <code>revalidateTag('product-' + id, 'max')</code> for a background refresh. Use <code>revalidatePath</code> when a whole page must be refreshed. <b>Why:</b> Tag names are a contract: define them in one helper so savers and readers use the same strings.</p>
+      
+  
+  
+  
+  <h4>Which invalidation to use</h4><div class="scroll" tabindex="0" role="region" aria-label="Which invalidation to use"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Use</th><th scope="col">Effect</th></tr></thead>
+  <tbody><tr><th scope="row">Editor saves in a Server Action and must see it now</th><td>updateTag(tag)</td><td>Expires immediately</td></tr><tr><th scope="row">Webhook from another system</th><td>revalidateTag(tag, 'max')</td><td>Stale-while-revalidate refresh</td></tr><tr><th scope="row">Whole page must refresh</th><td>revalidatePath(path)</td><td>Refreshes data for that path</td></tr><tr><th scope="row">Content may be a bit old anyway</th><td>cacheLife('hours')</td><td>Expires on a schedule</td></tr></tbody></table></div>
+  <p>Prefer tags over paths: one product appears on many pages, but has one tag.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model tag-based invalidation: one tag clears the product everywhere it is cached:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">const</span> tags = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">function</span> <span class="f">cached</span>(key, tag, compute) {
+  <span class="k">if</span> (!cache.<span class="f">has</span>(key)) { cache.<span class="k">set</span>(key, <span class="f">compute</span>()); tags.<span class="k">set</span>(key, tag); }
+  <span class="k">return</span> cache.<span class="k">get</span>(key);
+}
+<span class="k">function</span> <span class="f">invalidate</span>(tag) {
+  <span class="k">for</span> (<span class="k">const</span> [key, t] <span class="k">of</span> tags) <span class="k">if</span> (t === tag) { cache.<span class="k">delete</span>(key); tags.<span class="k">delete</span>(key); }
+}
+<span class="k">let</span> price = <span class="n">999</span>;
+console.<span class="f">log</span>(<span class="s">'page:'</span>, <span class="f">cached</span>(<span class="s">'pdp:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));
+console.<span class="f">log</span>(<span class="s">'listing:'</span>, <span class="f">cached</span>(<span class="s">'list:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));
+price = <span class="n">899</span>;
+<span class="f">invalidate</span>(<span class="s">'product-42'</span>);
+console.<span class="f">log</span>(<span class="s">'page after edit:'</span>, <span class="f">cached</span>(<span class="s">'pdp:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));
+console.<span class="f">log</span>(<span class="s">'listing after edit:'</span>, <span class="f">cached</span>(<span class="s">'list:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">page: 999
+listing: 999
+page after edit: 899
+listing after edit: 899</pre><p>Both the product page and the listing entry shared the tag, so one invalidation refreshed both.</p></div>
+  <h3>Step 6: Verify behaviour</h3>
+      <p><b>What:</b> Check <code>next build</code> output for which routes are static or have a static shell, test an edit end-to-end (save, then load the page in another browser), and watch server logs for cache misses after deploys. <b>Why:</b> Write a test for 'edit, then see the new value', because caching bugs are silent until users complain.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fast pages that reuse shared work, stay correct after edits, and never mix up users' private data.</p><p><b>What it does not:</b> Caching is not a fix for slow code everywhere. Every cache adds a staleness question; cache what is shared and expensive, and keep the rest dynamic.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Central tag name helpers</h3><p>Once you're comfortable with the model, centralise tag names in one module (<code>tags.product(id)</code>, <code>tags.category(slug)</code>) so the code that writes data and the code that reads it can never disagree.</p><h3>Invalidation driven by the owning service</h3><p>Design invalidation with the systems that own the data: the catalogue or pricing service should call a revalidation endpoint on change, rather than the website guessing with short timers.</p><h3>Migrating to Cache Components route by route</h3><p>Plan migrations to Cache Components route by route. Because the default flips to dynamic, audit each route's data calls and add 'use cache' only where data is shared, or performance will drop.</p><h3>Observing cache hits, misses and invalidations</h3><p>Observe your caches: log hits, misses and invalidations, and alert when a deploy suddenly causes many misses on hot routes (a common cause of origin overload).</p><h3>Trace a stale price</h3><ul><li><b>Server.</b> Is the price cached with 'use cache' or a fetch cache? With which tag?</li><li><b>Invalidation.</b> Does saving the price call updateTag or revalidateTag with that tag?</li><li><b>Browser.</b> Is the old page from the router cache? Navigate fresh or refresh.</li></ul>
+  <h4>Caching problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Caching problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Old price after an edit</th><td>No invalidation, only long expiry</td><td>updateTag or revalidateTag on save</td></tr><tr><th scope="row">Editor sees old value right after saving</th><td>Background revalidation instead of immediate</td><td>updateTag inside the Server Action</td></tr><tr><th scope="row">One user sees another's data</th><td>Per-user data in a shared cache</td><td>Keep it dynamic; never 'use cache' on cookie-based data</td></tr><tr><th scope="row">Pages slower after upgrading</th><td>Default flipped to dynamic</td><td>Add 'use cache' to shared, expensive data</td></tr><tr><th scope="row">Same query runs three times per request</th><td>No memoisation for non-fetch calls</td><td>React.cache()</td></tr></tbody></table></div>
+  <p>Always ask: which cache holds the old value, and what clears it?</p>
+  
+  <h3>Version differences to mention</h3><ul><li><b>Next.js 14.</b> fetch cached by default.</li><li><b>Next.js 15.</b> fetch and GET handlers not cached by default.</li><li><b>Next.js 16.</b> Cache Components: dynamic by default, opt in with 'use cache'.</li></ul>
+  <h3>What to measure</h3><ul><li>Cache hit rate on hot routes; origin requests per second.</li><li>Time from edit to visible change on the live site.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> hits = <span class="n">940</span>;
+<span class="k">const</span> misses = <span class="n">60</span>;
+console.<span class="f">log</span>(<span class="s">'hit rate:'</span>, (hits / (hits + misses)) * <span class="n">100</span> + <span class="s">'%'</span>);</code></pre></div><p><b>You should see:</b> <code>hit rate: 94%</code>. Track this per route; a sudden drop after a deploy deserves attention.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer names each cache and where it lives, explains how defaults changed in 15 and 16, uses 'use cache' with cacheLife and cacheTag for shared data, keeps personal data dynamic, and invalidates with updateTag or revalidateTag driven by the systems that own the data.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://nextjs.org/docs/app/getting-started/caching-and-revalidating" target="_blank" rel="noopener noreferrer">Next.js Docs: Caching and Revalidating</a></li><li><a href="https://nextjs.org/docs/app/api-reference/directives/use-cache" target="_blank" rel="noopener noreferrer">Next.js Docs: use cache directive</a></li><li><a href="https://nextjs.org/blog/next-16" target="_blank" rel="noopener noreferrer">Next.js Blog: Next.js 16</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See how one tag refreshes the product everywhere it is cached:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Cache Components: 'use cache', cacheLife, cacheTag, updateTag and revalidateTag</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// next.config.js</span>
+module.exports = { cacheComponents: <span class="n">true</span> };   <span class="c">// Next.js 16: opt in to Cache Components</span>
+
+<span class="c">// lib/tags.js — one place for tag names</span>
+<span class="k">export</span> <span class="k">const</span> tags = { product: (id) =&gt; <span class="s">`product-${id}`</span> };
+
+<span class="c">// lib/products.js — shared data, cached explicitly</span>
+<span class="k">import</span> { cacheLife, cacheTag } <span class="k">from</span> <span class="s">'next/cache'</span>;
+<span class="k">import</span> { tags } <span class="k">from</span> <span class="s">'./tags'</span>;
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">getProduct</span>(id) {
+  <span class="s">'use cache'</span>;
+  <span class="f">cacheLife</span>(<span class="s">'hours'</span>);                <span class="c">// fresh for hours, then refreshed</span>
+  <span class="f">cacheTag</span>(tags.<span class="f">product</span>(id));        <span class="c">// label for precise invalidation</span>
+  <span class="k">return</span> db.product.<span class="f">find</span>(id);        <span class="c">// the id argument is part of the cache key</span>
+}
+
+<span class="c">// app/admin/products/actions.js — the editor saves a new price</span>
+<span class="s">'use server'</span>;
+<span class="k">import</span> { updateTag } <span class="k">from</span> <span class="s">'next/cache'</span>;
+<span class="k">import</span> { tags } <span class="k">from</span> <span class="s">'@/lib/tags'</span>;
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">savePrice</span>(id, price) {
+  <span class="k">await</span> <span class="f">verifyAdmin</span>();
+  <span class="k">await</span> db.product.<span class="f">update</span>(id, { price });
+  <span class="f">updateTag</span>(tags.<span class="f">product</span>(id));       <span class="c">// expire now: the editor sees it immediately</span>
+}
+
+<span class="c">// app/api/pricing-webhook/route.js — another system changed a price</span>
+<span class="k">import</span> { revalidateTag } <span class="k">from</span> <span class="s">'next/cache'</span>;
+<span class="k">import</span> { tags } <span class="k">from</span> <span class="s">'@/lib/tags'</span>;
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">POST</span>(request) {
+  <span class="k">const</span> { id } = <span class="k">await</span> <span class="f">verifyWebhook</span>(request);
+  <span class="f">revalidateTag</span>(tags.<span class="f">product</span>(id), <span class="s">'max'</span>);  <span class="c">// stale-while-revalidate refresh</span>
+  <span class="k">return</span> Response.<span class="f">json</span>({ ok: <span class="n">true</span> });
+}
+
+<span class="c">// app/cart/CartCount.jsx — per user: NOT cached in a shared cache</span>
+<span class="k">import</span> { cookies } <span class="k">from</span> <span class="s">'next/headers'</span>;
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">CartCount</span>() {
+  <span class="k">const</span> session = (<span class="k">await</span> <span class="f">cookies</span>()).<span class="k">get</span>(<span class="s">'session'</span>)?.value;
+  <span class="k">const</span> count = <span class="k">await</span> <span class="f">getCartCount</span>(session);
+  <span class="k">return</span> &lt;span&gt;{count}&lt;/span&gt;;       <span class="c">// render inside &lt;Suspense&gt; on the page</span>
+}</code></pre></div>
+    
+    <div class="notes"><p><code>cacheComponents: true</code> turns on the Next.js 16 model where data is dynamic unless marked with 'use cache'.</p><p><code>tags.product(id)</code> keeps tag names in one place so saving and reading code always match.</p><p><code>getProduct</code> is cached: <code>cacheLife('hours')</code> sets freshness, <code>cacheTag</code> labels it, and the <code>id</code> argument makes each product a separate cache entry.</p><p><code>savePrice</code> runs as a Server Action and calls <code>updateTag</code>, so the admin who saved sees the new price immediately.</p><p>The webhook from the pricing system uses <code>revalidateTag(tag, 'max')</code> to refresh in the background.</p><p><code>CartCount</code> reads cookies and is per user, so it is not cached; it renders inside Suspense as a dynamic hole in the page.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Tag-based invalidation</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">const</span> tags = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">function</span> <span class="f">cached</span>(key, tag, compute) {
+  <span class="k">if</span> (!cache.<span class="f">has</span>(key)) { cache.<span class="k">set</span>(key, <span class="f">compute</span>()); tags.<span class="k">set</span>(key, tag); }
+  <span class="k">return</span> cache.<span class="k">get</span>(key);
+}
+<span class="k">function</span> <span class="f">invalidate</span>(tag) {
+  <span class="k">for</span> (<span class="k">const</span> [key, t] <span class="k">of</span> tags) <span class="k">if</span> (t === tag) { cache.<span class="k">delete</span>(key); tags.<span class="k">delete</span>(key); }
+}
+<span class="k">let</span> price = <span class="n">999</span>;
+console.<span class="f">log</span>(<span class="s">'page:'</span>, <span class="f">cached</span>(<span class="s">'pdp:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));
+console.<span class="f">log</span>(<span class="s">'listing:'</span>, <span class="f">cached</span>(<span class="s">'list:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));
+price = <span class="n">899</span>;                 <span class="c">// the price changes in the database</span>
+<span class="f">invalidate</span>(<span class="s">'product-42'</span>);    <span class="c">// like updateTag / revalidateTag</span>
+console.<span class="f">log</span>(<span class="s">'page after edit:'</span>, <span class="f">cached</span>(<span class="s">'pdp:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));
+console.<span class="f">log</span>(<span class="s">'listing after edit:'</span>, <span class="f">cached</span>(<span class="s">'list:42'</span>, <span class="s">'product-42'</span>, () =&gt; price));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>page: 999
+listing: 999
+page after edit: 899
+listing after edit: 899</samp></pre>
+    <div class="notes"><p>Without the invalidate call, both would keep showing 999 until they expired.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/caching-revalidation-next16">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Where is the old value?</h4><p><b>Task:</b> After editing a price, the admin reloads and still sees the old price, but a colleague in another browser sees the new one a minute later. What is happening?</p>
+      <details><summary>Show a hint</summary><p>Immediate versus background invalidation.</p></details><details><summary>Show the answer</summary><p>The save used background revalidation (revalidateTag), so the first request still got the stale value. Use updateTag inside the Server Action for read-your-own-writes.</p></details></div><div class="exercise"><h4>Exercise 2: Should this be cached?</h4><p><b>Task:</b> A function returns the logged-in user's recommendations using their session cookie. Should it be marked 'use cache' in a shared cache?</p>
+      <details><summary>Show a hint</summary><p>Who would receive the cached result?</p></details><details><summary>Show the answer</summary><p>No. A shared cache would serve one user's recommendations to others. Keep it dynamic (inside Suspense), or use a private, per-user caching option if your setup supports it.</p></details></div><div class="exercise"><h4>Exercise 3: Slower after upgrading</h4><p><b>Task:</b> After enabling Cache Components, product pages got slower and database load rose. Why?</p>
+      <details><summary>Show a hint</summary><p>What is the new default?</p></details><details><summary>Show the answer</summary><p>With Cache Components, data is dynamic by default. Add 'use cache' with cacheLife and cacheTag to shared, expensive functions like getProduct.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Next.js caches everything by default.</p><p><b>Reality:</b> That was Next.js 14's fetch default; 15 and 16 made caching opt-in.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> There is one Next.js cache.</p><p><b>Reality:</b> There are several: request memoisation, server data cache, prerendered routes and the browser router cache.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Short expiry times are the best way to stay fresh.</p><p><b>Reality:</b> Tag invalidation on change is more accurate and cheaper; expiry is a safety net.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> revalidateTag always shows the new value on the next request.</p><p><b>Reality:</b> It refreshes in the background; use updateTag in a Server Action for immediate results.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can cache anything as long as it is fast enough.</p><p><b>Reality:</b> Never put per-user data in a shared cache.</p></div><h3>Mistakes to avoid</h3><ul><li>Relying on version defaults instead of explicit caching.</li><li>Scattering tag strings across the codebase.</li><li>Caching functions that read cookies or return personal data.</li><li>Only time-based expiry for data that is edited.</li><li>Not testing the edit-then-view flow.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I separate four caches: request memoisation, which runs identical fetches or React.cache calls once per render; a server cache for shared data reused across requests; prerendered routes or static shells; and the browser's router cache for visited pages. Defaults changed: Next.js 14 cached fetch by default, 15 made fetch and GET handlers uncached, and 16's Cache Components make everything dynamic unless I mark it with 'use cache'. For shared, expensive data like product details I write a cached function with 'use cache', choose freshness with cacheLife, and label it with cacheTag using central tag helpers. When data changes, the Server Action that saved it calls updateTag so the editor sees it immediately, and external systems call a route that runs revalidateTag with a profile for a background refresh; revalidatePath is for whole pages. Per-user data such as the cart is never in a shared cache; it stays dynamic inside Suspense. I verify with an edit-then-view test and monitor hit rates.</p><p>Close with: cache what is shared and expensive, label it, and clear it when the owner of the data says it changed.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the difference between updateTag and revalidateTag?</summary><p>updateTag (Server Actions only) expires immediately for read-your-own-writes; revalidateTag marks data stale and refreshes it in the background.</p></details><details><summary>What does refresh() do in a Server Action?</summary><p>It refreshes the client router so uncached, dynamic data on the current page is re-rendered, without touching cached data.</p></details><details><summary>How are cache keys formed with 'use cache'?</summary><p>From the function's identity and its serialisable arguments (and closed-over values).</p></details><details><summary>Why prefer tags to paths?</summary><p>One piece of data appears on many pages; a tag clears it everywhere without listing every path.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does request memoisation do?</summary><h4>Answer</h4><p>Runs identical data calls only once within a single server render.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> In Next.js 16 with Cache Components, is data cached by default?</summary><h4>Answer</h4><p>No, it is dynamic by default; you opt in with 'use cache'.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which function sets how long a 'use cache' result stays fresh?</summary><h4>Answer</h4><p>cacheLife.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which function labels a cached result for later invalidation?</summary><h4>Answer</h4><p>cacheTag.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which function gives read-your-own-writes in a Server Action?</summary><h4>Answer</h4><p>updateTag.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why must cookie-based data not use a shared cache?</summary><h4>Answer</h4><p>It would serve one user's data to other users.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Four caches: request memoisation, server data cache, prerendered routes, browser router cache.</li><li>Next.js 15 and 16 made caching opt-in; 16 uses 'use cache'.</li><li>cacheLife for freshness, cacheTag for labels, central tag helpers.</li><li>updateTag for immediate editor updates, revalidateTag for background refresh; never cache personal data in shared caches.</li><li>Prefer tag invalidation driven by the data's owner over short timers.</li><li>Test edit-then-view and monitor hit rates.</li></ul><p><b>The one rule to remember:</b> Cache what is shared, label it, and clear it when the data changes.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/gssp-to-app-router.html">Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a> <span class="tag Hard">Hard</span></li><li><a href="../next/app-router-rendering.html">Rendering in the App Router: static, dynamic and streaming, and what decides which</a> <span class="tag Medium">Medium</span></li><li><a href="../react/zustand-cross-user-ssr-leak.html">A Zustand store showed one customer another customer's cart</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/next-js">Next.js</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/caching-revalidation-next16">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/seo-metadata-assets.html"><small>Previous</small>SEO, metadata and assets in Next.js: metadata API, images, fonts and scripts</a><a class="next" href="../next/auth-security-nextjs.html"><small>Next</small>Authentication and security in Next.js: where to check, sessions, server-only code and secrets</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

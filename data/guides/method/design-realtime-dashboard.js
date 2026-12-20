@@ -5,8 +5,8 @@ registerGuide("design-realtime-dashboard", {
   level: "Hard",
   title: "Design a real-time dashboard with many live widgets",
   concepts: ["system-design", "realtime", "performance", "architecture"],
-  goal: "You will be able to **architect a Bloomberg / Datadog-style live dashboard with 20–40 simultaneous widgets** updating every second — solving **connection fan-out (1 multiplexed stream, NOT 30 WebSockets)**, **update throttling/batching (rAF buffer, never 500 `setState`/sec)**, **isolated widget subscriptions + Error Boundaries**, **visibility/off-screen pausing**, and **Canvas/WebGL vs SVG charts**.",
-  expects: "Classic Hard real-time UI architecture interview. Interviewers watch immediately for **browser connection limits** (HTTP/1.1 6-conn limit), **frame-budget survival** (batching high-rate streams in a `Map` flushed once per `rAF` / 250–1,000 ms), **bounded ring buffers** (preventing 8-hour wallboard OOM), and **pause-when-hidden (`visibilitychange`)**.",
+  goal: "You will be able to design a live dashboard with 20–40 updating widgets — solving connection fan-out (1 multiplexed stream), update batching (`Map` + coalesced flush), bounded ring buffers, isolated widget subscriptions with Error Boundaries, visibility pausing, and Canvas vs SVG charts. The running example is an operations console at `ops-live.example`.",
+  expects: "This is a real-time UI architecture filter. A weak answer opens one WebSocket per widget, calls `setState` on every tick, or pushes points into an unbounded array. A strong candidate multiplexes one stream with ref-counted topics, buffers off React in fixed-size ring buffers, preserves `{ min, max, last }` spikes during coalesced flushes, switches to Canvas above ~500 points, and surfaces an honest `STALE` badge on disconnect.",
   ask: [
     "Why is opening **1 WebSocket per widget** (30 widgets = 30 sockets) a disaster — and what replaces it?",
     "A stream pushes **500 ticks/second** across 30 widgets. How do you keep React at a calm **60 fps** with `< 10%` CPU?",
@@ -25,7 +25,9 @@ registerGuide("design-realtime-dashboard", {
     ["**Canvas** vs **SVG** charts", "**SVG**: crisp vector, DOM nodes per point (great `< ~500` points). **Canvas / WebGL**: **1 DOM node total**, handles **10,000+ live points** smoothly at 60 fps."],
     ["Snapshot + Delta hydration", "Loading **one initial HTTP snapshot** (fast historical baseline) then attaching the live **delta stream** (with seq/timestamp watermark) for tiny incremental updates."],
     ["Web Worker ingestion", "Offloading JSON parsing, aggregation, and LTTB downsampling of massive streams off the main thread when CPU spikes."],
-    ["Stale-data indicator", "Showing **exact `'Last updated 42s ago — Reconnecting'`** badge when stream stalls — critical so ops engineers never trust frozen green graphs."]
+    ["Stale-data indicator", "Showing **exact `'Last updated 42s ago — Reconnecting'`** badge when stream stalls — critical so ops engineers never trust frozen green graphs."],
+    ["INP (Interaction to Next Paint)", "Core Web Vital measuring responsiveness to taps and clicks (Good: `≤ 200 ms`), degraded when live ticks saturate the main thread."],
+    ["OOM (Out of Memory)", "Crash caused when unbounded `.push()` chart arrays grow endlessly on a 24/7 wallboard tab."]
   ],
   like: [
     "An air-traffic control tower with 30 radar screens",
@@ -63,7 +65,7 @@ registerGuide("design-realtime-dashboard", {
     ],
     [
       "Layer 2: Buffer off React + fixed-size **ring buffers**",
-      "On every incoming tick, update a plain JS `Map<metricId, RingBuffer>` and mark `dirty.add(metricId)` — **ZERO React `setState` inside `ws.onmessage`!**",
+      "On every incoming tick, update a plain JS `Map<metricId, RingBuffer>` and mark `dirty.add(metricId)` — **zero React `setState` inside `ws.onmessage`.**",
       "A fixed-size ring buffer (`capacity = 300` points) guarantees **flat `O(1)` memory** even if the dashboard runs on a wall TV for **30 days straight**."
     ],
     [
@@ -110,10 +112,10 @@ registerGuide("design-realtime-dashboard", {
     }
   },
   staff: [
-    "**Readability ≠ 60 fps numeric churn.** Flashing revenue/latency numbers 60 times/sec is actually *unreadable* for humans — coalescing displays to **`250–1,000 ms`** saves 90% CPU *and* improves UX.",
-    "**Don't lose transient error spikes when coalescing.** If CPU hit `99%` for 50 ms and dropped to `20%` before the 1-second flush, keeping only the *last* value hides the incident. Store **`{ last, min, max, count }`** per bucket for ops metrics.",
-    "**Consider `tab` throttling on hidden dashboards:** browsers throttle `setInterval` in hidden tabs — on `visibilitychange` back to `'visible'`, **re-sync from latest buffer/snapshot** instead of replaying 500 queued animation frames.",
-    "**Avoid leaking subscription handlers on dynamic widget layouts** (adding/removing/reordering widgets): enforce strict ref-count unsubscribe in `useEffect` cleanup."
+    "**Trade-off: human readability vs 60 fps numeric churn.** On `ops-live.example`, flashing latency numbers 60 times/sec is unreadable — coalescing displays to `250–1,000 ms` saves CPU and makes the board calmer to read.",
+    "**Failure mode: hiding brief spikes during coalescing.** If CPU spikes to `99%` for 50 ms and drops before the 1-second flush, keeping only `last` hides the incident. Bucket `{ last, min, max, count }` for ops metrics.",
+    "**Hidden-tab throttling:** browsers throttle timers in background tabs; on `visibilitychange` back to visible, flush once from the latest bounded buffer rather than replaying queued frames.",
+    "**Ref-count leak risk:** enforce strict unsubscribe cleanup in `useEffect` whenever users drag, add, or remove widgets."
   ],
   deeper: {
     titles: [
@@ -160,7 +162,7 @@ registerGuide("design-realtime-dashboard", {
     code: {
       lang: "js",
       src: "const ticksPerSec = 500, flushMs = 500;\nconst commitsPerSec = 1000 / flushMs;\nconsole.log(`Raw: ${ticksPerSec} renders/s -> Coalesced: ${commitsPerSec} renders/s (${ticksPerSec/commitsPerSec}x less React work!)`);",
-      see: "`Raw: 500 renders/s -> Coalesced: 2 renders/s (250x less React work!)` — massive CPU win!"
+      see: "`Raw: 500 renders/s -> Coalesced: 2 renders/s (250x less React work)` — major CPU win."
     },
     add: "Senior/Staff engineers prevent **connection exhaustion** (1 multiplexed SSE/WS + ref-count), decouple **ingestion from React** (RingBuffer + **`min/max`-safe coalescing** + Worker), isolate **per-widget updates & Error Boundaries**, choose **Canvas over SVG** for dense streams, pause **hidden/off-screen** widgets, and highlight **`STALE` dishonesty risk**."
   },
@@ -249,13 +251,14 @@ class DashboardDataPlane {
     ]
   },
   demo: {
+    read: "Before adjusting tick rate and flush cadence for `ops-live.example`, predict how much React work coalescing at `500 ms` cuts from `500 ticks/sec`.",
     controls: [
       { id: "ticksPerSec", label: "Incoming ticks/sec", min: 10, max: 1000, step: 10, value: 500 },
       { id: "flushMs", label: "Flush cadence (ms)", min: 100, max: 1000, step: 100, value: 500 }
     ],
     run: v => {
       const flushes = 1000 / v.flushMs;
-      return `Raw ticks: <b>${v.ticksPerSec}/s</b> → Coalesced UI flushes: <b>${flushes.toFixed(1)}/s</b> (<b>${(v.ticksPerSec / flushes).toFixed(0)}× less React work!</b>)`;
+      return `Raw ticks: <b>${v.ticksPerSec}/s</b> → Coalesced UI flushes: <b>${flushes.toFixed(1)}/s</b> (<b>${(v.ticksPerSec / flushes).toFixed(0)}× less React work</b>)`;
     }
   },
   exercises: [
@@ -281,7 +284,7 @@ class DashboardDataPlane {
   myths: [
     ["Opening one WebSocket/SSE inside each widget component is cleaner.", "Exhausts browser connection limits (HTTP/1.1) and hammers server fan-out — **multiplex 1 shared stream**."],
     ["Calling `setState` directly inside `ws.onmessage` is fine because React batches.", "React batches *sync* loops; async ticks arriving every 2 ms still cause **hundreds of renders/sec** — **buffer & coalesce.**"],
-    ["Keeping the dashboard running 24/7 works with `history.push(point)`.", "Guaranteed OOM crash — always cap with a **fixed-size RingBuffer**."],
+    ["Keeping the dashboard running 24/7 works with `history.push(point)`.", "Leads to an OOM crash — always cap with a **fixed-size RingBuffer**."],
     ["Coalescing always drops peak spikes.", "Not if you aggregate **`{ min, max, last }`** per flush window (or LTTB downsample)."],
     ["Hiding an error silently leaves the last good chart looking reassuring.", "A **frozen green wallboard during an outage** is disastrous — display an unmistakable **`STALE`** banner."]
   ],
@@ -291,7 +294,7 @@ class DashboardDataPlane {
     "Unbounded `.push()` arrays crashing 24/7 wallboards.",
     "Omitting an unmistakable `STALE — last updated Xs ago` badge on disconnect."
   ],
-  say: "With 20 to 40 live widgets, I separate the data plane from React completely. On load I fetch one batched HTTP snapshot so every chart renders immediately, then open a single multiplexed SSE or WebSocket — never one connection per widget, which blows HTTP/1.1 connection limits — managed by a ref-counted Subscription Manager so shared topics subscribe once. Incoming ticks write off React into bounded fixed-size ring buffers (keeping memory strictly O(1) on 24/7 wallboards) and mark keys dirty; a coalesced timer flushes every 250 to 1,000 ms — keeping min/max buckets so brief spikes aren't hidden — notifying only subscribed widgets. Dense charts use Canvas/WebGL over SVG, hidden or off-screen widgets pause repaints via visibilitychange and IntersectionObserver, each widget sits inside its own Error Boundary, and any disconnect shows an unmistakable STALE indicator.",
+  say: "On `ops-live.example`, I separate the data plane from React. Load starts with one batched HTTP snapshot, then a single multiplexed SSE or WebSocket managed by a ref-counted Subscription Manager — avoiding HTTP/1.1 connection limits. Ticks write off React into fixed-size ring buffers (`O(1)` 24/7 memory) and mark keys dirty; a coalesced timer flushes every 250–1,000 ms, keeping `min`/`max` buckets so brief spikes are not lost, and notifies only subscribed widgets. Dense charts use Canvas over SVG, hidden tabs pause via `visibilitychange`, each widget gets an Error Boundary, and disconnects show a loud `STALE` badge.",
   follow: [
     "If message parsing or downsampling itself gets heavy on the main thread, I move the WebSocket ingestion and LTTB downsampling into a Web Worker and transfer compact typed arrays right into the Canvas renderer.",
     ["SSE vs WebSocket for a read-mostly monitoring dashboard?", "**SSE** reuses HTTP/2, auto-reconnects natively, and works cleanly through proxies when traffic is server → client; pick **WebSocket** if you need low-latency bidirectional control commands."],
@@ -300,14 +303,14 @@ class DashboardDataPlane {
     ["Why is a **'STALE'** badge mandatory on ops dashboards?", "A frozen green graph during a real outage actively misleads engineers into thinking everything is healthy."]
   ],
   check: [
-    ["Why shouldn't each of 20 widgets open its own SSE connection?", "HTTP/1.1 caps browsers at **~6 connections per origin** (deadlocks widget #7+) — **multiplex 1 shared stream**."],
-    ["Which data structure bounds live chart history in `O(1)` memory on 24/7 wallboards?", "A **fixed-size RingBuffer** (circular array)."]
+    ["What breaks if 20 widgets on `ops-live.example` each open their own `EventSource` over HTTP/1.1?", "Browsers cap concurrent connections at ~6 per origin, so widgets #7–20 and normal API calls stall indefinitely; multiplex over one shared stream."],
+    ["Why is keeping only `lastValue` during a 1-second coalesced flush dangerous on `ops-live.example`?", "A brief 50 ms CPU spike to `100%` disappears before the flush runs; bucket `{ min, max, last }` so transient incidents stay visible."]
   ],
   quiz: [
-    ["How do you avoid 500 React `setState` calls/sec from a fast stream?", "Buffer ticks off React in a plain `Map`, mark `dirty`, and **flush on a coalesced cadence (`250–1,000 ms`)**."],
-    ["How do you avoid hiding a brief `100%` CPU spike when coalescing updates?", "Aggregate **`{ min, max, last }`** per flush window instead of keeping only `last`."],
-    ["When should a live chart switch from **SVG** to **Canvas/WebGL**?", "Dense real-time series (**> ~500–1,000 points** or rapid streaming updates)."],
-    ["Which browser event lets you pause dashboard repaints in background tabs?", "`document.visibilitychange` (`document.hidden`)."]
+    ["How would you keep a 24/7 wallboard running `ops-live.example` from crashing with Out of Memory?", "Store chart history in fixed-size RingBuffers (`O(1)` memory) and enforce ref-counted unsubscribe cleanup when widgets unmount."],
+    ["Why does `array.shift()` degrade performance compared to a RingBuffer on a 1,000-point streaming chart?", "`shift()` copies 999 elements on every tick (`O(N)`), whereas a RingBuffer wraps an index pointer in `O(1)` time with zero copying."],
+    ["When should a live chart on `ops-live.example` switch from SVG to Canvas or WebGL?", "When plotting dense real-time series (~500–1,000+ points) where thousands of SVG DOM nodes overwhelm style, layout, and reconciliation."],
+    ["Why is displaying a loud `STALE` badge on disconnect critical on `ops-live.example`?", "A frozen green graph actively misleads on-call engineers during an outage; showing exact staleness keeps decisions honest."]
   ],
   keys: [
     "**1 batched snapshot + 1 multiplexed SSE/WS** (ref-counted — never 1 socket per widget).",

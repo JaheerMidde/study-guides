@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How do you run a frontend design interview? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-method">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-method</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">design-method</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system-design</a></p>
+  <h1>How do you run a frontend design interview?</h1>
+  <p class="lede">You will be able to <b>lead any 45–60 minute frontend system design interview calmly</b> using a <b>repeatable clock-boxed framework</b> (<b>RADIO / 5-step plan</b>: <em>Requirements → Architecture → Data &amp; API → Deep Dives → Operations/Risks</em>), asking questions that actually change the design, using <b>rough numbers</b>, and closing with <b>accessibility, failure modes, and rollout</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you structure the first 5 minutes of a frontend design interview?</li><li>How do you pick <b>which 1–2 areas</b> deserve a deep dive?</li><li>How should you handle a question about a technology you haven't used?</li><li>How do you recover if you disagree with the interviewer or run low on time?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Frontend design prompts (<em>'Design Slack'</em>, <em>'Design Autocomplete'</em>, <em>'Design an Infinite Feed'</em>) are <b>vague on purpose</b>. Interviewers grade <b>how you structure ambiguity, prioritize the riskiest engineering problem, state trade-offs out loud, and keep them engaged as a collaborator</b> — never whether you match one 'secret' diagram.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Scope (In / Out)</dt><dd>Explicitly listing <b>what you WILL build</b> (3–4 core journeys) and <b>what you will LEAVE OUT</b> so you don't run out of time on trivial settings pages.</dd></div><div><dt>Functional requirements</dt><dd>Concrete actions users perform (e.g. <em>'type, pick suggestion, navigate with arrows'</em>).</dd></div><div><dt>Non-functional requirements</dt><dd>Quality bars driving architecture: <b>latency (<code>&lt; 100 ms</code>), offline support, accessibility, scale (<code>5k items</code>), SEO, mobile CPU, browser support</b>.</dd></div><div><dt>High-level architecture</dt><dd>Simple box-and-arrow diagram showing <b>UI components, client state/cache, network layer, and backend/CDN boundaries</b>.</dd></div><div><dt>Data model &amp; normalization</dt><dd>Deciding entities (<code>byId</code> maps vs arrays, cursors, optimistic temp IDs) before jumping into UI tricks.</dd></div><div><dt>API / Interface contract</dt><dd>Exact request/response shape (REST/GraphQL/WS/SSE) including <b>cursor pagination, errors, idempotency keys, and caching headers</b>.</dd></div><div><dt>Deep dive</dt><dd>Spending <b>15–20 minutes</b> solving the <b>1–2 hardest, riskiest frontend problems</b> (races, ordering, offline sync, virtualisation, a11y) instead of skimming 10 basics.</dd></div><div><dt>Trade-off framing</dt><dd>Saying <b>Option A vs Option B + what you pick + why + what would change your mind</b> (strongest Staff signal).</dd></div><div><dt>Back-of-the-envelope numbers</dt><dd>Rough sizing (e.g. <em>'10,000 rows × 20 KB = 200 MB -&gt; must paginate'</em>, <em>'200 msgs/min -&gt; virtualise'</em>) that rules out bad choices instantly.</dd></div><div><dt>Check-in prompt</dt><dd>Asking <em>'Shall I dive into offline sync next, or focus on rendering performance?'</em> — lets the interviewer steer you straight onto their rubric.</dd></div><div><dt>Failure &amp; resilience</dt><dd>Slow 3G, dropped Wi-Fi, stale races, <code>429</code>/<code>5xx</code>, partial widget crashes, auth expiry, and expired deploys.</dd></div><div><dt>Life after launch</dt><dd>Rollout flags, <b>RUM metrics</b> (LCP/INP/error rate), observability attribution, A/B safety, and rollback plan.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Planning a house with an architect</h4><p>Nobody starts by picking kitchen drawer handles before agreeing how many bedrooms exist.</p>
+    <ul><li><b>Requirements (min 0–6)</b> Who lives here, budget, flood zone, and which rooms are <b>out of scope</b>.</li><li><b>Architecture &amp; Data (min 6–18)</b> Floor plan, plumbing, and electrical blueprint so you both share one picture.</li><li><b>Deep dive (min 18–33)</b> Engineering the <b>tricky cantilevered staircase</b> (the riskiest part).</li><li><b>Risks &amp; Launch (min 33–45)</b> Fire exits (<b>a11y</b>), power outage (<b>offline/errors</b>), inspection (<b>metrics &amp; rollout</b>).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>0–6 min:</b> Clarify users, <b>In/Out scope</b>, &amp; quality bar (NFRs)<small>In/Out scope</small></div><div><b>2</b> <b>6–18 min:</b> Sketch <b>Architecture</b>, normalized <b>Data Model</b>, &amp; <b>API contract</b><small>shared diagram</small></div><div><b>3</b> <b>18–33 min:</b> <b>Deep dive</b> into the <b>1–2 riskiest problems</b> (check in with interviewer)<small>1–2 deep dives</small></div><div><b>4</b> <b>33–42 min:</b> <b>Performance, Accessibility, Security, Errors &amp; Offline</b><small>trade-offs</small></div><div><b>5</b> <b>42–45 min:</b> <b>Rollout, Metrics, Rollback</b> &amp; open trade-offs<small>launch &amp; risks</small></div></div>
+    <figcaption>Lead the clock: <b>Agree scope → Sketch architecture &amp; API → Deep dive the 1–2 riskiest parts → Close with perf, a11y, errors &amp; rollout</b> — checking in with your interviewer at every turn.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The biggest mistake in frontend system design is <b>drawing boxes immediately</b> — designing a beautiful real-time collaborative whiteboard when the interviewer actually wanted an offline-capable mobile form. Spend the first <b>5–6 minutes</b> clarifying <b>who the users are, key flows, device/network constraints, scale numbers, and what is explicitly OUT of scope</b>. Write those bullets visibly on the board.</p><p>Next, spend <b>10–12 minutes</b> building a shared picture: <b>high-level component/data-flow diagram</b>, <b>normalized client data model</b> (<code>entities</code> vs <code>ui</code> vs <code>server cache</code>), and <b>exact API contracts</b> (cursor pagination, WebSocket/SSE payload shapes, error format, idempotency). Once both of you see the same blueprint, <b>explicitly name the 2 riskiest parts</b> (e.g. <em>'out-of-order messages &amp; offline conflict sync'</em>) and <b>check in</b>: <em>'I'd like to dive into X and Y — sound good?'</em></p><p>Protect the final <b>8–10 minutes</b> no matter what. Strong candidates ALWAYS cover <b>performance budgets, keyboard/screen-reader accessibility, error/slow-network resilience, security (XSS/auth), observability/RUM metrics, and phased rollout</b>. Whenever comparing choices, present <b>two options, recommend one with a reason, and say what would change your mind</b>.</p><h3>Step 1: Minute 0–6: Clarify scope &amp; ask <em>decision-changing</em> questions</h3>
+      <p><b>What:</b> Only ask questions whose answer actually changes your architecture: <em>'Desktop or mid-tier Android?'</em>, <em>'Offline required?'</em>, <em>'Max items per list?'</em>, <em>'Real-time latency SLA?'</em>. State what you're leaving <b>out of scope</b> openly. <b>Why:</b> A great design for the <b>wrong</b> problem still fails the interview.</p>
+      
+  
+  
+  
+  <h4>High-signal questions (answers that CHANGE your design)</h4><div class="scroll" tabindex="0" role="region" aria-label="High-signal questions (answers that CHANGE your design)"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col">Ask</th><th scope="col">What it changes</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Users / Devices</b></th><td>Mid-tier mobile or desktop office?</td><td>Bundle budget, JS/RAM limits, touch vs keyboard</td></tr><tr><th scope="row"><b>Scale</b></th><td>50 items or 50,000 items?</td><td>Simple list vs <b>paging + virtualisation + server search</b></td></tr><tr><th scope="row"><b>Freshness</b></th><td>Eventual (30s) or live (&lt;200ms)?</td><td>Polling / React Query vs <b>SSE / WebSocket</b></td></tr><tr><th scope="row"><b>Offline</b></th><td>Read-only offline or full offline edits?</td><td>HTTP cache vs <b>IndexedDB + sync queue + CRDT/LWW</b></td></tr><tr><th scope="row"><b>SEO / Sharing</b></th><td>Public crawlable or logged-in app?</td><td><b>SSR/SSG + URL state</b> vs SPA client cache</td></tr></tbody></table></div>
+  <p>A good question is <b>always</b> one whose answer changes at least one box in your diagram.</p><h3>Step 2: Minute 6–12: Sketch high-level architecture &amp; data flow</h3>
+      <p><b>What:</b> Draw the clean boxes: <b>UI Components → State/Server Cache → Network/Sync Layer → CDN/API/Realtime</b>. Show where data flows down and mutations/events flow up. <b>Why:</b> Now you and the interviewer share <b>one concrete picture</b> to discuss.</p>
+      
+  
+  
+  
+  <h3>Step 3: Minute 12–18: Define Data Model &amp; API contract</h3>
+      <p><b>What:</b> Write concrete shapes right on screen: normalized entity maps, pagination cursors (<code>?cursor=...</code>), optimistic <code>clientTempId</code>, error responses, and <code>Cache-Control</code> strategy. <b>Why:</b> Concrete contracts expose races, duplicates, and missing fields early.</p>
+      
+  
+  
+  
+  <h3>Step 4: Minute 18–33: Deep dive into the 1–2 riskiest parts</h3>
+      <p><b>What:</b> Name the hardest part yourself (<em>'Stale races and scroll anchoring are where this breaks in production'</em>), <b>check in with the interviewer</b>, and go genuinely deep with invariants, edge cases, and failure traces. <b>Why:</b> Depth on <b>2 real risks</b> beats a shallow checklist of 15 buzzwords.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Calculate rough scale quickly in Node (always use rough numbers to rule out bad designs):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> msgsPerSec = <span class="n">50</span>, avgBytes = <span class="n">800</span>;
+console.<span class="f">log</span>(<span class="s">'Per minute:'</span>, (msgsPerSec * <span class="n">60</span>), <span class="s">'msgs ='</span>, ((msgsPerSec * <span class="n">60</span> * avgBytes) / <span class="n">1e6</span>).<span class="f">toFixed</span>(<span class="n">2</span>), <span class="s">'MB/min raw'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Per minute: 3000 msgs = 2.40 MB/min raw</pre><p><code>3,000 msgs/min</code> immediately rules out unbatched <code>setState</code> on every message — justifies <b>rAF batching + ring buffer + virtualisation</b>.</p></div>
+  <h3>Step 5: Minute 33–42: Performance, Accessibility, Security &amp; Failure</h3>
+      <p><b>What:</b> Cover concrete <b>non-functional requirements</b>: LCP/INP/CLS budgets, virtualisation/bundle splitting, keyboard + ARIA roles/screen readers, XSS/CSRF/CSP, slow 3G, offline retries, and Error Boundaries. <b>Why:</b> These topics separate a design that works in a demo from one that works for real users.</p>
+      
+  
+  
+  
+  <h3>Step 6: Minute 42–45: Rollout, Observability &amp; Trade-offs</h3>
+      <p><b>What:</b> Close like a Staff owner: <b>feature-flagged phased rollout</b>, <b>key metrics to watch</b> (error rate, p75 INP/LCP, drop-off), <b>rollback plan</b>, and <b>what would make you switch approaches later</b>. <b>Why:</b> You show that you would also run the system, and that you know the limits of your own design.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A calm, repeatable 45-minute playbook keeping you firmly in the driver's seat without ever blanking out or running out of time.</p><p><b>What it does not:</b> This framework is <b>not</b> a rigid script — step back smoothly whenever the interviewer steers you toward a specific topic they want to evaluate.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Reversal triggers: stating 'what would change my mind'</h3><p><b>Speak in trade-offs + reversal triggers:</b> <em>'I'd start with SSE here because updates are one-way and it reuses HTTP/2 + auto-reconnects. If we later add collaborative typing or binary presence, I'd switch to WebSockets.'</em></p><h3>Handling unfamiliar tools honestly by reasoning from requirements</h3><p><b>If you don't know a specific tool</b>, say so plainly and reason from requirements: <em>'I haven't used Yjs directly, but I need commutative conflict-free merges, offline buffering, and compact diffs — so a CRDT fits.'</em></p><h3>5-minute warm-up drill (do this before every mock)</h3><ul><li><b>Pick any app (Slack, Notion, Airbnb).</b> Set a 5-min timer: write 4 questions, 4 must-haves, 2 out-of-scope.</li><li><b>Name the 2 riskiest spots.</b> Ask: <em>'Where does this break first in production?'</em></li><li><b>Write 1 concrete API line.</b> E.g. <code>GET /items?cursor=x&amp;limit=30 -&gt; { items, nextCursor }</code>.</li></ul><h3>Collaborating calmly when an interviewer challenges a choice</h3><p><b>If the interviewer pushes back</b>, treat it as collaboration, <b>never</b> defensiveness: <em>'That's a great edge case — if mobile reconnects drop updates, sequence IDs catch the gap.'</em></p><h3>Closing with feature-flagged rollout &amp; telemetry</h3><p><b>Protect the final 5 minutes</b> for <b>observability, rollout, and what you intentionally skipped</b> — that is the clearest Staff-level closing.</p>
+  <h4>45-minute clock allocation</h4><div class="scroll" tabindex="0" role="region" aria-label="45-minute clock allocation"><table>
+  <thead><tr><th scope="col">Window</th><th scope="col">Focus</th><th scope="col">Output on board</th></tr></thead>
+  <tbody><tr><th scope="row"><code>0–6 min</code></th><td>Clarify scope + NFRs + rough numbers</td><td>3–4 Musts, 2–3 Out-of-scope, scale</td></tr><tr><th scope="row"><code>6–18 min</code></th><td>Architecture + Data model + API</td><td>1 clean diagram + concrete JSON shapes</td></tr><tr><th scope="row"><code>18–33 min</code></th><td><b>Deep dive (1–2 riskiest parts)</b></td><td>Exact edge cases, races, invariants</td></tr><tr><th scope="row"><code>33–42 min</code></th><td>Perf, A11y, Security, Errors/Offline</td><td>Concrete budgets, ARIA roles, retry/fallback</td></tr><tr><th scope="row"><code>42–45 min</code></th><td>Rollout, Metrics, Trade-offs</td><td>Flags, p75 RUM, rollback, future switch</td></tr></tbody></table></div>
+  <p>Announce this rough plan at minute 1 — interviewers love structured leadership.</p>
+  
+  <h3>Non-obvious rubric signal</h3><ul><li><b>Check in explicitly..</b> Ask <em>'Should I go deeper on X or Y next?'</em> — avoids spending 20 minutes on the one box they already checked off.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Self-check:</b> could a listener summarize your <b>goal</b>, your <b>#1 risk</b>, your <b>recommended trade-off</b>, and your <b>launch metric</b> in 30 seconds?</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Scope: Infinite feed (scroll, like, new-post pill; NO video/ads)
+NFR: Mobile 4G, LCP &lt;= 2.5s, INP &lt;= 200ms, WCAG AA
+API: GET /feed?cursor=abc&amp;limit=20 -&gt; { items, nextCursor }</code></pre></div><p><b>You should see:</b> Clear scope, measurable NFRs, and cursor-based API written in 60 seconds!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior/Staff candidates <b>drive the clock</b>, ask <b>only design-changing questions</b>, ground choices in <b>rough numbers</b>, name the <b>riskiest failure mode themselves</b>, frame <b>options + reversal triggers</b>, and <b>always save time</b> for a11y, resilience, and rollout.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.greatfrontend.com/system-design" target="_blank" rel="noopener noreferrer">GreatFrontEnd: Frontend System Design (RADIO Framework)</a></li><li><a href="https://web.dev/articles/vitals" target="_blank" rel="noopener noreferrer">web.dev: Core Web Vitals</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA Authoring Practices Guide (APG)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Keep this 45-minute pacing card memorized so you never starve the ending:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: 10-minute whiteboard skeleton (RADIO template)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Template notes to sketch visibly in the first 10 minutes:</span>
+<span class="c">// 1. SCOPE</span>
+<span class="c">//    In:  scroll feed, optimistic like, &quot;N new posts&quot; pill</span>
+<span class="c">//    Out: posting composer, video streaming, ads</span>
+<span class="c">// 2. NFRs (concrete numbers!)</span>
+<span class="c">//    Scale: ~10k items/session, mobile 4G, LCP &lt;= 2.5s, INP &lt;= 200ms, WCAG AA</span>
+<span class="c">// 3. DATA MODEL (normalized!)</span>
+<span class="c">//    postsById: Record&lt;string, Post&gt;</span>
+<span class="c">//    feedIds: string[]</span>
+<span class="c">//    ui: { pendingLikes: Record&lt;string, boolean&gt;, unreadCount: number }</span>
+<span class="c">// 4. API CONTRACT</span>
+<span class="c">//    GET  /feed?cursor=&lt;opaque&gt;&amp;limit=20 -&gt; { items: Post[], nextCursor }</span>
+<span class="c">//    POST /posts/:id/like (Idempotency-Key: uuid) -&gt; { id, likeCount, liked }</span>
+<span class="c">// 5. DEEP DIVES (ask interviewer to pick 1-2!)</span>
+<span class="c">//    [A] Scroll performance (virtualisation + image RAM)</span>
+<span class="c">//    [B] Optimistic like races &amp; offline rollback</span></code></pre></div>
+    
+    <div class="notes"><p>Writing <b>In / Out scope</b> visibly stops scope creep and reassures the interviewer you'll finish on time.</p><p>Putting concrete numbers on <b>NFRs</b> (scale, mobile 4G, LCP/INP, WCAG AA) turns vague design into real engineering.</p><p>Showing <b>normalized state + exact API shapes</b> (cursor pagination, <code>Idempotency-Key</code>) surfaces races and failure modes early.</p><p>Listing <b>2 proposed deep dives</b> and asking <em>'sound good?'</em> turns the interview into a crisp peer collaboration.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: 45-minute pacing guide</span><button data-copy>Copy</button></div><pre tabindex="0"><code>00-06  Scope, users, NFRs &amp; rough numbers
+06-18  Architecture diagram, Data model &amp; API
+18-33  Deep dive (1-2 riskiest problems!)
+33-42  Performance, Accessibility, Security, Failure modes
+42-45  Rollout flags, RUM metrics, Rollback &amp; summary</code></pre></div>
+    
+    <div class="notes"><p>If behind schedule, compress the middle — <b>never</b> skip errors, accessibility, or rollout.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/design-method">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Cut scope in 60 seconds</h4><p><b>Task:</b> Prompt: <em>'Design a chat app.'</em> Write 4 design-changing questions, 3 must-haves, and 3 explicit out-of-scope items.</p>
+      <details><summary>Show a hint</summary><p>Users, scale, freshness, offline.</p></details><details><summary>Show the answer</summary><p>Questions: 1:1 vs groups? Offline edits needed? Max messages/min? Retention/search? Must: send/receive, delivery state, history scroll. Out: voice/video calls, threads, bots.</p></details></div><div class="exercise"><h4>Exercise 2: Frame a trade-off like a Staff engineer</h4><p><b>Task:</b> Compare Polling vs SSE vs WebSockets for a live order-status tracker in <b>3 sentences</b> (include what would change your mind).</p>
+      <details><summary>Show a hint</summary><p>Unidirectional vs bidirectional.</p></details><details><summary>Show the answer</summary><p><em>'I'd pick <b>SSE</b> because order updates flow one way (server → client), reuse HTTP/2, and auto-reconnect cleanly. Polling wastes bandwidth or lags; WebSockets add stateful infra we don't need yet. I'd switch to WebSockets if we later add live driver-to-customer chat.'</em></p></details></div><div class="exercise"><h4>Exercise 3: Recover from not knowing a tool</h4><p><b>Task:</b> Interviewer asks: <em>'Would you use Yjs or Automerge here?'</em> — and you haven't used either. Best reply?</p>
+      <details><summary>Show a hint</summary><p>Reason from invariants.</p></details><details><summary>Show the answer</summary><p>Be honest: <em>'I haven't shipped either directly, so I'd evaluate them against our needs: commutative offline merges, bundle size, undo manager per user, and memory growth of tombstones.'</em></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> There is one exact 'correct' diagram the interviewer grades against.</p><p><b>Reality:</b> No — they grade <b>problem framing, prioritization, trade-offs, and communication</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Asking clarifying questions wastes time or looks inexperienced.</p><p><b>Reality:</b> Designing the wrong system blindly fails far worse — sharp questions earn <b>high</b> marks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Listing 12 tools/frameworks proves senior expertise.</p><p><b>Reality:</b> One tool justified by a concrete trade-off beats ten name-drops.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Never admit you haven't used a specific library.</p><p><b>Reality:</b> Bluffing gets caught instantly — state it plainly and <b>reason from requirements</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Accessibility, errors, and rollout can be skipped if deep dives ran long.</p><p><b>Reality:</b> Those exact sections separate <b>Senior/Staff</b> from mid-level demo builders — protect the last 8–10 minutes.</p></div><h3>Mistakes to avoid</h3><ul><li>Jumping straight into drawing React components before clarifying scope &amp; NFRs.</li><li>Spending 30 minutes on easy boilerplate and skipping the hardest risk.</li><li>Getting defensive instead of collaborative when an interviewer pushes back.</li><li>Forgetting performance, accessibility, security, offline/errors, and rollout metrics.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I run a frontend design interview like a structured 45-minute collaboration. First I spend five to six minutes clarifying users, scale, latency, offline needs and explicit in/out scope — asking only questions whose answers change the design. Next I spend ten to twelve minutes sketching the high-level architecture, normalized data model and exact API contracts. Then I name the one or two riskiest problems myself, check in with the interviewer, and go genuinely deep there with edge cases and failure traces. I protect the final ten minutes for performance budgets, accessibility, security, failure modes, feature-flagged rollout and observability — framing every major decision as two options, a clear recommendation, and what would change my mind.</p><p>If I ever run short on time, I compress the peripheral components and strictly protect failure modes, accessibility, and rollout — and if asked about a tool I haven't used, I stay honest and reason from the invariants it must satisfy.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What makes a clarifying question 'good'?</summary><p>Its answer <b>changes at least one architectural decision</b> (e.g. offline, scale, freshness, SEO, mobile budget).</p></details><details><summary>How do you choose where to go deep?</summary><p>Pick the <b>1–2 parts most likely to break in production</b> (races, ordering, sync, perf, a11y) and check in with the interviewer before diving.</p></details><details><summary>How do you frame trade-offs convincingly?</summary><p>Name <b>two viable options</b>, recommend one tied to the product's requirements, and state <b>what would make you switch</b>.</p></details><details><summary>What should always appear in your final 5 minutes?</summary><p>Rollout (feature flags/canaries), key RUM/error metrics, rollback plan, and what you intentionally left out.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What should you do in the <b>first 5 minutes</b> before drawing any boxes?</summary><h4>Answer</h4><p>Clarify users, <b>In/Out scope</b>, NFRs (perf/offline/a11y), and rough scale numbers.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How many <b>deep dives</b> should you normally prioritize in a 45-minute slot?</summary><h4>Answer</h4><p><b>1–2</b> of the riskiest parts (after checking in with the interviewer).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What 5 letters summarize the classic frontend design interview structure (GreatFrontEnd)?</summary><h4>Answer</h4><p><b>RADIO</b>: Requirements, Architecture, Data model, Interface (API), Optimizations/Deep dives.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should you do if an interviewer asks about a library you haven't used?</summary><h4>Answer</h4><p>Say so honestly, then <b>reason from the requirements/invariants</b> it must satisfy.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why write rough scale numbers (e.g. <code>3,000 msgs/min</code>) on the board?</summary><h4>Answer</h4><p>Lets you rule out bad approaches (like unbatched <code>setState</code> or no virtualisation) objectively.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name 3 things to protect in the final 8–10 minutes.</summary><h4>Answer</h4><p>Performance budgets, accessibility, error/offline handling, security, rollout flags, or observability metrics.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>RADIO pacing:</b> Clarify Scope/NFRs → Architecture/Data/API → <b>1–2 Deep Dives</b> → Perf/A11y/Errors/Rollout.</li><li>Ask <b>decision-changing questions</b> and use <b>rough numbers</b> to eliminate weak options.</li><li>Check in with the interviewer before diving deep; stay <b>collaborative</b> on pushback.</li><li>Frame choices with <b>2 options + recommendation + 'what would change my mind'</b>.</li><li>Protect the final 8–10 minutes — errors, a11y, and rollout separate Senior from demo.</li><li>Never bluff unfamiliar tools; reason cleanly from constraints and invariants.</li></ul><p><b>The one rule to remember:</b> Shape the problem before solving it, dive deep where the risk lives, and always finish with failure and rollout.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li><li><a href="../method/design-autocomplete-e2e.html">Design an autocomplete service end to end: client, API, ranking and caching</a> <span class="tag Hard">Hard</span></li><li><a href="../method/design-chat-app.html">Design a chat application: ordering, delivery state and offline</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-method">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/chat-ui-autoscroll-optimistic.html"><small>Previous</small>Chat UI: message list, auto-scroll and optimistic send</a><a class="next" href="../method/design-autocomplete-e2e.html"><small>Next</small>Design an autocomplete service end to end: client, API, ranking and caching</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

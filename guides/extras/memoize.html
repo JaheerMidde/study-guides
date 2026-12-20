@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>memoize: cache keys, limits and when memoising backfires · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/memoize">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">memoize</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">memoize</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/utility-functions">utility functions</a></p>
+  <h1>memoize: cache keys, limits and when memoising backfires</h1>
+  <p class="lede">You will be able to write a memoize function that caches results of a pure function, choose a good cache key for one or many arguments, limit the cache size, handle async functions without caching failures, and explain when memoising wastes memory or returns wrong results.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement memoize(fn) for a single-argument function.</li><li>How do you build a cache key for several arguments, including objects?</li><li>What happens to memory if you memoise a function called with millions of different inputs?</li><li>How would you memoise an async function safely?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers check understanding of closures (the cache lives inside), cache keys (JSON.stringify pitfalls, object identity, a custom resolver), memory growth and limits, promise caching and error eviction, and the rule that only pure functions should be memoised.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Memoisation</dt><dd>Remembering a function's result for given inputs so the next call with the same inputs returns instantly.</dd></div><div><dt>Pure function</dt><dd>Same inputs always give the same output, with no side effects. Only pure functions are safe to memoise.</dd></div><div><dt>Closure</dt><dd>The returned function remembers the cache variable created inside memoize.</dd></div><div><dt>Cache key</dt><dd>A value representing the inputs, used to look up results.</dd></div><div><dt>Resolver</dt><dd>A function you pass to compute the key from arguments, for example (user) =&gt; user.id.</dd></div><div><dt>JSON.stringify key</dt><dd>A quick key for plain data; slow for big objects, order-sensitive and fails on functions, cycles or Maps.</dd></div><div><dt>WeakMap</dt><dd>A Map with object keys that does not prevent garbage collection; good for caching by object identity.</dd></div><div><dt>Cache limit</dt><dd>A maximum size, evicting old entries (for example least recently used).</dd></div><div><dt>TTL</dt><dd>Time to live: entries expire after a duration.</dd></div><div><dt>Promise memoisation</dt><dd>Caching the promise so concurrent calls share one request; delete it if it rejects.</dd></div><div><dt>Cache hit / miss</dt><dd>Found in cache versus computed fresh.</dd></div><div><dt>useMemo / React.cache</dt><dd>React tools that memoise per render or per request, with their own rules.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A cook's notebook of finished dishes</h4><p>When someone orders a dish you have made before with exactly the same ingredients, you look it up in your notebook instead of cooking again (cache hit). The notebook must have a page limit or it fills the kitchen (cache limit). And you never write down dishes that depend on the weather (impure functions).</p>
+    <ul><li><b>Cache</b> The notebook.</li><li><b>Cache key</b> The exact list of ingredients.</li><li><b>Limit / eviction</b> Tearing out the oldest pages when full.</li><li><b>Impure function</b> A dish that changes with the weather: never note it down.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Create a cache (Map) inside memoize<small>closure cache</small></div><div><b>2</b> Return a function that computes a key from the arguments<small>good keys</small></div><div><b>3</b> On hit return the cached value; on miss compute, store, return<small>hit or compute</small></div><div><b>4</b> Limit size (LRU) or add TTL to control memory<small>limit memory</small></div><div><b>5</b> For async: cache the promise, evict it on rejection<small>async care</small></div></div>
+    <figcaption>memoize returns a wrapper that keeps a Map in a closure: compute a key from the arguments (by default the first argument, or a resolver you provide), return the cached result on a hit, otherwise compute and store it. Only memoise pure functions, limit the cache size, and for async functions cache the promise but delete it if it fails.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>memoize takes a function and returns a new function that remembers results. Inside memoize, create a <code>Map</code>. The returned function computes a key from its arguments, checks <code>cache.has(key)</code>, and either returns the stored value or calls the original function, stores the result, and returns it. Because the returned function closes over the Map, the cache survives between calls but is private to that memoised function.</p><p>The cache key is the subtle part. For one primitive argument, use it directly. For several arguments, lodash's default uses only the first argument, which surprises people; a resolver function such as <code> (a, b) =&gt; `${a}|${b}`</code> makes the key explicit. JSON.stringify works for small plain data but is slow on large objects, depends on property order, and breaks on functions, Maps and cycles. Objects can be cached by identity with a WeakMap, which also lets them be garbage-collected.</p><p>Memoising is not free. Every distinct input adds an entry, so a function called with many different values can grow memory without limit: add a maximum size with least-recently-used eviction, or a time to live. Memoising an impure function (one that reads the current time, random numbers or mutable global state) returns stale or wrong results. For async functions, caching the promise is useful because concurrent callers share one request, but if the promise rejects you must delete it from the cache, otherwise the failure is cached forever.</p><h3>Step 1: Basic memoize</h3>
+      <p><b>What:</b> <code>function memoize(fn) { const cache = new Map(); return function (arg) { if (cache.has(arg)) return cache.get(arg); const result = fn.call(this, arg); cache.set(arg, result); return result; }; }</code> <b>Why:</b> has() before get() correctly handles cached undefined results.</p>
+      
+  
+  
+  
+  <h3>Step 2: Multiple arguments</h3>
+      <p><b>What:</b> Accept a resolver: <code>memoize(fn, (...args) =&gt; args.join('|'))</code>, defaulting to the first argument. Document it. <b>Why:</b> Explicit keys avoid surprising collisions.</p>
+      
+  
+  
+  
+  <h4>Choosing a cache key</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing a cache key"><table>
+  <thead><tr><th scope="col">Arguments</th><th scope="col">Key strategy</th><th scope="col">Watch out for</th></tr></thead>
+  <tbody><tr><th scope="row">One primitive</th><td>The value itself</td><td>Nothing</td></tr><tr><th scope="row">Several primitives</th><td>Resolver: args.join('|')</td><td>Separator collisions; choose carefully</td></tr><tr><th scope="row">Plain small objects</th><td>JSON.stringify</td><td>Property order, speed, unsupported types</td></tr><tr><th scope="row">Objects by identity</th><td>WeakMap</td><td>Equal but different objects miss</td></tr><tr><th scope="row">Default lodash memoize</th><td>First argument only</td><td>Other arguments ignored</td></tr></tbody></table></div>
+  <p>Make the key strategy explicit in code reviews.</p><h3>Step 3: Object arguments</h3>
+      <p><b>What:</b> Use a WeakMap when keying by object identity: the cache entry disappears when the object is garbage-collected. <b>Why:</b> Safer for memory than strings of large objects.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Memoize with a resolver and a size limit, counting real calls:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">memoize</span>(fn, { resolver = (a) =&gt; a, max = <span class="n">Infinity</span> } = {}) {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">return</span> (...args) =&gt; {
+    <span class="k">const</span> key = <span class="f">resolver</span>(...args);
+    <span class="k">if</span> (cache.<span class="f">has</span>(key)) { <span class="k">const</span> v = cache.<span class="k">get</span>(key); cache.<span class="k">delete</span>(key); cache.<span class="k">set</span>(key, v); <span class="k">return</span> v; }
+    <span class="k">const</span> v = <span class="f">fn</span>(...args);
+    cache.<span class="k">set</span>(key, v);
+    <span class="k">if</span> (cache.size &gt; max) cache.<span class="k">delete</span>(cache.<span class="f">keys</span>().<span class="f">next</span>().value);
+    <span class="k">return</span> v;
+  };
+}
+<span class="k">let</span> calls = <span class="n">0</span>;
+<span class="k">const</span> slowAdd = (a, b) =&gt; { calls++; <span class="k">return</span> a + b; };
+<span class="k">const</span> add = <span class="f">memoize</span>(slowAdd, { resolver: (a, b) =&gt; a + <span class="s">'|'</span> + b, max: <span class="n">2</span> });
+<span class="f">add</span>(<span class="n">1</span>, <span class="n">2</span>); <span class="f">add</span>(<span class="n">1</span>, <span class="n">2</span>); <span class="f">add</span>(<span class="n">2</span>, <span class="n">3</span>); <span class="f">add</span>(<span class="n">3</span>, <span class="n">4</span>); <span class="f">add</span>(<span class="n">1</span>, <span class="n">2</span>);
+console.<span class="f">log</span>(<span class="s">'real calls:'</span>, calls);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">real calls: 4</pre><p>The second add(1, 2) is a hit; with max 2, (1, 2) is evicted before the last call, so it is computed again.</p></div>
+  <h3>Step 4: Limit size</h3>
+      <p><b>What:</b> With a Map, delete and re-set on hit to mark as recently used; when size exceeds max, delete <code>cache.keys().next().value</code> (the oldest). <b>Why:</b> A simple LRU keeps memory bounded.</p>
+      
+  
+  
+  
+  <h3>Step 5: Async functions</h3>
+      <p><b>What:</b> Store the promise; attach <code>.catch(() =&gt; cache.delete(key))</code> so failures are retried next time. <b>Why:</b> Concurrent calls share one request; failures are not cached.</p>
+      
+  
+  
+  
+  <h3>Step 6: Decide whether to memoise</h3>
+      <p><b>What:</b> Memoise expensive, pure, frequently repeated calls. Skip cheap functions, impure functions and inputs that rarely repeat. <b>Why:</b> Measure: hit rate and memory tell you if it helps.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Faster repeated computations and shared requests, with bounded memory and correct behaviour for errors.</p><p><b>What it does not:</b> Memoisation is not a general performance fix; it trades memory for speed and only helps when the same inputs repeat.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Measuring hit rate and size</h3><p>Once you're comfortable with the basics, track hit rate and cache size in production for memoised hot paths; low hit rates mean wasted memory.</p><h3>React's memoisation tools</h3><p>In React, prefer the right tool: useMemo per component render, React.cache per server request, and the React Compiler for automatic memoisation.</p><h3>Real caches for server data</h3><p>For server data, use a real cache (TanStack Query, HTTP caching, Redis) with invalidation rather than a homemade memoize.</p><h3>Hidden inputs that belong in the key</h3><p>Beware of memoising functions that close over changing configuration; include those values in the key.</p><h3>Memoize checklist</h3><ul><li><b>Key.</b> Explicit resolver for multiple arguments.</li><li><b>Memory.</b> Max size or TTL.</li><li><b>Async.</b> Cache promise, evict on rejection.</li></ul>
+  <h4>Memoisation problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Memoisation problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Wrong results for different arguments</th><td>Key uses only the first argument</td><td>Resolver including all relevant arguments</td></tr><tr><th scope="row">Memory keeps growing</th><td>Unbounded cache with many inputs</td><td>LRU limit or TTL</td></tr><tr><th scope="row">Stale results</th><td>Memoising an impure function</td><td>Only memoise pure functions</td></tr><tr><th scope="row">Errors stick forever</th><td>Rejected promise cached</td><td>Delete on rejection</td></tr><tr><th scope="row">Cached undefined recomputed every time</th><td>Checking get() instead of has()</td><td>Use has()</td></tr></tbody></table></div>
+  <p>Pure function, explicit key, bounded cache.</p>
+  
+  <h3>When not to memoise</h3><ul><li><b>Cheap work.</b> Lookup cost may exceed computing.</li><li><b>Rarely repeated inputs.</b> Memory without benefit.</li></ul>
+  <h3>What to measure</h3><ul><li>Hit rate, cache size and time saved on hot paths.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = JSON.<span class="f">stringify</span>({ x: <span class="n">1</span>, y: <span class="n">2</span> });
+<span class="k">const</span> b = JSON.<span class="f">stringify</span>({ y: <span class="n">2</span>, x: <span class="n">1</span> });
+console.<span class="f">log</span>(<span class="s">'same key?'</span>, a === b);</code></pre></div><p><b>You should see:</b> <code>same key? false</code>. Equal objects with different property order produce different JSON keys.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer writes a closure-based memoize with has/get, defines keys explicitly with a resolver or WeakMap, bounds memory with LRU or TTL, memoises only pure functions, and caches promises with eviction on failure.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://lodash.com/docs/#memoize" target="_blank" rel="noopener noreferrer">Lodash: _.memoize</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap" target="_blank" rel="noopener noreferrer">MDN: WeakMap</a></li><li><a href="https://react.dev/reference/react/cache" target="_blank" rel="noopener noreferrer">React Docs: cache</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See hits, a resolver and eviction:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: memoize with resolver and LRU limit, async memoize, WeakMap memoize</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">export</span> <span class="k">function</span> <span class="f">memoize</span>(fn, { resolver = (first) =&gt; first, max = <span class="n">Infinity</span> } = {}) {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">function</span> <span class="f">memoized</span>(...args) {
+    <span class="k">const</span> key = <span class="f">resolver</span>(...args);
+    <span class="k">if</span> (cache.<span class="f">has</span>(key)) {                    <span class="c">// has(), so cached undefined still counts</span>
+      <span class="k">const</span> value = cache.<span class="k">get</span>(key);
+      cache.<span class="k">delete</span>(key); cache.<span class="k">set</span>(key, value); <span class="c">// mark as recently used</span>
+      <span class="k">return</span> value;
+    }
+    <span class="k">const</span> value = fn.<span class="f">apply</span>(<span class="k">this</span>, args);
+    cache.<span class="k">set</span>(key, value);
+    <span class="k">if</span> (cache.size &gt; max) cache.<span class="k">delete</span>(cache.<span class="f">keys</span>().<span class="f">next</span>().value); <span class="c">// evict oldest</span>
+    <span class="k">return</span> value;
+  }
+  memoized.cache = cache;                    <span class="c">// handy for tests and clearing</span>
+  <span class="k">return</span> memoized;
+}
+
+<span class="c">// Async: share in-flight requests, never cache failures</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">memoizeAsync</span>(fn, resolver = (first) =&gt; first) {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">return</span> (...args) =&gt; {
+    <span class="k">const</span> key = <span class="f">resolver</span>(...args);
+    <span class="k">if</span> (cache.<span class="f">has</span>(key)) <span class="k">return</span> cache.<span class="k">get</span>(key);
+    <span class="k">const</span> promise = <span class="f">fn</span>(...args).<span class="k">catch</span>((err) =&gt; { cache.<span class="k">delete</span>(key); <span class="k">throw</span> err; });
+    cache.<span class="k">set</span>(key, promise);
+    <span class="k">return</span> promise;
+  };
+}
+
+<span class="c">// By object identity, without leaking memory</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">memoizeByObject</span>(fn) {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">WeakMap</span>();
+  <span class="k">return</span> (obj) =&gt; {
+    <span class="k">if</span> (!cache.<span class="f">has</span>(obj)) cache.<span class="k">set</span>(obj, <span class="f">fn</span>(obj));
+    <span class="k">return</span> cache.<span class="k">get</span>(obj);
+  };
+}
+
+<span class="c">// const price = memoize(computePrice, { resolver: (sku, qty) =&gt; `${sku}|${qty}`, max: 500 });</span></code></pre></div>
+    
+    <div class="notes"><p><code>memoize</code> keeps a Map in its closure, computes a key with a resolver (first argument by default), and returns cached values using has() so undefined results are cached too.</p><p>On a hit it re-inserts the entry to mark it as recently used; on a miss it computes, stores and evicts the oldest entry when over the limit.</p><p><code>memoizeAsync</code> caches promises so concurrent callers share one request, and deletes the entry if the promise rejects.</p><p><code>memoizeByObject</code> uses a WeakMap keyed by object identity, so entries disappear when objects are no longer used.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Counting real calls</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">memoize</span>(fn, { resolver = (a) =&gt; a, max = <span class="n">Infinity</span> } = {}) {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">return</span> (...args) =&gt; {
+    <span class="k">const</span> key = <span class="f">resolver</span>(...args);
+    <span class="k">if</span> (cache.<span class="f">has</span>(key)) { <span class="k">const</span> v = cache.<span class="k">get</span>(key); cache.<span class="k">delete</span>(key); cache.<span class="k">set</span>(key, v); <span class="k">return</span> v; }
+    <span class="k">const</span> v = <span class="f">fn</span>(...args);
+    cache.<span class="k">set</span>(key, v);
+    <span class="k">if</span> (cache.size &gt; max) cache.<span class="k">delete</span>(cache.<span class="f">keys</span>().<span class="f">next</span>().value);
+    <span class="k">return</span> v;
+  };
+}
+<span class="k">let</span> calls = <span class="n">0</span>;
+<span class="k">const</span> slowAdd = (a, b) =&gt; { calls++; <span class="k">return</span> a + b; };
+<span class="k">const</span> add = <span class="f">memoize</span>(slowAdd, { resolver: (a, b) =&gt; a + <span class="s">'|'</span> + b, max: <span class="n">2</span> });
+<span class="f">add</span>(<span class="n">1</span>, <span class="n">2</span>); <span class="f">add</span>(<span class="n">1</span>, <span class="n">2</span>); <span class="f">add</span>(<span class="n">2</span>, <span class="n">3</span>); <span class="f">add</span>(<span class="n">3</span>, <span class="n">4</span>); <span class="f">add</span>(<span class="n">1</span>, <span class="n">2</span>);
+console.<span class="f">log</span>(<span class="s">'real calls:'</span>, calls);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>real calls: 4</samp></pre>
+    <div class="notes"><p>Without the resolver, add(1, 2) and add(1, 3) would share the key 1 and return the wrong result.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/memoize">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Wrong results</h4><p><b>Task:</b> memoize(fn) is used for fn(a, b), and fn(1, 2) and fn(1, 3) return the same value. Why?</p>
+      <details><summary>Show a hint</summary><p>What is the default key?</p></details><details><summary>Show the answer</summary><p>The key is only the first argument. Provide a resolver like (a, b) =&gt; a + '|' + b.</p></details></div><div class="exercise"><h4>Exercise 2: Async failures</h4><p><b>Task:</b> A memoised fetchUser keeps returning the same network error. Fix?</p>
+      <details><summary>Show a hint</summary><p>What is cached?</p></details><details><summary>Show the answer</summary><p>The rejected promise is cached. Delete the entry when the promise rejects.</p></details></div><div class="exercise"><h4>Exercise 3: Should you memoise?</h4><p><b>Task:</b> A function returns <code>new Date().getHours() &lt; 12 ? 'Good morning' : 'Good afternoon'</code>. Memoise it?</p>
+      <details><summary>Show a hint</summary><p>Is it pure?</p></details><details><summary>Show the answer</summary><p>No; it depends on the current time, so a cached value would become wrong.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Memoising always speeds things up.</p><p><b>Reality:</b> Only for expensive, pure, repeated calls; otherwise it wastes memory.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> JSON.stringify is a perfect key.</p><p><b>Reality:</b> It is slow for large data, order-sensitive and fails on some types.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Caching promises caches only successes.</p><p><b>Reality:</b> Rejected promises are cached too unless you evict them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> lodash memoize keys all arguments.</p><p><b>Reality:</b> By default it keys only the first argument.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Unbounded caches are fine.</p><p><b>Reality:</b> They can grow until memory runs out.</p></div><h3>Mistakes to avoid</h3><ul><li>Implicit first-argument keys.</li><li>No size limit.</li><li>Memoising impure functions.</li><li>Caching rejected promises.</li><li>Using get() truthiness instead of has().</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>memoize returns a wrapper that keeps a Map in its closure. It computes a key from the arguments, the first argument by default or a resolver I pass for multiple arguments, returns the cached value if the key exists, checking with has so cached undefined counts, otherwise calls the function, stores and returns the result. Keys need care: JSON.stringify is slow and order-sensitive, and a WeakMap caches by object identity without leaking memory. Every distinct input adds an entry, so I bound the cache with LRU eviction or a TTL. Only pure functions are safe to memoise. For async functions I cache the promise so concurrent callers share one request, but delete it on rejection so errors aren't cached forever. And I measure hit rate before assuming it helps.</p><p>Close with: pure function, explicit key, bounded cache, evict failures.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How does React.cache differ?</summary><p>It memoises per server request, so data does not leak between requests.</p></details><details><summary>How do you clear a memoised function's cache?</summary><p>Expose the cache (memoized.cache.clear()) or a reset method.</p></details><details><summary>What about this binding?</summary><p>Use fn.apply(this, args) inside a regular function so methods still work.</p></details><details><summary>When is WeakMap not enough?</summary><p>When equal-but-different objects should share results; then you need a value-based key.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which functions are safe to memoise?</summary><h4>Answer</h4><p>Pure functions.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why limit the cache size?</summary><h4>Answer</h4><p>To stop memory growing without bound for many distinct inputs.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why use has() rather than checking get()?</summary><h4>Answer</h4><p>So cached falsy values like undefined or 0 are still treated as hits.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What key does lodash memoize use by default?</summary><h4>Answer</h4><p>The first argument.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should happen when a memoised promise rejects?</summary><h4>Answer</h4><p>Remove it from the cache.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which structure caches by object identity without leaks?</summary><h4>Answer</h4><p>WeakMap.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Closure-held Map; has/get/set.</li><li>Explicit keys: resolver or WeakMap.</li><li>Bound memory with LRU or TTL.</li><li>Pure functions only; async: cache promise, evict on failure.</li><li>Measure hit rate.</li><li>Use React's own tools in React code.</li></ul><p><b>The one rule to remember:</b> Remember only what never changes, and not too much of it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../extras/lru-cache.html">LRU cache: a Map-based and a linked-list version</a> <span class="tag Medium">Medium</span></li><li><a href="../js/closures.html">What a closure is, with three practical uses</a> <span class="tag Easy">Easy</span></li><li><a href="../react/memo-usememo-usecallback.html">React.memo, useMemo and useCallback: what each one does and when it helps</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/memoize">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/lodash-style-helpers.html"><small>Previous</small>groupBy, chunk, uniq, zip and other lodash-style helpers</a><a class="next" href="../extras/get-set-by-path.html"><small>Next</small>get and set by path: lodash-style access with arrays and defaults</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

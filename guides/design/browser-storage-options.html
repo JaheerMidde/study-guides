@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Cookies, localStorage, sessionStorage and IndexedDB: what goes where · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/browser-storage-options">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">browser-storage-options</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">browser-storage-options</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/browser">browser</a><a class="tag chip concept-chip" href="../../index.html#/tag/storage">storage</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>Cookies, localStorage, sessionStorage and IndexedDB: what goes where</h1>
+  <p class="lede">You will be able to pick the right browser storage for any piece of data — comparing Cookies, <code>localStorage</code>, <code>sessionStorage</code>, IndexedDB, and the Cache API by size, lifetime, sync vs async, HTTP auto-attach, and security. The running example is a travel booking app at <code>trips.example</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Compare <b>cookies</b>, <b><code>localStorage</code></b>, <b><code>sessionStorage</code></b>, and <b>IndexedDB</b>.</li><li>Where should you store <b>session tokens</b>, <b>UI theme</b>, <b>multi-step form drafts</b>, and <b>offline articles</b>?</li><li>Why can <b><code>localStorage</code></b> block the main thread or cause <b>XSS</b> risk?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a foundational browser-storage filter. A weak answer stuffs auth tokens into <code>localStorage</code> or treats Web Storage as asynchronous. A strong candidate matches storage to threat model and data shape — <code>HttpOnly; Secure; SameSite=Lax</code> cookies for session IDs, tiny non-secret prefs in <code>localStorage</code> wrapped in <code>try/catch</code>, per-tab drafts in <code>sessionStorage</code>, and large offline data in IndexedDB / Cache API — while flagging cookie upload bloat.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Cookie</dt><dd>Small (<code>~4 KB</code>) key/value sent <b>automatically</b> with matching HTTP requests — supports <b><code>HttpOnly</code></b>, <b><code>Secure</code></b>, <b><code>SameSite</code></b>.</dd></div><div><dt><code>HttpOnly</code> flag</dt><dd>Blocks JavaScript (<code>document.cookie</code>) from reading the cookie — huge win against <b>XSS token theft</b>.</dd></div><div><dt><code>SameSite</code> flag</dt><dd>Controls whether cookies travel on cross-site requests (<code>Lax</code> / <code>Strict</code> / <code>None; Secure</code>) — primary <b>CSRF</b> defense.</dd></div><div><dt><code>localStorage</code></dt><dd>Origin-scoped, <b>persistent</b> across restarts, <b><code>~5 MB</code> strings only</b>, <b>synchronous</b> (blocks main thread).</dd></div><div><dt><code>sessionStorage</code></dt><dd>Same API as <code>localStorage</code> (<code>~5 MB</code> strings, sync), <b>scoped to ONE tab</b> and cleared when that tab closes.</dd></div><div><dt>IndexedDB</dt><dd>Origin-scoped, <b>asynchronous</b>, transactional NoSQL object store for <b>large structured data</b> (objects, <code>Blob</code>, files — tens/hundreds of MB+).</dd></div><div><dt>Cache API</dt><dd>Async <code>Request -&gt; Response</code> store built for <b>Service Workers</b> (HTML, JS, CSS, images, API responses).</dd></div><div><dt>Quota &amp; eviction</dt><dd>Browsers enforce storage limits per origin and may <b>evict</b> non-persistent storage under disk pressure unless <code>navigator.storage.persist()</code> is granted.</dd></div><div><dt>Storage partitioning</dt><dd>Modern browsers partition third-party storage by <b>top-level site</b> to stop cross-site tracking.</dd></div><div><dt><code>storage</code> event</dt><dd>Fires in <b>other</b> same-origin tabs (not the tab that wrote) when <code>localStorage</code> changes — handy for simple cross-tab sync.</dd></div><div><dt>Serialization tax</dt><dd><code>localStorage</code> only stores <b>strings</b>, so every read/write pays <b><code>JSON.parse</code> / <code>JSON.stringify</code></b> cost on the main thread.</dd></div><div><dt>Origin scope</dt><dd>Scheme + hostname + port (<code>https://app.com:443</code>) — <code>http</code> and <code>https</code> do <b>NOT</b> share <code>localStorage</code> or IndexedDB.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Pocket, desk drawer, sticky note, and filing cabinet</h4><p>Each holds a different size and travels differently.</p>
+    <ul><li><b>Cookie</b> An ID badge clipped to your shirt — <b>shown automatically</b> at every door (<code>HTTP</code> request), tiny (<code>~4 KB</code>).</li><li><b><code>localStorage</code></b> A sticky note taped to your shared monitor — stays across reboots, visible to every tab, <b>tiny &amp; string-only</b>.</li><li><b><code>sessionStorage</code></b> A scratchpad inside <b>one</b> browser tab — gone the moment you close that tab.</li><li><b>IndexedDB</b> A motorized <b>filing cabinet</b> in the back room — holds huge structured folders <b>without freezing your desk</b> (async).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Server needs it automatically?</b> → <b><code>HttpOnly</code> Cookie</b> (<code>&lt;= 4 KB</code>, <code>Secure; SameSite=Lax</code>)<small>Cookie (<code>HttpOnly</code>)</small></div><div><b>2</b> <b>Tiny non-sensitive UI pref across sessions?</b> → <b><code>localStorage</code></b> (theme, sidebar collapsed)<small><code>localStorage</code> (5MB)</small></div><div><b>3</b> <b>Tiny draft for THIS tab only?</b> → <b><code>sessionStorage</code></b> (wizard step, scroll filter)<small><code>sessionStorage</code> (tab)</small></div><div><b>4</b> <b>Large, structured, offline, or binary data?</b> → <b>IndexedDB</b> (async transactions)<small>IndexedDB (async)</small></div><div><b>5</b> <b>HTTP <code>Request -&gt; Response</code> assets for offline?</b> → <b>Service Worker Cache API</b><small>Cache API</small></div></div>
+    <figcaption>Match <b>who reads it</b> (server vs JS), <b>how big it is</b> (KB vs GB), <b>how long it lives</b> (tab vs forever), and <b>whether it can block the UI</b> (sync vs async).</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with <b>cookies</b>: they are tiny (<code>~4 KB</code> per cookie) and <b>ride along automatically</b> on matching HTTP requests. That makes them the gold standard for <b>session IDs</b> when marked <b><code>HttpOnly; Secure; SameSite=Lax</code></b> — JavaScript can't steal an <code>HttpOnly</code> cookie via XSS, and <code>SameSite</code> defends against CSRF. Never stuff big app state into cookies, because you pay the upload bandwidth tax on <em>every</em> request (even tiny API calls).</p><p>Next are the <b>Web Storage twins</b>: <b><code>localStorage</code></b> and <b><code>sessionStorage</code></b>. Both store <b><code>~5 MB</code> of strings only</b>, both run <b>synchronously on the main thread</b> (large <code>JSON.parse</code> calls drop frames), and both are <b>readable by any JS</b> on the page (never store secrets or access tokens there if XSS is possible). The key difference is lifetime &amp; scope: <code>localStorage</code> persists across restarts and is shared across same-origin tabs (firing the <code>storage</code> event in sibling tabs), while <code>sessionStorage</code> dies when its <b>single tab</b> closes.</p><p>Finally, <b>IndexedDB</b> is the browser's real <b>asynchronous database</b> — storing structured JS objects, <code>Blob</code>s, and indexes (hundreds of MB to GBs depending on disk quota) without blocking the UI thread. Pair IndexedDB with the <b>Cache API</b> (inside Service Workers) for true offline-first apps.</p><h3>Step 1: Check if the <b>server</b> needs it on every request</h3>
+      <p><b>What:</b> If yes — like a session ID or CSRF token — put it in a <b>Cookie</b> (keep it under <code>4 KB</code>). <b>Why:</b> Cookies are the <b>only</b> store that supports <b><code>HttpOnly</code></b> (invisible to XSS JavaScript).</p>
+      
+  
+  
+  
+  <h3>Step 2: Lock down cookie attributes properly</h3>
+      <p><b>What:</b> Set <b><code>HttpOnly</code></b>, <b><code>Secure</code></b> (HTTPS only), and <b><code>SameSite=Lax</code></b> (or <code>Strict</code> for sensitive ops). <b>Why:</b> Prevents JS token theft (<code>HttpOnly</code>), network sniffing (<code>Secure</code>), and most CSRF (<code>SameSite</code>).</p>
+      
+  
+  
+  
+  <h3>Step 3: Use <b><code>localStorage</code></b> only for tiny, public prefs</h3>
+      <p><b>What:</b> Good for UI theme (<code>dark</code>), table density, or <code>dismissedBanner=true</code> — always wrap reads/writes in <b><code>try/catch</code></b>. <b>Why:</b> Private mode, disabled storage, or <code>QuotaExceededError</code> throw synchronously and crash unguarded apps.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Wrap <code>localStorage</code> safely so quota errors or restricted environments never crash your app:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">safeSet</span>(key, value) {
+  <span class="k">try</span> {
+    localStorage.<span class="f">setItem</span>(key, JSON.<span class="f">stringify</span>(value));
+    <span class="k">return</span> <span class="n">true</span>;
+  } <span class="k">catch</span> (err) {
+    <span class="c">// QuotaExceededError or SecurityError (blocked storage)</span>
+    <span class="k">return</span> <span class="n">false</span>;
+  }
+}
+console.<span class="f">log</span>(<span class="s">'has helper:'</span>, <span class="k">typeof</span> safeSet);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">has helper: function</pre><p>One unguarded <code>localStorage.setItem</code> in Safari privacy/restricted modes or a full quota can crash an entire React render.</p></div>
+  <p><b>Trade-off:</b> Slightly more boilerplate, zero surprise runtime crashes.</p><h3>Step 4: Use <b><code>sessionStorage</code></b> for single-tab temporary state</h3>
+      <p><b>What:</b> Multi-step wizard progress, in-flight filter drafts, or one-time OAuth <code>state</code>/<code>code_verifier</code> (with immediate cleanup). <b>Why:</b> Two tabs running different wizards won't stomp on each other's state.</p>
+      
+  
+  
+  
+  <h3>Step 5: Move big / structured / offline data to <b>IndexedDB</b></h3>
+      <p><b>What:</b> Store cached feeds, offline drafts, search indexes, and <code>Blob</code>s asynchronously with indexes and transactions. <b>Why:</b> Avoids blocking the main thread and skips <code>JSON.stringify</code> bloat (uses Structured Clone Algorithm).</p>
+      
+  
+  
+  
+  <h4>Browser storage options compared side by side</h4><div class="scroll" tabindex="0" role="region" aria-label="Browser storage options compared side by side"><table>
+  <thead><tr><th scope="col">Storage</th><th scope="col">Typical limit</th><th scope="col">Sent on HTTP?</th><th scope="col">API &amp; thread</th><th scope="col">Lifetime</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Cookie</b></th><td>~4 KB / cookie</td><td><b>Yes</b> (auto)</td><td>Sync (blocked if <code>HttpOnly</code>)</td><td>Session or <code>Max-Age</code></td><td><b>Auth session IDs</b>, consent cookie</td></tr><tr><th scope="row"><b><code>localStorage</code></b></th><td>~5 MB / origin</td><td>No</td><td>Sync strings only</td><td>Until cleared</td><td>Theme, small UI prefs</td></tr><tr><th scope="row"><b><code>sessionStorage</code></b></th><td>~5 MB / origin</td><td>No</td><td>Sync strings only</td><td><b>One tab</b> only</td><td>Wizard drafts, tab-scoped UI</td></tr><tr><th scope="row"><b>IndexedDB</b></th><td>Huge (% of disk)</td><td>No</td><td><b>Async</b> structured + Blobs</td><td>Until cleared / evicted</td><td>Offline docs, cached entities</td></tr><tr><th scope="row"><b>Cache API</b></th><td>Shared origin quota</td><td>No (SW reads it)</td><td><b>Async</b> Req → Res</td><td>Until cleared / evicted</td><td>Offline assets, SW caching</td></tr></tbody></table></div>
+  <p>Cookie <b>path/domain</b> scoping controls <em>which</em> requests attach the cookie — host-only cookies are safest.</p><h3>Step 6: Handle eviction, cross-tab sync, and logouts cleanly</h3>
+      <p><b>What:</b> Listen to <code>window.addEventListener('storage', ...)</code> or use <b><code>BroadcastChannel</code></b> across tabs; wipe user data on logout. <b>Why:</b> Prevents stale private data leaking to the next person sharing the same device.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fast, safe, properly-sized client persistence with zero accidental bandwidth bloat or main-thread jank.</p><p><b>What it does not:</b> Nothing in the browser is permanent forever — users can clear site data, and browsers can evict storage under low disk pressure.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Cookies: <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite</code> &amp; cookie bloat</h3><p><b>Failure mode: cookie upload bloat.</b> On <code>trips.example</code>, storing 20 KB of preferences in cookies forces every <code>fetch('/api/ping')</code> to re-upload 20 KB over mobile uplinks — keep cookies tiny and reserve them for auth session IDs.</p><h3><code>localStorage</code> main-thread blocking &amp; <code>QuotaExceededError</code></h3><p><b>Trade-off: <code>localStorage</code> simplicity vs sync blocking.</b> Reading and <code>JSON.parse</code>-ing large blobs runs synchronously on the main thread, dropping frames; wrap reads/writes in <code>try/catch</code> for <code>QuotaExceededError</code> and move large datasets to IndexedDB.</p><h3>Quick placement cheat sheet</h3><ul><li><b>Auth session ID.</b> <code>HttpOnly; Secure; SameSite=Lax</code> cookie — invisible to JS.</li><li><b>Dark mode / sidebar state.</b> <code>localStorage</code> wrapped in <code>try/catch</code> (non-sensitive, tiny).</li><li><b>Offline notes / huge cache.</b> <b>IndexedDB</b> (structured async) + <b>Cache API</b> (HTTP responses).</li></ul><h3>IndexedDB Structured Clone vs <code>JSON.stringify</code></h3><p><b>Shared-device privacy:</b> on logout, explicitly wipe IndexedDB, Cache API, and user keys in <code>localStorage</code>, and notify sibling tabs with <code>BroadcastChannel</code>.</p><h3>Cache API + <code>BroadcastChannel</code> for offline &amp; multi-tab sync</h3><p><b>Developer ergonomics:</b> raw IndexedDB uses verbose event-based requests; teams typically wrap it with small helpers like <code>idb</code> or <code>Dexie.js</code>.</p>
+  <h4>Choosing storage by data shape &amp; threat model</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing storage by data shape &amp; threat model"><table>
+  <thead><tr><th scope="col">Data</th><th scope="col">Choose</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Session token</th><td><code>HttpOnly</code> Cookie</td><td>Blocks XSS JS reads + auto-sent safely with <code>SameSite</code></td></tr><tr><th scope="row">Theme / collapsed nav</th><td><code>localStorage</code></td><td>Tiny, non-secret, persists across restarts</td></tr><tr><th scope="row">Per-tab form step</th><td><code>sessionStorage</code></td><td>Isolates duplicate open tabs cleanly</td></tr><tr><th scope="row">Offline inbox / images</th><td>IndexedDB + Cache API</td><td>Async, large quota, binary/Blob friendly</td></tr></tbody></table></div>
+  <p>Never treat client storage as tamper-proof — the user/attacker owns the browser.</p>
+  
+  <h3>Security rule</h3><ul><li><b>Tokens in <code>localStorage</code>.</b> Any single XSS script (<code>npm</code> compromise, unsafe HTML) reads <b><code>localStorage.getItem('token')</code></b> and exfiltrates it instantly.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools check:</b> Application tab → inspect <b>Cookies</b>, <b>Local/Session Storage</b>, <b>IndexedDB</b>, <b>Storage quota</b> (<code>navigator.storage.estimate()</code>).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> { usage, quota } = <span class="k">await</span> navigator.storage.<span class="f">estimate</span>();
+console.<span class="f">log</span>(<span class="s">`${(usage / 1e6).toFixed(1)} MB used of ${(quota / 1e6).toFixed(0)} MB`</span>);</code></pre></div><p><b>You should see:</b> Real browser quotas vary by device free disk space — never assume a fixed number for IndexedDB.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior answers highlight <b><code>HttpOnly; Secure; SameSite</code> cookies for auth</b>, <b>sync main-thread + <code>try/catch</code> traps on <code>localStorage</code></b>, <b>per-tab isolation in <code>sessionStorage</code></b>, <b>IndexedDB + Cache API for offline</b>, <b>cookie upload bloat</b>, and <b>clearing user stores on logout</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies" target="_blank" rel="noopener noreferrer">MDN: Using HTTP Cookies</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API" target="_blank" rel="noopener noreferrer">MDN: Web Storage API (<code>localStorage</code> / <code>sessionStorage</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API" target="_blank" rel="noopener noreferrer">MDN: IndexedDB API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria" target="_blank" rel="noopener noreferrer">MDN: Storage quotas and eviction criteria</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Test a pure storage-selector decision helper right in Node/Console:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Safe localStorage wrapper + BroadcastChannel bus</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Safe tiny preference store + cross-tab sync helper</span>
+<span class="k">function</span> <span class="f">readPref</span>(key, fallback) {
+  <span class="k">try</span> {
+    <span class="k">const</span> raw = localStorage.<span class="f">getItem</span>(key);
+    <span class="k">return</span> raw === <span class="n">null</span> ? fallback : JSON.<span class="f">parse</span>(raw);
+  } <span class="k">catch</span> {
+    <span class="k">return</span> fallback;
+  }
+}
+
+<span class="k">function</span> <span class="f">writePref</span>(key, value) {
+  <span class="k">try</span> {
+    localStorage.<span class="f">setItem</span>(key, JSON.<span class="f">stringify</span>(value));
+    <span class="k">return</span> <span class="n">true</span>;
+  } <span class="k">catch</span> {
+    <span class="k">return</span> <span class="n">false</span>;
+  }
+}
+
+<span class="c">// Broadcast logout/theme changes across all open tabs cleanly</span>
+<span class="k">function</span> <span class="f">createTabBus</span>(name, onMessage) {
+  <span class="k">if</span> (<span class="k">typeof</span> BroadcastChannel === <span class="s">&quot;undefined&quot;</span>) <span class="k">return</span> () =&gt; {};
+  <span class="k">const</span> ch = <span class="k">new</span> <span class="f">BroadcastChannel</span>(name);
+  ch.<span class="f">addEventListener</span>(<span class="s">&quot;message&quot;</span>, e =&gt; <span class="f">onMessage</span>(e.data));
+  <span class="k">return</span> msg =&gt; ch.<span class="f">postMessage</span>(msg);
+}
+
+console.<span class="f">log</span>(<span class="f">readPref</span>(<span class="s">&quot;missing&quot;</span>, <span class="s">&quot;light&quot;</span>));</code></pre></div>
+    
+    <div class="notes"><p><code>readPref</code> and <code>writePref</code> wrap <code>localStorage</code> in <b><code>try/catch</code></b> so private/quota failures degrade cleanly instead of crashing.</p><p><code>JSON.parse</code> is only safe for <b>small</b> prefs — big blobs block the main thread and belong in <b>IndexedDB</b>.</p><p><code>BroadcastChannel</code> syncs open tabs (e.g., logout or theme changes) cleanly without polling or abusing <code>localStorage</code> events.</p><p>Remember: <code>storage</code> event fires only in <b>sibling</b> tabs, not the tab that performed the write.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Storage selector logic</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">pickStorage</span>({ isAuthSecret, tabOnly, sizeKB, isHttpResponse }) {
+  <span class="k">if</span> (isAuthSecret) <span class="k">return</span> <span class="s">'HttpOnly Cookie'</span>;
+  <span class="k">if</span> (isHttpResponse) <span class="k">return</span> <span class="s">'Cache API'</span>;
+  <span class="k">if</span> (sizeKB &gt; <span class="n">100</span>) <span class="k">return</span> <span class="s">'IndexedDB'</span>;
+  <span class="k">return</span> tabOnly ? <span class="s">'sessionStorage'</span> : <span class="s">'localStorage'</span>;
+}
+console.<span class="f">log</span>(<span class="f">pickStorage</span>({ isAuthSecret: <span class="n">true</span>, tabOnly: <span class="n">false</span>, sizeKB: <span class="n">1</span>, isHttpResponse: <span class="n">false</span> }));
+console.<span class="f">log</span>(<span class="f">pickStorage</span>({ isAuthSecret: <span class="n">false</span>, tabOnly: <span class="n">true</span>, sizeKB: <span class="n">4</span>, isHttpResponse: <span class="n">false</span> }));
+console.<span class="f">log</span>(<span class="f">pickStorage</span>({ isAuthSecret: <span class="n">false</span>, tabOnly: <span class="n">false</span>, sizeKB: <span class="n">2500</span>, isHttpResponse: <span class="n">false</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>HttpOnly Cookie
+sessionStorage
+IndexedDB</samp></pre>
+    <div class="notes"><p>One crisp rule separates <b>secrets</b>, <b>HTTP responses</b>, <b>large objects</b>, <b>tab drafts</b>, and <b>tiny global prefs</b>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/browser-storage-options">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why shouldn't you store a 50 KB user profile JSON inside a cookie?</h4><p><b>Task:</b> What happens on every API call and image request to that domain?</p>
+      <details><summary>Show a hint</summary><p>HTTP overhead.</p></details><details><summary>Show the answer</summary><p>The browser <b>auto-sends that 50 KB cookie on every matching request</b>, wasting mobile upload bandwidth (and most servers reject oversized headers with <code>431</code> / <code>400</code>).</p></details></div><div class="exercise"><h4>Exercise 2: Two tabs are open on the same checkout wizard. Why use <code>sessionStorage</code> instead of <code>localStorage</code>?</h4><p><b>Task:</b> What breaks if both tabs share the same <code>localStorage</code> key?</p>
+      <details><summary>Show a hint</summary><p>Scope.</p></details><details><summary>Show the answer</summary><p><code>localStorage</code> is shared across tabs so Tab 2 <b>overwrites</b> Tab 1's cart/step <code>sessionStorage</code> isolates each tab.</p></details></div><div class="exercise"><h4>Exercise 3: Why is <code>JSON.parse(localStorage.getItem('big'))</code> bad for INP/smooth scrolling?</h4><p><b>Task:</b> Think about the main thread.</p>
+      <details><summary>Show a hint</summary><p>Sync vs async.</p></details><details><summary>Show the answer</summary><p><code>localStorage</code> reads + <code>JSON.parse</code> run <b>synchronously on the main thread</b>, blocking input handling and frames. Use <b>IndexedDB</b> (async).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>localStorage</code> is safe for JWT access tokens.</p><p><b>Reality:</b> False — <b>any XSS</b> script can read <code>localStorage</code> in one line. Prefer <b><code>HttpOnly</code> cookies</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cookies are only for auth and never hurt performance.</p><p><b>Reality:</b> Every matching request <b>uploads all cookies</b> — bloated cookies slow mobile requests and hit size limits.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>sessionStorage</code> shares data between tabs in the same browser window.</p><p><b>Reality:</b> False — it is <b>strictly per-tab</b> (and dies when that tab closes).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>localStorage</code> is asynchronous so big JSON won't freeze the UI.</p><p><b>Reality:</b> False — <code>localStorage</code> is <b>100% synchronous</b> on the main thread.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> IndexedDB data can never be deleted by the browser.</p><p><b>Reality:</b> False — browsers can <b>evict</b> origin storage under disk pressure unless persistent storage is granted.</p></div><h3>Mistakes to avoid</h3><ul><li>Storing sensitive auth tokens in <code>localStorage</code> without understanding XSS exposure.</li><li>Forgetting <code>try/catch</code> around <code>localStorage.getItem/setItem</code>.</li><li>Leaving user-specific IndexedDB/Cache API entries behind after logout.</li><li>Stuffing large JSON blobs into cookies or <code>localStorage</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>On <code>trips.example</code>, I choose browser storage by who reads it, sensitivity, size, and lifetime. Cookies (~4 KB, auto-sent on HTTP) are the only store supporting <code>HttpOnly</code>, so session IDs belong in <code>HttpOnly; Secure; SameSite=Lax</code> cookies. <code>localStorage</code> (~5 MB, sync strings, wrapped in <code>try/catch</code>) holds tiny non-secret preferences like theme; <code>sessionStorage</code> isolates per-tab booking drafts. Large offline itineraries and Blobs belong in async IndexedDB, and HTTP responses inside a Service Worker use the Cache API. On logout I clear user stores so shared devices never leak data.</p><p>For cross-tab sync like propagating logout or theme changes immediately, BroadcastChannel is cleaner than abusing the localStorage storage event — and note the storage event only fires in sibling tabs, never the tab that wrote.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>HttpOnly</code> stop XSS from stealing a cookie?</summary><p>JS cannot read <code>document.cookie</code> for <code>HttpOnly</code> cookies — though an attacker with XSS can still <em>make requests as the user</em> while on the page, it prevents exfiltrating the long-lived token.</p></details><details><summary>What is the difference between <b>IndexedDB</b> and the <b>Cache API</b>?</summary><p>IndexedDB stores <b>structured JS data/objects/Blobs</b> with indexes and transactions; Cache API stores <b>HTTP <code>Request → Response</code> pairs</b> (assets, JSON responses) for Service Workers.</p></details><details><summary>Does the <code>storage</code> event fire in the tab that called <code>localStorage.setItem</code>?</summary><p><b>No.</b> Only in <b>other</b> open same-origin tabs.</p></details><details><summary>When does <code>sessionStorage</code> clear?</summary><p>When that specific <b>tab or page session closes</b> (survives page reloads).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What breaks if <code>trips.example</code> stores a 50 KB user profile JSON inside a cookie?</summary><h4>Answer</h4><p>The browser re-uploads all 50 KB on every matching HTTP request, hurting mobile upload speed and risking <code>431</code> / <code>400</code> header-size rejections.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why do two open booking tabs on <code>trips.example</code> overwrite each other when wizard state sits in <code>localStorage</code> instead of <code>sessionStorage</code>?</summary><h4>Answer</h4><p><code>localStorage</code> is shared across all same-origin tabs, whereas <code>sessionStorage</code> isolates each tab independently.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why does <code>JSON.parse(localStorage.getItem('big'))</code> hurt INP on <code>trips.example</code>?</summary><h4>Answer</h4><p><code>localStorage</code> reads and <code>JSON.parse</code> run synchronously on the main thread, blocking frames and input handling; use async IndexedDB.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When should you choose IndexedDB over the Cache API for offline mode on <code>trips.example</code>?</summary><h4>Answer</h4><p>Use IndexedDB for structured JS objects, queries, and drafts; use the Cache API for HTTP <code>Request → Response</code> pairs inside a Service Worker.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What goes wrong if you call <code>localStorage.setItem()</code> without <code>try/catch</code>?</summary><h4>Answer</h4><p>Restricted privacy modes or <code>QuotaExceededError</code> throw synchronously and can crash your React render.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why must logout explicitly clear IndexedDB and Cache API on shared laptops?</summary><h4>Answer</h4><p>Cookies alone do not wipe client-side caches, so the next person signing in could briefly see the previous user's itineraries.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Cookie (<code>~4 KB</code>, auto-sent):</b> best for auth sessions with <b><code>HttpOnly; Secure; SameSite=Lax</code></b>.</li><li><b><code>localStorage</code> (<code>~5 MB</code>, sync strings):</b> tiny non-secret cross-session prefs (+ <b><code>try/catch</code></b>).</li><li><b><code>sessionStorage</code> (<code>~5 MB</code>, sync strings):</b> <b>per-tab</b> temporary state (survives refresh).</li><li><b>IndexedDB / Cache API (async, large):</b> structured offline data vs HTTP <code>Request→Response</code> cache.</li><li>Avoid cookie bloat (every byte uploads on every matching request).</li><li>Wipe user-specific client caches on logout; use <code>BroadcastChannel</code> for tab sync.</li></ul><p><b>The one rule to remember:</b> Put secrets in <code>HttpOnly</code> cookies, tiny prefs in Web Storage, big offline data in IndexedDB, and HTTP responses in Cache API.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/same-origin-cors.html">Same-origin policy and CORS: why the request failed and how to fix it properly</a> <span class="tag Easy">Easy</span></li><li><a href="../design/http-caching-etag.html">HTTP caching: Cache-Control, ETag and content-hashed assets</a> <span class="tag Easy">Easy</span></li><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/security-and-authentication">Security and authentication</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/browser-storage-options">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/same-origin-cors.html"><small>Previous</small>Same-origin policy and CORS: why the request failed and how to fix it properly</a><a class="next" href="../design/rest-vs-graphql-frontend.html"><small>Next</small>REST vs GraphQL from the frontend point of view</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

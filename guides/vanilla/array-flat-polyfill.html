@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Array.prototype.flat polyfill · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/array-flat-polyfill">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">array-flat-polyfill</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">array-flat-polyfill</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/js">js</a><a class="tag chip concept-chip" href="../../index.html#/tag/arrays">arrays</a><a class="tag chip concept-chip" href="../../index.html#/tag/recursion">recursion</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfills">polyfills</a></p>
+  <h1>Array.prototype.flat polyfill</h1>
+  <p class="lede">You will be able to implement <b><code>Array.prototype.flat(depth)</code></b> three ways — <b>clean recursive</b>, <b>iterative stack (no stack overflow)</b>, and <b>spec-faithful</b> (handling sparse array holes, default <code>depth = 1</code>, <code>depth = 0</code>, <code>Infinity</code>, negative depths, and <code>depth</code> coercion).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement a polyfill for <code>Array.prototype.flat(depth = 1)</code>.</li><li>What should happen with sparse array holes like <code>[1, , [2, , 3]]</code>?</li><li>How do you flatten an array nested 50,000 levels deep without a stack overflow?</li><li>How does <code>flat()</code> handle <code>depth = 0</code>, negative depth, and <code>Infinity</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Easy-to-Medium JS coding question where basic recursion passes round 1, then interviewers probe edge cases: <b>sparse arrays (<code>[1, , 3]</code>)</b>, <b><code>depth = 0</code> / <code>-2</code> / <code>Infinity</code></b>, <b>non-array <code>this</code></b>, and <b>stack overflow on deeply nested arrays</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>flat(depth)</code></dt><dd>ES2019 array method creating a <b>new</b> array with nested sub-arrays flattened up to <code>depth</code> levels deep (default <code>1</code>).</dd></div><div><dt>Sparse array hole</dt><dd>An empty slot with <em>no property key</em> (<code>[1, , 3]</code> has no index <code>'1'</code>, unlike <code>[1, undefined, 3]</code>!). <code>flat()</code> <b>removes holes</b>.</dd></div><div><dt><code>Object.hasOwn</code> / <code>i in arr</code></dt><dd>Checks whether index <code>i</code> actually exists (distinguishing a hole from an explicit <code>undefined</code> value).</dd></div><div><dt><code>depth = Infinity</code></dt><dd>Flattens <b>all</b> levels regardless of nesting depth.</dd></div><div><dt><code>depth = 0</code> or negative</dt><dd>Performs zero flattening — still returns a shallow <b>copy</b> with <b>holes removed</b>.</dd></div><div><dt>Call stack overflow</dt><dd><code>RangeError: Maximum call stack size exceeded</code> if recursion nests deeper than ~10k–15k frames.</dd></div><div><dt>Explicit stack (iterative)</dt><dd>Manual JS array acting as a LIFO stack (<code>[item, currentDepth]</code>) on the heap — flattens 100k+ levels safely.</dd></div><div><dt>Mutation / non-mutating</dt><dd><code>flat()</code> <b>never mutates</b> the original array — always returns a brand-new array.</dd></div><div><dt><code>ToIntegerOrInfinity</code></dt><dd>Spec rule converting <code>depth</code> (<code>'2' → 2</code>, <code>NaN → 0</code>, <code>1.9 → 1</code>, <code>undefined → 1</code>, <code>Infinity → Infinity</code>).</dd></div><div><dt><code>Array.isArray(x)</code></dt><dd>Only real arrays are flattened — array-like objects (<code>{ length: 2, 0: 'a' }</code>) stay intact.</dd></div><div><dt><code>flatMap(fn)</code></dt><dd>Runs <code>map(fn)</code> then <code>flat(1)</code> in one pass — slightly faster and clearer than chaining both.</dd></div><div><dt>Time complexity</dt><dd><code>O(N)</code> where <code>N</code> is total elements visited (avoiding <code>res.shift()</code>/<code>unshift()</code> which silently degrade to <code>O(N²)</code>!).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Unpacking nested cardboard shipping boxes</h4><p>This instantly explains <code>depth</code> AND sparse array holes.</p>
+    <ul><li><b><code>depth = 1</code></b> Open the outer box and tip out <b>one layer</b> of inner boxes — boxes inside <em>those</em> stay taped shut.</li><li><b><code>depth = Infinity</code></b> Keep opening every box until only items remain.</li><li><b>Sparse hole <code>[1, , 3]</code></b> An empty slot with <em>no item at all</em> gets skipped when repacking — an explicit <code>undefined</code> is a labeled blank box, so you keep it.</li><li><b>Iterative stack</b> A checklist on your clipboard instead of balancing 50,000 stacked boxes in your arms.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Coerce <code>depth</code> (default <code>1</code>, <code>NaN → 0</code>, truncate toward 0)<small>default <code>depth=1</code></small></div><div><b>2</b> Push <code>[item, d]</code> (or loop indices <code>0..len-1</code>)<small>removes holes</small></div><div><b>3</b> Skip sparse holes (<code>!(i in arr)</code>)<small>keeps <code>undefined</code></small></div><div><b>4</b> If <code>Array.isArray(item) &amp;&amp; d &gt; 0</code> -&gt; descend with <code>d - 1</code><small>iterative <code>O(N)</code></small></div><div><b>5</b> Else push <code>item</code> to <code>result</code>; return <code>result</code><small>non-mutating</small></div></div>
+    <figcaption>Skip <b>holes</b> (<code>i in arr</code>), keep explicit <b><code>undefined</code></b>, recurse (or use a <b>heap stack + <code>reverse()</code></b>) only while <code>Array.isArray(item) &amp;&amp; d &gt; 0</code>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><code>Array.prototype.flat(depth)</code> walks an array and unwraps nested sub-arrays up to <code>depth</code> levels (default <b><code>1</code></b>) into a <b>brand-new array</b>. Remember two spec quirks right away: (1) it <b>removes empty sparse holes</b> (<code>[1, , 3].flat()</code> → <code>[1, 3]</code>) while <b>keeping explicit <code>undefined</code></b> (<code>[1, undefined, 3].flat()</code> → <code>[1, undefined, 3]</code>); (2) <b><code>Array.isArray()</code></b> gates flattening — strings and plain objects stay intact.</p><p>The recursive version takes 8 lines using a <code>for</code> loop (not <code>for..of</code>, because <code>for..of</code> turns sparse holes into <code>undefined</code>!). Use <code>if (!(i in arr)) continue;</code> to skip holes faithfully.</p><p>For very deep inputs (50,000 nested arrays), recursion throws <code>RangeError: Maximum call stack size exceeded</code>. Swap to an <b>explicit stack</b> processed from the <b>back</b> (<code>pop()</code> + <code>push()</code>, then <b><code>result.reverse()</code></b> at the end) so it stays strictly <b><code>O(N)</code></b> — never use <code>stack.shift()</code> / <code>unshift()</code> in a loop, which degrades to <code>O(N²)</code>!</p><h3>Step 1: Handle <code>depth</code> normalization</h3>
+      <p><b>What:</b> Default <code>depth = 1</code>. Convert <code>Number(depth)</code> (returning <code>0</code> for <code>NaN</code> or <code>&lt;= 0</code>, preserving <code>Infinity</code>, truncating floats like <code>1.9 → 1</code> via <code>Math.trunc</code>). <b>Why:</b> Passing <code>undefined</code> uses default <code>1</code>; passing <code>null</code> converts to <code>0</code>!</p>
+      
+  
+  
+  
+  <h3>Step 2: Use index loop + <code>i in arr</code> (NOT <code>for..of</code>!)</h3>
+      <p><b>What:</b> A <code>for..of</code> loop <b>visits sparse holes as <code>undefined</code></b> and breaks the spec. Always loop <code>for (let i = 0; i &lt; arr.length; i++)</code> and check <code>if (!(i in arr)) continue;</code>. <b>Why:</b> Explicit <code>undefined</code> values pass <code>i in arr === true</code> and are kept.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Prove why <code>for..of</code> breaks sparse arrays compared to <code>i in arr</code>:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> sparse = [<span class="n">1</span>, , <span class="n">undefined</span>, <span class="n">3</span>];
+<span class="k">const</span> viaForOf = [];
+<span class="k">for</span> (<span class="k">const</span> x <span class="k">of</span> sparse) viaForOf.<span class="f">push</span>(x);
+<span class="k">const</span> viaIn = [];
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; sparse.length; i++) <span class="k">if</span> (i <span class="k">in</span> sparse) viaIn.<span class="f">push</span>(sparse[i]);
+console.<span class="f">log</span>(<span class="s">'for..of:'</span>, viaForOf);
+console.<span class="f">log</span>(<span class="s">'i in arr:'</span>, viaIn);
+console.<span class="f">log</span>(<span class="s">'native flat:'</span>, sparse.<span class="f">flat</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">for..of: [ 1, undefined, undefined, 3 ]
+i in arr: [ 1, undefined, 3 ]
+native flat: [ 1, undefined, 3 ]</pre><p><code>for..of</code> turned the hole into a fake <code>undefined</code> — <code>i in arr</code> matches native <code>.flat()</code> perfectly.</p></div>
+  <h3>Step 3: Write the clean recursive helper</h3>
+      <p><b>What:</b> If <code>Array.isArray(item) &amp;&amp; d &gt; 0</code>, recurse with <code>d - 1</code>; otherwise <code>result.push(item)</code>. <b>Why:</b> Passes 95% of interviews in under 2 minutes.</p>
+      
+  
+  
+  
+  <h4>Recursive vs Iterative vs <code>reduce + concat</code></h4><div class="scroll" tabindex="0" role="region" aria-label="Recursive vs Iterative vs reduce + concat"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Handles holes?</th><th scope="col">Deep nesting (50k)?</th><th scope="col">Time</th></tr></thead>
+  <tbody><tr><th scope="row">Recursive <code>for</code> + <code>i in arr</code></th><td><b>Yes</b></td><td>Throws <code>RangeError</code></td><td><code>O(N)</code></td></tr><tr><th scope="row">Iterative stack (<code>pop</code>/<code>push</code> + <code>reverse</code>)</th><td><b>Yes</b></td><td><b>Safe (heap stack)</b></td><td><code>O(N)</code></td></tr><tr><th scope="row"><code>arr.reduce((a,b)=&gt;a.concat(...), [])</code></th><td>Loses quirk clarity</td><td>Overflow if recursive</td><td><b><code>O(N²)</code></b> (copies <code>a</code> every step)</td></tr></tbody></table></div>
+  <p>Mentioning why <code>reduce + concat</code> is <code>O(N²)</code> and why <code>for..of</code> mishandles sparse holes scores instant senior points.</p><h3>Step 4: Write the iterative stack version (avoid overflow)</h3>
+      <p><b>What:</b> Store <code>[item, d]</code> pairs on a JS stack, pop from the end (<code>pop()</code>), push sub-array elements in <b>forward</b> order (checking <code>i in item</code>), and call <code>result.reverse()</code> once at the end, because popping from the back reverses the order. <b>Why:</b> Every recursive call uses the call stack, and very deep arrays would overflow it. Your own list has no such small limit.</p>
+      
+  
+  
+  
+  <h3>Step 5: Keep complexity strictly <code>O(N)</code></h3>
+      <p><b>What:</b> Use <code>push()</code>/<code>pop()</code> (<code>O(1)</code> amortized) + one final <code>reverse()</code> (<code>O(N)</code>). Avoid <code>shift()</code>/<code>unshift()</code> or repeated <code>result.concat()</code> which silently turn into <code>O(N²)</code>. <b>Why:</b> Interviewers notice <code>push</code>+<code>pop</code>+<code>reverse</code> immediately.</p>
+      
+  
+  
+  
+  <h3>Step 6: Do NOT modify <code>Array.prototype</code> blindly in production</h3>
+      <p><b>What:</b> In interviews write a standalone helper <code>flat(arr, depth)</code> (or attach as <code>myFlat</code> on <code>Array.prototype</code> to show <code>this</code> handling without clobbering native <code>flat</code>). <b>Why:</b> Protects against prototype pollution and conflicts with future spec changes.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact spec behaviour: default <code>depth = 1</code>, removes sparse holes, preserves <code>undefined</code>, handles <code>Infinity</code>/<code>0</code>/negatives, and <code>O(N)</code> iterative safety.</p><p><b>What it does not:</b> <code>flat()</code> is <b>not</b> a deep clone — objects inside the array remain the <b>same references</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><code>flatMap</code> for single-pass filter + map</h3><p>Note that <b>native <code>Array.prototype.flat</code> is safe for plain arrays</b>, so in real apps only polyfill for ancient browsers — never overwrite built-in prototypes without checking spec compatibility.</p><h3>Spec <code>ToIntegerOrInfinity</code> coercion rules for <code>depth</code></h3><p>Always avoid <b><code>reduce((acc, x) =&gt; acc.concat(...), [])</code></b> on large inputs: repeatedly reallocating <code>acc</code> copies every earlier element again (<code>O(N²)</code> memory churn).</p><h3>Interview test cases to run mentally</h3><ul><li><b>Default depth.</b> <code>[1, [2, [3]]].flat()</code> → <code>[1, 2, [3]]</code>.</li><li><b>Holes vs <code>undefined</code>.</b> <code>[1, , undefined, [2, , 3]].flat()</code> → <code>[1, undefined, 2, 3]</code>.</li><li><b>Edge depths.</b> <code>flat(0)</code>, <code>flat(-1)</code>, <code>flat(NaN)</code> copy without flattening (holes still removed); <code>flat(Infinity)</code> flattens all.</li></ul><h3>Why <code>push/pop + reverse</code> beats <code>shift/unshift</code> (<code>O(N)</code> vs <code>O(N²)</code>)</h3><p>When implementing <b><code>Array.prototype.myFlat</code></b>, check <code>Object(this)</code> and <code>len &gt;&gt;&gt; 0</code> (ToLength) just like the ECMAScript spec does for generic array-like receivers.</p><h3>Comparing native <code>flat</code> vs <code>reduce(concat)</code> benchmarks</h3><p>Prefer <b><code>arr.flatMap(fn)</code></b> over <code>arr.map(fn).flat(1)</code> when mapping 1-to-many (or filter+map in one pass by returning <code>[]</code> or <code>[val]</code>).</p>
+  <h4>Spec-faithful <code>flat()</code> checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Spec-faithful flat() checklist"><table>
+  <thead><tr><th scope="col">Edge case</th><th scope="col">Expected output</th></tr></thead>
+  <tbody><tr><th scope="row">Default (<code>undefined</code>)</th><td><code>depth = 1</code></td></tr><tr><th scope="row"><code>depth = 0</code>, <code>-5</code>, <code>NaN</code>, <code>null</code></th><td>No flatten, shallow copy, <b>holes removed</b></td></tr><tr><th scope="row"><code>depth = Infinity</code></th><td>Flattens arbitrarily deep</td></tr><tr><th scope="row"><code>[1, , 3]</code> (sparse hole)</th><td><code>[1, 3]</code> (skipped)</td></tr><tr><th scope="row"><code>[1, undefined, 3]</code></th><td><code>[1, undefined, 3]</code> (preserved)</td></tr><tr><th scope="row">Array-like <code>{ length: 2, 0: 'a' }</code></th><td>Not flattened (<code>Array.isArray</code> is <code>false</code>)</td></tr></tbody></table></div>
+  <p>Don't mutate the input array; don't copy references with <code>concat</code> in a loop.</p>
+  
+  <h3>Non-obvious coercion</h3><ul><li><b><code>flat(undefined)</code> vs <code>flat(null)</code>.</b> <code>undefined</code> triggers default <code>1</code>; <code>Number(null)</code> is <b><code>0</code></b> (no flattening).</li></ul>
+  <h3>What to measure</h3><ul><li><b>Benchmark insight:</b> iterative <code>push</code>/<code>pop</code> + <code>reverse()</code> runs in linear <code>O(N)</code> time and handles 100k nesting without overflowing the call stack.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="s">'holes:'</span>, [<span class="n">1</span>, , <span class="n">3</span>].<span class="f">flat</span>(), <span class="s">'| undef:'</span>, [<span class="n">1</span>, <span class="n">undefined</span>, <span class="n">3</span>].<span class="f">flat</span>(), <span class="s">'| depth 0:'</span>, [<span class="n">1</span>, , [<span class="n">2</span>]].<span class="f">flat</span>(<span class="n">0</span>));</code></pre></div><p><b>You should see:</b> <code>holes: [ 1, 3 ] | undef: [ 1, undefined, 3 ] | depth 0: [ 1, [ 2 ] ]</code> — exact native contract!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers catch <b>sparse holes vs <code>undefined</code></b>, reject <b><code>for..of</code></b> and <b><code>reduce+concat</code> (<code>O(N²)</code>)</b>, write an <b>iterative <code>O(N)</code> stack</b> with <code>reverse()</code>, and normalize <code>depth</code> (distinguishing <code>undefined → 1</code> from <code>null → 0</code>).</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat" target="_blank" rel="noopener noreferrer">MDN: <code>Array.prototype.flat()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flatMap" target="_blank" rel="noopener noreferrer">MDN: <code>Array.prototype.flatMap()</code></a></li><li><a href="https://tc39.es/ecma262/#sec-flattenintoarray" target="_blank" rel="noopener noreferrer">ECMA-262: <code>FlattenIntoArray</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare against native <code>Array.prototype.flat</code> on tricky edge cases.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Iterative O(N) spec-faithful flat()</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">flat</span>(arr, depth = <span class="n">1</span>) {
+  <span class="c">// Normalize depth (default 1 when undefined; NaN / &lt;=0 -&gt; 0; keep Infinity)</span>
+  <span class="k">const</span> maxDepth = Number.<span class="f">isNaN</span>(<span class="f">Number</span>(depth)) ? <span class="n">0</span> : Math.<span class="f">trunc</span>(<span class="f">Number</span>(depth));
+  <span class="k">const</span> result = [];
+  <span class="k">const</span> stack = [];
+
+  <span class="c">// Push top-level entries in forward order (skip sparse holes!)</span>
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; arr.length; i++) {
+    <span class="k">if</span> (i <span class="k">in</span> arr) stack.<span class="f">push</span>([arr[i], maxDepth]);
+  }
+
+  <span class="c">// Pop from back (LIFO) so order is reversed -&gt; single O(N) reverse() at end</span>
+  <span class="k">while</span> (stack.length &gt; <span class="n">0</span>) {
+    <span class="k">const</span> [item, d] = stack.<span class="f">pop</span>();
+    <span class="k">if</span> (Array.<span class="f">isArray</span>(item) &amp;&amp; d &gt; <span class="n">0</span>) {
+      <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; item.length; i++) {
+        <span class="k">if</span> (i <span class="k">in</span> item) stack.<span class="f">push</span>([item[i], d - <span class="n">1</span>]);
+      }
+    } <span class="k">else</span> {
+      result.<span class="f">push</span>(item);
+    }
+  }
+
+  <span class="k">return</span> result.<span class="f">reverse</span>();
+}</code></pre></div>
+    
+    <div class="notes"><p><code>maxDepth</code> converts <code>depth</code> accurately (<code>'2' → 2</code>, <code>1.9 → 1</code>, <code>NaN → 0</code>, <code>Infinity → Infinity</code>, <code>undefined → 1</code> via default param).</p><p>Checking <code>if (i in arr)</code> skips sparse array holes while preserving explicit <code>undefined</code> values.</p><p>Using an explicit JS <code>stack</code> on the heap prevents <code>RangeError</code> even at 50,000 nesting levels.</p><p>Pushing forward + popping from back reverses element order — calling <b><code>result.reverse()</code> once</b> at the end restores exact left-to-right order in <b><code>O(N)</code></b> time.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify every edge case against native .flat()</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = [<span class="n">1</span>, , <span class="n">undefined</span>, [<span class="n">2</span>, , [<span class="n">3</span>, [<span class="n">4</span>]]]];
+console.<span class="f">log</span>(<span class="s">'default:'</span>, <span class="f">flat</span>(a));
+console.<span class="f">log</span>(<span class="s">'depth 0:'</span>, <span class="f">flat</span>(a, <span class="n">0</span>));
+console.<span class="f">log</span>(<span class="s">'depth -2:'</span>, <span class="f">flat</span>(a, -<span class="n">2</span>));
+console.<span class="f">log</span>(<span class="s">'Infinity:'</span>, <span class="f">flat</span>(a, <span class="n">Infinity</span>));
+console.<span class="f">log</span>(<span class="s">'matches native:'</span>, JSON.<span class="f">stringify</span>(<span class="f">flat</span>(a, <span class="n">Infinity</span>)) === JSON.<span class="f">stringify</span>(a.<span class="f">flat</span>(<span class="n">Infinity</span>)));</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>default: [ 1, undefined, 2, [ 3, [ 4 ] ] ]
+depth 0: [ 1, undefined, [ 2, &lt;1 empty item&gt;, [ 3, [Array] ] ] ]
+depth -2: [ 1, undefined, [ 2, &lt;1 empty item&gt;, [ 3, [Array] ] ] ]
+Infinity: [ 1, undefined, 2, 3, 4 ]
+matches native: true</samp></pre>
+    <div class="notes"><p>Every case — holes removed, <code>undefined</code> kept, <code>depth = 0</code>, negative depth, and <code>Infinity</code> — matches native <code>.flat()</code>!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/array-flat-polyfill">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Predict <code>[1, , [2, , 3], undefined].flat(1)</code></h4><p><b>Task:</b> Which values survive and which disappear?</p>
+      <details><summary>Show a hint</summary><p>Holes vs explicit <code>undefined</code>.</p></details><details><summary>Show the answer</summary><p><code>[1, 2, 3, undefined]</code> — both empty holes are removed; explicit <code>undefined</code> is preserved.</p></details></div><div class="exercise"><h4>Exercise 2: Why is <code>reduce + concat</code> slow on huge arrays?</h4><p><b>Task:</b> Explain the time complexity of <code>arr.reduce((acc, x) =&gt; acc.concat(Array.isArray(x) ? flat(x) : x), [])</code>.</p>
+      <details><summary>Show a hint</summary><p>Does <code>concat</code> mutate <code>acc</code>?</p></details><details><summary>Show the answer</summary><p>No — <code>concat</code> creates a <b>new</b> array copying all previous elements every iteration, turning linear work into <b><code>O(N²)</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: Predict <code>depth = null</code> vs <code>depth = undefined</code></h4><p><b>Task:</b> Compare <code>[1, [2]].flat(undefined)</code> vs <code>[1, [2]].flat(null)</code>.</p>
+      <details><summary>Show a hint</summary><p>Default parameter vs numeric coercion.</p></details><details><summary>Show the answer</summary><p><code>flat(undefined)</code> uses default <code>1</code> → <code>[1, 2]</code>. <code>flat(null)</code> coerces <code>Number(null) = 0</code> → <code>[1, [2]]</code>!</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>flat()</code> removes <code>undefined</code> values.</p><p><b>Reality:</b> No — it removes <b>sparse array holes</b> (<code>[1, , 3]</code>), keeping explicit <code>undefined</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>for..of</code> loops preserve sparse holes cleanly.</p><p><b>Reality:</b> <code>for..of</code> converts holes into <code>undefined</code> — use an index loop + <code>i in arr</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>flat(0)</code> returns the exact same array reference.</p><p><b>Reality:</b> No — it returns a <b>new shallow copy</b> with holes removed.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Recursion is always fine for <code>flat(Infinity)</code>.</p><p><b>Reality:</b> Deep nesting (~10k–15k levels) throws <code>RangeError</code> — use an explicit heap stack.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>flat(Infinity)</code> deep-clones nested objects.</p><p><b>Reality:</b> No — objects inside stay shared references.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>for..of</code> or <code>forEach</code> without noticing hole semantics (<code>forEach</code> skips holes, <code>for..of</code> doesn't).</li><li>Using <code>stack.shift()</code> / <code>unshift()</code> in an iterative solution (<code>O(N²)</code> slowdown).</li><li>Forgetting <code>Math.trunc</code> / <code>NaN</code> handling for weird <code>depth</code> inputs.</li><li>Mutating the caller's input array instead of returning a new array.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Array.prototype.flat creates a new array, unwrapping nested arrays up to depth levels deep, defaulting to 1. The subtle spec details are that it removes sparse holes while keeping explicit undefined values, treats NaN or negative depth as 0 while still returning a shallow copy, and only flattens real arrays. Instead of recursion—which overflows on tens of thousands of nested levels—or reduce with concat—which degrades to O(N²)—I use an explicit stack with push and pop, checking i in arr to skip holes, and finish with a single reverse() so the whole algorithm runs in linear O(N) time.</p><p>When implementing it directly on Array.prototype I would also convert this via Object(this) and use unsigned ToLength (len &gt;&gt;&gt; 0), though in application code I avoid mutating built-in prototypes.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>[1, , 3]</code> and <code>[1, undefined, 3]</code>?</summary><p>The first has no property key <code>'1'</code> (sparse hole); <code>flat()</code> removes it while keeping explicit <code>undefined</code>.</p></details><details><summary>Why call <code>result.reverse()</code> once at the end?</summary><p>Popping from a stack reverses element order; pushing/popping at the tail + one <code>reverse()</code> keeps total complexity <code>O(N)</code>.</p></details><details><summary>What does <code>flat(0)</code> do?</summary><p>Returns a shallow copy without flattening, while still stripping sparse array holes.</p></details><details><summary>When should you use <code>flatMap()</code>?</summary><p>Whenever you do <code>map()</code> followed by <code>flat(1)</code> — it runs in a single cleaner pass.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the default <code>depth</code> of <code>Array.prototype.flat()</code>?</summary><h4>Answer</h4><p><code>1</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Does <code>[1, , undefined, 3].flat()</code> keep <code>undefined</code>, the hole, both, or neither?</summary><h4>Answer</h4><p>Keeps explicit <code>undefined</code>, removes the sparse hole → <code>[1, undefined, 3]</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why avoid <code>for..of</code> inside a <code>flat</code> polyfill?</summary><h4>Answer</h4><p><code>for..of</code> yields sparse holes as <code>undefined</code>, breaking hole removal.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What error happens with recursive <code>flat(Infinity)</code> on 50,000 nested arrays?</summary><h4>Answer</h4><p><code>RangeError: Maximum call stack size exceeded</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is the time complexity of <code>reduce((a, b) =&gt; a.concat(b), [])</code>?</summary><h4>Answer</h4><p><code>O(N²)</code> (repeatedly reallocating &amp; copying <code>a</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Does <code>flat()</code> mutate the original array?</summary><h4>Answer</h4><p>No — it always returns a brand-new array.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Default <code>depth = 1</code>; <code>NaN</code>/negative/<code>null</code> → <code>0</code>; <code>Infinity</code> flattens all.</li><li>Check <b><code>i in arr</code></b> to strip sparse holes while preserving explicit <code>undefined</code>.</li><li>Use an <b>explicit stack (<code>pop</code>/<code>push</code>) + single <code>reverse()</code></b> for <code>O(N)</code>, overflow-safe flattening.</li><li>Avoid <b><code>reduce + concat</code></b> (<code>O(N²)</code>) and <b><code>for..of</code></b> (turns holes into <code>undefined</code>).</li><li><code>flat()</code> is <b>not</b> a deep clone — nested object references stay shared.</li><li>Use <code>flatMap(fn)</code> instead of <code>map(fn).flat(1)</code> in everyday code.</li></ul><p><b>The one rule to remember:</b> Skip holes with <code>i in arr</code>, flatten with an <code>O(N)</code> stack, and reverse once at the end.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/map-filter-reduce-spec.html">Implement Array.prototype.map, filter and reduce the way the spec does</a> <span class="tag Medium">Medium</span></li><li><a href="../js/shallow-deep-copy.html">Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a> <span class="tag Easy">Easy</span></li><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/array-flat-polyfill">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/throttle-leading-trailing.html"><small>Previous</small>Throttle (leading / trailing, cancel)</a><a class="next" href="../vanilla/event-delegation-helper.html"><small>Next</small>Event Delegation Helper</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

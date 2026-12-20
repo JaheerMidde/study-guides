@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>A Zustand store showed one customer another customer's cart · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/zustand-cross-user-ssr-leak">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">zustand-cross-user-ssr-leak</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">zustand-cross-user-ssr-leak</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/zustand">zustand</a><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a></p>
+  <h1>A Zustand store showed one customer another customer's cart</h1>
+  <p class="lede">You will be able to <b>immediately diagnose and permanently fix the catastrophic SSR singleton-store leak</b> where <b>a module-level Zustand store leaks Customer A's cart/PII into Customer B's server-rendered HTML</b> — building the <b>official per-request Context + vanilla <code>createStore()</code> pattern</b>, <b>never storing user data in module scope in Node.js</b>, and adding <b>automated cross-request concurrency tests + logout reset</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How did <b>Customer A's shopping cart</b> end up inside <b>Customer B's page</b> in a Next.js + Zustand app?</li><li>Why does <b>clearing the store on unmount or <code>useEffect</code></b> NOT fix this bug?</li><li>Walk through the <b>exact official Next.js + Zustand per-request store pattern</b> (<code>createStore</code> + <code>useRef</code> + Context).</li><li>What <b>other</b> places in a React/Next.js app leak cross-user state in the exact same way?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>CRITICAL P0 security/architecture interview question (tested heavily at Next.js / e-commerce companies). Any candidate who only says <em>'clear the store on unmount.'</em> <b>fails immediately</b> — because <b>two concurrent SSR HTTP requests in Node.js share the exact same module-level store simultaneously.</b> You must isolate <b>one store instance per request</b> via <b><code>createStore</code> + React Context + <code>useRef</code></b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Module-level singleton</dt><dd><code>export const useCartStore = create(...)</code> created <b>once at module import time</b>. Safe in a browser tab (1 user); <b>CATASTROPHIC in Node.js SSR (ALL users share it)</b>.</dd></div><div><dt>Cross-request state leak (P0)</dt><dd>Request A (<code>Alice</code>) writes Alice's cart into the Node singleton; Request B (<code>Bob</code>) renders 5 ms later and reads <b>Alice's cart</b> straight into Bob's HTML (and hydration state).</dd></div><div><dt>Long-lived Node.js process</dt><dd>Unlike a browser tab (1 user per tab), a single Next.js server process handles <b>hundreds of concurrent users</b> sharing the exact same module memory.</dd></div><div><dt>Vanilla <code>createStore</code> (<code>zustand/vanilla</code>)</dt><dd>Factory function creating an <b>independent store instance per call</b> (<code>createCartStore(initialData)</code>) instead of one global singleton.</dd></div><div><dt>Per-request Provider (<code>useRef</code>)</dt><dd>Creating the store <b>once per React tree</b> via <code>const storeRef = useRef(null); if (!storeRef.current) storeRef.current = createCartStore(initialState);</code> inside a <code>'use client'</code> Provider.</dd></div><div><dt><code>useStore(store, selector)</code></dt><dd>Hook reading slices from the <em>Context-provided</em> store instance instead of a global module import.</dd></div><div><dt>Why <code>reset()</code> on unmount fails</dt><dd>1. SSR <b>never runs <code>useEffect</code> cleanups</b>. 2. Concurrent requests overlap in time — Request B reads the global mid-request while Request A is still awaiting DB.</dd></div><div><dt>Hydration mismatch / cache poisoning</dt><dd>If a CDN caches Bob's leaked HTML (or React hydrates Alice's cart into Bob's client <code>localStorage</code>!), the breach spreads permanently to Bob's device.</dd></div><div><dt>Same bug in Redux / TanStack / Maps</dt><dd>Module-level <code>const store = configureStore(...)</code>, global <code>new QueryClient()</code>, and global <code>let currentUser</code> caches suffer the <b>exact same P0 SSR leak</b>.</dd></div><div><dt>Shared-device client leak</dt><dd>On a browser kiosk/shared PC, forgetting to wipe <b><code>localStorage</code>/<code>persist</code></b>, Zustand stores, <b>AND TanStack Query cache</b> on <b>logout</b> leaks User A to User B client-side too.</dd></div><div><dt><code>import 'server-only'</code> / ESLint guard</dt><dd>Automated guardrails blocking global <code>create()</code> imports inside SSR routes and forcing factory exports (<code>createCartStore</code>).</dd></div><div><dt>Concurrency regression test</dt><dd>Firing <code>Promise.all([fetch('/cart', aliceCookie), fetch('/cart', bobCookie)])</code> concurrently and asserting <b>zero</b> cross-user bleed.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: One shared chalkboard behind the counter for 500 customers at once</h4><p>This makes the P0 security breach impossible to ever forget.</p>
+    <ul><li><b>Browser SPA (safe)</b> Every customer gets their <b>own private home</b> — a single global chalkboard is fine (nobody else lives there).</li><li><b>Next.js SSR server (P0 leak)</b> All 500 customers stand in <b>one Node.js room</b> — Alice writes her cart/email on the <b>shared chalkboard</b>, Bob walks in 2 ms later and gets handed <b>Alice's cart.</b></li><li><b>Per-request <code>createStore()</code> + Context</b> Hand <b>every single HTTP request</b> its own <b>fresh sealed notebook</b> — thrown away the instant the response finishes.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>ROOT CAUSE:</b> module-level <code>create(...)</code> shared across <b>all users</b> in Node.js SSR.<small>Node singleton P0</small></div><div><b>2</b> <b>Step 1 (Contain P0):</b> disable poisoned CDN cache, flush affected sessions, rotate/audit PII exposure<small><code>createStore</code> factory</small></div><div><b>3</b> <b>Step 2 (Fix):</b> replace singleton <code>create()</code> with factory <b><code>createCartStore(initState)</code></b> (<code>zustand/vanilla</code>)<small><code>useRef</code> + Context</small></div><div><b>4</b> <b>Step 3 (Isolate):</b> instantiate <b>once per request</b> via <code>useRef</code> inside <code>'use client'</code> <code>&lt;CartStoreProvider&gt;</code><small><code>reset()</code> fails.</small></div><div><b>5</b> <b>Step 4 (Verify):</b> concurrent <code>Promise.all([Alice, Bob])</code> SSR test + reset on <b>logout</b> (client) + lint rule<small>concurrent test</small></div></div>
+    <figcaption>In Next.js SSR, <b>one Node process serves every user</b> — a module-level Zustand <code>create()</code> store is a <b>P0 cross-user data breach</b>. Create a <b>fresh <code>createStore()</code> per request inside a Context Provider (<code>useRef</code>)</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>This is one of the <b>most severe production bugs</b> in modern React/Next.js apps: in a plain SPA (Vite), each user runs in their own isolated browser tab, so <code>export const useCartStore = create(...)</code> is safe. On a <b>Next.js SSR server</b>, <b>one Node.js process serves hundreds of concurrent users simultaneously.</b> That module-level store becomes <b>one shared global variable across ALL customers</b> — Request A (Alice) populates her cart, Request B (Bob) renders 3 ms later, and Bob receives <b>Alice's cart, name, or address</b> directly inside his SSR HTML (and if persisted or CDN-cached, spreads even further).</p><p><b>Why <code>reset()</code> in <code>useEffect</code> fails completely:</b> (1) <code>useEffect</code> never even runs on the server; (2) Alice and Bob's requests <b>overlap asynchronously</b> in the same Node event loop — there is NO safe time to reset a shared global.</p><p>The <b>only correct fix</b> (official Zustand + Next.js docs) is converting the global singleton into a <b>factory function using <code>createStore()</code> from <code>zustand/vanilla</code></b>, instantiating it <b>once per component tree</b> inside a <code>'use client'</code> <code>&lt;CartStoreProvider&gt;</code> using <b><code>useRef</code></b>, and reading slices via <b><code>useStore(store, selector)</code></b> from Context. Check <b>TanStack Query (<code>new QueryClient()</code> per request), Redux (<code>makeStore()</code>), and module caches</b> for the exact same bug — and also wipe <code>localStorage</code>/persist + caches on <b>client logout</b> for shared devices.</p><h3>Step 1: Contain the P0 incident immediately</h3>
+      <p><b>What:</b> 1. Treat cross-user PII/cart display as a <b>P0 security incident</b> (page security/on-call). 2. Purge any CDN cache that may have stored personalized HTML (<code>Cache-Control: private, no-store</code> on cart/account routes). 3. Audit logs for affected users/orders and ship a safe rollback or hotfix. <b>Why:</b> Do <b>not</b> leave a cross-user leak running while 'refactoring nicely'.</p>
+      
+  
+  
+  
+  <h3>Step 2: Replace global <code>create()</code> with vanilla <b><code>createStore()</code> factory</b></h3>
+      <p><b>What:</b> Import <code>createStore</code> from <b><code>zustand/vanilla</code></b> and export <code>export const createCartStore = (init = defaultState) =&gt; createStore((set) =&gt; ({ ...init, ...actions }));</code>. <b>Why:</b> Notice: <b>zero</b> module-level mutable state anywhere.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate why a module singleton leaks Alice's cart to Bob while a factory isolates both:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: module singleton shared across ALL concurrent requests</span>
+<span class="k">const</span> globalCart = { items: [] };
+globalCart.items = [<span class="s">'Alice-iPhone'</span>]; <span class="c">// Request A (Alice)</span>
+<span class="k">const</span> bobGetsBad = globalCart.items; <span class="c">// Request B (Bob) arrives 2ms later!</span>
+
+<span class="c">// GOOD: per-request factory creates isolated store per request</span>
+<span class="k">const</span> createCart = (init) =&gt; ({ items: [...init] });
+<span class="k">const</span> aliceStore = <span class="f">createCart</span>([<span class="s">'Alice-iPhone'</span>]);
+<span class="k">const</span> bobStore = <span class="f">createCart</span>([<span class="s">'Bob-Charger'</span>]);
+console.<span class="f">log</span>(<span class="s">'Singleton leak -&gt; Bob got:'</span>, bobGetsBad);
+console.<span class="f">log</span>(<span class="s">'Factory isolated -&gt; Bob got:'</span>, bobStore.items, <span class="s">'| Alice got:'</span>, aliceStore.items);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Singleton leak -&gt; Bob got: [ 'Alice-iPhone' ]
+Factory isolated -&gt; Bob got: [ 'Bob-Charger' ] | Alice got: [ 'Alice-iPhone' ]</pre><p>One module-level variable turns into an instant <b>P0 cross-customer data breach</b>.</p></div>
+  <h3>Step 3: Instantiate <b>once per request / tree</b> with <code>useRef</code> + Context</h3>
+      <p><b>What:</b> Inside <code>'use client'</code> <code>&lt;CartStoreProvider initialCart={serverCart}&gt;</code>: <code>const storeRef = useRef(null); if (!storeRef.current) storeRef.current = createCartStore(initialCart);</code>. <b>Why:</b> Server Component passes Alice's DB cart to Alice's tree, and Bob's DB cart to Bob's tree — <b>100% isolated</b>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Read slices through Context using <code>useStore(store, selector)</code></h3>
+      <p><b>What:</b> Export a custom hook <code>useCartStore(selector)</code> calling <code>useContext(CartStoreContext)</code> (throwing if missing) + <code>useStore(store, selector)</code> from <code>'zustand'</code> — preserving <b>all</b> atomic/shallow selector optimizations. <b>Why:</b> Still wrap multi-field selectors in <code>useShallow</code>!</p>
+      
+  
+  
+  
+  <h3>Step 5: Audit every OTHER module-level singleton in the app</h3>
+      <p><b>What:</b> Check: <b>Redux</b> (<code>makeStore()</code> per request, NOT global <code>store</code>), <b>TanStack Query</b> (<code>new QueryClient()</code> inside <code>useState(() =&gt; new QueryClient())</code>, NOT module global), and any <code>let cache = new Map()</code> holding user/auth data. <b>Why:</b> The leak comes from sharing memory on the server, so every other shared object has the same problem.</p>
+      
+  
+  
+  
+  <h4>Every SSR singleton leak to audit (same P0 bug)</h4><div class="scroll" tabindex="0" role="region" aria-label="Every SSR singleton leak to audit (same P0 bug)"><table>
+  <thead><tr><th scope="col">Library / Pattern</th><th scope="col">Unsafe (P0 SSR leak)</th><th scope="col">Safe (per-request isolated)</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Zustand</b></th><td><code>export const useCart = create(...)</code></td><td><code>createStore()</code> factory + <code>useRef</code> + Context</td></tr><tr><th scope="row"><b>Redux Toolkit</b></th><td><code>export const store = configureStore(...)</code></td><td><code>makeStore()</code> factory + <code>useRef</code> + <code>&lt;Provider&gt;</code></td></tr><tr><th scope="row"><b>TanStack Query</b></th><td><code>const queryClient = new QueryClient()</code> (module)</td><td><code>useState(() =&gt; new QueryClient())</code> per tree</td></tr><tr><th scope="row"><b>Custom cache / Map</b></th><td><code>const userCache = new Map()</code> (module)</td><td>Per-request <code>React.cache()</code> (Next.js) or Redis keyed by <code>userId</code></td></tr><tr><th scope="row"><b>Shared PC logout</b></th><td>Keep <code>persist</code> in <code>localStorage</code> after logout</td><td>Wipe persisted keys + <code>queryClient.clear()</code> on logout</td></tr></tbody></table></div>
+  <p>Any <b>authenticated</b> page must also send <b><code>Cache-Control: private, no-store</code></b> so CDNs never serve Alice's HTML to Bob.</p><h3>Step 6: Add logout cleanup (shared browser) + concurrent SSR test</h3>
+      <p><b>What:</b> On <b>client logout</b>, clear Zustand persisted <code>localStorage</code> keys + <code>queryClient.clear()</code> so shared-device users never see the previous user's cart. And add an <b>automated test</b> firing concurrent <code>Alice</code> + <code>Bob</code> SSR requests asserting <b>zero</b> cross-user bleed. <b>Why:</b> The same kind of leak also happens in one browser, and only a test with two users at once can find it.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> 100% per-request server isolation, zero cross-user PII/cart leakage, full selector performance, and automated regression safety.</p><p><b>What it does not:</b> Calling <code>store.getState().reset()</code> in <code>useEffect</code> or server middleware does <b>NOT</b> make a module-level singleton safe under concurrent SSR traffic.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Official Next.js App Router + Zustand per-request store recipe</h3><p><b>Check CDN caching headers too.</b> Even with a perfect per-request Zustand store, setting <code>s-maxage=60</code> on a personalized <code>/cart</code> route makes <b>Cloudflare/Vercel CDN serve Alice's rendered HTML directly to Bob.</b> Personalized routes MUST be <code>Cache-Control: private, no-store</code>!</p><h3>Same SSR singleton bug in Redux Toolkit &amp; TanStack Query</h3><p><b>Don't forget <code>persist</code> middleware + SSR hydration:</b> never read <code>localStorage</code> during SSR render (doesn't exist in Node) — hydrate persisted state strictly on the client or from HTTP-only session cookies on the server.</p><h3>P0 cross-user leak checklist</h3><ul><li><b>Contain immediately.</b> Verify <code>Cache-Control: private, no-store</code>; purge CDN if personalized HTML was cached.</li><li><b>Eliminate module singletons.</b> <code>createStore()</code> factory + <code>useRef</code> + Context (check Redux &amp; <code>QueryClient</code> too).</li><li><b>Test concurrently + lint.</b> Fire concurrent <code>Alice</code> + <code>Bob</code> SSR requests; clear <code>persist</code> storage on logout.</li></ul><h3>CDN <code>Cache-Control: private, no-store</code> for personalized HTML</h3><p><b>Client-side <code>persist</code> on shared devices:</b> explicitly call <code>localStorage.removeItem('cart-store')</code> / <code>useCart.persist.clearStorage()</code> and <code>queryClient.clear()</code> on <b>logout</b>.</p><h3>Writing a concurrent <code>Alice</code> vs <code>Bob</code> SSR leak regression test</h3><p><b>Prevent regressions via ESLint (<code>no-restricted-imports</code>):</b> ban importing default <code>create</code> from <code>'zustand'</code> in Next.js apps, forcing <code>createStore</code> from <code>'zustand/vanilla'</code> via the Provider template.</p>
+  <h4>Defense-in-depth against cross-user leaks</h4><div class="scroll" tabindex="0" role="region" aria-label="Defense-in-depth against cross-user leaks"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Guardrail</th></tr></thead>
+  <tbody><tr><th scope="row">Server state isolation</th><td>Per-request <b><code>createStore()</code></b> (<code>zustand/vanilla</code>) + <b><code>useRef</code></b> inside Context Provider</td></tr><tr><th scope="row">Other libs audited</th><td>Per-request <code>makeStore()</code> (Redux), <code>useState(() =&gt; new QueryClient())</code>, <b><code>React.cache()</code></b></td></tr><tr><th scope="row">HTTP / CDN edge</th><td><b><code>Cache-Control: private, no-store</code></b> on personalized <code>/cart</code> / <code>/account</code> routes</td></tr><tr><th scope="row">Shared browser client</th><td>Clear Zustand <code>persist</code> (<code>localStorage</code>) + <code>queryClient.clear()</code> on <b>logout</b></td></tr><tr><th scope="row">Prevention</th><td>ESLint ban on module-level <code>create()</code> + <b>concurrent <code>Alice</code>/<code>Bob</code> SSR test</b></td></tr></tbody></table></div>
+  <p><b>Reject <code>reset()</code> on unmount/request start</b> — concurrent async requests overlap in Node's event loop.</p>
+  
+  <h3>Also check <code>persist</code> name collisions.</h3><ul><li><b>Key persisted storage safely.</b> Even better than wiping on logout: avoid persisting sensitive PII in <code>localStorage</code> altogether — keep authoritative carts on the server keyed by session.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Proof:</b> automated test firing 20 concurrent interleaved <code>Alice</code> &amp; <code>Bob</code> SSR requests reports <b>0</b> cross-user leaks.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> headers = { <span class="s">'Cache-Control'</span>: <span class="s">'private, no-store'</span> };
+console.<span class="f">log</span>(<span class="s">'Safe for personalized /cart HTML:'</span>, headers[<span class="s">'Cache-Control'</span>]);</code></pre></div><p><b>You should see:</b> <code>Safe for personalized /cart HTML: private, no-store</code> — stops CDNs from serving Alice's HTML to Bob!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior/Staff engineers treat this as a <b>P0 security breach first</b>, explicitly reject <b><code>reset()</code></b>, implement the <b>official <code>zustand/vanilla</code> <code>createStore()</code> + <code>useRef</code> + Context</b> pattern, audit <b>Redux / <code>QueryClient</code> / CDN headers (<code>private, no-store</code>) / logout <code>localStorage</code></b>, and add <b>ESLint + concurrent SSR tests</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://zustand.docs.pmnd.rs/learn/guides/nextjs" target="_blank" rel="noopener noreferrer">Zustand Docs: Setup with Next.js (Per-Request Store!)</a></li><li><a href="https://zustand.docs.pmnd.rs/reference/apis/create-store" target="_blank" rel="noopener noreferrer">Zustand Docs: Vanilla <code>createStore</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control" target="_blank" rel="noopener noreferrer">MDN: HTTP <code>Cache-Control: private, no-store</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Also wipe persisted client storage on logout for shared devices, and check CDN headers:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Per-request Zustand store (Next.js App Router safe!)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 1. store/cart-store.ts — NO module-level singleton! Export a FACTORY!</span>
+<span class="k">import</span> { createStore } <span class="k">from</span> <span class="s">'zustand/vanilla'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">createCartStore</span>(initialItems = []) {
+  <span class="k">return</span> <span class="f">createStore</span>((<span class="k">set</span>) =&gt; ({
+    items: initialItems,
+    addItem: (item) =&gt; <span class="k">set</span>((s) =&gt; ({ items: [...s.items, item] })),
+    clearCart: () =&gt; <span class="k">set</span>({ items: [] }),
+  }));
+}
+
+<span class="c">// 2. providers/cart-provider.tsx — 'use client'</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { createContext, useContext, useRef } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { useStore } <span class="k">from</span> <span class="s">'zustand'</span>;
+<span class="k">import</span> { createCartStore } <span class="k">from</span> <span class="s">'./cart-store'</span>;
+
+<span class="k">const</span> CartStoreContext = <span class="f">createContext</span>(<span class="n">null</span>);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CartStoreProvider</span>({ initialItems, children }) {
+  <span class="c">// Created ONCE per request / React tree — 100% isolated between Alice &amp; Bob!</span>
+  <span class="k">const</span> storeRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">if</span> (storeRef.current === <span class="n">null</span>) {
+    storeRef.current = <span class="f">createCartStore</span>(initialItems);
+  }
+  <span class="k">return</span> (
+    <span class="t">&lt;CartStoreContext.Provider</span> <span class="a">value</span>={storeRef.current}&gt;
+      {children}
+    <span class="t">&lt;/CartStoreContext.Provider</span>&gt;
+  );
+}
+
+<span class="c">// 3. Safe selector hook (preserves atomic/useShallow performance!)</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">useCartStore</span>(selector) {
+  <span class="k">const</span> store = <span class="f">useContext</span>(CartStoreContext);
+  <span class="k">if</span> (!store) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'useCartStore must be inside &lt;CartStoreProvider&gt;'</span>);
+  <span class="k">return</span> <span class="f">useStore</span>(store, selector);
+}
+
+<span class="c">// In Server Component app/layout.tsx:</span>
+<span class="c">// const initialItems = await loadCartForCurrentUser(); // scoped by session cookie!</span>
+<span class="c">// return &lt;CartStoreProvider initialItems={initialItems}&gt;{children}&lt;/CartStoreProvider&gt;;</span></code></pre></div>
+    
+    <div class="notes"><p>Exports <b><code>createCartStore(initialItems)</code></b> using <code>createStore</code> from <b><code>zustand/vanilla</code></b> — zero module-level state shared across Node requests.</p><p><code>CartStoreProvider</code> stores the fresh instance inside <b><code>useRef</code></b>, guaranteeing <b>Alice's request</b> and <b>Bob's request</b> each own a completely separate store.</p><p><code>useCartStore(selector)</code> delegates to <code>useStore(store, selector)</code> from <code>'zustand'</code>, keeping <b>full atomic &amp; <code>useShallow</code> selector performance</b>.</p><p>Server Component loads <b>only the authenticated user's cart</b> via session cookie and passes it directly into that request's Provider.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Client logout hygiene (shared PC/kiosk) + ESLint guard</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// On logout:</span>
+queryClient.<span class="f">clear</span>();
+localStorage.<span class="f">removeItem</span>(<span class="s">'cart-storage'</span>); <span class="c">// if client persist was used</span>
+
+<span class="c">// In eslint.config.js: ban module-level singleton `create` from 'zustand'!</span>
+<span class="c">// 'no-restricted-imports': ['error', { paths: [{ name: 'zustand', importNames: ['create'] }] }]</span></code></pre></div>
+    
+    <div class="notes"><p>Prevents future PRs from accidentally re-introducing a module-level singleton store.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/zustand-cross-user-ssr-leak">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does <code>store.getState().reset()</code> in <code>useEffect</code> NOT fix this?</h4><p><b>Task:</b> A dev proposes calling <code>clearCart()</code> inside <code>useEffect</code> cleanup instead of refactoring to Context. Give 2 reasons it fails catastrophically.</p>
+      <details><summary>Show a hint</summary><p>Where does SSR run &amp; do requests overlap?</p></details><details><summary>Show the answer</summary><p>1. <b><code>useEffect</code> never executes on the server (SSR).</b> 2. Concurrent requests in Node <b>overlap asynchronously</b> — Bob reads Alice's global state <em>while</em> Alice is still rendering.</p></details></div><div class="exercise"><h4>Exercise 2: What HTTP header prevents a CDN from causing the <em>exact same</em> breach?</h4><p><b>Task:</b> You fixed Zustand with <code>createStore()</code> + Context, yet Alice's cart still shows up for Bob via Vercel/Cloudflare CDN. Which header is missing?</p>
+      <details><summary>Show a hint</summary><p>CDN caching of personalized HTML.</p></details><details><summary>Show the answer</summary><p><b><code>Cache-Control: private, no-store</code></b> on personalized routes (<code>/cart</code>, <code>/account</code>, <code>/checkout</code>).</p></details></div><div class="exercise"><h4>Exercise 3: Name 2 <em>other</em> libraries vulnerable to the exact same SSR singleton bug</h4><p><b>Task:</b> Check your mental audit list.</p>
+      <details><summary>Show a hint</summary><p>Global stores &amp; caches.</p></details><details><summary>Show the answer</summary><p><b>Redux</b> (module-level <code>configureStore</code>), <b>TanStack Query</b> (module-level <code>new QueryClient()</code>), and any global <code>Map</code> caching user data.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Zustand stores are automatically scoped per HTTP request in Next.js.</p><p><b>Reality:</b> False. A module-level <code>create()</code> store is a <b>single global shared across ALL users</b> in Node.js.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Calling <code>reset()</code> in <code>useEffect</code> cleanup prevents cross-user SSR leaks.</p><p><b>Reality:</b> Effects never run on the server AND concurrent requests overlap in Node's event loop.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only Zustand has this problem — Redux &amp; TanStack Query are immune.</p><p><b>Reality:</b> Exact same P0 leak hits module-level <code>configureStore()</code> and module-level <code>new QueryClient()</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Fixing the Zustand store alone stops Alice's HTML from reaching Bob.</p><p><b>Reality:</b> CDN caching (<code>s-maxage</code>) can still serve Alice's HTML to Bob — always send <b><code>Cache-Control: private, no-store</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using <code>useStore(store, selector)</code> inside Context destroys Zustand's selector perf.</p><p><b>Reality:</b> No. The Context holds the <b>store reference itself</b> (never changes), so components still subscribe strictly to their selected slice.</p></div><h3>Mistakes to avoid</h3><ul><li>Exporting <code>export const useCartStore = create(...)</code> in a Next.js / SSR app.</li><li>Attempting to 'fix' it by calling <code>reset()</code> inside <code>useEffect</code> or middleware.</li><li>Creating <code>const queryClient = new QueryClient()</code> at module scope.</li><li>Forgetting to wipe <code>localStorage</code>/persisted state and <code>queryClient</code> on client logout.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 80 seconds at a calm pace. Use your own words, not these.</p><p>This happens when a Zustand store is created at module scope with create(), which is safe in a browser tab with one user but becomes a P0 cross-user breach in Next.js SSR where one Node process serves hundreds of concurrent customers. Request A writes Alice's cart to the global singleton and Request B renders Bob's HTML with Alice's data. Calling reset() never fixes this because effects don't run on the server and requests overlap asynchronously. First I treat it as P0: check CDN Cache-Control headers (ensure private, no-store on personalized routes), purge any cached HTML and audit impact. Then I apply Zustand's official fix: export a createCartStore factory using createStore from zustand/vanilla, instantiate it once per request inside a Client Provider using useRef, and read slices via useStore(store, selector) from Context — keeping full selector performance because the store reference itself never changes. I also audit Redux, TanStack Query and module caches, clear persisted storage on logout, and lock it down with ESLint and a concurrent Alice-vs-Bob SSR test.</p><p>One nice subtlety to highlight: storing the Zustand store instance inside React Context does NOT cause Context re-render storms, because the store object reference created in useRef never changes — components still subscribe strictly via useStore(store, selector).</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why doesn't wrapping Zustand in Context trigger Context re-render storms?</summary><p>Context passes the <b>store object reference itself</b> (which never changes), NOT the state inside it — slices still subscribe directly via <code>useStore(store, selector)</code>.</p></details><details><summary>Why does <code>store.reset()</code> fail in SSR?</summary><p><code>useEffect</code> doesn't run on the server, and concurrent HTTP requests overlap in the same Node event loop.</p></details><details><summary>What HTTP header protects personalized SSR routes at the CDN edge?</summary><p><code>Cache-Control: private, no-store</code>.</p></details><details><summary>How do you prevent this bug from returning in future PRs?</summary><p>Ban importing <code>create</code> from <code>'zustand'</code> via ESLint (<code>no-restricted-imports</code>), forcing <code>createStore</code> from <code>'zustand/vanilla'</code>, plus add a concurrent Alice/Bob SSR test.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does a module-level Zustand <code>create()</code> leak data between users in Next.js SSR?</summary><h4>Answer</h4><p>One Node.js server process serves <b>all concurrent users</b>, so module-level variables are shared globally across requests.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which function creates an isolated Zustand store per request?</summary><h4>Answer</h4><p><code>createStore</code> (from <b><code>zustand/vanilla</code></b>) inside a <code>useRef</code> in a Context Provider.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why does putting <code>useCartStore</code> in React Context NOT re-render every consumer on cart change?</summary><h4>Answer</h4><p>Context holds the <b>unchanging store reference</b>; components still subscribe to individual slices via <code>useStore(store, selector)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which HTTP header prevents CDNs from serving Alice's personalized HTML to Bob?</summary><h4>Answer</h4><p><code>Cache-Control: private, no-store</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does <code>useEffect(() =&gt; () =&gt; reset(), [])</code> fix an SSR singleton leak?</summary><h4>Answer</h4><p><b>No</b> — effects don't run on SSR and concurrent requests overlap.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name 2 other tools that suffer the exact same module-level SSR leak.</summary><h4>Answer</h4><p><b>Redux Toolkit</b> (<code>configureStore</code>) and <b>TanStack Query</b> (<code>new QueryClient()</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Module-level <code>create()</code> in Node SSR = <b>P0 cross-user breach</b> across concurrent requests.</li><li>Official fix: <b><code>createStore()</code> (<code>zustand/vanilla</code>)</b> + <b><code>useRef</code> in Context Provider</b> + <b><code>useStore(store, sel)</code></b>.</li><li>Context passes the <b>stable store ref</b> (0 Context re-render storms).</li><li>Audit <b>Redux, <code>QueryClient</code>, CDN (<code>private, no-store</code>), logout <code>localStorage</code></b>, + <b>concurrent SSR test</b>.</li><li>Never try to 'fix' a shared SSR singleton with <code>reset()</code> in <code>useEffect</code>.</li><li>Ban <code>import { create } from 'zustand'</code> via ESLint in Next.js SSR apps.</li></ul><p><b>The one rule to remember:</b> Never store user data at module scope on a server — create one store per request and guard the CDN edge.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/zustand-rerender-storm.html">Stop a Zustand re-render storm in a live device configurator</a> <span class="tag Hard">Hard</span></li><li><a href="../react/react-context-rerenders.html">React Context: what it is for, and why every consumer re-renders</a> <span class="tag Easy">Easy</span></li><li><a href="../web/security-basics.html">Web security basics: HTTPS, XSS, CSRF and never trusting the client</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/zustand-cross-user-ssr-leak">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/zustand-rerender-storm.html"><small>Previous</small>Stop a Zustand re-render storm in a live device configurator</a><a class="next" href="../react/tanstack-query-mfe.html"><small>Next</small>Share TanStack Query state across micro-frontends without refetch storms or cache bloat</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

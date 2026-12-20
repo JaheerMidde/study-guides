@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>CSS animation and transitions: what is cheap, FLIP, WAAPI and View Transitions · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/css-animation">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/styling">Modern CSS &amp; Styling</a></li><li aria-current="page">css-animation</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">css-animation</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/animation">animation</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>CSS animation and transitions: what is cheap, FLIP, WAAPI and View Transitions</h1>
+  <p class="lede">You will be able to create smooth animations, explain why <code>transform</code> and <code>opacity</code> are cheap, move elements between layouts with FLIP, choose between transitions, keyframes, the Web Animations API and View Transitions, and respect people who do not want motion.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which properties are cheap to animate, and why?</li><li>How would you animate a list when its order changes?</li><li>When do you use the Web Animations API?</li><li>What are View Transitions?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The core is the rendering pipeline: layout, paint, composite. Then they want the FLIP idea explained simply, a reason for each tool, and reduced motion without being asked.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Frame</dt><dd>One picture. At 60 frames per second, the browser has about 16 milliseconds for each.</dd></div><div><dt>Layout</dt><dd>Calculating size and position of elements.</dd></div><div><dt>Paint</dt><dd>Drawing pixels: text, colours, shadows.</dd></div><div><dt>Composite</dt><dd>Putting finished layers together. It can run without the main thread.</dd></div><div><dt>Transition</dt><dd>A smooth change from an old value to a new one when a style changes.</dd></div><div><dt>Keyframes</dt><dd>Named steps of an animation, such as from, 50% and to.</dd></div><div><dt>Easing</dt><dd>How speed changes during the movement, such as a slow end.</dd></div><div><dt>FLIP</dt><dd>First, Last, Invert, Play: a way to animate a layout change with <code>transform</code>.</dd></div><div><dt>WAAPI</dt><dd>Web Animations API. Start and control animations from JavaScript with <code>element.animate()</code>.</dd></div><div><dt>View Transition</dt><dd>The browser takes a picture of the old and the new state and animates between them.</dd></div><div><dt>prefers-reduced-motion</dt><dd>A system setting for people who want less movement.</dd></div><div><dt>Jank</dt><dd>Visible stutter, when frames come too late.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Moving a picture on a fridge</h4><p>Sliding a magnet picture to a new place is easy. Redrawing the picture is more work. Moving the shelves inside so that everything fits again is the most work. If you want movement, slide the magnet.</p>
+    <ul><li><b>Sliding the magnet</b> Composite: <code>transform</code> and <code>opacity</code>.</li><li><b>Redrawing the picture</b> Paint: <code>color</code>, <code>box-shadow</code>.</li><li><b>Moving the shelves</b> Layout: <code>width</code>, <code>top</code>, <code>margin</code>.</li><li><b>A photo before and after</b> View Transitions.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Ask what the movement should tell the user<small>purpose</small></div><div><b>2</b> Try to express it with <code>transform</code> and <code>opacity</code><small>cheap properties</small></div><div><b>3</b> Choose the simplest tool<small>simple tool</small></div><div><b>4</b> For layout changes, use FLIP or a View Transition<small>FLIP or view transition</small></div><div><b>5</b> Offer a calm version, and measure on a slow phone<small>reduced motion</small></div></div>
+    <figcaption>Start with the purpose. An animation that tells the user nothing only makes the app slower.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The browser creates a page in three steps: layout (where is everything), paint (draw it) and composite (put the layers together). If you animate <code>width</code> or <code>top</code>, the browser may have to repeat all three steps for each frame. If you animate <code>transform</code> or <code>opacity</code>, it can usually move an already finished layer. That last step can run apart from the main thread, so the animation stays smooth even when JavaScript is busy.</p><p>But what if an element really changes its place, for example when a list is sorted? That is what FLIP is for. Measure where the item is (First). Let the layout change and measure again (Last). Move the item back to the old place with <code>transform</code>, so that it looks as if nothing happened (Invert). Then remove the transform with a transition (Play). The user sees a smooth movement, and the expensive layout ran only once.</p><p>Now the tools. Use a transition when a state changes, such as hover or open. Use keyframes for several steps or repetition. Use <code>element.animate()</code> when JavaScript knows the values, or when you need to stop, reverse or wait for the end. View Transitions do the FLIP work for you, even between different elements or pages: you change the page inside <code>document.startViewTransition()</code>, and the browser animates from the old picture to the new one. And always respect <code>prefers-reduced-motion</code>, because large movements can make people feel sick.</p><h3>Step 1: Give it a purpose</h3>
+      <p><b>What:</b> Show where something came from, confirm an action, or guide the eye. <b>Why:</b> Without a purpose, the best animation is none.</p>
+      
+  
+  
+  
+  <h3>Step 2: Use cheap properties</h3>
+      <p><b>What:</b> Move with <code>translate</code>, resize with <code>scale</code>, and fade with <code>opacity</code>. <b>Why:</b> They avoid layout and usually paint.</p>
+      
+  
+  
+  
+  <h4>What does a change cost?</h4><div class="scroll" tabindex="0" role="region" aria-label="What does a change cost?"><table>
+  <thead><tr><th scope="col">Property</th><th scope="col">Layout</th><th scope="col">Paint</th><th scope="col">Composite</th><th scope="col">Use for animation?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>transform</code>, <code>opacity</code></th><td>No</td><td>Usually no</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row"><code>filter</code></th><td>No</td><td>Depends</td><td>Yes</td><td>With care</td></tr><tr><th scope="row"><code>color</code>, <code>background-color</code>, <code>box-shadow</code></th><td>No</td><td>Yes</td><td>Yes</td><td>Small areas only</td></tr><tr><th scope="row"><code>width</code>, <code>height</code>, <code>top</code>, <code>margin</code></th><td>Yes</td><td>Yes</td><td>Yes</td><td>Avoid</td></tr></tbody></table></div>
+  <p>For a shadow that grows, put the large shadow on a pseudo-element and fade its <code>opacity</code>.</p><h3>Step 3: Keep it short</h3>
+      <p><b>What:</b> About 150–250 ms for small changes and up to about 400 ms for larger ones. Enter with <code>ease-out</code>. <b>Why:</b> Users do things many times. Slow animations become annoying.</p>
+      
+  
+  
+  
+  <h3>Step 4: Animate layout changes with FLIP</h3>
+      <p><b>What:</b> Measure, change, invert, play. <b>Why:</b> One layout instead of sixty for each second.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>The maths of FLIP is one subtraction:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> rowHeight = <span class="n">40</span>;
+<span class="k">const</span> before = [<span class="s">'A'</span>, <span class="s">'B'</span>, <span class="s">'C'</span>];
+<span class="k">const</span> after = [<span class="s">'C'</span>, <span class="s">'A'</span>, <span class="s">'B'</span>];
+<span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> after) {
+  <span class="k">const</span> first = before.<span class="f">indexOf</span>(item) * rowHeight;
+  <span class="k">const</span> last = after.<span class="f">indexOf</span>(item) * rowHeight;
+  console.<span class="f">log</span>(item + <span class="s">': start at translateY('</span> + (first - last) + <span class="s">'px), then go to 0'</span>);
+}</code></pre>
+  <p class="muted">You should see:</p><pre class="result">C: start at translateY(80px), then go to 0
+A: start at translateY(-40px), then go to 0
+B: start at translateY(-40px), then go to 0</pre><p>Each item starts where it used to be. The real layout is already finished.</p></div>
+  <h3>Step 5: Let the browser do it when possible</h3>
+      <p><b>What:</b> <code>document.startViewTransition(() =&gt; update())</code>, with a name for shared elements. <b>Why:</b> Less code, and it also works between two pages of the same site.</p>
+      
+  
+  
+  
+  <h4>Which tool?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which tool?"><table>
+  <thead><tr><th scope="col">Need</th><th scope="col">Tool</th></tr></thead>
+  <tbody><tr><th scope="row">Hover, open, close</th><td>CSS transition</td></tr><tr><th scope="row">Several steps or a loop</th><td><code>@keyframes</code></td></tr><tr><th scope="row">Values known only in JavaScript, pause, reverse, wait</th><td><code>element.animate()</code></td></tr><tr><th scope="row">An item moves in the layout</th><td>FLIP or a View Transition</td></tr><tr><th scope="row">From one page to another</th><td>View Transition</td></tr><tr><th scope="row">Dragging, springs, complex order</th><td>A library such as Motion or GSAP</td></tr></tbody></table></div>
+  <p>Go down the table only when the row above is not enough.</p><h3>Step 6: Respect reduced motion and measure</h3>
+      <p><b>What:</b> Replace movement with a short fade. Check the Performance panel with a slowed-down CPU. <b>Why:</b> It must work for everyone and on cheap phones.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Smooth movement that explains what happened, also on slow devices.</p><p><b>What it does not:</b> <code>transform</code> is not free. Too many large layers use a lot of memory, so <code>will-change</code> on everything makes things worse.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Motion tokens</h3><p>Once you're comfortable with single animations, define motion tokens: a few durations and easings with names, so the whole product moves in the same way.</p><h3>Interrupted animations</h3><p>Plan for interruptions. A user may close a menu while it opens. Transitions handle this well, and keyframes start again from the beginning.</p><h3>Never block the user</h3><p>Don't make the interface wait for an animation. Change the data first, and let the movement follow.</p><h3>Make it cheap</h3><ul><li><b><code>left: 0</code> to <code>left: 200px</code>.</b> <code>translate: 200px 0</code>.</li><li><b><code>width: 0</code> to <code>width: 100%</code> for a progress bar.</b> <code>scale: 0 1</code> to <code>scale: 1 1</code>, with <code>transform-origin: left</code>.</li><li><b>A growing <code>box-shadow</code>.</b> Fade a pseudo-element that already has the shadow.</li></ul><h3>Watching real performance</h3><p>Watch INP and long tasks. An animation that runs on the main thread gets stuck whenever other code runs.</p>
+  <h4>Animation problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Animation problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">It stutters on phones</th><td><code>top</code> or <code>height</code> is animated</td><td><code>transform</code>, or FLIP</td></tr><tr><th scope="row">Nothing moves when an element appears</th><td>There is no old value to start from</td><td><code>@starting-style</code>, or an animation</td></tr><tr><th scope="row">No closing animation</th><td>The element is removed at once</td><td>Wait for <code>animation.finished</code>, or use <code>transition-behavior: allow-discrete</code></td></tr><tr><th scope="row">Text is stretched during FLIP</th><td><code>scale</code> affects the content</td><td>Animate only the position, or scale the content back</td></tr><tr><th scope="row">The page uses too much memory</th><td><code>will-change</code> everywhere</td><td>Add it just before, and remove it after</td></tr></tbody></table></div>
+  <p>To animate to an automatic height, try a grid row from <code>0fr</code> to <code>1fr</code>. It still causes layout, so use it on small parts.</p>
+  
+  <h3>Reading layout in the right order</h3><ul><li><b>Measure together.</b> Read all positions first, then write all changes. Mixing them forces a new layout for each item.</li><li><b>Before the paint.</b> In React, do the 'invert' step in <code>useLayoutEffect</code>, so users never see the jump.</li></ul>
+  <h3>What to measure</h3><ul><li>Frames that took too long in the Performance panel.</li><li>INP while animations run.</li><li>Behaviour with the CPU slowed down 4–6 times.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> frame = <span class="n">1000</span> / <span class="n">60</span>;
+<span class="k">const</span> works = { <span class="s">'layout + paint + composite'</span>: <span class="n">9</span> + <span class="n">6</span> + <span class="n">2</span>, <span class="s">'composite only'</span>: <span class="n">2</span> };
+<span class="k">for</span> (<span class="k">const</span> [name, ms] <span class="k">of</span> Object.<span class="f">entries</span>(works)) console.<span class="f">log</span>(name + <span class="s">':'</span>, ms, <span class="s">'ms'</span>, ms &lt;= frame ? <span class="s">'fits'</span> : <span class="s">'misses the frame'</span>);</code></pre></div><p><b>You should see:</b> <code>layout + paint + composite: 17 ms misses the frame</code>. The numbers are examples. The point is the limit of 16.7 ms for each frame.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains the pipeline, uses transform and opacity, describes FLIP in four words, picks the simplest tool, mentions interruption and reduced motion, and measures on a slow device.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://web.dev/articles/animations-guide" target="_blank" rel="noopener noreferrer">web.dev: How to create high-performance CSS animations</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API" target="_blank" rel="noopener noreferrer">MDN: View Transition API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API" target="_blank" rel="noopener noreferrer">MDN: Web Animations API</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>View Transitions between two normal pages need only CSS:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: A cheap menu, FLIP for a list, and a View Transition</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* A menu that opens and closes: only cheap properties */</span>
+.menu {
+  opacity: <span class="n">0</span>;
+  translate: <span class="n">0</span> -8px;
+  visibility: hidden;                       <span class="c">/* closed: not focusable */</span>
+  transition: opacity 180ms ease-out, translate 180ms ease-out, visibility 180ms;
+}
+.menu[data-open] { opacity: <span class="n">1</span>; translate: <span class="n">0</span> <span class="n">0</span>; visibility: visible; }
+
+<span class="c">/* Less motion: keep the fade, remove the movement */</span>
+@<span class="f">media</span> (prefers-reduced-motion: reduce) {
+  .menu { translate: none; transition-duration: 80ms; }
+  ::view-transition-<span class="f">group</span>(*) { animation-duration: 1ms; }
+}
+
+<span class="c">// FLIP: animate a list after its order changed</span>
+<span class="k">function</span> <span class="f">flip</span>(list, change) {
+  <span class="k">const</span> items = [...list.children];
+  <span class="k">const</span> first = <span class="k">new</span> <span class="f">Map</span>(items.<span class="f">map</span>((el) =&gt; [el, el.<span class="f">getBoundingClientRect</span>()]));  <span class="c">// First</span>
+  <span class="f">change</span>();                                                                    <span class="c">// the layout changes once</span>
+  <span class="k">if</span> (<span class="f">matchMedia</span>(<span class="s">'(prefers-reduced-motion: reduce)'</span>).matches) <span class="k">return</span>;
+  <span class="k">const</span> last = <span class="k">new</span> <span class="f">Map</span>([...list.children].<span class="f">map</span>((el) =&gt; [el, el.<span class="f">getBoundingClientRect</span>()])); <span class="c">// Last</span>
+
+  <span class="k">for</span> (<span class="k">const</span> [el, to] <span class="k">of</span> last) {
+    <span class="k">const</span> <span class="k">from</span> = first.<span class="k">get</span>(el);
+    <span class="k">if</span> (!<span class="k">from</span>) { el.<span class="f">animate</span>({ opacity: [<span class="n">0</span>, <span class="n">1</span>] }, <span class="n">200</span>); <span class="k">continue</span>; }             <span class="c">// a new item</span>
+    <span class="k">const</span> dx = <span class="k">from</span>.left - to.left, dy = <span class="k">from</span>.top - to.top;
+    <span class="k">if</span> (!dx &amp;&amp; !dy) <span class="k">continue</span>;
+    el.<span class="f">animate</span>(                                                                <span class="c">// Invert and Play</span>
+      { transform: [<span class="s">'translate('</span> + dx + <span class="s">'px, '</span> + dy + <span class="s">'px)'</span>, <span class="s">'none'</span>] },
+      { duration: <span class="n">250</span>, easing: <span class="s">'ease-out'</span> },
+    );
+  }
+}
+
+<span class="c">// The same idea, done by the browser</span>
+<span class="k">function</span> <span class="f">showDetails</span>(card, render) {
+  <span class="k">if</span> (!document.startViewTransition) <span class="k">return</span> <span class="f">render</span>();      <span class="c">// older browsers: no animation</span>
+  card.style.viewTransitionName = <span class="s">'product'</span>;               <span class="c">// one name, one element</span>
+  document.<span class="f">startViewTransition</span>(() =&gt; {
+    card.style.viewTransitionName = <span class="s">''</span>;
+    <span class="f">render</span>();                                              <span class="c">// the new page has an element with the same name</span>
+  });
+}</code></pre></div>
+    
+    <div class="notes"><p>The menu uses <code>opacity</code> and <code>translate</code>. <code>visibility</code> makes sure that a closed menu cannot be focused.</p><p>With reduced motion the menu still fades, but it does not move.</p><p><code>flip</code> reads all first positions, changes the list once, then reads all last positions. Reading together avoids extra layouts.</p><p><code>el.animate</code> starts at the old place and ends at the real one. New items simply fade in.</p><p><code>showDetails</code> gives the card a name. If the new view has an element with the same name, the browser morphs one into the other.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">2 of 2: Between two pages of the same site</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* On both pages */</span>
+<span class="k">@view-transition</span> { <span class="a">navigation</span>: auto; }
+
+<span class="t">.product-photo</span> { <span class="a">view-transition-name</span>: product-photo; }  <span class="c">/* the same name on both pages */</span>
+
+::<span class="f">view-transition-old</span>(root),
+::<span class="f">view-transition-new</span>(root) { <span class="a">animation-duration</span>: <span class="n">200ms</span>; }</code></pre></div>
+    
+    <div class="notes"><p>Browsers without support simply change the page, so it is a safe extra.</p><p>Each name may be used by only one visible element on a page.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/css-animation">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix the stutter</h4><p><b>Task:</b> A side panel moves with <code>transition: left 300ms</code>. How do you improve it?</p>
+      <details><summary>Show a hint</summary><p>Which steps does <code>left</code> need?</p></details><details><summary>Show the answer</summary><p>Place the panel where it belongs and move it with <code>translate: -100% 0</code> to <code>0 0</code>. Only compositing is needed.</p></details></div><div class="exercise"><h4>Exercise 2: Explain FLIP</h4><p><b>Task:</b> Why does the 'invert' step not cause a visible jump?</p>
+      <details><summary>Show a hint</summary><p>When does the browser paint?</p></details><details><summary>Show the answer</summary><p>The measurement and the transform happen before the next paint. The user first sees the item at its old place.</p></details></div><div class="exercise"><h4>Exercise 3: Calm version</h4><p><b>Task:</b> A page has a large zoom effect between views. What do you do for people with reduced motion?</p>
+      <details><summary>Show a hint</summary><p>Is all animation bad for them?</p></details><details><summary>Show the answer</summary><p>Replace the zoom with a short fade or no animation. Small fades are usually fine, and large movements are the problem.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> CSS animations are always faster than JavaScript ones.</p><p><b>Reality:</b> The property matters more. <code>element.animate()</code> with <code>transform</code> is as smooth as CSS.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>will-change</code> makes everything faster.</p><p><b>Reality:</b> It reserves memory for layers. Use it for a short time, on few elements.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Reduced motion means no animation at all.</p><p><b>Reality:</b> Remove large movements. Short fades can stay.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> FLIP avoids layout completely.</p><p><b>Reality:</b> Layout runs once. FLIP avoids repeating it for each frame.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> View Transitions need a single-page app.</p><p><b>Reality:</b> They also work between normal pages of the same site in supporting browsers.</p></div><h3>Mistakes to avoid</h3><ul><li>Animating <code>height</code>, <code>top</code> or <code>margin</code> on large areas.</li><li>Reading and writing layout in turns inside a loop.</li><li>Making users wait until an animation ends.</li><li>Forgetting reduced motion.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>The browser works in three steps: layout, paint and composite. Animating width or top can repeat all three on every frame. Transform and opacity usually need only the last one, and that can run apart from the main thread, so the movement stays smooth even when JavaScript is busy. If an element really changes its place in the layout, I use FLIP: measure the first position, let the layout change, measure the last one, move the item back with a transform, and then play it to zero. Layout runs once, not sixty times a second. I choose the simplest tool: transitions for state changes, keyframes for several steps, element.animate when JavaScript knows the values or must control it, and View Transitions when one view becomes another. The browser then does the FLIP work, and where it's not supported, the page just changes. I keep animations around 200 milliseconds, let people interrupt them, replace big movements for people who prefer reduced motion, and check on a slowed-down CPU.</p><p>Start with the pipeline in one sentence. Every other answer depends on it.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you animate to <code>height: auto</code>?</summary><p>A grid row from <code>0fr</code> to <code>1fr</code>, or <code>interpolate-size: allow-keywords</code> where supported. Both cause layout, so keep the area small.</p></details><details><summary>How do you animate an element that is being removed?</summary><p>Play the animation, wait for <code>animation.finished</code>, then remove it. Libraries such as Motion do this with <code>AnimatePresence</code>.</p></details><details><summary>When do you use a library?</summary><p>For springs, gestures and complex sequences. Not for a hover effect.</p></details><details><summary>How do you find the expensive animation?</summary><p>Use the Performance panel to look for layout and paint in each frame, and turn on paint flashing.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why are <code>transform</code> and <code>opacity</code> cheap?</summary><h4>Answer</h4><p>They usually need only compositing, with no new layout or paint.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does FLIP stand for?</summary><h4>Answer</h4><p>First, Last, Invert, Play.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How long does the browser have for a frame at 60 fps?</summary><h4>Answer</h4><p>About 16.7 milliseconds.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which API lets JavaScript pause and reverse an animation?</summary><h4>Answer</h4><p>The Web Animations API, with <code>element.animate()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does <code>document.startViewTransition</code> do?</summary><h4>Answer</h4><p>It takes a picture of the old state, runs your update, and animates to the new state.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What do you change for <code>prefers-reduced-motion</code>?</summary><h4>Answer</h4><p>Remove or replace large movements. A short fade can stay.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Animate <code>transform</code> and <code>opacity</code>.</li><li>FLIP: one layout, then a cheap movement.</li><li>Transition, keyframes, WAAPI, View Transition: simplest first.</li><li>Short, interruptible and calm for those who need it.</li><li><code>will-change</code> only briefly.</li><li>Read all positions first, then write.</li></ul><p><b>The one rule to remember:</b> Change the layout once, and let the compositor do the moving.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/reflow-repaint-composite.html">Reflow vs repaint vs composite, and fixing layout thrashing</a> <span class="tag Medium">Medium</span></li><li><a href="../css/gpu-layers-will-change-containment.html">GPU layers, will-change misuse, and CSS containment</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/toast-notification-system.html">Toast Notification System (queue, pause-on-hover, live regions)</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/animation-and-the-rendering-pipeline">Animation and the rendering pipeline</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/css-animation">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../styling/modern-colour.html"><small>Previous</small>Colour in modern CSS: oklch, color-mix, light-dark() and dark mode</a><a class="next" href="../styling/modern-css-production.html"><small>Next</small>Scroll-driven animations, nesting, :has() and other modern CSS in production</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>React.memo, useMemo and useCallback: what each one does and when it helps · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/memo-usememo-usecallback">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">memo-usememo-usecallback</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">memo-usememo-usecallback</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/memoization">memoization</a></p>
+  <h1>React.memo, useMemo and useCallback: what each one does and when it helps</h1>
+  <p class="lede">You will be able to distinguish <b><code>React.memo</code></b>, <b><code>useMemo</code></b>, and <b><code>useCallback</code></b> in one breath, understand <b>referential equality</b> (why <code>useCallback</code> alone does <em>nothing</em> without <code>React.memo</code> or effect deps), spot <b>useless memoization that hurts performance</b>, and know <b>when to skip all three</b> (composition + React Compiler).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the exact difference between <code>React.memo</code>, <code>useMemo</code>, and <code>useCallback</code>?</li><li>Why is wrapping a function in <code>useCallback</code> pointless when passed to a <b>plain un-memoized</b> child?</li><li>When can memoization actually make an app <b>slower</b>?</li><li>How does the React Compiler change how often you write these manually?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers ask this specifically to catch developers who sprinkle <code>useCallback</code> everywhere without realizing <b>it accomplishes nothing unless the consumer checks reference equality</b> (<code>React.memo</code>, <code>useMemo</code>, or <code>useEffect</code> deps). Also checks whether you <b>measure before memoizing</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>React.memo(Comp)</code></dt><dd><b>Component wrapper (HOC)</b> that skips re-rendering <code>Comp</code> from a parent cascade if its props are <b>shallow-equal</b> (<code>Object.is</code>).</dd></div><div><dt><code>useMemo(() =&gt; val, deps)</code></dt><dd><b>Hook caching a computed value</b> (like a filtered/sorted list or Context value object) until a dependency changes.</dd></div><div><dt><code>useCallback(fn, deps)</code></dt><dd><b>Hook caching a function reference</b> across renders until a dependency changes. Literally shorthand for <code>useMemo(() =&gt; fn, deps)</code>!</dd></div><div><dt>Referential equality</dt><dd>Comparing objects/arrays/functions by <b>memory address</b> (<code>{} !== {}</code>, <code>() =&gt; {} !== () =&gt; {}</code>) instead of contents.</dd></div><div><dt>Shallow prop comparison</dt><dd>What <code>React.memo</code> runs on every parent render: compares each top-level prop key with <code>Object.is</code>.</dd></div><div><dt>Broken memoization</dt><dd>Wrapping <code>&lt;Child /&gt;</code> in <code>React.memo</code> while passing inline <code>style={{ color: 'red' }}</code> or <code>onClick={() =&gt; ...}</code> — <b>new ref every render defeats <code>memo</code> 100%.</b></dd></div><div><dt>Memoization overhead</dt><dd>Memory to cache previous value + CPU to compare dependency arrays on every render — wasteful for trivial <code>a + b</code> math.</dd></div><div><dt>Effect-dep stability</dt><dd>Second real job of <code>useCallback</code> / <code>useMemo</code>: keeping a function or object reference stable so a downstream <b><code>useEffect([fn])</code></b> doesn't re-run every render.</dd></div><div><dt><code>useMemo</code> ≠ semantic guarantee</dt><dd>React docs note <code>useMemo</code> is a <b>performance optimization</b> — don't rely on it for correctness (React may discard cached values to free memory in future).</dd></div><div><dt>Inline DOM handler</dt><dd><code>&lt;button onClick={() =&gt; setOpen(true)}&gt;</code> — native DOM elements don't use <code>React.memo</code>, so <code>useCallback</code> here gives <b>zero</b> win.</dd></div><div><dt>State colocation / <code>children</code></dt><dd>Often eliminates slow renders <b>without</b> needing <code>memo</code>, <code>useMemo</code>, or <code>useCallback</code> at all.</dd></div><div><dt>React Compiler (React 19)</dt><dd>Build-time compiler that automatically inserts memoization for pure React components, removing most manual boilerplate.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Laminating a menu card, caching a math answer, and keeping one business card</h4><p>This keeps all three crystal clear and impossible to mix up.</p>
+    <ul><li><b><code>React.memo</code> (component)</b> A receptionist outside <code>&lt;HeavyChart /&gt;</code> checking: <em>'Did the props change? No? Skip running it.'</em></li><li><b><code>useMemo</code> (value)</b> Writing down the answer to <em>'sort 10,000 products'</em> on a sticky note so you only re-sort when the list or filter changes.</li><li><b><code>useCallback</code> (function)</b> Handing out the <b>exact same business card</b> (<code>fn</code> reference) so the receptionist (<code>React.memo</code>) sees <em>'same card'</em> — useless if there's NO receptionist checking.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Is the app actually <b>slow</b>? (Measure in Profiler first)<small><code>memo</code>=component</small></div><div><b>2</b> Fix structure first: <b>colocate state</b> or pass <b><code>children</code></b><small><code>useMemo</code>=value</small></div><div><b>3</b> Expensive calculation (<code>&gt;1–2 ms</code>)? -&gt; <b><code>useMemo</code></b><small><code>useCallback</code>=fn ref</small></div><div><b>4</b> Heavy child re-rendering from parent? -&gt; <b><code>React.memo</code></b> + stable props (<b><code>useCallback</code></b> / <b><code>useMemo</code></b>)<small>measure first</small></div><div><b>5</b> Remember: <code>useCallback</code> <b>alone</b> saves almost nothing.<small>Compiler automates</small></div></div>
+    <figcaption><b><code>React.memo</code> caches a component, <code>useMemo</code> caches a value, <code>useCallback</code> caches a function reference</b> — and <code>useCallback</code> only helps when something actually checks <b>reference equality</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Beginners often confuse these three because they share the word 'memo'. Keep them razor sharp: <b><code>React.memo</code></b> wraps a <b>component</b> (skips re-rendering when props are shallow-equal); <b><code>useMemo</code></b> caches a <b>computed value</b> (result of calling a function); <b><code>useCallback</code></b> caches a <b>function itself</b> (<code>useCallback(fn, deps)</code> is literally equivalent to <code>useMemo(() =&gt; fn, deps)</code>!).</p><p>The #1 mistake is wrapping <em>every</em> handler in <code>useCallback</code> — especially handlers passed to native <code>&lt;button onClick={...}&gt;</code> or un-memoized children. Creating a tiny JS function takes <b>nanoseconds</b>; <code>useCallback</code> still allocates the closure <em>every render</em> <b>plus</b> allocates a deps array <b>plus</b> runs <code>Object.is</code> comparisons — so blind <code>useCallback</code> can actually be <b>slower</b> and harder to read. It only pays off when passed to <b>(a) a <code>React.memo</code> child</b>, <b>(b) a <code>useEffect</code> / hook dependency array</b>, or <b>(c) a memoized Context Provider value</b>.</p><p>Always <b>measure first</b> in React DevTools Profiler, try <b>colocation / <code>children</code> composition</b> first, and remember that on React 19+ projects adopting the <b>React Compiler</b>, most manual <code>useMemo</code>/<code>useCallback</code>/<code>memo</code> boilerplate disappears automatically.</p><h3>Step 1: Memorize the 1-line definition of each</h3>
+      <p><b>What:</b> <code>React.memo(C)</code> = skip component re-render if props shallow-equal. <code>useMemo(() =&gt; v, deps)</code> = cache computed value <code>v</code>. <code>useCallback(fn, deps)</code> = cache function reference <code>fn</code>. <b>Why:</b> Bonus insight: <code>useCallback(fn, deps) === useMemo(() =&gt; fn, deps)</code>!</p>
+      
+  
+  
+  
+  <h3>Step 2: Understand referential equality (<code>{} !== {}</code>)</h3>
+      <p><b>What:</b> In JS, two identical-looking object literals or arrow functions created on two renders are <b>not <code>Object.is</code>-equal</b>. <b>Why:</b> That's why passing inline <code>onClick={() =&gt; ...}</code> or <code>options={{ a: 1 }}</code> into a <b><code>React.memo</code></b> child silently <b>breaks</b> <code>React.memo</code>!</p>
+      
+  
+  
+  
+  <h4><code>React.memo</code> vs <code>useMemo</code> vs <code>useCallback</code></h4><div class="scroll" tabindex="0" role="region" aria-label="React.memo vs useMemo vs useCallback"><table>
+  <thead><tr><th scope="col">API</th><th scope="col">Caches</th><th scope="col">Syntax</th><th scope="col">When it ACTUALLY helps</th></tr></thead>
+  <tbody><tr><th scope="row"><b><code>React.memo</code></b></th><td>Component render output</td><td><code>memo(Child)</code></td><td>Heavy child whose parent re-renders often with unchanged props</td></tr><tr><th scope="row"><b><code>useMemo</code></b></th><td>A <b>computed value</b></td><td><code>useMemo(() =&gt; calc(), [deps])</code></td><td>Expensive calc (1,000s of items) OR stable object ref (Context/deps)</td></tr><tr><th scope="row"><b><code>useCallback</code></b></th><td>A <b>function reference</b></td><td><code>useCallback(fn, [deps])</code></td><td>Passed to a <b><code>React.memo</code> child</b>, <b><code>useEffect</code> dep</b>, or Context value</td></tr></tbody></table></div>
+  <p>Wrapping <code>&lt;Child /&gt;</code> in <code>React.memo</code> <b>without</b> stabilizing inline <code>{}</code>/<code>() =&gt; {}</code> props does <b>nothing</b>.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Prove why inline objects &amp; functions defeat <code>React.memo</code>'s shallow check every render:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> prevProps = { label: <span class="s">'Save'</span>, style: { color: <span class="s">'red'</span> }, onClick: () =&gt; {} };
+<span class="k">const</span> nextProps = { label: <span class="s">'Save'</span>, style: { color: <span class="s">'red'</span> }, onClick: () =&gt; {} };
+<span class="k">const</span> shallowEqual = (a, b) =&gt; Object.<span class="f">keys</span>(a).<span class="f">every</span>(k =&gt; Object.<span class="f">is</span>(a[k], b[k]));
+console.<span class="f">log</span>(<span class="s">'shallowEqual:'</span>, <span class="f">shallowEqual</span>(prevProps, nextProps));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">shallowEqual: false</pre><p>Identical text, brand-new object &amp; function references → <b><code>shallowEqual</code> is <code>false</code></b>, so <code>React.memo</code> re-renders anyway.</p></div>
+  <h3>Step 3: Spot useless <code>useCallback</code> (no equality check)</h3>
+      <p><b>What:</b> Passing <code>useCallback</code> to <code>&lt;button onClick={fn}&gt;</code> or to a normal un-memoized <code>&lt;Child onClick={fn} /&gt;</code> saves <b>zero renders</b> and adds hook + deps-comparison overhead. <b>Why:</b> Use <code>useCallback</code> ONLY when the consumer checks ref equality (<code>React.memo</code>, <code>useEffect</code> deps, or Context value).</p>
+      
+  
+  
+  
+  <h3>Step 4: Spot useless <code>useMemo</code> (cheap math)</h3>
+      <p><b>What:</b> Never wrap <code> const full = `${first} ${last}`</code> or <code>const isEmpty = list.length === 0</code> in <code>useMemo</code> — the hook bookkeeping costs more than the string concat. <b>Why:</b> Reserve <code>useMemo</code> for genuinely expensive work (sorting/filtering thousands of items, chart math) OR preserving object identity (<code>Context.Provider value</code>).</p>
+      
+  
+  
+  
+  <h3>Step 5: Watch the 1 subtle <code>useMemo</code> footgun</h3>
+      <p><b>What:</b> Calling <code>useMemo</code> inside a <b>slow component</b> doesn't stop the component from re-rendering — it only skips recomputing <em>that one value</em>. <b>Why:</b> To skip the child component's render entirely, pair <code>React.memo</code> on the child with stable props from the parent.</p>
+      
+  
+  
+  
+  <h3>Step 6: Know React Compiler's impact</h3>
+      <p><b>What:</b> In React 19, the <b>React Compiler</b> automatically memoizes values, functions, and JSX subtrees at build time — while still honoring purity rules. <b>Why:</b> Still important to understand the fundamentals for legacy codebases, third-party hooks, and debugging.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact clarity on what each API caches, zero cargo-cult memoization, and real measurable wins when paired cleanly.</p><p><b>What it does not:</b> Memoization does <b>not</b> guarantee a value stays in cache forever (semantic guarantee), and <b><code>useCallback</code> alone does NOT prevent child re-renders.</b></p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>useCallback</code> still allocates the inline function on every render</h3><p><b>Don't forget dependency costs:</b> <code>useMemo(() =&gt; a + b, [a, b])</code> allocates memory, stores a closure, and checks <code>Object.is</code> on every render — <b>negative</b> ROI.</p><h3>Debugging broken <code>React.memo</code> with React DevTools Profiler</h3><p><b>Alternative to <code>React.memo</code> + <code>useCallback</code>:</b> move fast state down into a leaf component (colocation) OR pass heavy trees as <b><code>children</code></b> — simpler, zero deps arrays, impossible to accidentally break.</p><h3>Quick memoization checklist</h3><ul><li><b>Measured a slow interaction?.</b> If no → skip manual memoization until you see a real bottleneck.</li><li><b>Passing <code>useCallback</code> to <code>&lt;button&gt;</code>?.</b> Delete it — native DOM buttons don't use <code>React.memo</code>!</li><li><b>Wrapping <code>&lt;Child&gt;</code> in <code>React.memo</code>?.</b> Check <b>every</b> object, array, and function prop passed to it.</li></ul><h3>Replacing <code>React.memo</code> with colocation &amp; <code>children</code> composition</h3><p><b>Even simpler for Context:</b> wrap Provider values in <code>useMemo(() =&gt; ({ user, logout }), [user, logout])</code> so unrelated parent renders don't storm every consumer.</p><h3>How the React Compiler automates memoization safely</h3><p><b>Profiling rule of thumb:</b> profile in <b>production build</b> (dev + StrictMode is much slower and misleading) with React DevTools Profiler.</p>
+  <h4>Memoization decision matrix</h4><div class="scroll" tabindex="0" role="region" aria-label="Memoization decision matrix"><table>
+  <thead><tr><th scope="col">Scenario</th><th scope="col">Right tool</th></tr></thead>
+  <tbody><tr><th scope="row">Trivial math (<code>a + b</code>, <code>arr.length === 0</code>)</th><td><b>None</b> (plain code is faster)</td></tr><tr><th scope="row"><code>&lt;button onClick={() =&gt; setX(1)}&gt;</code></th><td><b>None</b> (native DOM doesn't shallow-compare)</td></tr><tr><th scope="row">Heavy list filter/sort (<code>5,000</code> rows)</th><td><code>useMemo</code></td></tr><tr><th scope="row"><code>Context.Provider value={{ a, b }}</code></th><td><code>useMemo</code> (prevents consumer storm)</td></tr><tr><th scope="row">Heavy <code>&lt;Chart&gt;</code> under fast parent + stable props</th><td><code>React.memo</code> + <code>useCallback</code> / <code>useMemo</code></td></tr><tr><th scope="row">Function in <code>useEffect([fn])</code></th><td><code>useCallback</code> (or move inside effect)</td></tr></tbody></table></div>
+  <p>Always profile in <b>production mode</b> — dev mode doubles renders under StrictMode.</p>
+  
+  <h3>Non-obvious truth</h3><ul><li><b>Does <code>useCallback</code> prevent JS from creating a new function?.</b> <b>No.</b> The inline function expression is <em>still created</em> on every render — <code>useCallback</code> just <b>throws the new one away</b> and returns the cached reference if deps match.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Profiler check:</b> compare commit duration <em>before</em> and <em>after</em> on a production build with 4× CPU throttling.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> fn1 = () =&gt; <span class="n">1</span>, fn2 = () =&gt; <span class="n">1</span>;
+console.<span class="f">log</span>(<span class="s">'fn1 === fn2:'</span>, Object.<span class="f">is</span>(fn1, fn2));</code></pre></div><p><b>You should see:</b> <code>fn1 === fn2: false</code> — the entire reason <code>useCallback</code> exists!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers note that <b><code>useCallback</code> still allocates the closure every render</b> (just keeps the old ref), prove it's <b>useless without a ref-equality consumer</b>, warn against <b>memoizing trivial math</b>, and recommend <b>colocation/<code>children</code> + production Profiling</b> (plus mentioning React Compiler).</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/memo" target="_blank" rel="noopener noreferrer">React Docs: <code>memo()</code></a></li><li><a href="https://react.dev/reference/react/useMemo" target="_blank" rel="noopener noreferrer">React Docs: <code>useMemo</code></a></li><li><a href="https://react.dev/reference/react/useCallback" target="_blank" rel="noopener noreferrer">React Docs: <code>useCallback</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Remember the 1-line mental identity tying <code>useCallback</code> directly to <code>useMemo</code>:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: memo + useMemo + useCallback working together</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { memo, useCallback, useMemo, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. React.memo: skips re-rendering when props are shallow-equal</span>
+<span class="k">const</span> ExpensiveList = <span class="f">memo</span>(<span class="k">function</span> <span class="f">ExpensiveList</span>({ items, onSelect }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;ul</span>&gt;
+      {items.<span class="f">map</span>((item) =&gt; (
+        <span class="t">&lt;li</span> <span class="a">key</span>={item.id}&gt;
+          <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">onSelect</span>(item.id)}&gt;{item.name}<span class="t">&lt;/button</span>&gt;
+        <span class="t">&lt;/li</span>&gt;
+      ))}
+    <span class="t">&lt;/ul</span>&gt;
+  );
+});
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">ProductBrowser</span>({ products }) {
+  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> [theme, setTheme] = <span class="f">useState</span>(<span class="s">'dark'</span>); <span class="c">// unrelated fast state!</span>
+
+  <span class="c">// 2. useMemo: only re-filter when products or query change (NOT on theme toggle!)</span>
+  <span class="k">const</span> visible = <span class="f">useMemo</span>(
+    () =&gt; products.<span class="f">filter</span>((p) =&gt; p.name.<span class="f">toLowerCase</span>().<span class="f">includes</span>(query.<span class="f">toLowerCase</span>())),
+    [products, query]
+  );
+
+  <span class="c">// 3. useCallback: keeps function identity stable so ExpensiveList's memo HOLDS!</span>
+  <span class="k">const</span> handleSelect = <span class="f">useCallback</span>((id) =&gt; {
+    console.<span class="f">log</span>(<span class="s">'Selected:'</span>, id);
+  }, []);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>={theme}&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setTheme</span>((t) =&gt; (t === <span class="s">'dark'</span> ? <span class="s">'light'</span> : <span class="s">'dark'</span>))}&gt;
+        Toggle theme {<span class="c">/* NO useCallback needed on plain &lt;button&gt;! */</span>}
+      <span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;input</span> <span class="a">value</span>={query} <span class="a">onChange</span>={(e) =&gt; <span class="f">setQuery</span>(e.target.value)} /&gt;
+      {<span class="c">/* All three work together: memo + stable visible + stable handleSelect */</span>}
+      <span class="t">&lt;ExpensiveList</span> <span class="a">items</span>={visible} <span class="a">onSelect</span>={handleSelect} /&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Toggling <code>theme</code> re-renders <code>ProductBrowser</code>, yet <code>visible</code> and <code>handleSelect</code> keep their exact previous references.</p><p>Because <b><code>ExpensiveList</code> is wrapped in <code>memo()</code></b> AND <b>both</b> props (<code>items</code>, <code>onSelect</code>) are referentially stable, React skips re-rendering the entire list.</p><p>Notice the plain <code>&lt;button onClick={() =&gt; setTheme(...)}&gt;</code> does <b>NOT</b> wastefully wrap its handler in <code>useCallback</code>.</p><p>Remove <em>either</em> <code>useMemo</code> <em>or</em> <code>useCallback</code> <em>or</em> <code>memo()</code>, and toggling <code>theme</code> suddenly re-renders <code>ExpensiveList</code> again.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: useCallback is literally shorthand for useMemo returning a function</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// These two lines behave identically:</span>
+<span class="k">const</span> fnA = <span class="f">useCallback</span>((id) =&gt; <span class="f">select</span>(id), [select]);
+<span class="k">const</span> fnB = <span class="f">useMemo</span>(() =&gt; (id) =&gt; <span class="f">select</span>(id), [select]);</code></pre></div>
+    
+    <div class="notes"><p>Both still evaluate the outer expression on render; both simply preserve the <b>previous reference</b> when <code>deps</code> match by <code>Object.is</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/memo-usememo-usecallback">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why didn't <code>useCallback</code> help?</h4><p><b>Task:</b> <code>&lt;Parent&gt;</code> wraps <code>onClick</code> in <code>useCallback</code> and passes it to plain <code>&lt;Child onClick={onClick} /&gt;</code> (no <code>React.memo</code>). Does <code>Child</code> stop re-rendering?</p>
+      <details><summary>Show a hint</summary><p>Who checks <code>onClick</code> equality?</p></details><details><summary>Show the answer</summary><p><b>No.</b> Plain <code>&lt;Child&gt;</code> re-renders every time <code>&lt;Parent&gt;</code> does regardless of prop equality. <code>useCallback</code> did nothing here.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the broken <code>React.memo</code></h4><p><b>Task:</b> <code>const Card = memo(...);</code> receives <code>onSave={stableFn}</code> and <code>meta={{ count: 1 }}</code>. Why does <code>Card</code> still re-render on every parent update?</p>
+      <details><summary>Show a hint</summary><p>Check <em>every</em> prop.</p></details><details><summary>Show the answer</summary><p><code>meta={{ count: 1 }}</code> creates a <b>new object reference every render</b>, making <code>Object.is(prev.meta, next.meta)</code> return <code>false</code>!</p></details></div><div class="exercise"><h4>Exercise 3: Spot pointless <code>useMemo</code></h4><p><b>Task:</b> <code>const label = useMemo(() =&gt; </code>Hello, ${name}<code>, [name]);</code> — good or bad?</p>
+      <details><summary>Show a hint</summary><p>Cost of string concat vs hook overhead.</p></details><details><summary>Show the answer</summary><p><b>Bad (premature)</b> — allocating closures/deps + <code>Object.is</code> check costs <em>more</em> than concatenating two strings.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useCallback</code> stops a child component from re-rendering by itself.</p><p><b>Reality:</b> No. It only preserves the function reference — useless unless the child uses <b><code>React.memo</code></b> (or <code>useEffect</code> deps).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useCallback</code> prevents JavaScript from creating a new function closure on render.</p><p><b>Reality:</b> JS still creates the arrow function expression — <code>useCallback</code> simply <b>discards it</b> and returns the cached one if deps match.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Wrapping every variable in <code>useMemo</code> makes an app automatically faster.</p><p><b>Reality:</b> Hook memory + deps comparisons add overhead; trivial math is <b>faster without <code>useMemo</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>React.memo</code> does a deep equality comparison of nested objects.</p><p><b>Reality:</b> False — <b>shallow</b> top-level <code>Object.is</code> comparison only.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useMemo</code> guarantees a value will never be recomputed while deps match.</p><p><b>Reality:</b> React treats <code>useMemo</code> as a performance hint, <b>not</b> a semantic guarantee.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>useCallback</code> on <code>&lt;button onClick={...}&gt;</code> or un-memoized child components.</li><li>Wrapping a component in <code>React.memo</code> while passing inline <code>style={{}}</code> or <code>options={{}}</code>.</li><li>Memoizing trivial expressions like <code>a + b</code> or template strings.</li><li>Profiling in dev mode with StrictMode instead of production builds.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>React.memo wraps a component to skip re-rendering when its props are shallow-equal by Object.is. useMemo caches a computed value until its dependencies change, and useCallback caches a function reference — it is literally shorthand for useMemo returning a function. The big trap is that useCallback alone does nothing: JS still allocates the closure on render, and it only pays off when a consumer actually checks reference equality — like a React.memo child, a useEffect dependency array, or a memoized Context value. Because memoization has memory and comparison overhead, I fix structure first with colocation and children composition, profile in a production build, and memoize only real bottlenecks — noting React Compiler automates most of this in newer apps.</p><p>One subtle detail: passing a single inline object like style={{ padding: 8 }} completely defeats React.memo even if every other callback is wrapped in useCallback, because shallow comparison fails on that one prop.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why is <code>useCallback</code> on a native <code>&lt;button onClick={...}&gt;</code> wasted?</summary><p>Native DOM buttons don't use <code>React.memo</code>, so reference stability prevents zero re-renders.</p></details><details><summary>What's the difference between <code>useMemo</code> and <code>useCallback</code>?</summary><p><code>useMemo</code> calls the function and caches its <b>return value</b>; <code>useCallback</code> caches the <b>function itself</b>.</p></details><details><summary>Does <code>React.memo</code> compare nested objects deeply?</summary><p>No — shallow top-level <code>Object.is</code> comparison only (unless you pass a custom comparator).</p></details><details><summary>How does the React Compiler change this?</summary><p>It automatically memoizes pure components, values and callbacks at build time, removing most manual boilerplate.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which caches a <b>computed value</b>, which caches a <b>function</b>, and which wraps a <b>component</b>?</summary><h4>Answer</h4><p><code>useMemo</code> (value), <code>useCallback</code> (function), <code>React.memo</code> (component).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Does <code>useCallback</code> alone prevent an un-memoized child from re-rendering?</summary><h4>Answer</h4><p><b>No</b> — the child must be wrapped in <code>React.memo</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What 1-line <code>useMemo</code> expression is equivalent to <code>useCallback(fn, deps)</code>?</summary><h4>Answer</h4><p><code>useMemo(() =&gt; fn, deps)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What kind of prop equality check does <code>React.memo</code> run by default?</summary><h4>Answer</h4><p><b>Shallow</b> top-level <code>Object.is</code> comparison.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why can wrapping trivial math like <code>a + b</code> in <code>useMemo</code> hurt performance?</summary><h4>Answer</h4><p>Allocation + deps array + <code>Object.is</code> comparison cost more than <code>a + b</code> itself.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When should you profile React re-renders for accurate timings?</summary><h4>Answer</h4><p>In a <b>production build</b> (not dev + StrictMode).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b><code>React.memo</code></b> = component; <b><code>useMemo</code></b> = computed value; <b><code>useCallback</code></b> = function ref.</li><li><code>useCallback</code> is <b>useless alone</b> — needs <b><code>React.memo</code></b>, <b><code>useEffect</code> deps</b>, or <b>Context value</b>.</li><li>One inline <b><code>{}</code></b> or <b><code>() =&gt; {}</code></b> prop breaks <code>React.memo</code>'s shallow check completely.</li><li>Measure in <b>production Profiler</b> first; try <b>colocation / <code>children</code></b> before manual memo.</li><li><code>useCallback(fn, deps)</code> still allocates the inline fn expression on render — it just returns the old ref.</li><li>React Compiler (React 19+) automates most manual memoization for pure components.</li></ul><p><b>The one rule to remember:</b> Memoize only measured bottlenecks — and remember <code>useCallback</code> does nothing without a ref-equality consumer.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/react-context-rerenders.html">React Context: what it is for, and why every consumer re-renders</a> <span class="tag Easy">Easy</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/memo-usememo-usecallback">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/strictmode-double-effects.html"><small>Previous</small>Why StrictMode runs effects twice in development, and what it is telling you</a><a class="next" href="../react/react-context-rerenders.html"><small>Next</small>React Context: what it is for, and why every consumer re-renders</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

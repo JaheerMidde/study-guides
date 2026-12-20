@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Debugging Flexbox overflow and responsive Grid tracks · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/flex-grid-overflow-debugging">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">flex-grid-overflow-debugging</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">flex-grid-overflow-debugging</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/flexbox">flexbox</a><a class="tag chip concept-chip" href="../../index.html#/tag/grid">grid</a><a class="tag chip concept-chip" href="../../index.html#/tag/overflow">overflow</a><a class="tag chip concept-chip" href="../../index.html#/tag/debugging">debugging</a><a class="tag chip concept-chip" href="../../index.html#/tag/min-width">min-width</a></p>
+  <h1>Debugging Flexbox overflow and responsive Grid tracks</h1>
+  <p class="lede">You will be able to find which element is making a page scroll sideways, and explain the most common cause in plain words: flex and grid items refuse to shrink below their content's size by default (<code>min-width: auto</code>). You will fix it with <code>min-width: 0</code>, <code>minmax(0, 1fr)</code>, wrapping long text and responsive track definitions.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>A page scrolls horizontally on mobile. How do you find the cause?</li><li>Why does a flex item with a long URL or a code block push the layout wider than the screen?</li><li>Why does <code>grid-template-columns: 1fr 1fr</code> sometimes produce uneven, overflowing columns?</li><li>When is <code>overflow: hidden</code> the right fix, and when does it hide a real problem?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a practical debugging question. The interviewer wants a method (find the overflowing element, inspect its layout), the key insight about automatic minimum sizes in Flexbox and Grid, and the right fix for each case rather than hiding everything with overflow: hidden.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Overflow</dt><dd>Content that is bigger than its container and spills outside it, often causing a horizontal scrollbar.</dd></div><div><dt>Horizontal scroll bug</dt><dd>The whole page can be dragged sideways on phones because something is wider than the viewport.</dd></div><div><dt>min-width: auto</dt><dd>The default minimum size of flex and grid items: they will not shrink below the width of their content (their longest word, image or table).</dd></div><div><dt>min-content</dt><dd>The smallest a box can be without overflowing, for example the width of its longest unbreakable word.</dd></div><div><dt>min-width: 0</dt><dd>Allows a flex or grid item to shrink below its content size, so text can wrap or truncate inside it.</dd></div><div><dt>flex-shrink</dt><dd>How much a flex item gives up space when there is not enough. Default 1, but it still stops at the item's minimum size.</dd></div><div><dt>1fr</dt><dd>In Grid, actually means <code>minmax(auto, 1fr)</code>: a share of free space, but never smaller than the content's minimum.</dd></div><div><dt>minmax(0, 1fr)</dt><dd>A truly flexible grid track that can shrink to zero, so columns stay equal even with long content.</dd></div><div><dt>overflow-wrap: anywhere</dt><dd>Lets very long words or URLs break onto the next line instead of overflowing.</dd></div><div><dt>text-overflow: ellipsis</dt><dd>Cuts off single-line text with '…'; it needs <code>overflow: hidden</code>, <code>white-space: nowrap</code> and a box that can shrink.</dd></div><div><dt>Scroll container</dt><dd>An element with <code>overflow: auto</code> that scrolls its own content, such as a wide table, without making the page scroll.</dd></div><div><dt>DevTools overflow badge</dt><dd>Chrome DevTools marks scrollable elements and lets you show flex and grid overlays to see track sizes.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A stubborn sofa in a narrow corridor</h4><p>Imagine a corridor (the screen) with items lined up along it. Most items can squeeze, but one sofa (a long URL or a wide table) refuses to get narrower than its own width, so it sticks out into the next room. min-width: 0 is telling the sofa it is allowed to fold; overflow-wrap is cutting it into pieces that fit; a scroll container is putting it in its own side room where it can stick out without blocking the corridor.</p>
+    <ul><li><b>min-width: auto</b> The sofa refusing to fold smaller than itself.</li><li><b>min-width: 0</b> Permission to fold.</li><li><b>overflow-wrap: anywhere</b> Cutting a long word into pieces that fit.</li><li><b>overflow-x: auto on a wrapper</b> A side room where the wide thing can scroll on its own.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Find the element wider than the viewport<small>find the culprit</small></div><div><b>2</b> Inspect its parent: is it a flex or grid item?<small>min-width: auto</small></div><div><b>3</b> Understand why it will not shrink: min-width: auto, 1fr, fixed widths, long words<small>minmax(0, 1fr)</small></div><div><b>4</b> Fix the cause: min-width: 0, minmax(0, 1fr), wrapping, max-width: 100%<small>wrap long text</small></div><div><b>5</b> Use local scroll containers for genuinely wide content like tables<small>scroll locally</small></div></div>
+    <figcaption>When a page scrolls sideways, find the element that is too wide. In flex and grid layouts the usual cause is that items will not shrink below their content (<code>min-width: auto</code>, and <code>1fr</code> meaning <code>minmax(auto, 1fr)</code>). Fix it with <code>min-width: 0</code> or <code>minmax(0, 1fr)</code>, let long text wrap, and put genuinely wide content in its own scroll container.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The classic bug: on a phone, the whole page can be dragged sideways. Something is wider than the screen. The first step is finding it. In DevTools you can temporarily add <code>* { outline: 1px solid red; }</code> to see boxes sticking out, or run a short script that lists elements whose right edge is beyond the viewport. Chrome also shows a 'scroll' badge next to elements that scroll. Often the culprit is a long URL, an email address, a code block, a wide table or an image without <code>max-width: 100%</code>.</p><p>The surprising part is why it does not shrink. You might expect a flex item with <code>flex: 1</code> to get narrower when space is short. But flex items have a default <code>min-width: auto</code>, which means 'never narrower than my content'. A long unbreakable word or a <code>&lt;pre&gt;</code> block makes the content's minimum width large, so the item refuses to shrink and pushes its container wider. This is also why <code>text-overflow: ellipsis</code> sometimes does nothing inside a flex row. The fix is <code>min-width: 0</code> on the flex item, which gives it permission to shrink so the text can wrap or truncate.</p><p>Grid has the same trap in a different place. <code>grid-template-columns: 1fr 1fr</code> looks like two equal columns, but <code>1fr</code> really means <code>minmax(auto, 1fr)</code>: a share of the space, but never smaller than the content. One long word makes that column wider and the grid overflows. Writing <code>minmax(0, 1fr)</code> creates truly flexible, equal columns. For responsive galleries, <code>repeat(auto-fill, minmax(min(220px, 100%), 1fr))</code> prevents a 220px minimum from overflowing very narrow screens. Avoid hiding the problem with <code>overflow: hidden</code> on the body; use it, or better <code>overflow-x: auto</code>, only on a wrapper around content that is genuinely wide, such as a data table.</p><h3>Step 1: Find the overflowing element</h3>
+      <p><b>What:</b> In the console run: <code>[...document.querySelectorAll('*')].filter(el =&gt; el.getBoundingClientRect().right &gt; document.documentElement.clientWidth)</code>. Or add <code>* { outline: 1px solid red }</code> temporarily. <b>Why:</b> The deepest element in the list is usually the real cause.</p>
+      
+  
+  
+  
+  <h3>Step 2: Check the layout context</h3>
+      <p><b>What:</b> Select the culprit's parent in DevTools and turn on the flex or grid overlay. Is the element a flex item or inside a grid track? Is there a fixed width somewhere, such as <code>width: 400px</code>? <b>Why:</b> Fixed pixel widths on small screens are a very common cause.</p>
+      
+  
+  
+  
+  <h3>Step 3: Let flex items shrink</h3>
+      <p><b>What:</b> Add <code>min-width: 0</code> to the flex item that contains the long content (often the middle 'text' part of a row with an icon and a button). <b>Why:</b> Then <code>overflow-wrap: anywhere</code> or <code>text-overflow: ellipsis</code> inside it will work.</p>
+      
+  
+  
+  
+  <h4>Common overflow causes and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Common overflow causes and fixes"><table>
+  <thead><tr><th scope="col">Cause</th><th scope="col">Symptom</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Flex item with long word or pre</th><td>Row wider than screen; ellipsis ignored</td><td>min-width: 0 on the flex item</td></tr><tr><th scope="row">Grid 1fr with long content</th><td>Uneven columns, grid overflows</td><td>minmax(0, 1fr)</td></tr><tr><th scope="row">minmax(250px, 1fr) on a 320px screen with padding</th><td>Gallery overflows on small phones</td><td>minmax(min(250px, 100%), 1fr)</td></tr><tr><th scope="row">Image without max-width</th><td>Page as wide as the image</td><td>max-width: 100%; height: auto</td></tr><tr><th scope="row">Wide table</th><td>Page scrolls sideways</td><td>Wrapper with overflow-x: auto</td></tr><tr><th scope="row">Fixed width like width: 400px</th><td>Overflow below 400px</td><td>max-width or fluid units</td></tr></tbody></table></div>
+  <p>Always find the culprit first; the fix depends on the cause.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model why a flex item will not shrink below its content with min-width: auto:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">itemWidth</span>(available, contentMin, minWidthZero) {
+  <span class="k">const</span> minimum = minWidthZero ? <span class="n">0</span> : contentMin; <span class="c">// min-width: auto uses the content's minimum</span>
+  <span class="k">return</span> Math.<span class="f">max</span>(available, minimum);
+}
+<span class="k">const</span> screen = <span class="n">320</span>;
+<span class="k">const</span> longUrl = <span class="n">540</span>;
+console.<span class="f">log</span>(<span class="s">'min-width: auto -&gt;'</span>, <span class="f">itemWidth</span>(screen, longUrl, <span class="n">false</span>) + <span class="s">'px (overflows)'</span>);
+console.<span class="f">log</span>(<span class="s">'min-width: 0    -&gt;'</span>, <span class="f">itemWidth</span>(screen, longUrl, <span class="n">true</span>) + <span class="s">'px (text wraps)'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">min-width: auto -&gt; 540px (overflows)
+min-width: 0    -&gt; 320px (text wraps)</pre><p>The item is as wide as its longest unbreakable content unless you allow it to shrink.</p></div>
+  <h3>Step 4: Make grid tracks truly flexible</h3>
+      <p><b>What:</b> Replace <code>grid-template-columns: 1fr 1fr</code> with <code>repeat(2, minmax(0, 1fr))</code>. For galleries use <code>repeat(auto-fill, minmax(min(220px, 100%), 1fr))</code>. <b>Why:</b> The <code>min()</code> keeps the minimum from exceeding the container on very narrow screens.</p>
+      
+  
+  
+  
+  <h4>1fr versus minmax(0, 1fr)</h4><div class="scroll" tabindex="0" role="region" aria-label="1fr versus minmax(0, 1fr)"><table>
+  <thead><tr><th scope="col">Track</th><th scope="col">Minimum</th><th scope="col">With one very long word</th></tr></thead>
+  <tbody><tr><th scope="row">1fr (= minmax(auto, 1fr))</th><td>Content's min-content width</td><td>That column grows, grid may overflow</td></tr><tr><th scope="row">minmax(0, 1fr)</th><td>Zero</td><td>Columns stay equal; word must wrap</td></tr></tbody></table></div>
+  <p>Pair minmax(0, 1fr) with overflow-wrap: anywhere so long words break inside the column.</p><h3>Step 5: Fix the content itself</h3>
+      <p><b>What:</b> Images and videos: <code>max-width: 100%; height: auto;</code>. Long words and URLs: <code>overflow-wrap: anywhere</code>. Code blocks and tables: wrap them in a container with <code>overflow-x: auto</code>. <b>Why:</b> Local scrolling keeps the page itself from scrolling sideways.</p>
+      
+  
+  
+  
+  <h3>Step 6: Avoid masking the bug</h3>
+      <p><b>What:</b> Do not put <code>overflow-x: hidden</code> on html or body as a first fix: it hides content, can break <code>position: sticky</code>, and leaves the real layout problem in place. Use <code>overflow: clip</code> or hidden only on specific decorative containers. <b>Why:</b> Fix the cause, then test at 320px wide.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Pages that never scroll sideways, rows where long text wraps or truncates as intended, and grids whose columns stay even with any content.</p><p><b>What it does not:</b> min-width: 0 is not a universal fix. Sometimes content genuinely needs more room (a wide table); then give it its own scroll container or a different layout on small screens.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Base styles that prevent common overflow</h3><p>Once you're comfortable with the fixes, add defaults to your base styles: <code>img, video { max-width: 100%; height: auto; }</code> and <code>overflow-wrap: break-word</code> on body text, so common overflow causes never appear.</p><h3>min-width: 0 in layout primitives</h3><p>Bake <code>min-width: 0</code> into layout primitives (for example a Stack or Cluster component's flexible child) and use <code>minmax(0, 1fr)</code> in grid utilities.</p><h3>Find and fix overflow</h3><ul><li><b>Find.</b> List elements whose right edge exceeds the viewport.</li><li><b>Flex.</b> Add min-width: 0 to the shrinking item.</li><li><b>Grid.</b> Use minmax(0, 1fr) and min() in minmax.</li></ul><h3>Automated horizontal overflow checks</h3><p>Add visual regression or end-to-end checks at 320px wide that fail if <code>document.documentElement.scrollWidth</code> is larger than the viewport.</p><h3>User-generated content and long strings</h3><p>Watch user-generated content: product names, emails and URLs from users are the usual source of long unbreakable strings.</p>
+  <h4>Overflow diagnosis</h4><div class="scroll" tabindex="0" role="region" aria-label="Overflow diagnosis"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Page scrolls sideways on phones</th><td>Some element wider than the viewport</td><td>Find it with a script or outline, then fix its cause</td></tr><tr><th scope="row">text-overflow: ellipsis does nothing in a row</th><td>Flex item min-width: auto</td><td>min-width: 0 (plus overflow hidden, nowrap)</td></tr><tr><th scope="row">Two 1fr columns are unequal</th><td>1fr has an automatic content minimum</td><td>repeat(2, minmax(0, 1fr))</td></tr><tr><th scope="row">Gallery overflows only on tiny phones</th><td>minmax minimum larger than container</td><td>minmax(min(220px, 100%), 1fr)</td></tr><tr><th scope="row">position: sticky stopped working</th><td>overflow-x: hidden added to an ancestor</td><td>Remove it; fix the real overflow</td></tr></tbody></table></div>
+  <p>overflow: hidden on the body hides the symptom and often causes new bugs.</p>
+  
+  <h3>Automatic minimum sizes</h3><ul><li><b>Flex items.</b> min-width: auto (min-height in columns) = content minimum.</li><li><b>Grid tracks.</b> 1fr = minmax(auto, 1fr); auto minimum = content minimum.</li></ul>
+  <h3>What to measure</h3><ul><li>Automated check: document.documentElement.scrollWidth &lt;= window.innerWidth at 320px.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> viewport = <span class="n">320</span>;
+<span class="k">const</span> scrollWidth = <span class="n">412</span>;
+console.<span class="f">log</span>(scrollWidth &gt; viewport ? <span class="s">'horizontal overflow by '</span> + (scrollWidth - viewport) + <span class="s">'px'</span> : <span class="s">'no overflow'</span>);</code></pre></div><p><b>You should see:</b> <code>horizontal overflow by 92px</code>. A simple check you can run in tests at small widths.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer finds the culprit methodically, explains flex items' min-width: auto and grid's minmax(auto, 1fr), fixes with min-width: 0, minmax(0, 1fr), min() inside minmax, wrapping and local scroll containers, and avoids masking with overflow hidden on the body.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/min-width" target="_blank" rel="noopener noreferrer">MDN: min-width (auto for flex items)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/minmax" target="_blank" rel="noopener noreferrer">MDN: minmax()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-wrap" target="_blank" rel="noopener noreferrer">MDN: overflow-wrap</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Find the culprit, then see why it refuses to shrink:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 3: Fixes for flex rows, equal grid columns, galleries and wide content</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* Bug: a long email pushes the row wider than the phone */</span>
+<span class="t">.contact-row</span> {
+  <span class="a">display</span>: flex;
+  <span class="a">align-items</span>: center;
+  <span class="a">gap</span>: <span class="n">12px</span>;
+}
+<span class="t">.contact-row</span> <span class="t">.details</span> {
+  <span class="a">flex</span>: <span class="n">1</span>;
+  <span class="a">min-width</span>: <span class="n">0</span>;                 <span class="c">/* FIX: allow shrinking below content width */</span>
+}
+<span class="t">.contact-row</span> <span class="t">.email</span> {
+  <span class="a">overflow</span>: hidden;
+  <span class="a">white-space</span>: nowrap;
+  <span class="a">text-overflow</span>: ellipsis;      <span class="c">/* now works, because .details can shrink */</span>
+}
+
+<span class="c">/* Bug: two &quot;equal&quot; columns become unequal with a long word */</span>
+<span class="t">.two-col</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="f">repeat</span>(<span class="n">2</span>, <span class="f">minmax</span>(<span class="n">0</span>, <span class="n">1fr</span>));  <span class="c">/* FIX: not 1fr 1fr */</span>
+  <span class="a">gap</span>: <span class="n">16px</span>;
+}
+<span class="t">.two-col</span> &gt; * {
+  <span class="a">overflow-wrap</span>: anywhere;      <span class="c">/* long words break inside the column */</span>
+}
+
+<span class="c">/* Bug: 250px minimum overflows a 320px phone with padding */</span>
+<span class="t">.gallery</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="f">repeat</span>(auto-fill, <span class="f">minmax</span>(<span class="f">min</span>(<span class="n">250px</span>, <span class="n">100</span>%), <span class="n">1fr</span>));
+  <span class="a">gap</span>: <span class="n">16px</span>;
+}
+
+<span class="c">/* Content defaults that prevent overflow */</span>
+img, video { <span class="a">max-width</span>: <span class="n">100</span>%; <span class="a">height</span>: auto; }
+<span class="t">.table-wrap</span> { <span class="a">overflow-x</span>: auto; }   <span class="c">/* wide tables scroll locally, not the page */</span>
+
+<span class="c">/* Debug helper (remove after use) */</span>
+<span class="c">/* * { outline: 1px solid red; } */</span></code></pre></div>
+    
+    <div class="notes"><p>In the contact row, <code>.details</code> is the flex item holding the email; <code>min-width: 0</code> lets it shrink, so the email's ellipsis can work.</p><p><code>.two-col</code> uses <code>minmax(0, 1fr)</code> so the columns stay equal, and <code>overflow-wrap: anywhere</code> breaks long words inside them.</p><p>The gallery uses <code>min(250px, 100%)</code> as the minimum so a single column never exceeds a narrow container.</p><p>Images and videos never exceed their container, and wide tables scroll inside their own wrapper.</p><p>The commented outline rule is a quick way to spot boxes sticking out.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Console helper: which elements stick out?</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Paste into the browser console on the broken page</span>
+<span class="k">const</span> vw = document.documentElement.clientWidth;
+<span class="k">const</span> culprits = [...document.<span class="f">querySelectorAll</span>(<span class="s">'body *'</span>)]
+  .<span class="f">filter</span>((el) =&gt; el.<span class="f">getBoundingClientRect</span>().right &gt; vw + <span class="n">1</span>)
+  .<span class="f">map</span>((el) =&gt; el.tagName.<span class="f">toLowerCase</span>() + (el.className ? <span class="s">'.'</span> + <span class="f">String</span>(el.className).<span class="f">split</span>(<span class="s">' '</span>).<span class="f">join</span>(<span class="s">'.'</span>) : <span class="s">''</span>));
+console.<span class="f">log</span>(culprits);</code></pre></div>
+    
+    <div class="notes"><p>The deepest element in the list is usually the real cause; its ancestors are wide because of it.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: Why a flex item will not shrink</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">itemWidth</span>(available, contentMin, minWidthZero) {
+  <span class="k">const</span> minimum = minWidthZero ? <span class="n">0</span> : contentMin; <span class="c">// min-width: auto uses the content's minimum</span>
+  <span class="k">return</span> Math.<span class="f">max</span>(available, minimum);
+}
+<span class="k">const</span> screen = <span class="n">320</span>;
+<span class="k">const</span> longUrl = <span class="n">540</span>;
+console.<span class="f">log</span>(<span class="s">'min-width: auto -&gt;'</span>, <span class="f">itemWidth</span>(screen, longUrl, <span class="n">false</span>) + <span class="s">'px (overflows)'</span>);
+console.<span class="f">log</span>(<span class="s">'min-width: 0    -&gt;'</span>, <span class="f">itemWidth</span>(screen, longUrl, <span class="n">true</span>) + <span class="s">'px (text wraps)'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>min-width: auto -&gt; 540px (overflows)
+min-width: 0    -&gt; 320px (text wraps)</samp></pre>
+    <div class="notes"><p>Grid's 1fr has the same automatic minimum; minmax(0, 1fr) removes it.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/flex-grid-overflow-debugging">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Ellipsis does nothing</h4><p><b>Task:</b> A row has an avatar, a name with <code>text-overflow: ellipsis</code> and a button. Long names push the button off screen. What is missing?</p>
+      <details><summary>Show a hint</summary><p>The name's flex container cannot shrink.</p></details><details><summary>Show the answer</summary><p><code>min-width: 0</code> on the flex item that contains the name (plus overflow: hidden and white-space: nowrap on the name).</p></details></div><div class="exercise"><h4>Exercise 2: Unequal columns</h4><p><b>Task:</b> <code>grid-template-columns: 1fr 1fr</code> gives one column twice as wide because of a long product code. Fix it.</p>
+      <details><summary>Show a hint</summary><p>What does 1fr really mean?</p></details><details><summary>Show the answer</summary><p>Use <code>repeat(2, minmax(0, 1fr))</code> and add <code>overflow-wrap: anywhere</code> to the content.</p></details></div><div class="exercise"><h4>Exercise 3: Overflow only on small phones</h4><p><b>Task:</b> A gallery with <code>minmax(300px, 1fr)</code> overflows on 320px phones with 16px page padding. Why, and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>The minimum is larger than the available width.</p></details><details><summary>Show the answer</summary><p>300px plus padding exceeds the container. Use <code>minmax(min(300px, 100%), 1fr)</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> flex: 1 items always shrink to fit.</p><p><b>Reality:</b> They stop at their content's minimum width unless min-width is 0.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> 1fr means an equal share no matter what.</p><p><b>Reality:</b> 1fr is minmax(auto, 1fr); content can make it wider.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> overflow-x: hidden on body is a fine fix.</p><p><b>Reality:</b> It hides content and can break sticky positioning; fix the cause.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> text-overflow: ellipsis works on its own.</p><p><b>Reality:</b> It needs overflow hidden, nowrap and a box that can shrink.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Overflow bugs only come from wide images.</p><p><b>Reality:</b> Long words, URLs, code blocks, tables and fixed widths are just as common.</p></div><h3>Mistakes to avoid</h3><ul><li>Hiding horizontal scroll on the body instead of finding the culprit.</li><li>Using 1fr where minmax(0, 1fr) is needed.</li><li>Forgetting min-width: 0 on flex items with long text.</li><li>Fixed pixel widths in mobile layouts.</li><li>Wide tables without a scroll wrapper.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>When a page scrolls sideways, I first find the element wider than the viewport, with a console script comparing bounding boxes to the viewport width or a temporary outline on everything, then inspect its layout context with DevTools' flex and grid overlays. The usual cause in flex layouts is that items default to min-width: auto, meaning they won't shrink below their content's minimum width, so a long URL or code block pushes the row wider and ellipsis doesn't work; min-width: 0 on the flex item fixes it. Grid has the same trap because 1fr is really minmax(auto, 1fr), so I use minmax(0, 1fr) for equal columns and min(250px, 100%) inside minmax for galleries on tiny screens. I also make images max-width: 100%, let long words wrap with overflow-wrap: anywhere, and put wide tables in an overflow-x: auto wrapper. I avoid overflow-x: hidden on the body because it hides content and breaks sticky positioning.</p><p>Close with: find the culprit, then let it shrink, wrap, or scroll in its own box.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does overflow hidden on an ancestor break position: sticky?</summary><p>Sticky sticks within its nearest scroll container; overflow hidden creates one, changing where it sticks.</p></details><details><summary>What is overflow: clip?</summary><p>Like hidden, but it does not create a scroll container, so it is safer for sticky children.</p></details><details><summary>Does min-height: auto cause the same issue in column flex layouts?</summary><p>Yes, the automatic minimum applies on the main axis, so columns need min-height: 0 for scrollable children.</p></details><details><summary>How do you prevent this in a design system?</summary><p>Bake min-width: 0 into flexible layout children and minmax(0, 1fr) into grid utilities.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the default min-width of a flex item?</summary><h4>Answer</h4><p>auto, meaning it will not shrink below its content's minimum size.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does 1fr actually mean in Grid?</summary><h4>Answer</h4><p>minmax(auto, 1fr).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which property lets a flex item shrink below its content?</summary><h4>Answer</h4><p>min-width: 0.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you make two truly equal grid columns?</summary><h4>Answer</h4><p>repeat(2, minmax(0, 1fr)).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How should a wide table be handled on mobile?</summary><h4>Answer</h4><p>Wrap it in a container with overflow-x: auto.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which property lets long URLs break?</summary><h4>Answer</h4><p>overflow-wrap: anywhere.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Find the overflowing element first.</li><li>Flex items and 1fr tracks will not shrink below content by default.</li><li>min-width: 0 and minmax(0, 1fr) remove that minimum.</li><li>Wrap long text, cap media widths, scroll wide content locally.</li><li>Use min(250px, 100%) inside minmax for galleries.</li><li>Avoid overflow-x: hidden on the body.</li></ul><p><b>The one rule to remember:</b> Find the stubborn box, then let it shrink, wrap or scroll on its own.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/flexbox-grid-centering.html">Flexbox vs Grid, and how to center anything</a> <span class="tag Easy">Easy</span></li><li><a href="../css/box-model.html">Box model: content-box vs border-box</a> <span class="tag Easy">Easy</span></li><li><a href="../css/mobile-first-media-queries.html">Mobile-first media queries and the viewport meta tag</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/flex-grid-overflow-debugging">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/mobile-first-media-queries.html"><small>Previous</small>Mobile-first media queries and the viewport meta tag</a><a class="next" href="../css/z-index-stacking-contexts.html"><small>Next</small>Debugging &quot;z-index: 9999 does not work&quot; (stacking contexts)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

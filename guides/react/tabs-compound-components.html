@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a Tabs component with the compound components pattern · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/tabs-compound-components">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">tabs-compound-components</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tabs-compound-components</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/patterns">patterns</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/context">context</a></p>
+  <h1>Design a Tabs component with the compound components pattern</h1>
+  <p class="lede">You will be able to design a <b>flexible, WAI-ARIA accessible <code>&lt;Tabs&gt;</code> component</b> using the <b>Compound Components pattern</b> (<code>&lt;Tabs&gt;&lt;Tabs.List&gt;&lt;Tabs.Trigger /&gt;&lt;Tabs.Panel /&gt;&lt;/Tabs&gt;</code>) — supporting <b>both controlled (<code>value</code>+<code>onValueChange</code>) and uncontrolled (<code>defaultValue</code>) modes</b>, <b>unique <code>useId()</code> wiring</b>, <b>roving <code>tabIndex</code> keyboard arrows (<code>ArrowLeft</code>/<code>ArrowRight</code>/<code>Home</code>/<code>End</code>)</b>, and <b>clean Context composition</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why use the <b>compound components pattern</b> (<code>&lt;Tabs.List&gt;</code>, <code>&lt;Tabs.Trigger&gt;</code>, <code>&lt;Tabs.Panel&gt;</code>) instead of <code>&lt;Tabs items={[...]} /&gt;</code>?</li><li>How do the subcomponents share <code>activeTab</code> and <code>setActiveTab</code> cleanly — even when wrapped in extra layout <code>&lt;div&gt;</code>s?</li><li>How do you support <b>both</b> controlled (<code>value</code> / <code>onValueChange</code>) and uncontrolled (<code>defaultValue</code>) modes?</li><li>What ARIA roles, attributes, and keyboard shortcuts make Tabs truly accessible?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Signature Medium/Senior UI-component design question (same pattern behind <b>Radix UI, Headless UI, Reach UI, shadcn/ui</b>). Interviewers look for <b>clean composable API</b>, <b>zero prop-explosion</b> (<code>tabs={[...]}</code>), <b>controlled + uncontrolled support</b>, <b>missing-Provider guard</b>, and <b>real WAI-ARIA keyboard accessibility</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Compound components pattern</dt><dd>API where a parent (<code>&lt;Tabs&gt;</code>) and cooperative subcomponents (<code>&lt;Tabs.List&gt;</code>, <code>&lt;Tabs.Trigger&gt;</code>, <code>&lt;Tabs.Panel&gt;</code>) share implicit state via Context (like <code>&lt;select&gt;</code> + <code>&lt;option&gt;</code>!).</dd></div><div><dt>Configuration prop explosion</dt><dd>Anti-pattern where <code>&lt;Tabs tabs={[{ label, icon, badge, disabled, renderContent, wrapperClass }]} /&gt;</code> grows 25 brittle props.</dd></div><div><dt>Implicit shared Context</dt><dd>Using <code>TabsContext</code> instead of <code>React.Children.map</code> + <code>cloneElement</code> so subcomponents keep working even when nested inside extra <code>&lt;div&gt;</code> layout wrappers.</dd></div><div><dt><code>React.cloneElement</code> limitation</dt><dd>Only reaches <em>direct</em> children — breaks the moment a user puts a <code>&lt;div className='toolbar'&gt;</code> around <code>&lt;Tabs.Trigger&gt;</code>!</dd></div><div><dt>Controlled vs uncontrolled</dt><dd>Controlled: caller passes <code>value</code> + <code>onValueChange</code>. Uncontrolled: caller passes <code>defaultValue</code> and <code>&lt;Tabs&gt;</code> owns internal <code>useState</code>!</dd></div><div><dt><code>useId()</code> hook</dt><dd>React 18+ hook generating stable, SSR-safe unique ID prefixes so two <code>&lt;Tabs&gt;</code> widgets on the same page never collide on <code>id</code> / <code>aria-controls</code>!</dd></div><div><dt>ARIA Tabs roles</dt><dd><code>role='tablist'</code> on list, <code>role='tab'</code> + <code>aria-selected</code> + <code>aria-controls</code> on trigger, <code>role='tabpanel'</code> + <code>aria-labelledby</code> on panel.</dd></div><div><dt>Roving <code>tabIndex</code></dt><dd>Active tab gets <b><code>tabIndex={0}</code></b>; inactive tabs get <b><code>tabIndex={-1}</code></b> — pressing <code>Tab</code> jumps into the active tab once, then Arrow keys move across tabs.</dd></div><div><dt>Arrow / Home / End navigation</dt><dd>WAI-ARIA keyboard spec: <code>ArrowRight</code>/<code>ArrowLeft</code> cycle tabs (skipping <code>disabled</code>!); <code>Home</code> jumps to first; <code>End</code> jumps to last.</dd></div><div><dt>Manual vs automatic activation</dt><dd>Automatic: arrow keys immediately select the focused tab. Manual: arrows move focus, <code>Enter</code>/<code>Space</code> activates (better when switching triggers heavy fetches).</dd></div><div><dt>Lazy / unmount panels</dt><dd>Choice between <code>hidden</code> (keeps DOM/state alive across switches) vs unmounting inactive panels (saves memory/resets forms).</dd></div><div><dt>Static dot-property API</dt><dd>Attaching <code>Tabs.List = TabsList; Tabs.Trigger = TabsTrigger; Tabs.Panel = TabsPanel;</code> (or exporting named components for tree-shaking).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: HTML's built-in <code>&lt;select&gt;</code> and <code>&lt;option&gt;</code></h4><p>This explains compound components better than any diagram.</p>
+    <ul><li><b>Rigid prop-bag <code>&lt;Select options={[...]} /&gt;</code></b> Hard to customize icons, groups, dividers, or layout without inventing 20 new props.</li><li><b>Compound <code>&lt;Tabs&gt;</code> + <code>&lt;Tabs.Trigger&gt;</code></b> You arrange JSX freely like Lego bricks — put a badge, divider, or wrapper <code>&lt;div&gt;</code> anywhere, while Context quietly wires them together.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>&lt;Tabs&gt;</code> creates <code>baseId = useId()</code> + controlled/uncontrolled <code>active</code> state<small>Context not clone</small></div><div><b>2</b> Provides <code>{ active, select, baseId }</code> via <code>TabsContext</code><small>ctrl + unctrl</small></div><div><b>3</b> <code>&lt;Tabs.List&gt;</code> sets <code>role='tablist'</code> + handles <code>ArrowLeft</code>/<code>ArrowRight</code>/<code>Home</code>/<code>End</code><small><code>useId()</code> ARIA</small></div><div><b>4</b> <code>&lt;Tabs.Trigger&gt;</code> sets <code>role='tab'</code>, <code>aria-selected</code>, roving <code>tabIndex</code>, <code>aria-controls</code><small>roving <code>tabIndex</code></small></div><div><b>5</b> <code>&lt;Tabs.Panel&gt;</code> sets <code>role='tabpanel'</code>, <code>aria-labelledby</code>, <code>hidden={!isActive}</code><small>Arrow/Home/End</small></div></div>
+    <figcaption>Use <b>Context (NOT <code>cloneElement</code>)</b> to coordinate compound <code>&lt;Tabs&gt;</code> subcomponents, wire <b>both controlled &amp; uncontrolled</b> modes, generate unique IDs with <b><code>useId()</code></b>, and add <b>roving <code>tabIndex</code> + Arrow keys</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Compare <code>&lt;Tabs items={[...]} /&gt;</code> with <b><code>&lt;Tabs&gt;&lt;Tabs.List&gt;&lt;Tabs.Trigger value='a'&gt;...&lt;/Tabs.Trigger&gt;&lt;/Tabs.List&gt;&lt;Tabs.Panel value='a'&gt;...&lt;/Tabs.Panel&gt;&lt;/Tabs&gt;</code></b>. With the <b>compound components pattern</b>, callers get full JSX freedom — custom icons, layout wrappers, tooltips, headings, or conditional tabs — with <b>zero config-prop explosion</b>.</p><p>Always wire subcomponents via <b>React Context</b> (never <code>React.Children.map</code> + <code>cloneElement</code>, which breaks the second someone wraps <code>&lt;Tabs.Trigger&gt;</code> inside a <code>&lt;div&gt;</code>!). Keep <code>&lt;Tabs&gt;</code> flexible by supporting <b>both uncontrolled</b> (<code>defaultValue</code>) and <b>controlled</b> (<code>value</code> + <code>onValueChange</code>) modes, and call <b><code>useId()</code></b> so <code>aria-controls</code> / <code>aria-labelledby</code> never collide when two <code>&lt;Tabs&gt;</code> sit on the same page.</p><p>Finally, real <b>WAI-ARIA keyboard polish</b> wins the interview: <b><code>role='tablist'</code> / <code>'tab'</code> / <code>'tabpanel'</code></b>, <b>roving <code>tabIndex</code></b> (only active tab is <code>0</code>, others <code>-1</code> so keyboard users don't hit <code>Tab</code> 8 times just to reach the panel), and <b><code>ArrowLeft</code> / <code>ArrowRight</code> / <code>Home</code> / <code>End</code></b> skipping disabled tabs.</p><h3>Step 1: Pick Context over <code>React.cloneElement</code></h3>
+      <p><b>What:</b> <code>cloneElement</code> only reaches direct children and breaks silently when callers add a <code>&lt;div&gt;</code> or <code>&lt;Tooltip&gt;</code> wrapper. <code>TabsContext</code> works at <b>any nesting depth</b>. <b>Why:</b> Export a guarded <code>useTabsContext()</code> that throws a clear error if <code>&lt;Tabs.Trigger&gt;</code> renders outside <code>&lt;Tabs&gt;</code>.</p>
+      
+  
+  
+  
+  <h3>Step 2: Support BOTH controlled and uncontrolled modes</h3>
+      <p><b>What:</b> <code>const isControlled = value !== undefined;</code> <code>const active = isControlled ? value : internalValue;</code> and <code>select(next)</code> updates internal state when uncontrolled <em>and</em> always calls <code>onValueChange?.(next)</code>! <b>Why:</b> Tiny 6-line helper (<code>useControllableState</code>) reused across Dialog, Select, Accordion, Tabs.</p>
+      
+  
+  
+  
+  <h3>Step 3: Generate SSR-safe unique ARIA IDs with <code>useId()</code></h3>
+      <p><b>What:</b> Build deterministic IDs: <code>${baseId}-tab-${value}</code> and <code>${baseId}-panel-${value}</code> so <code>aria-controls</code> and <code>aria-labelledby</code> match 1-to-1 even with 3 <code>&lt;Tabs&gt;</code> widgets on one page. <b>Why:</b> Never use <code>Math.random()</code> (causes SSR hydration mismatches).</p>
+      
+  
+  
+  
+  <h3>Step 4: Implement WAI-ARIA roles &amp; roving <code>tabIndex</code></h3>
+      <p><b>What:</b> <code>&lt;Tabs.List&gt;</code>: <code>role='tablist'</code>. <code>&lt;Tabs.Trigger&gt;</code>: <code>role='tab'</code>, <code>aria-selected={isActive}</code>, <b><code>tabIndex={isActive ? 0 : -1}</code></b>, <code>aria-controls={panelId}</code>. <code>&lt;Tabs.Panel&gt;</code>: <code>role='tabpanel'</code>, <code>aria-labelledby={tabId}</code>, <code>hidden={!isActive}</code> (or conditional unmount for lazy panels). <b>Why:</b> Setting <code>type='button'</code> on every trigger prevents accidentally submitting a parent <code>&lt;form&gt;</code>!</p>
+      
+  
+  
+  
+  <h4>WAI-ARIA Tabs roles &amp; keyboard contract</h4><div class="scroll" tabindex="0" role="region" aria-label="WAI-ARIA Tabs roles &amp; keyboard contract"><table>
+  <thead><tr><th scope="col">Element</th><th scope="col">Role</th><th scope="col">Key attributes / behavior</th></tr></thead>
+  <tbody><tr><th scope="row"><code>&lt;Tabs.List&gt;</code></th><td><code>tablist</code></td><td>Handles <code>ArrowLeft</code>/<code>ArrowRight</code>/<code>Home</code>/<code>End</code> (plus <code>aria-label</code>)</td></tr><tr><th scope="row"><code>&lt;Tabs.Trigger&gt;</code></th><td><code>tab</code></td><td><code>type='button'</code>, <code>aria-selected</code>, <code>aria-controls</code>, <b>roving <code>tabIndex</code></b> (<code>0</code> / <code>-1</code>)</td></tr><tr><th scope="row"><code>&lt;Tabs.Panel&gt;</code></th><td><code>tabpanel</code></td><td><code>aria-labelledby</code>, <code>tabIndex={0}</code> (optional), <code>hidden={!isActive}</code></td></tr></tbody></table></div>
+  <p>With roving <code>tabIndex</code>, pressing <b><code>Tab</code></b> once moves from tab header straight into the panel content.</p><h3>Step 5: Add Arrow / Home / End keyboard navigation</h3>
+      <p><b>What:</b> On <code>keydown</code> inside <code>tablist</code>, query enabled <code>[role='tab']:not([disabled])</code> buttons, compute next wrapped index (<code>ArrowRight</code>/<code>ArrowLeft</code>/<code>Home</code>/<code>End</code>), call <code>.focus()</code> (and select it in automatic mode). <b>Why:</b> Matches the exact W3C WAI-ARIA Tabs Authoring Practices Guide.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify wrapping Arrow / Home / End keyboard index math in Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">nextTab</span>(cur, len, key) {
+  <span class="k">if</span> (key === <span class="s">'Home'</span>) <span class="k">return</span> <span class="n">0</span>;
+  <span class="k">if</span> (key === <span class="s">'End'</span>) <span class="k">return</span> len - <span class="n">1</span>;
+  <span class="k">if</span> (key === <span class="s">'ArrowRight'</span>) <span class="k">return</span> (cur + <span class="n">1</span>) % len;
+  <span class="k">if</span> (key === <span class="s">'ArrowLeft'</span>) <span class="k">return</span> (cur - <span class="n">1</span> + len) % len;
+  <span class="k">return</span> cur;
+}
+console.<span class="f">log</span>(<span class="s">'Right from last (2 of 3):'</span>, <span class="f">nextTab</span>(<span class="n">2</span>, <span class="n">3</span>, <span class="s">'ArrowRight'</span>));
+console.<span class="f">log</span>(<span class="s">'Left from first (0 of 3):'</span>, <span class="f">nextTab</span>(<span class="n">0</span>, <span class="n">3</span>, <span class="s">'ArrowLeft'</span>));
+console.<span class="f">log</span>(<span class="s">'End:'</span>, <span class="f">nextTab</span>(<span class="n">0</span>, <span class="n">3</span>, <span class="s">'End'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Right from last (2 of 3): 0
+Left from first (0 of 3): 2
+End: 2</pre><p>Clean modulo wrap handles <code>ArrowRight</code>, <code>ArrowLeft</code>, <code>Home</code>, and <code>End</code> effortlessly.</p></div>
+  <h3>Step 6: Attach subcomponents cleanly (and note tree-shaking)</h3>
+      <p><b>What:</b> <code>Tabs.List = TabsList; Tabs.Trigger = TabsTrigger; Tabs.Panel = TabsPanel;</code> — super clean DX. Bonus note: in design-system libraries, exporting named <code>TabsList</code>, <code>TabsTrigger</code>, <code>TabsPanel</code> too enables optimal tree-shaking and RSC compatibility. <b>Why:</b> One import gives people all the parts, and named exports help tools remove what isn't used.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Composable, zero-prop-explosion, WAI-ARIA accessible <code>&lt;Tabs&gt;</code> ready for controlled or uncontrolled usage and SSR.</p><p><b>What it does not:</b> Don't forget <b><code>type='button'</code></b> on <code>&lt;Tabs.Trigger&gt;</code> — otherwise clicking a tab inside a <code>&lt;form&gt;</code> submits the form.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>Context</code> beats <code>React.cloneElement</code> in compound components</h3><p><b><code>type='button'</code> on <code>&lt;Tabs.Trigger&gt;</code>:</b> native <code>&lt;button&gt;</code> defaults to <code>type='submit'</code> inside a <code>&lt;form&gt;</code> — a super common real-world bug.</p><h3>Controlled + uncontrolled <code>useControllableState</code> helper</h3><p><b>Preserve state vs unmount (<code>hidden</code> vs conditional):</b> <code>hidden={!isActive}</code> keeps scroll position &amp; form drafts alive when flipping tabs; unmounting (<code>if (!isActive) return null</code>) saves memory for heavy charts/tables — expose <code>unmountOnHide</code> or <code>forceMount</code>!</p><h3>Tabs accessibility checklist</h3><ul><li><b><code>useId()</code> for IDs.</b> <code>aria-controls</code> ↔ <code>id</code> and <code>aria-labelledby</code> ↔ <code>id</code> match uniquely per instance.</li><li><b>Roving <code>tabIndex</code>.</b> Active tab <code>0</code>, inactive tabs <code>-1</code>, Arrow keys skip <code>disabled</code>.</li><li><b><code>type='button'</code>.</b> Never accidentally submit an enclosing <code>&lt;form&gt;</code>!</li></ul><h3>Manual vs automatic activation for fetch-heavy tab panels</h3><p><b>Avoid <code>Math.random()</code> for ARIA IDs:</b> always use <b><code>useId()</code></b> so SSR HTML matches client hydration 100%.</p><h3>Why <code>hidden</code> vs unmounting inactive tab panels matters</h3><p><b>RSC / Next.js note:</b> dot-property attachment (<code>Tabs.List = ...</code>) can behave oddly across the Server/Client component boundary in older bundlers — exporting named <code>Tabs</code>, <code>TabsList</code>, <code>TabsTrigger</code>, <code>TabsPanel</code> alongside (or instead) works everywhere cleanly.</p>
+  <h4>Production <code>&lt;Tabs&gt;</code> design</h4><div class="scroll" tabindex="0" role="region" aria-label="Production &lt;Tabs&gt; design"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Implementation</th></tr></thead>
+  <tbody><tr><th scope="row">Sharing state</th><td><code>TabsContext</code> + guarded <code>useTabsContext()</code> (NOT <code>cloneElement</code>!)</td></tr><tr><th scope="row">State modes</th><td>Both controlled (<code>value</code> + <code>onValueChange</code>) and uncontrolled (<code>defaultValue</code>)</td></tr><tr><th scope="row">Unique ARIA IDs</th><td><code>useId()</code> prefix (<code>${base}-tab-${val}</code> / <code>${base}-panel-${val}</code>)</td></tr><tr><th scope="row">Keyboard nav</th><td>Roving <code>tabIndex</code> + <code>ArrowLeft</code>/<code>ArrowRight</code>/<code>Home</code>/<code>End</code> (skip disabled)</td></tr><tr><th scope="row">Panel lifecycle</th><td><code>hidden</code> keeps state alive (opt-in unmount for heavy tabs)</td></tr></tbody></table></div>
+  <p>This exact architecture powers <b>Radix UI Tabs</b>, <b>Headless UI</b>, and <b>shadcn/ui</b>.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Switching controlled ↔ uncontrolled mid-life.</b> Warn in dev if <code>value</code> flips between <code>undefined</code> and defined (same rule as <code>&lt;input&gt;</code>).</li></ul>
+  <h3>What to measure</h3><ul><li><b>Keyboard QA:</b> hit <code>Tab</code> into tablist → <code>ArrowRight</code> wraps &amp; skips disabled → <code>Home</code>/<code>End</code> work → <code>Tab</code> moves straight into active panel.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> makeIds = (base, v) =&gt; ({ tabId: <span class="s">`${base}-tab-${v}`</span>, panelId: <span class="s">`${base}-panel-${v}`</span> });
+console.<span class="f">log</span>(<span class="f">makeIds</span>(<span class="s">':r1:'</span>, <span class="s">'billing'</span>));</code></pre></div><p><b>You should see:</b> <code>{ tabId: ':r1:-tab-billing', panelId: ':r1:-panel-billing' }</code> — guaranteed unique across SSR &amp; multiple instances!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers pick <b>Context over <code>cloneElement</code></b>, support <b>controlled + uncontrolled</b>, use <b><code>useId()</code></b> (SSR-safe), implement <b>roving <code>tabIndex</code> + Arrow/Home/End skipping disabled</b>, add <b><code>type='button'</code></b>, and note <b><code>hidden</code> vs unmount</b> + <b>RSC named exports</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA APG: Tabs Pattern</a></li><li><a href="https://react.dev/reference/react/useId" target="_blank" rel="noopener noreferrer">React Docs: <code>useId()</code></a></li><li><a href="https://react.dev/learn/passing-data-deeply-with-context" target="_blank" rel="noopener noreferrer">React Docs: Passing Data Deeply with Context</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Look how clean and flexible the consumer API becomes (even with extra wrapper markup):</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accessible Compound &lt;Tabs&gt; component</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createContext, useContext, useId, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> TabsContext = <span class="f">createContext</span>(<span class="n">null</span>);
+
+<span class="k">function</span> <span class="f">useTabsContext</span>() {
+  <span class="k">const</span> ctx = <span class="f">useContext</span>(TabsContext);
+  <span class="k">if</span> (!ctx) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Tabs subcomponents must be used inside &lt;Tabs&gt;'</span>);
+  <span class="k">return</span> ctx;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Tabs</span>({ defaultValue, value, onValueChange, children }) {
+  <span class="k">const</span> baseId = <span class="f">useId</span>(); <span class="c">// SSR-safe unique prefix (no ID collisions!)</span>
+  <span class="k">const</span> [internal, setInternal] = <span class="f">useState</span>(defaultValue);
+  <span class="k">const</span> isControlled = value !== <span class="n">undefined</span>;
+  <span class="k">const</span> active = isControlled ? value : internal;
+
+  <span class="k">function</span> <span class="f">select</span>(next) {
+    <span class="k">if</span> (!isControlled) <span class="f">setInternal</span>(next);
+    onValueChange?.(next);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;TabsContext.Provider</span> <span class="a">value</span>={{ active, select, baseId }}&gt;
+      <span class="t">&lt;div</span>&gt;{children}<span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;/TabsContext.Provider</span>&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">TabsList</span>({ label, children }) {
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">const</span> tabs = [...e.currentTarget.<span class="f">querySelectorAll</span>(<span class="s">'[role=&quot;tab&quot;]:not([disabled])'</span>)];
+    <span class="k">const</span> idx = tabs.<span class="f">indexOf</span>(document.activeElement);
+    <span class="k">if</span> (idx === -<span class="n">1</span> || tabs.length === <span class="n">0</span>) <span class="k">return</span>;
+
+    <span class="k">let</span> next = idx;
+    <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span>) next = (idx + <span class="n">1</span>) % tabs.length;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span>) next = (idx - <span class="n">1</span> + tabs.length) % tabs.length;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Home'</span>) next = <span class="n">0</span>;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'End'</span>) next = tabs.length - <span class="n">1</span>;
+    <span class="k">else</span> <span class="k">return</span>;
+
+    e.<span class="f">preventDefault</span>();
+    tabs[next].<span class="f">focus</span>();
+    tabs[next].<span class="f">click</span>(); <span class="c">// automatic activation</span>
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;tablist&quot;</span> <span class="a">aria-label</span>={label} <span class="a">onKeyDown</span>={onKeyDown}&gt;
+      {children}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">TabsTrigger</span>({ value, disabled, children }) {
+  <span class="k">const</span> { active, select, baseId } = <span class="f">useTabsContext</span>();
+  <span class="k">const</span> isActive = active === value;
+  <span class="k">return</span> (
+    <span class="t">&lt;button</span>
+      <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="c">// prevent accidentally submitting enclosing &lt;form&gt;!</span>
+      <span class="a">role</span>=<span class="s">&quot;tab&quot;</span>
+      <span class="a">id</span>={<span class="s">`${baseId}-tab-${value}`</span>}
+      <span class="a">aria-selected</span>={isActive}
+      <span class="a">aria-controls</span>={<span class="s">`${baseId}-panel-${value}`</span>}
+      <span class="a">tabIndex</span>={isActive ? <span class="n">0</span> : -<span class="n">1</span>} <span class="c">// roving tabIndex!</span>
+      <span class="a">disabled</span>={disabled}
+      <span class="a">onClick</span>={() =&gt; <span class="f">select</span>(value)}
+    &gt;
+      {children}
+    <span class="t">&lt;/button</span>&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">TabsPanel</span>({ value, children }) {
+  <span class="k">const</span> { active, baseId } = <span class="f">useTabsContext</span>();
+  <span class="k">const</span> isActive = active === value;
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>
+      <span class="a">role</span>=<span class="s">&quot;tabpanel&quot;</span>
+      <span class="a">id</span>={<span class="s">`${baseId}-panel-${value}`</span>}
+      <span class="a">aria-labelledby</span>={<span class="s">`${baseId}-tab-${value}`</span>}
+      <span class="a">hidden</span>={!isActive}
+    &gt;
+      {children}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+Tabs.List = TabsList;
+Tabs.Trigger = TabsTrigger;
+Tabs.Panel = TabsPanel;</code></pre></div>
+    
+    <div class="notes"><p><code>Tabs</code> supports <b>both</b> uncontrolled (<code>defaultValue</code>) and controlled (<code>value</code> + <code>onValueChange</code>) modes, generating collision-free IDs via <code>useId()</code>.</p><p><code>TabsContext</code> lets subcomponents sit anywhere inside <code>&lt;Tabs&gt;</code> (even inside layout <code>&lt;div&gt;</code>s) and throws loudly if misused outside <code>&lt;Tabs&gt;</code>.</p><p><code>TabsList</code> handles <code>ArrowRight</code>/<code>ArrowLeft</code>/<code>Home</code>/<code>End</code>, querying only enabled <code>[role='tab']:not([disabled])</code> buttons.</p><p><code>TabsTrigger</code> uses <code>type='button'</code>, <code>aria-selected</code>, <code>aria-controls</code>, and <b>roving <code>tabIndex</code></b> (<code>0</code> active, <code>-1</code> inactive).</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Clean composable consumer usage</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;Tabs</span> <span class="a">defaultValue</span>=<span class="s">&quot;overview&quot;</span>&gt;
+  <span class="t">&lt;Tabs.List</span> <span class="a">label</span>=<span class="s">&quot;Account sections&quot;</span>&gt;
+    <span class="t">&lt;Tabs.Trigger</span> <span class="a">value</span>=<span class="s">&quot;overview&quot;</span>&gt;Overview&lt;/Tabs.Trigger&gt;
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;badge-wrap&quot;</span>&gt;
+      <span class="t">&lt;Tabs.Trigger</span> <span class="a">value</span>=<span class="s">&quot;billing&quot;</span>&gt;Billing&lt;/Tabs.Trigger&gt;
+    <span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;Tabs.Trigger</span> <span class="a">value</span>=<span class="s">&quot;audit&quot;</span> disabled&gt;Audit&lt;/Tabs.Trigger&gt;
+  <span class="t">&lt;/Tabs.List</span>&gt;
+  <span class="t">&lt;Tabs.Panel</span> <span class="a">value</span>=<span class="s">&quot;overview&quot;</span>&gt;<span class="t">&lt;Overview</span> /&gt;<span class="t">&lt;/Tabs.Panel</span>&gt;
+  <span class="t">&lt;Tabs.Panel</span> <span class="a">value</span>=<span class="s">&quot;billing&quot;</span>&gt;<span class="t">&lt;Billing</span> /&gt;<span class="t">&lt;/Tabs.Panel</span>&gt;
+<span class="t">&lt;/Tabs</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>Wrapping <code>Billing</code> inside <code>&lt;div className='badge-wrap'&gt;</code> works seamlessly — <b><code>React.cloneElement</code> would have broken right there.</b></p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tabs-compound-components">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why pick Context over <code>React.cloneElement</code>?</h4><p><b>Task:</b> A caller wraps <code>&lt;Tabs.Trigger value='billing'&gt;</code> inside <code>&lt;Tooltip&gt;&lt;Tabs.Trigger /&gt;&lt;/Tooltip&gt;</code>. What breaks with <code>React.Children.map</code> + <code>cloneElement</code>?</p>
+      <details><summary>Show a hint</summary><p>Direct children only.</p></details><details><summary>Show the answer</summary><p><code>cloneElement</code> only reaches direct children — <code>&lt;Tabs.Trigger&gt;</code> never receives <code>active</code> or <code>select</code>! Context reaches any nesting depth cleanly.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the missing HTML attribute on <code>&lt;Tabs.Trigger&gt;</code></h4><p><b>Task:</b> A <code>&lt;Tabs&gt;</code> widget lives inside a Settings <code>&lt;form&gt;</code>. Clicking the 'Billing' tab accidentally submits the entire form. Fix in 1 attribute.</p>
+      <details><summary>Show a hint</summary><p>Default <code>&lt;button&gt;</code> type.</p></details><details><summary>Show the answer</summary><p>Add <b><code>type='button'</code></b> — <code>&lt;button&gt;</code> defaults to <code>type='submit'</code> inside a <code>&lt;form&gt;</code>!</p></details></div><div class="exercise"><h4>Exercise 3: Why roving <code>tabIndex</code> (<code>0</code> / <code>-1</code>)?</h4><p><b>Task:</b> A tablist has 12 tabs. Why shouldn't every tab have <code>tabIndex={0}</code>?</p>
+      <details><summary>Show a hint</summary><p>Keyboard navigation ergonomics.</p></details><details><summary>Show the answer</summary><p>With all <code>tabIndex={0}</code>, keyboard users must hit <b><code>Tab</code> 12 times</b> just to reach the panel. Roving <code>tabIndex</code> makes the tablist <b>one</b> <code>Tab</code> stop, with Arrow keys cycling inside.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>React.cloneElement</code> is the standard way to build compound components.</p><p><b>Reality:</b> No — it breaks with wrapper <code>&lt;div&gt;</code>s or <code>&lt;Tooltip&gt;</code>s; always prefer <b>Context</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>&lt;button&gt;</code> inside a <code>&lt;Tabs&gt;</code> doesn't need <code>type='button'</code>.</p><p><b>Reality:</b> Inside any <code>&lt;form&gt;</code>, a bare <code>&lt;button&gt;</code> defaults to <code>type='submit'</code> and submits the form.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using <code>Math.random()</code> for <code>aria-controls</code> IDs is safe.</p><p><b>Reality:</b> Causes SSR hydration mismatches — always use React's <b><code>useId()</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every tab should be reachable with the <code>Tab</code> key.</p><p><b>Reality:</b> WAI-ARIA Tabs uses <b>roving <code>tabIndex</code></b>: only the active tab is <code>0</code>; arrows move across tabs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Compound components cannot support controlled mode.</p><p><b>Reality:</b> Supporting both <code>value</code>/<code>onValueChange</code> (controlled) and <code>defaultValue</code> (uncontrolled) takes ~6 lines.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>React.Children.map</code> + <code>cloneElement</code> instead of Context.</li><li>Omitting <code>type='button'</code> on <code>&lt;Tabs.Trigger&gt;</code>.</li><li>Hardcoding <code>id='tab-1'</code> (collides when two <code>&lt;Tabs&gt;</code> render on the same page).</li><li>Forgetting to skip <code>disabled</code> tabs during Arrow-key navigation.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I build Tabs with the compound components pattern — Tabs, Tabs.List, Tabs.Trigger and Tabs.Panel — so callers get full JSX layout flexibility without a giant config-prop bag. I share state through React Context with a guarded hook rather than cloneElement, so subcomponents still work even when wrapped in extra layout divs or tooltips. The root supports both controlled mode (value and onValueChange) and uncontrolled mode (defaultValue), uses React's useId() for collision-free SSR-safe aria-controls and aria-labelledby pairs, sets type='button' on triggers, implements roving tabIndex (0 on active, -1 on inactive) with ArrowLeft, ArrowRight, Home and End skipping disabled tabs, and keeps panels mounted with hidden by default (with an optional unmount prop for heavy views).</p><p>Note that in Next.js App Router / RSC codebases, exporting named TabsList, TabsTrigger and TabsPanel alongside dot-property attachments improves tree-shaking and bundler compatibility across the Server/Client boundary.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use Context instead of <code>React.cloneElement</code>?</summary><p><code>cloneElement</code> only injects props into direct children; wrapping a trigger in a <code>&lt;div&gt;</code> or <code>&lt;Tooltip&gt;</code> silently breaks it.</p></details><details><summary>How do you prevent ID collisions when two <code>&lt;Tabs&gt;</code> appear on the same page?</summary><p>Generate a unique SSR-safe prefix with React's <b><code>useId()</code></b>.</p></details><details><summary>Explain roving <code>tabIndex</code> on Tabs.</summary><p>Active tab gets <code>tabIndex={0}</code>, inactive tabs get <code>-1</code>, so pressing <code>Tab</code> enters once and Arrow keys move between tabs.</p></details><details><summary>Difference between <code>hidden={!isActive}</code> and unmounting inactive panels?</summary><p><code>hidden</code> preserves form drafts/scroll state across switches; unmounting saves memory for heavy panels or resets state.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why is Context better than <code>React.cloneElement</code> for compound components?</summary><h4>Answer</h4><p>Works at <b>any nesting depth</b> (even inside wrapper <code>&lt;div&gt;</code>s or <code>&lt;Tooltip&gt;</code>s).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which React hook generates unique, SSR-safe IDs for <code>aria-controls</code>?</summary><h4>Answer</h4><p><code>useId()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What <code>tabIndex</code> values does roving <code>tabIndex</code> assign to active vs inactive tabs?</summary><h4>Answer</h4><p>Active: <b><code>0</code></b>, inactive: <b><code>-1</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which attribute stops <code>&lt;Tabs.Trigger&gt;</code> from submitting a parent <code>&lt;form&gt;</code>?</summary><h4>Answer</h4><p><code>type='button'</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which keys navigate across tabs in WAI-ARIA?</summary><h4>Answer</h4><p><code>ArrowLeft</code>, <code>ArrowRight</code>, <code>Home</code>, <code>End</code> (skipping <code>disabled</code> tabs).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens if a consumer passes <code>value</code> AND <code>onValueChange</code> to <code>&lt;Tabs&gt;</code>?</summary><h4>Answer</h4><p>Runs in <b>controlled mode</b> (caller owns the active tab).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Use <b>Context (never <code>cloneElement</code>)</b> + guarded <code>useTabsContext()</code>.</li><li>Support <b>both controlled</b> (<code>value</code>+<code>onValueChange</code>) and <b>uncontrolled</b> (<code>defaultValue</code>).</li><li>Wire SSR-safe <b><code>useId()</code></b> for <code>aria-controls</code> ↔ <code>aria-labelledby</code>, plus <b><code>type='button'</code></b>.</li><li>Implement <b>roving <code>tabIndex</code> (<code>0</code>/<code>-1</code>)</b> + <b>Arrow/Home/End</b> skipping <code>disabled</code>.</li><li><code>hidden</code> preserves panel state; opt-in unmount saves memory for heavy views.</li><li>Export named subcomponents alongside <code>Tabs.*</code> for optimal tree-shaking &amp; RSC.</li></ul><p><b>The one rule to remember:</b> Compose via Context, wire <code>useId()</code>, trap nothing on <code>Tab</code>, and let Arrow keys do the walking.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/react-context-rerenders.html">React Context: what it is for, and why every consumer re-renders</a> <span class="tag Easy">Easy</span></li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tabs-compound-components">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/split-state-dispatch-context.html"><small>Previous</small>Split state and dispatch contexts so action-only components stop re-rendering</a><a class="next" href="../react/uselayouteffect-tooltip-flicker.html"><small>Next</small>useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

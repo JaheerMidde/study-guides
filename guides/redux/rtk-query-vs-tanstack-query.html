@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>RTK Query versus TanStack Query: server state versus client state · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/rtk-query-vs-tanstack-query">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/redux">Redux &amp; React Router</a></li><li aria-current="page">rtk-query-vs-tanstack-query</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">rtk-query-vs-tanstack-query</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-fetching">data fetching</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/server-state">server state</a></p>
+  <h1>RTK Query versus TanStack Query: server state versus client state</h1>
+  <p class="lede">You will be able to explain why data from a server is different from data your app owns, what a query library does for you, how RTK Query and TanStack Query keep data fresh in different ways, and how to choose between them.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between server state and client state?</li><li>What does a query library do that fetch in useEffect does not?</li><li>How does each library refresh a list after you add an item?</li><li>Which one would you choose, and why?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants the difference between server state and client state first. Then they want caching, freshness and updating after a change, and a choice based on the project rather than on taste.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Server state</dt><dd>Data owned by the server. You only have a copy, and it can become out of date, such as a product list.</dd></div><div><dt>Client state</dt><dd>Data owned by the browser, such as whether a menu is open.</dd></div><div><dt>Cache</dt><dd>Saved answers kept so you do not have to ask again.</dd></div><div><dt>Stale</dt><dd>Possibly out of date. You may still show it while checking for newer data.</dd></div><div><dt>Refetch</dt><dd>Asking the server again for data you already have.</dd></div><div><dt>Query</dt><dd>Reading data.</dd></div><div><dt>Mutation</dt><dd>Changing data on the server, such as adding a comment.</dd></div><div><dt>Invalidate</dt><dd>Marking saved data as out of date, so it is loaded again.</dd></div><div><dt>Query key</dt><dd>The name of a cached answer in TanStack Query, such as <code>['products', page]</code>.</dd></div><div><dt>Tag</dt><dd>A label on cached data in RTK Query, such as 'Product', used to decide what to refresh.</dd></div><div><dt>Deduplication</dt><dd>Ten components ask for the same data, and only one request is sent.</dd></div><div><dt>Optimistic update</dt><dd>Showing the expected result at once, and undoing it if the server refuses.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A noticeboard copy of the train timetable</h4><p>The station owns the real timetable. You have a photo of it on your phone. The photo is fast to check, but it can be out of date. Your own packing list is different. You own it, so it is always correct.</p>
+    <ul><li><b>The station's timetable</b> The server's data.</li><li><b>Your photo</b> The cached copy.</li><li><b>Taking a new photo</b> Refetching.</li><li><b>Your packing list</b> Client state: you own it.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> A component asks for data by key or endpoint<small>who owns it</small></div><div><b>2</b> Already cached? Show it immediately<small>cache</small></div><div><b>3</b> Too old? Refresh it in the background<small>fresh or stale</small></div><div><b>4</b> A mutation changes data on the server<small>mutate</small></div><div><b>5</b> Related cached data is marked out of date and loaded again<small>invalidate</small></div></div>
+    <figcaption>First ask who owns the data. If the server does, use a tool that manages a copy: it saves it, shares it, knows its age, and refreshes it after a change.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Client state belongs to your app. If the user opens a menu, the menu is open, and nobody else can change that. Server state is different. The real data lives on the server, other people can change it, and what you hold is a copy that slowly becomes out of date. Many problems in older Redux code came from treating server data as if it were owned by the client, with hand-written loading flags and no idea when to refresh.</p><p>Query libraries are built for copies. They save answers in a cache, send one request when many components need the same data, show old data while a newer version loads, retry after failures, and remove unused data. With plain <code>fetch</code> in <code>useEffect</code> you would have to write all of that, including the case where an older response arrives after a newer one.</p><p>The two libraries differ mainly in style. TanStack Query works with any state management, or none. You name data with query keys and, after a mutation, you say which keys are out of date. RTK Query is part of Redux Toolkit. You describe all endpoints in one API object, it creates hooks for you, and you connect reads and writes with tags: 'this query provides Product' and 'this mutation invalidates Product'. If your app already uses Redux Toolkit, RTK Query adds no extra library and shows requests in Redux DevTools. If it does not, TanStack Query is lighter to adopt and offers more built-in features for advanced cases.</p><h3>Step 1: Sort the state</h3>
+      <p><b>What:</b> List what you have and ask for each item: who owns the real version? <b>Why:</b> Often most of the 'global state' turns out to be server data.</p>
+      
+  
+  
+  
+  <h3>Step 2: Describe the read</h3>
+      <p><b>What:</b> TanStack: <code>useQuery({ queryKey: ['products'], queryFn })</code>. RTK Query: an endpoint with <code>builder.query</code>. <b>Why:</b> The key or the endpoint plus its argument is the name of the saved answer.</p>
+      
+  
+  
+  
+  <h3>Step 3: Decide how long it is fresh</h3>
+      <p><b>What:</b> TanStack: <code>staleTime</code>. RTK Query: <code>refetchOnMountOrArgChange</code> and related options. <b>Why:</b> The defaults differ, so decide on purpose.</p>
+      
+  
+  
+  
+  <h4>The two libraries side by side</h4><div class="scroll" tabindex="0" role="region" aria-label="The two libraries side by side"><table>
+  <thead><tr><td></td><th scope="col">TanStack Query</th><th scope="col">RTK Query</th></tr></thead>
+  <tbody><tr><th scope="row">Needs Redux?</th><td>No</td><td>It is part of Redux Toolkit and normally uses a Redux store</td></tr><tr><th scope="row">Where you define requests</th><td>Next to the component, or in shared options</td><td>In one API object with endpoints</td></tr><tr><th scope="row">Name of cached data</th><td>Query key array</td><td>Endpoint name plus its argument</td></tr><tr><th scope="row">Refresh after a change</th><td>Invalidate by key</td><td>Invalidate by tag</td></tr><tr><th scope="row">Default freshness</th><td>Data is stale at once, and refetched when a component mounts or the window gets focus</td><td>Cached data is reused until it is invalidated or you ask for a refetch</td></tr><tr><th scope="row">Unused data removed after</th><td>5 minutes</td><td>60 seconds</td></tr></tbody></table></div>
+  <p>These are the defaults. All of them can be changed.</p><h3>Step 4: Describe the change</h3>
+      <p><b>What:</b> TanStack: <code>useMutation</code>. RTK Query: <code>builder.mutation</code>. <b>Why:</b> Writes are separate from reads, because they are not cached in the same way.</p>
+      
+  
+  
+  
+  <h3>Step 5: Refresh what changed</h3>
+      <p><b>What:</b> TanStack: <code>invalidateQueries({ queryKey: ['products'] })</code>. RTK Query: <code>invalidatesTags: ['Product']</code>. <b>Why:</b> The list on the screen updates without you editing it by hand.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>How tags decide what to load again:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cached = [
+  { name: <span class="s">'getProducts'</span>, tags: [<span class="s">'Product'</span>] },
+  { name: <span class="s">'getProduct(7)'</span>, tags: [<span class="s">'Product'</span>] },
+  { name: <span class="s">'getProfile'</span>, tags: [<span class="s">'User'</span>] },
+];
+<span class="k">const</span> invalidate = (tag) =&gt; cached.<span class="f">filter</span>((q) =&gt; q.tags.<span class="f">includes</span>(tag)).<span class="f">map</span>((q) =&gt; q.name);
+console.<span class="f">log</span>(<span class="s">'after editing a product, reload:'</span>, <span class="f">invalidate</span>(<span class="s">'Product'</span>).<span class="f">join</span>(<span class="s">', '</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">after editing a product, reload: getProducts, getProduct(7)</pre><p>The profile is not touched, because it has a different tag.</p></div>
+  <h3>Step 6: Keep client state apart</h3>
+      <p><b>What:</b> Put menus, steps and drafts in <code>useState</code> or a Redux slice. <b>Why:</b> Copying server data into a slice creates two versions of the truth.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Less code, fewer requests, and screens that stay up to date after a change.</p><p><b>What it does not:</b> A query library does not replace all client state, and it cannot make a slow API fast. It only avoids unnecessary requests and waiting.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Narrow tags and keys</h3><p>Once you're comfortable with invalidation, use narrower tags or keys (one per id), so editing one product does not reload every list.</p><h3>Optimistic updates</h3><p>Use optimistic updates only where failure is rare and easy to undo, such as a like button.</p><h3>Sort these into two groups</h3><ul><li><b>Server state.</b> Orders, search results, the user's profile.</li><li><b>Client state.</b> Open tab, dark mode, text being typed.</li><li><b>Not sure?.</b> Ask: could another person or device change it?</li></ul><h3>Shared query definitions</h3><p>Share query definitions between features, so two teams do not cache the same data under different names.</p><h3>Server rendering</h3><p>For server rendering, create a new cache for each request and pass the loaded data to the browser, so users never see each other's data.</p>
+  <h4>Problems with server data</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems with server data"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The list is old after adding an item</th><td>Nothing was invalidated</td><td>Invalidate the right key or tag</td></tr><tr><th scope="row">Too many requests</th><td>Data counts as stale immediately</td><td>Set a sensible <code>staleTime</code></td></tr><tr><th scope="row">Two parts of the screen disagree</th><td>Server data was copied into a slice</td><td>Read both from the cache</td></tr><tr><th scope="row">Page 1 shows data from page 2</th><td>The page is missing from the key</td><td>Include every input in the key</td></tr></tbody></table></div>
+  <p>If a value changes the response, it belongs in the key.</p>
+  
+  <h3>How to choose</h3><ul><li><b>Already on Redux Toolkit.</b> RTK Query fits naturally and adds no extra library.</li><li><b>No Redux, or several frameworks.</b> TanStack Query.</li><li><b>Data loaded by the framework on the server.</b> You may need neither for simple pages.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of requests for one page visit.</li><li>How often users see a loading state for data they have already seen.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> age = <span class="n">40</span>;
+<span class="k">const</span> staleTime = <span class="n">60</span>;
+console.<span class="f">log</span>(age &lt; staleTime ? <span class="s">'fresh: use the cache only'</span> : <span class="s">'stale: show it, then refetch'</span>);</code></pre></div><p><b>You should see:</b> <code>fresh: use the cache only</code>. With a <code>staleTime</code> of 60 seconds, 40-second-old data needs no request.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer starts with who owns the data, lists what a cache library handles, compares keys with tags, and chooses based on what the project already uses.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults" target="_blank" rel="noopener noreferrer">TanStack Query: Important Defaults</a></li><li><a href="https://redux-toolkit.js.org/rtk-query/overview" target="_blank" rel="noopener noreferrer">Redux Toolkit: RTK Query Overview</a></li><li><a href="https://redux-toolkit.js.org/rtk-query/comparison" target="_blank" rel="noopener noreferrer">Redux Toolkit: RTK Query Comparison</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>What you would have to write yourself with <code>useEffect</code>:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: The same feature in both libraries</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// ---------- TanStack Query: name data with keys ----------</span>
+<span class="k">import</span> { useMutation, useQuery, useQueryClient } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+
+<span class="k">function</span> <span class="f">useProducts</span>(page) {
+  <span class="k">return</span> <span class="f">useQuery</span>({
+    queryKey: [<span class="s">'products'</span>, page],                  <span class="c">// every input is part of the name</span>
+    queryFn: () =&gt; <span class="f">getJson</span>(<span class="s">`/api/products?page=${page}`</span>),
+    staleTime: <span class="n">60_000</span>,                             <span class="c">// fresh for one minute</span>
+  });
+}
+
+<span class="k">function</span> <span class="f">useAddProduct</span>() {
+  <span class="k">const</span> client = <span class="f">useQueryClient</span>();
+  <span class="k">return</span> <span class="f">useMutation</span>({
+    mutationFn: (product) =&gt; <span class="f">postJson</span>(<span class="s">'/api/products'</span>, product),
+    onSuccess: () =&gt; client.<span class="f">invalidateQueries</span>({ queryKey: [<span class="s">'products'</span>] }), <span class="c">// all pages</span>
+  });
+}
+
+<span class="c">// ---------- RTK Query: describe endpoints, connect them with tags ----------</span>
+<span class="k">import</span> { createApi, fetchBaseQuery } <span class="k">from</span> <span class="s">'@reduxjs/toolkit/query/react'</span>;
+
+<span class="k">export</span> <span class="k">const</span> api = <span class="f">createApi</span>({
+  baseQuery: <span class="f">fetchBaseQuery</span>({ baseUrl: <span class="s">'/api'</span> }),
+  tagTypes: [<span class="s">'Product'</span>],
+  endpoints: (build) =&gt; ({
+    getProducts: build.<span class="f">query</span>({
+      query: (page) =&gt; <span class="s">`products?page=${page}`</span>,
+      providesTags: [<span class="s">'Product'</span>],                   <span class="c">// this data is about products</span>
+    }),
+    addProduct: build.<span class="f">mutation</span>({
+      query: (body) =&gt; ({ url: <span class="s">'products'</span>, method: <span class="s">'POST'</span>, body }),
+      invalidatesTags: [<span class="s">'Product'</span>],                <span class="c">// so load it again after this</span>
+    }),
+  }),
+});
+<span class="k">export</span> <span class="k">const</span> { useGetProductsQuery, useAddProductMutation } = api;</code></pre></div>
+    
+    <div class="notes"><p>In TanStack Query, the key contains the page, so each page is saved separately.</p><p><code>staleTime</code> says the list is fresh for one minute, which avoids needless requests.</p><p>After a successful mutation, every key that starts with 'products' is marked out of date.</p><p>In RTK Query, endpoints are described once, and the hooks are generated.</p><p><code>providesTags</code> and <code>invalidatesTags</code> connect the read and the write.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 3: Plain fetch, and what is missing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">Products</span>({ page }) {
+  <span class="k">const</span> [data, setData] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> [error, setError] = <span class="f">useState</span>(<span class="n">null</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">let</span> ignore = <span class="n">false</span>;                 <span class="c">// needed to avoid an old response winning</span>
+    <span class="f">fetch</span>(<span class="s">`/api/products?page=${page}`</span>)
+      .<span class="f">then</span>((r) =&gt; r.<span class="f">json</span>())
+      .<span class="f">then</span>((d) =&gt; { <span class="k">if</span> (!ignore) <span class="f">setData</span>(d); })
+      .<span class="k">catch</span>((e) =&gt; { <span class="k">if</span> (!ignore) <span class="f">setError</span>(e); });
+    <span class="k">return</span> () =&gt; { ignore = <span class="n">true</span>; };
+  }, [page]);
+  <span class="c">// Missing: cache, sharing between components, retries,</span>
+  <span class="c">// refresh after a change, and showing old data while loading</span>
+}</code></pre></div>
+    
+    <div class="notes"><p>This is fine for one small screen. With twenty screens, you would be writing your own query library.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: One request for three components</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> requests = <span class="n">0</span>;
+<span class="k">const</span> inFlight = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">function</span> <span class="f">query</span>(key) {
+  <span class="k">if</span> (!inFlight.<span class="f">has</span>(key)) { requests++; inFlight.<span class="k">set</span>(key, { key }); }
+  <span class="k">return</span> inFlight.<span class="k">get</span>(key);
+}
+<span class="f">query</span>(<span class="s">'products'</span>); <span class="f">query</span>(<span class="s">'products'</span>); <span class="f">query</span>(<span class="s">'products'</span>); <span class="f">query</span>(<span class="s">'profile'</span>);
+console.<span class="f">log</span>(<span class="s">'asked 4 times, sent'</span>, requests, <span class="s">'requests'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>asked 4 times, sent 2 requests</samp></pre>
+    <div class="notes"><p>Both libraries do this for you. It is called deduplication.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/rtk-query-vs-tanstack-query">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Server or client?</h4><p><b>Task:</b> A shopping cart saved in the user's account. Which kind of state is it?</p>
+      <details><summary>Show a hint</summary><p>Can another device change it?</p></details><details><summary>Show the answer</summary><p>Server state. The user might add an item on their phone. A cart kept only in this browser would be client state.</p></details></div><div class="exercise"><h4>Exercise 2: Missing key</h4><p><b>Task:</b> <code>queryKey: ['products']</code> with <code>?page=${page}</code> shows the wrong page. Fix it.</p>
+      <details><summary>Show a hint</summary><p>What changes the response?</p></details><details><summary>Show the answer</summary><p>Add the page: <code>['products', page]</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Choose one</h4><p><b>Task:</b> A team has a large Redux Toolkit app and wants to remove its loading flags. What do you suggest?</p>
+      <details><summary>Show a hint</summary><p>What do they already have?</p></details><details><summary>Show the answer</summary><p>RTK Query, feature by feature. It uses the store they have, and they can delete old slices as they go.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Query libraries replace Redux completely.</p><p><b>Reality:</b> They replace the server data in it. Complex client state may still need a store.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Stale means wrong.</p><p><b>Reality:</b> It means 'may be out of date'. It can be shown while new data loads.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should copy query results into a slice.</p><p><b>Reality:</b> This creates two versions. Read them from the cache.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> RTK Query and TanStack Query refetch in the same way by default.</p><p><b>Reality:</b> TanStack Query refetches stale data on mount and focus. RTK Query reuses its cache until you ask or invalidate.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> One of them is simply better.</p><p><b>Reality:</b> The right choice depends on whether you already use Redux Toolkit.</p></div><h3>Mistakes to avoid</h3><ul><li>Leaving an input out of the query key.</li><li>Copying server data into Redux or <code>useState</code>.</li><li>Invalidating everything after each change.</li><li>Never deciding how long data should be fresh.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I start with who owns the data. Client state, like an open menu, belongs to the browser and is always correct. Server state is a copy of something the server owns, so it can become out of date, and other people can change it. Query libraries manage that copy: they cache it, share one request between components, show old data while refreshing, retry, and reload after a change. TanStack Query names data with keys, such as products and the page number, and after a mutation I invalidate the keys that changed. RTK Query is part of Redux Toolkit. I describe endpoints in one API object, get generated hooks, and connect reads and writes with tags. The defaults differ too: TanStack treats data as stale straight away, while RTK Query reuses its cache until it's invalidated. If the app already uses Redux Toolkit, I pick RTK Query. Otherwise I pick TanStack Query. In both cases I keep real client state separate and never copy server data into a slice.</p><p>The short version: first decide who owns the data, then choose the tool.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the difference between stale and unused data?</summary><p>Stale data may be old but can still be shown. Unused data has no component reading it, and is deleted after a while.</p></details><details><summary>How do you do an optimistic update?</summary><p>Change the cache before the request, keep the old value, and put it back if the request fails.</p></details><details><summary>Can you use TanStack Query with Redux?</summary><p>Yes. Use it for server data and Redux for client state.</p></details><details><summary>When do you need neither?</summary><p>When pages are loaded on the server by a framework and have little client-side fetching.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What makes state 'server state'?</summary><h4>Answer</h4><p>The real version is on the server, and your app holds a copy.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How does RTK Query know what to reload after a mutation?</summary><h4>Answer</h4><p>The mutation invalidates tags, and queries that provide those tags are fetched again.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What belongs in a TanStack query key?</summary><h4>Answer</h4><p>Every value that changes the response.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is deduplication?</summary><h4>Answer</h4><p>Sending one request when several components ask for the same data.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does invalidating mean?</summary><h4>Answer</h4><p>Marking cached data as out of date, so it is loaded again.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which library is part of Redux Toolkit?</summary><h4>Answer</h4><p>RTK Query.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Server state is a copy that can become out of date.</li><li>Query libraries cache, share, refresh and retry.</li><li>TanStack uses keys. RTK Query uses endpoints and tags.</li><li>Choose by what the project already uses.</li><li>Never copy server data into a slice.</li><li>Decide freshness on purpose.</li></ul><p><b>The one rule to remember:</b> Ask who owns the data before you decide where to keep it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../redux/redux-toolkit.html">Redux Toolkit: createSlice, Immer and createAsyncThunk</a> <span class="tag Medium">Medium</span></li><li><a href="../react/tanstack-query-mfe.html">Share TanStack Query state across micro-frontends without refetch storms or cache bloat</a> <span class="tag Hard">Hard</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/rtk-query-vs-tanstack-query">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../redux/redux-selectors.html"><small>Previous</small>Selectors and reselect: memoisation and avoiding needless re-renders</a><a class="next" href="../redux/react-router-v6.html"><small>Next</small>React Router v6: nested routes, loaders and actions, protected routes and lazy routes</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

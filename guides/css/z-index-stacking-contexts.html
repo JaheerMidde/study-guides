@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Debugging &quot;z-index: 9999 does not work&quot; (stacking contexts) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/z-index-stacking-contexts">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">z-index-stacking-contexts</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">z-index-stacking-contexts</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/z-index">z-index</a><a class="tag chip concept-chip" href="../../index.html#/tag/stacking-context">stacking context</a><a class="tag chip concept-chip" href="../../index.html#/tag/layering">layering</a><a class="tag chip concept-chip" href="../../index.html#/tag/modals">modals</a><a class="tag chip concept-chip" href="../../index.html#/tag/top-layer">top layer</a></p>
+  <h1>Debugging &quot;z-index: 9999 does not work&quot; (stacking contexts)</h1>
+  <p class="lede">You will be able to explain why a huge z-index sometimes has no effect, what a stacking context is in plain words, which CSS properties create one, and how to fix layering bugs properly: moving overlays out with a portal, using <code>isolation: isolate</code>, a small z-index scale, or the browser's top layer with <code>&lt;dialog&gt;</code> and the Popover API.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why can an element with <code>z-index: 9999</code> appear behind one with <code>z-index: 1</code>?</li><li>What is a stacking context, and what creates one?</li><li>A dropdown inside a card with <code>transform</code> is hidden behind the next card. How do you fix it?</li><li>How do <code>&lt;dialog&gt;</code> and popovers avoid z-index problems entirely?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers ask this because almost everyone has hit it. The key insight is that z-index only competes inside the same stacking context, like page numbers inside separate chapters. Name common context creators (transform, opacity, filter, position with z-index), show how to find the culprit, and give clean fixes instead of bigger numbers.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>z-index</dt><dd>A number that controls which positioned elements appear in front of others. Higher numbers are in front, but only among siblings in the same stacking context.</dd></div><div><dt>Positioned element</dt><dd>An element with <code>position</code> other than <code>static</code> (relative, absolute, fixed, sticky). z-index also works on flex and grid items.</dd></div><div><dt>Stacking context</dt><dd>A self-contained layer group. Everything inside it is stacked together and then placed as one unit among its neighbours.</dd></div><div><dt>Root stacking context</dt><dd>The one created by the html element; the page's top-level layering.</dd></div><div><dt>Context creators</dt><dd>Properties that start a new stacking context, such as <code>position</code> with a z-index, <code>opacity</code> below 1, <code>transform</code>, <code>filter</code>, <code>isolation: isolate</code> and <code>position: fixed</code>.</dd></div><div><dt>Painting order</dt><dd>The default order elements are drawn in when z-index does not decide: later in the HTML paints on top.</dd></div><div><dt>isolation: isolate</dt><dd>Creates a stacking context on purpose, without side effects, so a component's internal z-indexes cannot leak out.</dd></div><div><dt>Portal</dt><dd>Rendering an element, such as a modal or dropdown, at the end of <code>&lt;body&gt;</code> instead of deep inside the component tree, so it escapes parent stacking contexts.</dd></div><div><dt>Top layer</dt><dd>A special browser layer above everything else, used by <code>&lt;dialog&gt;</code> opened with <code>showModal()</code>, popovers and fullscreen elements. z-index does not apply to it.</dd></div><div><dt>Popover API</dt><dd>The <code>popover</code> attribute and <code>popovertarget</code> let you show menus and tooltips in the top layer with no JavaScript positioning tricks for layering.</dd></div><div><dt>z-index scale</dt><dd>A small agreed set of values (for example dropdown 100, sticky header 200, modal 1000) so teams stop escalating numbers.</dd></div><div><dt>Layers panel</dt><dd>DevTools tools (Chrome's Layers panel, Edge's 3D View) that show how the page is split into stacking and compositing layers.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Page numbers inside separate chapters</h4><p>Imagine two chapters stapled together, chapter A on top of chapter B. Page 9999 of chapter B is still under page 1 of chapter A, because the whole of chapter B is beneath chapter A. z-index is the page number; a stacking context is a chapter. To get a page on top, you must move it into the top chapter, or out of the book entirely.</p>
+    <ul><li><b>z-index</b> A page number, only meaningful within its chapter.</li><li><b>Stacking context</b> A stapled chapter that moves as one unit.</li><li><b>transform or opacity on a parent</b> Accidentally stapling a new chapter.</li><li><b>Portal or top layer</b> Taking the page out and putting it on top of the whole book.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Check the element is positioned (or a flex or grid item) so z-index applies<small>only within a context</small></div><div><b>2</b> Walk up its ancestors and find which one creates a stacking context<small>context creators</small></div><div><b>3</b> Compare at that level: the ancestor's context loses to its sibling<small>find the ancestor</small></div><div><b>4</b> Fix: remove the accidental context, raise the ancestor, or move the overlay out (portal)<small>portal out</small></div><div><b>5</b> Prefer the top layer (dialog, popover) for modals and menus; agree a z-index scale<small>top layer</small></div></div>
+    <figcaption>z-index only compares elements inside the same stacking context. If a parent has <code>transform</code>, <code>opacity</code> below 1, <code>filter</code>, or <code>position</code> with a z-index, its children can never rise above that parent's siblings, however big their z-index. Find the ancestor that creates the context, then remove it, isolate deliberately, move the overlay to the body with a portal, or use the top layer.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>First, z-index only works on positioned elements (position relative, absolute, fixed or sticky) and on flex and grid items. If the element is <code>position: static</code>, z-index does nothing. But the famous bug is different: a dropdown has <code>position: absolute; z-index: 9999</code>, yet it appears behind the next card, which has no z-index at all. The reason is stacking contexts.</p><p>A stacking context is a group of elements that is layered as one unit. Inside it, children are ordered by z-index. Then the whole group is placed among its neighbours using the group's own position in the outer context. So if the dropdown lives inside a card, and that card creates a stacking context, the dropdown's 9999 only competes with things inside that card. The card itself is ordered against the next card, and if the next card comes later in the HTML, it paints on top, dropdown and all. Many properties create a stacking context, often by accident: <code>transform</code> (even <code>translateZ(0)</code> added for animation), <code>opacity</code> below 1, <code>filter</code>, <code>backdrop-filter</code>, <code>will-change: transform</code>, <code>position: fixed</code> or <code>sticky</code>, <code>position</code> with any z-index other than auto, <code>isolation: isolate</code>, <code>contain: paint</code> and <code>mix-blend-mode</code>.</p><p>To debug, select the hidden element and walk up its ancestors in DevTools, looking for those properties. Fixes, from best to worst: for modals and menus, use the browser's top layer, <code>&lt;dialog&gt;</code> with <code>showModal()</code> or the <code>popover</code> attribute, which sits above everything with no z-index at all. Otherwise render the overlay in a portal at the end of <code>&lt;body&gt;</code>, so no ancestor traps it. Remove the accidental context (for example a leftover <code>transform</code>), or give the trapping ancestor a higher z-index than its siblings. Use <code>isolation: isolate</code> on components so their internal z-indexes never leak out, and agree a small z-index scale so nobody needs 9999.</p><h3>Step 1: Confirm z-index applies</h3>
+      <p><b>What:</b> Check the element has <code>position: relative/absolute/fixed/sticky</code> or is a flex or grid item. If it is static, z-index is ignored. <b>Why:</b> DevTools may grey out z-index when it has no effect.</p>
+      
+  
+  
+  
+  <h3>Step 2: Find the trapping ancestor</h3>
+      <p><b>What:</b> Select the element and go up the tree. Look for transform, opacity &lt; 1, filter, backdrop-filter, will-change, position with z-index, position fixed or sticky, isolation, contain, mix-blend-mode. <b>Why:</b> The first ancestor with one of these is the 'chapter' your element is stuck in.</p>
+      
+  
+  
+  
+  <h4>Properties that create a stacking context</h4><div class="scroll" tabindex="0" role="region" aria-label="Properties that create a stacking context"><table>
+  <thead><tr><th scope="col">Property</th><th scope="col">Common accidental source</th></tr></thead>
+  <tbody><tr><th scope="row">position (relative/absolute) with z-index not auto</th><td>Any positioned card with z-index: 1</td></tr><tr><th scope="row">position: fixed or sticky</th><td>Sticky headers</td></tr><tr><th scope="row">opacity less than 1</th><td>Fade-in animations</td></tr><tr><th scope="row">transform, filter, backdrop-filter, perspective</th><td>translate animations, blur effects, translateZ(0) hacks</td></tr><tr><th scope="row">will-change: transform or opacity</th><td>Performance hints left in place</td></tr><tr><th scope="row">isolation: isolate</th><td>Deliberate component isolation</td></tr><tr><th scope="row">contain: paint / layout, container-type</th><td>Performance and container queries</td></tr><tr><th scope="row">mix-blend-mode not normal</th><td>Design effects</td></tr></tbody></table></div>
+  <p>Flex and grid items with a z-index other than auto also create one.</p><h3>Step 3: Compare at the right level</h3>
+      <p><b>What:</b> The element's z-index only matters inside that ancestor. Compare the ancestor with the element that covers it: which has the higher z-index in their shared context, or which comes later in the HTML? <b>Why:</b> This explains why 9999 loses to a sibling with no z-index that comes later.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model how stacking contexts compare: siblings are compared first, and children only compete inside their parent:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cards = [
+  { name: <span class="s">'card A'</span>, z: <span class="n">0</span>, order: <span class="n">1</span>, child: { name: <span class="s">'dropdown'</span>, z: <span class="n">9999</span> } },
+  { name: <span class="s">'card B'</span>, z: <span class="n">0</span>, order: <span class="n">2</span> },
+];
+<span class="k">const</span> onTop = [...cards].<span class="f">sort</span>((a, b) =&gt; a.z - b.z || a.order - b.order).<span class="f">at</span>(-<span class="n">1</span>);
+console.<span class="f">log</span>(<span class="s">'top card:'</span>, onTop.name);
+console.<span class="f">log</span>(<span class="s">'dropdown visible above card B?'</span>, onTop.name === <span class="s">'card A'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">top card: card B
+dropdown visible above card B? false</pre><p>Card A's dropdown has z-index 9999, but only card A and card B are compared at the outer level, and card B comes later.</p></div>
+  <h3>Step 4: Use the top layer for modals and menus</h3>
+      <p><b>What:</b> <code>&lt;dialog&gt;</code> opened with <code>dialog.showModal()</code> and elements with the <code>popover</code> attribute render in the browser's top layer, above everything, regardless of ancestors. <b>Why:</b> They also give you focus handling and Escape to close for free.</p>
+      
+  
+  
+  
+  <h4>Fixes, best first</h4><div class="scroll" tabindex="0" role="region" aria-label="Fixes, best first"><table>
+  <thead><tr><th scope="col">Fix</th><th scope="col">When</th></tr></thead>
+  <tbody><tr><th scope="row">Top layer: dialog.showModal() or popover</th><td>Modals, menus, tooltips</td></tr><tr><th scope="row">Portal to document.body</th><td>Custom overlays and dropdowns</td></tr><tr><th scope="row">Remove the accidental context</th><td>Leftover transform, opacity or will-change</td></tr><tr><th scope="row">Raise the trapping ancestor's z-index</th><td>Simple, local cases</td></tr><tr><th scope="row">isolation: isolate on components</th><td>Prevent internal z-indexes leaking out</td></tr></tbody></table></div>
+  <p>Increasing the child's z-index is never a fix for a stacking context problem.</p><h3>Step 5: Otherwise, portal the overlay out</h3>
+      <p><b>What:</b> In React, render dropdowns and modals with <code>createPortal(content, document.body)</code>. Position them with JavaScript (or CSS anchor positioning where supported) relative to the trigger. <b>Why:</b> Removing the overlay from the trapping ancestor solves the layering for good.</p>
+      
+  
+  
+  
+  <h3>Step 6: Prevent the problem</h3>
+      <p><b>What:</b> Add <code>isolation: isolate</code> to component roots that use z-index internally, remove transforms left over from animations, and use a documented scale: base 0, dropdown 100, sticky 200, overlay 900, modal 1000, toast 1100. <b>Why:</b> A scale stops the 'z-index: 99999999' arms race.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Overlays that always appear where they should, components that cannot accidentally cover each other, and no more escalating z-index numbers.</p><p><b>What it does not:</b> A bigger z-index never escapes a stacking context. If the parent is trapped, the child is trapped too.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Top layer or one portal root for all overlays</h3><p>Once you're comfortable with stacking contexts, standardise overlays on the top layer (dialog, popover) or a single portal root, so no feature team fights layering locally.</p><h3>z-index tokens and linting</h3><p>Publish the z-index scale as design tokens and lint for raw z-index numbers outside it.</p><h3>Performance hints that create contexts</h3><p>Audit performance hints: <code>will-change</code> and <code>translateZ(0)</code> create stacking contexts and extra GPU layers; remove them when animations end.</p><h3>Debug a hidden dropdown</h3><ul><li><b>Applies?.</b> Is the dropdown positioned?</li><li><b>Trap.</b> Which ancestor has transform, opacity or position with z-index?</li><li><b>Fix.</b> Popover or portal, or remove the accidental context.</li></ul><h3>Visual tests for overlays in tricky containers</h3><p>Test overlays inside the trickiest containers (sticky headers, transformed carousels, scroll containers) as part of the component library's visual tests.</p>
+  <h4>z-index problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="z-index problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">z-index has no effect at all</th><td>Element is position: static (not a flex/grid item)</td><td>position: relative or make it a flex/grid item</td></tr><tr><th scope="row">Dropdown hidden behind next card</th><td>Card creates a stacking context (transform, opacity)</td><td>Popover/portal or remove the context</td></tr><tr><th scope="row">Modal behind a sticky header</th><td>Modal rendered inside a lower context</td><td>dialog.showModal() or portal to body</td></tr><tr><th scope="row">Tooltip appears under a carousel</th><td>Carousel uses transform</td><td>Popover API or portal</td></tr><tr><th scope="row">Numbers keep escalating</th><td>No shared scale</td><td>Documented z-index tokens</td></tr></tbody></table></div>
+  <p>Ask 'which context is it in?' before touching the number.</p>
+  
+  <h3>Default painting order (no z-index)</h3><ul><li><b>Later wins.</b> Elements later in the HTML paint on top of earlier ones.</li><li><b>Positioned on top.</b> Positioned elements paint above non-positioned ones at the same level.</li></ul>
+  <h3>What to measure</h3><ul><li>Use Chrome's Layers panel or Edge's 3D View to see stacking and compositing layers.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> scale = { dropdown: <span class="n">100</span>, sticky: <span class="n">200</span>, overlay: <span class="n">900</span>, modal: <span class="n">1000</span>, toast: <span class="n">1100</span> };
+console.<span class="f">log</span>(<span class="s">'modal above sticky header?'</span>, scale.modal &gt; scale.sticky);</code></pre></div><p><b>You should see:</b> <code>modal above sticky header? true</code>. A small shared scale replaces guesswork, as long as elements share a context.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains that z-index only competes within a stacking context, lists common accidental creators like transform and opacity, finds the trapping ancestor, and fixes with the top layer, portals, removing accidental contexts, isolation and a shared scale.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_positioned_layout/Stacking_context" target="_blank" rel="noopener noreferrer">MDN: Stacking context</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/z-index" target="_blank" rel="noopener noreferrer">MDN: z-index</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Popover_API" target="_blank" rel="noopener noreferrer">MDN: Popover API</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Model the comparison that makes 9999 lose:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 3: Stacking context bug and four fixes, plus a z-index scale</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* The bug */</span>
+<span class="t">.card</span> {
+  <span class="a">transform</span>: <span class="f">translateY</span>(<span class="n">0</span>);     <span class="c">/* left over from a hover animation: creates a stacking context */</span>
+}
+<span class="t">.card</span> <span class="t">.dropdown</span> {
+  <span class="a">position</span>: absolute;
+  <span class="a">z-index</span>: <span class="n">9999</span>;                <span class="c">/* only competes inside .card */</span>
+}
+<span class="c">/* The next .card comes later in the HTML, so it paints over the dropdown */</span>
+
+<span class="c">/* Fix 1: remove the accidental context (only transform on hover) */</span>
+<span class="t">.card</span>:hover { <span class="a">transform</span>: <span class="f">translateY</span>(<span class="n">-2px</span>); }
+
+<span class="c">/* Fix 2: raise the trapping ancestor while its menu is open */</span>
+<span class="t">.card</span>.menu-open { <span class="a">position</span>: relative; <span class="a">z-index</span>: <span class="n">10</span>; }
+
+<span class="c">/* Fix 3: isolate components on purpose */</span>
+<span class="t">.product-grid</span> { <span class="a">isolation</span>: isolate; }  <span class="c">/* internal z-indexes cannot leak out */</span>
+
+<span class="c">/* Fix 4 (best for menus and modals): the top layer, no z-index needed */</span>
+<span class="c">/* HTML:
+   &lt;button popovertarget=&quot;sort-menu&quot;&gt;Sort&lt;/button&gt;
+   &lt;div id=&quot;sort-menu&quot; popover&gt;…menu…&lt;/div&gt;
+
+   &lt;dialog id=&quot;confirm&quot;&gt;…&lt;/dialog&gt;
+   &lt;script&gt;document.getElementById('confirm').showModal();&lt;/script&gt;
+*/</span>
+
+<span class="c">/* A shared scale instead of 9999 */</span>
+<span class="t">:root</span> {
+  <span class="a">--z-dropdown</span>: <span class="n">100</span>;
+  <span class="a">--z-sticky</span>: <span class="n">200</span>;
+  <span class="a">--z-overlay</span>: <span class="n">900</span>;
+  <span class="a">--z-modal</span>: <span class="n">1000</span>;
+  <span class="a">--z-toast</span>: <span class="n">1100</span>;
+}
+<span class="t">.site-header</span> { <span class="a">position</span>: sticky; <span class="a">top</span>: <span class="n">0</span>; <span class="a">z-index</span>: <span class="f">var</span>(<span class="a">--z-sticky</span>); }</code></pre></div>
+    
+    <div class="notes"><p>The leftover <code>transform</code> on <code>.card</code> creates a stacking context, trapping the dropdown inside the card.</p><p>Fix 1 applies the transform only on hover, so the card does not create a context the rest of the time.</p><p>Fix 2 raises the whole card above its siblings while its menu is open.</p><p>Fix 3 uses <code>isolation: isolate</code> to keep a component's internal layering private.</p><p>Fix 4 uses the popover attribute and <code>&lt;dialog&gt;</code> with <code>showModal()</code>, which render in the top layer above everything.</p><p>Custom properties define a small z-index scale that the sticky header (and everything else) uses.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Children only compete inside their parent</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cards = [
+  { name: <span class="s">'card A'</span>, z: <span class="n">0</span>, order: <span class="n">1</span>, child: { name: <span class="s">'dropdown'</span>, z: <span class="n">9999</span> } },
+  { name: <span class="s">'card B'</span>, z: <span class="n">0</span>, order: <span class="n">2</span> },
+];
+<span class="c">// At the outer level only the cards are compared: z-index, then HTML order</span>
+<span class="k">const</span> onTop = [...cards].<span class="f">sort</span>((a, b) =&gt; a.z - b.z || a.order - b.order).<span class="f">at</span>(-<span class="n">1</span>);
+console.<span class="f">log</span>(<span class="s">'top card:'</span>, onTop.name);
+console.<span class="f">log</span>(<span class="s">'dropdown visible above card B?'</span>, onTop.name === <span class="s">'card A'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>top card: card B
+dropdown visible above card B? false</samp></pre>
+    <div class="notes"><p>The dropdown's 9999 never enters the outer comparison, because card A is a stacking context.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: Portal a dropdown out of the trap (React)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createPortal } <span class="k">from</span> <span class="s">'react-dom'</span>;
+
+<span class="k">function</span> <span class="f">Dropdown</span>({ open, children, style }) {
+  <span class="k">if</span> (!open) <span class="k">return</span> <span class="n">null</span>;
+  <span class="c">// Rendered at the end of &lt;body&gt;, outside any transformed ancestor</span>
+  <span class="k">return</span> <span class="f">createPortal</span>(<span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;dropdown&quot;</span> <span class="a">style</span>={style}&gt;{children}<span class="t">&lt;/div</span>&gt;, document.body);
+}</code></pre></div>
+    
+    <div class="notes"><p>You then position it relative to the trigger with getBoundingClientRect or CSS anchor positioning.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/z-index-stacking-contexts">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is it behind?</h4><p><b>Task:</b> A tooltip with <code>z-index: 1000</code> inside a carousel slide appears behind the next section. The slide has <code>transform: translateX(0)</code>. Explain.</p>
+      <details><summary>Show a hint</summary><p>What does transform create?</p></details><details><summary>Show the answer</summary><p>The transform creates a stacking context, so the tooltip's z-index only competes inside the slide. The slide as a whole sits below the next section.</p></details></div><div class="exercise"><h4>Exercise 2: Pick the best fix</h4><p><b>Task:</b> A confirmation modal sometimes appears behind a sticky header. What is the most robust fix?</p>
+      <details><summary>Show a hint</summary><p>Which layer is above everything?</p></details><details><summary>Show the answer</summary><p>Use <code>&lt;dialog&gt;</code> with <code>showModal()</code> (top layer), or render the modal in a portal on document.body.</p></details></div><div class="exercise"><h4>Exercise 3: z-index ignored</h4><p><b>Task:</b> A badge with <code>z-index: 5</code> does nothing; it has no position set and its parent is a normal block. Why?</p>
+      <details><summary>Show a hint</summary><p>Where does z-index apply?</p></details><details><summary>Show the answer</summary><p>z-index needs a positioned element (or a flex/grid item). Add <code>position: relative</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A big enough z-index always wins.</p><p><b>Reality:</b> It only wins inside its own stacking context.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only z-index creates stacking contexts.</p><p><b>Reality:</b> transform, opacity, filter, position fixed or sticky, isolation and more also do.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> z-index works on any element.</p><p><b>Reality:</b> It needs positioning, or the element must be a flex or grid item.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> translateZ(0) is a harmless performance trick.</p><p><b>Reality:</b> It creates a stacking context and a GPU layer.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Modals need huge z-index values.</p><p><b>Reality:</b> &lt;dialog&gt; with showModal() uses the top layer, no z-index needed.</p></div><h3>Mistakes to avoid</h3><ul><li>Escalating z-index numbers instead of finding the context.</li><li>Leaving transform or will-change on elements permanently.</li><li>Rendering modals deep inside transformed or sticky containers.</li><li>No shared z-index scale.</li><li>Forgetting z-index needs positioning.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>z-index only compares elements within the same stacking context. A stacking context is a group layered as one unit: its children are ordered inside it by z-index, then the whole group is placed among its siblings. So a dropdown with z-index 9999 inside a card that creates a context can still sit behind the next card, which comes later in the HTML. Contexts are often created by accident: transform, even translateZ(0), opacity below 1, filter, will-change, position fixed or sticky, position with a z-index, isolation and contain. First I check z-index applies at all, since it needs positioning or a flex or grid item, then walk up the ancestors to find the trapping one. The best fixes are the top layer, dialog.showModal() or the popover attribute, which sit above everything, or a portal to document.body; otherwise I remove the accidental context or raise the ancestor. I use isolation: isolate for components and a small z-index token scale to stop number escalation.</p><p>Close with: find the chapter the page is in; a bigger page number never helps.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is CSS anchor positioning?</summary><p>A newer CSS feature that positions an element relative to another (an anchor), useful for popovers and tooltips without JavaScript measurement.</p></details><details><summary>Does position: relative alone create a stacking context?</summary><p>No, only with a z-index other than auto (fixed and sticky always do).</p></details><details><summary>Why does a dialog in the top layer ignore z-index?</summary><p>The top layer is rendered above the entire document, outside normal stacking.</p></details><details><summary>How does isolation: isolate help?</summary><p>It creates a context without visual side effects, so a component's internal z-indexes cannot interact with the rest of the page.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why can z-index 9999 lose to z-index 1?</summary><h4>Answer</h4><p>They are in different stacking contexts; the 9999 element's ancestor context is below the other element.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Name three properties that create a stacking context.</summary><h4>Answer</h4><p>Any three of: transform, opacity &lt; 1, filter, position fixed/sticky, position with z-index, isolation: isolate, will-change, contain, mix-blend-mode.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which elements does z-index apply to?</summary><h4>Answer</h4><p>Positioned elements and flex or grid items.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you put a modal above everything without z-index?</summary><h4>Answer</h4><p>&lt;dialog&gt; with showModal() (the top layer).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does createPortal help with?</summary><h4>Answer</h4><p>Rendering overlays outside trapping ancestors, at document.body.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What property creates a stacking context on purpose with no side effects?</summary><h4>Answer</h4><p>isolation: isolate.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>z-index only competes inside a stacking context.</li><li>transform, opacity, filter, fixed/sticky and positioned z-index create contexts.</li><li>Find the trapping ancestor; never just raise the number.</li><li>Use the top layer or portals for overlays, isolation and a z-index scale to prevent issues.</li><li>z-index needs positioning or a flex/grid parent.</li><li>Remove leftover transforms and will-change.</li></ul><p><b>The one rule to remember:</b> Find the context first; the number only matters inside it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../css/flexbox-grid-centering.html">Flexbox vs Grid, and how to center anything</a> <span class="tag Easy">Easy</span></li><li><a href="../css/semantic-html-landmarks.html">Semantic HTML5 landmarks, and button vs clickable div</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/z-index-stacking-contexts">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/flex-grid-overflow-debugging.html"><small>Previous</small>Debugging Flexbox overflow and responsive Grid tracks</a><a class="next" href="../css/container-queries-product-card.html"><small>Next</small>Container queries for a reusable product card</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

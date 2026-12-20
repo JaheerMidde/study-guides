@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/real-user-monitoring">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/obs">Observability &amp; Tooling</a></li><li aria-current="page">real-user-monitoring</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">real-user-monitoring</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/monitoring">monitoring</a><a class="tag chip concept-chip" href="../../index.html#/tag/web-vitals">web vitals</a><a class="tag chip concept-chip" href="../../index.html#/tag/statistics">statistics</a></p>
+  <h1>Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling</h1>
+  <p class="lede">You will be able to collect performance data from real visits, send it without slowing the page, read it with percentiles instead of averages, and find the group of users who have a problem.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you collect Web Vitals from real users?</li><li>Why do you use percentiles and not averages?</li><li>When do you send the data?</li><li>How do you find the cause of a bad INP?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want to hear why lab tests are not enough, when the final values are known, why p75 is used, and how you split the data. Good sampling and attribution show experience.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>RUM</dt><dd>Real-user monitoring: measuring real visits in real browsers.</dd></div><div><dt>Lab test</dt><dd>A measurement on a test machine, such as Lighthouse.</dd></div><div><dt>Field data</dt><dd>Another word for data from real visits.</dd></div><div><dt>Percentile</dt><dd>A position in a sorted list. p75 means that 75% of values are the same or better.</dd></div><div><dt>p75, p95</dt><dd>The 75th and 95th percentile.</dd></div><div><dt>Distribution</dt><dd>How values are spread, from very good to very bad.</dd></div><div><dt>Sampling</dt><dd>Recording only a part of the visits, such as 10%.</dd></div><div><dt>Attribution</dt><dd>Extra data that says why, such as which element was slow.</dd></div><div><dt>Beacon</dt><dd>A small request that is sent even when the page is closing.</dd></div><div><dt>Segment</dt><dd>A group of visits, such as 'phones in India'.</dd></div><div><dt>Soft navigation</dt><dd>A page change inside a single-page app, without loading a new document.</dd></div><div><dt>CrUX</dt><dd>Public data from Chrome users, used by Google.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Measuring waiting time at a hospital</h4><p>A test patient on a quiet morning waits five minutes. That tells you little. You ask real patients all week. The average says twenty minutes, but it hides that most wait ten and some wait two hours. So you ask: how long do three out of four wait at most? And who waits longest?</p>
+    <ul><li><b>The test patient</b> A lab test.</li><li><b>Asking real patients</b> RUM.</li><li><b>'Three out of four wait at most…'</b> p75.</li><li><b>'Who waits longest?'</b> Segments.</li><li><b>Asking every tenth person</b> Sampling.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> The browser measures while the person uses the page<small>measure</small></div><div><b>2</b> Page, device and release are added<small>add context</small></div><div><b>3</b> One beacon is sent when the page is hidden<small>send once</small></div><div><b>4</b> The server calculates percentiles for each group<small>percentile</small></div><div><b>5</b> You compare releases and look at the worst group<small>compare</small></div></div>
+    <figcaption>The sending happens late on purpose. INP and CLS can get worse until the person leaves, so only then is the value final.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A lab test such as Lighthouse runs on one machine, with one network and no person. It is repeatable, so it is good for finding causes and for checks in CI. But your users have old phones, full trains and browser extensions. Real-user monitoring measures them directly. Google's <code>web-vitals</code> library does the difficult part and calls your function with LCP, INP and CLS.</p><p>You then have thousands of values, and you need one number. The average is a bad choice, because a few extreme values move it, and it describes nobody. Sort the values instead, and take the one at 75%. Three of four visits are as good as this or better. This is p75, the usual measure for Web Vitals. Look at p95 too, to see the people with the worst experience. And percentiles cannot be averaged: the p75 of a week is not the average of seven daily values.</p><p>The number alone does not help you fix anything. Add context: the type of page, the device, the country, the release. Then split. Often the total looks fine, but one page on cheap phones is bad. The attribution version of the library also tells you which element was the LCP and which button was slow. At high traffic, you do not need every visit. A random 10% gives nearly the same percentile at a tenth of the cost. Decide by visit and not by event, so that the data of one visit stays together.</p><h3>Step 1: Collect with web-vitals</h3>
+      <p><b>What:</b> <code>onLCP</code>, <code>onINP</code>, <code>onCLS</code> from <code>web-vitals/attribution</code>. <b>Why:</b> Measuring these correctly yourself is surprisingly hard.</p>
+      
+  
+  
+  
+  <h4>Lab and field</h4><div class="scroll" tabindex="0" role="region" aria-label="Lab and field"><table>
+  <thead><tr><td></td><th scope="col">Lab (Lighthouse)</th><th scope="col">Field (RUM)</th></tr></thead>
+  <tbody><tr><th scope="row">Who</th><td>One test machine</td><td>Real people</td></tr><tr><th scope="row">Same result each time?</th><td>Nearly</td><td>No, you need many visits</td></tr><tr><th scope="row">Before the release?</th><td>Yes</td><td>No</td></tr><tr><th scope="row">INP</th><td>Only with scripted clicks</td><td>Yes</td></tr><tr><th scope="row">Good for</th><td>Finding causes, CI budgets</td><td>Setting priorities, proving success</td></tr></tbody></table></div>
+  <p>If they disagree, believe the field, and use the lab to find the reason.</p><h3>Step 2: Add a little context</h3>
+      <p><b>What:</b> Page type (not the full URL), device class, connection, release. <b>Why:</b> Without it you cannot find the group with the problem.</p>
+      
+  
+  
+  
+  <h3>Step 3: Send once, at the right moment</h3>
+      <p><b>What:</b> On <code>visibilitychange</code> to hidden, with <code>sendBeacon</code>. <b>Why:</b> <code>unload</code> is not reliable on phones, and the values are final only at the end.</p>
+      
+  
+  
+  
+  <h3>Step 4: Sample by visit</h3>
+      <p><b>What:</b> Decide once per visit, and store the rate with the data. <b>Why:</b> It lowers cost and keeps one visit complete. You can calculate the totals later.</p>
+      
+  
+  
+  
+  <h3>Step 5: Read percentiles for each group</h3>
+      <p><b>What:</b> p75 by page type and device, compared by release. <b>Why:</b> One total number hides the problem.</p>
+      
+  
+  
+  
+  <h4>Which number to use?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which number to use?"><table>
+  <thead><tr><th scope="col">Number</th><th scope="col">Tells you</th><th scope="col">Be careful</th></tr></thead>
+  <tbody><tr><th scope="row">Average</th><td>Total time, for cost questions</td><td>A few extreme visits change it</td></tr><tr><th scope="row">p50</th><td>The typical visit</td><td>Half of the people are slower</td></tr><tr><th scope="row">p75</th><td>What most people get</td><td>The target for Web Vitals</td></tr><tr><th scope="row">p95</th><td>The worst experiences</td><td>Needs more data to be stable</td></tr></tbody></table></div>
+  <p>With fewer than a few hundred visits in a group, do not trust small changes.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The same visits, three numbers, three stories:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> lcp = [<span class="n">1.2</span>, <span class="n">1.3</span>, <span class="n">1.4</span>, <span class="n">1.5</span>, <span class="n">1.6</span>, <span class="n">1.8</span>, <span class="n">2.0</span>, <span class="n">2.2</span>, <span class="n">9.0</span>, <span class="n">12.0</span>]; <span class="c">// seconds</span>
+<span class="k">const</span> p = (list, q) =&gt; [...list].<span class="f">sort</span>((a, b) =&gt; a - b)[Math.<span class="f">ceil</span>(list.length * q) - <span class="n">1</span>];
+<span class="k">const</span> average = lcp.<span class="f">reduce</span>((a, b) =&gt; a + b) / lcp.length;
+console.<span class="f">log</span>(<span class="s">'average:'</span>, average.<span class="f">toFixed</span>(<span class="n">1</span>), <span class="s">'| p50:'</span>, <span class="f">p</span>(lcp, <span class="n">0.5</span>), <span class="s">'| p75:'</span>, <span class="f">p</span>(lcp, <span class="n">0.75</span>), <span class="s">'| p95:'</span>, <span class="f">p</span>(lcp, <span class="n">0.95</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">average: 3.4 | p50: 1.6 | p75: 2.2 | p95: 12</pre><p>No visit took about 3.4 seconds. p75 says that most are fine, and p95 shows that some people wait very long.</p></div>
+  <h3>Step 6: Close the loop</h3>
+      <p><b>What:</b> Reproduce in the lab, fix, release, and compare the same group again. <b>Why:</b> Only the field shows that the fix helped real people.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> The truth about speed for your own users, and a way to prove that a fix worked.</p><p><b>What it does not:</b> It shows where the problem is, but not always why. And people who left before the page loaded may be missing from the data.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Speed and business numbers</h3><p>Once you're comfortable with the basics, connect speed and business: compare the conversion of fast and slow visits. Say 'is connected with', not 'causes', until an experiment proves it.</p><h3>Performance in each release</h3><p>Make performance part of every release: compare p75 of the new and the old version in the first hours, and stop the rollout if it gets clearly worse.</p><h3>Storing distributions</h3><p>Store histograms and not finished percentiles. Histograms can be added together for any period or group.</p><h3>Single-page apps</h3><p>In a single-page app, page changes do not create a new LCP. Measure your own time from the click to the finished view.</p><h3>Read the data</h3><ul><li><b>Total p75 LCP: 2.3 s.</b> Good. Do not stop here.</li><li><b>Phones, product page: 4.4 s.</b> This is the problem.</li><li><b>LCP element: the main photo, requested late.</b> This is the cause. Put it in the HTML with high priority.</li></ul>
+  <h4>Traps in performance data</h4><div class="scroll" tabindex="0" role="region" aria-label="Traps in performance data"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">LCP got worse after you made a slow page usable</th><td>People on slow phones now stay and are counted</td><td>Look at the number of visits in each group, too</td></tr><tr><th scope="row">INP is missing for many visits</th><td>Nobody clicked</td><td>Normal. Count how many have a value</td></tr><tr><th scope="row">LCP of 60 seconds</th><td>The page was opened in a background tab</td><td><code>web-vitals</code> handles this. Check your own measurements</td></tr><tr><th scope="row">The numbers differ from CrUX</th><td>Other browsers and other periods</td><td>Compare trends, not exact values</td></tr><tr><th scope="row">p75 jumps every day</th><td>Too few visits in this group</td><td>Use a longer period or a larger group</td></tr></tbody></table></div>
+  <p>The first row is called survivorship bias: you only measure those who stayed.</p>
+  
+  <h3>What to send, and what not</h3><ul><li><b>Yes.</b> Metric, value, page type, device class, release, sample rate, slow element.</li><li><b>No.</b> Full URLs with ids or tokens, names, text typed by users.</li></ul>
+  <h3>What to measure</h3><ul><li>p75 and number of visits for each page type and device.</li><li>Size and time cost of the monitoring script itself.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> seed = <span class="n">7</span>; <span class="k">const</span> random = () =&gt; (seed = (seed * <span class="n">16807</span>) % <span class="n">2147483647</span>) / <span class="n">2147483647</span>;
+<span class="k">const</span> all = Array.<span class="k">from</span>({ length: <span class="n">50000</span> }, () =&gt; <span class="n">800</span> + <span class="n">1500</span> * -Math.<span class="f">log</span>(<span class="f">random</span>()));
+<span class="k">const</span> p75 = (l) =&gt; [...l].<span class="f">sort</span>((a, b) =&gt; a - b)[Math.<span class="f">ceil</span>(l.length * <span class="n">0.75</span>) - <span class="n">1</span>];
+<span class="k">const</span> full = <span class="f">p75</span>(all), sample = <span class="f">p75</span>(all.<span class="f">filter</span>(() =&gt; <span class="f">random</span>() &lt; <span class="n">0.1</span>));
+console.<span class="f">log</span>(<span class="s">'difference below 3%:'</span>, Math.<span class="f">abs</span>(sample - full) / full &lt; <span class="n">0.03</span>);</code></pre></div><p><b>You should see:</b> <code>difference below 3%: true</code>. One visit in ten gives nearly the same p75.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains when values are final, uses p75 with segments, samples by visit, uses attribution to find the cause, and knows that those who left are missing.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://github.com/GoogleChrome/web-vitals" target="_blank" rel="noopener noreferrer">web-vitals library</a></li><li><a href="https://web.dev/articles/lab-and-field-data-differences" target="_blank" rel="noopener noreferrer">web.dev: Why lab and field data can be different</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon" target="_blank" rel="noopener noreferrer">MDN: Navigator.sendBeacon()</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>One total number can hide the problem:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Collect, sample and send Web Vitals</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { onLCP, onINP, onCLS } <span class="k">from</span> <span class="s">'web-vitals/attribution'</span>;
+
+<span class="k">const</span> RATE = <span class="n">0.1</span>;                                          <span class="c">// 10% of visits</span>
+
+<span class="c">// Decide once for each visit, so its data stays together</span>
+<span class="k">function</span> <span class="f">isSampled</span>() {
+  <span class="k">let</span> value = sessionStorage.<span class="f">getItem</span>(<span class="s">'rum'</span>);
+  <span class="k">if</span> (value === <span class="n">null</span>) {
+    value = Math.<span class="f">random</span>() &lt; RATE ? <span class="s">'1'</span> : <span class="s">'0'</span>;
+    sessionStorage.<span class="f">setItem</span>(<span class="s">'rum'</span>, value);
+  }
+  <span class="k">return</span> value === <span class="s">'1'</span>;
+}
+
+<span class="k">const</span> pageType = () =&gt;                                     <span class="c">// a type, not the full URL</span>
+  location.pathname.<span class="f">startsWith</span>(<span class="s">'/product/'</span>) ? <span class="s">'product'</span> : location.pathname === <span class="s">'/'</span> ? <span class="s">'home'</span> : <span class="s">'other'</span>;
+
+<span class="k">if</span> (<span class="f">isSampled</span>()) {
+  <span class="k">const</span> latest = <span class="k">new</span> <span class="f">Map</span>();                                <span class="c">// the newest value of each metric</span>
+
+  <span class="k">const</span> keep = (why) =&gt; (metric) =&gt; latest.<span class="k">set</span>(metric.name, {
+    name: metric.name,
+    value: Math.<span class="f">round</span>(metric.value * <span class="n">1000</span>) / <span class="n">1000</span>,
+    rating: metric.rating,                                 <span class="c">// good, needs-improvement, poor</span>
+    why: <span class="f">why</span>(metric.attribution),
+  });
+  <span class="f">onLCP</span>(<span class="f">keep</span>((a) =&gt; a.target));                            <span class="c">// which element was the largest?</span>
+  <span class="f">onINP</span>(<span class="f">keep</span>((a) =&gt; a.interactionTarget));                 <span class="c">// which button was slow?</span>
+  <span class="f">onCLS</span>(<span class="f">keep</span>((a) =&gt; a.largestShiftTarget));                <span class="c">// what jumped?</span>
+
+  <span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, () =&gt; {
+    <span class="k">if</span> (document.visibilityState !== <span class="s">'hidden'</span> || latest.size === <span class="n">0</span>) <span class="k">return</span>;
+    navigator.<span class="f">sendBeacon</span>(<span class="s">'/rum'</span>, JSON.<span class="f">stringify</span>({
+      page: <span class="f">pageType</span>(),
+      device: <span class="f">matchMedia</span>(<span class="s">'(pointer: coarse)'</span>).matches ? <span class="s">'touch'</span> : <span class="s">'desktop'</span>,
+      network: navigator.connection?.effectiveType ?? <span class="s">'unknown'</span>,
+      release: window.__RELEASE__,
+      rate: RATE,                                          <span class="c">// one visit stands for 1 / rate</span>
+      metrics: [...latest.<span class="f">values</span>()],
+    }));
+    latest.<span class="f">clear</span>();
+  });
+}
+
+<span class="c">/* On the server (PostgreSQL)
+SELECT page, device, release, count(*) AS visits,
+       percentile_cont(0.75) WITHIN GROUP (ORDER BY value) AS p75
+FROM rum WHERE metric = 'LCP' AND day &gt; now() - interval '7 days'
+GROUP BY page, device, release HAVING count(*) &gt; 300 ORDER BY p75 DESC; */</span></code></pre></div>
+    
+    <div class="notes"><p>The decision to sample is made once and stored for the visit.</p><p><code>attribution</code> says which element or button is responsible. This saves hours of searching.</p><p>A metric can be reported more than once. The Map keeps the newest value.</p><p>Everything is sent in one beacon when the page is hidden. If people come back and something changes, a second one follows.</p><p>The query calculates p75 for each group and ignores groups with too few visits.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Split before you decide</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> visits = [
+  ...<span class="f">Array</span>(<span class="n">80</span>).<span class="f">fill</span>({ device: <span class="s">'desktop'</span>, lcp: <span class="n">1.6</span> }),
+  ...<span class="f">Array</span>(<span class="n">20</span>).<span class="f">fill</span>({ device: <span class="s">'phone'</span>, lcp: <span class="n">5.1</span> }),
+];
+<span class="k">const</span> p75 = (list) =&gt; list.<span class="f">map</span>((v) =&gt; v.lcp).<span class="f">sort</span>((a, b) =&gt; a - b)[Math.<span class="f">ceil</span>(list.length * <span class="n">0.75</span>) - <span class="n">1</span>];
+console.<span class="f">log</span>(<span class="s">'all:'</span>, <span class="f">p75</span>(visits));
+<span class="k">for</span> (<span class="k">const</span> [device, list] <span class="k">of</span> Object.<span class="f">entries</span>(Object.<span class="f">groupBy</span>(visits, (v) =&gt; v.device)))
+  console.<span class="f">log</span>(device + <span class="s">':'</span>, <span class="f">p75</span>(list), <span class="s">'('</span> + list.length + <span class="s">' visits)'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>all: 1.6
+desktop: 1.6 (80 visits)
+phone: 5.1 (20 visits)</samp></pre>
+    <div class="notes"><p>The total is green, while every phone user has a bad experience.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/real-user-monitoring">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Find the mistake</h4><p><b>Task:</b> A report says: 'The p75 for the week is 2.4 s, the average of the seven daily p75 values.' What is wrong?</p>
+      <details><summary>Show a hint</summary><p>Can percentiles be averaged?</p></details><details><summary>Show the answer</summary><p>No. Days have different numbers of visits and distributions. Calculate p75 from all visits or from combined histograms.</p></details></div><div class="exercise"><h4>Exercise 2: Surprising result</h4><p><b>Task:</b> You make the page 40% smaller. Now many more visits from slow countries appear, and p75 becomes worse. Was it a mistake?</p>
+      <details><summary>Show a hint</summary><p>Who was missing before?</p></details><details><summary>Show the answer</summary><p>No. People who used to leave are now included. Compare the same groups and look at the number of visits.</p></details></div><div class="exercise"><h4>Exercise 3: Choose the moment</h4><p><b>Task:</b> Why not send INP two seconds after the page has loaded?</p>
+      <details><summary>Show a hint</summary><p>Can it still change?</p></details><details><summary>Show the answer</summary><p>The slowest interaction may come later. Send the last known value when the page is hidden.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A green Lighthouse score means fast for users.</p><p><b>Reality:</b> It is one test on one machine.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need data from every visit.</p><p><b>Reality:</b> A random part gives nearly the same percentile for much less money.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The average is good enough.</p><p><b>Reality:</b> It can describe a visit that nobody had.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>unload</code> is the right time to send.</p><p><b>Reality:</b> It often does not run on phones. Use <code>visibilitychange</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Percentiles can be averaged.</p><p><b>Reality:</b> They cannot. Combine the raw data or histograms.</p></div><h3>Mistakes to avoid</h3><ul><li>Looking only at the total.</li><li>Storing full URLs with personal data.</li><li>Deciding about sampling separately for each event.</li><li>Changing many things at once, so nobody knows what helped.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>Lab tests are good for finding causes and for CI, but they don't tell me what real people experience. So I collect Web Vitals in the browser with the web-vitals library. INP and CLS can change until the end of the visit, so I keep the latest values and send them in one beacon when the page becomes hidden, not on unload. I add page type, device class and release, but no personal data. I read the results with percentiles. An average is moved by a few extreme visits, and p75 tells me what three of four people get or better. I also look at p95. Then I split by page and device, because a good total can hide that all phone users are slow. Attribution tells me which element or button was responsible. With high traffic I sample, for example, ten percent, decided once for each visit. After a fix I compare the same group by release. And I remember that people who left early are missing, so a better page can even make the numbers look worse at first.</p><p>Use the example with ten visits: an average that nobody experienced.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you find the cause of a bad INP?</summary><p>Attribution gives the button and the phase: waiting, running the handler, or painting. Then reproduce it with a slowed-down CPU.</p></details><details><summary>How do you measure page changes in a single-page app?</summary><p>Set a mark at the click and another when the new content is painted, and send the difference as your own metric.</p></details><details><summary>How much data is enough?</summary><p>A few hundred visits for a first p75 in a group, and more for p95.</p></details><details><summary>Do you need consent?</summary><p>It depends on the law and what you store. Ask the privacy team, and collect as little as possible.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does p75 = 2.2 s mean?</summary><h4>Answer</h4><p>Three out of four visits took 2.2 seconds or less.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> When are INP and CLS final?</summary><h4>Answer</h4><p>When the person leaves or hides the page.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why use <code>sendBeacon</code>?</summary><h4>Answer</h4><p>The data is sent in the background, even while the page is closing.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How should you sample?</summary><h4>Answer</h4><p>Randomly and once for each visit, and store the rate.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is attribution?</summary><h4>Answer</h4><p>Extra data that says which element or interaction caused the value.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which wins if lab and field disagree?</summary><h4>Answer</h4><p>The field. Use the lab to find out why.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Measure real visits, and send when the page is hidden.</li><li>p75 for most people, p95 for the worst.</li><li>Split by page, device and release.</li><li>Sample by visit.</li><li>Never average percentiles.</li><li>People who left are missing from the data.</li></ul><p><b>The one rule to remember:</b> Ask real visits, sort the answers, and look at who waits longest.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../obs/vitals.html">What are Core Web Vitals?</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/frontend-observability.html">What observability means for a frontend: logs, errors, metrics and traces, and why users cannot tell you what broke</a> <span class="tag Easy">Easy</span></li><li><a href="../obs/shipping-safely.html">Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/observability-and-monitoring">Observability and monitoring</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/real-user-monitoring">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../obs/vitals.html"><small>Previous</small>What are Core Web Vitals?</a><a class="next" href="../obs/frontend-error-monitoring.html"><small>Next</small>Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>useState vs useRef: which one, and why a ref does not re-render · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/usestate-vs-useref">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">usestate-vs-useref</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">usestate-vs-useref</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a></p>
+  <h1>useState vs useRef: which one, and why a ref does not re-render</h1>
+  <p class="lede">You will know <b>exactly when to pick <code>useState</code> vs <code>useRef</code></b>, <b>why mutating <code>ref.current</code> never triggers a re-render</b>, <b>the 3 real jobs of <code>useRef</code></b> (DOM nodes, mutable timers/IDs, previous values), and <b>the golden rule: never read or write <code>ref.current</code> during render</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <code>useState</code> and <code>useRef</code>?</li><li>Why doesn't mutating <code>ref.current</code> trigger a re-render?</li><li>Why is <code>useRef(0)</code> better than a plain <code>let count = 0</code> inside a component?</li><li>What are the dangers of reading or writing <code>ref.current</code> during render?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Easy React check. Interviewers want clarity on: <b>persistence across renders</b> (both persist), <b>re-render trigger</b> (only <code>useState</code> notifies React), <b>immutability vs mutation</b>, <b>DOM access (<code>focus</code>, <code>scrollIntoView</code>, <code>measure</code>)</b>, and why reading <code>ref.current</code> in JSX causes stale UI.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>useState</code></dt><dd>Stores reactive UI state. Calling <code>setState(next)</code> tells React <b>'re-render me with this new value'</b>.</dd></div><div><dt><code>useRef(initial)</code></dt><dd>Returns a plain mutable box <code>{ current: initial }</code> that <b>persists across renders</b> — changing <code>.current</code> does <b>NOT</b> trigger a re-render.</dd></div><div><dt>Plain local variable (<code>let x = 0</code>)</dt><dd>Recreated from scratch on <b>every single render</b> — forgets everything between renders.</dd></div><div><dt>Module-level variable</dt><dd>Shared across <b>ALL instances</b> of the component (and across users in SSR) — huge bug if used for instance state.</dd></div><div><dt>Re-render trigger</dt><dd>A React state setter (<code>setState</code>) schedules a render; plain property assignment (<code>obj.current = 5</code>) is just normal JS that React never observes.</dd></div><div><dt>DOM ref (<code>&lt;input ref={el} /&gt;</code>)</dt><dd>React assigns the real DOM element to <code>el.current</code> after commit (and resets it to <code>null</code> on unmount).</dd></div><div><dt>Mutable escape hatch</dt><dd>Storing non-visual values that must survive renders without repainting UI: timer IDs (<code>setInterval</code>), <code>AbortController</code>, latest callback, or <code>lastQuery</code>.</dd></div><div><dt>Tearing / impure render</dt><dd>Reading/writing <code>ref.current</code> during render breaks React's purity assumption (causes inconsistent UI under StrictMode &amp; concurrent rendering).</dd></div><div><dt>Callback ref (<code>ref={node =&gt; ...}</code>)</dt><dd>Passing a function instead of a ref object — runs <b>immediately</b> whenever a DOM node mounts or unmounts (great for measuring conditionally rendered elements).</dd></div><div><dt><code>forwardRef</code> / React 19 <code>ref</code> prop</dt><dd>React 19 lets custom components receive <b><code>ref</code> as a regular prop</b> without wrapping in <code>forwardRef</code>!</dd></div><div><dt>Snapshot vs live box</dt><dd><code>useState</code> gives each render its own immutable <b>snapshot</b>; <code>useRef</code> is a single <b>live mutable object</b> shared across all renders.</dd></div><div><dt><code>useImperativeHandle</code></dt><dd>Exposes only a narrow imperative API (<code>focus()</code>, <code>scrollToTop()</code>) instead of leaking the whole raw DOM node to parents.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A scoreboard on the wall vs a coach's private pocket notepad</h4><p>This explains <code>useState</code> vs <code>useRef</code> vs <code>let x</code> instantly.</p>
+    <ul><li><b><code>useState</code> (stadium scoreboard)</b> Changing the score flashes the lights so <b>every fan (the UI)</b> sees the update immediately.</li><li><b><code>useRef</code> (coach's pocket notepad)</b> Survives the whole game (across renders), yet scribbling a timer ID or note inside does <b>NOT</b> make the crowd re-read the scoreboard.</li><li><b><code>let x = 0</code> (sticky note tossed away)</b> Thrown in the bin and rewritten fresh at the start of every play (every render).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Does the value need to update <b>what appears on screen</b>?<small>both persist</small></div><div><b>2</b> YES -&gt; <b><code>useState</code></b> (schedules re-render, immutable snapshot)<small>only state renders</small></div><div><b>3</b> NO, needs to persist across renders? -&gt; <b><code>useRef</code></b> (mutable box, silent)<small>DOM &amp; timer IDs</small></div><div><b>4</b> NO, recomputable each render? -&gt; <b>plain <code>const</code> variable</b><small>no render mutation</small></div><div><b>5</b> Always touch <code>ref.current</code> inside <b>effects or event handlers</b>, NOT render.<small>callback ref</small></div></div>
+    <figcaption>Both <code>useState</code> and <code>useRef</code> <b>remember values across renders</b> — <code>useState</code> <b>repaints the screen</b>; <code>useRef</code> is a <b>silent mutable box</b> for DOM nodes, timers, and non-visual bookkeeping.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Beginners often think <code>useRef</code> is only for touching DOM elements (<code>&lt;input ref={inputRef} /&gt;</code>). In reality, <b><code>useRef(initial)</code> is simply <code>{ current: initial }</code> created once and handed back on every render</b> — so it persists just like <code>useState</code>, except assigning <code>ref.current = next</code> is plain JavaScript mutation. React has <b>no setter notification</b> for <code>.current</code>, so React never schedules a re-render.</p><p>That makes <code>useRef</code> perfect for <b>values that must survive renders WITHOUT causing a re-render</b>: interval/timeout IDs, <code>AbortController</code> instances, WebSocket handles, DOM element handles (<code>focus()</code>, <code>scrollIntoView()</code>, <code>getBoundingClientRect()</code>), and 'isMounted' / latest-value boxes.</p><p>By contrast, anything the <b>user sees on screen</b> (count, text, open/closed, loading spinner) <b>must</b> live in <code>useState</code> — if you display <code>{countRef.current}</code> in JSX and increment <code>countRef.current++</code> on click, the number <b>stays stuck on screen</b> until some unrelated state change happens to trigger a re-render.</p><h3>Step 1: Compare <code>let x</code>, <code>useRef</code>, <code>useState</code>, and module variables</h3>
+      <p><b>What:</b> <code>let x</code> resets every render. Module <code>let x</code> leaks across <em>every instance</em> (and across SSR users). <code>useRef</code> persists <b>per instance</b>, silent. <code>useState</code> persists <b>per instance</b>, <b>triggers re-render</b>. <b>Why:</b> Always state this 4-way comparison in interviews — crystal clear.</p>
+      
+  
+  
+  
+  <h4>4 ways to hold a value inside a component</h4><div class="scroll" tabindex="0" role="region" aria-label="4 ways to hold a value inside a component"><table>
+  <thead><tr><th scope="col">Storage</th><th scope="col">Survives re-render?</th><th scope="col">Isolated per instance?</th><th scope="col">Triggers re-render?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>let x = 0</code> inside component</th><td><b>No</b> (resets)</td><td>Yes</td><td>No</td></tr><tr><th scope="row">Module-level <code>let x = 0</code></th><td>Yes</td><td><b>No (shared + SSR leak)</b></td><td>No</td></tr><tr><th scope="row"><b><code>useRef(0)</code></b></th><td><b>Yes</b></td><td><b>Yes</b></td><td><b>No</b> (silent)</td></tr><tr><th scope="row"><b><code>useState(0)</code></b></th><td><b>Yes</b></td><td><b>Yes</b></td><td><b>Yes</b> (updates UI)</td></tr></tbody></table></div>
+  <p>Reading <code>ref.current</code> sees the <b>latest live value immediately</b>; reading <code>useState</code> inside a handler sees that render's <b>immutable snapshot</b>.</p><h3>Step 2: Explain <em>why</em> <code>ref.current = x</code> doesn't re-render</h3>
+      <p><b>What:</b> React has no Proxy/getter watching <code>ref.current</code>. Only calling a state setter (<code>setState</code>) or <code>dispatch</code> enqueues an update in React's scheduler. <b>Why:</b> So mutating <code>ref.current</code> is instantaneous and synchronous (unlike queued <code>setState</code> snapshots).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Contrast live mutable ref box vs immutable state snapshot in JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> refBox = { current: <span class="n">0</span> };
+<span class="k">const</span> renderSnapshot = <span class="n">0</span>;
+refBox.current += <span class="n">1</span>;
+console.<span class="f">log</span>(<span class="s">'refBox.current (live!):'</span>, refBox.current, <span class="s">'| state snapshot:'</span>, renderSnapshot);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">refBox.current (live!): 1 | state snapshot: 0</pre><p>Because <code>refBox</code> is mutated in place, async callbacks reading <code>refBox.current</code> always see <code>1</code> — whereas React never re-renders until <code>setState</code> is called.</p></div>
+  <h3>Step 3: Use <code>useRef</code> for DOM elements safely</h3>
+      <p><b>What:</b> Attach <code>&lt;input ref={inputRef} /&gt;</code>. React populates <code>inputRef.current</code> <b>after commit</b> (during render it is <code>null</code>!) and clears it to <code>null</code> on unmount. <b>Why:</b> Always use optional chaining <code>inputRef.current?.focus()</code> inside event handlers/effects.</p>
+      
+  
+  
+  
+  <h3>Step 4: Use <code>useRef</code> for timer IDs, <code>AbortController</code> &amp; previous values</h3>
+      <p><b>What:</b> Example: stopwatch storing <code>timerRef.current = setInterval(...)</code> so <code>Stop</code> can call <code>clearInterval(timerRef.current)</code> even after 50 UI re-renders. <b>Why:</b> No extra re-render just to save an integer timer ID.</p>
+      
+  
+  
+  
+  <h3>Step 5: Follow the purity rule: never read/write <code>ref.current</code> in render</h3>
+      <p><b>What:</b> Rendering must be a pure function of props + state. Reading/writing <code>ref.current</code> inside JSX breaks <b>StrictMode</b>, causes <b>tearing</b> in concurrent React, and shows stale values. <b>Why:</b> Exception: lazy one-time initialization <code>if (ref.current === null) ref.current = createExpensiveObject()</code> (rare; prefer <code>useState(() =&gt; ...)</code>).</p>
+      
+  
+  
+  
+  <h3>Step 6: Know when a <b>callback ref</b> beats <code>useRef</code></h3>
+      <p><b>What:</b> When measuring an element rendered conditionally (<code>{open &amp;&amp; &lt;div ref={measure} /&gt;}</code>), <code>useEffect</code> with <code>[]</code> won't run when <code>open</code> toggles. A <b>callback ref</b> fires the exact instant the node mounts or unmounts. <b>Why:</b> In React 19, callback refs can even return a <b>cleanup function</b>.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact mental model separating reactive UI state (<code>useState</code>) from persistent non-visual / DOM references (<code>useRef</code>).</p><p><b>What it does not:</b> <code>useRef</code> is <b>not</b> a shortcut to 'avoid re-renders' for visible UI — displaying <code>ref.current</code> in JSX produces broken, frozen UI.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Callback refs &amp; React 19 ref cleanup functions</h3><p><b>Passing refs in React 19:</b> <code>forwardRef</code> is no longer needed in React 19 — custom components receive <code>ref</code> directly as a normal prop (Keep mentioning <code>forwardRef</code> for React 18 codebases.)</p><h3>React 19 <code>ref</code> as a regular prop (no more <code>forwardRef</code>)</h3><p><b>Callback refs with cleanup (React 19):</b> <code>ref={(node) =&gt; { obs.observe(node); return () =&gt; obs.disconnect(); }}</code> cleanly replaces pairing <code>useRef</code> + <code>useEffect</code> for DOM observers.</p><h3>Quick <code>useState</code> vs <code>useRef</code> picker</h3><ul><li><b>Visible on screen? (count, error, modal open).</b> Always <b><code>useState</code></b>.</li><li><b>Invisible &amp; persistent? (interval ID, <code>AbortController</code>, DOM node).</b> Always <b><code>useRef</code></b>.</li><li><b>Needs DOM measuring when conditionally mounted?.</b> Use a <b>callback ref</b> instead of <code>useEffect([])</code>.</li></ul><h3>Why module-level variables leak in SSR</h3><p><b>Never use module-level <code>let</code> variables</b> for component state in Next.js/SSR apps — one request leaks data directly into another user's render.</p><h3><code>useImperativeHandle</code> for narrow component APIs</h3><p><b>Latest-value ref pattern:</b> storing <code>latestCbRef.current = cb</code> inside an effect lets stable <code>setInterval</code>/subscription handlers call the newest callback without tearing down and restarting the timer (note: React 19.2 adds <code>useEffectEvent</code> for this).</p>
+  <h4><code>useState</code> vs <code>useRef</code> summary</h4><div class="scroll" tabindex="0" role="region" aria-label="useState vs useRef summary"><table>
+  <thead><tr><th scope="col">Aspect</th><th scope="col"><code>useState</code></th><th scope="col"><code>useRef</code></th></tr></thead>
+  <tbody><tr><th scope="row">Return value</th><td><code>[value, setter]</code></td><td><code>{ current: initial }</code></td></tr><tr><th scope="row">Update style</th><td>Immutable via setter (async batch)</td><td>Direct mutation (synchronous)</td></tr><tr><th scope="row">Triggers re-render?</th><td><b>Yes</b></td><td><b>No</b></td></tr><tr><th scope="row">Safe to read in JSX?</th><td><b>Yes</b></td><td><b>No</b> (frozen/stale UI)</td></tr><tr><th scope="row">Typical use</th><td>Displayed UI state</td><td>DOM nodes, timers, <code>AbortController</code>, prev value</td></tr></tbody></table></div>
+  <p>Reading <code>ref.current</code> immediately after <code>ref.current = 42</code> returns <b><code>42</code></b>; reading <code>state</code> right after <code>setState(42)</code> still returns the <b>old</b> snapshot.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Don't pass <code>useRef(new Heavy())</code>.</b> Unlike <code>useState(() =&gt; new Heavy())</code>, <code>useRef(expr)</code> <b>evaluates <code>expr</code> on every render</b> and throws it away after mount.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Audit:</b> grep JSX for <code>.current</code> — every occurrence inside returned JSX is almost always a bug.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> runs = <span class="n">0</span>; <span class="k">const</span> make = () =&gt; (++runs, <span class="s">'obj'</span>);
+<span class="c">// useRef(make()) runs make() every render (3x!), whereas lazy init runs ONCE (1x!)</span>
+<span class="f">make</span>(); <span class="f">make</span>(); <span class="f">make</span>();
+console.<span class="f">log</span>(<span class="s">'Wasted factory calls without lazy init:'</span>, runs - <span class="n">1</span>);</code></pre></div><p><b>You should see:</b> <code>Wasted factory calls without lazy init: 2</code> — guard heavy ref init with <code>if (ref.current === null)</code>!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain <b>why</b> <code>.current</code> doesn't re-render (no scheduler notification), catch the <b><code>useRef(expensiveCall())</code> wasted-init bug</b>, forbid reading/writing <b><code>ref.current</code> in JSX</b>, and mention <b>callback refs</b> &amp; <b>React 19 <code>ref</code> prop + cleanup</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/referencing-values-with-refs" target="_blank" rel="noopener noreferrer">React Docs: Referencing Values with Refs</a></li><li><a href="https://react.dev/learn/manipulating-the-dom-with-refs" target="_blank" rel="noopener noreferrer">React Docs: Manipulating the DOM with Refs</a></li><li><a href="https://react.dev/reference/react/useRef" target="_blank" rel="noopener noreferrer">React Docs: <code>useRef</code> API Reference</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the broken <code>countRef</code> in JSX against the safe lazy-init pattern for heavy objects:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Stopwatch combining useState + timer ref + DOM ref</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Stopwatch</span>() {
+  <span class="c">// UI state -&gt; displayed on screen (triggers re-render!)</span>
+  <span class="k">const</span> [seconds, setSeconds] = <span class="f">useState</span>(<span class="n">0</span>);
+
+  <span class="c">// Silent persistent boxes -&gt; NEVER displayed in JSX!</span>
+  <span class="k">const</span> intervalRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> startBtnRef = <span class="f">useRef</span>(<span class="n">null</span>);
+
+  <span class="k">function</span> <span class="f">start</span>() {
+    <span class="k">if</span> (intervalRef.current !== <span class="n">null</span>) <span class="k">return</span>; <span class="c">// guard double-start</span>
+    intervalRef.current = <span class="f">setInterval</span>(() =&gt; {
+      <span class="f">setSeconds</span>((s) =&gt; s + <span class="n">1</span>); <span class="c">// functional update avoids stale closure!</span>
+    }, <span class="n">1000</span>);
+  }
+
+  <span class="k">function</span> <span class="f">stop</span>() {
+    <span class="f">clearInterval</span>(intervalRef.current);
+    intervalRef.current = <span class="n">null</span>;
+    startBtnRef.current?.<span class="f">focus</span>(); <span class="c">// DOM action: move focus back cleanly</span>
+  }
+
+  <span class="c">// Always clean up timers on unmount!</span>
+  <span class="f">useEffect</span>(() =&gt; stop, []);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;p</span>&gt;Elapsed: {seconds}s&lt;/p&gt;
+      <span class="t">&lt;button</span> <span class="a">ref</span>={startBtnRef} <span class="a">onClick</span>={start}&gt;Start&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={stop}&gt;Stop&lt;/button&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>seconds</code> is in <b><code>useState</code></b> because changing it must repaint <code>&lt;p&gt;Elapsed: {seconds}s&lt;/p&gt;</code>.</p><p><code>intervalRef</code> is in <b><code>useRef</code></b> because the timer ID must survive re-renders without triggering extra renders itself.</p><p><code>startBtnRef</code> holds the real <code>&lt;button&gt;</code> DOM node after commit so <code>stop()</code> can move focus back imperatively.</p><p><code>useEffect(() =&gt; stop, [])</code> guarantees the interval clears cleanly if the component unmounts while running.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Avoid both: JSX ref display &amp; unguarded heavy init</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD 1: UI never updates when clicked!</span>
+<span class="k">const</span> countRef = <span class="f">useRef</span>(<span class="n">0</span>);
+<span class="k">return</span> &lt;button <span class="a">onClick</span>={() =&gt; countRef.current++}&gt;{countRef.current}<span class="t">&lt;/button</span>&gt;;
+
+<span class="c">// BAD 2: new HeavyEngine() runs on EVERY render even though discarded!</span>
+<span class="k">const</span> engineRef = <span class="f">useRef</span>(<span class="k">new</span> <span class="f">HeavyEngine</span>());
+
+<span class="c">// GOOD: lazy init runs ONLY once!</span>
+<span class="k">const</span> goodRef = <span class="f">useRef</span>(<span class="n">null</span>);
+<span class="k">if</span> (goodRef.current === <span class="n">null</span>) goodRef.current = <span class="k">new</span> <span class="f">HeavyEngine</span>();</code></pre></div>
+    
+    <div class="notes"><p>Remember <code>useState(() =&gt; new HeavyEngine())</code> supports a lazy initializer function natively; <code>useRef</code> does <b>not</b>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/usestate-vs-useref">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does <code>&lt;button onClick={() =&gt; ref.current++}&gt;{ref.current}&lt;/button&gt;</code> stay at <code>0</code>?</h4><p><b>Task:</b> Even though <code>console.log(ref.current)</code> prints <code>1, 2, 3</code>, the button still displays <code>0</code>. Why?</p>
+      <details><summary>Show a hint</summary><p>Does React watch <code>ref.current</code>?</p></details><details><summary>Show the answer</summary><p><b>No.</b> Mutating a plain object property never notifies React's scheduler to re-render. Put displayed values in <code>useState</code>!</p></details></div><div class="exercise"><h4>Exercise 2: Why can't <code>let timerId = null</code> replace <code>useRef(null)</code> in <code>Stopwatch</code>?</h4><p><b>Task:</b> <code>start()</code> saves <code>timerId = setInterval(...)</code>. 1 second later <code>setSeconds(1)</code> re-renders <code>Stopwatch</code>. What happens when the user clicks <code>Stop</code>?</p>
+      <details><summary>Show a hint</summary><p>What is <code>timerId</code> after re-render?</p></details><details><summary>Show the answer</summary><p><code>let timerId = null</code> <b>reset back to <code>null</code></b>, so <code>clearInterval(null)</code> does <b>nothing</b> — the timer runs forever.</p></details></div><div class="exercise"><h4>Exercise 3: Spot the wasted initialization</h4><p><b>Task:</b> A dev writes <code>const parserRef = useRef(buildHugeParser());</code>. How many times does <code>buildHugeParser()</code> execute across 10 re-renders?</p>
+      <details><summary>Show a hint</summary><p>Does <code>useRef</code> accept a lazy factory function?</p></details><details><summary>Show the answer</summary><p><b>10 times</b> <code>buildHugeParser()</code> is evaluated before <code>useRef</code> is even called — guard it with <code>if (parserRef.current === null)</code> (or use <code>useState(() =&gt; buildHugeParser())</code>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useRef</code> is only for referencing DOM elements.</p><p><b>Reality:</b> It's a general per-instance mutable box — great for timer IDs, <code>AbortController</code>, WebSockets, and non-visual flags too.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mutating <code>ref.current</code> eventually re-renders on the next batch.</p><p><b>Reality:</b> No — it <b>never</b> schedules a re-render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useRef(createExpensive())</code> only calls <code>createExpensive()</code> once.</p><p><b>Reality:</b> It calls it <b>every render</b> and discards the return value after mount.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Reading <code>ref.current</code> inside JSX is fine for performance.</p><p><b>Reality:</b> Causes stale/frozen UI and breaks purity under StrictMode &amp; concurrent rendering.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A module-level <code>let x</code> is a cleaner alternative to <code>useRef</code>.</p><p><b>Reality:</b> Module variables are shared across <b>every component instance</b> and leak across users in SSR.</p></div><h3>Mistakes to avoid</h3><ul><li>Displaying <code>ref.current</code> directly inside JSX expecting live UI updates.</li><li>Storing a <code>setInterval</code> ID in a plain <code>let</code> variable (resets to <code>null</code> on re-render).</li><li>Using <code>useRef(new HeavyClass())</code> without lazy <code>if (ref.current === null)</code> initialization.</li><li>Accessing <code>domRef.current</code> directly during render (it is still <code>null</code> until commit).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Both useState and useRef persist values per component instance across re-renders, unlike a plain local variable which resets every render or a module variable which leaks across instances and SSR users. The difference is reactivity: calling a useState setter schedules a re-render with an immutable snapshot, while useRef is just a plain { current } object whose mutation never notifies React. So I use useState for anything shown on screen and useRef for persistent non-visual values like interval IDs, AbortControllers, or DOM element handles — keeping ref.current out of JSX and render logic, and using lazy initialization if the ref holds an expensive object.</p><p>In React 19, custom components can also receive ref directly as a regular prop without forwardRef, and callback refs can return cleanup functions directly — which is much cleaner than pairing useRef with useEffect for ResizeObserver or IntersectionObserver.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why doesn't <code>ref.current = 5</code> trigger a re-render?</summary><p>React has no setter/Proxy observing <code>.current</code>; only calling <code>setState</code>/<code>dispatch</code> schedules a re-render.</p></details><details><summary>What happens if you pass <code>useRef(new Map())</code> or <code>useRef(expensive())</code>?</summary><p>The expression runs on every render and gets ignored after mount — initialize lazily with <code>if (ref.current === null)</code>.</p></details><details><summary>When is a callback ref better than <code>useRef</code>?</summary><p>When a DOM node mounts/unmounts conditionally (e.g. a modal or tooltip) and you need to measure or observe it immediately.</p></details><details><summary>Is <code>domRef.current</code> defined during render?</summary><p>No — React populates DOM refs during the commit phase after rendering.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does mutating <code>ref.current</code> trigger a React re-render?</summary><h4>Answer</h4><p><b>No</b> — only state setters (<code>setState</code> / <code>dispatch</code>) schedule re-renders.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What happens to a plain <code>let x = 0</code> inside a component on re-render?</summary><h4>Answer</h4><p>It resets to <code>0</code> on every render.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why must you NOT put displayed UI values inside <code>useRef</code>?</summary><h4>Answer</h4><p>React never re-renders on <code>.current</code> mutation, leaving the screen stale/frozen.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which hook supports a built-in lazy initializer function <code>useHook(() =&gt; expensive())</code>?</summary><h4>Answer</h4><p><code>useState</code> (NOT <code>useRef</code>!).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens if you store component state in a module-level <code>let</code> variable in SSR?</summary><h4>Answer</h4><p>It gets shared across <b>different component instances and different users</b>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> In React 19, what replaces wrapping components in <code>forwardRef</code>?</summary><h4>Answer</h4><p>Passing <b><code>ref</code> directly as a regular prop</b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>useState</code> = persistent + <b>re-renders</b>; <code>useRef</code> = persistent + <b>silent mutable box</b>.</li><li>Never put <b><code>ref.current</code> in JSX</b> or mutate it during render (pure renders).</li><li>Avoid <b><code>useRef(expensive())</code></b> — guard with <code>if (ref.current === null)</code>.</li><li>Use <b>callback refs</b> for conditionally mounted DOM nodes; in React 19, <code>ref</code> is just a prop.</li><li><code>let x</code> resets every render; module-level <code>let</code> leaks across instances &amp; SSR users.</li><li><code>ref.current</code> updates synchronously; <code>setState</code> provides the next render's snapshot.</li></ul><p><b>The one rule to remember:</b> On screen → <code>useState</code>. Persistent and silent (DOM, timers) → <code>useRef</code>. Never mix them in render.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/props-vs-state.html">Props vs state, lifting state up, and keeping state where it belongs</a> <span class="tag Easy">Easy</span></li><li><a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/usestate-vs-useref">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/virtual-dom-reconciliation-keys.html"><small>Previous</small>Virtual DOM, reconciliation and why list keys matter</a><a class="next" href="../react/what-causes-rerender.html"><small>Next</small>What makes a React component re-render (and what does not)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

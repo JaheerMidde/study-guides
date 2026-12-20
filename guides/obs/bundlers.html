@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How bundlers work: module graphs, tree shaking, code splitting and reading a bundle report · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/bundlers">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/obs">Observability &amp; Tooling</a></li><li aria-current="page">bundlers</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">bundlers</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/bundlers">bundlers</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/tooling">tooling</a><a class="tag chip concept-chip" href="../../index.html#/tag/modules">modules</a></p>
+  <h1>How bundlers work: module graphs, tree shaking, code splitting and reading a bundle report</h1>
+  <p class="lede">You will be able to explain what a bundler does step by step, why unused code sometimes stays in the bundle, how code is split into files, and how to read a bundle report and decide what to change.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does a bundler do?</li><li>How does tree shaking work, and when does it fail?</li><li>How do you split a bundle?</li><li>Your bundle grew by 300 KB. How do you find out why?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want the idea of the module graph first. Then tree shaking with its conditions (ES modules and no side effects), code splitting by route, and a practical story: you opened a report, found something large, and fixed it.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Module</dt><dd>One file that imports and exports code.</dd></div><div><dt>Bundler</dt><dd>A tool that turns many modules into a few files for the browser, such as Vite, webpack or Rollup.</dd></div><div><dt>Entry point</dt><dd>The file where the bundler starts.</dd></div><div><dt>Module graph</dt><dd>The map of all files and who imports whom.</dd></div><div><dt>Chunk</dt><dd>One output file.</dd></div><div><dt>Tree shaking</dt><dd>Leaving out exports that nobody uses.</dd></div><div><dt>Side effect</dt><dd>Something a file does just by being imported, such as changing a global or adding CSS.</dd></div><div><dt>Code splitting</dt><dd>Dividing the output, so a page loads only what it needs.</dd></div><div><dt>Dynamic import</dt><dd><code>import('./file.js')</code>: loads a file later, when it is needed.</dd></div><div><dt>Minification</dt><dd>Shortening names and removing spaces.</dd></div><div><dt>Content hash</dt><dd>A part of the file name that changes only when the content does.</dd></div><div><dt>Barrel file</dt><dd>An <code>index.js</code> that only re-exports other files.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Packing for a trip</h4><p>You start with 'two days by the sea' and note everything you need for it, and what those things need. You leave out what is on no list. You put the diving equipment in a second bag and collect it only if you really dive.</p>
+    <ul><li><b>The start: 'two days by the sea'</b> The entry point.</li><li><b>The list of things and what they need</b> The module graph.</li><li><b>Leaving things out</b> Tree shaking.</li><li><b>The second bag</b> Code splitting.</li><li><b>Looking into the bag before you go</b> The bundle report.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Start at the entry file and read its imports<small>entry</small></div><div><b>2</b> Follow every import and build the graph<small>graph</small></div><div><b>3</b> Mark which exports are really used<small>mark</small></div><div><b>4</b> Divide the graph into chunks at dynamic imports<small>split</small></div><div><b>5</b> Minify, add a hash to the name, write the files<small>write</small></div></div>
+    <figcaption>Everything depends on step 2. If you can imagine the graph, you can explain why something is in the bundle: there is a path of imports that leads to it.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Your project has thousands of small files, plus the packages you installed. A browser could load them one by one, but each import would be discovered only after the previous file has arrived. A bundler reads all of them first. It starts at the entry file, follows every import, and builds a map called the module graph. From this map it creates a few optimised files.</p><p>With the map it can also see what is not used. If you import only <code>debounce</code> from a library, the other functions can be left out. This is called tree shaking. It has two conditions. The code must use ES modules (<code>import</code> and <code>export</code>), because those can be understood without running them. CommonJS (<code>require</code>) is decided while running, so bundlers have to be careful. And the file must have no side effects. If a file changes something global when it is imported, removing it could break the app, so it stays. Packages can declare <code>&quot;sideEffects&quot;: false</code> to say that it is safe.</p><p>Finally, not everyone needs everything. A dynamic <code>import()</code> is a border in the graph: what is behind it goes into its own chunk and is loaded later. Good borders are routes, dialogs, editors and charts. To see the result, create a bundle report. It shows each package as a rectangle, and the area is its size. Look for three things: something large that the page doesn't need at the start, the same library twice, and a whole library where you use one function.</p><h3>Step 1: Read the graph</h3>
+      <p><b>What:</b> Ask 'who imports this?' Most tools can show the path. <b>Why:</b> Code is never in the bundle without a reason.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>A tiny bundler that builds the graph and marks what is used:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> files = {
+  <span class="s">'main.js'</span>: { imports: { <span class="s">'math.js'</span>: [<span class="s">'add'</span>] }, lazy: [<span class="s">'chart.js'</span>] },
+  <span class="s">'math.js'</span>: { exports: [<span class="s">'add'</span>, <span class="s">'multiply'</span>], imports: {} },
+  <span class="s">'chart.js'</span>: { exports: [<span class="s">'draw'</span>], imports: { <span class="s">'d3.js'</span>: [<span class="s">'scale'</span>] } },
+  <span class="s">'d3.js'</span>: { exports: [<span class="s">'scale'</span>, <span class="s">'map'</span>, <span class="s">'force'</span>], imports: {} },
+  <span class="s">'old.js'</span>: { exports: [<span class="s">'unused'</span>], imports: {} },
+};
+<span class="k">function</span> <span class="f">chunk</span>(entry, queue) {
+  <span class="k">const</span> used = {}, visit = (name) =&gt; {
+    <span class="k">for</span> (<span class="k">const</span> [dep, names] <span class="k">of</span> Object.<span class="f">entries</span>(files[name].imports)) { used[dep] = names; <span class="f">visit</span>(dep); }
+    <span class="k">for</span> (<span class="k">const</span> l <span class="k">of</span> files[name].lazy ?? []) queue.<span class="f">push</span>(l);
+  };
+  <span class="f">visit</span>(entry);
+  <span class="k">return</span> Object.<span class="f">entries</span>(used).<span class="f">map</span>(([f, names]) =&gt; f + <span class="s">' ('</span> + names + <span class="s">')'</span>);
+}
+<span class="k">const</span> queue = [<span class="s">'main.js'</span>];
+<span class="k">while</span> (queue.length) { <span class="k">const</span> entry = queue.<span class="f">shift</span>(); console.<span class="f">log</span>(entry, <span class="s">'-&gt;'</span>, <span class="f">chunk</span>(entry, queue).<span class="f">join</span>(<span class="s">', '</span>)); }</code></pre>
+  <p class="muted">You should see:</p><pre class="result">main.js -&gt; math.js (add)
+chart.js -&gt; d3.js (scale)</pre><p>Two chunks, because <code>chart.js</code> is loaded dynamically. <code>multiply</code> is not used, and <code>old.js</code> is never reached.</p></div>
+  <h3>Step 2: Help tree shaking</h3>
+      <p><b>What:</b> Use packages with ES modules, named imports, and <code>sideEffects</code> in your own packages. <b>Why:</b> The bundler removes only what is certainly unused.</p>
+      
+  
+  
+  
+  <h4>Why unused code stays in the bundle</h4><div class="scroll" tabindex="0" role="region" aria-label="Why unused code stays in the bundle"><table>
+  <thead><tr><th scope="col">Reason</th><th scope="col">Example</th><th scope="col">What to do</th></tr></thead>
+  <tbody><tr><th scope="row">CommonJS</th><td><code>lodash</code></td><td><code>lodash-es</code>, or a native function</td></tr><tr><th scope="row">Side effects</th><td>A file that changes <code>Array.prototype</code></td><td>Remove it, or mark only these files</td></tr><tr><th scope="row">Barrel file with side effects</th><td><code>import { Button } from './components'</code></td><td><code>sideEffects: false</code>, or import the file directly</td></tr><tr><th scope="row">Used in a way the tool cannot see</th><td><code>import * as icons; icons[name]</code></td><td>A map with only the icons you need</td></tr><tr><th scope="row">Classes</th><td>One method is used, all of them stay</td><td>Separate functions</td></tr></tbody></table></div>
+  <p>The fourth row often costs hundreds of KB, because every icon is included.</p><h3>Step 3: Split by route</h3>
+      <p><b>What:</b> Frameworks do this for each page. In a plain app, use <code>lazy(() =&gt; import('./Page'))</code>. <b>Why:</b> It is the largest gain for the least work.</p>
+      
+  
+  
+  
+  <h3>Step 4: Split heavy extras</h3>
+      <p><b>What:</b> Editor, chart, map, PDF: load them when they are needed. <b>Why:</b> Most visitors never open them.</p>
+      
+  
+  
+  
+  <h3>Step 5: Look at the report</h3>
+      <p><b>What:</b> Create it for the production build, and look at compressed sizes. <b>Why:</b> A guess is usually wrong. The report shows the truth.</p>
+      
+  
+  
+  
+  <h4>What you may see in a report</h4><div class="scroll" tabindex="0" role="region" aria-label="What you may see in a report"><table>
+  <thead><tr><th scope="col">You see</th><th scope="col">It means</th><th scope="col">Try</th></tr></thead>
+  <tbody><tr><th scope="row">A date library with all languages</th><td>Everything is imported</td><td><code>Intl</code>, or a smaller library</td></tr><tr><th scope="row">The same package twice</th><td>Two versions are installed</td><td>Align versions, then <code>npm dedupe</code></td></tr><tr><th scope="row">An editor in the start chunk</th><td>It is imported normally</td><td>Dynamic import</td></tr><tr><th scope="row">A very large 'vendor' file</th><td>All packages are in one chunk</td><td>Let the bundler split it by page</td></tr><tr><th scope="row">Old polyfills</th><td>The browser list is too old</td><td>Update Browserslist</td></tr></tbody></table></div>
+  <p>Always compare compressed sizes (gzip or Brotli). That is what people download. The browser still has to run the full size.</p><h3>Step 6: Set a limit in CI</h3>
+      <p><b>What:</b> Fail the check if the first load grows by more than, for example, 10 KB. <b>Why:</b> Bundles grow slowly, one harmless import at a time.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Smaller first downloads, good caching, and an explanation for every kilobyte.</p><p><b>What it does not:</b> It does not make slow code fast. And too many tiny chunks create chains of requests, so splitting also has a limit.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Budgets with owners</h3><p>Once you're comfortable with reports, set a budget for each page type in KB of JavaScript, based on your users' phones. Give every budget an owner.</p><h3>Checking new dependencies</h3><p>Review new dependencies before they arrive: size, ES modules, maintenance, and whether the platform already offers it.</p><h3>Chunks and caching</h3><p>Look at caching, too. Packages that change rarely should not be in the same file as code that changes daily.</p><h3>Development is not production</h3><p>Development and production may use different tools or settings. Run important tests against the production build.</p><h3>Find 200 KB in half an hour</h3><ul><li><b>1.</b> Create a report for the production build.</li><li><b>2.</b> Find the three largest packages on the start page.</li><li><b>3.</b> For each one ask: needed now, needed later, or not at all?</li></ul>
+  <h4>Bundle problems in real projects</h4><div class="scroll" tabindex="0" role="region" aria-label="Bundle problems in real projects"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The start page loads the admin area</th><td>One shared file imports it</td><td>Show the import path, then move the shared part</td></tr><tr><th scope="row">Splitting had no effect</th><td>The same module is also imported normally elsewhere</td><td>Remove the normal import</td></tr><tr><th scope="row">A chain of small requests</th><td>Dynamic imports inside dynamic imports</td><td>Preload the second one, or join them</td></tr><tr><th scope="row">All files change their hash with each release</th><td>A shared file contains ids or the build time</td><td>Move the changing part out</td></tr><tr><th scope="row">An error appears only in production</th><td>A file with side effects was removed</td><td>List it in <code>sideEffects</code>, for example <code>*.css</code></td></tr></tbody></table></div>
+  <p>The second row surprises many people. One normal import is enough to keep the module in the main chunk.</p>
+  
+  <h3>Bundlers in short</h3><ul><li><b>Vite.</b> Serves separate modules in development and creates an optimised build for production.</li><li><b>webpack.</b> Very flexible, with many plugins, common in older projects.</li><li><b>Rollup and Rolldown.</b> Good for libraries. Rolldown is the fast successor, written in Rust.</li><li><b>esbuild, Turbopack, Rspack.</b> Fast tools in Go or Rust, often used inside other tools.</li></ul>
+  <h3>What to measure</h3><ul><li>Compressed JavaScript for the first view of each page type.</li><li>Share of unused code in the Coverage panel.</li><li>Share of chunks that are still cached after a release.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> before = { react: <span class="n">45</span>, app: <span class="n">60</span>, editor: <span class="n">180</span>, dates: <span class="n">70</span> };
+<span class="k">const</span> after = { react: <span class="n">45</span>, app: <span class="n">60</span>, dates: <span class="n">4</span> };          <span class="c">// editor loads later, Intl instead of a library</span>
+<span class="k">const</span> total = (o) =&gt; Object.<span class="f">values</span>(o).<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
+console.<span class="f">log</span>(<span class="f">total</span>(before) + <span class="s">' KB -&gt;'</span>, <span class="f">total</span>(after) + <span class="s">' KB'</span>);</code></pre></div><p><b>You should see:</b> <code>355 KB -&gt; 109 KB</code>. Two decisions, and no line of the app's own code became shorter. The sizes are examples.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains the graph, names the conditions for tree shaking, chooses split points by user need, reads the report with compressed sizes, and protects the result with a limit in CI.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://webpack.js.org/guides/tree-shaking/" target="_blank" rel="noopener noreferrer">webpack: Tree Shaking</a></li><li><a href="https://vite.dev/guide/why.html" target="_blank" rel="noopener noreferrer">Vite: Why Vite</a></li><li><a href="https://web.dev/articles/reduce-javascript-payloads-with-code-splitting" target="_blank" rel="noopener noreferrer">web.dev: Reduce JavaScript payloads with code splitting</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A simple limit you can run in CI:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: A report, split points and imports that can be shaken</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// vite.config.js</span>
+<span class="k">import</span> { defineConfig } <span class="k">from</span> <span class="s">'vite'</span>;
+<span class="k">import</span> react <span class="k">from</span> <span class="s">'@vitejs/plugin-react'</span>;
+<span class="k">import</span> { visualizer } <span class="k">from</span> <span class="s">'rollup-plugin-visualizer'</span>;
+
+<span class="k">export</span> <span class="k">default</span> <span class="f">defineConfig</span>({
+  plugins: [
+    <span class="f">react</span>(),
+    process.env.REPORT &amp;&amp; <span class="f">visualizer</span>({ filename: <span class="s">'report.html'</span>, gzipSize: <span class="n">true</span>, brotliSize: <span class="n">true</span> }),
+  ],
+  build: { sourcemap: <span class="n">true</span> },
+});
+
+<span class="c">// App.jsx: borders in the graph</span>
+<span class="k">import</span> { lazy, Suspense, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> Admin = <span class="f">lazy</span>(() =&gt; <span class="k">import</span>(<span class="s">'./pages/Admin'</span>));            <span class="c">// one chunk for each route</span>
+<span class="k">const</span> loadEditor = () =&gt; <span class="k">import</span>(<span class="s">'./Editor'</span>);                  <span class="c">// 180 KB, rarely needed</span>
+<span class="k">const</span> Editor = <span class="f">lazy</span>(loadEditor);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Comment</span>() {
+  <span class="k">const</span> [editing, setEditing] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">if</span> (!editing) {
+    <span class="k">return</span> (
+      <span class="t">&lt;button</span>
+        <span class="a">onPointerEnter</span>={loadEditor}                            <span class="c">// start loading a little earlier</span>
+        <span class="a">onFocus</span>={loadEditor}
+        <span class="a">onClick</span>={() =&gt; <span class="f">setEditing</span>(<span class="n">true</span>)}
+      &gt;
+        Write a comment
+      <span class="t">&lt;/button</span>&gt;
+    );
+  }
+  <span class="k">return</span> &lt;Suspense <span class="a">fallback</span>={<span class="t">&lt;p</span>&gt;Loading editor…<span class="t">&lt;/p</span>&gt;}&gt;<span class="t">&lt;Editor</span> /&gt;<span class="t">&lt;/Suspense</span>&gt;;
+}
+
+<span class="c">// Imports that help tree shaking</span>
+<span class="k">import</span> { debounce } <span class="k">from</span> <span class="s">'lodash-es'</span>;                          <span class="c">// ES modules: only debounce</span>
+<span class="c">// import _ from 'lodash';                                     // CommonJS: everything</span>
+
+<span class="c">// Icons: only the ones you use</span>
+<span class="k">import</span> { Cart, User } <span class="k">from</span> <span class="s">'./icons'</span>;
+<span class="k">const</span> icons = { cart: Cart, user: User };                      <span class="c">// not: import * as icons</span>
+
+<span class="c">/* package.json of your own component library
+   &quot;type&quot;: &quot;module&quot;,
+   &quot;sideEffects&quot;: [&quot;*.css&quot;]        // everything else can be removed if it is not used
+
+   Create the report:  REPORT=1 npx vite build                                             */</span></code></pre></div>
+    
+    <div class="notes"><p>The report is created only on request, with compressed sizes.</p><p><code>lazy(() =&gt; import(...))</code> is a border in the graph. Everything that only <code>Editor</code> needs moves into its chunk.</p><p>The editor starts loading when the pointer or focus reaches the button, so the click feels fast. Calling <code>import()</code> twice loads the file only once.</p><p><code>lodash-es</code> uses ES modules, so only <code>debounce</code> and its helpers are included.</p><p><code>sideEffects</code> tells the bundler which files must stay even if nothing is imported from them.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Compare sizes with the main branch</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">check</span>(main, branch, { maxTotal, maxGrowth }) {
+  <span class="k">const</span> problems = [];
+  <span class="k">for</span> (<span class="k">const</span> page <span class="k">of</span> Object.<span class="f">keys</span>(branch)) {
+    <span class="k">const</span> growth = branch[page] - (main[page] ?? <span class="n">0</span>);
+    <span class="k">if</span> (branch[page] &gt; maxTotal) problems.<span class="f">push</span>(page + <span class="s">': '</span> + branch[page] + <span class="s">' KB is over the limit of '</span> + maxTotal);
+    <span class="k">else</span> <span class="k">if</span> (growth &gt; maxGrowth) problems.<span class="f">push</span>(page + <span class="s">': grew by '</span> + growth + <span class="s">' KB'</span>);
+  }
+  <span class="k">return</span> problems;
+}
+<span class="k">const</span> main = { home: <span class="n">110</span>, product: <span class="n">140</span> };
+<span class="k">const</span> branch = { home: <span class="n">112</span>, product: <span class="n">165</span> };
+console.<span class="f">log</span>(<span class="f">check</span>(main, branch, { maxTotal: <span class="n">170</span>, maxGrowth: <span class="n">10</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[ 'product: grew by 25 KB' ]</samp></pre>
+    <div class="notes"><p>The author sees it in the pull request, when it is still easy to change.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/bundlers">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: It is still there</h4><p><b>Task:</b> You changed a chart to <code>import('./Chart')</code>, but it is still in the main chunk. Why?</p>
+      <details><summary>Show a hint</summary><p>Is it imported in a second place?</p></details><details><summary>Show the answer</summary><p>Another file imports it normally, perhaps through an <code>index.js</code>. Find this path and change it.</p></details></div><div class="exercise"><h4>Exercise 2: Choose the borders</h4><p><b>Task:</b> Which parts of a shop would you split: header, product page, payment form, map of stores, 'add to cart' button?</p>
+      <details><summary>Show a hint</summary><p>What does everyone need at once?</p></details><details><summary>Show the answer</summary><p>Product page and payment form by route, and the map on demand. Header and button are needed immediately and are small.</p></details></div><div class="exercise"><h4>Exercise 3: Explain the growth</h4><p><b>Task:</b> A pull request adds one line, and the bundle grows by 280 KB. How do you find the reason?</p>
+      <details><summary>Show a hint</summary><p>Compare two reports.</p></details><details><summary>Show the answer</summary><p>Create reports for both versions, find the new package and the path that imports it. Often one function brings a whole library, so look for a smaller way.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Tree shaking removes all unused code.</p><p><b>Reality:</b> Only exports that are certainly unused, in ES modules without side effects.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> HTTP/2 makes bundling unnecessary.</p><p><b>Reality:</b> Many small files still create chains of imports and compress less well.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> More chunks are always better.</p><p><b>Reality:</b> Each border can add a waiting time. Split where users really separate.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The gzip size is all that matters.</p><p><b>Reality:</b> It decides the download. The phone must still read and run the full size.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Barrel files are free.</p><p><b>Reality:</b> They can pull in much more than you need and slow down development.</p></div><h3>Mistakes to avoid</h3><ul><li>Optimising without looking at a report.</li><li><code>import * as icons</code> with a name from data.</li><li>Splitting something everyone needs at once.</li><li>No limit in CI.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 80 seconds at a calm pace. Use your own words, not these.</p><p>A bundler starts at the entry file, follows every import and builds a module graph. From that it knows what's needed, and creates a few optimised files. Tree shaking leaves out exports nobody uses. It works with ES modules, because imports are clear without running the code, and only if a file has no side effects. So a CommonJS package, or a file that changes something global, stays in. Code splitting divides the graph at dynamic imports. I split by route first, then heavy extras like an editor or a map, and start loading them when the user points at the button. When a bundle grows, I create a report of the production build, look at compressed sizes, and ask three questions: is there something we don't need at the start, is the same library there twice, and do we import a whole library for one function? Then I follow the import path to the reason. One normal import somewhere else is enough to undo a split. To keep it small, a check in CI compares the size with the main branch.</p><p>Draw a small graph with four files. Tree shaking and splitting are then easy to explain.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is a content hash for?</summary><p>The name changes only with the content, so browsers can cache files for a year.</p></details><details><summary>Why is Vite fast in development?</summary><p>It serves modules one by one as the browser asks for them, so it doesn't build everything first.</p></details><details><summary>How do you avoid chains of requests?</summary><p>Preload chunks you will need for sure, and don't put a dynamic import inside another one without a reason.</p></details><details><summary>How do Server Components change this?</summary><p>Code of Server Components is never sent to the browser. Only Client Components and their imports are in the bundle.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is a module graph?</summary><h4>Answer</h4><p>The map of all files and their imports, starting at the entry.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What two things does tree shaking need?</summary><h4>Answer</h4><p>ES modules and files without side effects.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What creates a new chunk?</summary><h4>Answer</h4><p>A dynamic <code>import()</code>, such as a lazy route.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does <code>&quot;sideEffects&quot;: false</code> say?</summary><h4>Answer</h4><p>Files in this package can be removed if none of their exports are used.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What do you look for in a bundle report?</summary><h4>Answer</h4><p>Large things that are not needed at the start, duplicates, and whole libraries used for one function.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why can a dynamic import have no effect?</summary><h4>Answer</h4><p>The same module is also imported normally somewhere else.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Entry → graph → mark → split → write.</li><li>ES modules and no side effects for tree shaking.</li><li>Split by route, then heavy extras.</li><li>Report first, limit in CI.</li><li>There is always an import path to the reason.</li><li>Compressed size for the network, full size for the CPU.</li></ul><p><b>The one rule to remember:</b> Every kilobyte has a path that leads to it. Find the path, then decide if it should exist.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../obs/monorepos.html">Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean</a> <span class="tag Hard">Hard</span></li><li><a href="../obs/real-user-monitoring.html">Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling</a> <span class="tag Medium">Medium</span></li><li><a href="../web/page-load.html">How does a browser load a page?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/bundlers">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../obs/frontend-error-monitoring.html"><small>Previous</small>Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control</a><a class="next" href="../obs/monorepos.html"><small>Next</small>Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

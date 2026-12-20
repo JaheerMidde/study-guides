@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Debug a stale closure: a countdown that never goes below 59 · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/stale-closure-countdown">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">stale-closure-countdown</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">stale-closure-countdown</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/debugging">debugging</a></p>
+  <h1>Debug a stale closure: a countdown that never goes below 59</h1>
+  <p class="lede">You will be able to <b>diagnose and fix the classic React stale-closure countdown bug</b> (<code>60 → 59 → 59 → 59...</code>!) in <b>10 seconds</b>, explaining <b>exact render snapshots</b>, and comparing all <b>4 real fixes</b> (<b>functional updater</b>, <b><code>[count]</code> dep trade-off</b>, <b>latest-value <code>useRef</code></b>, and <b>React 19.2 <code>useEffectEvent</code></b>).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does <code>useEffect(() =&gt; { const id = setInterval(() =&gt; setCount(count - 1), 1000); return () =&gt; clearInterval(id); }, [])</code> drop from <code>60</code> to <code>59</code> and stay stuck at <code>59</code> forever?</li><li>Compare fixing it with <b><code>setCount(c =&gt; c - 1)</code></b> vs adding <b><code>[count]</code></b> to the deps array.</li><li>What if the interval also needs to call an <code>onFinish()</code> prop without resetting the timer?</li><li>How does <code>useEffectEvent</code> (React 19.2) clean up latest-value callbacks?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>One of the most famous practical React debugging interviews. Interviewers show a <code>setInterval(() =&gt; setCount(count - 1), 1000)</code> inside <code>useEffect([], ...)</code> and want you to trace <b>why it hits <code>59</code> and stops</b>, then pick the cleanest fix without restarting the interval every second.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Stale closure</dt><dd>A callback created on an older render that <b>captured that render's frozen variable snapshot</b> (e.g. <code>count = 60</code> forever).</dd></div><div><dt>Render snapshot</dt><dd>Every React render produces its own brand-new <code>const count</code> — <code>setCount</code> never mutates an earlier render's <code>count</code>!</dd></div><div><dt><code>setInterval</code> capture</dt><dd>With <code>deps = []</code>, <code>useEffect</code> runs only <b>once</b> on mount (render 1, <code>count = 60</code>), so every tick executes <code>setCount(60 - 1)</code> → <code>59</code> forever.</dd></div><div><dt>Functional updater</dt><dd><code>setCount((prev) =&gt; prev - 1)</code> — React passes the <b>latest committed/queued state</b> directly, so the closure never needs to capture <code>count</code>!</dd></div><div><dt>Timer drift / reset bug</dt><dd>Adding <code>[count]</code> to <code>deps</code> works logically, <b>but tears down and restarts <code>setInterval</code> on every single tick</b> (losing sub-second precision and wasting work).</dd></div><div><dt><code>Object.is(59, 59)</code> bailout</dt><dd>On ticks 2, 3, 4..., <code>setCount(59)</code> sees state is already <code>59</code>, so React even skips re-rendering.</dd></div><div><dt>Stop-at-zero guard</dt><dd><code>setCount((prev) =&gt; (prev &lt;= 1 ? 0 : prev - 1))</code> — or clearing interval when <code>prev === 0</code> (better: track <code>isRunning = count &gt; 0</code>!).</dd></div><div><dt>Latest-value <code>useRef</code></dt><dd>Saving <code>onFinishRef.current = onFinish</code> so an interval with stable deps always calls the newest <code>onFinish</code> prop without resetting the timer.</dd></div><div><dt><code>useEffectEvent</code> (React 19.2)</dt><dd>Official React hook separating <em>non-reactive event logic</em> (always reads latest props/state) from reactive effect dependencies.</dd></div><div><dt>Pure updater rule</dt><dd>Never put side effects (like calling <code>onFinish()</code> or <code>clearInterval()</code>) <b>inside</b> a <code>setCount(prev =&gt; ...)</code> updater. StrictMode calls updaters <b>twice</b>.</dd></div><div><dt>Target-timestamp timer</dt><dd>Production trick: store <code>endTime = Date.now() + 60_000</code> and compute <code>Math.max(0, Math.ceil((endTime - Date.now()) / 1000))</code> — <b>immune to background-tab throttling.</b></dd></div><div><dt><code>exhaustive-deps</code> warning</dt><dd>ESLint literally warned about missing <code>'count'</code> on line 1 — the stale closure happens the second you ignore that warning.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Reading an old photograph of a clock</h4><p>One picture explains why <code>60 → 59 → 59 → 59</code> happens every single time.</p>
+    <ul><li><b>Render 1 (<code>count = 60</code>)</b> You snap a Polaroid showing <b><code>60</code></b>, hand it to the <code>setInterval</code> worker, and tell them: <em>'Every second, set the clock to Polaroid minus 1.'</em></li><li><b>Every single tick forever</b> The worker looks at the same frozen Polaroid (<b><code>60</code></b>), subtracts <code>1</code>, and writes <b><code>59</code></b> again and again.</li><li><b>Functional updater (<code>c =&gt; c - 1</code>)</b> Instead of reading a Polaroid, the worker asks the <b>live scoreboard directly</b>: <em>'Take whatever is on the board right now and subtract 1.'</em></li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Mount (Render 1): <code>count</code> is <b><code>60</code></b><small>frozen snapshot</small></div><div><b>2</b> <code>useEffect([], ...)</code> creates <code>setInterval</code> closing over <b><code>count = 60</code></b><small><code>60 - 1 = 59</code></small></div><div><b>3</b> Tick 1 (1s): calls <code>setCount(60 - 1)</code> -&gt; UI becomes <b><code>59</code></b>.<small><code>c =&gt; c - 1</code></small></div><div><b>4</b> Tick 2, 3, 4...: STILL reads frozen <b><code>60</code></b> -&gt; <code>setCount(59)</code> -&gt; <b>stuck forever.</b><small>no side-effect in updater</small></div><div><b>5</b> Fix: <b><code>setCount((c) =&gt; Math.max(0, c - 1))</code></b> (removes <code>count</code> honestly)<small>latest ref / EffectEvent</small></div></div>
+    <figcaption>With <code>[]</code>, the interval captures <b>Render 1's frozen <code>count = 60</code></b> and calls <code>setCount(60 - 1)</code> forever — switch to the <b>functional updater <code>c =&gt; Math.max(0, c - 1)</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every time React renders, <code>const [count, setCount] = useState(60)</code> creates a brand-new local constant <code>count</code> for <b>that render only</b>. Because <code>useEffect(..., [])</code> runs <b>only once on mount</b>, the callback inside <code>setInterval</code> closes over Render 1's <b><code>count = 60</code></b>. On tick 1 it calls <code>setCount(60 - 1)</code> → <b><code>59</code></b>. On tick 2, tick 3, and tick 1,000, that <em>same</em> closure still sees <b><code>count = 60</code></b> and calls <code>setCount(59)</code> over and over — and React even bails out via <code>Object.is(59, 59)</code>!</p><p>There are <b>4 ways</b> to fix it — pick the cleanest one for the job: <b>(1) Functional updater (best for state):</b> <code>setCount((c) =&gt; Math.max(0, c - 1))</code> — removes <code>count</code> from deps honestly without restarting the interval. <b>(2) Add <code>[count]</code> to deps:</b> works, <em>but</em> tears down &amp; recreates <code>setInterval</code> every single second (slightly drifts if re-renders stall). <b>(3) Latest-value <code>useRef</code>:</b> great for calling an <code>onFinish()</code> prop without restarting the timer. <b>(4) React 19.2 <code>useEffectEvent</code>:</b> official ergonomic replacement for the latest-value ref pattern.</p><h3>Step 1: Trace the exact <code>60 → 59 → 59</code> execution</h3>
+      <p><b>What:</b> Render 1: <code>count = 60</code>, interval created capturing <code>60</code>. At <code>t = 1s</code>: <code>setCount(60 - 1)</code> → <code>59</code> (Render 2 happens, creating a <em>new</em> <code>count = 59</code>, yet the old interval never sees Render 2). At <code>t = 2s</code>: <code>setCount(60 - 1)</code> → <code>59</code>! <b>Why:</b> Clear, step-by-step trace nails the interview immediately.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Reproduce the exact <code>60 → 59 → 59 → 59</code> stale closure bug in plain Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> state = <span class="n">60</span>;
+<span class="k">const</span> render1Count = state; <span class="c">// frozen snapshot captured by useEffect([], ...)</span>
+<span class="k">const</span> setCount = (v) =&gt; { state = <span class="k">typeof</span> v === <span class="s">'function'</span> ? <span class="f">v</span>(state) : v; };
+<span class="k">const</span> buggyTick = () =&gt; <span class="f">setCount</span>(render1Count - <span class="n">1</span>);
+<span class="k">const</span> fixedTick = () =&gt; <span class="f">setCount</span>((c) =&gt; Math.<span class="f">max</span>(<span class="n">0</span>, c - <span class="n">1</span>));
+
+<span class="k">const</span> buggyLog = [];
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">4</span>; i++) { <span class="f">buggyTick</span>(); buggyLog.<span class="f">push</span>(state); }
+state = <span class="n">60</span>;
+<span class="k">const</span> fixedLog = [];
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">4</span>; i++) { <span class="f">fixedTick</span>(); fixedLog.<span class="f">push</span>(state); }
+console.<span class="f">log</span>(<span class="s">'Buggy:'</span>, buggyLog, <span class="s">'| Fixed:'</span>, fixedLog);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Buggy: [ 59, 59, 59, 59 ] | Fixed: [ 59, 58, 57, 56 ]</pre><p>Exact reproduction. Closing over <code>render1Count</code> pins state to <b><code>59</code></b> forever; the functional updater counts cleanly <b><code>59, 58, 57, 56</code></b>.</p></div>
+  <h3>Step 2: Apply Fix #1 (Best): Functional updater</h3>
+      <p><b>What:</b> <code>setCount((prev) =&gt; (prev &gt; 0 ? prev - 1 : 0));</code> — React hands your updater the <b>latest</b> state value on every tick. <b>Why:</b> Zero dependency on <code>count</code>, <code>exhaustive-deps</code> is <b>100% happy</b>, and the interval stays smoothly running without restarts.</p>
+      
+  
+  
+  
+  <h3>Step 3: Spot the hidden updater trap: keep updaters PURE.</h3>
+      <p><b>What:</b> Never write <code>setCount((prev) =&gt; { if (prev === 1) onFinish(); return prev - 1; })</code>! Under <code>&lt;StrictMode&gt;</code> dev calls updaters <b>twice</b>, firing <code>onFinish()</code> twice — and calling <code>setState</code> of a parent during a render/updater triggers React warnings. <b>Why:</b> Instead, call <code>onFinish()</code> inside a separate <code>useEffect</code> (when <code>count === 0</code>) or <code>useEffectEvent</code>!</p>
+      
+  
+  
+  
+  <h3>Step 4: Compare Fix #2 (<code>[count]</code> in deps)</h3>
+      <p><b>What:</b> Putting <code>[count]</code> in deps stops the stale closure — <b>but</b> creates and destroys a fresh <code>setInterval</code> on <b>every tick</b> (effectively a chained <code>setTimeout</code>). <b>Why:</b> Acceptable for a simple 1 s display if you use <code>setTimeout</code> intentionally, inferior for steady intervals or animations.</p>
+      
+  
+  
+  
+  <h4>Comparing all 4 stale-closure fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Comparing all 4 stale-closure fixes"><table>
+  <thead><tr><th scope="col">Fix</th><th scope="col">Restarts timer?</th><th scope="col">Handles <code>onFinish</code>?</th><th scope="col">Verdict</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Functional updater</b> <code>c =&gt; c - 1</code></th><td><b>No</b></td><td>State only</td><td><b>Best for pure state ticks</b></td></tr><tr><th scope="row">Add <code>[count]</code> to deps</th><td><b>Yes (every second)</b></td><td>If listed</td><td>Works, slightly drifts</td></tr><tr><th scope="row"><b><code>useRef</code> latest value</b></th><td><b>No</b></td><td><b>Yes</b></td><td>Classic React 18 pattern for callbacks</td></tr><tr><th scope="row"><b><code>useEffectEvent</code></b> (React 19.2)</th><td><b>No</b></td><td><b>Yes</b></td><td><b>Modern official solution.</b></td></tr></tbody></table></div>
+  <p>Combining <b>functional updater (or <code>endAt</code> timestamp)</b> + <b><code>useEffectEvent</code>/ref for <code>onFinish</code></b> is perfection.</p><h3>Step 5: Use Fix #3 (<code>useRef</code>) or Fix #4 (<code>useEffectEvent</code>) for callbacks</h3>
+      <p><b>What:</b> When the timer hits <code>0</code> and needs to invoke <code>onFinish()</code> (which might change identity every parent render), store <code>const onFinishRef = useRef(onFinish);</code> updated in an effect — or wrap with React 19.2 <b><code>useEffectEvent(() =&gt; onFinish())</code></b>. <b>Why:</b> Now the timer doesn't reset every time the parent re-renders.</p>
+      
+  
+  
+  
+  <h3>Step 6: Bonus production polish: defeat background-tab throttling.</h3>
+      <p><b>What:</b> Browsers throttle <code>setInterval</code> to once/minute in inactive tabs. Instead of blindly subtracting <code>1</code>, record <code>const endAt = Date.now() + seconds * 1000;</code> and compute <code>Math.max(0, Math.ceil((endAt - Date.now()) / 1000))</code> on each tick. <b>Why:</b> Matches real clock time even if the user switched tabs for 30 seconds.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact diagnosis of stale closures in React hooks, clean functional-updater fix, pure updater discipline, and clock-accurate timers.</p><p><b>What it does not:</b> A functional updater does <b>not</b> let you safely trigger side effects (<code>onFinish()</code>, <code>fetch()</code>, <code>clearInterval()</code>) inside the updater function itself.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Clock-accurate countdowns using <code>endAt = Date.now() + ms</code></h3><p><b><code>Date.now()</code> beats counting ticks:</b> browsers throttle inactive tabs and mobile CPUs stall — computing <code>remaining = endAt - Date.now()</code> guarantees a 60-second countdown actually finishes in <b>60 real seconds</b>, not 95 seconds.</p><h3>Why side effects inside <code>setCount(prev =&gt; ...)</code> break StrictMode</h3><p><b>Keep <code>setCount(prev =&gt; ...)</code> pure.</b> Never call <code>onFinish()</code>, <code>clearInterval()</code>, or analytics inside the updater — StrictMode double-invokes updaters in dev and concurrent React can replay them.</p><h3>Stale-closure debugging checklist</h3><ul><li><b>Look at <code>deps</code> array first.</b> Is the callback reading a state/prop NOT listed in <code>deps</code>?</li><li><b>State derived from prev state?.</b> Switch to <b><code>setX(prev =&gt; ...)</code></b> (zero dep needed).</li><li><b>Calling a changing prop callback?.</b> Use <code>useRef</code> latest-value pattern or React 19.2 <code>useEffectEvent</code>.</li></ul><h3>Stopping the interval cleanly with derived <code>isRunning = count &gt; 0</code></h3><p><b>Stopping cleanly at <code>0</code>:</b> tie the interval's lifecycle to a boolean <code>const isRunning = count &gt; 0;</code> in <code>useEffect(..., [isRunning])</code> so React automatically clears the interval the moment <code>count</code> hits <code>0</code> (zero extra refs needed).</p><h3>React 19.2 <code>useEffectEvent</code> vs latest-value <code>useRef</code></h3><p><b>Don't forget <code>exhaustive-deps</code>:</b> every stale closure starts with someone disabling ESLint on <code>[]</code>!</p>
+  <h4>Anatomy of the countdown bug</h4><div class="scroll" tabindex="0" role="region" aria-label="Anatomy of the countdown bug"><table>
+  <thead><tr><th scope="col">Moment</th><th scope="col">Closure's <code>count</code></th><th scope="col">Real state</th><th scope="col">Call executed</th></tr></thead>
+  <tbody><tr><th scope="row">Mount (Render 1)</th><td><code>60</code></td><td><code>60</code></td><td>Registers interval</td></tr><tr><th scope="row">Tick 1 (<code>1s</code>)</th><td><code>60</code></td><td><code>60 → 59</code></td><td><code>setCount(60 - 1)</code></td></tr><tr><th scope="row">Tick 2 (<code>2s</code>)</th><td><b><code>60</code> (stale)</b></td><td><code>59 → 59</code> (bailout)</td><td><code>setCount(60 - 1)</code></td></tr><tr><th scope="row">With <code>c =&gt; c - 1</code></th><td>N/A (live)</td><td><code>60 → 59 → 58...</code></td><td><code>setCount(prev =&gt; prev - 1)</code></td></tr></tbody></table></div>
+  <p>The exact same stale-closure pattern strikes WebSocket handlers, <code>addEventListener</code>, and <code>setTimeout</code> callbacks.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Side effects inside updater.</b> Never trigger <code>onFinish()</code> or parent <code>setState</code> inside <code>setCount(prev =&gt; ...)</code> — keep updaters 100% pure.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Test with fake timers:</b> <code>vi.useFakeTimers()</code> + <code>vi.advanceTimersByTime(3000)</code> confirms <code>60 → 57</code> cleanly without real 3-second sleeps.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> endAt = <span class="n">10_000</span>, now = <span class="n">7_400</span>;
+console.<span class="f">log</span>(<span class="s">'Accurate remaining seconds:'</span>, Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">ceil</span>((endAt - now) / <span class="n">1000</span>)));</code></pre></div><p><b>You should see:</b> <code>Accurate remaining seconds: 3</code> — wall-clock math never drifts in background tabs!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers trace <b>Render 1's frozen snapshot</b>, prefer the <b>functional updater</b> (keeping it <b>100% pure</b>), tie stop/start to derived <b><code>isRunning</code></b>, mention <b><code>endAt - Date.now()</code></b> for tab throttling, and contrast <b><code>useRef</code> latest-value</b> vs <b>React 19.2 <code>useEffectEvent</code></b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/useState#updating-state-based-on-the-previous-state" target="_blank" rel="noopener noreferrer">React Docs: Updating State Based on Previous State</a></li><li><a href="https://react.dev/learn/state-as-a-snapshot" target="_blank" rel="noopener noreferrer">React Docs: State as a Snapshot</a></li><li><a href="https://react.dev/learn/separating-events-from-effects" target="_blank" rel="noopener noreferrer">React Docs: Separating Events from Effects (<code>useEffectEvent</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Bonus production upgrade: use a wall-clock <code>endAt</code> timestamp so background tabs never drift:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Fixed Countdown (functional updater + auto-stop + latest ref)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// BUGGY version:</span>
+<span class="c">// useEffect(() =&gt; {</span>
+<span class="c">//   const id = setInterval(() =&gt; setCount(count - 1), 1000); // captures count = 60 FOREVER!</span>
+<span class="c">//   return () =&gt; clearInterval(id);</span>
+<span class="c">// }, []);</span>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Countdown</span>({ start = <span class="n">60</span>, onFinish }) {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(start);
+  <span class="k">const</span> isRunning = count &gt; <span class="n">0</span>;
+
+  <span class="c">// Keep latest onFinish without restarting the interval when parent re-renders!</span>
+  <span class="k">const</span> onFinishRef = <span class="f">useRef</span>(onFinish);
+  <span class="f">useEffect</span>(() =&gt; {
+    onFinishRef.current = onFinish;
+  }, [onFinish]);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (!isRunning) {
+      onFinishRef.current?.();
+      <span class="k">return</span>;
+    }
+    <span class="k">const</span> id = <span class="f">setInterval</span>(() =&gt; {
+      <span class="c">// Pure functional updater: ALWAYS receives latest count (zero stale closure!)</span>
+      <span class="f">setCount</span>((prev) =&gt; (prev &lt;= <span class="n">1</span> ? <span class="n">0</span> : prev - <span class="n">1</span>));
+    }, <span class="n">1000</span>);
+
+    <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(id); <span class="c">// automatically stops when count hits 0 OR on unmount!</span>
+  }, [isRunning]);
+
+  <span class="k">return</span> &lt;span <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{count}s&lt;/span&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>setCount((prev) =&gt; (prev &lt;= 1 ? 0 : prev - 1))</code> receives the <b>live latest state</b> every tick — completely eliminating the stale <code>count = 60</code> closure.</p><p>The updater stays <b>100% pure</b> (no <code>onFinish()</code> or <code>clearInterval()</code> side effects inside it).</p><p><code>isRunning = count &gt; 0</code> lets <code>useEffect</code> run the interval <b>once</b> while counting down, then cleanly clear it and fire <code>onFinishRef.current?.()</code> the instant <code>count</code> reaches <code>0</code>!</p><p><code>onFinishRef</code> keeps the latest callback prop fresh without tearing down and restarting the timer when the parent re-renders.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Background-tab-proof wall-clock countdown math</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> endAt = Date.<span class="f">now</span>() + start * <span class="n">1000</span>;
+<span class="k">const</span> id = <span class="f">setInterval</span>(() =&gt; {
+  <span class="k">const</span> left = Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">ceil</span>((endAt - Date.<span class="f">now</span>()) / <span class="n">1000</span>));
+  <span class="f">setCount</span>(left);
+  <span class="k">if</span> (left === <span class="n">0</span>) <span class="f">clearInterval</span>(id);
+}, <span class="n">250</span>); <span class="c">// poll 4x/s for crisp 1s visual flips!</span></code></pre></div>
+    
+    <div class="notes"><p>Even if Chrome throttles the tab for 20 seconds, the very next tick jumps straight to the <b>exact real remaining seconds</b>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/stale-closure-countdown">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Trace the exact console output</h4><p><b>Task:</b> <code>useEffect(() =&gt; { const id = setInterval(() =&gt; setN(n - 1), 1000); return () =&gt; clearInterval(id); }, []);</code> starting at <code>n = 60</code>. What is <code>n</code> at <code>t = 0, 1, 2, 5s</code>?</p>
+      <details><summary>Show a hint</summary><p>Which render's <code>n</code> did <code>setInterval</code> capture?</p></details><details><summary>Show the answer</summary><p><code>60, 59, 59, 59</code> — Render 1 captured <code>60</code>, so every tick calls <code>setN(60 - 1)</code> forever.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the StrictMode bug inside the fix</h4><p><b>Task:</b> <code>setCount(prev =&gt; { if (prev === 1) onFinish(); return prev - 1; });</code> — what goes wrong in dev?</p>
+      <details><summary>Show a hint</summary><p>How many times does React call updaters in StrictMode?</p></details><details><summary>Show the answer</summary><p><b>Twice</b> <code>onFinish()</code> fires <b>twice</b> (plus violates updater purity). Move <code>onFinish()</code> out into an effect watching <code>isRunning</code> / <code>count === 0</code>!</p></details></div><div class="exercise"><h4>Exercise 3: Why is <code>[count]</code> in deps worse than <code>c =&gt; c - 1</code>?</h4><p><b>Task:</b> Both avoid <code>59, 59, 59</code>. What extra churn does <code>[count]</code> cause?</p>
+      <details><summary>Show a hint</summary><p>Setup + cleanup every tick.</p></details><details><summary>Show the answer</summary><p>Every single second it runs <code>clearInterval</code> + creates a <b>brand-new <code>setInterval</code></b>, adding drift and unnecessary work.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>count</code> inside <code>useEffect([], ...)</code> updates automatically when state changes.</p><p><b>Reality:</b> No — JS closures capture <b>that render's frozen constant snapshot</b> forever.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Putting <code>onFinish()</code> inside <code>setCount(prev =&gt; { ... })</code> is safe.</p><p><b>Reality:</b> Updaters must be <b>pure</b> — StrictMode calls them twice in dev and concurrent React can replay them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>setInterval(..., 1000)</code> always fires every 1.000 s even in background tabs.</p><p><b>Reality:</b> Browsers heavily throttle inactive tabs — compute <code>endAt - Date.now()</code> for wall-clock accuracy.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Silencing <code>exhaustive-deps</code> fixes the warning harmlessly.</p><p><b>Reality:</b> It literally hides the exact stale closure bug that freezes your countdown at <code>59</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding <code>[count]</code> is the only way to keep ESLint happy.</p><p><b>Reality:</b> Functional updater <code>c =&gt; c - 1</code> removes <code>count</code> from deps <b>honestly</b> without resetting the timer.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>setCount(count - 1)</code> inside <code>useEffect(..., [])</code>.</li><li>Silencing <code>react-hooks/exhaustive-deps</code> instead of using a functional updater.</li><li>Triggering <code>onFinish()</code> or parent <code>setState</code> inside the updater callback.</li><li>Forgetting <code>return () =&gt; clearInterval(id)</code> (timer leak on unmount).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>The countdown freezes at 59 because React state is a per-render snapshot, and useEffect with an empty dependency array captures render one's count of 60 forever. On every tick the interval runs setCount(60 - 1), yielding 59 repeatedly — and React even bails out via Object.is(59, 59). The cleanest fix is a pure functional updater: setCount(prev =&gt; Math.max(0, prev - 1)), which removes count from deps honestly without tearing down and restarting the interval every second like putting [count] in deps would. I keep side effects like onFinish out of the updater (pure updater rule), stop the interval via a derived isRunning boolean, keep onFinish fresh via a ref or React 19.2 useEffectEvent, and in production compute remaining time from an endAt timestamp so background-tab throttling never drifts the timer.</p><p>Notice the exact same stale-closure trap happens with window event listeners and WebSocket callbacks — whenever an effect subscribes once, either use functional updaters for state or useEffectEvent / a latest-value ref for reading fresh props.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why not just add <code>[count]</code> to the dependency array?</summary><p>It works logically, but destroys and recreates <code>setInterval</code> on every single tick, causing minor drift and extra churn.</p></details><details><summary>Why must <code>onFinish()</code> NOT run inside <code>setCount(prev =&gt; ...)</code>?</summary><p>State updaters must be pure — StrictMode invokes them twice in dev and concurrent rendering may replay them.</p></details><details><summary>How do you stop a countdown from drifting in a background browser tab?</summary><p>Store <code>endAt = Date.now() + durationMs</code> and compute <code>Math.max(0, Math.ceil((endAt - Date.now()) / 1000))</code> on each tick.</p></details><details><summary>What React 19.2 hook replaces the <code>onFinishRef</code> boilerplate?</summary><p><code>useEffectEvent</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does <code>setInterval(() =&gt; setCount(count - 1), 1000)</code> in <code>useEffect([], ...)</code> freeze at <code>59</code>?</summary><h4>Answer</h4><p>The callback closed over Render 1's snapshot (<code>count = 60</code>), calling <code>setCount(60 - 1)</code> on every tick forever.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is the cleanest 1-line fix for the stale <code>count</code>?</summary><h4>Answer</h4><p>Functional updater: <b><code>setCount((prev) =&gt; Math.max(0, prev - 1))</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens on tick 2 when <code>setCount(59)</code> is called while state is already <code>59</code>?</summary><h4>Answer</h4><p>React bails out via <code>Object.is(59, 59)</code> and skips re-rendering.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why keep <code>onFinish()</code> out of <code>setCount(prev =&gt; ...)</code>?</summary><h4>Answer</h4><p>State updaters must be pure (StrictMode double-calls them in dev).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you prevent <code>setInterval</code> from drifting in throttled background tabs?</summary><h4>Answer</h4><p>Compute remaining time against a fixed <b><code>endAt = Date.now() + duration</code></b> timestamp.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which ESLint rule flags this stale closure before it even ships?</summary><h4>Answer</h4><p><code>react-hooks/exhaustive-deps</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Render state is a <b>frozen snapshot</b> — <code>useEffect([], ...)</code> captures <code>count = 60</code> forever.</li><li>Fix with pure <b>functional updater <code>c =&gt; c - 1</code></b> (no timer reset, ESLint happy).</li><li>Never put side effects (<code>onFinish()</code>) <b>inside</b> a state updater (StrictMode runs it 2×).</li><li>Use <b><code>useRef</code>/ <code>useEffectEvent</code></b> for changing callbacks, and <b><code>endAt - Date.now()</code></b> for tab accuracy.</li><li>Derive <code>isRunning = count &gt; 0</code> so cleanup automatically stops the interval at <code>0</code>.</li><li>Always test countdowns with <code>vi.useFakeTimers()</code> in Vitest.</li></ul><p><b>The one rule to remember:</b> Closures freeze old renders — use functional updaters for state and <code>endAt - Date.now()</code> for time.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/rules-of-hooks.html">What are the rules of hooks, and why?</a> <span class="tag Medium">Medium</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../js/closures.html">What a closure is, with three practical uses</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/stale-closure-countdown">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/rules-of-hooks.html"><small>Previous</small>What are the rules of hooks, and why?</a><a class="next" href="../react/fix-fetch-race.html"><small>Next</small>Fix a fetch race: the order details show the wrong order</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

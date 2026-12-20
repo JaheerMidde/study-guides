@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a chat application: ordering, delivery state and offline · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-chat-app">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-chat-app</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">design-chat-app</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system-design</a><a class="tag chip concept-chip" href="../../index.html#/tag/realtime">realtime</a><a class="tag chip concept-chip" href="../../index.html#/tag/offline">offline</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a></p>
+  <h1>Design a chat application: ordering, delivery state and offline</h1>
+  <p class="lede">You will be able to <b>architect a WhatsApp/Slack-grade real-time chat system</b> focusing on the <b>3 hardest distributed-UI problems</b> — <b>canonical message ordering</b> (never trust client clocks — server sequence IDs), <b>exact delivery state machine</b> (<code>sending → sent → delivered → read | failed</code> + idempotent retries), and <b>offline resilience</b> (IndexedDB local store, persistent outbox queue, reconnect gap sync, and WebSocket heartbeat/backoff).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why <b>can't</b> you trust <code>Date.now()</code> from senders' phones to order messages in a group chat?</li><li>Walk through the <b>monotonic delivery state machine</b> (<code>sending → sent → delivered → read | failed</code>) — what prevents a late <code>delivered</code> event from overwriting <code>read</code>?</li><li>Design <b>offline send + reconnect gap sync</b> so <b>zero messages are lost or duplicated</b>.</li><li>Choose your <b>real-time transport</b> (WebSocket vs SSE vs Long Polling) and justify it.</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Top-tier Hard frontend system design question. Candidates who only draw <code>&lt;ChatBox /&gt;</code> + <code>WebSocket</code> fail fast — interviewers specifically probe <b>what happens when clocks disagree, Wi-Fi drops mid-send, packets arrive out of order or duplicated, and a laptop wakes up 2 hours later missing 140 messages.</b></p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Server-assigned sequence (<code>seq</code> / Snowflake)</dt><dd>Monotonic ID assigned <b>by the authoritative server</b> per conversation — guarantees <b>every participant sees the exact same order</b> regardless of skewed phone clocks.</dd></div><div><dt>Clock skew</dt><dd>Phone A thinks it's <code>12:00:05</code>, Phone B thinks it's <code>11:58:10</code> — sorting by client <code>createdAt</code> scrambles conversations completely.</dd></div><div><dt>Delivery state machine</dt><dd>Strictly <b>forward-only</b> rank: <code>sending (0) → sent (1) → delivered (2) → read (3)</code> (plus <code>failed</code> side state). Never regress <code>read → delivered</code>!</dd></div><div><dt>Watermark / read receipt</dt><dd>Storing <b>one <code>lastReadSeq</code> pointer per <code>(user, conversation)</code></b> instead of a row per message — cuts read-receipt storage &amp; fan-out by <b>1,000×</b>.</dd></div><div><dt><code>clientMessageId</code> (idempotency)</dt><dd>UUID generated once before first send — server enforces <b><code>UNIQUE (senderId, clientMessageId)</code></b> so offline retries <b>never double-post</b>.</dd></div><div><dt>Persistent outbox queue</dt><dd>Storing unsent/failed messages inside <b>IndexedDB</b> (survives tab refresh &amp; browser close) and draining them in FIFO order on reconnect.</dd></div><div><dt>Reconnect gap sync</dt><dd>On WebSocket reconnect (or tab wake), sending <code>GET /conversations/:id/messages?afterSeq=&lt;lastLocalSeq&gt;</code> to backfill every missed message.</dd></div><div><dt>WebSocket vs SSE</dt><dd><b>WebSocket</b>: full-duplex low-latency (great for chat + typing + presence + acks). <b>SSE</b>: simpler one-way HTTP/2 (needs separate <code>POST</code>s for sends).</dd></div><div><dt>Heartbeat (<code>ping/pong</code>)</dt><dd>Periodic keep-alive detecting <b>'zombie' half-open TCP connections</b> (laptop Wi-Fi switch) before messages silently vanish.</dd></div><div><dt>Normalized conversation store</dt><dd><code>messagesById</code>, <code>convOrderIds[convId]</code> (sorted by <code>seq</code>), <code>outboxIds</code>, <code>lastReadSeqByUser</code> — fast updates &amp; zero duplicate bubbles.</dd></div><div><dt>Ephemeral vs durable events</dt><dd><b>Durable</b> (messages, edits, deletes) persist in DB + <code>seq</code>. <b>Ephemeral</b> (typing indicator, online presence) have short TTL &amp; never hit DB.</dd></div><div><dt>Multi-tab sync (<code>BroadcastChannel</code>)</dt><dd>Optional optimization sharing <b>one WebSocket</b> across 5 open browser tabs (<code>SharedWorker</code>/leader election) or syncing sends/unread badges cleanly.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sending tracked postcards through one central post office</h4><p>This makes ordering, delivery ticks, AND offline queues crystal clear.</p>
+    <ul><li><b>Why phone clocks fail</b> Two friends with wrong wristwatches write different times on their envelopes — the <b>post-office date-stamp machine (<code>server seq</code>)</b> sets the one true order.</li><li><b>Delivery state machine</b> A stamp only moves <b>forward</b>: <em>In mailbox (<code>sending</code>) → Postmarked (<code>sent</code>) → Dropped off (<code>delivered</code>) → Opened (<code>read</code>)</em>. A late postal slip saying <em>'delivered'</em> never un-reads it.</li><li><b>Offline outbox (IndexedDB)</b> Putting letters in your <b>backpack pouch</b> inside the subway — sending them safely once you step back outside (with the <b>same tracking ID</b> so none get mailed twice).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>User sends</b> -&gt; generate <b><code>clientMessageId</code></b> -&gt; save in <b>IndexedDB outbox</b> (<code>sending</code>) -&gt; render optimistically.<small>server <code>seq</code> order</small></div><div><b>2</b> <b>Transmit</b> (WS or <code>POST</code> w/ <code>clientMessageId</code>) -&gt; server assigns <b>monotonic <code>seq</code></b>, enforces unique dedup, sends <b>ACK</b> -&gt; state <b><code>sent</code></b><small>forward-only ticks</small></div><div><b>3</b> Recipient receives -&gt; emits <b><code>delivered</code> watermark (<code>seq</code>)</b>; opens chat -&gt; emits <b><code>read</code> watermark (<code>seq</code>)</b> (forward-only)<small>IndexedDB outbox</small></div><div><b>4</b> <b>Offline / WS drop:</b> heartbeat detects zombie socket -&gt; <b>backoff+jitter reconnect</b> -&gt; <b>gap sync (<code>?afterSeq=</code>)</b> -&gt; drain <b>outbox</b>.<small><code>afterSeq</code> gap sync</small></div><div><b>5</b> <b>Render:</b> virtualised list + <b><code>isNearBottom</code></b> auto-scroll + <b><code>useLayoutEffect</code></b> prepend anchor.<small>read watermark</small></div></div>
+    <figcaption>Order <b>strictly by server <code>seq</code></b>, keep delivery state <b>forward-only</b> using <b>watermarks (<code>lastReadSeq</code>)</b>, persist offline sends in <b>IndexedDB outbox</b> with <b><code>clientMessageId</code> idempotency</b>, and <b>gap-sync (<code>afterSeq</code>) on reconnect</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Scope first: e.g. <b>1:1 and small-to-medium group chats (up to 500 members), text + basic attachments, multi-device sync, offline reading + queued sending, delivery/read receipts, typing indicators — OUT: voice/video calls, E2EE key exchange deep dive, huge 100k-member channels</b>. Estimate scale (<code>50M DAU</code>, bursts during reconnect).</p><p><b>Ordering (never trust client clocks):</b> Phones have skewed clocks. The <b>server</b> assigns a <b>per-conversation monotonic <code>seq</code></b> (e.g. <code>101, 102, 103</code> — or time-sortable Snowflake/ULID). While a message is still <code>sending</code> offline, render it optimistically at the bottom with a local queue order; once ACKed with server <code>seq</code>, <b>reconcile in place by <code>clientMessageId</code></b> and sort by <code>seq</code>! ( Bonus: <code>seq</code> makes <b>gap detection</b> trivial — if you hold <code>101</code> and receive <code>105</code>, you <b>instantly know <code>102–104</code> are missing</b>)</p><p><b>Delivery state &amp; watermarks:</b> Enforce a <b>strictly monotonic state rank</b> (<code>sending &lt; sent &lt; delivered &lt; read</code>) so an out-of-order <code>delivered</code> packet <b>never</b> flips a blue <code>read</code> checkmark back to grey. For group chats, store <b>watermarks (<code>lastDeliveredSeq</code>, <code>lastReadSeq</code>) per user</b> rather than <code>N × M</code> per-message receipt rows. <b>Offline &amp; reconnect:</b> persist messages + an <b>outbox queue</b> inside <b>IndexedDB</b> (survives refresh), detect zombie sockets via <b>heartbeat <code>ping/pong</code></b>, reconnect with <b>exponential backoff + full jitter</b>, then <b>gap-sync (<code>?afterSeq=lastLocalSeq</code>)</b> and drain the outbox idempotently.</p><h3>Step 1: Clarify scope, group size &amp; real-time transport</h3>
+      <p><b>What:</b> Pick <b>WebSocket</b> for bidirectional chat (messages, ACKs, typing, presence, receipts) with HTTPS fallback / <code>POST</code> for durable sends + <b>file uploads directly to object storage (presigned URLs)</b> — never push 20 MB videos over a WebSocket. <b>Why:</b> Group size and file sending change the design more than anything else, so ask before you draw.</p>
+      
+  
+  
+  
+  <h3>Step 2: Design canonical ordering (<code>server seq</code>, NOT client clock)</h3>
+      <p><b>What:</b> Every durable message gets <code>{ id, clientMessageId, convId, seq, senderId, body, createdAt }</code>. Server increments <b><code>seq</code> atomically per conversation</b>. Client sorts strictly by <code>seq</code> (detecting any missing gaps immediately when <code>incoming.seq &gt; lastSeq + 1</code>!). <b>Why:</b> Clocks on phones are often wrong. One number from the server gives everyone the same order.</p>
+      
+  
+  
+  
+  <h3>Step 3: Build the forward-only delivery state machine + watermarks</h3>
+      <p><b>What:</b> Rank: <code>sending (0) → sent (1) → delivered (2) → read (3)</code> (side state: <code>failed</code>, retryable with <b>same <code>clientMessageId</code></b>). Merge incoming status only if <code>RANK[next] &gt; RANK[current]</code> — <b>impossible to regress <code>read → delivered</code>!</b> <b>Why:</b> Track <b><code>lastReadSeq</code></b> per <code>(userId, convId)</code> (watermark) so marking 200 unread messages read is <b>1 tiny update</b>, not 200 DB writes.</p>
+      
+  
+  
+  
+  <h4>Durable events vs Ephemeral events</h4><div class="scroll" tabindex="0" role="region" aria-label="Durable events vs Ephemeral events"><table>
+  <thead><tr><th scope="col">Event</th><th scope="col">Persisted in DB?</th><th scope="col">Gets <code>seq</code>?</th><th scope="col">Failure behavior</th></tr></thead>
+  <tbody><tr><th scope="row">Message send / edit / delete</th><td><b>Yes</b></td><td><b>Yes</b></td><td>Retry from IndexedDB outbox (idempotent)</td></tr><tr><th scope="row">Delivered / Read watermark</th><td><b>Yes</b> (latest <code>seq</code>)</td><td>Monotonic max</td><td>Coalesce &amp; retry latest watermark</td></tr><tr><th scope="row"><b>Typing indicator</b></th><td><b>No</b> (RAM/Redis)</td><td>No</td><td>Drop silently (TTL ~3–5 s)</td></tr><tr><th scope="row"><b>Online presence</b></th><td><b>No</b> (heartbeat TTL)</td><td>No</td><td>Expire automatically on missed ping</td></tr></tbody></table></div>
+  <p>Keeping ephemeral events <b>out of Postgres/DB</b> prevents 90% of unnecessary write traffic in busy group chats.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify our <b>forward-only delivery state reducer</b> never regresses <code>read</code> back to <code>delivered</code> or <code>sent</code>:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> RANK = { sending: <span class="n">0</span>, sent: <span class="n">1</span>, delivered: <span class="n">2</span>, read: <span class="n">3</span> };
+<span class="k">function</span> <span class="f">advanceStatus</span>(current, incoming) {
+  <span class="k">if</span> (incoming === <span class="s">'failed'</span>) <span class="k">return</span> RANK[current] === <span class="n">0</span> ? <span class="s">'failed'</span> : current;
+  <span class="k">if</span> (current === <span class="s">'failed'</span>) <span class="k">return</span> incoming;
+  <span class="k">return</span> RANK[incoming] &gt; RANK[current] ? incoming : current;
+}
+console.<span class="f">log</span>(<span class="s">'read + late delivered:'</span>, <span class="f">advanceStatus</span>(<span class="s">'read'</span>, <span class="s">'delivered'</span>));
+console.<span class="f">log</span>(<span class="s">'sent + late failed:'</span>, <span class="f">advanceStatus</span>(<span class="s">'sent'</span>, <span class="s">'failed'</span>));
+console.<span class="f">log</span>(<span class="s">'sending + sent:'</span>, <span class="f">advanceStatus</span>(<span class="s">'sending'</span>, <span class="s">'sent'</span>));
+console.<span class="f">log</span>(<span class="s">'failed + retry sent:'</span>, <span class="f">advanceStatus</span>(<span class="s">'failed'</span>, <span class="s">'sent'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">read + late delivered: read
+sent + late failed: sent
+sending + sent: sent
+failed + retry sent: sent</pre><p>Late out-of-order ACKs or <code>delivered</code> events can <b>never</b> regress a message's tick state.</p></div>
+  <h3>Step 4: Design Offline Storage (IndexedDB) + Persistent Outbox</h3>
+      <p><b>What:</b> Cache recent messages per conversation in <b>IndexedDB</b> (instant offline launch). Store unsent outgoing messages in an <b><code>outbox</code> object store</b> (survives browser close/tab crash). When <code>online</code> / WS opens, drain outbox in FIFO order with <b><code>UNIQUE (senderId, clientMessageId)</code></b> dedup on the server. <b>Why:</b> People write in trains and lifts. A message must survive until the network is back.</p>
+      
+  
+  
+  
+  <h3>Step 5: Handle Reconnects, Zombie Sockets &amp; Gap Sync</h3>
+      <p><b>What:</b> Run <b>heartbeat <code>ping/pong</code></b> (e.g. 25 s) — drop &amp; reconnect dead half-open sockets. Reconnect using <b>exponential backoff + full jitter</b> (so 1M users don't DDoS chat servers after an outage). Once connected, send <b><code>lastSyncedSeq</code></b> and fetch missing deltas (<code>afterSeq</code>), reconciling any duplicates by <code>id</code> / <code>clientMessageId</code>. <b>Why:</b> A connection can look open and still be dead, and after a break you must find what was missed.</p>
+      
+  
+  
+  
+  <h3>Step 6: Close with UI Perf, Multi-Tab, Security &amp; Metrics</h3>
+      <p><b>What:</b> UI: virtualised list + <b><code>isNearBottom</code></b> + <b><code>useLayoutEffect</code></b> prepend anchor + colocated composer (IME-safe). Security: <b>escape all message bodies</b> (zero raw HTML XSS), validate attachment types, sanitize URLs. Multi-tab: <code>BroadcastChannel</code> / <code>SharedWorker</code> to share 1 WS + sync unread counts. Metrics: send-to-ACK p95, reconnect time, outbox failure rate, duplicate/gap count. <b>Why:</b> It shows that you think about the running product and not only about sending messages.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero lost messages, zero duplicate bubbles, identical order on every device, forward-only delivery ticks, and seamless offline-to-online recovery.</p><p><b>What it does not:</b> WebSockets alone do <b>not</b> guarantee delivery — you still need <b>server ACKs, idempotent <code>clientMessageId</code>, IndexedDB outbox, heartbeats, and <code>afterSeq</code> gap sync</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>navigator.onLine</code> is unreliable (use heartbeats + ACKs)</h3><p><b><code>navigator.onLine</code> lies.</b> It only tells you whether a network adapter exists (not whether internet/chat server works). Always drive online/offline state from <b>actual WebSocket heartbeat + fetch ACK outcomes</b>.</p><h3>Handling missing sequence gaps (<code>incoming.seq &gt; lastSeq + 1</code>)</h3><p><b>Don't send large files/images through the WebSocket.</b> Upload via <b>HTTP presigned URL directly to S3/CDN</b>, show upload progress bar, then send the tiny JSON message containing the resulting <code>mediaId</code>!</p><h3>3 hardest chat invariants to state upfront</h3><ul><li><b>Ordering.</b> Sort strictly by <b>server-assigned <code>seq</code></b> (never phone <code>Date.now()</code>!).</li><li><b>Delivery state.</b> Forward-only rank (<code>sending &lt; sent &lt; delivered &lt; read</code>) + <b><code>lastReadSeq</code> watermarks</b>.</li><li><b>Offline &amp; reconnect.</b> <b>IndexedDB outbox</b> + <b><code>clientMessageId</code> idempotency</b> + <b><code>afterSeq</code> gap sync</b>.</li></ul><h3>Uploading media via presigned URLs (never over WebSocket)</h3><p><b>Thundering herd on server deploy:</b> when a chat node restarts dropping 50,000 WebSockets, <b>full-jitter exponential backoff</b> prevents all 50k clients from slamming the replacement node at the exact same millisecond.</p><h3>Sharing one WebSocket across tabs with <code>SharedWorker</code> + <code>BroadcastChannel</code></h3><p><b>Group chat read receipts:</b> for huge groups (&gt; 50–100 members), show aggregate counts/watermarks or disable individual <em>'seen by 480 people'</em> broadcasts to prevent <code>O(N²)</code> fan-out storms.</p>
+  <h4>Real-time Chat architecture summary</h4><div class="scroll" tabindex="0" role="region" aria-label="Real-time Chat architecture summary"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Design decision</th></tr></thead>
+  <tbody><tr><th scope="row">Transport</th><td>WebSocket (duplex + heartbeat <code>ping/pong</code>) + presigned HTTP for media</td></tr><tr><th scope="row">Ordering</th><td>Per-conversation monotonic <b>server <code>seq</code></b> (detects gaps immediately)</td></tr><tr><th scope="row">Idempotency</th><td><code>clientMessageId</code> UUID (<code>UNIQUE (senderId, clientMessageId)</code>)</td></tr><tr><th scope="row">Delivery state</th><td>Forward-only rank + <b>per-user <code>lastReadSeq</code> watermark</b></td></tr><tr><th scope="row">Offline &amp; sync</th><td><b>IndexedDB outbox</b> + jittered reconnect + <b><code>?afterSeq=</code> gap sync</b></td></tr><tr><th scope="row">UI &amp; Scale</th><td>Virtualised list, <code>isNearBottom</code>, <code>useLayoutEffect</code> prepend, ephemeral typing TTL</td></tr></tbody></table></div>
+  <p>Remind interviewers: <b>never trust <code>navigator.onLine</code></b> — confirm connectivity via real heartbeats &amp; ACKs.</p>
+  
+  <h3>Non-obvious group-chat trap</h3><ul><li><b>Per-message read receipt fan-out.</b> 100-member group × 100 messages = 10,000 events. Use <b><code>lastReadSeq</code> watermarks</b> (1 number per user per chat).</li></ul>
+  <h3>What to measure</h3><ul><li><b>KPIs:</b> send-to-server-ACK p95, gap-sync frequency, reconnect time, outbox stuck count, duplicate/missing msg rate (<code>0</code>!).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> hasGap = (lastSeq, incomingSeq) =&gt; incomingSeq &gt; lastSeq + <span class="n">1</span>;
+console.<span class="f">log</span>(<span class="s">'101-&gt;102:'</span>, <span class="f">hasGap</span>(<span class="n">101</span>, <span class="n">102</span>), <span class="s">'| 101-&gt;105 (GAP!):'</span>, <span class="f">hasGap</span>(<span class="n">101</span>, <span class="n">105</span>));</code></pre></div><p><b>You should see:</b> <code>101-&gt;102: false | 101-&gt;105 (GAP!): true</code> — trigger <code>GET /messages?afterSeq=101</code> immediately!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior/Staff engineers tackle <b>clock skew (<code>server seq</code> + gap detection)</b>, <b>forward-only delivery ticks + <code>lastReadSeq</code> watermarks</b>, <b>IndexedDB outbox + <code>clientMessageId</code> idempotency</b>, <b>heartbeat zombie detection + jittered reconnect</b>, <b>ephemeral vs durable split</b>, and <b>presigned media uploads</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API" target="_blank" rel="noopener noreferrer">MDN: WebSockets API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API" target="_blank" rel="noopener noreferrer">MDN: IndexedDB API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel" target="_blank" rel="noopener noreferrer">MDN: <code>BroadcastChannel</code> API</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Note the minimal API contract tying together gap sync, idempotency, and watermarks:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: ChatSyncEngine (dedup, server seq sort, forward status, gap sync)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Core chat client invariants: forward-only status, gap detection &amp; reconnect sync!</span>
+<span class="k">const</span> STATUS_RANK = { sending: <span class="n">0</span>, sent: <span class="n">1</span>, delivered: <span class="n">2</span>, read: <span class="n">3</span> };
+
+<span class="k">function</span> <span class="f">mergeDeliveryStatus</span>(current, next) {
+  <span class="k">if</span> (next === <span class="s">'failed'</span>) <span class="k">return</span> STATUS_RANK[current] === <span class="n">0</span> ? <span class="s">'failed'</span> : current;
+  <span class="k">if</span> (current === <span class="s">'failed'</span>) <span class="k">return</span> next;
+  <span class="k">return</span> STATUS_RANK[next] &gt; STATUS_RANK[current] ? next : current;
+}
+
+<span class="k">class</span> ChatSyncEngine {
+  <span class="f">constructor</span>(convId, fetchSinceSeq) {
+    <span class="k">this</span>.convId = convId;
+    <span class="k">this</span>.fetchSinceSeq = fetchSinceSeq;
+    <span class="k">this</span>.lastSeq = <span class="n">0</span>;
+    <span class="k">this</span>.byClientId = <span class="k">new</span> <span class="f">Map</span>(); <span class="c">// clientMessageId -&gt; message (dedup!)</span>
+    <span class="k">this</span>.messages = [];          <span class="c">// sorted by server seq (unsent at tail!)</span>
+  }
+
+  <span class="c">// Called on incoming WS frame OR HTTP ACK OR gap-sync batch</span>
+  <span class="f">ingest</span>(msg) {
+    <span class="k">const</span> existing = <span class="k">this</span>.byClientId.<span class="k">get</span>(msg.clientMessageId);
+    <span class="k">if</span> (existing) {
+      Object.<span class="f">assign</span>(existing, {
+        ...msg,
+        status: <span class="f">mergeDeliveryStatus</span>(existing.status, msg.status ?? <span class="s">'sent'</span>),
+      });
+    } <span class="k">else</span> {
+      <span class="k">const</span> entry = { ...msg, status: msg.status ?? <span class="s">'sent'</span> };
+      <span class="k">this</span>.byClientId.<span class="k">set</span>(msg.clientMessageId, entry);
+      <span class="k">this</span>.messages.<span class="f">push</span>(entry);
+    }
+
+    <span class="c">// Re-sort strictly by server seq (pending offline sends stay at the bottom)</span>
+    <span class="k">this</span>.messages.<span class="f">sort</span>((a, b) =&gt; (a.seq ?? <span class="n">Infinity</span>) - (b.seq ?? <span class="n">Infinity</span>));
+
+    <span class="c">// Gap detection: missed 1+ messages -&gt; fetch exact missing range!</span>
+    <span class="k">if</span> (msg.seq != <span class="n">null</span> &amp;&amp; msg.seq &gt; <span class="k">this</span>.lastSeq + <span class="n">1</span>) {
+      <span class="k">this</span>.<span class="f">syncGap</span>(<span class="k">this</span>.lastSeq);
+    }
+    <span class="k">if</span> (msg.seq != <span class="n">null</span> &amp;&amp; msg.seq &gt; <span class="k">this</span>.lastSeq) {
+      <span class="k">this</span>.lastSeq = msg.seq;
+    }
+  }
+
+  <span class="k">async</span> <span class="f">syncGap</span>(afterSeq) {
+    <span class="k">const</span> missed = <span class="k">await</span> <span class="k">this</span>.<span class="f">fetchSinceSeq</span>(<span class="k">this</span>.convId, afterSeq);
+    <span class="k">for</span> (<span class="k">const</span> m <span class="k">of</span> missed) <span class="k">this</span>.<span class="f">ingest</span>(m);
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>mergeDeliveryStatus</code> enforces a <b>strictly monotonic forward rank</b> so out-of-order <code>delivered</code> or <code>failed</code> packets never corrupt a <code>read</code> message.</p><p><code>byClientId</code> (<code>Map</code>) reconciles local optimistic bubbles, HTTP ACKs, and WebSocket broadcasts <b>in place</b> — zero duplicates even under retries.</p><p>Sorting strictly by <b><code>server seq</code></b> (keeping pending unsent messages at <code>Infinity</code> at the bottom) guarantees identical order on every device regardless of clock skew.</p><p>The instant <code>msg.seq &gt; this.lastSeq + 1</code>, <b><code>syncGap()</code></b> backfills the exact missed range automatically.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Chat API &amp; WebSocket event contract</span><button data-copy>Copy</button></div><pre tabindex="0"><code>POST /v1/conversations/:id/messages   { clientMessageId, body, mediaId? }
+  -&gt; 201 { id, clientMessageId, seq, createdAt }
+
+GET  /v1/conversations/:id/messages?afterSeq=101&amp;limit=50
+GET  /v1/conversations/:id/messages?beforeSeq=50&amp;limit=30
+WS   { type: 'read', convId, lastReadSeq: 108 }  // watermark, NOT per-message!</code></pre></div>
+    
+    <div class="notes"><p>Server enforces <b><code>UNIQUE (senderId, clientMessageId)</code></b> so offline outbox retries are 100% duplicate-proof.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/design-chat-app">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why do two phones disagree on message order using <code>createdAt</code>?</h4><p><b>Task:</b> Phone A's clock is 4 minutes ahead of Phone B's. Explain why sorting by sender <code>createdAt</code> breaks the conversation.</p>
+      <details><summary>Show a hint</summary><p>Whose clock is authoritative?</p></details><details><summary>Show the answer</summary><p>Phone A's replies look 4 minutes in the future, jumping <b>below</b> Phone B's later answers. Always assign a monotonic <b><code>seq</code> on the server</b> per conversation.</p></details></div><div class="exercise"><h4>Exercise 2: How do you detect a silently dropped WebSocket message?</h4><p><b>Task:</b> Client's last message has <code>seq = 42</code>. Next WebSocket frame arrives with <code>seq = 46</code>. What happened, and what do you do?</p>
+      <details><summary>Show a hint</summary><p>Compare <code>46</code> with <code>42 + 1</code>.</p></details><details><summary>Show the answer</summary><p>Messages <b><code>43, 44, 45</code></b> were missed. Immediately call <code>GET /messages?afterSeq=42</code> to backfill the gap and ingest idempotently.</p></details></div><div class="exercise"><h4>Exercise 3: Why store <code>lastReadSeq</code> watermark instead of per-message read rows?</h4><p><b>Task:</b> A 200-person group chat gets 100 messages while you were offline. You open the chat. Compare writes.</p>
+      <details><summary>Show a hint</summary><p><code>1</code> vs <code>200</code>.</p></details><details><summary>Show the answer</summary><p>Watermark = <b><code>1</code> single row update</b> (<code>lastReadSeq = 100</code>) instead of inserting <b>200</b> separate receipt rows (and avoids <code>O(N²)</code> fan-out).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Sorting messages by the sender's <code>Date.now()</code> works well enough.</p><p><b>Reality:</b> Clock skew scrambles conversations — always sort by <b>server-assigned <code>seq</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> WebSocket guarantees messages never drop or reorder.</p><p><b>Reality:</b> Half-open TCP sockets silently swallow frames — you still need <b>heartbeats, ACKs, and <code>afterSeq</code> gap sync</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>navigator.onLine === true</code> proves your chat server is reachable.</p><p><b>Reality:</b> Only means a local Wi-Fi/cell interface is up — verify via <b>heartbeat + ACK outcomes</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Send images and videos straight through the WebSocket as base64.</p><p><b>Reality:</b> Blocks head-of-line chat frames — upload via <b>HTTP presigned URL to S3/CDN</b> and send the tiny <code>mediaId</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Keep unsent offline messages only in React state / <code>localStorage</code>.</p><p><b>Reality:</b> React state vanishes on refresh; <code>localStorage</code> is sync &amp; tiny — use an <b>IndexedDB outbox</b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Using client timestamps (<code>Date.now()</code>) as the source of truth for ordering.</li><li>Allowing a late <code>delivered</code> event to overwrite <code>read</code>.</li><li>Forgetting <code>UNIQUE (senderId, clientMessageId)</code> idempotency on offline retries.</li><li>Persisting ephemeral typing indicators into the primary database.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I focus a chat system design on three hard invariants: ordering, delivery state, and offline resilience. For ordering, we never trust client clocks because phones skew; the server assigns a monotonic per-conversation seq, which also lets clients detect missing gaps immediately whenever incoming.seq &gt; lastSeq + 1. For delivery state, status follows a strictly forward-only rank (sending, sent, delivered, read, with failed as a retryable side state) so late packets never regress a read tick, and group receipts use per-user lastReadSeq watermarks instead of per-message rows. For offline and reconnects, I store history and a persistent outbox in IndexedDB, deduplicate retries with a clientMessageId UUID enforced uniquely on the server, detect zombie WebSockets via heartbeats, reconnect with full-jitter backoff, and backfill missed messages via afterSeq — while sending media through presigned URLs and keeping typing indicators ephemeral.</p><p>I also call out that navigator.onLine lies, so connectivity state comes from actual heartbeats and ACKs — and across multiple open browser tabs I can share a single WebSocket via SharedWorker or sync state with BroadcastChannel.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why upload attachments via presigned URLs instead of WebSockets?</summary><p>Large binary frames bloat and cause head-of-line delay for tiny text messages; S3/CDN presigned uploads also support retries and progress cleanly.</p></details><details><summary>What separates <b>durable</b> events from <b>ephemeral</b> events?</summary><p>Durable events (messages, edits, deletes) persist in DB with <code>seq</code>; ephemeral events (typing, presence) use short TTL in memory/Redis.</p></details><details><summary>Why reconnect with <b>full-jitter exponential backoff</b>?</summary><p>Prevents a thundering herd when a server restart drops tens of thousands of sockets simultaneously.</p></details><details><summary>What happens if the server receives the same <code>clientMessageId</code> twice?</summary><p>Enforces <code>UNIQUE (senderId, clientMessageId)</code> and returns the original saved message with its <code>seq</code> — zero duplicates.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why must messages be ordered by <b>server <code>seq</code></b> instead of sender <code>Date.now()</code>?</summary><h4>Answer</h4><p>Sender devices have skewed clocks; server <code>seq</code> guarantees identical ordering and instant <b>gap detection</b>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where should unsent offline outgoing messages be persisted?</summary><h4>Answer</h4><p>In an <b>IndexedDB outbox</b> (survives refresh &amp; tab close; <code>localStorage</code> is sync &amp; tiny).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> If <code>lastSeq = 50</code> and a WebSocket message arrives with <code>seq = 54</code>, what should the client do?</summary><h4>Answer</h4><p>Trigger a <b>gap sync</b> (<code>GET /messages?afterSeq=50</code>) to fetch missing messages <code>51–53</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why use a <b><code>lastReadSeq</code> watermark</b> instead of per-message read rows?</summary><h4>Answer</h4><p>Turns marking 200 messages read into <b>1 single update</b> (<code>O(users)</code> instead of <code>O(users × messages)</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you stop a late <code>delivered</code> packet from regressing a <code>read</code> checkmark?</summary><h4>Answer</h4><p>Enforce a <b>forward-only status rank</b> (<code>sending &lt; sent &lt; delivered &lt; read</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why shouldn't you trust <code>navigator.onLine</code> to decide whether chat is connected?</summary><h4>Answer</h4><p>It only reports local network adapter presence, not actual server reachability — use <b>heartbeats + ACKs</b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Ordering:</b> monotonic <b>server <code>seq</code></b> (never phone clock) -&gt; enables instant <b>gap detection (<code>&gt; lastSeq + 1</code>)</b>.</li><li><b>Delivery:</b> forward-only rank (<code>sending &lt; sent &lt; delivered &lt; read</code>) + <b><code>lastReadSeq</code> watermarks</b>.</li><li><b>Offline:</b> <b>IndexedDB outbox</b> + <b><code>clientMessageId</code></b> (<code>UNIQUE</code> dedup) + <b>jittered reconnect</b> + <b><code>afterSeq</code> sync</b>.</li><li><b>Scale:</b> presigned URLs for media, <b>ephemeral</b> typing/presence (no DB), <b><code>BroadcastChannel</code></b> multi-tab.</li><li>Heartbeat <code>ping/pong</code> catches silent zombie TCP sockets after Wi-Fi drops.</li><li>Always escape message text (zero raw HTML XSS) and keep composer state colocated.</li></ul><p><b>The one rule to remember:</b> Order by the server, move ticks forward only, queue offline in IndexedDB, and sync every gap on reconnect.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../extras/chat-ui-autoscroll-optimistic.html">Chat UI: message list, auto-scroll and optimistic send</a> <span class="tag Hard">Hard</span></li><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li><li><a href="../extras/retry-backoff-jitter.html">retry with exponential backoff, jitter and abort</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-chat-app">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-autocomplete-e2e.html"><small>Previous</small>Design an autocomplete service end to end: client, API, ranking and caching</a><a class="next" href="../method/design-realtime-dashboard.html"><small>Next</small>Design a real-time dashboard with many live widgets</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

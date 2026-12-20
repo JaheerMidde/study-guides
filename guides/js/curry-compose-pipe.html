@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Implement curry, compose and pipe, and know when they help · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/curry-compose-pipe">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">curry-compose-pipe</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">curry-compose-pipe</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/functional">functional</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/helpers">helpers</a></p>
+  <h1>Implement curry, compose and pipe, and know when they help</h1>
+  <p class="lede">You will be able to write <code>curry</code>, <code>compose</code> and <code>pipe</code> cleanly from memory — preserving <code>this</code> and multi-arg batches — explain left-to-right vs right-to-left flow, and know honestly when plain readable code beats clever functional chains. The running example is transforming user prices and search queries.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are currying, <code>compose</code> and <code>pipe</code> in plain English?</li><li>Implement <code>curry(fn)</code> so <code>add(1)(2)(3)</code>, <code>add(1, 2)(3)</code> and <code>add(1, 2, 3)</code> all work.</li><li>Implement <code>pipe(...fns)</code> and <code>compose(...fns)</code> — how do they differ?</li><li>When do they actually help in real frontend code, and when do they hurt?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers test closure fluency and judgement: coding <code>curry</code> using <code>fn.length</code>, writing <code>pipe</code> (<code>reduce</code>) and <code>compose</code> (<code>reduceRight</code>) cleanly, handling initial multi-arg calls, and recognising that <b>readability and TypeScript ergonomics</b> decide when to use them (or skip them).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Arity</dt><dd>The number of declared required parameters a function expects (<code>fn.length</code>).</dd></div><div><dt>Currying</dt><dd>Turning <code>fn(a, b, c)</code> into a chain of calls that collects args until <code>fn.length</code> are gathered.</dd></div><div><dt>Partial application</dt><dd>Pre-filling <em>some</em> arguments ahead of time (e.g. <code>const addTax = multiply(1.2)</code>).</dd></div><div><dt>Higher-order function</dt><dd>A function accepting or returning another function.</dd></div><div><dt><code>pipe(...fns)</code></dt><dd>Runs functions <b>left → right</b>, passing each return value into the next (<code>pipe(trim, lower, slug)</code>).</dd></div><div><dt><code>compose(...fns)</code></dt><dd>Runs functions <b>right → left</b> (matching math <code>f(g(x))</code>).</dd></div><div><dt>Pure function</dt><dd>Deterministic output from inputs with zero external side effects — ideal for pipelines.</dd></div><div><dt>Point-free style</dt><dd>Writing <code>items.map(trim)</code> instead of <code>items.map(x =&gt; trim(x))</code>.</dd></div><div><dt>Default/rest parameter trap</dt><dd><code>fn.length</code> <b>stops counting</b> at the first default (<code>b = 1</code>) or rest (<code>...rest</code>) parameter!</dd></div><div><dt><code>reduce</code> / <code>reduceRight</code></dt><dd>Array folds powering <code>pipe</code> (<code>reduce</code>) and <code>compose</code> (<code>reduceRight</code>).</dd></div><div><dt>Stack trace clarity</dt><dd>How readable errors remain when something crashes inside a nested helper.</dd></div><div><dt>Closure</dt><dd>Holds the collected <code>args</code> array between curried calls.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: An assembly line vs Russian dolls</h4><p>Think of data transformations as stations on a conveyor belt.</p>
+    <ul><li><b><code>pipe(trim, lower, slug)</code></b> is a <b>conveyor belt moving left to right</b>: raw text enters <code>trim</code>, moves to <code>lower</code>, exits <code>slug</code>.</li><li><b><code>compose(slug, lower, trim)</code></b> is <b>nested parentheses <code>slug(lower(trim(x)))</code></b> read from the inside out (right to left).</li><li><b><code>curry(tax)</code></b> is a <b>stamp machine</b> that lets you lock in <code>'20% VAT'</code> once (<code>const addVat = tax(0.2)</code>), then stamp prices all day.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Check <code>args.length &gt;= fn.length</code><small>arity check</small></div><div><b>2</b> Enough args? Call <code>fn.apply(this, args)</code><small>invoke</small></div><div><b>3</b> Missing args? Return collecting closure<small>partial call</small></div><div><b>4</b> <code>pipe</code>: fold left → right (<code>reduce</code>)<small>human order</small></div><div><b>5</b> <code>compose</code>: fold right → left (<code>reduceRight</code>)<small>math order</small></div></div>
+    <figcaption>Always prefer <b><code>pipe</code></b> over <code>compose</code> for day-to-day application code — almost every engineer reads top-to-bottom and left-to-right faster.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>Currying</b> transforms <code>fn(a, b, c)</code> so callers can supply arguments across multiple calls until all required arguments arrive (<code>fn.length</code>). That lets you pre-configure reusable helpers like <code>const formatUSD = formatPrice('en-US', 'USD')</code>.</p><p><b><code>pipe</code></b> and <b><code>compose</code></b> combine small single-argument pure functions into one pipeline so you avoid deeply nested calls like <code>encode(slugify(lowercase(trim(text))))</code>. <code>pipe</code> runs left-to-right (<code>reduce</code>); <code>compose</code> runs right-to-left (<code>reduceRight</code>).</p><p>Good judgement matters most: in TypeScript/React teams, <b>3 short named variables</b> often beat a clever 6-step curried pipeline because types stay inferred, breakpoints land cleanly, and stack traces stay obvious.</p><h3>Step 1: Implement <code>curry(fn)</code> using <code>fn.length</code></h3>
+      <p><b>What:</b> Return a regular <code>function curried(...args)</code>. If <code>args.length &gt;= fn.length</code>, execute <code>fn.apply(this, args)</code>; otherwise return <code>function (...next) { return curried.apply(this, args.concat(next)); }</code>. <b>Why:</b> Using regular functions (not arrows) preserves <code>this</code>, and <code>args.concat(next)</code> ensures calling a partially applied function <b>twice</b> never mutates the saved <code>args</code> array!</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>curry(add)(1)(2)(3)</b><br><strong>6</strong><small>One argument per call.</small></div><div><b>curry(add)(1, 2)(3)</b><br><strong>6</strong><small>Batched arguments allowed too.</small></div><div><b>const inc = curry(add)(1, 0)</b><br><strong>Reusable</strong><small><code>inc(5)</code> → <code>6</code>, <code>inc(9)</code> → <code>10</code> (no mutation!).</small></div></div><figcaption>Notice <b><code>args.concat(next)</code></b> creates a fresh array every time, so calling <code>inc(5)</code> then <code>inc(9)</code> never corrupts <code>inc</code>!</figcaption></figure>
+  <h3>Step 2: Know <code>fn.length</code> limits</h3>
+      <p><b>What:</b> <code>fn.length</code> ignores rest parameters (<code>...rest</code>) and stops counting at the first parameter with a default value (<code>(a, b = 2, c) =&gt; ...</code> has <code>length === 1</code>!). <b>Why:</b> If you need explicit arity for variadic/defaulted functions, accept an optional <code>arity = fn.length</code> parameter.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Check <code>fn.length</code> surprises in Node/Console right now.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = (x, y, z) =&gt; x + y + z;
+<span class="k">const</span> b = (x, y = <span class="n">2</span>, z = <span class="n">3</span>) =&gt; x + y + z;
+<span class="k">const</span> c = (x, ...rest) =&gt; x;
+console.<span class="f">log</span>(a.length, b.length, c.length);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">3 1 1</pre><p><code>b.length</code> stopped at <code>y = 2</code> (returns <code>1</code>), and <code>c.length</code> ignored <code>...rest</code> (returns <code>1</code>)!</p></div>
+  <h3>Step 3: Implement <code>pipe(...fns)</code></h3>
+      <p><b>What:</b> <code>const pipe = (...fns) =&gt; (...args) =&gt; fns.reduce((val, fn, i) =&gt; i === 0 ? fn(...val) : fn(val), args);</code> (or simple single-arg <code>x =&gt; fns.reduce((v, fn) =&gt; fn(v), x)</code>). <b>Why:</b> Handling <code>...args</code> cleanly on the first step lets <code>pipe(add, double)(2, 3)</code> return <code>10</code>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Implement <code>compose(...fns)</code></h3>
+      <p><b>What:</b> Flip <code>reduce</code> to <code>reduceRight</code> (remembering <code>i === fns.length - 1</code> receives the initial <code>...args</code>). <b>Why:</b> Also check empty pipelines: <code>pipe()(x)</code> returns <code>x</code> (the identity value) naturally when using <code>x =&gt; fns.reduce((v, fn) =&gt; fn(v), x)</code>.</p>
+      
+  
+  
+  
+  <h4><code>pipe</code> vs <code>compose</code> vs plain code</h4><div class="scroll" tabindex="0" role="region" aria-label="pipe vs compose vs plain code"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Reading order</th><th scope="col">Debugging &amp; TS ergonomics</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row"><code>pipe(a, b, c)(x)</code></th><td>Left → right</td><td>Good (straightforward flow)</td><td>Data/text transforms, parsers</td></tr><tr><th scope="row"><code>compose(c, b, a)(x)</code></th><td>Right → left</td><td>Harder to scan</td><td>Redux enhancers, middleware, math</td></tr><tr><th scope="row">Plain named variables</th><td>Top → bottom</td><td><b>Best</b> (easy breakpoints + types)</td><td>Most everyday React/app code</td></tr></tbody></table></div>
+  <p>The classic JS point-free bug: <code>['1', '2', '3'].map(parseInt)</code> calls <code>parseInt('2', 1)</code> → <b><code>NaN</code></b> because <code>map</code> passes <code>(value, index)</code>!</p><h3>Step 5: Spot where they genuinely shine</h3>
+      <p><b>What:</b> Redux/Express <b>middleware chains</b> (<code>compose</code>), text/URL sanitisation pipelines (<code>pipe</code>), reusable validators/filters (<code>curry</code>: <code>hasRole('admin')</code>), and event handler factories. <b>Why:</b> Best when every step is pure, small and shares one clear data type.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Remember the <code>['1', '2', '3'].map(parseInt)</code> trap — wrapping explicitly as <code>x =&gt; parseInt(x, 10)</code> avoids hidden extra arguments.</p><h3>Step 6: Spot when plain code is better</h3>
+      <p><b>What:</b> Skip heavy currying/point-free chains when mixing async steps, multiple arguments, branching logic or complex TypeScript generics. <b>Why:</b> Three plain lines are trivial to debug with breakpoints; a broken curried chain produces noisy stack frames.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> <code>curry</code>, <code>pipe</code> and <code>compose</code> turn nested calls and repetitive wrapper closures into concise, reusable building blocks.</p><p><b>What it does not:</b> <code>curry</code> based on <code>fn.length</code> does <b>not</b> automatically work on functions using default parameters or <code>...rest</code> args without passing an explicit arity.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Maturity = knowing when NOT to curry</h3><p>In interviews, <b>show restraint</b>: knowing how to implement <code>curry</code>/<code>compose</code>/<code>pipe</code> proves strong closure fundamentals, <em>and</em> saying 'in a TypeScript codebase I usually prefer plain variables or <code>pipe</code> over deep currying' signals mature engineering judgement.</p><h3>The <code>['1', '2', '3'].map(parseInt)</code> lesson</h3><p>Remember <b><code>map(parseInt)</code></b> as the textbook warning against blind point-free style: functions passed directly to <code>.map()</code> receive <code>(value, index, array)</code> instead of just <code>(value)</code>.</p><h3>Quick self-tests</h3><ul><li><b>Reuse partial function twice.</b> Save <code>const add10 = curryAdd(10);</code> and verify <code>add10(1)(2)</code> AND <code>add10(5)(5)</code> both work cleanly.</li><li><b>Multi-arg first call.</b> <code>pipe(add, double)(2, 3)</code> → <code>10</code>.</li><li><b>Empty <code>pipe()(42)</code>.</b> Returns <code>42</code> cleanly.</li></ul><h3>Async pipelines with <code>reduce</code></h3><p>If you need <b><code>asyncPipe</code></b>, switching <code>reduce</code> to <code>fns.reduce((p, fn) =&gt; p.then(fn), Promise.resolve(input))</code> turns any list of async steps into a clean sequential pipeline.</p><h3>TypeScript ergonomics of <code>curry</code></h3><p>For TypeScript, typing arbitrary-length variadic <code>curry</code> is notoriously gnarly — prefer explicit small factory functions (<code>const makeAdder = (a: number) =&gt; (b: number) =&gt; a + b</code>) unless you use a dedicated library.</p>
+  <h4>Bugs in curry/compose/pipe</h4><div class="scroll" tabindex="0" role="region" aria-label="Bugs in curry/compose/pipe"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Symptom</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Mutated saved <code>args</code> array</th><td>2nd call to partial fn sees leftover args</td><td>Use <code>args.concat(next)</code> / <code>[...args, ...next]</code></td></tr><tr><th scope="row">Relied on <code>fn.length</code> with defaults</th><td>Fires prematurely on <code>(a, b = 1, c)</code></td><td>Accept optional explicit <code>arity = fn.length</code></td></tr><tr><th scope="row">Ignored multi-arg start in <code>pipe</code></th><td><code>pipe(add, double)(2, 3)</code> gives <code>NaN</code></td><td>Pass <code>...args</code> into first function</td></tr><tr><th scope="row">Blind point-free <code>map(parseInt)</code></th><td>Returns <code>[1, NaN, NaN]</code></td><td>Pass explicit arrow <code>x =&gt; parseInt(x, 10)</code></td></tr><tr><th scope="row">Arrow wrappers dropped <code>this</code></th><td>Curried method loses object <code>this</code></td><td>Use regular <code>function</code> + <code>.apply(this, ...)</code></td></tr></tbody></table></div>
+  <p>The <code>args.push(...)</code> mutation bug breaks reusable partial functions immediately — always use <code>concat</code> or spread.</p>
+  
+  <h3>Clean <code>asyncPipe</code></h3><ul><li><b>One-liner.</b> <code>const pipeAsync = (...fns) =&gt; x =&gt; fns.reduce((p, fn) =&gt; p.then(fn), Promise.resolve(x));</code></li></ul>
+  <h3>What to measure</h3><ul><li><b>Test reuse + arity + <code>this</code>:</b> assert single, batched, repeated partial calls and multi-arg start.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>([<span class="s">'1'</span>, <span class="s">'2'</span>, <span class="s">'3'</span>].<span class="f">map</span>(parseInt));
+console.<span class="f">log</span>([<span class="s">'1'</span>, <span class="s">'2'</span>, <span class="s">'3'</span>].<span class="f">map</span>(x =&gt; <span class="f">parseInt</span>(x, <span class="n">10</span>)));</code></pre></div><p><b>You should see:</b> <code>[ 1, NaN, NaN ]</code> vs <code>[ 1, 2, 3 ]</code> — why explicit arrows often beat blind point-free style.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers code <code>curry</code> (non-mutating, <code>this</code>-safe, aware of <code>fn.length</code> limits) and <code>pipe</code>/<code>compose</code> cleanly, flag <code>map(parseInt)</code>, handle <code>asyncPipe</code>, and explicitly weigh readability and TypeScript inference before choosing clever functional chains.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function/length" target="_blank" rel="noopener noreferrer">MDN: <code>Function.length</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduceRight" target="_blank" rel="noopener noreferrer">MDN: <code>Array.prototype.reduceRight()</code></a></li><li><a href="https://javascript.info/currying-partials" target="_blank" rel="noopener noreferrer">javascript.info: Currying</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the three helpers directly, then test <code>pipe</code> with a multi-argument first function.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: curry, pipe &amp; compose with multi-arg &amp; reuse</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">curry</span>(fn, arity = fn.length) {
+  <span class="k">return</span> <span class="k">function</span> <span class="f">curried</span>(...args) {
+    <span class="k">if</span> (args.length &gt;= arity) {
+      <span class="k">return</span> fn.<span class="f">apply</span>(<span class="k">this</span>, args);
+    }
+    <span class="k">return</span> <span class="k">function</span> (...next) {
+      <span class="k">return</span> curried.<span class="f">apply</span>(<span class="k">this</span>, args.<span class="f">concat</span>(next));
+    };
+  };
+}
+
+<span class="k">const</span> pipe = (...fns) =&gt; (...args) =&gt;
+  fns.<span class="f">reduce</span>((val, fn, i) =&gt; (i === <span class="n">0</span> ? <span class="f">fn</span>(...val) : <span class="f">fn</span>(val)), args);
+
+<span class="k">const</span> compose = (...fns) =&gt; (...args) =&gt;
+  fns.<span class="f">reduceRight</span>((val, fn, i) =&gt; (i === fns.length - <span class="n">1</span> ? <span class="f">fn</span>(...val) : <span class="f">fn</span>(val)), args);
+
+<span class="k">const</span> add3 = (a, b, c) =&gt; a + b + c;
+<span class="k">const</span> curried = <span class="f">curry</span>(add3);
+<span class="k">const</span> add10 = <span class="f">curried</span>(<span class="n">10</span>);
+console.<span class="f">log</span>(<span class="s">'curry:'</span>, <span class="f">curried</span>(<span class="n">1</span>)(<span class="n">2</span>)(<span class="n">3</span>), <span class="f">curried</span>(<span class="n">1</span>, <span class="n">2</span>)(<span class="n">3</span>), <span class="f">add10</span>(<span class="n">1</span>)(<span class="n">2</span>), <span class="f">add10</span>(<span class="n">5</span>)(<span class="n">5</span>));
+
+<span class="k">const</span> trim = s =&gt; s.<span class="f">trim</span>();
+<span class="k">const</span> lower = s =&gt; s.<span class="f">toLowerCase</span>();
+<span class="k">const</span> slug = s =&gt; s.<span class="f">replace</span>(<span class="s">/\s+/g</span>, <span class="s">'-'</span>);
+console.<span class="f">log</span>(<span class="s">'pipe:   '</span>, <span class="f">pipe</span>(trim, lower, slug)(<span class="s">'  Hello World  '</span>));
+console.<span class="f">log</span>(<span class="s">'compose:'</span>, <span class="f">compose</span>(slug, lower, trim)(<span class="s">'  Hello World  '</span>));</code></pre></div>
+    
+    <div class="notes"><p><code>curry</code> accepts optional <code>arity</code> so functions with default/rest params still work cleanly.</p><p><code>args.concat(next)</code> never mutates saved args, so <code>add10(1)(2)</code> and <code>add10(5)(5)</code> stay independent.</p><p><code>pipe</code> runs <code>trim</code> → <code>lower</code> → <code>slug</code> left-to-right using <code>reduce</code>.</p><p><code>compose</code> runs the exact same chain right-to-left using <code>reduceRight</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: multi-arg first function in pipe</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> add = (a, b) =&gt; a + b;
+<span class="k">const</span> double = n =&gt; n * <span class="n">2</span>;
+console.<span class="f">log</span>(<span class="f">pipe</span>(add, double)(<span class="n">2</span>, <span class="n">3</span>));
+console.<span class="f">log</span>(<span class="f">compose</span>(double, add)(<span class="n">2</span>, <span class="n">3</span>));</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>10
+10</samp></pre>
+    <div class="notes"><p>Only the <em>first</em> function in the pipeline can accept multiple arguments; every later function receives the single return value before it.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/curry-compose-pipe">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does <code>['1', '2', '3'].map(parseInt)</code> fail?</h4><p><b>Task:</b> Trace the exact arguments <code>.map()</code> passes to <code>parseInt</code>.</p>
+      <details><summary>Show a hint</summary><p><code>map</code> passes <code>(value, index, array)</code>.</p></details><details><summary>Show the answer</summary><p>It calls <code>parseInt('1', 0)</code> → <code>1</code>, <code>parseInt('2', 1)</code> → <code>NaN</code>, <code>parseInt('3', 2)</code> → <code>NaN</code>!</p></details></div><div class="exercise"><h4>Exercise 2: Spot the mutation bug in <code>curry</code></h4><p><b>Task:</b> If <code>next</code> ran <code>args.push(...next)</code>, what happens when reusing <code>const add10 = curried(10)</code> twice?</p>
+      <details><summary>Show a hint</summary><p>Both calls share the exact same <code>args</code> array.</p></details><details><summary>Show the answer</summary><p>The second call inherits leftover arguments from the first! Always use <code>args.concat(next)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Fix <code>fn.length</code> with defaults</h4><p><b>Task:</b> What is <code>((a, b = 10, c = 20) =&gt; a + b + c).length</code>?</p>
+      <details><summary>Show a hint</summary><p>Where does <code>Function.length</code> stop?</p></details><details><summary>Show the answer</summary><p><code>1</code> — it stops counting at the first default parameter.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Currying and partial application are the exact same thing.</p><p><b>Reality:</b> Currying transforms an n-arg function into a chain accepting args until arity is met; partial application pre-fills <em>some</em> args once and returns the remaining function.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>fn.length</code> always counts every declared parameter.</p><p><b>Reality:</b> It stops at the first default parameter and ignores <code>...rest</code> parameters.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>pipe</code> and <code>compose</code> are always cleaner than local variables.</p><p><b>Reality:</b> For async/branching/complex TS logic, plain named variables are often far easier to read and debug.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Point-free <code>arr.map(parseInt)</code> is cleaner than <code>arr.map(x =&gt; parseInt(x, 10))</code>.</p><p><b>Reality:</b> It is a classic bug (<code>[1, NaN, NaN]</code>) because <code>.map</code> passes <code>(value, index)</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>compose</code> runs left to right.</p><p><b>Reality:</b> <code>compose</code> runs <b>right to left</b>; <code>pipe</code> runs <b>left to right</b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Mutating <code>args</code> with <code>.push()</code> inside <code>curry</code> instead of <code>.concat()</code>.</li><li>Confusing <code>pipe</code> (left → right) with <code>compose</code> (right → left).</li><li>Forgetting <code>fn.length</code> stops at default and rest parameters.</li><li>Forcing point-free curried pipelines where 3 plain lines read better.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Currying transforms a multi-argument function into nested calls collecting arguments via a closure until arity is reached — using concat so reused partial functions never mutate shared state, and noting fn.length stops at default or rest parameters. pipe runs functions left to right via reduce, while compose runs right to left via reduceRight, which makes pipe easier to read for everyday transforms. They shine for pure reusable helpers and middleware chains, though in TypeScript and React I stick to plain named variables whenever logic branches or clarity suffers.</p><p>I always watch out for the classic point-free bug — map(parseInt) returning NaN because map passes the array index as the radix — and know async pipelines are just reduce chained with .then starting from Promise.resolve.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>pipe</code> and <code>compose</code>?</summary><p><code>pipe</code> executes left → right (<code>reduce</code>); <code>compose</code> executes right → left (<code>reduceRight</code>).</p></details><details><summary>Why does <code>curry</code> use <code>args.concat(next)</code> instead of <code>args.push</code>?</summary><p>So calling a saved partial function multiple times never contaminates its stored arguments.</p></details><details><summary>What does <code>Function.length</code> return for <code>(a, b = 1, c) =&gt; {}</code>?</summary><p><code>1</code> — it stops counting at the first parameter with a default value.</p></details><details><summary>When would you skip <code>curry</code>?</summary><p>In complex TypeScript signatures, async branching flows or anywhere plain factory arrows read far more clearly.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which runs left-to-right: <code>pipe</code> or <code>compose</code>?</summary><h4>Answer</h4><p><code>pipe</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>['1', '2', '3'].map(parseInt)</code> return?</summary><h4>Answer</h4><p><code>[1, NaN, NaN]</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which array method powers <code>compose</code>?</summary><h4>Answer</h4><p><code>reduceRight</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is <code>((a, ...rest) =&gt; a).length</code>?</summary><h4>Answer</h4><p><code>1</code> (<code>...rest</code> is excluded).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you prevent <code>curry</code> partial calls from polluting each other?</summary><h4>Answer</h4><p>Create a new array with <code>args.concat(next)</code> (or spread) instead of <code>.push()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should <code>pipe()(42)</code> return?</summary><h4>Answer</h4><p><code>42</code> (identity).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>curry</code>: gather args via closure until <code>args.length &gt;= arity</code> (<code>concat</code>, never <code>push</code>).</li><li><code>pipe</code> = left → right (<code>reduce</code>); <code>compose</code> = right → left (<code>reduceRight</code>).</li><li><code>fn.length</code> stops at the first default param and excludes <code>...rest</code>.</li><li>Skip heavy currying when plain variables or TS arrows read cleaner.</li><li>Watch <code>['1', '2', '3'].map(parseInt)</code> → <code>[1, NaN, NaN]</code>.</li><li><code>pipeAsync</code> is just <code>reduce((p, fn) =&gt; p.then(fn), Promise.resolve(x))</code>.</li></ul><p><b>The one rule to remember:</b> Use <code>pipe</code> and small factories when they make data flow clearer — never just to look clever.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/closures.html">What a closure is, with three practical uses</a> <span class="tag Easy">Easy</span></li><li><a href="../js/map-filter-reduce-spec.html">Implement Array.prototype.map, filter and reduce the way the spec does</a> <span class="tag Medium">Medium</span></li><li><a href="../js/this-rules.html">How this is determined: call site rules, call/apply/bind and arrow functions</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/curry-compose-pipe">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/map-filter-reduce-spec.html"><small>Previous</small>Implement Array.prototype.map, filter and reduce the way the spec does</a><a class="next" href="../js/deep-equal.html"><small>Next</small>Implement deepEqual: objects, arrays, Dates, Maps, Sets, NaN and cycles</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

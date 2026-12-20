@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Predict the exact output: microtasks, tasks, rAF, MessageChannel, and Node phases · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/predict-event-loop-output">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">predict-event-loop-output</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">predict-event-loop-output</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/event-loop">event-loop</a><a class="tag chip concept-chip" href="../../index.html#/tag/microtasks">microtasks</a><a class="tag chip concept-chip" href="../../index.html#/tag/node">node</a></p>
+  <h1>Predict the exact output: microtasks, tasks, rAF, MessageChannel, and Node phases</h1>
+  <p class="lede">You will be able to solve <b>any</b> tough event-loop output puzzle methodically using a written queue table (Call Stack → <code>nextTick</code> → Microtasks → <code>rAF</code>/Paint → Task / Node phases), explain why <code>MessageChannel</code> beats <code>setTimeout(0)</code> clamping, and nail the <code>setImmediate</code> vs <code>setTimeout(0)</code> Node rule.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Trace a mixed snippet containing sync code, <code>new Promise(...)</code> executor, <code>await</code>, <code>queueMicrotask</code>, <code>setTimeout(0)</code> and <code>rAF</code>.</li><li>Why does <code>MessageChannel</code> fire faster than nested <code>setTimeout(0)</code>?</li><li>In Node.js, compare <code>process.nextTick</code>, <code>Promise.then</code>, <code>setTimeout(0)</code> and <code>setImmediate</code>.</li><li>Does <code>requestAnimationFrame</code> always run before or after <code>setTimeout(0)</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Senior interviewers aren't checking psychic memory — they watch your <b>reasoning discipline</b>: drawing the queues, tracking <em>nested</em> microtasks queued while draining, spotting synchronous Promise executor bodies and pre-<code>await</code> lines, and explaining where <code>rAF</code>, <code>MessageChannel</code>, <code>nextTick</code> and <code>setImmediate</code> sit.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Promise executor</dt><dd>The callback passed to <code>new Promise(executor)</code> — runs <b>SYNCHRONOUSLY</b>!</dd></div><div><dt>Pre-<code>await</code> code</dt><dd>Every line inside an <code>async</code> function <em>before</em> the first <code>await</code> runs <b>SYNCHRONOUSLY</b>.</dd></div><div><dt><code>queueMicrotask(fn)</code></dt><dd>Directly appends <code>fn</code> to the microtask queue (same tier as Promise <code>.then</code>).</dd></div><div><dt>Nested microtask</dt><dd>A microtask queued <em>while</em> draining microtasks — runs <b>before</b> the next task/paint!</dd></div><div><dt><code>requestAnimationFrame</code> (rAF)</dt><dd>Runs inside the rendering opportunity just <em>before</em> layout/paint (~60 Hz).</dd></div><div><dt><code>MessageChannel</code></dt><dd>Posts a macrotask with <b>no 4 ms nested-timer clamp</b> (how React's Scheduler used to yield!).</dd></div><div><dt>4 ms timer clamp</dt><dd>HTML spec rule clamping nested <code>setTimeout(..., 0)</code> calls past depth 5 to at least <code>4 ms</code>.</dd></div><div><dt>Node libuv phases</dt><dd>Node's event loop cycle: <b>Timers</b> → Pending → Poll (I/O) → <b>Check</b> (<code>setImmediate</code>) → Close.</dd></div><div><dt><code>process.nextTick</code></dt><dd>Node-only queue draining <b>even before Promise microtasks</b> after every JS turn/phase.</dd></div><div><dt><code>setImmediate</code></dt><dd>Node-only callback scheduled for the <b>Check</b> phase right after Poll (I/O).</dd></div><div><dt>Interleaving</dt><dd>Microtasks drain completely <em>between</em> every single task turn in modern Node (v11+) and browsers.</dd></div><div><dt>Trace table</dt><dd>A 4-column scratchpad (<code>Output | Stack | Micro | Task</code>) eliminating guesswork on hard snippets.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Air traffic control with 4 priority runways</h4><p>Never trace hard snippets in your head — picture four numbered trays.</p>
+    <ul><li><b>Tray 1: Call stack</b> planes already rolling on the runway (sync code, <code>new Promise</code> executor, before first <code>await</code>).</li><li><b>Tray 2: <code>nextTick</code> (Node only)</b> emergency VIP jets cutting ahead of even promise microtasks.</li><li><b>Tray 3: Microtasks</b> promise follow-ups — <em>every</em> plane in Tray 3 lands before Tray 4 opens.</li><li><b>Tray 4: Tasks / Node phases</b> <code>MessageChannel</code>, <code>setTimeout(0)</code>, I/O, <code>setImmediate</code> — strictly one turn at a time.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Run sync (incl. <code>new Promise</code> &amp; pre-<code>await</code>)<small>sync first</small></div><div><b>2</b> Node: drain ALL <code>process.nextTick</code><small>Node priority</small></div><div><b>3</b> Drain ALL microtasks (incl. nested!)<small>FIFO drain</small></div><div><b>4</b> Browser: rAF &amp; paint if frame due<small>frame boundary</small></div><div><b>5</b> Take 1 task (<code>MessageChannel</code>/<code>setTimeout</code>/Check)<small>next turn</small></div></div>
+    <figcaption>Always trace line by line into <b>three buckets</b> (<code>Output</code>, <code>Micro</code>, <code>Task</code>) rather than trying to read the snippet out loud from memory!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Almost every 'impossible' event-loop snippet hides one of four tricks: (1) the body of <b><code>new Promise(exec)</code> runs synchronously</b>, (2) an <code>async</code> function runs <b>synchronously until its first <code>await</code></b>, (3) <b>nested microtasks</b> added during draining run before any timer, and (4) <code>Promise.then</code> callbacks register <em>only when the promise settles</em> (not immediately when <code>.then</code> is written!).</p><p>For browser timing, <b><code>MessageChannel</code></b> schedules a real macrotask <em>without</em> the browser's 4 ms nested <code>setTimeout</code> clamping — which is why frameworks like React Scheduler use it to yield between chunks cleanly. Meanwhile, <b><code>rAF</code> vs <code>setTimeout(0)</code></b> is <b>not strictly ordered</b> across runs: it depends on whether a vsync frame deadline is currently due.</p><p>In <b>Node.js</b>, remember two extra rules: <b><code>process.nextTick</code></b> drains <b>before Promise microtasks</b>, and <b><code>setTimeout(0)</code> vs <code>setImmediate</code></b>: outside an I/O callback their order is <em>non-deterministic</em>, while <b>inside an I/O callback <code>setImmediate</code> always wins</b> (Poll moves straight to Check before wrapping back to Timers!).</p><h3>Step 1: Step 1: Draw a 3-column scratchpad</h3>
+      <p><b>What:</b> Write <code>OUT | MICRO | TASK</code>. Never jump around — simulate line by line top to bottom. <b>Why:</b> Eliminates silly ordering mistakes under interview pressure.</p>
+      
+  
+  
+  
+  <h3>Step 2: Step 2: Catch the 2 sync traps</h3>
+      <p><b>What:</b> The <code>new Promise(executor)</code> callback executes <b>right now</b>. Everything inside <code>async fn()</code> up to the very first <code>await</code> executes <b>right now</b>. <b>Why:</b> And the expression <em>to the right</em> of <code>await</code> executes synchronously before the function pauses!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Run this classic sync + promise + async trap in Node/Console!</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="s">'1'</span>);
+<span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'2'</span>), <span class="n">0</span>);
+<span class="k">new</span> <span class="f">Promise</span>(res =&gt; { console.<span class="f">log</span>(<span class="s">'3'</span>); <span class="f">res</span>(); }).<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'4'</span>));
+(<span class="k">async</span> () =&gt; { console.<span class="f">log</span>(<span class="s">'5'</span>); <span class="k">await</span> <span class="n">null</span>; console.<span class="f">log</span>(<span class="s">'6'</span>); })();
+console.<span class="f">log</span>(<span class="s">'7'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">1
+3
+5
+7
+4
+6
+2</pre><p><code>1 3 5 7</code> sync → <code>4 6</code> microtasks → <code>2</code> timer task!</p></div>
+  <h3>Step 3: Step 3: Track when <code>.then()</code> actually enqueues</h3>
+      <p><b>What:</b> <code>p.then(cb)</code> enqueues <code>cb</code> immediately if <code>p</code> is already settled — otherwise it waits until <code>resolve()</code> runs later. <b>Why:</b> Resolving a promise inside a <code>setTimeout</code> enqueues its <code>.then</code> microtask <em>at the end of that timer task</em>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Step 4: Drain microtasks completely (including newly pushed ones)</h3>
+      <p><b>What:</b> Keep popping from the front of <code>MICRO</code> until empty before picking <em>one</em> entry from <code>TASK</code>. <b>Why:</b> In Node (v11+), microtasks also drain between individual timers in the Timers phase — matching browsers.</p>
+      
+  
+  
+  
+  <h3>Step 5: Step 5: Explain <code>MessageChannel</code> vs <code>setTimeout(0)</code></h3>
+      <p><b>What:</b> Both queue macrotasks, yet nested <code>setTimeout(0)</code> clamps to ≥4 ms (HTML spec). <code>MessageChannel.port1.postMessage</code> bypasses that 4 ms clamp for fast yielding. <b>Why:</b> This is literally how React's concurrent scheduler yields work on browsers lacking <code>scheduler.yield()</code>.</p>
+      
+  
+  
+  
+  <h3>Step 6: Step 6: Know Node's exact priority &amp; I/O rule</h3>
+      <p><b>What:</b> Priority between turns: <b><code>process.nextTick</code> → Promise microtasks</b>. Between <code>setTimeout(0)</code> and <code>setImmediate</code>: non-deterministic at top level; <b>inside <code>fs.readFile</code> callback, <code>setImmediate</code> always runs first</b>. <b>Why:</b> Why? <code>fs.readFile</code> executes in the <b>Poll</b> phase, whose very next phase is <b>Check</b> (<code>setImmediate</code>), before looping back to <b>Timers</b>!</p>
+      
+  
+  
+  
+  <h4>Browser &amp; Node priority cheat sheet</h4><div class="scroll" tabindex="0" role="region" aria-label="Browser &amp; Node priority cheat sheet"><table>
+  <thead><tr><th scope="col">API</th><th scope="col">Env</th><th scope="col">Tier / Phase</th><th scope="col">Key subtlety</th></tr></thead>
+  <tbody><tr><th scope="row">Sync, <code>new Promise(exec)</code>, pre-<code>await</code></th><td>Both</td><td>Call Stack</td><td>Runs immediately</td></tr><tr><th scope="row"><code>process.nextTick</code></th><td>Node</td><td>nextTick queue</td><td>Runs <b>before</b> Promise microtasks</td></tr><tr><th scope="row"><code>.then</code>, post-<code>await</code>, <code>queueMicrotask</code></th><td>Both</td><td>Microtask queue</td><td>ALL drained between turns</td></tr><tr><th scope="row"><code>requestAnimationFrame</code></th><td>Browser</td><td>Before paint</td><td>Non-deterministic vs <code>setTimeout(0)</code></td></tr><tr><th scope="row"><code>MessageChannel</code></th><td>Both</td><td>Task (macrotask)</td><td>No 4 ms nested clamp</td></tr><tr><th scope="row"><code>setTimeout(fn, 0)</code></th><td>Both</td><td>Timers / Task</td><td>Clamped ≥4 ms when nested &gt;5 deep</td></tr><tr><th scope="row"><code>setImmediate</code></th><td>Node</td><td>Check phase</td><td>Beats <code>setTimeout(0)</code> <b>inside I/O</b></td></tr></tbody></table></div>
+  <p>Never guess <code>rAF</code> vs <code>setTimeout(0)</code> without acknowledging the frame-deadline race — interviewers often ask specifically to see if you catch that!</p><div class="card"><p><b>What this gives you:</b> Using a written <code>OUT / MICRO / TASK</code> trace table solves 100% of browser &amp; Node event-loop puzzles calmly and accurately.</p><p><b>What it does not:</b> <code>rAF</code> vs <code>setTimeout(0)</code> at top level and <code>setImmediate</code> vs <code>setTimeout(0)</code> outside I/O are <b>not</b> guaranteed deterministic — saying 'it depends on timing' is the <em>correct</em> senior answer!</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Call out non-deterministic races honestly</h3><p>Knowing <b>non-determinism</b> is a huge senior marker: at top level in Node, <code>setTimeout(0)</code> vs <code>setImmediate</code> depends on whether the process took ≥1 ms to enter the Timers phase; in browsers, <code>rAF</code> vs <code>setTimeout(0)</code> depends on the frame vsync window.</p><h3>How to solve any output puzzle live</h3><ul><li><b>Draw <code>OUT | MICRO | TASK</code>.</b> Write every callback down — never hold 6 queues in your head.</li><li><b>Watch <code>new Promise</code> &amp; <code>await</code> RHS.</b> Both execute synchronously!</li><li><b>Check nested microtasks.</b> Empty <code>MICRO</code> completely before popping a single <code>TASK</code>.</li></ul><h3><code>nextTick</code> subtlety inside Node ES modules</h3><p>Remember <b><code>process.nextTick</code> vs <code>queueMicrotask</code> in Node ESM</b>: in modern ES modules, the module itself runs as a Promise job — so <b>microtasks can already be draining</b>, subtly changing <code>nextTick</code> vs <code>.then</code> order compared to CommonJS!</p><h3>Why React Scheduler picked <code>MessageChannel</code></h3><p>Understand why <b>React uses <code>MessageChannel</code></b> (instead of <code>setTimeout(0)</code>) to yield slices of concurrent rendering: zero 4 ms clamp means up to 16 ms frames aren't artificially wasted sleeping.</p><h3>Never depend on queue races in real code</h3><p>In real engineering, <b>never write application code that depends on tricky timer/microtask races</b> — rely on explicit <code>await</code> chains and events so behaviour stays deterministic across every browser and Node version.</p>
+  <h4>Event-loop puzzle traps</h4><div class="scroll" tabindex="0" role="region" aria-label="Event-loop puzzle traps"><table>
+  <thead><tr><th scope="col">Trap</th><th scope="col">Wrong assumption</th><th scope="col">Reality</th></tr></thead>
+  <tbody><tr><th scope="row"><code>new Promise(() =&gt; log('x'))</code></th><td>Thought it ran async</td><td>Executor runs <b>synchronously</b></td></tr><tr><th scope="row"><code>async f() { log('a'); await x(); log('b'); }</code></th><td>Thought <code>a</code> and <code>x()</code> waited</td><td><code>a</code> AND <code>x()</code> run <b>synchronously</b>; only <code>b</code> is a microtask</td></tr><tr><th scope="row"><code>.then</code> chained twice (<code>p.then().then()</code>)</th><td>Thought both run in same wave</td><td>Step 2 queues only when step 1 finishes</td></tr><tr><th scope="row"><code>rAF</code> vs <code>setTimeout(0)</code></th><td>Assumed fixed order</td><td>Depends on frame vsync deadline</td></tr><tr><th scope="row">Node <code>setTimeout(0)</code> vs <code>setImmediate</code> at top level</th><td>Assumed <code>setTimeout</code> always first</td><td>Non-deterministic top-level; <b><code>setImmediate</code> wins inside I/O</b></td></tr></tbody></table></div>
+  <p>Naming the exact <b>reason</b> (<code>Poll → Check → Timers</code>) beats blindly reciting outputs every time.</p>
+  
+  <h3>Two-chain microtask interleaving</h3><ul><li><b>Interleaved FIFO.</b> <code>p1.then(A).then(B); p2.then(C).then(D);</code> prints <b><code>A C B D</code></b> (NOT <code>A B C D</code>!) because <code>B</code> only enqueues <em>after</em> <code>A</code> finishes!</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify puzzles directly in Node</b> — never trust blog posts without running the exact snippet.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Promise.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'A'</span>)).<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'B'</span>));
+Promise.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'C'</span>)).<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'D'</span>));</code></pre></div><p><b>You should see:</b> <code>A C B D</code> — two chained promises interleave FIFO turn by turn!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers solve output puzzles visibly with a trace table, spot interleaved <code>.then</code> chains (<code>A C B D</code>), call out non-deterministic <code>rAF</code>/<code>setTimeout</code> and Node top-level <code>setImmediate</code> races, explain why React uses <code>MessageChannel</code>, and note the <code>Poll → Check</code> rule.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide/In_depth" target="_blank" rel="noopener noreferrer">MDN: In depth: Microtasks and the JavaScript runtime</a></li><li><a href="https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick" target="_blank" rel="noopener noreferrer">Node.js Docs: Event Loop, Timers &amp; <code>nextTick()</code></a></li><li><a href="https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html" target="_blank" rel="noopener noreferrer">WHATWG HTML Spec: Timers (4 ms nesting clamp)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Trace the main snippet line by line into <code>OUT / MICRO / TASK</code> first, then check interleaved chains.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: sync, Promise executor, chained .then, queueMicrotask &amp; timer</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="s">'1 sync'</span>);
+
+<span class="f">setTimeout</span>(() =&gt; {
+  console.<span class="f">log</span>(<span class="s">'6 timer task'</span>);
+  Promise.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'7 microtask inside timer'</span>));
+}, <span class="n">0</span>);
+
+<span class="k">new</span> <span class="f">Promise</span>(resolve =&gt; {
+  console.<span class="f">log</span>(<span class="s">'2 promise executor (sync!)'</span>);
+  <span class="f">resolve</span>();
+}).<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'4 promise.then A'</span>))
+  .<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'5 promise.then B'</span>));
+
+<span class="f">queueMicrotask</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'4b queueMicrotask'</span>));
+
+console.<span class="f">log</span>(<span class="s">'3 sync end'</span>);</code></pre></div>
+    
+    <div class="notes"><p>Sync runs first: <code>'1 sync'</code>, <code>'2 promise executor (sync!)'</code>, <code>'3 sync end'</code>.</p><p>Microtask wave 1 runs in FIFO order: <code>'4 promise.then A'</code>, <code>'4b queueMicrotask'</code> (note <code>'4'</code> queued <code>'5'</code> right behind <code>'4b'</code>!).</p><p>Microtask wave 2 finishes before the timer: <code>'5 promise.then B'</code>.</p><p>Finally the timer task runs <code>'6 timer task'</code>, draining its own <code>'7 microtask inside timer'</code> before any next task!</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: two promise chains interleave FIFO: A C B D</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Promise.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'A'</span>)).<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'B'</span>));
+Promise.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'C'</span>)).<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'D'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>A
+C
+B
+D</samp></pre>
+    <div class="notes"><p><code>B</code> cannot enter the microtask queue until <code>A</code> returns — after <code>C</code> was already waiting in front of it!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/predict-event-loop-output">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Trace interleaved chains</h4><p><b>Task:</b> Predict: <code>Promise.resolve().then(() =&gt; log(1)).then(() =&gt; log(2)); Promise.resolve().then(() =&gt; log(3)).then(() =&gt; log(4));</code></p>
+      <details><summary>Show a hint</summary><p>When does <code>.then(() =&gt; log(2))</code> get queued?</p></details><details><summary>Show the answer</summary><p><b><code>1 3 2 4</code></b> — FIFO interleaving!</p></details></div><div class="exercise"><h4>Exercise 2: Node <code>fs.readFile</code> order</h4><p><b>Task:</b> Inside <code>fs.readFile('a.txt', () =&gt; { setTimeout(() =&gt; log('T'), 0); setImmediate(() =&gt; log('I')); });</code>, what prints first?</p>
+      <details><summary>Show a hint</summary><p>Which phase follows Poll (I/O)?</p></details><details><summary>Show the answer</summary><p><b><code>I</code> then <code>T</code></b> — Check phase (<code>setImmediate</code>) runs immediately after Poll before looping back to Timers.</p></details></div><div class="exercise"><h4>Exercise 3: Why did React choose <code>MessageChannel</code>?</h4><p><b>Task:</b> Why did React Scheduler avoid <code>setTimeout(fn, 0)</code> for yielding chunks of work?</p>
+      <details><summary>Show a hint</summary><p>Think nested-timer clamping.</p></details><details><summary>Show the answer</summary><p>Nested <code>setTimeout(0)</code> clamps to at least <b>4 ms</b> — <code>MessageChannel</code> yields a real macrotask with no 4 ms penalty.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> The callback inside <code>new Promise(fn)</code> runs asynchronously.</p><p><b>Reality:</b> The executor runs <b>synchronously</b> right when <code>new Promise</code> is called.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>rAF</code> always runs before <code>setTimeout(0)</code>.</p><p><b>Reality:</b> It depends on the browser's vsync frame deadline — do not rely on a fixed order.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> In Node, <code>setTimeout(0)</code> always beats <code>setImmediate</code>.</p><p><b>Reality:</b> Non-deterministic at top level; <b><code>setImmediate</code> always wins inside I/O</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Two chained <code>.then</code>s run together before a second promise's <code>.then</code>.</p><p><b>Reality:</b> They interleave FIFO (<code>A C B D</code>) because <code>.then(B)</code> queues only after <code>A</code> returns.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>process.nextTick</code> runs <em>after</em> Promise microtasks.</p><p><b>Reality:</b> In Node CJS it drains <b>before</b> Promise microtasks.</p></div><h3>Mistakes to avoid</h3><ul><li>Trying to trace snippets mentally without writing <code>OUT / MICRO / TASK</code> columns.</li><li>Assuming <code>new Promise(exec)</code> or pre-<code>await</code> code is queued.</li><li>Forgetting nested microtasks drain before any task/timer.</li><li>Claiming top-level <code>setTimeout(0)</code> vs <code>setImmediate</code> has one fixed order.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>To trace any tricky event-loop snippet reliably, I write three columns — Output, Microtasks and Tasks — and remember two synchronous traps: new Promise executors and everything before the first await run immediately. All microtasks drain FIFO before the next task, so two promise chains interleave A C B D rather than A B C D. In browsers, MessageChannel queues a macrotask without the 4-millisecond nested setTimeout clamp, and rAF versus setTimeout(0) depends on the frame deadline. In Node, process.nextTick drains before Promise microtasks in CJS, and inside an I/O callback setImmediate always beats setTimeout(0) because Poll goes straight to Check.</p><p>And I always add the practical rule: if production code breaks depending on whether rAF or setTimeout(0) ran first, the real fix is explicit await/event coordination rather than hoping a browser keeps a specific timing quirk.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>A C B D</code> happen on two promise chains?</summary><p>Initially only <code>A</code> and <code>C</code> are queued; <code>B</code> is pushed behind <code>C</code> only after <code>A</code> finishes.</p></details><details><summary>Why does <code>setImmediate</code> beat <code>setTimeout(0)</code> inside <code>fs.readFile</code>?</summary><p><code>fs.readFile</code> runs in the Poll phase, and libuv moves directly to the Check phase (<code>setImmediate</code>) before looping back to Timers.</p></details><details><summary>Why does <code>MessageChannel</code> avoid <code>setTimeout(0)</code>'s delay?</summary><p>The HTML spec clamps nested <code>setTimeout(..., 0)</code> past level 5 to at least 4 ms; <code>MessageChannel</code> has no clamp.</p></details><details><summary>What changed in Node v11+ for microtasks between timers?</summary><p>Microtasks now drain after <em>each individual</em> timer callback rather than waiting for the entire Timers phase to finish, matching browsers.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does the <code>new Promise(exec)</code> executor run sync or async?</summary><h4>Answer</h4><p>Synchronously.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> In <code>fs.readFile</code>, which runs first: <code>setTimeout(0)</code> or <code>setImmediate</code>?</summary><h4>Answer</h4><p><code>setImmediate</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Predict: <code>Promise.resolve().then(()=&gt;log('A')).then(()=&gt;log('B')); Promise.resolve().then(()=&gt;log('C')).then(()=&gt;log('D'));</code></summary><h4>Answer</h4><p><code>A C B D</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What minimum delay do browsers enforce on deeply nested <code>setTimeout(0)</code>?</summary><h4>Answer</h4><p><code>4 ms</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which queue drains first in Node CJS: <code>process.nextTick</code> or <code>Promise.then</code>?</summary><h4>Answer</h4><p><code>process.nextTick</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Is top-level <code>setTimeout(0)</code> vs <code>setImmediate</code> deterministic in Node?</summary><h4>Answer</h4><p>No — depends on entry timing.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Trace with <code>OUT | MICRO | TASK</code>; <code>new Promise(exec)</code> &amp; pre-<code>await</code> run <b>sync</b>.</li><li>Chained promises interleave FIFO (<code>A C B D</code>).</li><li><code>MessageChannel</code> yields a task without the 4 ms nested <code>setTimeout</code> clamp.</li><li>Node: <code>nextTick</code> &gt; microtasks; inside I/O, <code>setImmediate</code> &gt; <code>setTimeout(0)</code>.</li><li>Top-level <code>rAF</code> vs <code>setTimeout(0)</code> and Node <code>setImmediate</code> vs <code>setTimeout(0)</code> are non-deterministic.</li><li>Never build production logic depending on microtask-vs-timer races.</li></ul><p><b>The one rule to remember:</b> Draw the queues, catch the sync traps, drain every microtask — and call out non-determinism honestly.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../js/promise-combinators.html">Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a> <span class="tag Medium">Medium</span></li><li><a href="../js/async-await-waterfalls.html">async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/predict-event-loop-output">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/optional-chaining-edge-cases.html"><small>Previous</small>Optional chaining edge cases: short-circuit scope, this, side effects, and transpiler divergence</a><a class="next" href="../js/promise-internals.html"><small>Next</small>Promise internals: thenable adoption ticks, settle-once, finally, combinators and unhandled rejections</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

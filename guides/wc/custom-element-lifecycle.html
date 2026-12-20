@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Custom element lifecycle, attributes vs properties, events and form-associated elements · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/custom-element-lifecycle">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/wc">Web Components</a></li><li aria-current="page">custom-element-lifecycle</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">custom-element-lifecycle</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/web-components">web components</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser APIs</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a></p>
+  <h1>Custom element lifecycle, attributes vs properties, events and form-associated elements</h1>
+  <p class="lede">You will be able to write a custom element that behaves like a built-in one: it sets up and cleans up at the right time, keeps attributes and properties in order, tells the page what happened, and works inside a form.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>When does each lifecycle callback run?</li><li>What is the difference between an attribute and a property?</li><li>How does a custom element tell the page that something changed?</li><li>How do you make a custom input work in a form?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want to know when each lifecycle method runs, why attributes and properties are different, how an event leaves the shadow DOM, and how <code>ElementInternals</code> makes an element part of a form.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Custom element</dt><dd>Your own HTML tag, backed by a JavaScript class.</dd></div><div><dt>Lifecycle callback</dt><dd>A method the browser calls at a certain moment, such as when the element is added.</dd></div><div><dt>Upgrade</dt><dd>The browser turns a tag that is already in the page into your element when the class is defined.</dd></div><div><dt>Attribute</dt><dd>Text written in the HTML, such as <code>value='3'</code>.</dd></div><div><dt>Property</dt><dd>A value on the JavaScript object, such as <code>el.value = 3</code>. It can be any type.</dd></div><div><dt>Reflect</dt><dd>Copying a property to its attribute, so that CSS and HTML can see it.</dd></div><div><dt>observedAttributes</dt><dd>The list of attributes you want to be told about.</dd></div><div><dt>CustomEvent</dt><dd>An event you create yourself. It can carry data in <code>detail</code>.</dd></div><div><dt>bubbles</dt><dd>The event travels up through the parents.</dd></div><div><dt>composed</dt><dd>The event may cross the border of a shadow DOM.</dd></div><div><dt>Form-associated</dt><dd>The element takes part in forms, like an <code>input</code>.</dd></div><div><dt>ElementInternals</dt><dd>An object that gives your element form values, validation and a role.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A new employee in an office</h4><p>On the first day the employee gets a desk (connected). When they leave, they return the keys (disconnected). Short notes arrive by post and are always text (attributes). Larger things are handed over in person (properties). When a job is done, they call it out so that everyone can hear it (events).</p>
+    <ul><li><b>First day</b> <code>connectedCallback</code>.</li><li><b>Returning the keys</b> <code>disconnectedCallback</code>.</li><li><b>Notes on paper</b> Attributes.</li><li><b>Handed over in person</b> Properties.</li><li><b>Calling it out</b> A custom event.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> The class is registered and existing tags are upgraded<small>define</small></div><div><b>2</b> <code>constructor</code> prepares the private parts<small>construct</small></div><div><b>3</b> <code>attributeChangedCallback</code> reports the attributes that are already there<small>attributes</small></div><div><b>4</b> <code>connectedCallback</code> draws and adds listeners<small>connect</small></div><div><b>5</b> <code>disconnectedCallback</code> cleans up when it leaves<small>disconnect</small></div></div>
+    <figcaption>When a tag is already in the HTML, its attributes are reported before it is connected. So both methods must be able to run first.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A custom element is a class that the browser manages. You do not call its methods. The browser calls them when something happens: the element is created, added to the page, removed, or one of its observed attributes changes. Your work is to do the right thing in each moment. Set up in <code>connectedCallback</code>, and undo it in <code>disconnectedCallback</code>. An element can be moved, so both may run several times.</p><p>Attributes and properties are two doors to the same element. An attribute is text in the HTML. A property is a value in JavaScript and can be a number, a list or an object. Built-in elements connect them, and yours should as well. A simple pattern is to keep simple values in the attribute and let the property read and write it: <code>get max() { return Number(this.getAttribute('max') ?? 5); }</code>. Large data should be a property only.</p><p>Data goes in through attributes and properties, and news comes out through events. Send a <code>CustomEvent</code> with <code>bubbles: true</code>, and <code>composed: true</code> if it starts inside shadow DOM. Finally, forms. An <code>input</code> hidden in shadow DOM is invisible to the surrounding form. With <code>static formAssociated = true</code> and <code>attachInternals()</code>, your element can set its own form value, show validation messages and react when the form is reset.</p><h3>Step 1: Keep the constructor small</h3>
+      <p><b>What:</b> Call <code>super()</code>, create the shadow root and private fields. Do not read attributes or add children. <b>Why:</b> The element may have been created with <code>createElement</code>, so there is nothing to read yet.</p>
+      
+  
+  
+  
+  <h3>Step 2: Set up when connected</h3>
+      <p><b>What:</b> Draw, add listeners on outside things, and start timers. <b>Why:</b> Now the element is in a page and knows its surroundings.</p>
+      
+  
+  
+  
+  <h4>What to do, and when</h4><div class="scroll" tabindex="0" role="region" aria-label="What to do, and when"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">Runs when</th><th scope="col">Good for</th><th scope="col">Avoid</th></tr></thead>
+  <tbody><tr><th scope="row"><code>constructor</code></th><td>The element is created</td><td>Shadow root, private fields</td><td>Reading attributes, adding children</td></tr><tr><th scope="row"><code>connectedCallback</code></th><td>It is added or moved</td><td>Drawing, listeners, timers</td><td>Assuming it runs only once</td></tr><tr><th scope="row"><code>attributeChangedCallback</code></th><td>An observed attribute changes</td><td>Updating one part</td><td>Setting the same attribute again without a check</td></tr><tr><th scope="row"><code>disconnectedCallback</code></th><td>It is removed or moved</td><td>Cleaning up</td><td>Destroying things you need after a move</td></tr></tbody></table></div>
+  <p>There is also a newer <code>connectedMoveCallback</code>, for moves that keep the element's state. Check its support.</p><h3>Step 3: Clean up when disconnected</h3>
+      <p><b>What:</b> Remove listeners from <code>window</code> and <code>document</code>, and stop timers. <b>Why:</b> Otherwise the removed element stays in memory and keeps working.</p>
+      
+  
+  
+  
+  <h3>Step 4: Connect attributes and properties</h3>
+      <p><b>What:</b> List <code>observedAttributes</code>, and write getters and setters. <b>Why:</b> HTML users and JavaScript users both get what they expect.</p>
+      
+  
+  
+  
+  <h4>Attribute or property?</h4><div class="scroll" tabindex="0" role="region" aria-label="Attribute or property?"><table>
+  <thead><tr><td></td><th scope="col">Attribute</th><th scope="col">Property</th></tr></thead>
+  <tbody><tr><th scope="row">Type</th><td>Always text</td><td>Anything</td></tr><tr><th scope="row">Written in HTML</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Visible to CSS</th><td>Yes: <code>[disabled]</code></td><td>No</td></tr><tr><th scope="row">Good for</th><td>Size, state, labels</td><td>Lists, objects, functions</td></tr><tr><th scope="row">True and false</th><td>Present or missing</td><td><code>true</code> or <code>false</code></td></tr></tbody></table></div>
+  <p><code>disabled='false'</code> still means disabled, because the attribute is present.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>How the two doors lead to one value, shown without a browser:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> FakeElement {
+  #attrs = {};
+  <span class="f">getAttribute</span>(n) { <span class="k">return</span> n <span class="k">in</span> <span class="k">this</span>.#attrs ? <span class="k">this</span>.#attrs[n] : <span class="n">null</span>; }
+  <span class="f">setAttribute</span>(n, v) { <span class="k">this</span>.#attrs[n] = <span class="f">String</span>(v); }
+  <span class="k">get</span> <span class="f">max</span>() { <span class="k">return</span> <span class="f">Number</span>(<span class="k">this</span>.<span class="f">getAttribute</span>(<span class="s">'max'</span>) ?? <span class="n">5</span>); }
+  <span class="k">set</span> <span class="f">max</span>(v) { <span class="k">this</span>.<span class="f">setAttribute</span>(<span class="s">'max'</span>, v); }
+}
+<span class="k">const</span> el = <span class="k">new</span> <span class="f">FakeElement</span>();
+console.<span class="f">log</span>(el.max);
+el.<span class="f">setAttribute</span>(<span class="s">'max'</span>, <span class="s">'10'</span>);
+console.<span class="f">log</span>(el.max + <span class="n">1</span>);
+el.max = <span class="n">3</span>;
+console.<span class="f">log</span>(<span class="k">typeof</span> el.<span class="f">getAttribute</span>(<span class="s">'max'</span>), el.<span class="f">getAttribute</span>(<span class="s">'max'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">5
+11
+string 3</pre><p>There is only one stored value. The property changes it into a number when you read it.</p></div>
+  <h3>Step 5: Announce changes by the user</h3>
+      <p><b>What:</b> Dispatch <code>change</code> or a custom event. Do not send one when the code changes the value. <b>Why:</b> Built-in inputs do the same, and it prevents endless loops.</p>
+      
+  
+  
+  
+  <h3>Step 6: Join the form</h3>
+      <p><b>What:</b> <code>static formAssociated = true</code>, then <code>internals.setFormValue(...)</code> and <code>setValidity(...)</code>. <b>Why:</b> The value is sent, <code>required</code> works, and <code>form.reset()</code> is respected.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> An element that other developers can use like a normal HTML tag.</p><p><b>What it does not:</b> It does not render by itself. You update the content, or use a small library such as Lit.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Values set before the upgrade</h3><p>Once you're comfortable with the lifecycle, handle the late upgrade: someone may set <code>el.items = [...]</code> before your class is loaded. Read such a value in <code>connectedCallback</code>, delete it, and set it again through your setter.</p><h3>A documented contract</h3><p>Treat attributes, properties, events, slots and CSS hooks as one public contract, and document them, for example in a custom elements manifest.</p><h3>Drawing once</h3><p>Do only as much as needed: collect several attribute changes and draw once in a microtask.</p><h3>Testing in real browsers</h3><p>Test the element in a real browser. Simulated browsers often lack form features.</p><h3>Build a rating element</h3><ul><li><b>In.</b> <code>value</code> and <code>max</code> as attributes and number properties.</li><li><b>Out.</b> A <code>change</code> event when the user picks a star.</li><li><b>Form.</b> It sends its value, supports <code>required</code> and resets.</li></ul>
+  <h4>Common bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Common bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Listeners run twice after a move</th><td>They were added again without clean-up</td><td>Remove them in <code>disconnectedCallback</code></td></tr><tr><th scope="row">The page never receives the event</th><td><code>composed</code> is missing</td><td><code>{ bubbles: true, composed: true }</code></td></tr><tr><th scope="row">The value is missing in <code>FormData</code></th><td>The input is hidden in shadow DOM</td><td><code>formAssociated</code> and <code>setFormValue</code>, and give the element a <code>name</code></td></tr><tr><th scope="row">Endless loop</th><td>A setter and the attribute callback call each other</td><td>Return when the value is the same</td></tr><tr><th scope="row">'Failed to construct CustomElement'</th><td>Children or attributes added in the constructor</td><td>Move this to <code>connectedCallback</code></td></tr></tbody></table></div>
+  <p>Use an AbortController: one <code>abort()</code> in <code>disconnectedCallback</code> removes all listeners.</p>
+  
+  <h3>Form callbacks</h3><ul><li><b><code>formResetCallback</code>.</b> The form was reset. Go back to the default value.</li><li><b><code>formDisabledCallback</code>.</b> A surrounding <code>fieldset</code> was disabled.</li><li><b><code>formStateRestoreCallback</code>.</b> The browser restores a value after going back.</li></ul>
+  <h3>What to measure</h3><ul><li>Detached elements in a memory snapshot after removing it 50 times.</li><li>Result of <code>new FormData(form)</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isOn = (attrs, name) =&gt; name <span class="k">in</span> attrs;
+console.<span class="f">log</span>(<span class="f">isOn</span>({ disabled: <span class="s">''</span> }, <span class="s">'disabled'</span>), <span class="f">isOn</span>({ disabled: <span class="s">'false'</span> }, <span class="s">'disabled'</span>), <span class="f">isOn</span>({}, <span class="s">'disabled'</span>));</code></pre></div><p><b>You should see:</b> <code>true true false</code>. For true/false attributes only their presence counts. Use <code>toggleAttribute</code> to change them.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer names the callbacks with their reasons, keeps one source for attribute and property, sends composed events only for user actions, and uses ElementInternals for forms.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements" target="_blank" rel="noopener noreferrer">MDN: Using custom elements</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals" target="_blank" rel="noopener noreferrer">MDN: ElementInternals</a></li><li><a href="https://web.dev/articles/more-capable-form-controls" target="_blank" rel="noopener noreferrer">web.dev: More capable form controls</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Using it looks like any other form field:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: A star rating that works in a form</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> StarRating <span class="k">extends</span> HTMLElement {
+  <span class="k">static</span> formAssociated = <span class="n">true</span>;                       <span class="c">// takes part in forms</span>
+  <span class="k">static</span> observedAttributes = [<span class="s">'value'</span>, <span class="s">'max'</span>, <span class="s">'required'</span>];
+
+  #internals = <span class="k">this</span>.<span class="f">attachInternals</span>();
+  #cleanup;
+
+  <span class="f">constructor</span>() {
+    <span class="k">super</span>();
+    <span class="k">this</span>.<span class="f">attachShadow</span>({ mode: <span class="s">'open'</span>, delegatesFocus: <span class="n">true</span> });
+  }
+
+  <span class="c">// One source: the attribute. The property converts it to a number.</span>
+  <span class="k">get</span> <span class="f">value</span>() { <span class="k">return</span> <span class="f">Number</span>(<span class="k">this</span>.<span class="f">getAttribute</span>(<span class="s">'value'</span>) ?? <span class="n">0</span>); }
+  <span class="k">set</span> <span class="f">value</span>(v) { <span class="k">this</span>.<span class="f">setAttribute</span>(<span class="s">'value'</span>, v); }
+  <span class="k">get</span> <span class="f">max</span>() { <span class="k">return</span> <span class="f">Number</span>(<span class="k">this</span>.<span class="f">getAttribute</span>(<span class="s">'max'</span>) ?? <span class="n">5</span>); }
+  <span class="k">set</span> <span class="f">max</span>(v) { <span class="k">this</span>.<span class="f">setAttribute</span>(<span class="s">'max'</span>, v); }
+
+  <span class="f">connectedCallback</span>() {
+    <span class="k">this</span>.#cleanup = <span class="k">new</span> <span class="f">AbortController</span>();            <span class="c">// one switch for all listeners</span>
+    <span class="k">this</span>.shadowRoot.<span class="f">addEventListener</span>(<span class="s">'click'</span>, (e) =&gt; {
+      <span class="k">const</span> button = e.target.<span class="f">closest</span>(<span class="s">'button'</span>);
+      <span class="k">if</span> (!button) <span class="k">return</span>;
+      <span class="k">this</span>.value = <span class="f">Number</span>(button.dataset.n);
+      <span class="k">this</span>.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">Event</span>(<span class="s">'change'</span>, { bubbles: <span class="n">true</span> }));  <span class="c">// only for user actions</span>
+    }, { signal: <span class="k">this</span>.#cleanup.signal });
+    <span class="k">this</span>.#<span class="f">update</span>();
+  }
+
+  <span class="f">disconnectedCallback</span>() { <span class="k">this</span>.#cleanup.<span class="f">abort</span>(); }
+
+  <span class="f">attributeChangedCallback</span>(name, oldValue, newValue) {
+    <span class="k">if</span> (oldValue !== newValue &amp;&amp; <span class="k">this</span>.isConnected) <span class="k">this</span>.#<span class="f">update</span>();
+  }
+
+  <span class="f">formResetCallback</span>() { <span class="k">this</span>.<span class="f">removeAttribute</span>(<span class="s">'value'</span>); }
+
+  #<span class="f">update</span>() {
+    <span class="k">const</span> focused = <span class="k">this</span>.shadowRoot.activeElement?.dataset.n;
+    <span class="k">this</span>.shadowRoot.<span class="f">replaceChildren</span>(...Array.<span class="k">from</span>({ length: <span class="k">this</span>.max }, (_, i) =&gt; {
+      <span class="k">const</span> b = document.<span class="f">createElement</span>(<span class="s">'button'</span>);
+      b.<span class="k">type</span> = <span class="s">'button'</span>;
+      b.dataset.n = i + <span class="n">1</span>;
+      b.textContent = i &lt; <span class="k">this</span>.value ? <span class="s">'★'</span> : <span class="s">'☆'</span>;
+      b.<span class="f">setAttribute</span>(<span class="s">'aria-label'</span>, (i + <span class="n">1</span>) + <span class="s">' of '</span> + <span class="k">this</span>.max + <span class="s">' stars'</span>);
+      b.<span class="f">setAttribute</span>(<span class="s">'aria-pressed'</span>, <span class="f">String</span>(i + <span class="n">1</span> === <span class="k">this</span>.value));
+      <span class="k">return</span> b;
+    }));
+    <span class="k">if</span> (focused) <span class="k">this</span>.shadowRoot.<span class="f">querySelector</span>(<span class="s">'[data-n=&quot;'</span> + focused + <span class="s">'&quot;]'</span>)?.<span class="f">focus</span>();
+
+    <span class="k">this</span>.#internals.<span class="f">setFormValue</span>(<span class="k">this</span>.value ? <span class="f">String</span>(<span class="k">this</span>.value) : <span class="n">null</span>);
+    <span class="k">const</span> missing = <span class="k">this</span>.<span class="f">hasAttribute</span>(<span class="s">'required'</span>) &amp;&amp; !<span class="k">this</span>.value;
+    <span class="k">this</span>.#internals.<span class="f">setValidity</span>(missing ? { valueMissing: <span class="n">true</span> } : {}, missing ? <span class="s">'Choose a rating.'</span> : <span class="s">''</span>,
+      <span class="k">this</span>.shadowRoot.<span class="f">querySelector</span>(<span class="s">'button'</span>) ?? <span class="n">undefined</span>);
+  }
+}
+<span class="k">if</span> (!customElements.<span class="k">get</span>(<span class="s">'star-rating'</span>)) customElements.<span class="f">define</span>(<span class="s">'star-rating'</span>, StarRating);</code></pre></div>
+    
+    <div class="notes"><p><code>formAssociated</code> and <code>attachInternals</code> make the element part of a form.</p><p>The attribute is the only stored value. The getters turn it into a number.</p><p>Listeners share one AbortController, so <code>disconnectedCallback</code> needs one line and a move is safe.</p><p>The <code>change</code> event is sent only when the user clicks, as a built-in input does.</p><p><code>#update</code> draws the stars, keeps the focus on the same star, and tells the form the new value and whether it is valid.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 3: In a form</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;form</span> <span class="a">id</span>=<span class="s">&quot;review&quot;</span>&gt;
+  <span class="t">&lt;star-rating</span> <span class="a">name</span>=<span class="s">&quot;stars&quot;</span> required&gt;<span class="t">&lt;/star-rating</span>&gt;
+  <span class="t">&lt;button</span>&gt;Send<span class="t">&lt;/button</span>&gt;
+<span class="t">&lt;/form</span>&gt;
+<span class="t">&lt;script</span> <span class="a">type</span>=<span class="s">&quot;module&quot;</span>&gt;
+  review.addEventListener(<span class="s">'submit'</span>, (e) =&gt; {
+    e.preventDefault();
+    console.log(new FormData(review).get(<span class="s">'stars'</span>));   // for example <span class="s">&quot;4&quot;</span>
+  });
+  review.querySelector(<span class="s">'star-rating'</span>).addEventListener(<span class="s">'change'</span>, (e) =&gt; console.log(e.target.value)); // 4
+<span class="t">&lt;/script</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>Without a choice, the browser stops the submit and shows 'Choose a rating.'</p><p><code>FormData</code> contains text, and the property gives a number.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: A value that was set before the class was loaded</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Call in connectedCallback for each property you support</span>
+<span class="k">function</span> <span class="f">upgradeProperty</span>(el, name) {
+  <span class="k">if</span> (Object.<span class="f">hasOwn</span>(el, name)) {
+    <span class="k">const</span> value = el[name];
+    <span class="k">delete</span> el[name];     <span class="c">// remove the plain value that hides the setter</span>
+    el[name] = value;    <span class="c">// now it goes through the setter</span>
+  }
+}
+<span class="k">class</span> Demo { <span class="k">set</span> <span class="f">items</span>(v) { console.<span class="f">log</span>(<span class="s">'setter got'</span>, v.length, <span class="s">'items'</span>); } }
+<span class="k">const</span> early = {};
+early.items = [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>];                       <span class="c">// set too early, no setter yet</span>
+Object.<span class="f">setPrototypeOf</span>(early, Demo.prototype);  <span class="c">// the upgrade</span>
+<span class="f">upgradeProperty</span>(early, <span class="s">'items'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>setter got 3 items</samp></pre>
+    <div class="notes"><p>Frameworks often set properties before a lazy-loaded element is defined.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/custom-element-lifecycle">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: True or false?</h4><p><b>Task:</b> <code>&lt;my-toggle checked='false'&gt;</code>. Is it checked?</p>
+      <details><summary>Show a hint</summary><p>What counts for such attributes?</p></details><details><summary>Show the answer</summary><p>Yes. The attribute is present. Remove it to switch it off.</p></details></div><div class="exercise"><h4>Exercise 2: Find the leak</h4><p><b>Task:</b> <code>connectedCallback() { window.addEventListener('resize', () =&gt; this.draw()); }</code>. What happens after the element is removed?</p>
+      <details><summary>Show a hint</summary><p>Who still holds the function?</p></details><details><summary>Show the answer</summary><p><code>window</code> does, so the element stays in memory and keeps drawing. Remove the listener in <code>disconnectedCallback</code>, for example with a signal.</p></details></div><div class="exercise"><h4>Exercise 3: Which door?</h4><p><b>Task:</b> How should you pass a label, a list of 500 options, and an open state?</p>
+      <details><summary>Show a hint</summary><p>Text, data or state?</p></details><details><summary>Show the answer</summary><p>Label: attribute. List: property. Open state: an attribute with a matching property, so CSS can use <code>[open]</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>connectedCallback</code> runs once.</p><p><b>Reality:</b> It runs each time the element is added or moved.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Attributes and properties are always in sync.</p><p><b>Reality:</b> Only if you connect them. Even <code>input</code> separates its <code>value</code> attribute and property.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All events leave the shadow DOM.</p><p><b>Reality:</b> Custom events do so only with <code>composed: true</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An input in shadow DOM belongs to the outer form.</p><p><b>Reality:</b> It does not. Use <code>formAssociated</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can read children in the constructor.</p><p><b>Reality:</b> They may not exist yet. Use <code>connectedCallback</code> or a <code>slotchange</code> event.</p></div><h3>Mistakes to avoid</h3><ul><li>Reading attributes in the constructor.</li><li>Forgetting to clean up listeners on <code>window</code>.</li><li>Sending a <code>change</code> event when code sets the value.</li><li>Passing large data as JSON in an attribute.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>The browser manages a custom element through callbacks. The constructor only prepares the shadow root. connectedCallback draws and adds listeners, and disconnectedCallback removes them. Because an element can be moved, both can run more than once. attributeChangedCallback reports only the attributes I list. Attributes are text in HTML and visible to CSS, and properties are JavaScript values of any type. For simple values I keep one source, usually the attribute, and the property converts it. Lists and objects are properties only. News goes out as events. I send them for user actions, not when code sets a value, with bubbles, and composed if they start inside shadow DOM. For forms I set static formAssociated and call attachInternals. Then I can set the form value, report validation errors and react to a reset, so the element works with FormData and required like a normal input. I also handle properties that were set before the class was loaded.</p><p>Mention forms without being asked. Many people forget them, and they matter in real projects.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is <code>delegatesFocus</code>?</summary><p>Focusing the element, for example by a click on its label, moves the focus to the first focusable part inside.</p></details><details><summary>What is <code>:defined</code> for?</summary><p>You can style or hide a tag until its class has loaded: <code>my-tag:not(:defined)</code>.</p></details><details><summary>Can you extend a built-in element?</summary><p><code>is='…'</code> allows it, but Safari does not support it. Wrap or use your own element.</p></details><details><summary>How do you draw less often?</summary><p>Set a flag, and draw once in a microtask after several changes. Lit does this for you.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Where do you remove a listener on <code>window</code>?</summary><h4>Answer</h4><p>In <code>disconnectedCallback</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>composed: true</code> do?</summary><h4>Answer</h4><p>It lets the event cross the shadow border.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which attributes are reported in <code>attributeChangedCallback</code>?</summary><h4>Answer</h4><p>Only those in <code>static observedAttributes</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What type does an attribute have?</summary><h4>Answer</h4><p>Always text.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which method gives a custom element its value in a form?</summary><h4>Answer</h4><p><code>internals.setFormValue()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why not send <code>change</code> when code sets the value?</summary><h4>Answer</h4><p>Built-in inputs don't, and it can cause endless loops.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Set up when connected, clean up when disconnected.</li><li>Attributes are text, properties are values. Keep one source.</li><li>Events out, for user actions only.</li><li><code>formAssociated</code> and <code>ElementInternals</code> for forms.</li><li><code>disabled='false'</code> is still disabled.</li><li>Handle properties set before the upgrade.</li></ul><p><b>The one rule to remember:</b> Behave like a built-in element, and nobody needs a manual.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../wc/custom-element.html">What is a web component?</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/event-emitter.html">Design an event emitter</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/component-api-design.html">Design a reusable component API: controlled and uncontrolled, compound and headless</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/web-components">Web Components</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/custom-element-lifecycle">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../wc/custom-element.html"><small>Previous</small>What is a web component?</a><a class="next" href="../wc/shadow-dom-slots-a11y.html"><small>Next</small>Shadow DOM styling, slots and accessibility across the shadow boundary</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

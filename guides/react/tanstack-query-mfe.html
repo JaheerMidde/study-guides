@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Share TanStack Query state across micro-frontends without refetch storms or cache bloat · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/tanstack-query-mfe">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">tanstack-query-mfe</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">tanstack-query-mfe</span><span class="tag chip">About 20 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/tanstack-query">tanstack-query</a><a class="tag chip concept-chip" href="../../index.html#/tag/micro-frontends">micro-frontends</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Share TanStack Query state across micro-frontends without refetch storms or cache bloat</h1>
+  <p class="lede">You will be able to explain, in plain words, how TanStack Query keeps server data in a cache, why several micro-frontends on one page often each download the same data, and how to share one cache safely so the page makes one request instead of five and the cache does not grow forever.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Three micro-frontends on the same page all show the cart. Why does the Network tab show the cart request three times?</li><li>What do <code>staleTime</code> and <code>gcTime</code> mean, and what are their defaults?</li><li>How would you share one <code>QueryClient</code> between a host app and its remotes?</li><li>How do you stop a shared cache from growing without limit or leaking one team's data into another's?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a senior question, but it rests on two beginner ideas: a cache is just a box of saved answers, and a micro-frontend is a separately built piece of a page. The interviewer wants to hear that you know where the box lives, who shares it, how long answers stay in it, and how you stop teams from filling it with junk.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Server state</dt><dd>Data that really lives on a server, such as the cart or the product list. Your page only holds a copy, and that copy can go out of date.</dd></div><div><dt>TanStack Query</dt><dd>A library that fetches server state, saves it in a cache and keeps it fresh. In React you use it through hooks like <code>useQuery</code>.</dd></div><div><dt>QueryClient</dt><dd>The object that owns the cache. Every <code>useQuery</code> call talks to whichever <code>QueryClient</code> is above it in the tree.</dd></div><div><dt>QueryClientProvider</dt><dd>The React component that hands a <code>QueryClient</code> to everything inside it, like <code>&lt;QueryClientProvider client={client}&gt;</code>.</dd></div><div><dt>Query key</dt><dd>The name of a cached answer, written as an array, for example <code>['cart', userId]</code>. Same key means same cached entry.</dd></div><div><dt>staleTime</dt><dd>How long a cached answer counts as fresh. While fresh, TanStack Query will not refetch it. The default is <code>0</code>, which means fresh for zero milliseconds.</dd></div><div><dt>gcTime</dt><dd>How long an unused cached answer is kept before it is deleted (garbage collected). The default is 5 minutes. It was called <code>cacheTime</code> before version 5.</dd></div><div><dt>Refetch storm</dt><dd>Many identical requests fired at once, for example because every widget mounts, or the user switches back to the tab, and each one decides its data is stale.</dd></div><div><dt>Micro-frontend (MFE)</dt><dd>A part of a page (header, cart, recommendations) that a separate team builds and deploys on its own, then loads into a host page at runtime.</dd></div><div><dt>Module Federation</dt><dd>A webpack and Rspack feature that lets one built app load code from another at runtime, and share libraries between them.</dd></div><div><dt>Singleton shared dependency</dt><dd>A Module Federation setting (<code>singleton: true</code>) that says load only one copy of this library on the page, so everyone uses the same one.</dd></div><div><dt>Cache bloat</dt><dd>A cache that keeps growing with entries nobody needs any more, such as every search ever typed, which wastes memory on long sessions.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: One shared fridge versus five mini fridges</h4><p>Picture a flat with five housemates. If each one has a mini fridge, five people buy milk on the same day. If they share one fridge with labelled shelves, one person buys milk and everyone uses it.</p>
+    <ul><li><b>Each MFE has its own QueryClient</b> Five mini fridges, so five cartons of the same milk (five identical requests).</li><li><b>One shared QueryClient from the host</b> One kitchen fridge that everybody opens.</li><li><b>Query key prefixes per team</b> Labelled shelves, so nobody eats another team's food by accident.</li><li><b>staleTime and gcTime</b> The use-by date, and the rule that unused food gets thrown out after a while.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Count duplicate requests in the Network tab with all MFEs on the page<small>one library copy</small></div><div><b>2</b> Check how many <code>QueryClient</code> objects exist (usually one per MFE)<small>one QueryClient</small></div><div><b>3</b> Share one <code>@tanstack/react-query</code> copy and one client from the host<small>staleTime</small></div><div><b>4</b> Set a sensible <code>staleTime</code> so mounting and tab focus do not refetch fresh data<small>gcTime</small></div><div><b>5</b> Agree on query key prefixes and <code>gcTime</code> so the shared cache stays small and tidy<small>key prefixes</small></div></div>
+    <figcaption>Load one copy of TanStack Query, create one <code>QueryClient</code> in the host, hand it to every micro-frontend, give data a realistic <code>staleTime</code>, and keep the cache tidy with team key prefixes and <code>gcTime</code>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Let's start from zero. When a React component needs data from a server, TanStack Query fetches it once and stores the answer in a cache, under a name called a query key, like <code>['cart']</code>. If another component asks for <code>['cart']</code>, it gets the saved answer instead of a second download. That sharing is the whole point of the library. The cache lives inside an object called a <code>QueryClient</code>, and a component can only see the cache of the client that its <code>QueryClientProvider</code> gives it.</p><p>Now add micro-frontends. Each team builds its own little app: the header, the cart drawer, the recommendations strip. Each team naturally writes <code>const client = new QueryClient()</code> in its own entry file. On the real page that means three separate caches, and often three separate copies of the library. Three caches cannot share anything, so the cart is downloaded three times. That is the refetch storm in this question, and it gets worse because the default <code>staleTime</code> is 0, so every mount and every return to the browser tab triggers another refetch in every cache.</p><p>The fix has two halves. First, sharing: tell Module Federation to load <code>@tanstack/react-query</code> as a singleton, create one <code>QueryClient</code> in the host, and pass it to every remote (for example as a prop to each remote's mount function). Second, hygiene: once everyone shares a single cache, it needs rules. Give data a realistic <code>staleTime</code>, prefix keys by team (<code>['cart', ...]</code>, <code>['reco', ...]</code>) so teams do not clash, keep <code>gcTime</code> reasonable so unused entries are thrown away, and clear user data on logout.</p><h3>Step 1: Measure the problem first</h3>
+      <p><b>What:</b> Open the page with every micro-frontend loaded, filter the Network tab by the cart API and count the requests. Then install React Query Devtools in each remote. If each one shows its own separate cache, you have found the cause. <b>Why:</b> Writing the number down (for example 'cart fetched 3 times on load, 6 times after a tab switch') lets you prove the fix later.</p>
+      
+  
+  
+  
+  <h3>Step 2: Load only one copy of the library</h3>
+      <p><b>What:</b> In each Module Federation config, mark <code>react</code>, <code>react-dom</code> and <code>@tanstack/react-query</code> as <code>shared</code> with <code>singleton: true</code> and a matching <code>requiredVersion</code>. Why: two copies of the library mean two different React contexts, so a remote cannot see the host's provider even if you pass it in. <b>Why:</b> If versions disagree, Module Federation warns at runtime. Treat that warning as a bug, not noise.</p>
+      
+  
+  
+  
+  <h4>Separate caches versus one shared cache</h4><div class="scroll" tabindex="0" role="region" aria-label="Separate caches versus one shared cache"><table>
+  <thead><tr><th scope="col">Setup</th><th scope="col">Requests for the cart on load (3 MFEs)</th><th scope="col">What goes wrong</th></tr></thead>
+  <tbody><tr><th scope="row">Each MFE bundles its own library and client</th><td>3</td><td>Duplicate downloads, data can disagree between widgets</td></tr><tr><th scope="row">One library copy, but each MFE creates a client</th><td>3</td><td>Still three caches, so still duplicates</td></tr><tr><th scope="row">One library copy and one host client</th><td>1</td><td>Needs key rules, otherwise teams clash</td></tr><tr><th scope="row">Shared client plus staleTime plus key prefixes</th><td>1, and none on tab focus while fresh</td><td>This is the target</td></tr></tbody></table></div>
+  <p>Two copies of the library is the sneaky case: the provider exists, but the remote reads a different React context and silently makes its own cache.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>See why separate caches mean separate downloads. This is a tiny stand-in for a query cache, not the real library:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">makeClient</span>() {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">let</span> calls = <span class="n">0</span>;
+  <span class="k">return</span> {
+    <span class="k">get</span>(key, load) {
+      <span class="k">if</span> (!cache.<span class="f">has</span>(key)) { calls++; cache.<span class="k">set</span>(key, <span class="f">load</span>()); }
+      <span class="k">return</span> cache.<span class="k">get</span>(key);
+    },
+    calls: () =&gt; calls,
+  };
+}
+<span class="k">const</span> one = <span class="f">makeClient</span>();
+<span class="k">const</span> two = <span class="f">makeClient</span>();
+one.<span class="k">get</span>(<span class="s">'cart'</span>, () =&gt; ({ items: <span class="n">2</span> }));
+two.<span class="k">get</span>(<span class="s">'cart'</span>, () =&gt; ({ items: <span class="n">2</span> }));
+console.<span class="f">log</span>(<span class="s">'two caches, calls:'</span>, one.<span class="f">calls</span>() + two.<span class="f">calls</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">two caches, calls: 2</pre><p>Same key, but two separate Maps, so two loads. Sharing one Map would give one.</p></div>
+  <h3>Step 3: Create one QueryClient in the host and pass it down</h3>
+      <p><b>What:</b> The host owns <code>const queryClient = new QueryClient({...})</code>. Each remote exports a <code>mount(element, { queryClient })</code> function, or a React component that takes <code>queryClient</code> as a prop, and wraps itself in <code>&lt;QueryClientProvider client={queryClient}&gt;</code>. <b>Why:</b> Keep a fallback for running a remote on its own during development: if no client is passed in, the remote creates its own.</p>
+      
+  
+  
+  
+  <h3>Step 4: Give data a realistic staleTime</h3>
+      <p><b>What:</b> Ask how quickly each piece of data really changes. A product list can be fresh for 60 seconds; a cart might be fresh for 10 seconds and be invalidated on every cart change. Set a default in the shared client (<code>defaultOptions.queries.staleTime</code>) and override per query when needed. <b>Why:</b> With a sensible staleTime, mounting a new widget or refocusing the tab reads from cache instead of refetching.</p>
+      
+  
+  
+  
+  <h4>TanStack Query v5 defaults worth knowing</h4><div class="scroll" tabindex="0" role="region" aria-label="TanStack Query v5 defaults worth knowing"><table>
+  <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Meaning for beginners</th></tr></thead>
+  <tbody><tr><th scope="row">staleTime</th><td>0</td><td>Data is considered old immediately, so it refetches on mount and focus</td></tr><tr><th scope="row">gcTime</th><td>5 minutes</td><td>Unused data is deleted 5 minutes after the last component stops using it</td></tr><tr><th scope="row">refetchOnWindowFocus</th><td>true</td><td>Coming back to the tab refetches any stale query</td></tr><tr><th scope="row">retry</th><td>3 (in the browser)</td><td>A failed request is retried three times before showing an error</td></tr></tbody></table></div>
+  <p>These defaults are safe for a single app. In a page with many independent widgets they multiply, which is why the shared client should set its own defaults.</p><h3>Step 5: Agree on key rules so the shared cache stays tidy</h3>
+      <p><b>What:</b> Write a short contract: every key starts with the owning team or domain (<code>['cart', userId]</code>, <code>['reco', productId]</code>), and each team exports query option helpers, for example a <code>cartQuery(userId)</code> function, instead of copying key arrays around. Why: one shared cache is great, but two teams using <code>['items']</code> for different data will overwrite each other. <b>Why:</b> Shared helpers also make invalidation reliable: <code>queryClient.invalidateQueries({ queryKey: ['cart'] })</code> refreshes every cart entry no matter which MFE shows it.</p>
+      
+  
+  
+  
+  <h3>Step 6: Control growth and clean up</h3>
+      <p><b>What:</b> Keep <code>gcTime</code> at the default 5 minutes or lower it for high-volume keys like search results. On logout, call <code>queryClient.clear()</code> so the next user never sees the previous user's data. For very long sessions (kiosks, store tablets), watch heap size in DevTools over time. <b>Why:</b> Avoid putting huge blobs in the cache. Use <code>select</code> to keep only the fields the UI needs.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> One request for each piece of data on page load, quiet tab switches, and a cache that stays small even in an 8-hour session.</p><p><b>What it does not:</b> Sharing a client does not make data correct by itself. You still need <code>invalidateQueries</code> after mutations, or every MFE will keep showing the old cart together.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Treating the shared client as a versioned platform contract</h3><p>Once you're comfortable with the basics, treat the shared <code>QueryClient</code> as a platform contract: the host owns its defaults, and remotes may only override per query. Version that contract like an API.</p><h3>Query option factories instead of copied key arrays</h3><p>Expose query option factories from each domain package (for example <code>cartQueries.detail(id)</code>), so key shape, <code>staleTime</code> and fetch function travel together and invalidation cannot miss a key.</p><h3>Two-minute duplicate request check</h3><ul><li><b>Network tab.</b> Filter by one API path and count requests on first load.</li><li><b>Switch tabs and come back.</b> Count again. Extra requests mean staleTime is 0 somewhere.</li><li><b>Devtools per MFE.</b> If each remote shows a different cache, the client is not shared.</li></ul><h3>Major version mismatches between host and remotes</h3><p>Plan for mixed versions during rollouts: a remote built against a different major version of TanStack Query cannot share the singleton, so pin the version in the shared config and upgrade all MFEs together.</p><h3>Measuring cache size in long-running sessions</h3><p>For very long sessions, measure. Track cache entry count (<code>queryClient.getQueryCache().getAll().length</code>) and heap size as metrics, and alert when they climb steadily.</p>
+  <h4>Symptoms and fixes for shared server state in MFEs</h4><div class="scroll" tabindex="0" role="region" aria-label="Symptoms and fixes for shared server state in MFEs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Same request 3 times on load</th><td>One QueryClient per MFE</td><td>Create the client in the host and pass it to remotes</td></tr><tr><th scope="row">Remote ignores the host provider</th><td>Two copies of the library (two contexts)</td><td><code>singleton: true</code> for <code>@tanstack/react-query</code> in Module Federation</td></tr><tr><th scope="row">Burst of requests on tab focus</th><td><code>staleTime: 0</code> default</td><td>Realistic default <code>staleTime</code> in the shared client</td></tr><tr><th scope="row">Widgets show different carts</th><td>Mutation only invalidated its own cache</td><td>Shared client plus <code>invalidateQueries({ queryKey: ['cart'] })</code></td></tr><tr><th scope="row">Memory climbs over hours</th><td>Unbounded keys (every search term) kept too long</td><td>Lower <code>gcTime</code> for those keys, <code>select</code> small data, <code>clear()</code> on logout</td></tr></tbody></table></div>
+  <p>Fix sharing first, then tune freshness. Tuning staleTime in three separate caches still leaves three downloads.</p>
+  
+  <h3>Ownership</h3><ul><li><b>Who owns the client?.</b> The host does. Remotes receive it. Write that down so a new team does not quietly create its own.</li><li><b>Who owns a key?.</b> The domain team in the key's first element. Other teams read through that team's exported helpers.</li></ul>
+  <h3>What to measure</h3><ul><li>Requests per page load for each shared API, before and after.</li><li>Cache entries and JS heap after one hour of scripted browsing.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> staleTimeMs = <span class="n">30000</span>;
+<span class="k">const</span> ageMs = <span class="n">12000</span>;
+console.<span class="f">log</span>(ageMs &lt; staleTimeMs ? <span class="s">'fresh: read from cache'</span> : <span class="s">'stale: refetch'</span>);</code></pre></div><p><b>You should see:</b> <code>fresh: read from cache</code>. Data younger than staleTime is served from the cache without a request.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A senior answer covers the whole chain: one library copy, one host-owned client, realistic freshness, owned key prefixes with shared helpers, cleanup on logout and growth limits, all backed by request counts and heap measurements.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults" target="_blank" rel="noopener noreferrer">TanStack Query: Important Defaults</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/caching" target="_blank" rel="noopener noreferrer">TanStack Query: Caching Examples (staleTime and gcTime)</a></li><li><a href="https://webpack.js.org/concepts/module-federation/" target="_blank" rel="noopener noreferrer">webpack: Module Federation (shared and singleton)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run this small simulation to see the difference between three caches and one shared cache:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Host-owned QueryClient shared with a remote</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// host/src/queryClient.js — the ONE client for the whole page</span>
+<span class="k">import</span> { QueryClient } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+
+<span class="k">export</span> <span class="k">const</span> queryClient = <span class="k">new</span> <span class="f">QueryClient</span>({
+  defaultOptions: {
+    queries: {
+      staleTime: <span class="n">30_000</span>,          <span class="c">// fresh for 30 s: no refetch on mount or focus</span>
+      gcTime: <span class="n">5</span> * <span class="n">60_000</span>,         <span class="c">// unused entries removed after 5 minutes</span>
+      refetchOnWindowFocus: <span class="n">true</span>, <span class="c">// still refetch, but only when actually stale</span>
+    },
+  },
+});
+
+<span class="c">// cart-mfe/src/mount.jsx — the remote accepts the host's client</span>
+<span class="k">import</span> { createRoot } <span class="k">from</span> <span class="s">'react-dom/client'</span>;
+<span class="k">import</span> { QueryClient, QueryClientProvider } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+<span class="k">import</span> { CartDrawer } <span class="k">from</span> <span class="s">'./CartDrawer'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">mount</span>(el, { queryClient } = {}) {
+  <span class="c">// Fallback only for running this MFE on its own in development</span>
+  <span class="k">const</span> client = queryClient ?? <span class="k">new</span> <span class="f">QueryClient</span>();
+  <span class="k">const</span> root = <span class="f">createRoot</span>(el);
+  root.<span class="f">render</span>(
+    <span class="t">&lt;QueryClientProvider</span> <span class="a">client</span>={client}&gt;
+      <span class="t">&lt;CartDrawer</span> /&gt;
+    <span class="t">&lt;/QueryClientProvider</span>&gt;
+  );
+  <span class="k">return</span> () =&gt; root.<span class="f">unmount</span>();
+}
+
+<span class="c">// cart-mfe/src/queries.js — the cart team owns every key that starts with 'cart'</span>
+<span class="k">export</span> <span class="k">const</span> cartQuery = (userId) =&gt; ({
+  queryKey: [<span class="s">'cart'</span>, userId],
+  queryFn: () =&gt; <span class="f">getCart</span>(userId),
+  staleTime: <span class="n">10_000</span>,
+});
+
+<span class="c">// webpack / rspack ModuleFederationPlugin, in host AND every remote</span>
+<span class="c">// shared: {</span>
+<span class="c">//   react: { singleton: true },</span>
+<span class="c">//   'react-dom': { singleton: true },</span>
+<span class="c">//   '@tanstack/react-query': { singleton: true, requiredVersion: '^5.0.0' },</span>
+<span class="c">// }</span></code></pre></div>
+    
+    <div class="notes"><p>The host creates exactly one <code>QueryClient</code> with page-wide defaults, so every widget follows the same freshness rules.</p><p><code>staleTime: 30_000</code> means data less than 30 seconds old is used straight from the cache. Mounting another MFE does not trigger a new request.</p><p>The remote's <code>mount</code> function takes the host's client and wraps its tree in <code>QueryClientProvider</code>. The <code>??</code> fallback lets the team still run the MFE alone.</p><p><code>cartQuery(userId)</code> keeps the key, the fetch function and the freshness in one place, so other teams reuse it instead of inventing their own <code>['cart']</code> keys.</p><p>The <code>shared</code> singleton setting makes sure there is only one copy of the library, and therefore only one React context, on the page.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Three caches versus one shared cache</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// A tiny stand-in for a query cache: one Map per client</span>
+<span class="k">function</span> <span class="f">makeClient</span>() {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">let</span> calls = <span class="n">0</span>;
+  <span class="k">return</span> {
+    <span class="k">get</span>(key, load) {
+      <span class="k">if</span> (!cache.<span class="f">has</span>(key)) { calls++; cache.<span class="k">set</span>(key, <span class="f">load</span>()); }
+      <span class="k">return</span> cache.<span class="k">get</span>(key);
+    },
+    calls: () =&gt; calls,
+  };
+}
+<span class="k">const</span> loadCart = () =&gt; ({ items: <span class="n">2</span> });
+
+<span class="c">// Three micro-frontends, each with its OWN client</span>
+<span class="k">const</span> separate = [<span class="f">makeClient</span>(), <span class="f">makeClient</span>(), <span class="f">makeClient</span>()];
+separate.<span class="f">forEach</span>((c) =&gt; c.<span class="k">get</span>(<span class="s">'cart'</span>, loadCart));
+console.<span class="f">log</span>(<span class="s">'separate clients, network calls:'</span>, separate.<span class="f">reduce</span>((n, c) =&gt; n + c.<span class="f">calls</span>(), <span class="n">0</span>));
+
+<span class="c">// Three micro-frontends sharing ONE client from the host</span>
+<span class="k">const</span> shared = <span class="f">makeClient</span>();
+[<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>].<span class="f">forEach</span>(() =&gt; shared.<span class="k">get</span>(<span class="s">'cart'</span>, loadCart));
+console.<span class="f">log</span>(<span class="s">'shared client, network calls:'</span>, shared.<span class="f">calls</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>separate clients, network calls: 3
+shared client, network calls: 1</samp></pre>
+    <div class="notes"><p>The real library also removes duplicate requests that are in flight at the same time, but only inside one client. Separate clients never know about each other.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tanstack-query-mfe">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Spot the hidden second context</h4><p><b>Task:</b> The host wraps the page in <code>QueryClientProvider</code>, yet a remote still makes its own requests and Devtools shows two caches. What is the most likely cause?</p>
+      <details><summary>Show a hint</summary><p>How many copies of the library are on the page?</p></details><details><summary>Show the answer</summary><p>The remote bundled its own copy of <code>@tanstack/react-query</code>, so it reads a different React context and never sees the host's provider. Mark the library as a shared singleton.</p></details></div><div class="exercise"><h4>Exercise 2: Pick a staleTime</h4><p><b>Task:</b> Product categories change once a day. The cart changes whenever the user clicks Add. What staleTime would you give each, and how does the cart stay correct?</p>
+      <details><summary>Show a hint</summary><p>Freshness is about how fast the real data changes.</p></details><details><summary>Show the answer</summary><p>Categories: several minutes or more. Cart: short, for example 10 seconds, plus <code>invalidateQueries({ queryKey: ['cart'] })</code> after every add or remove so it is refreshed exactly when it changes.</p></details></div><div class="exercise"><h4>Exercise 3: Stop cache growth</h4><p><b>Task:</b> A search box creates a new query key for every term typed, and a store tablet stays open for 8 hours. What do you change?</p>
+      <details><summary>Show a hint</summary><p>Which option deletes unused entries?</p></details><details><summary>Show the answer</summary><p>Lower <code>gcTime</code> for search keys (for example 30 seconds), debounce the input so fewer keys are created, and use <code>select</code> so each entry stores only what the UI shows.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Wrapping each MFE in its own QueryClientProvider is fine because TanStack Query removes duplicate requests.</p><p><b>Reality:</b> It removes duplicates only inside one client. Separate clients each download the same data.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> If the host renders a provider, every remote automatically uses it.</p><p><b>Reality:</b> Only if host and remote share the same copy of the library. Two copies mean two contexts.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The default staleTime is 5 minutes.</p><p><b>Reality:</b> The default staleTime is 0. Five minutes is the default gcTime, which controls deletion, not freshness.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A shared cache means you no longer need invalidation.</p><p><b>Reality:</b> Sharing keeps widgets consistent with each other, but they can all be consistently wrong until you invalidate after a change.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> gcTime deletes data that is still on screen.</p><p><b>Reality:</b> gcTime only starts counting after no component is using the query any more.</p></div><h3>Mistakes to avoid</h3><ul><li>Calling <code>new QueryClient()</code> inside a component body, which creates a fresh empty cache on every render.</li><li>Forgetting to mark <code>@tanstack/react-query</code> as a singleton in one of the remotes.</li><li>Leaving <code>staleTime</code> at 0 for data that changes once a day.</li><li>Two teams using a generic key like <code>['items']</code> for different data.</li><li>Not calling <code>queryClient.clear()</code> on logout on a shared device.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>TanStack Query stores server data in a cache owned by a QueryClient, and only components under that client's provider can share it. In a micro-frontend page each team usually creates its own client, and often bundles its own copy of the library, so there are several caches and the same cart is downloaded several times. The default staleTime of zero makes it worse, because every mount and every tab focus refetches in every cache. I fix it by sharing one copy of the library as a Module Federation singleton, creating one QueryClient in the host and passing it into each remote's mount function, and setting realistic staleTime defaults. Then I keep the shared cache healthy with team-owned key prefixes and query option helpers, invalidation after mutations, a sensible gcTime for high-volume keys, and clearing the cache on logout. I prove it by counting requests per load and watching heap size over a long session.</p><p>A good closing line: sharing fixes duplicates, freshness settings fix storms, and key ownership plus gcTime fixes bloat. You need all three.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why pass the client instead of importing it from the host directly?</summary><p>Passing it keeps remotes independent and testable. They can run alone with a fallback client, and the host stays in control of defaults.</p></details><details><summary>What happens if host and remote use different major versions?</summary><p>They cannot share the singleton safely. Module Federation may load two copies, and you are back to two caches. Upgrade together.</p></details><details><summary>How do you invalidate data owned by another team?</summary><p>Through that team's exported helpers or a shared key prefix, for example <code>invalidateQueries({ queryKey: ['cart'] })</code>, never by guessing their key shape.</p></details><details><summary>What does <code>select</code> help with?</summary><p>It transforms or trims data for a component. Combined with small cached payloads it keeps memory down and reduces re-renders.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is TanStack Query's default staleTime?</summary><h4>Answer</h4><p>0 milliseconds, so data is stale immediately.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why can't two QueryClients share cached data?</summary><h4>Answer</h4><p>Each client has its own separate cache. Components only read the cache of the client their provider gives them.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What was gcTime called before TanStack Query v5?</summary><h4>Answer</h4><p><code>cacheTime</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which Module Federation setting ensures only one copy of a library loads?</summary><h4>Answer</h4><p><code>singleton: true</code> in the <code>shared</code> config.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should you call on logout on a shared device?</summary><h4>Answer</h4><p><code>queryClient.clear()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which method refreshes every query whose key starts with 'cart'?</summary><h4>Answer</h4><p><code>queryClient.invalidateQueries({ queryKey: ['cart'] })</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>One copy of the library and one host-owned QueryClient for the whole page.</li><li>Separate clients mean separate caches, which means duplicate requests.</li><li>Set a realistic staleTime. The default 0 refetches on every mount and focus.</li><li>Prefix keys by team, share query helpers, and control growth with gcTime and clear().</li><li>Measure requests per load and heap size before and after.</li><li>Upgrade the library in all MFEs together so the singleton keeps working.</li></ul><p><b>The one rule to remember:</b> One library, one client, realistic freshness, owned keys.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/catalog-5000-dom-gpu-heap.html">Render a 5,000-product catalog without drowning the DOM, the GPU or the heap</a> <span class="tag Hard">Hard</span></li><li><a href="../react/memory-leak-8hr-retail-session.html">Hunt down a memory leak that crashes an 8-hour retail-store session</a> <span class="tag Hard">Hard</span></li><li><a href="../react/zustand-cross-user-ssr-leak.html">A Zustand store showed one customer another customer's cart</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/micro-frontends">Micro-frontends</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tanstack-query-mfe">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/zustand-cross-user-ssr-leak.html"><small>Previous</small>A Zustand store showed one customer another customer's cart</a><a class="next" href="../react/hydration-mismatch-production.html"><small>Next</small>Triage a hydration mismatch that only happens in production for some users</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

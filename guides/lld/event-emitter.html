@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design an event emitter · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/event-emitter">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/lld">LLD &amp; Patterns</a></li><li aria-current="page">event-emitter</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">event-emitter</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/low-level-design">low-level design</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a><a class="tag chip concept-chip" href="../../index.html#/tag/observer-pattern">observer pattern</a><a class="tag chip concept-chip" href="../../index.html#/tag/memory-leaks">memory leaks</a></p>
+  <h1>Design an event emitter</h1>
+  <p class="lede">You will be able to design and write a small event emitter: let code subscribe to a named event, tell every subscriber when it happens, and handle the awkward cases that interviewers ask about next.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design an event emitter with on, off, once and emit.</li><li>What happens if a listener throws an error?</li><li>What if a listener removes itself during an emit?</li><li>How would you stop listeners from leaking memory?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The basic code is short, so the follow-ups matter most: unsubscribing, <code>once</code>, a listener that throws, and listeners that change the list while it is being used. Ask about these before you write.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Low-level design (LLD)</dt><dd>Designing the classes and functions inside one part of a system.</dd></div><div><dt>Event</dt><dd>A named thing that happened, such as 'saved'.</dd></div><div><dt>Listener</dt><dd>A function that should run when the event happens. Also called a subscriber or handler.</dd></div><div><dt>Emit</dt><dd>To announce that an event happened, so every listener is called.</dd></div><div><dt>Observer pattern</dt><dd>One object keeps a list of interested functions and tells them about changes.</dd></div><div><dt>Coupling</dt><dd>How much two parts depend on each other. An emitter lowers it, because the sender does not know who listens.</dd></div><div><dt>Map</dt><dd>A JavaScript collection of key and value pairs. Here: event name to listeners.</dd></div><div><dt>Set</dt><dd>A collection without duplicates that keeps insertion order.</dd></div><div><dt>Unsubscribe</dt><dd>To stop listening. Returning a function for this is convenient.</dd></div><div><dt>Memory leak</dt><dd>Memory that can never be freed, for example because a forgotten listener is still in the list.</dd></div><div><dt>Snapshot</dt><dd>A copy taken at one moment, so later changes do not affect it.</dd></div><div><dt>Synchronous</dt><dd>Running now, one after another, before the next line continues.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A school mailing list</h4><p>Parents add their address to the 'trips' list. The school sends one message and every parent on the list receives it. The school does not need to know them personally. A parent who moves away must be removed, or letters go to an empty house forever.</p>
+    <ul><li><b>The 'trips' list</b> All listeners for one event name.</li><li><b>Adding an address</b> <code>on('trips', fn)</code>.</li><li><b>Sending the message</b> <code>emit('trips', data)</code>.</li><li><b>Letters to an empty house</b> A listener that was never removed.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>on(name, fn)</code> stores the function under the event name<small>Map of Sets</small></div><div><b>2</b> It returns a function that removes it again<small>return unsubscribe</small></div><div><b>3</b> <code>emit(name, data)</code> copies the current listeners<small>copy before calling</small></div><div><b>4</b> It calls each one, and one error does not stop the others<small>isolate errors</small></div><div><b>5</b> Unsubscribed functions are never called again<small>clean up</small></div></div>
+    <figcaption>Subscribers add and remove functions. The sender only calls <code>emit</code>. Neither side imports the other, which is the whole point.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>An event emitter lets parts of a program talk without knowing about each other. A shopping cart can announce 'item added', and the header, the analytics code and a toast message can each react. The cart does not import any of them. That makes it easy to add or remove reactions later.</p><p>The data structure decides most of the design. Use a <code>Map</code> from event name to a <code>Set</code> of functions. The Map avoids surprises with names like 'constructor' that exist on plain objects. The Set ignores the same function added twice, removes quickly, and keeps the order in which listeners were added. Say that choice out loud: Node's own <code>EventEmitter</code> allows the same function twice, so this is a decision, not a law.</p><p>Then come the awkward cases. If a listener removes another one while you are looping, what should happen? Copying the list first gives a clear rule: everyone who was listening at the moment of the emit is called. If one listener throws, the others should normally still run, so catch the error and report it without hiding it. Finally, listeners are a classic cause of memory leaks. As long as the emitter lives, it keeps every function and everything that function refers to. Returning an unsubscribe function, or accepting an <code>AbortSignal</code>, makes cleaning up easy.</p><h3>Step 1: Clarify the rules</h3>
+      <p><b>What:</b> Ask: can the same function be added twice, is order important, and what happens on an error? <b>Why:</b> It shows design thinking and prevents rewriting later.</p>
+      
+  
+  
+  
+  <h4>Design choices to say out loud</h4><div class="scroll" tabindex="0" role="region" aria-label="Design choices to say out loud"><table>
+  <thead><tr><th scope="col">Question</th><th scope="col">Simple choice</th><th scope="col">Other valid choice</th></tr></thead>
+  <tbody><tr><th scope="row">Same function added twice?</th><td>Ignored (Set)</td><td>Called twice (array), as in Node</td></tr><tr><th scope="row">A listener throws?</th><td>Others still run, errors are reported</td><td>Stop at once, as in Node</td></tr><tr><th scope="row">Listener added during emit?</th><td>Runs from the next emit</td><td>Runs now, with a risk of endless loops</td></tr><tr><th scope="row">When do listeners run?</th><td>Immediately</td><td>Later, in a microtask</td></tr></tbody></table></div>
+  <p>Either column can be right. Not having thought about it is the only wrong answer.</p><h3>Step 2: Choose the structure</h3>
+      <p><b>What:</b> Use <code>Map&lt;string, Set&lt;Function&gt;&gt;</code>, created when an event is first used. <b>Why:</b> Adding and removing are fast, and event names are safe.</p>
+      
+  
+  
+  
+  <h3>Step 3: Write on and emit</h3>
+      <p><b>What:</b> <code>on</code> adds and returns an unsubscribe function. <code>emit</code> calls a copy of the Set. <b>Why:</b> The copy avoids problems when listeners change the list.</p>
+      
+  
+  
+  
+  <figure class="card seq diagram" style="--lanes:3">
+  <div class="row lanes"><b>Reader</b><b>Emitter</b><b>Writer</b></div>
+  <div class="group">Subscribed</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Reader to Emitter:</span> on: news</div></div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Writer to Emitter:</span> emit: news</div></div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Emitter to Reader:</span> Calls your function</div></div><div class="group">After leaving</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Reader to Emitter:</span> Unsubscribe</div></div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Writer to Emitter:</span> emit: news</div></div><figcaption>After the unsubscribe, the second emit reaches nobody. Forgetting that message is how listeners leak.</figcaption></figure><div class="block try code callout callout-tip"><h4>Try it now</h4><p>What goes wrong if you loop over the live list:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> run = (copyFirst) =&gt; {
+  <span class="k">const</span> listeners = [];
+  <span class="k">const</span> log = [];
+  <span class="k">const</span> a = () =&gt; { log.<span class="f">push</span>(<span class="s">'a'</span>); listeners.<span class="f">splice</span>(listeners.<span class="f">indexOf</span>(a), <span class="n">1</span>); }; <span class="c">// removes itself</span>
+  <span class="k">const</span> b = () =&gt; log.<span class="f">push</span>(<span class="s">'b'</span>);
+  listeners.<span class="f">push</span>(a, b);
+  <span class="k">const</span> list = copyFirst ? [...listeners] : listeners;
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; list.length; i++) list[i]();
+  <span class="k">return</span> log.<span class="f">join</span>(<span class="s">','</span>);
+};
+console.<span class="f">log</span>(<span class="s">'live list:'</span>, <span class="f">run</span>(<span class="n">false</span>));
+console.<span class="f">log</span>(<span class="s">'copied list:'</span>, <span class="f">run</span>(<span class="n">true</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">live list: a
+copied list: a,b</pre><p>When <code>a</code> removed itself, <code>b</code> moved into its place and was skipped. The copy avoids this.</p></div>
+  <h3>Step 4: Add once</h3>
+      <p><b>What:</b> Wrap the function: unsubscribe first, then call it. <b>Why:</b> Unsubscribing first stops a second call if the listener emits the same event.</p>
+      
+  
+  
+  
+  <h3>Step 5: Isolate errors</h3>
+      <p><b>What:</b> Use try/catch around each listener, and report errors afterwards. <b>Why:</b> One broken listener must not break the others, and errors must not disappear.</p>
+      
+  
+  
+  
+  <h3>Step 6: Plan the clean-up</h3>
+      <p><b>What:</b> Delete empty Sets, and support an <code>AbortSignal</code> so many listeners can be removed at once. <b>Why:</b> It prevents leaks in long-running pages.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Parts that can work together without importing each other.</p><p><b>What it does not:</b> It does not remember past events. Someone who subscribes late misses what came before.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Type-safe events</h3><p>Once you're comfortable with the basics, make it type-safe in TypeScript: map each event name to its payload type, so a wrong payload is a compile error.</p><h3>When not to use events</h3><p>Discuss when events are a bad idea. If the order matters or you need an answer back, a normal function call is clearer.</p><h3>Making events visible</h3><p>Add a way to see what is happening, such as listener counts for each event or a debug log. Event-based code is hard to follow without it.</p><h3>What the platform already offers</h3><p>In the browser, mention <code>EventTarget</code> and <code>AbortSignal</code>. The platform already gives you much of this.</p><h3>Write it in ten minutes</h3><ul><li><b>Core.</b> <code>on</code>, <code>emit</code>, and the returned unsubscribe function.</li><li><b>Then.</b> <code>once</code> and safe errors.</li><li><b>Test.</b> A listener that removes itself, and one that throws.</li></ul>
+  <h4>Problems and their causes</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems and their causes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">A listener is skipped</th><td>The list changed during the loop</td><td>Loop over a copy</td></tr><tr><th scope="row">Memory grows on every page visit</th><td>Listeners are never removed</td><td>Call the unsubscribe function in cleanup</td></tr><tr><th scope="row">One bug stops all reactions</th><td>An error escaped from a listener</td><td>try/catch for each listener</td></tr><tr><th scope="row"><code>off</code> does nothing</th><td>A different function object was passed</td><td>Keep the reference, or use the returned function</td></tr></tbody></table></div>
+  <p><code>off(name, () =&gt; save())</code> can never work, because the arrow function is new each time.</p>
+  
+  <h3>Extensions interviewers like</h3><ul><li><b>Wildcard.</b> <code>on('*', fn)</code> receives every event. Useful for logging.</li><li><b>Replay.</b> New listeners receive the last value. This turns it into a small store.</li><li><b>Async emit.</b> Wait for all listeners with <code>Promise.allSettled</code>.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of listeners for each event over time. It should not keep growing.</li><li>Time spent inside one emit.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> <span class="k">set</span> = <span class="k">new</span> <span class="f">Set</span>();
+<span class="k">const</span> on = (fn) =&gt; { <span class="k">set</span>.<span class="f">add</span>(fn); <span class="k">return</span> () =&gt; <span class="k">set</span>.<span class="k">delete</span>(fn); };
+<span class="k">for</span> (<span class="k">let</span> visit = <span class="n">0</span>; visit &lt; <span class="n">3</span>; visit++) <span class="f">on</span>(() =&gt; visit);
+console.<span class="f">log</span>(<span class="s">'listeners after 3 visits without cleanup:'</span>, <span class="k">set</span>.size);</code></pre></div><p><b>You should see:</b> <code>listeners after 3 visits without cleanup: 3</code>. Each visit leaves one behind.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer asks about rules first, uses a Map of Sets, returns an unsubscribe function, calls a copy, isolates errors, and talks about leaks and when events are the wrong tool.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nodejs.org/api/events.html" target="_blank" rel="noopener noreferrer">Node.js: Events</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/EventTarget" target="_blank" rel="noopener noreferrer">MDN: EventTarget</a></li><li><a href="https://refactoring.guru/design-patterns/observer" target="_blank" rel="noopener noreferrer">Refactoring Guru: Observer pattern</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Check the three awkward cases:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Emitter with on, off, once and safe errors</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> Emitter {
+  #events = <span class="k">new</span> <span class="f">Map</span>();                          <span class="c">// name -&gt; Set of functions</span>
+
+  <span class="f">on</span>(name, fn, { signal } = {}) {
+    <span class="k">if</span> (signal?.aborted) <span class="k">return</span> () =&gt; {};
+    <span class="k">if</span> (!<span class="k">this</span>.#events.<span class="f">has</span>(name)) <span class="k">this</span>.#events.<span class="k">set</span>(name, <span class="k">new</span> <span class="f">Set</span>());
+    <span class="k">this</span>.#events.<span class="k">get</span>(name).<span class="f">add</span>(fn);
+    <span class="k">const</span> off = () =&gt; <span class="k">this</span>.<span class="f">off</span>(name, fn);
+    signal?.<span class="f">addEventListener</span>(<span class="s">'abort'</span>, off, { once: <span class="n">true</span> });
+    <span class="k">return</span> off;                                 <span class="c">// easy to clean up</span>
+  }
+
+  <span class="f">off</span>(name, fn) {
+    <span class="k">const</span> listeners = <span class="k">this</span>.#events.<span class="k">get</span>(name);
+    <span class="k">if</span> (!listeners) <span class="k">return</span>;
+    listeners.<span class="k">delete</span>(fn);
+    <span class="k">if</span> (listeners.size === <span class="n">0</span>) <span class="k">this</span>.#events.<span class="k">delete</span>(name); <span class="c">// leave nothing behind</span>
+  }
+
+  <span class="f">once</span>(name, fn) {
+    <span class="k">const</span> off = <span class="k">this</span>.<span class="f">on</span>(name, (data) =&gt; {
+      <span class="f">off</span>();                                    <span class="c">// remove first, then call</span>
+      <span class="f">fn</span>(data);
+    });
+    <span class="k">return</span> off;
+  }
+
+  <span class="f">emit</span>(name, data) {
+    <span class="k">const</span> errors = [];
+    <span class="k">for</span> (<span class="k">const</span> fn <span class="k">of</span> [...(<span class="k">this</span>.#events.<span class="k">get</span>(name) ?? [])]) { <span class="c">// a copy</span>
+      <span class="k">try</span> { <span class="f">fn</span>(data); } <span class="k">catch</span> (error) { errors.<span class="f">push</span>(error); }
+    }
+    <span class="k">if</span> (errors.length) <span class="k">throw</span> <span class="k">new</span> <span class="f">AggregateError</span>(errors, <span class="s">`${errors.length} listener(s) failed for &quot;${name}&quot;`</span>);
+  }
+}
+
+<span class="k">const</span> cart = <span class="k">new</span> <span class="f">Emitter</span>();
+<span class="k">const</span> stop = cart.<span class="f">on</span>(<span class="s">'added'</span>, (item) =&gt; console.<span class="f">log</span>(<span class="s">'header shows'</span>, item));
+cart.<span class="f">once</span>(<span class="s">'added'</span>, (item) =&gt; console.<span class="f">log</span>(<span class="s">'first item ever:'</span>, item));
+cart.<span class="f">emit</span>(<span class="s">'added'</span>, <span class="s">'laptop'</span>);
+<span class="f">stop</span>();
+cart.<span class="f">emit</span>(<span class="s">'added'</span>, <span class="s">'mouse'</span>);                    <span class="c">// nobody is listening now</span></code></pre></div>
+    
+    <div class="notes"><p><code>on</code> creates the Set when needed, adds the function and returns a way to remove it. It also accepts an AbortSignal.</p><p><code>off</code> deletes empty Sets, so unused event names do not stay in memory.</p><p><code>once</code> removes itself before calling the function, so a nested emit cannot call it again.</p><p><code>emit</code> loops over a copy and collects errors, then throws them together at the end.</p><p>The example prints two lines for the laptop and nothing for the mouse.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: once, errors and late subscribers</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> Emitter {
+  #e = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="f">on</span>(n, f) { <span class="k">if</span> (!<span class="k">this</span>.#e.<span class="f">has</span>(n)) <span class="k">this</span>.#e.<span class="k">set</span>(n, <span class="k">new</span> <span class="f">Set</span>()); <span class="k">this</span>.#e.<span class="k">get</span>(n).<span class="f">add</span>(f); <span class="k">return</span> () =&gt; <span class="k">this</span>.#e.<span class="k">get</span>(n)?.<span class="k">delete</span>(f); }
+  <span class="f">once</span>(n, f) { <span class="k">const</span> off = <span class="k">this</span>.<span class="f">on</span>(n, (d) =&gt; { <span class="f">off</span>(); <span class="f">f</span>(d); }); <span class="k">return</span> off; }
+  <span class="f">emit</span>(n, d) { <span class="k">const</span> errs = []; <span class="k">for</span> (<span class="k">const</span> f <span class="k">of</span> [...(<span class="k">this</span>.#e.<span class="k">get</span>(n) ?? [])]) { <span class="k">try</span> { <span class="f">f</span>(d); } <span class="k">catch</span> (e) { errs.<span class="f">push</span>(e.message); } } <span class="k">return</span> errs; }
+}
+<span class="k">const</span> bus = <span class="k">new</span> <span class="f">Emitter</span>();
+<span class="k">const</span> log = [];
+bus.<span class="f">once</span>(<span class="s">'save'</span>, () =&gt; log.<span class="f">push</span>(<span class="s">'once'</span>));
+bus.<span class="f">on</span>(<span class="s">'save'</span>, () =&gt; { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'broken'</span>); });
+bus.<span class="f">on</span>(<span class="s">'save'</span>, () =&gt; log.<span class="f">push</span>(<span class="s">'still runs'</span>));
+console.<span class="f">log</span>(<span class="s">'errors:'</span>, bus.<span class="f">emit</span>(<span class="s">'save'</span>));
+bus.<span class="f">emit</span>(<span class="s">'save'</span>);
+console.<span class="f">log</span>(log);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>errors: [ 'broken' ]
+[ 'once', 'still runs', 'still runs' ]</samp></pre>
+    <div class="notes"><p>The broken listener did not stop the next one, and <code>once</code> ran only once.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/event-emitter">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does off fail?</h4><p><b>Task:</b> <code>bus.on('x', () =&gt; save()); bus.off('x', () =&gt; save());</code> Why is the listener still there?</p>
+      <details><summary>Show a hint</summary><p>Are these the same function?</p></details><details><summary>Show the answer</summary><p>They are two different function objects. Save the function in a variable, or use the function returned by <code>on</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Add a wildcard</h4><p><b>Task:</b> Let <code>on('*', fn)</code> receive every event.</p>
+      <details><summary>Show a hint</summary><p>Change emit.</p></details><details><summary>Show the answer</summary><p>In <code>emit</code>, loop over the listeners for <code>name</code> and then those for <code>'*'</code>, passing the name and the data.</p></details></div><div class="exercise"><h4>Exercise 3: Event or function call?</h4><p><b>Task:</b> The checkout needs the tax amount before it continues. Should it emit 'calculateTax'?</p>
+      <details><summary>Show a hint</summary><p>Does the sender need an answer?</p></details><details><summary>Show the answer</summary><p>No. Call a function and use its result. Events are for announcing, not for asking.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Listeners run later, in the background.</p><p><b>Reality:</b> In this design, and in Node, they run immediately, one after another.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Events always make code cleaner.</p><p><b>Reality:</b> They hide who reacts to what. Use them where that freedom is useful.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A plain object is as good as a Map.</p><p><b>Reality:</b> Names such as 'constructor' already exist on plain objects.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Late subscribers receive earlier events.</p><p><b>Reality:</b> Not unless you add replay.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The garbage collector removes old listeners.</p><p><b>Reality:</b> It cannot, as long as the emitter still holds them.</p></div><h3>Mistakes to avoid</h3><ul><li>No way to unsubscribe.</li><li>Looping over the live collection while listeners change it.</li><li>Letting one error stop every other listener.</li><li>Hiding errors completely.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I'd first ask about the rules: duplicates, order and errors. Then I'd use a Map from event name to a Set of functions. Map keeps names like constructor safe, and Set gives fast removal and ignores duplicates. on adds the function and returns an unsubscribe function, because passing the same function to off later is easy to get wrong. emit loops over a copy, so a listener can remove itself without another being skipped. Each call is in a try/catch, so one broken listener doesn't stop the rest, and I report the errors at the end instead of hiding them. once removes itself before calling the function. For memory, I delete empty sets and support an AbortSignal, because forgotten listeners are a common leak. I'd use events to announce something that happened. If I need an answer or a fixed order, a normal function call is clearer.</p><p>If there is time, offer types: each event name mapped to its payload.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does Node do differently?</summary><p>It allows the same listener twice, stops at the first error, and treats an 'error' event without a listener as a crash.</p></details><details><summary>How would you support async listeners?</summary><p>Collect the returned promises and wait with <code>Promise.allSettled</code>.</p></details><details><summary>How do you find leaks?</summary><p>Track the number of listeners, and warn when it passes a limit, as Node does at more than 10.</p></details><details><summary>How is this different from pub/sub?</summary><p>Here the subscriber holds the emitter itself. In pub/sub, a broker sits between both sides.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does emit loop over a copy?</summary><h4>Answer</h4><p>So listeners can add or remove others without any being skipped.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why return an unsubscribe function from on?</summary><h4>Answer</h4><p>It always removes the right function, which makes cleanup easy.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which data structure fits best here?</summary><h4>Answer</h4><p>A Map from event name to a Set of functions.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why should once remove itself before calling the function?</summary><h4>Answer</h4><p>So a nested emit cannot call it a second time.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens to someone who subscribes late?</summary><h4>Answer</h4><p>They miss earlier events, unless you add replay.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When is a function call better than an event?</summary><h4>Answer</h4><p>When you need an answer or a fixed order.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Map of names to Sets of functions.</li><li><code>on</code> returns an unsubscribe function.</li><li>Loop over a copy and isolate errors.</li><li>Every subscription needs a planned end.</li><li>Use events to announce, not to ask.</li><li>The platform has <code>EventTarget</code> and <code>AbortSignal</code>.</li></ul><p><b>The one rule to remember:</b> Announce to whoever is listening, call a copy of the list, and always offer a way out.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/typed-event-emitter.html">Implement a typed EventEmitter with on, off, once and safe emit</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/pubsub-broker.html">Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)</a> <span class="tag Hard">Hard</span></li><li><a href="../lld/state-store-design.html">Design a small state store: observer, singleton and testability</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/low-level-design-and-patterns">Low-level design and patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/event-emitter">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../redux/redux-middleware.html"><small>Previous</small>Middleware internals: write one, and thunks versus sagas</a><a class="next" href="../lld/dependency-injection.html"><small>Next</small>What is dependency injection?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

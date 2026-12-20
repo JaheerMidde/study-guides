@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Fix a fetch race: the order details show the wrong order · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/fix-fetch-race">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">fix-fetch-race</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">fix-fetch-race</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a></p>
+  <h1>Fix a fetch race: the order details show the wrong order</h1>
+  <p class="lede">You will be able to reproduce, explain, and eliminate fetch race conditions where clicking Order #101 then Order #102 briefly shows Order #102 and then overwrites it with slower Order #101 — using <code>AbortController</code>, a <code>let ignore = false</code> fallback, guarded <code>finally</code> blocks, and TanStack Query. The running example is an order console at <code>orders.example/102</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why can clicking Order #101 then quickly clicking Order #102 end up displaying <b>Order #101</b>?</li><li>Fix it inside <code>useEffect</code> using <b><code>AbortController</code></b> AND explain the <b><code>let ignore = false</code></b> pattern.</li><li>Why can <code>finally { setLoading(false); }</code> still introduce a subtle race bug even with <code>AbortController</code>?</li><li>How do libraries like TanStack Query prevent this entire bug class?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a correctness filter for async React. A weak answer suggests debouncing (which does not prevent overlapping replies) or forgets to guard <code>finally { setLoading(false) }</code> after aborting. A strong candidate cancels obsolete requests with <code>AbortController</code> (or <code>ignore</code> for non-abortable SDKs), checks <code>signal.aborted</code> after <code>res.json()</code> and in <code>finally</code>, ignores <code>AbortError</code>, and prevents acting on the wrong order while loading.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Fetch race condition</dt><dd>When two async requests overlap and the <b>older, slower response finishes AFTER the newer one</b>, overwriting fresh UI with stale data.</dd></div><div><dt>Network non-determinism</dt><dd>HTTP responses do <b>NOT</b> arrive in FIFO order — server latency, caches, DB load and routing reorder replies unpredictably.</dd></div><div><dt><code>AbortController</code></dt><dd>Standard Web API creating <code>{ signal }</code> passed to <code>fetch(url, { signal })</code> — calling <code>ac.abort()</code> in cleanup <b>cancels the actual HTTP request</b> AND rejects it with <code>AbortError</code>.</dd></div><div><dt><code>let ignore = false</code> flag</dt><dd>Per-effect closure boolean flipped to <code>true</code> in cleanup — guarantees stale results never call <code>setState</code>, even for non-abortable SDK promises.</dd></div><div><dt><code>AbortError</code></dt><dd>Expected <code>DOMException</code> thrown when you cancel a <code>fetch</code> yourself — <b>must</b> be ignored in <code>catch</code> so you don't flash a fake error banner.</dd></div><div><dt><code>finally</code> race bug</dt><dd>If Request #1 gets aborted while Request #2 is still loading, Request #1's <code>finally { setLoading(false) }</code> <b>kills Request #2's spinner prematurely</b> unless guarded by <code>if (!controller.signal.aborted)</code>.</dd></div><div><dt>Stale UI flash</dt><dd>Clicking Order #102 while Order #101's data stays visible on screen with no loading indicator — confuses users even without a network race.</dd></div><div><dt>Debounce ≠ race fix</dt><dd>Debounce only reduces how many requests fire — two debounced requests can <b>still</b> overlap and arrive out of order.</dd></div><div><dt>Request sequence counter</dt><dd>Alternative pattern for event-handler fetches: increment <code>const reqId = ++latestReqRef.current;</code> and apply results <em>only</em> if <code>reqId === latestReqRef.current</code>.</dd></div><div><dt>TanStack Query / SWR</dt><dd>Server-state libraries keying cache by <b><code>['order', orderId]</code></b> — automatically handle races, caching, deduping, retries, and stale-while-revalidate.</dd></div><div><dt><code>signal.aborted</code> guard</dt><dd>Checking <code>if (signal.aborted) return;</code> after <code>await res.json()</code> too (in case abort happened <em>after</em> headers arrived while parsing JSON).</dd></div><div><dt>Keep-previous-data UX</dt><dd>Showing Order #101 dimmed (<code>isPending</code>) vs clearing to a skeleton while Order #102 loads — always communicate <em>which</em> order is visible.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Ordering Pizza first, then immediately changing your order to Sushi</h4><p>You will spot every fetch race in code review immediately after this.</p>
+    <ul><li><b>The race bug</b> Sushi arrives in <b>10 min</b> (looks right). Pizza was stuck in traffic and arrives at <b>25 min</b> — the waiter throws your Sushi in the bin and puts <b>Pizza</b> on your table.</li><li><b><code>ignore = true</code></b> Still lets the Pizza driver drive to your house, but you put a note on the door: <em>'Ignore old order #101.'</em></li><li><b><code>AbortController</code></b> Calling the Pizza shop immediately to <b>cancel the delivery</b> so they save the gas/bandwidth AND your table stays clean.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> User clicks Order #101 (<code>fetch #1</code> starts, slow: 900 ms)<small>out-of-order HTTP</small></div><div><b>2</b> User clicks Order #102 (<code>cleanup</code> runs)<small><code>AbortController</code></small></div><div><b>3</b> Cleanup calls <b><code>controller.abort()</code></b> (and flips <code>ignore = true</code>)<small>ignore <code>AbortError</code></small></div><div><b>4</b> <code>fetch #2</code> starts (fast: 150 ms) -&gt; renders <b>Order #102</b><small>guard <code>finally</code>!</small></div><div><b>5</b> Even if #1 resolves mid-parse: <b><code>if (signal.aborted) return;</code></b> blocks stale write.<small>TanStack Query</small></div></div>
+    <figcaption>Always <b>abort the previous request in cleanup</b>, check <b><code>signal.aborted</code></b> before <em>every</em> <code>setState</code> (including <b><code>finally</code></b>), and ignore <b><code>AbortError</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Suppose clicking <b>Order #101</b> kicks off a slow 900 ms API call, and 100 ms later the user clicks <b>Order #102</b>, which returns in 150 ms. The screen correctly shows Order #102 at <code>t = 250 ms</code> — then at <b><code>t = 900 ms</code></b>, Order #101 finally returns and calls <code>setOrder(order101)</code>, <b>silently overwriting the screen with the wrong order</b> (Bonus horror: the URL says <code>/orders/102</code> while the user clicks <em>'Refund'</em> on Order #101)</p><p>In <code>useEffect</code>, fix it with <b><code>AbortController</code></b> (cancels the underlying network request and stops bandwidth/backend waste) <b>and</b> check <b><code>if (controller.signal.aborted) return;</code></b> after <em>every</em> <code>await</code> — critically inside <b><code>finally</code></b> too. Without guarding <code>finally</code>, aborted Request #1 calls <code>setLoading(false)</code> while Request #2 is still in flight, flashing an empty error or premature state.</p><p>For SDK methods that don't accept <code>AbortSignal</code> (e.g. Firebase/GraphQL wrappers), use a <b><code>let ignore = false;</code></b> closure flag flipped to <code>true</code> in cleanup. And in real production apps, prefer <b>TanStack Query / SWR</b> keyed by <code>['order', orderId]</code> so races, deduping, caching, and retries are solved once.</p><h3>Step 1: Create a fresh <code>AbortController</code> per effect run</h3>
+      <p><b>What:</b> Inside <code>useEffect(..., [orderId])</code>, create <code>const ac = new AbortController();</code> and pass <code>{ signal: ac.signal }</code> into <code>fetch()</code>. <b>Why:</b> Cleanup simply returns <code>() =&gt; ac.abort();</code> — cancels Order #101 the instant <code>orderId</code> switches to <code>102</code>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate the exact race condition (slow #101 vs fast #102) with and without cancellation guard:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> latestId = <span class="n">0</span>;
+<span class="k">let</span> displayedBuggy = <span class="n">null</span>;
+<span class="k">let</span> displayedSafe = <span class="n">null</span>;
+
+<span class="k">function</span> <span class="f">onFinish</span>(id, reqId, payload) {
+  displayedBuggy = payload; <span class="c">// overwrites unconditionally!</span>
+  <span class="k">if</span> (reqId === latestId) displayedSafe = payload; <span class="c">// race-proof!</span>
+}
+
+<span class="k">const</span> r1 = ++latestId; <span class="c">// Order #101 clicked first</span>
+<span class="k">const</span> r2 = ++latestId; <span class="c">// Order #102 clicked second</span>
+<span class="f">onFinish</span>(<span class="n">102</span>, r2, <span class="s">'Order #102'</span>); <span class="c">// fast reply arrives first</span>
+<span class="f">onFinish</span>(<span class="n">101</span>, r1, <span class="s">'Order #101'</span>); <span class="c">// slow reply arrives SECOND!</span>
+console.<span class="f">log</span>(<span class="s">'Buggy shows:'</span>, displayedBuggy, <span class="s">'| Safe shows:'</span>, displayedSafe);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Buggy shows: Order #101 | Safe shows: Order #102</pre><p>Slow <b>Order #101</b> overwrote the buggy UI — the guarded UI safely stayed on <b>Order #102</b>.</p></div>
+  <h3>Step 2: Guard <b>every</b> <code>setState</code> after <code>await</code> (even <code>res.json()</code>)</h3>
+      <p><b>What:</b> If abort fires <em>while <code>res.json()</code> is already parsing</em>, <code>fetch</code> already resolved and won't throw <code>AbortError</code>. Check <code>if (ac.signal.aborted) return;</code> right before <code>setOrder(data)</code>. <b>Why:</b> Zero possibility of stale writes — ever.</p>
+      
+  
+  
+  
+  <h3>Step 3: Guard <code>catch</code>: ignore <code>AbortError</code> silently</h3>
+      <p><b>What:</b> <code>if (err.name === 'AbortError' || ac.signal.aborted) return;</code> — intentional cancellation is normal navigation, <b>not</b> a user-facing error. <b>Why:</b> Otherwise every fast tab click flashes a scary red <em>'Failed to fetch'</em> alert.</p>
+      
+  
+  
+  
+  <h3>Step 4: Guard <code>finally</code> (the sneaky spinner bug)</h3>
+      <p><b>What:</b> Never write an unguarded <code>finally { setLoading(false); }</code>. Request #1's <code>finally</code> runs right when aborted — while Request #2 is still loading. <b>Why:</b> Always write: <code>finally { if (!ac.signal.aborted) setLoading(false); }</code>.</p>
+      
+  
+  
+  
+  <h3>Step 5: Use <code>let ignore = false</code> for non-abortable APIs</h3>
+      <p><b>What:</b> If a third-party client doesn't accept <code>AbortSignal</code>, set <code>let ignore = false;</code> and <code>return () =&gt; { ignore = true; };</code> — check <code>if (!ignore)</code> before every state update. <b>Why:</b> Works for literally <em>any</em> Promise in JavaScript.</p>
+      
+  
+  
+  
+  <h4><code>AbortController</code> vs <code>ignore</code> flag vs Request ID vs TanStack Query</h4><div class="scroll" tabindex="0" role="region" aria-label="AbortController vs ignore flag vs Request ID vs TanStack Query"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Cancels real HTTP?</th><th scope="col">Stops stale <code>setState</code>?</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row"><b><code>AbortController</code></b></th><td><b>Yes.</b></td><td>Yes (with <code>signal.aborted</code> guard)</td><td>Standard <code>fetch</code> inside <code>useEffect</code></td></tr><tr><th scope="row"><code>let ignore = false</code></th><td>No (drops reply)</td><td><b>Yes</b></td><td>Non-abortable Promises / SDKs</td></tr><tr><th scope="row"><code>latestReqId</code> ref</th><td>No (unless paired)</td><td><b>Yes</b></td><td>Event-handler fetches (<code>onClick</code>)</td></tr><tr><th scope="row"><b>TanStack Query</b></th><td><b>Yes</b> (via <code>signal</code>)</td><td><b>Yes + cache/retry</b></td><td><b>Production apps.</b></td></tr></tbody></table></div>
+  <p>Combining <code>AbortController</code> + <code>if (ac.signal.aborted) return;</code> gives <b>both</b> network cancellation and airtight state safety.</p><h3>Step 6: Verify UX for stale data while loading + recommend TanStack Query</h3>
+      <p><b>What:</b> Clear <code>setOrder(null)</code> (or show <code>isFetching</code> dimmed state with the header clearly saying <code>orderId</code>) so a user can never accidentally refund Order #101 while reading Order #102's ID. <b>Why:</b> In real apps, TanStack Query (<code>useQuery({ queryKey: ['order', orderId], queryFn: ({ signal }) =&gt; ... })</code>) handles races, caching, and cancellation natively.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> 100% deterministic async views where the displayed data ALWAYS matches the latest requested <code>orderId</code>.</p><p><b>What it does not:</b> Debounce does <b>not</b> solve fetch races — two debounced requests can still overlap in flight and arrive out of order.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The sneaky unguarded <code>finally { setLoading(false) }</code> bug</h3><p><b>Failure mode: wrong-order mutations.</b> On <code>orders.example/102</code>, displaying Order #101 under URL <code>/orders/102</code> is not merely visual — a support agent can click Refund on the wrong customer's order. Treat fetch races as P1 correctness bugs and assert <code>order.id === orderId</code> before enabling destructive buttons.</p><h3>Testing out-of-order responses deterministically in Playwright</h3><p><b>Trade-off: <code>AbortController</code> vs <code>ignore</code> flag.</b> <code>AbortController</code> cancels actual HTTP traffic and saves bandwidth, whereas <code>let ignore = false</code> drops stale results for SDKs that lack <code>AbortSignal</code> support.</p><h3>Race-proof <code>useEffect</code> checklist</h3><ul><li><b>Fresh <code>AbortController</code> per run.</b> Pass <code>{ signal: ac.signal }</code>; return <code>() =&gt; ac.abort()</code>.</li><li><b>Check <code>ac.signal.aborted</code> everywhere.</b> Before <code>setData</code>, inside <code>catch</code>, AND inside <b><code>finally</code></b>.</li><li><b>Check <code>res.ok</code> + ignore <code>AbortError</code>.</b> Never flash a fake error banner on intentional cancel.</li></ul><h3>Event-handler fetch races with <code>latestReqId</code> ref</h3><p><b>Under the hood: why <code>finally</code> still races.</b> Calling <code>ac.abort()</code> rejects Request #1 immediately, running its <code>finally</code> block while Request #2 is still in flight; guard with <code>if (!ac.signal.aborted)</code>.</p><h3>Passing <code>{ signal }</code> to TanStack Query <code>queryFn</code></h3><p><b>Deterministic verification:</b> hold two deferred <code>page.route()</code> promises and resolve <code>#101</code> after <code>#102</code>, confirming the view stays on <code>#102</code>.</p>
+  <h4>Bulletproof async order loader</h4><div class="scroll" tabindex="0" role="region" aria-label="Bulletproof async order loader"><table>
+  <thead><tr><th scope="col">Failure mode</th><th scope="col">Defense</th></tr></thead>
+  <tbody><tr><th scope="row">Older response overwrites newer</th><td><code>ac.abort()</code> in cleanup + <code>if (ac.signal.aborted) return;</code></td></tr><tr><th scope="row">Abort happens during <code>res.json()</code></th><td>Re-check <code>ac.signal.aborted</code> <em>after</em> <code>await res.json()</code></td></tr><tr><th scope="row">Fake error toast on fast clicks</th><td>Ignore <code>err.name === 'AbortError'</code></td></tr><tr><th scope="row">Spinner turns off while #2 loads</th><td>Guard <b><code>finally { if (!ac.signal.aborted) setLoading(false); }</code></b></td></tr><tr><th scope="row">SDK lacks <code>AbortSignal</code></th><td>Fallback <code>let ignore = false</code> flag flipped in cleanup</td></tr></tbody></table></div>
+  <p>For production apps, <b>TanStack Query / SWR</b> eliminates re-implementing this pattern in every component.</p>
+  
+  <h3>Non-obvious UX trap</h3><ul><li><b>Old order stays visible during load.</b> Clear stale order (or lock action buttons while <code>order.id !== orderId</code>) so users never act on the wrong order.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Test:</b> resolve mock #101 <em>after</em> mock #102 in Vitest/Playwright and assert the screen still shows <b>#102</b>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isAbort = (err, signal) =&gt; signal.aborted || err?.name === <span class="s">'AbortError'</span>;
+console.<span class="f">log</span>(<span class="s">'intentional cancel:'</span>, <span class="f">isAbort</span>({ name: <span class="s">'AbortError'</span> }, { aborted: <span class="n">true</span> }));</code></pre></div><p><b>You should see:</b> <code>intentional cancel: true</code> — suppress fake error alerts on cleanup aborts.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers catch <b>all 3 subtle holes</b> (<code>res.json()</code> post-header abort, unguarded <b><code>finally { setLoading(false) }</code></b>, and <b>wrong-order action buttons</b>), compare <b><code>AbortController</code> vs <code>ignore</code> flag vs <code>latestReqId</code></b>, and recommend <b>TanStack Query</b> with <code>{ signal }</code>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/react/useEffect#fetching-data-with-effects" target="_blank" rel="noopener noreferrer">React Docs: Fetching Data in Effects (Race Conditions)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController" target="_blank" rel="noopener noreferrer">MDN: <code>AbortController</code></a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation" target="_blank" rel="noopener noreferrer">TanStack Query Docs: Query Cancellation (<code>signal</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare that boilerplate with how clean <b>TanStack Query</b> makes it in real production apps:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Race-proof OrderDetails with AbortController</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">OrderDetails</span>({ orderId }) {
+  <span class="k">const</span> [order, setOrder] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> [loading, setLoading] = <span class="f">useState</span>(<span class="n">true</span>);
+  <span class="k">const</span> [error, setError] = <span class="f">useState</span>(<span class="n">null</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>(); <span class="c">// fresh per orderId!</span>
+    <span class="f">setOrder</span>(<span class="n">null</span>);   <span class="c">// never leave Order #101 clickable under #102!</span>
+    <span class="f">setError</span>(<span class="n">null</span>);
+    <span class="f">setLoading</span>(<span class="n">true</span>);
+
+    <span class="k">async</span> <span class="k">function</span> <span class="f">loadOrder</span>() {
+      <span class="k">try</span> {
+        <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/orders/${orderId}`</span>, {
+          signal: controller.signal,
+        });
+        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`HTTP ${res.status}`</span>);
+        <span class="k">const</span> data = <span class="k">await</span> res.<span class="f">json</span>();
+
+        <span class="c">// Guard AFTER res.json() too (abort may happen mid-parse!)</span>
+        <span class="k">if</span> (controller.signal.aborted) <span class="k">return</span>;
+        <span class="f">setOrder</span>(data);
+      } <span class="k">catch</span> (err) {
+        <span class="k">if</span> (err.name === <span class="s">'AbortError'</span> || controller.signal.aborted) <span class="k">return</span>;
+        <span class="f">setError</span>(err.message);
+      } <span class="k">finally</span> {
+        <span class="c">// CRITICAL: don't kill Order #102's spinner when Order #101 aborts!</span>
+        <span class="k">if</span> (!controller.signal.aborted) <span class="f">setLoading</span>(<span class="n">false</span>);
+      }
+    }
+
+    <span class="f">loadOrder</span>();
+    <span class="k">return</span> () =&gt; controller.<span class="f">abort</span>(); <span class="c">// cancels stale HTTP request immediately!</span>
+  }, [orderId]);
+
+  <span class="k">if</span> (loading) <span class="k">return</span> &lt;p&gt;Loading order #{orderId}...&lt;/p&gt;;
+  <span class="k">if</span> (error) <span class="k">return</span> &lt;p <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{error}<span class="t">&lt;/p</span>&gt;;
+  <span class="k">return</span> &lt;h2&gt;Order #{order.id}: {order.total}<span class="t">&lt;/h2</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Creates a brand-new <code>AbortController</code> inside <code>useEffect</code> whenever <code>orderId</code> changes and aborts the previous one in cleanup.</p><p>Resets <code>order</code> to <code>null</code> immediately on <code>orderId</code> switch so a user can't accidentally click <em>Refund</em> on Order #101 while viewing Order #102.</p><p>Checks <code>controller.signal.aborted</code> <b>after <code>await res.json()</code></b>, inside <code>catch</code>, <b>and inside <code>finally</code></b> (preventing the premature spinner-off bug).</p><p>Ignores <code>AbortError</code> cleanly so fast tab switching never flashes a fake error alert.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Production alternative: TanStack Query (auto-cancel + cache)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> { data: order, isPending, error } = <span class="f">useQuery</span>({
+  queryKey: [<span class="s">'order'</span>, orderId],
+  queryFn: <span class="k">async</span> ({ signal }) =&gt; {
+    <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/orders/${orderId}`</span>, { signal });
+    <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`HTTP ${res.status}`</span>);
+    <span class="k">return</span> res.<span class="f">json</span>();
+  },
+});</code></pre></div>
+    
+    <div class="notes"><p>TanStack Query keys cache by <code>['order', orderId]</code>, passes <code>signal</code> for automatic abort, prevents stale overwrites, deduplicates calls, and retries transient failures.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/fix-fetch-race">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Find the sneaky <code>finally</code> bug</h4><p><b>Task:</b> A dev adds <code>AbortController</code> and ignores <code>AbortError</code>, yet keeps <code>finally { setLoading(false); }</code>. User clicks #101 then #102. What happens?</p>
+      <details><summary>Show a hint</summary><p>When does #101's <code>finally</code> run?</p></details><details><summary>Show the answer</summary><p>Right when #101 aborts — turning <b><code>loading</code> to <code>false</code> while #102 is still fetching.</b> Wrap it in <code>if (!controller.signal.aborted)</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Does debouncing eliminate fetch races?</h4><p><b>Task:</b> You debounce a search box by 300 ms. A user pauses 350 ms on <code>'a'</code> (slow 2 s API) then types <code>'ab'</code> and pauses 350 ms (fast 100 ms API). Can <code>'a'</code> overwrite <code>'ab'</code>?</p>
+      <details><summary>Show a hint</summary><p>Are both requests in flight at once?</p></details><details><summary>Show the answer</summary><p><b>Yes.</b> <code>'a'</code> and <code>'ab'</code> overlap on the network, so debounce alone does <b>not</b> fix races — always pair with <code>AbortController</code> / <code>ignore</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Why check <code>signal.aborted</code> after <code>await res.json()</code>?</h4><p><b>Task:</b> Didn't <code>fetch(..., { signal })</code> already throw <code>AbortError</code>?</p>
+      <details><summary>Show a hint</summary><p>What if abort runs <em>after</em> headers arrive?</p></details><details><summary>Show the answer</summary><p>If abort happens while parsing the JSON body, <code>res.json()</code> may already be finishing without throwing — checking <code>if (signal.aborted) return;</code> closes that gap 100%.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> HTTP requests always come back in the order they were sent.</p><p><b>Reality:</b> False. DB load, caching, CDNs and packet routing reorder responses constantly.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Debouncing a search input completely prevents stale race conditions.</p><p><b>Reality:</b> It cuts request count only — two debounced calls can still overlap and finish out of order.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>AbortController</code> works automatically with <code>finally { setLoading(false) }</code>.</p><p><b>Reality:</b> No. An aborted request still runs its <code>finally</code> block and can turn off the <b>next</b> request's spinner.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>fetch()</code> throws automatically on HTTP <code>404</code> or <code>500</code>.</p><p><b>Reality:</b> No — <code>fetch()</code> only rejects on network failure or abort; always check <b><code>if (!res.ok)</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Ignoring <code>AbortError</code> isn't needed inside <code>catch</code>.</p><p><b>Reality:</b> Without ignoring it, every quick click/navigation flashes a fake red error message.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>finally { setLoading(false); }</code> without <code>if (!controller.signal.aborted)</code>.</li><li>Forgetting to ignore <code>AbortError</code> inside <code>catch</code>.</li><li>Leaving stale Order #101 action buttons clickable while Order #102 is loading.</li><li>Assuming <code>debounce</code> fixes out-of-order responses.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>HTTP responses can arrive out of order, so clicking Order #101 then quickly opening <code>orders.example/102</code> lets a slow #101 overwrite #102. Inside <code>useEffect</code>, I create a fresh <code>AbortController</code>, pass its <code>signal</code> to <code>fetch</code>, and abort in cleanup — or flip a <code>let ignore = false</code> flag for non-abortable SDKs. I check <code>signal.aborted</code> after <code>await res.json()</code>, ignore <code>AbortError</code> so cancellation never flashes an error, and guard <code>finally</code> so the cancelled request cannot turn off the active spinner. In production apps I prefer TanStack Query keyed by <code>orderId</code>.</p><p>To be sure the bug never regresses, I write a Playwright or Vitest test that holds two deferred responses and deliberately resolves order 101 after order 102, asserting the UI keeps showing order 102.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why guard <code>finally { setLoading(false) }</code>?</summary><p>The aborted request's <code>finally</code> runs while the newer request is still in flight, turning off the loading spinner prematurely.</p></details><details><summary>What if your API client doesn't accept <code>AbortSignal</code>?</summary><p>Use a <code>let ignore = false;</code> flag per effect run, flip <code>ignore = true</code> in cleanup, and guard every <code>setState</code> with <code>if (!ignore)</code>.</p></details><details><summary>Why check <code>signal.aborted</code> after <code>await res.json()</code>?</summary><p>An abort firing while parsing JSON might not throw from <code>fetch</code>, so re-checking blocks stale writes.</p></details><details><summary>How does TanStack Query solve this cleanly?</summary><p>Keys responses by <code>['order', orderId]</code>, passes <code>{ signal }</code> to cancel obsolete fetches, and prevents older keys from writing to the active view.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why can clicking Order #101 then opening <code>orders.example/102</code> still flicker off the loading spinner even with <code>AbortController</code>?</summary><h4>Answer</h4><p>An unguarded <code>finally { setLoading(false) }</code> on the aborted #101 request runs while #102 is still fetching; guard with <code>if (!controller.signal.aborted)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does debouncing alone fail to prevent out-of-order responses on <code>orders.example/102</code>?</summary><h4>Answer</h4><p>Debounce only reduces request frequency; two debounced requests can still overlap on the wire and arrive out of order.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What goes wrong if you skip checking <code>controller.signal.aborted</code> after <code>await res.json()</code>?</summary><h4>Answer</h4><p>If abort fires after headers arrive while parsing JSON, <code>fetch</code> has already resolved and will not throw <code>AbortError</code>, letting stale data overwrite state.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When should you choose a <code>let ignore = false</code> flag over <code>AbortController</code>?</summary><h4>Answer</h4><p>When calling a third-party SDK or Promise wrapper that does not accept an <code>AbortSignal</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How would you prevent a support agent from clicking Refund on the wrong order during load on <code>orders.example/102</code>?</summary><h4>Answer</h4><p>Clear stale order state on <code>orderId</code> change (or lock action buttons whenever <code>order.id !== orderId</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What breaks if you omit <code>if (!res.ok) throw ...</code> after <code>fetch()</code>?</summary><h4>Answer</h4><p><code>fetch()</code> only rejects on network or abort failures, so HTTP <code>404</code> or <code>500</code> replies fall through as if they succeeded.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Networks reorder replies — slow <b>#101</b> overwrites fast <b>#102</b> unless guarded.</li><li>Use <b><code>AbortController</code></b> in cleanup + ignore <b><code>AbortError</code></b> + check <b><code>res.ok</code></b>.</li><li>Guard <b><code>signal.aborted</code></b> after <code>res.json()</code> <b>AND inside <code>finally</code></b>.</li><li>Clear stale data during load; in production use <b>TanStack Query</b> (<code>queryKey</code> + <code>signal</code>).</li><li>Use <code>let ignore = false</code> for non-abortable SDK promises; <code>latestReqId</code> ref for event handlers.</li><li>Test races deterministically by resolving the older mock <em>after</em> the newer one.</li></ul><p><b>The one rule to remember:</b> Abort the old request, ignore <code>AbortError</code>, guard <code>finally</code>, and never trust network order.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../vanilla/debounce.html">Implement debounce</a> <span class="tag Easy">Easy</span></li><li><a href="../js/cancellation-abort-backpressure.html">Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/fix-fetch-race">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/stale-closure-countdown.html"><small>Previous</small>Debug a stale closure: a countdown that never goes below 59</a><a class="next" href="../react/custom-hooks-debounce-fetch.html"><small>Next</small>Write custom hooks: useDebouncedValue and a small, correct useFetch</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

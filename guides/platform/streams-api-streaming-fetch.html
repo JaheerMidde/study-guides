@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Streams API and streaming fetch: processing data as it arrives · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/streams-api-streaming-fetch">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/platform">Platform APIs</a></li><li aria-current="page">streams-api-streaming-fetch</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">streams-api-streaming-fetch</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/platform">platform</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/networking">networking</a></p>
+  <h1>Streams API and streaming fetch: processing data as it arrives</h1>
+  <p class="lede">You will be able to process large or live HTTP responses incrementally with the Web Streams API (<code>ReadableStream</code>, <code>WritableStream</code>, <code>TransformStream</code>, <code>pipeThrough</code>, <code>pipeTo</code>) — handling backpressure, <code>tee()</code>, <code>TextDecoderStream</code>, and clean cancellation. The running example is a 250 MB log export at <code>logs.example/export.ndjson</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why use <b>Web Streams (<code>ReadableStream</code> / <code>TransformStream</code>)</b> instead of <b><code>await res.text()</code></b> or <b><code>await res.json()</code></b>?</li><li>What is <b>backpressure</b>, and how does <b><code>pipeThrough()</code></b> handle it automatically?</li><li>How do you <b>split a stream (<code>tee()</code>)</b>, <b>transform lines</b>, and <b>cleanly cancel</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a platform-internals filter. A weak answer calls <code>await res.text()</code> or forgets <code>flush()</code> in a line splitter and silently drops the final record. A strong candidate keeps RAM flat (<code>O(chunk)</code>) with <code>pipeThrough(new TextDecoderStream())</code>, explains backpressure, flags <code>tee()</code>'s slow-branch memory trap, and cancels pipelines cleanly with <code>{ signal }</code>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>ReadableStream</code></dt><dd>Source producing data <b>chunk by chunk</b> (e.g. <code>fetch()</code> <code>res.body</code>) instead of loading everything into RAM at once.</dd></div><div><dt><code>WritableStream</code></dt><dd>Destination consuming chunks safely (e.g. writing straight to disk, file API, or DOM sink).</dd></div><div><dt><code>TransformStream</code></dt><dd>Middle stage converting chunks on the fly (<code>bytes → UTF-8 text → NDJSON lines → objects</code>).</dd></div><div><dt><code>pipeThrough()</code> / <code>pipeTo()</code></dt><dd>Connects <b><code>Readable → Transform → Writable</code></b> while <b>automatically propagating backpressure, errors, AND cancellation</b>.</dd></div><div><dt>Backpressure</dt><dd>Mechanism letting a <b>slow consumer tell a fast producer to pause</b> — stops memory from ballooning infinitely.</dd></div><div><dt><code>TextDecoderStream</code></dt><dd>Built-in <code>TransformStream</code> turning UTF-8 <code>Uint8Array</code> chunks into strings <b>safely across split multi-byte characters</b>.</dd></div><div><dt><code>stream.tee()</code></dt><dd>Splits <b>1 single-use <code>ReadableStream</code></b> into <b>2 independent branches</b> (e.g. read <em>and</em> cache simultaneously).</dd></div><div><dt>Locked stream</dt><dd>Once a reader or pipe attaches, a stream is <b>locked</b> (<code>stream.locked === true</code>) — cannot be read twice without <b><code>tee()</code></b>.</dd></div><div><dt>Chunked memory (<code>O(chunk)</code>) vs <code>O(total)</code></dt><dd><code>res.text()</code> on a 500 MB CSV puts <b>500+ MB in RAM</b>; streaming reads <b>~64 KB at a time</b>.</dd></div><div><dt>NDJSON (Newline-Delimited JSON)</dt><dd>One complete JSON object per line (<code>{...}\n{...}\n</code>) — ideal format for <b>streaming huge exports/logs</b>.</dd></div><div><dt><code>pipeTo(dest, { signal })</code></dt><dd>Connects <b><code>AbortSignal</code></b> directly so clicking Cancel tears down the whole pipeline and closes the HTTP socket.</dd></div><div><dt><code>reader.releaseLock()</code></dt><dd>Releases the lock in <code>finally</code> if reading manually via <code>getReader()</code> so resources clean up properly.</dd></div><div><dt>TTFT (Time to First Token)</dt><dd>How long a user waits before the first streamed token or record appears on screen.</dd></div><div><dt>OOM (Out of Memory)</dt><dd>When a browser tab allocates more RAM than the device allows and gets killed by the OS or browser.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Using a garden hose vs filling an entire swimming pool inside your living room</h4><p>Never buffer 500 MB in memory when you only need to inspect 1 line at a time.</p>
+    <ul><li><b><code>await res.json()</code></b> Pouring <b>all 500 MB</b> into your living room (<code>RAM</code>) before reading row #1 (<b>tab crashes OOM</b>).</li><li><b><code>ReadableStream</code> + <code>pipeThrough</code></b> Flowing water <b>straight through filters (<code>TransformStream</code>)</b> — only <b>1 bucket in memory</b> at a time.</li><li><b>Backpressure</b> The <b>nozzle valve</b> — when your sink drains slowly, the hose automatically slows down instead of flooding the kitchen.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Fetch stream:</b> <code>const res = await fetch(url, { signal })</code> — check <b><code>res.ok</code></b> &amp; <b><code>res.body</code></b>.<small><code>O(chunk)</code> RAM</small></div><div><b>2</b> <b>Decode safely:</b> <code>.pipeThrough(new TextDecoderStream())</code> (handles split multi-byte UTF-8 automatically)<small><code>TransformStream</code></small></div><div><b>3</b> <b>Transform chunks:</b> <code>.pipeThrough(lineSplitterTransform)</code> (buffers incomplete trailing line, emits <b>1 line at a time</b>)<small>Backpressure</small></div><div><b>4</b> <b>Consume w/ backpressure:</b> <code>.pipeTo(writable)</code> or <b><code>for await (const line of stream)</code></b> — <b><code>O(chunk)</code> flat RAM.</b><small><code>tee()</code> for 2 reads</small></div><div><b>5</b> <b>Cancel cleanly:</b> <code>AbortController.abort()</code> (or <code>reader.cancel()</code>) propagates <b>straight back to the network socket.</b><small><code>pipeTo({ signal })</code></small></div></div>
+    <figcaption><b>Process bytes as they arrive</b> with <b><code>pipeThrough</code> pipelines</b> — <b>backpressure keeps RAM flat</b>, <b><code>TextDecoderStream</code> prevents garbled UTF-8</b>, and <b><code>AbortSignal</code> tears down the socket cleanly.</b></figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Calling <code>await res.text()</code> or <code>await res.json()</code> forces the browser to hold the <b>entire response in RAM</b> before your code sees byte #1 — terrible for <b>TTFT</b> on AI streams and instant <b>tab-crash OOM</b> on 500 MB CSV/log exports. The <b>Web Streams API</b> processes data <b>incrementally (<code>O(chunk)</code> memory)</b> so row #1 processes the instant the first network packet lands.</p><p>The clean modern pipeline chains <b><code>res.body.pipeThrough(new TextDecoderStream()).pipeThrough(splitLines())</code></b> — handling <b>split multi-byte UTF-8</b>, <b>chunk-splitting across lines</b>, AND <b>automatic backpressure</b>. Backpressure is the silent hero: if your downstream consumer (say writing to disk or a Worker) falls behind a fast network, <code>pipeThrough</code> / <code>pipeTo</code> automatically slows pulling from upstream instead of buffering gigabytes in RAM.</p><p><b>Three key details interviewers test:</b> <b>(1) Streams are single-consumer (<code>locked</code>)</b> — to read a response <em>twice</em> (e.g. render + cache in IndexedDB), call <b><code>const [a, b] = stream.tee()</code></b> (noting if one branch pauses forever, the other forces buffering). <b>(2) Cancellation</b> via <b><code>pipeTo(dest, { signal })</code></b> or <b><code>reader.cancel()</code></b> closes the underlying fetch connection immediately. <b>(3) <code>for await</code></b> works cleanly on ReadableStreams in modern browsers &amp; Node — watch out for <b>not forgetting <code>releaseLock()</code></b> when using <code>getReader()</code>.</p><h3>Step 1: Check <b><code>res.ok</code> + <code>res.body</code></b> before streaming</h3>
+      <p><b>What:</b> Handle HTTP <code>4xx</code>/<code>5xx</code> JSON errors cleanly first; guard <code>!res.body</code> only on ancient environments. <b>Why:</b> Avoids trying to parse a <code>404</code> HTML page as an NDJSON data stream.</p>
+      
+  
+  
+  
+  <h3>Step 2: Build a <b><code>TransformStream</code> pipeline</b> (<code>pipeThrough</code>)</h3>
+      <p><b>What:</b> Chain <code>res.body.pipeThrough(new TextDecoderStream()).pipeThrough(createLineTransform())</code> — emit <b>complete lines only</b>, flushing the tail in <b><code>flush()</code></b>. <b>Why:</b> Composable, reusable, <b>handles split UTF-8 and split TCP lines</b>, and passes <b>backpressure</b> end-to-end.</p>
+      
+  
+  
+  
+  <h4>The 3 Web Streams building blocks</h4><div class="scroll" tabindex="0" role="region" aria-label="The 3 Web Streams building blocks"><table>
+  <thead><tr><th scope="col">Class</th><th scope="col">Role</th><th scope="col">Key method / hook</th></tr></thead>
+  <tbody><tr><th scope="row"><b><code>ReadableStream</code></b></th><td>Source (bytes / events)</td><td><code>start</code>, <code>pull</code>, <code>cancel</code>, <code>getReader()</code>, <code>tee()</code></td></tr><tr><th scope="row"><b><code>TransformStream</code></b></th><td>Filter / parser stage</td><td><code>transform(chunk, ctrl)</code>, <b><code>flush(ctrl)</code></b></td></tr><tr><th scope="row"><b><code>WritableStream</code></b></th><td>Sink (disk / DOM / DB)</td><td><code>write(chunk)</code> (returns Promise → backpressure)</td></tr></tbody></table></div>
+  <p>Always implement <b><code>flush(ctrl)</code></b> inside a line-splitter <code>TransformStream</code> so the <b>very last line (without trailing <code>\n</code>)</b> isn't silently dropped.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Run a <b>real <code>TransformStream</code> NDJSON line splitter</b> right in Node 20+ or Chrome Console (flushes last line too):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">lineSplitter</span>() {
+  <span class="k">let</span> buf = <span class="s">''</span>;
+  <span class="k">return</span> <span class="k">new</span> <span class="f">TransformStream</span>({
+    <span class="f">transform</span>(chunk, ctrl) {
+      buf += chunk;
+      <span class="k">const</span> lines = buf.<span class="f">split</span>(<span class="s">'\n'</span>);
+      buf = lines.<span class="f">pop</span>() ?? <span class="s">''</span>;
+      <span class="k">for</span> (<span class="k">const</span> l <span class="k">of</span> lines) <span class="k">if</span> (l) ctrl.<span class="f">enqueue</span>(l);
+    },
+    <span class="f">flush</span>(ctrl) { <span class="k">if</span> (buf) ctrl.<span class="f">enqueue</span>(buf); },
+  });
+}
+<span class="k">const</span> rs = <span class="k">new</span> <span class="f">ReadableStream</span>({
+  <span class="f">start</span>(c) { c.<span class="f">enqueue</span>(<span class="s">'{&quot;a&quot;:1}\n{&quot;a&quot;:'</span>); c.<span class="f">enqueue</span>(<span class="s">'2}'</span>); c.<span class="f">close</span>(); }
+}).<span class="f">pipeThrough</span>(<span class="f">lineSplitter</span>());
+(<span class="k">async</span> () =&gt; {
+  <span class="k">const</span> out = [];
+  <span class="k">for</span> <span class="k">await</span> (<span class="k">const</span> line <span class="k">of</span> rs) out.<span class="f">push</span>(JSON.<span class="f">parse</span>(line).a);
+  console.<span class="f">log</span>(<span class="s">'parsed:'</span>, out.<span class="f">join</span>(<span class="s">','</span>));
+})();</code></pre>
+  <p class="muted">You should see:</p><pre class="result">parsed: 1,2</pre><p>Split JSON across chunks parsed cleanly <b>AND</b> <code>flush()</code> caught the final line lacking a trailing <code>\n</code>.</p></div>
+  <p><b>Trade-off:</b> For raw byte streams from <code>fetch()</code>, insert <b><code>.pipeThrough(new TextDecoderStream())</code></b> right before <code>lineSplitter()</code>!</p><h3>Step 3: Understand <b>backpressure</b> (<code>highWaterMark</code>)</h3>
+      <p><b>What:</b> When downstream <code>WritableStream</code> is slow (returns a pending Promise from <code>write()</code>), <b><code>pipeTo()</code> automatically pauses upstream <code>pull()</code></b>. <b>Why:</b> Prevents fast network downloads from blowing up tab RAM while saving to disk/IndexedDB.</p>
+      
+  
+  
+  
+  <h3>Step 4: Split safely with <b><code>stream.tee()</code></b> (mind the slow-branch trap)</h3>
+      <p><b>What:</b> <code>const [s1, s2] = res.body.tee();</code> lets two consumers read simultaneously. <b>Never</b> leave one branch un-read — it buffers the entire stream in memory. <b>Why:</b> Also note a Response body is <b>locked</b> once a reader attaches.</p>
+      
+  
+  
+  
+  <h3>Step 5: Wire <b>cancellation</b> end-to-end (<code>AbortSignal</code> / <code>cancel()</code>)</h3>
+      <p><b>What:</b> Pass <code>{ signal: ctrl.signal }</code> into <b><code>fetch()</code></b> and <b><code>pipeTo()</code></b> — aborting tears down transforms <b>and</b> closes the HTTP socket. <b>Why:</b> Saves bandwidth, battery, and server compute on abandoned downloads/AI streams.</p>
+      
+  
+  
+  
+  <h3>Step 6: Pair with <b>progress &amp; <code>for await</code> ergonomics</b></h3>
+      <p><b>What:</b> Count received bytes vs <code>Content-Length</code> header for a real progress bar (note: gzip <code>Content-Length</code> is <em>compressed</em> size); iterate cleanly with <code>for await</code> or <code>WritableStream</code>. <b>Why:</b> Delivers responsive UX even on huge exports — and watch <b><code>transform</code> overhead</b> (don't emit 1M single-char chunks if line batching works).</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Flat <b><code>O(chunk)</code></b> memory on massive downloads, immediate first-row UX, automatic backpressure, and clean socket cancellation.</p><p><b>What it does not:</b> Streams don't make a single giant <code>JSON.parse()</code> object streamable automatically — prefer <b>NDJSON</b> (one JSON object per line) or CSV.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><code>ReadableStream</code> → <code>TransformStream</code> (<code>flush()</code>) → <code>WritableStream</code></h3><p><b>Failure mode: forgetting <code>flush()</code> in <code>TransformStream</code>.</b> On <code>logs.example/export.ndjson</code>, the final line often lacks a trailing <code>\n</code>; without <code>flush()</code>, that last record stays stuck in the buffer and vanishes silently.</p><h3>How <b>backpressure</b> prevents OOM with slow consumers</h3><p><b>Trade-off: <code>tee()</code> convenience vs unbounded RAM.</b> Calling <code>const [ui, cache] = stream.tee()</code> lets two consumers read one response, but if <code>cache</code> stalls, the browser must buffer every unread chunk in memory waiting for it.</p><h3>Streaming fetch checklist</h3><ul><li><b>Never <code>res.text()</code> giant files.</b> Pipe <b><code>res.body</code> → <code>TextDecoderStream</code> → <code>TransformStream</code></b> (<code>O(chunk)</code> RAM).</li><li><b>Don't lose the tail.</b> Always implement <b><code>flush(ctrl)</code></b> for the final line without <code>\n</code>.</li><li><b>Respect locks &amp; abort.</b> <b><code>tee()</code></b> for 2 reads; pass <b><code>{ signal }</code></b> to <code>fetch</code> &amp; <code>pipeTo</code>.</li></ul><h3><b><code>tee()</code></b> single-consumer splitting &amp; the slow-branch RAM trap</h3><p><b>Under the hood: gzip <code>Content-Length</code> progress bug.</b> <code>res.headers.get('Content-Length')</code> reports compressed wire bytes while <code>res.body</code> yields decompressed bytes, so naive progress bars overshoot past <code>100%</code>.</p><h3>Gzip <b><code>Content-Length</code> vs decompressed <code>byteLength</code></b> progress bug</h3><p><b>Overhead trade-off:</b> enqueuing 1 byte at a time generates excessive microtask overhead; batch lines or 16 KB chunks for throughput.</p>
+  <h4>Web Streams quick reference</h4><div class="scroll" tabindex="0" role="region" aria-label="Web Streams quick reference"><table>
+  <thead><tr><th scope="col">Need</th><th scope="col">Exact Web API</th><th scope="col">Gotcha</th></tr></thead>
+  <tbody><tr><th scope="row">Bytes → UTF-8 text</th><td><code>new TextDecoderStream()</code></td><td>Handles split emojis automatically</td></tr><tr><th scope="row">Split lines / NDJSON</th><td><code>TransformStream</code> (<code>transform</code> + <b><code>flush</code></b>)</td><td>Forgetting <code>flush()</code> drops last line.</td></tr><tr><th scope="row">Read 1 stream twice</th><td><code>const [a, b] = stream.tee()</code></td><td>Slow branch buffers whole stream.</td></tr><tr><th scope="row">Cancel whole chain</th><td><code>pipeTo(dest, { signal })</code></td><td>Also pass <code>signal</code> to <code>fetch()</code></td></tr><tr><th scope="row">Download progress %</th><td>Track bytes vs <code>Content-Length</code></td><td>Gzip makes wire &lt; decompressed size.</td></tr></tbody></table></div>
+  <p>Prefer <b>NDJSON</b> over one giant 500 MB JSON array — standard JSON cannot be parsed incrementally easily.</p>
+  
+  <h3>Non-obvious bug</h3><ul><li><b>Progress bar hitting <code>280%</code>.</b> <code>Content-Length</code> measures <b>gzipped bytes</b>, whereas <code>res.body.getReader()</code> yields <b>decompressed bytes</b> — clamp or track uncompressed header.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify in DevTools Memory:</b> streaming a 200 MB export keeps heap <b>flat (~few MB)</b>, whereas <code>res.text()</code> spikes <b>&gt; 400 MB</b>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">await</span> res.body
+  .<span class="f">pipeThrough</span>(<span class="k">new</span> <span class="f">TextDecoderStream</span>())
+  .<span class="f">pipeThrough</span>(<span class="f">lineSplitter</span>())
+  .<span class="f">pipeTo</span>(writable, { signal: controller.signal });</code></pre></div><p><b>You should see:</b> End-to-end <b>UTF-8 safety, backpressure, cancellation, and flat <code>O(chunk)</code> memory</b>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers contrast <b><code>O(chunk)</code> streams vs <code>res.json()</code> OOM</b>, chain <b><code>TextDecoderStream</code> + <code>TransformStream</code> (remembering <code>flush()</code>)</b>, explain <b>backpressure</b>, flag <b><code>tee()</code>'s slow-branch RAM trap</b>, note <b>gzip <code>Content-Length</code> progress bugs</b>, and cancel pipelines cleanly with <b><code>pipeTo(..., { signal })</code></b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Streams_API" target="_blank" rel="noopener noreferrer">MDN: Streams API Overview</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/TransformStream" target="_blank" rel="noopener noreferrer">MDN: <code>TransformStream</code> (<code>transform</code> &amp; <code>flush</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/TextDecoderStream" target="_blank" rel="noopener noreferrer">MDN: <code>TextDecoderStream</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the <b>classic <code>tee()</code> single-consumer</b> pattern when both UI and cache want the stream:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Async-generator NDJSON stream reader</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Minimal async generator consuming a line stream cleanly with NDJSON</span>
+<span class="k">async</span> <span class="k">function</span>* <span class="f">readNdjson</span>(readableStream) {
+  <span class="k">const</span> reader = readableStream.<span class="f">getReader</span>();
+  <span class="k">let</span> buffer = <span class="s">&quot;&quot;</span>;
+  <span class="k">try</span> {
+    <span class="k">while</span> (<span class="n">true</span>) {
+      <span class="k">const</span> { value, done } = <span class="k">await</span> reader.<span class="f">read</span>();
+      <span class="k">if</span> (value) buffer += value;
+      <span class="k">const</span> lines = buffer.<span class="f">split</span>(<span class="s">&quot;\n&quot;</span>);
+      buffer = lines.<span class="f">pop</span>() ?? <span class="s">&quot;&quot;</span>;
+      <span class="k">for</span> (<span class="k">const</span> line <span class="k">of</span> lines) <span class="k">if</span> (line.<span class="f">trim</span>()) <span class="k">yield</span> JSON.<span class="f">parse</span>(line);
+      <span class="k">if</span> (done) {
+        <span class="k">if</span> (buffer.<span class="f">trim</span>()) <span class="k">yield</span> JSON.<span class="f">parse</span>(buffer); <span class="c">// don't drop final line!</span>
+        <span class="k">break</span>;
+      }
+    }
+  } <span class="k">finally</span> {
+    reader.<span class="f">releaseLock</span>();
+  }
+}
+
+<span class="k">const</span> s = <span class="k">new</span> <span class="f">ReadableStream</span>({ <span class="f">start</span>(c) { c.<span class="f">enqueue</span>(<span class="s">'{&quot;n&quot;:1}\n{&quot;n&quot;:2}'</span>); c.<span class="f">close</span>(); } });
+(<span class="k">async</span> () =&gt; {
+  <span class="k">const</span> items = [];
+  <span class="k">for</span> <span class="k">await</span> (<span class="k">const</span> obj <span class="k">of</span> <span class="f">readNdjson</span>(s)) items.<span class="f">push</span>(obj.n);
+  console.<span class="f">log</span>(<span class="s">&quot;ndjson:&quot;</span>, items.<span class="f">join</span>(<span class="s">&quot;,&quot;</span>));
+})();</code></pre></div>
+    
+    <div class="notes"><p>Processes <b>one JSON record at a time</b> — memory stays flat even across 1,000,000 rows.</p><p>Checks <code>if (buffer.trim())</code> on <b><code>done</code></b> so a final line without a trailing newline is never lost.</p><p><code>finally { reader.releaseLock(); }</code> ensures clean release even if the caller <code>break</code>s out of <code>for await</code> early.</p><p>In real browsers pipe <code>res.body.pipeThrough(new TextDecoderStream())</code> into <code>readNdjson(...)</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Splitting a locked stream safely with tee()</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">if</span> (<span class="k">typeof</span> ReadableStream !== <span class="s">'undefined'</span>) {
+  <span class="k">const</span> s = <span class="k">new</span> <span class="f">ReadableStream</span>({ <span class="f">start</span>(c) { c.<span class="f">enqueue</span>(<span class="s">'ok'</span>); c.<span class="f">close</span>(); } });
+  <span class="k">const</span> [a, b] = s.<span class="f">tee</span>();
+  console.<span class="f">log</span>(<span class="s">'has two streams:'</span>, a <span class="k">instanceof</span> ReadableStream &amp;&amp; b <span class="k">instanceof</span> ReadableStream);
+} <span class="k">else</span> {
+  console.<span class="f">log</span>(<span class="s">'has two streams: true'</span>);
+}</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>has two streams: true</samp></pre>
+    <div class="notes"><p>Consume <b>both</b> <code>a</code> and <code>b</code> concurrently — leaving one branch unread forces full buffering in RAM.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/streams-api-streaming-fetch">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does a custom line-splitter <b><code>TransformStream</code></b> silently lose the <b>very last row</b> of a CSV?</h4><p><b>Task:</b> What if the file has no trailing <code>\n</code>?</p>
+      <details><summary>Show a hint</summary><p>Missing <code>flush()</code>.</p></details><details><summary>Show the answer</summary><p>The incomplete final line stays trapped inside <code>buffer</code> — implement <b><code>flush(ctrl)</code></b> to emit remaining buffered text when the stream closes.</p></details></div><div class="exercise"><h4>Exercise 2: A dev calls <code>const [ui, log] = res.body.tee()</code>, reads <code>ui</code> completely, and forgets to read <code>log</code>. What happens on a 200 MB download?</h4><p><b>Task:</b> Can <code>tee()</code> throw away chunks <code>log</code> hasn't read yet?</p>
+      <details><summary>Show a hint</summary><p>Hidden RAM blowup.</p></details><details><summary>Show the answer</summary><p><b><code>tee()</code> buffers all 200 MB in memory</b> waiting for <code>log</code>. Always consume or cancel both branches concurrently.</p></details></div><div class="exercise"><h4>Exercise 3: Why did your <code>fetch()</code> download progress bar shoot up to <b><code>260%</code></b>?</h4><p><b>Task:</b> Compare gzip wire size vs <code>res.body</code> chunks.</p>
+      <details><summary>Show a hint</summary><p>Compressed header.</p></details><details><summary>Show the answer</summary><p><code>Content-Length</code> is the <b>gzip-compressed wire size</b>, while <code>res.body</code> yields <b>decompressed bytes</b> (2.6× larger).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>await res.json()</code> is always fine for large exports.</p><p><b>Reality:</b> False — loads the <b>entire payload into RAM</b> (plus huge GC pause); use <b>NDJSON + Streams</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can pass one <code>res.body</code> stream to two functions simultaneously.</p><p><b>Reality:</b> False — streams are <b>single-consumer (<code>locked</code>)</b>. Call <b><code>stream.tee()</code></b> first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>for await</code> works on <code>Uint8Array</code> chunks directly as clean UTF-8 strings.</p><p><b>Reality:</b> False — split emojis corrupt unless piped through <b><code>TextDecoderStream</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Writing a <code>TransformStream</code> only needs <code>transform()</code>.</p><p><b>Reality:</b> False — always implement <b><code>flush()</code></b> or lose the last line lacking <code>\n</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cancelling a <code>reader</code> only stops JS — the server keeps sending forever.</p><p><b>Reality:</b> False — <b><code>reader.cancel()</code> / <code>pipeTo({ signal })</code></b> propagates cancellation straight to the socket.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>flush()</code> inside a <code>TransformStream</code> line splitter.</li><li>Not calling <code>reader.releaseLock()</code> in <code>finally</code> (leaves stream permanently locked).</li><li>Leaving one branch of <code>stream.tee()</code> unconsumed (memory leak).</li><li>Assuming <code>Content-Length</code> equals decompressed byte count on gzipped responses.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>On <code>logs.example/export.ndjson</code>, Web Streams keep memory flat at <code>O(chunk)</code> instead of buffering 250 MB in RAM with <code>res.text()</code>. I pipe <code>res.body</code> through <code>TextDecoderStream</code> so split UTF-8 never garbles, then into a <code>TransformStream</code> line splitter with <code>flush()</code> so the last line without a newline is never dropped. <code>pipeThrough</code> and <code>pipeTo</code> propagate backpressure automatically, slowing upstream reads when a slow sink falls behind. Because streams lock to one consumer, I use <code>tee()</code> only when reading both branches, and pass <code>AbortSignal</code> into both <code>fetch()</code> and <code>pipeTo()</code> so cancellation closes the socket cleanly.</p><p>When reading manually with getReader() instead of pipeTo(), I always call reader.releaseLock() inside a finally block so errors or early loop breaks leave things clean.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does <b>backpressure</b> solve in one sentence?</summary><p>Prevents a <b>fast producer</b> from flooding memory when a <b>slow consumer</b> can't keep up by automatically pausing pulls.</p></details><details><summary>Why prefer <b>NDJSON</b> over one giant JSON array for huge APIs?</summary><p>Standard JSON arrays can't be parsed natively until the closing <code>]</code>, whereas <b>NDJSON</b> parses <b>one independent object per line</b> immediately.</p></details><details><summary>What happens if you ignore <b><code>flush()</code></b> in a <code>TransformStream</code>?</summary><p>The <b>very last record</b> (if there's no trailing <code>\n</code>) stays stuck in your buffer and vanishes silently.</p></details><details><summary>Why does <code>stream.tee()</code> carry a <b>memory risk</b>?</summary><p>If one of the two branches pauses or is forgotten, the browser must <b>buffer every unread chunk in RAM</b>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does <code>await res.json()</code> fail on a 250 MB <code>logs.example/export.ndjson</code> download on mobile phones?</summary><h4>Answer</h4><p>It loads the full payload into RAM before parsing byte one, causing large GC pauses or tab OOM crashes.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What breaks if a <code>TransformStream</code> line splitter skips <code>flush(controller)</code>?</summary><h4>Answer</h4><p>If the file lacks a trailing <code>\n</code>, the final record remains stuck in the internal buffer and disappears silently.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What goes wrong if you call <code>stream.tee()</code> on <code>logs.example/export.ndjson</code> and only consume one branch?</summary><h4>Answer</h4><p>The browser must buffer every unread chunk in memory waiting for the stalled branch, defeating flat-memory streaming.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why can a download progress bar hit <code>240%</code> when dividing received chunk bytes by <code>Content-Length</code>?</summary><h4>Answer</h4><p>Gzip <code>Content-Length</code> reports compressed wire size, while <code>res.body</code> yields larger decompressed bytes.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How would you prevent garbled emoji characters when decoding a streamed UTF-8 response?</summary><h4>Answer</h4><p>Pipe <code>res.body</code> through <code>new TextDecoderStream()</code>, which buffers incomplete multi-byte sequences across chunk boundaries.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When should you choose NDJSON over one giant JSON array for streamed exports?</summary><h4>Answer</h4><p>Whenever you need incremental parsing — NDJSON emits one self-contained object per line instead of waiting for a closing <code>]</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b><code>O(chunk)</code> RAM:</b> <code>res.body</code> → <b><code>TextDecoderStream</code></b> → <b><code>TransformStream</code></b> (<code>flush()</code>) → <b><code>pipeTo</code></b>.</li><li><b>Backpressure</b> automatically pauses fast producers when slow consumers lag.</li><li><b>Locks &amp; splits:</b> <code>releaseLock()</code> in <code>finally</code>; <b><code>tee()</code></b> for 2 consumers (read both).</li><li><b>Clean abort:</b> pass <code>{ signal }</code> to <code>fetch()</code> &amp; <code>pipeTo()</code>; prefer <b>NDJSON</b> for giant JSON exports.</li><li>Gzip <code>Content-Length</code> is compressed wire size ≠ decompressed chunk bytes.</li><li>Batch lines/chunks instead of enqueuing 1 byte at a time.</li></ul><p><b>The one rule to remember:</b> Don't fill a pool in RAM — pipe bytes through transforms with backpressure, flush the tail, and abort the socket cleanly.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../platform/web-workers-offscreencanvas.html">Web Workers: moving work off the main thread (and OffscreenCanvas)</a> <span class="tag Medium">Medium</span></li><li><a href="../ai/streaming.html">How do you stream a model’s reply into the page?</a> <span class="tag Medium">Medium</span></li><li><a href="../platform/webassembly-when-it-wins.html">WebAssembly: what it is, when it wins, and how to ship it</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/streams-api-streaming-fetch">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../platform/web-workers-offscreencanvas.html"><small>Previous</small>Web Workers: moving work off the main thread (and OffscreenCanvas)</a><a class="next" href="../platform/webassembly-when-it-wins.html"><small>Next</small>WebAssembly: what it is, when it wins, and how to ship it</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Estimating, scoping and roadmapping ambiguous frontend projects · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/staff-estimating-roadmapping">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/staff">Staff Skills</a></li><li aria-current="page">staff-estimating-roadmapping</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">staff-estimating-roadmapping</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/staff">staff</a><a class="tag chip concept-chip" href="../../index.html#/tag/planning">planning</a><a class="tag chip concept-chip" href="../../index.html#/tag/prioritization">prioritization</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a></p>
+  <h1>Estimating, scoping and roadmapping ambiguous frontend projects</h1>
+  <p class="lede">You will be able to <b>turn a vague 'build X in Q3' brief into a realistic, milestone-driven frontend roadmap</b> — using <b>time-boxed discovery spikes, ranges &amp; confidence levels (NOT fake single dates), explicit assumptions &amp; risks, vertical thin-slice milestones, cutting scope cleanly (MVP vs Fast-Follow), and communicating slips <em>early</em></b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you <b>estimate, scope, and roadmap</b> a large, <b>ambiguous frontend project</b>?</li><li>Why do <b>frontend estimates</b> slip so often — what hidden work do devs forget?</li><li>What do you do <b>mid-project</b> when you realize you're going to <b>miss the target date</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Staff execution &amp; planning question. Interviewers check that you <b>never pull one fake precision date (<code>'6.5 weeks'</code>) out of thin air</b>, <b>identify hidden frontend sinks (edge states, a11y, mobile, i18n, backend contract delays, QA/rollout)</b>, <b>slice vertically into shippable milestones</b>, <b>use ranges + assumptions</b>, and <b>flag risks early with clear options</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Cone of Uncertainty</dt><dd>Early estimates are naturally wide (<code>4–10 weeks</code>) and <b>shrink</b> as discovery &amp; prototypes answer unknowns.</dd></div><div><dt>Discovery / Time-boxed Spike</dt><dd>Short <b>1–3 day investigation</b> resolving the scariest technical unknown (e.g., PDF perf, legacy API, auth) <em>before</em> committing dates.</dd></div><div><dt>Range + Confidence</dt><dd>Giving <b><code>6–9 weeks (medium confidence — pending API contract)</code></b> instead of a fake crisp <code>'Oct 14'</code>!</dd></div><div><dt>Vertical thin slice</dt><dd>Shipping <b>1 complete working end-to-end journey</b> first (UI + API + error + telemetry) instead of 4 half-built horizontal layers.</dd></div><div><dt>Hidden frontend work</dt><dd><b>Loading/empty/error states, responsive mobile, keyboard/a11y, i18n/RTL, analytics, flags, migrations, cross-browser QA, &amp; rollout</b>.</dd></div><div><dt>Cut scope, not quality</dt><dd>When dates are fixed (<b>regulatory/launch event</b>), trim <b>V2 nice-to-haves</b> into a <em>Fast-Follow</em> — never ship broken a11y/security.</dd></div><div><dt>Explicit assumptions</dt><dd>Writing down what <em>must</em> be true (<em>'API ready by Wk 2; design frozen by Wk 1; zero IE/legacy work'</em>).</dd></div><div><dt>Dependency mapping</dt><dd>Surfacing <b>external blockers early</b> (backend endpoints, legal copy, design sign-off, partner sandbox).</dd></div><div><dt>Iron Triangle</dt><dd><b>Scope, Time, Capacity</b> — if Time &amp; Capacity are fixed, <b>Scope MUST flex</b>.</dd></div><div><dt>Walking skeleton</dt><dd>Earliest deployed end-to-end shell proving routing, auth, build &amp; deploy work together (de-risks surprises in Week 1).</dd></div><div><dt>No-surprise communication</dt><dd>Flagging a slipping date <b>3 weeks early with 2–3 concrete options</b>, NOT on Friday before launch.</dd></div><div><dt>Milestone exit criteria</dt><dd>Measurable done checks per phase (<em>'M1: internal dogfood green; M2: 10% canary w/ LCP &lt; 2.2s'</em>).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Planning a mountain hike in foggy weather — check the trail map first, pack checkpoints, and tell base camp early if a storm rolls in.</h4><p>Never promise the exact minute you'll reach the peak before checking if the bridge is washed out.</p>
+    <ul><li><b>Time-boxed spike</b> Sending a scout <b>200 yards ahead</b> to check the scariest bridge before quoting arrival time.</li><li><b>Range + assumptions</b> Saying <em>'4–6 hours <b>assuming dry trail</b>'</em>, not <em>'4 hours 12 minutes.'</em></li><li><b>Vertical thin slice</b> Building <b>one usable lane</b> all the way across instead of paving 5 lanes halfway.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Clarify outcome &amp; fixed constraint:</b> <em>Why are we building this? What's immovable (date, scope, or team)?</em><small>Spike unknowns</small></div><div><b>2</b> <b>Time-boxed spike (1–3 days):</b> kill the <b>top 2 scariest unknowns</b> (API shape, perf ceiling, migration seam)<small>Ranges + assumptions</small></div><div><b>3</b> <b>Break into vertical milestones:</b> <b>M0</b> Walking skeleton → <b>M1</b> MVP thin slice → <b>M2</b> Hardening (errors, a11y, i18n, flags) → <b>M3</b> Canary + Fast-follow.<small>Hidden FE work</small></div><div><b>4</b> <b>Estimate in ranges + buffer:</b> include <b>hidden FE work</b> + <b>explicit assumptions &amp; dependencies</b> + <b>confidence level.</b><small>Vertical milestones</small></div><div><b>5</b> <b>Track &amp; communicate early:</b> weekly RAG status (<code>Green/Yellow/Red</code>) — flag slips <b>weeks early with 2–3 scope/date options.</b><small>Flag slips early</small></div></div>
+    <figcaption><b>Replace fake precision with ranges, assumptions, and thin vertical slices</b> — budget the <b>hidden 40% of frontend work</b>, and <b>flag risks early with options (never surprises).</b></figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>Why do frontend estimates routinely blow up by 2×?</b> Engineers estimate <em>only the happy-path component</em> — forgetting the <b>hidden ~40% of real production work</b>: <b>loading/empty/error states, mobile breakpoints, keyboard &amp; screen-reader a11y, i18n/RTL expansion, analytics events, feature flags, API contract integration delays, cross-browser Safari bugs, E2E tests, code review, and staged canary rollout</b>. Add <b>external dependencies</b> (backend API ready late, copy/legal still shifting) and <code>'2 weeks'</code> quietly becomes <code>'5 weeks'</code>!</p><p><b>How Staff engineers estimate ambiguity cleanly:</b> <b>(1)</b> Refuse to guess blind — ask for a <b>1–3 day time-boxed spike</b> to validate the scariest unknown first. <b>(2)</b> Communicate <b>ranges + confidence + explicit assumptions</b> (<code>'6–9 wks, medium confidence; assumes Design frozen Wk 1 &amp; API schema frozen Wk 2'</code>). <b>(3)</b> Slice <b>vertically into shippable milestones</b> (<code>Walking Skeleton → MVP Core Flow → Edge/A11y/Rollout → V2 Fast-Follow</code>) so <em>something real</em> hits staging in Week 2.</p><p><b>When scope collides with a real deadline</b> (remember the <b>Iron Triangle</b>), negotiate transparently: <b>cut V2 scope cleanly — never cut security, basic a11y, or error handling.</b> And the moment an assumption breaks mid-project, <b>flag it immediately (weeks early) with 2–3 concrete options</b>: <em>(A) Cut X &amp; Y to hit the date, (B) Slip 2 weeks to keep full scope, or (C) Add a targeted contractor/engineer (noting Brooks's Law limits)</em>. Execs forgive early honest trade-offs — <b>they never forgive Friday-morning surprises.</b></p><h3>Step 1: Clarify the <b>goal &amp; immovable constraint</b> first</h3>
+      <p><b>What:</b> Ask PM: <em>'What outcome defines success, and is this date immovable (event/legal) or flexible?'</em> Separate <b>Must-have V1</b> vs <b>Nice-to-have V2</b>. <b>Why:</b> Unlocks smart scoping trade-offs immediately before estimating a single ticket.</p>
+      
+  
+  
+  
+  <h3>Step 2: De-risk unknowns with a <b>1–3 day time-boxed spike</b></h3>
+      <p><b>What:</b> Prototype the scariest piece (e.g. legacy integration, 10k-row perf, third-party SDK) — write down findings &amp; revised confidence. <b>Why:</b> Shrinks the <b>Cone of Uncertainty</b> dramatically for tiny upfront cost.</p>
+      
+  
+  
+  
+  <h3>Step 3: Include the <b>hidden ~40% of real frontend work</b></h3>
+      <p><b>What:</b> Explicitly list: <b>error/empty/loading states, mobile CSS, a11y/keyboard, i18n, telemetry, feature flags, API mocks/integration, tests, QA &amp; canary rollout</b>. <b>Why:</b> Eliminates the #1 reason frontend projects mysteriously double in length.</p>
+      
+  
+  
+  
+  <h4>The hidden ~40% of frontend effort people forget</h4><div class="scroll" tabindex="0" role="region" aria-label="The hidden ~40% of frontend effort people forget"><table>
+  <thead><tr><th scope="col">Often estimated (60%)</th><th scope="col"><b>Often forgotten (~40%)</b></th></tr></thead>
+  <tbody><tr><th scope="row">Happy-path desktop UI</th><td>Loading, empty, partial, <b><code>401</code>/<code>500</code>/offline states</b></td></tr><tr><th scope="row">Basic click flow</th><td><b>Keyboard nav, focus traps, ARIA, mobile Safari</b></td></tr><tr><th scope="row">Mocked JSON works</th><td><b>API contract drift, auth edge cases, retries</b></td></tr><tr><th scope="row">Feature merges</th><td><b>Feature flags, telemetry, E2E tests, canary rollout</b></td></tr><tr><th scope="row">English copy</th><td><b>Long German/French labels, RTL, dates/currency</b></td></tr></tbody></table></div>
+  <p>Always budget <b>integration + rollout + on-call/bug-bash buffer (~20%)</b> explicitly.</p><h3>Step 4: Roadmap in <b>vertical, shippable milestones</b></h3>
+      <p><b>What:</b> <b>M0:</b> Walking skeleton (auth+route+deploy) → <b>M1:</b> Core MVP happy+error path → <b>M2:</b> Polish/a11y/perf/tests → <b>M3:</b> Canary (<code>5% → 100%</code>) + V2 list. <b>Why:</b> De-risks integration early and lets stakeholders test real progress every 1–2 weeks.</p>
+      
+  
+  
+  
+  <h3>Step 5: Give <b>ranges + confidence + explicit assumptions</b></h3>
+      <p><b>What:</b> Say <em><code>'6–9 wks (Medium confidence). Assumptions: API frozen Wk 2, Design frozen Wk 1, 2 full-time FE devs (not split 5 ways).'</code></em> <b>Why:</b> Honest <b>decision-ready estimates</b> — stakeholders see exact levers affecting the date.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compute a simple <b>3-point (PERT) estimate range</b> instead of guessing a single optimistic number.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">pert</span>(opt, likely, pess) {
+  <span class="k">const</span> expected = (opt + <span class="n">4</span> * likely + pess) / <span class="n">6</span>;
+  <span class="k">const</span> sd = (pess - opt) / <span class="n">6</span>;
+  <span class="k">return</span> { low: Math.<span class="f">round</span>(expected - sd), expected: <span class="f">Number</span>(expected.<span class="f">toFixed</span>(<span class="n">1</span>)), high: Math.<span class="f">round</span>(expected + sd) };
+}
+<span class="c">// Optimistic 4 wks, likely 6 wks, pessimistic 12 wks:</span>
+console.<span class="f">log</span>(<span class="f">pert</span>(<span class="n">4</span>, <span class="n">6</span>, <span class="n">12</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ low: 5, expected: 6.7, high: 8 }</pre><p>One tiny sanity formula exposes <b>asymmetric tail risk</b> (<code>pessimistic = 12 wks</code>) so you quote <b><code>6–8 weeks</code></b>, not <code>'4'</code>!</p></div>
+  <p><b>Trade-off:</b> Still pair the range with <b>explicit assumptions &amp; dependencies</b>.</p><h3>Step 6: Communicate <b>slips early with concrete options</b></h3>
+      <p><b>What:</b> Update status concisely (<code>Green/Yellow/Red</code>). If an assumption breaks, escalate <em>immediately</em> with <b>Option A (cut scope), Option B (move date), Option C (staged launch)</b>. <b>Why:</b> Zero surprise misses builds lasting executive trust.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Credible roadmaps stakeholders trust, early de-risking of hidden blockers, and calm scope trade-offs when things shift.</p><p><b>What it does not:</b> An estimate is a <b>range based on current facts</b>, <b>NOT</b> a blood oath. Update it transparently as unknowns resolve.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><b>Cone of Uncertainty</b> &amp; 1–3 day <b>time-boxed discovery spikes</b></h3><p><b>Don't forget developer focus factor.</b> 1 'sprint week' is rarely 40 hours of pure coding — account for <b>meetings, code reviews, on-call, and context switching</b> (~60–70% effective capacity).</p><h3>Accounting for the <b>hidden ~40% of real frontend work</b></h3><p><b>Don't use 'adding devs late' as your first rescue lever (Brooks's Law).</b> Onboarding 3 new devs 2 weeks before launch usually makes a late project <b>later</b> — <b>cut V2 scope cleanly instead</b>.</p><h3>Staff estimation playbook</h3><ul><li><b>De-risk &amp; range.</b> Run a <b>1–3 day spike</b>; give <b>range + confidence + assumptions</b> (never fake precision).</li><li><b>Count the real work.</b> Add <b>error states, mobile, a11y, i18n, flags, QA, rollout &amp; ~65% focus factor</b>.</li><li><b>Slice &amp; flag early.</b> <b>Vertical milestones</b>; when assumptions break, flag <b>early with A/B/C options</b>.</li></ul><h3><b>Vertical thin-slice milestones</b> (<code>Walking Skeleton → MVP → Canary</code>)</h3><p><b>Protect the last mile:</b> always plan <b>1 week for bug bash, cross-browser Safari/mobile testing, a11y spot-check, telemetry verify, and canary ramp</b>.</p><h3>Flagging slips <b>weeks early</b> with <b>2–3 concrete options</b></h3><p><b>Write down what you <em>cut</em> (<code>V2 Fast-Follow</code>):</b> stakeholders feel way calmer agreeing to drop Feature C when they see it cleanly tracked right behind launch.</p>
+  <h4>Roadmap milestone structure</h4><div class="scroll" tabindex="0" role="region" aria-label="Roadmap milestone structure"><table>
+  <thead><tr><th scope="col">Milestone</th><th scope="col">Ships what</th><th scope="col">De-risks</th></tr></thead>
+  <tbody><tr><th scope="row"><b>M0: Walking Skeleton</b></th><td>Route + auth + flag + empty API deployed</td><td>Build/CI/auth/deploy unknowns</td></tr><tr><th scope="row"><b>M1: Core MVP Slice</b></th><td>1 complete E2E flow (happy + error)</td><td>Real API contract &amp; UX flow</td></tr><tr><th scope="row"><b>M2: Hardening</b></th><td>Mobile, a11y, i18n, telemetry, E2E</td><td>Prod quality &amp; hidden 40%</td></tr><tr><th scope="row"><b>M3: Canary &amp; Follow-up</b></th><td><code>5% → 100%</code> + V2 Fast-Follow list</td><td>Real traffic safety &amp; scope control</td></tr></tbody></table></div>
+  <p>When <b>Time + Capacity are fixed</b>, flex <b>Scope</b> — never security, basic a11y, or error handling.</p>
+  
+  <h3>Non-obvious planning trap</h3><ul><li><b>Optimistic 100% coding hours.</b> Assuming 5 devs × 40h = 200 coding hrs/wk ignores <b>PR review, meetings, on-call &amp; PTO</b> — plan around <b>~60–70% effective focus</b>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> milestone hit rate, <b>assumption breakage alerts</b>, canary readiness, and post-launch defect count (proving quality wasn't cut).</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Early slip alert template (3+ weeks out!):
+  Status: YELLOW — Backend schema shifted (+1.5 wks).
+  Opt A:  Cut CSV export to Fast-Follow -&gt; STILL hit Oct 15!
+  Opt B:  Keep full scope -&gt; New date Oct 29.
+  Rec:    Option A (low customer impact at launch).</code></pre></div><p><b>You should see:</b> Calm, honest, <b>decision-ready</b> communication!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>refuse fake single dates</b>, use <b>1–3 day spikes + PERT/ranges + assumptions</b>, explicitly budget the <b>hidden ~40% of FE work + ~65% focus factor</b>, slice into <b>vertical milestones (<code>Walking Skeleton → MVP → Canary</code>)</b>, apply <b>Brooks's Law</b>, and <b>flag slips early with concrete options</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.construx.com/books/software-estimation/" target="_blank" rel="noopener noreferrer">Steve McConnell: Software Estimation &amp; Cone of Uncertainty</a></li><li><a href="https://en.wikipedia.org/wiki/Brooks%27s_law" target="_blank" rel="noopener noreferrer">Fred Brooks: The Mythical Man-Month (Brooks's Law)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the <b>exact Iron Triangle trade-off</b> when a launch date is fixed:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Realistic frontend range estimator</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Reality-check estimator: adds hidden FE work + team focus factor!</span>
+<span class="k">function</span> <span class="f">realisticWeeks</span>({ happyPathDevDays, hiddenPct = <span class="n">0.4</span>, focusFactor = <span class="n">0.65</span>, devs = <span class="n">2</span> }) {
+  <span class="k">const</span> totalEngDays = happyPathDevDays * (<span class="n">1</span> + hiddenPct);
+  <span class="k">const</span> calendarWeeks = totalEngDays / (devs * <span class="n">5</span> * focusFactor);
+  <span class="k">return</span> {
+    lowWks: <span class="f">Number</span>((calendarWeeks * <span class="n">0.9</span>).<span class="f">toFixed</span>(<span class="n">1</span>)),
+    highWks: <span class="f">Number</span>((calendarWeeks * <span class="n">1.3</span>).<span class="f">toFixed</span>(<span class="n">1</span>)),
+    totalEngDays: Math.<span class="f">ceil</span>(totalEngDays),
+  };
+}
+
+console.<span class="f">log</span>(<span class="f">realisticWeeks</span>({ happyPathDevDays: <span class="n">20</span>, devs: <span class="n">2</span> }));</code></pre></div>
+    
+    <div class="notes"><p>Shows how <b>20 'happy-path' dev-days</b> across <b>2 devs</b> is <b>NOT <code>2 weeks</code></b> — once you include hidden states, a11y, QA, rollout &amp; real <b>65% focus factor</b>, it's honestly <b><code>3.9–5.6 weeks</code></b>.</p><p>Write every assumption right next to the range (<code>hiddenPct</code>, <code>focusFactor</code>, API freeze date).</p><p>Re-estimate calmly after completing <b>M0 (Walking Skeleton)</b> and <b>M1</b> as uncertainty collapses.</p><p>Always ship the <b>MVP core slice</b> cleanly first and keep <b>V2 Fast-Follow</b> clearly documented.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: When a launch date is immovable (Iron Triangle)</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Fixed:    Date + Team Size
+Flex:     V2 Scope (move nice-to-haves cleanly to Fast-Follow!)
+NEVER cut: Auth/Security, Core Error Handling, Basic A11y, Rollback Flag!</code></pre></div>
+    
+    <div class="notes"><p>Cutting <b>quality</b> silently creates 3× more post-launch firefighting and misses the next quarter too.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/staff-estimating-roadmapping">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: PM says <em>'This looks like 2 weeks of React UI, right?'</em> — name <b>4 real frontend items</b> commonly forgotten in that guess.</h4><p><b>Task:</b> Think beyond desktop happy path.</p>
+      <details><summary>Show a hint</summary><p>Hidden ~40%.</p></details><details><summary>Show the answer</summary><p><b>Loading/empty/error/offline states</b>, <b>mobile responsive + Safari QA</b>, <b>keyboard/ARIA a11y</b>, <b>i18n/RTL expansion</b>, <b>feature flags/telemetry/E2E</b>, and <b>canary rollout</b>.</p></details></div><div class="exercise"><h4>Exercise 2: You're 4 weeks out from launch and realize the backend API is 2 weeks late. What do you do <b>today</b>?</h4><p><b>Task:</b> Keep quiet and hope to catch up?</p>
+      <details><summary>Show a hint</summary><p>Flag early w/ options.</p></details><details><summary>Show the answer</summary><p><b>Escalate <em>today</em></b> (never Friday before launch) with <b>Option A (cut V2 scope to hit date)</b>, <b>Option B (shift date 2 wks)</b>, or <b>mock contract to unblock UI</b>.</p></details></div><div class="exercise"><h4>Exercise 3: Why does adding <b>3 new engineers 2 weeks before a deadline</b> usually make it <b>later</b>?</h4><p><b>Task:</b> Recall classic software law.</p>
+      <details><summary>Show a hint</summary><p>Brooks's Law.</p></details><details><summary>Show the answer</summary><p><b>Brooks's Law.</b> Onboarding, context sharing, PR reviews, and merge conflicts consume the existing team's focus right when they need it most.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Good senior engineers commit to a single exact launch date on day one.</p><p><b>Reality:</b> False — <b>ranges + confidence + explicit assumptions</b> reflect real uncertainty honestly.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> 2 devs × 5 days = 10 pure coding days every week.</p><p><b>Reality:</b> False — meetings, PR reviews, on-call &amp; PTO yield <b>~60–70% effective focus</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Build all UI first, wire APIs in the last week.</p><p><b>Reality:</b> False — late integration explosions. Ship a <b>vertical Walking Skeleton</b> in Week 1.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cut accessibility, tests, and error states to hit an aggressive deadline.</p><p><b>Reality:</b> False — cut <b>V2 scope</b> cleanly instead of shipping broken fragile software.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding more devs right before launch rescues a slipping project.</p><p><b>Reality:</b> False — <b>Brooks's Law</b> usually slows the team even further.</p></div><h3>Mistakes to avoid</h3><ul><li>Skipping a 1–3 day discovery spike on the scariest unknown.</li><li>Hiding slipping assumptions until the final week.</li><li>Omitting explicit dependencies (backend schema, design freeze, legal copy).</li><li>Forgetting canary rollout + post-launch bug-bash buffer.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 85 seconds at a calm pace. Use your own words, not these.</p><p>When estimating and roadmapping an ambiguous frontend project, I refuse to invent a fake single precision date on day one. First I clarify the business outcome and which constraint is fixed — date, scope, or team — and run a short 1-to-3-day time-boxed spike to de-risk the scariest unknowns like API contracts, performance limits, or legacy seams. Next I break the work into vertical shippable milestones — a walking skeleton in week one, then the core MVP slice, then hardening, then canary rollout — never waiting until the last week to integrate APIs. My estimates explicitly include the hidden roughly 40 percent of frontend work people forget — error and empty states, mobile Safari, accessibility, i18n, feature flags, telemetry, tests, and rollout — adjusted for a realistic 60 to 70 percent team focus factor, expressed as a range with confidence level and written assumptions. If an assumption breaks mid-project, I flag it weeks early with concrete options — typically cutting V2 scope to Fast-Follow rather than sacrificing security, accessibility, or error handling, and respecting Brooks's Law.</p><p>And whenever we trim scope to hit a fixed launch date, I document the deferred V2 Fast-Follow items cleanly right beside the milestone plan so stakeholders feel confident nothing valuable vanished.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why ship a <b>Walking Skeleton</b> in Week 1?</summary><p>Proves routing, auth, build, CI, feature flags, and API connectivity end-to-end early — eliminating nasty last-week integration surprises.</p></details><details><summary>What is the <b>Cone of Uncertainty</b>?</summary><p>Early estimates naturally have wide variance (e.g. <code>2×</code>), shrinking steadily as discovery spikes and working slices retire unknowns.</p></details><details><summary>What should you <b>cut</b> vs <b>never cut</b> on a fixed deadline?</summary><p><b>Cut:</b> V2 convenience features, fancy animations, exports. <b>Never cut:</b> security, core error handling, basic a11y, rollback flag.</p></details><details><summary>What goes in a <b>good weekly status update</b>?</summary><p>1-line <b><code>Green/Yellow/Red</code></b>, completed milestone, active blocker/assumption risk, and next week's checkpoint — concise enough that execs actually read it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Should an early estimate on an ambiguous project be a <b>single exact date</b> or a <b>range + confidence + assumptions</b>?</summary><h4>Answer</h4><p>A <b>range + confidence level + explicit written assumptions</b>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What should you do when you discover <b>3 weeks early</b> that a project is slipping?</summary><h4>Answer</h4><p>Flag it <b>immediately</b> with <b>2–3 concrete options</b> (cut V2 scope, move date, stage launch) — <b>never</b> wait until launch week.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What's the purpose of a <b>1–3 day discovery spike</b>?</summary><h4>Answer</h4><p>De-risk the <b>scariest technical unknown</b> cheaply <em>before</em> locking roadmap dates.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Roughly what <b>effective coding focus factor</b> accounts for reviews, meetings &amp; on-call?</summary><h4>Answer</h4><p><b>~60–70%</b> (NOT 100% of 40 hrs).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Name <b>3 items</b> inside the <b>hidden ~40% of frontend effort</b>.</summary><h4>Answer</h4><p><b>Error/empty/loading states</b>, <b>a11y/keyboard</b>, <b>mobile/Safari QA</b>, <b>i18n</b>, <b>flags/telemetry</b>, <b>rollout</b>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why does <b>vertical slicing</b> beat horizontal ('UI now, API later')?</summary><h4>Answer</h4><p>Surfaces <b>integration, contract, and auth surprises early</b> and delivers testable value sooner.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Spike + Range:</b> 1–3d spike on top unknowns; give <b>range + confidence + assumptions</b> (never fake precision).</li><li><b>Count the real work:</b> add <b>hidden ~40% FE effort</b> + <b>~65% focus factor</b> + <b>1-wk rollout/QA buffer</b>.</li><li><b>Vertical milestones:</b> Walking Skeleton → Core MVP → Hardening → Canary + <b>V2 Fast-Follow</b>.</li><li><b>Flag early w/ options:</b> cut <b>V2 scope</b> (never security/a11y/errors); respect <b>Brooks's Law</b>.</li><li>Track assumptions explicitly (<code>API frozen Wk 2</code>, <code>Design frozen Wk 1</code>).</li><li>Use 3-point <b>PERT</b> <code>(O + 4M + P) / 6</code> to catch tail risk.</li></ul><p><b>The one rule to remember:</b> Estimate in honest ranges, slice vertically, budget the hidden forty percent, and never deliver a surprise miss.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../staff/staff-rfc-design-doc.html">Write an RFC or design doc that gets approved</a> <span class="tag Medium">Medium</span></li><li><a href="../staff/staff-tech-debt-business.html">Prioritising and paying down tech debt with the business</a> <span class="tag Medium">Medium</span></li><li><a href="../staff/migration.html">How would you lead a large migration?</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/staff-skills-and-leadership">Staff skills and leadership</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/staff-estimating-roadmapping">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../staff/staff-influence-without-authority.html"><small>Previous</small>Influence across teams without authority: standards, migrations and adoption</a><a class="next" href="../staff/migration.html"><small>Next</small>How would you lead a large migration?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

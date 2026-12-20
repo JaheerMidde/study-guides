@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/nextjs-production">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">nextjs-production</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">nextjs-production</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/deployment">deployment</a><a class="tag chip concept-chip" href="../../index.html#/tag/self-hosting">self-hosting</a><a class="tag chip concept-chip" href="../../index.html#/tag/docker">docker</a><a class="tag chip concept-chip" href="../../index.html#/tag/observability">observability</a><a class="tag chip concept-chip" href="../../index.html#/tag/migration">migration</a></p>
+  <h1>Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router</h1>
+  <p class="lede">You will be able to explain the ways to deploy a Next.js app (a managed platform, a Node.js server, a Docker image with standalone output, or a static export), what you must handle yourself when self-hosting (shared caches, images, environment variables, version skew), how to see what the app is doing in production, and how to migrate from the Pages Router safely.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are the main ways to deploy a Next.js app, and what does each give up?</li><li>What breaks when you run several self-hosted instances, and how do you fix it?</li><li>How do you monitor a Next.js app in production?</li><li>How would you migrate a large Pages Router app to the App Router?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is an operations question for senior roles. The interviewer wants to see that you know 'it works on my laptop' is not the same as running many instances behind a load balancer, and that you plan for caching, configuration, monitoring and gradual migration.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Deployment target</dt><dd>Where and how the app runs: a managed platform such as Vercel, your own Node.js server, a container, or static files on a CDN.</dd></div><div><dt>next start</dt><dd>The command that runs the production Node.js server after <code>next build</code>. It supports all Next.js features.</dd></div><div><dt>Standalone output</dt><dd><code>output: 'standalone'</code> makes the build copy only the files and dependencies needed to run, ideal for small Docker images.</dd></div><div><dt>Static export</dt><dd><code>output: 'export'</code> produces plain HTML, CSS and JS files. No server, so no SSR, Server Actions, ISR or proxy at request time.</dd></div><div><dt>Load balancer</dt><dd>A service that spreads requests across several copies (instances) of your app.</dd></div><div><dt>Cache handler</dt><dd>A plug-in that stores Next.js's server cache in a shared store such as Redis, so all instances see the same cached data and invalidations.</dd></div><div><dt>Version skew</dt><dd>Users still running JavaScript from an old deploy while the server has a new one, which can break navigation or Server Actions.</dd></div><div><dt>Build-time vs runtime env vars</dt><dd><code>NEXT_PUBLIC_</code> variables are written into the JavaScript at build time; other variables are read on the server when it runs.</dd></div><div><dt>instrumentation.ts</dt><dd>A file whose <code>register()</code> function runs when the server starts, used to set up monitoring such as OpenTelemetry.</dd></div><div><dt>OpenTelemetry</dt><dd>An open standard for traces, metrics and logs, so you can see how long each request and data call takes.</dd></div><div><dt>onRequestError</dt><dd>A hook in instrumentation.ts that receives server errors with context, for sending to an error tracker.</dd></div><div><dt>Incremental migration</dt><dd>Moving from the Pages Router to the App Router route by route, with both routers working in the same app meanwhile.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Opening more branches of a restaurant</h4><p>One restaurant can keep its notes on its own whiteboard. Open three branches and each has a different whiteboard, so a price change written in one is unknown in the others. You need a shared noticeboard (shared cache), the same menu printed for everyone at the same time (versioning), and a manager who can see how every branch is doing (observability).</p>
+    <ul><li><b>Single instance</b> One restaurant with its own whiteboard.</li><li><b>Several instances</b> Branches that must share a noticeboard (cache handler).</li><li><b>Version skew</b> A customer ordering from last week's menu.</li><li><b>Observability</b> A manager's dashboard showing every branch's queues and problems.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Choose a target: managed platform, Node server, Docker standalone, or static export<small>pick a target</small></div><div><b>2</b> When self-hosting several instances: shared cache handler, image setup, consistent build ID<small>shared cache</small></div><div><b>3</b> Separate build-time from runtime configuration<small>env vars</small></div><div><b>4</b> Add observability: instrumentation, traces, error reporting, Web Vitals<small>instrumentation</small></div><div><b>5</b> Migrate from the Pages Router route by route<small>route-by-route migration</small></div></div>
+    <figcaption>Pick a deployment target that supports the features you use. When self-hosting more than one instance, share the cache, handle images and version skew, and know which environment variables are fixed at build time. Add instrumentation for traces and errors, and migrate from the Pages Router one route at a time.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>There are four common ways to run Next.js. A managed platform such as Vercel supports every feature with little setup. A Node.js server running <code>next start</code> also supports every feature, and you manage it. A Docker image built with <code>output: 'standalone'</code> is the usual way to self-host on Kubernetes or a cloud container service, because it contains only what is needed to run. A static export (<code>output: 'export'</code>) is just files on a CDN: very cheap, but there is no server, so request-time features such as SSR, Server Actions, ISR, cookies and the proxy are not available.</p><p>Self-hosting gets interesting when you run more than one instance. Each instance has its own in-memory cache by default, so when you call <code>revalidateTag</code> on one instance, the others keep serving old data. The fix is a cache handler that stores the cache in a shared store such as Redis. You also need image optimisation to work (Next.js uses the <code>sharp</code> library), a consistent build across instances, and a plan for version skew: users with an old tab open may load JavaScript from a previous deploy, so keep old assets available for a while and use the same build ID across instances. Remember that <code>NEXT_PUBLIC_</code> variables are baked in at build time, so changing them requires a rebuild, while server-only variables can differ per environment at runtime.</p><p>Then you need to see what is happening. <code>instrumentation.ts</code> runs when the server starts; register OpenTelemetry there to get traces of each request, including data calls and render time, and implement <code>onRequestError</code> to send server errors to your error tracker. Report real-user Web Vitals from the browser. For migration, the Pages Router and App Router can live side by side, so move one route at a time, starting with a low-risk page: replace <code>getServerSideProps</code> with async Server Components, <code>_app</code> and <code>_document</code> with the root layout, and <code>next/router</code> with <code>next/navigation</code>, measuring each step.</p><h3>Step 1: Choose the target by the features you use</h3>
+      <p><b>What:</b> List features: SSR, ISR, Server Actions, proxy, image optimisation. If you need them, use a managed platform, <code>next start</code>, or Docker standalone. If the site is fully static, <code>output: 'export'</code> on a CDN is simplest. <b>Why:</b> Choosing static export and later needing Server Actions means re-platforming, so decide early.</p>
+      
+  
+  
+  
+  <h4>Deployment targets compared</h4><div class="scroll" tabindex="0" role="region" aria-label="Deployment targets compared"><table>
+  <thead><tr><th scope="col">Target</th><th scope="col">Features supported</th><th scope="col">You manage</th></tr></thead>
+  <tbody><tr><th scope="row">Managed platform (for example Vercel)</th><td>All</td><td>Little: config and costs</td></tr><tr><th scope="row">Node.js server (<code>next start</code>)</th><td>All</td><td>Servers, scaling, caching, images</td></tr><tr><th scope="row">Docker with standalone output</th><td>All</td><td>Containers, scaling, shared cache, image optimisation</td></tr><tr><th scope="row">Static export (<code>output: 'export'</code>)</th><td>Static only: no SSR, Server Actions, ISR or proxy</td><td>Just a CDN</td></tr></tbody></table></div>
+  <p>Pick by required features first, cost and control second.</p><h3>Step 2: Build a small Docker image with standalone output</h3>
+      <p><b>What:</b> Set <code>output: 'standalone'</code> in next.config, build in a multi-stage Dockerfile, and copy <code>.next/standalone</code>, <code>.next/static</code> and <code>public</code> into the final image. Run <code>node server.js</code>. <b>Why:</b> This avoids shipping all of <code>node_modules</code>, keeping images small and starts fast.</p>
+      
+  
+  
+  
+  <h3>Step 3: Share the cache across instances</h3>
+      <p><b>What:</b> Configure a cache handler (for example backed by Redis) so cached data and tag invalidations are shared. Make sure every instance uses the same build and build ID. <b>Why:</b> Without this, one instance shows the new price and another the old one, depending on which the load balancer picks.</p>
+      
+  
+  
+  
+  <h4>Self-hosting checklist for multiple instances</h4><div class="scroll" tabindex="0" role="region" aria-label="Self-hosting checklist for multiple instances"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Problem if ignored</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Server cache</th><td>Instances disagree after revalidation</td><td>Shared cache handler (for example Redis)</td></tr><tr><th scope="row">Build ID</th><td>Mismatched assets between instances</td><td>Same build artifact everywhere</td></tr><tr><th scope="row">Version skew</th><td>Old tabs break after deploy</td><td>Keep old static assets available for a while</td></tr><tr><th scope="row">Images</th><td>Slow or failing image optimisation</td><td>Install sharp, or use an image CDN loader</td></tr><tr><th scope="row">Env vars</th><td>Wrong public values per environment</td><td>Know that NEXT_PUBLIC_ is build-time</td></tr></tbody></table></div>
+  <p>Most self-hosting incidents come from the first row.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model why separate in-memory caches disagree after an invalidation:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> instanceA = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'price'</span>, <span class="n">999</span>]]);
+<span class="k">const</span> instanceB = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'price'</span>, <span class="n">999</span>]]);
+<span class="c">// The price changes; revalidation only runs on the instance that received the request</span>
+instanceA.<span class="k">set</span>(<span class="s">'price'</span>, <span class="n">899</span>);
+console.<span class="f">log</span>(<span class="s">'user hits A:'</span>, instanceA.<span class="k">get</span>(<span class="s">'price'</span>));
+console.<span class="f">log</span>(<span class="s">'user hits B:'</span>, instanceB.<span class="k">get</span>(<span class="s">'price'</span>));
+<span class="k">const</span> shared = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'price'</span>, <span class="n">899</span>]]);
+console.<span class="f">log</span>(<span class="s">'with a shared cache, both see:'</span>, shared.<span class="k">get</span>(<span class="s">'price'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">user hits A: 899
+user hits B: 999
+with a shared cache, both see: 899</pre><p>Two in-memory caches give two answers; a shared cache handler gives one.</p></div>
+  <h3>Step 4: Separate build-time and runtime configuration</h3>
+      <p><b>What:</b> Keep secrets and per-environment server settings in runtime environment variables. Remember <code>NEXT_PUBLIC_</code> values are compiled into the client bundle, so build once per environment or move those values to a runtime config endpoint if you want one image for all environments. <b>Why:</b> Never put secrets in <code>NEXT_PUBLIC_</code> variables.</p>
+      
+  
+  
+  
+  <h3>Step 5: Add observability</h3>
+      <p><b>What:</b> Create <code>instrumentation.ts</code> with <code>register()</code> that sets up OpenTelemetry (for example <code>registerOTel({ serviceName: 'shop-web' })</code> from <code>@vercel/otel</code>), and an <code>onRequestError</code> that reports errors. In the browser, report Web Vitals with <code>useReportWebVitals</code> or the <code>web-vitals</code> library. <b>Why:</b> Traces show which data call made a page slow; Web Vitals show what users actually feel.</p>
+      
+  
+  
+  
+  <h3>Step 6: Migrate from the Pages Router route by route</h3>
+      <p><b>What:</b> Create <code>app/layout.js</code>, then move one page: data from <code>getServerSideProps</code> into an async Server Component, client-only parts into small Client Components, <code>next/router</code> hooks into <code>next/navigation</code>. Ship it, compare metrics, continue. <b>Why:</b> Both routers work together, so there is no need for a risky big-bang rewrite.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A production setup where every instance serves the same, fresh data, configuration is predictable, problems are visible quickly, and migrations happen safely in small steps.</p><p><b>What it does not:</b> Self-hosting is not just running <code>next start</code>. Caching, images, scaling, version skew and monitoring are your job when you do not use a managed platform.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Build once, promote the same artifact</h3><p>Once you're comfortable with deployment, build once and promote the same artifact through staging and production, so what you tested is what you ship; handle per-environment public values deliberately.</p><h3>Planning for version skew</h3><p>Plan for version skew: keep previous deploys' static assets for at least a day, and roll out gradually so you can roll back quickly.</p><h3>Service-level objectives for a web app</h3><p>Set service-level objectives for the web app (for example 99.9% of requests under 1 s at the server, field LCP under 2.5 s at p75) and alert on them, not on raw CPU.</p><h3>Running a Pages to App Router migration programme</h3><p>Run migrations as a programme: inventory routes, migrate the simplest first to build patterns, keep a shared checklist, and track Web Vitals per migrated route.</p><h3>Is it production-ready?</h3><ul><li><b>Two instances.</b> Does a price edit show the same on both?</li><li><b>New deploy.</b> Do open tabs from the old version still navigate?</li><li><b>A slow page.</b> Can you see which data call was slow in traces?</li></ul>
+  <h4>Production problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Production problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Some users see old data after edits</th><td>Per-instance in-memory cache</td><td>Shared cache handler</td></tr><tr><th scope="row">Errors right after deploys</th><td>Version skew: old JS calling new server</td><td>Keep old assets, consistent build ID, gradual rollout</td></tr><tr><th scope="row">Public config wrong in production</th><td>NEXT_PUBLIC_ value baked in at build</td><td>Rebuild per environment or runtime config endpoint</td></tr><tr><th scope="row">Server Actions missing on the CDN site</th><td>Static export chosen</td><td>Use a server target</td></tr><tr><th scope="row">Slow pages with no explanation</th><td>No tracing</td><td>OpenTelemetry via instrumentation.ts</td></tr></tbody></table></div>
+  <p>Production issues are rarely React bugs; they are infrastructure assumptions.</p>
+  
+  <h3>Migration mapping</h3><ul><li><b>Data.</b> getServerSideProps / getStaticProps -&gt; async Server Components with explicit caching.</li><li><b>Shell and navigation.</b> _app and _document -&gt; app/layout.js; next/router -&gt; next/navigation.</li></ul>
+  <h3>What to measure</h3><ul><li>Server latency percentiles and error rates per route.</li><li>Field Web Vitals per route before and after migration.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> routes = <span class="n">120</span>;
+<span class="k">const</span> migrated = <span class="n">45</span>;
+console.<span class="f">log</span>(<span class="s">'App Router migration:'</span>, Math.<span class="f">round</span>((migrated / routes) * <span class="n">100</span>) + <span class="s">'% of routes'</span>);</code></pre></div><p><b>You should see:</b> <code>App Router migration: 38% of routes</code>. Track progress and metrics per migrated route.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer matches the deployment target to required features, covers shared caching, images, build IDs, version skew and build-time variables for self-hosting, adds tracing, error reporting and Web Vitals, and migrates route by route with measurements.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nextjs.org/docs/app/getting-started/deploying" target="_blank" rel="noopener noreferrer">Next.js Docs: Deploying</a></li><li><a href="https://nextjs.org/docs/app/guides/self-hosting" target="_blank" rel="noopener noreferrer">Next.js Docs: Self-Hosting</a></li><li><a href="https://nextjs.org/docs/app/guides/open-telemetry" target="_blank" rel="noopener noreferrer">Next.js Docs: OpenTelemetry</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Why multiple instances need a shared cache, in a small model:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: Standalone output, Docker, instrumentation and Web Vitals</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// next.config.js</span>
+module.exports = {
+  output: <span class="s">'standalone'</span>,                         <span class="c">// minimal files for Docker</span>
+  <span class="c">// cacheHandler: require.resolve('./cache-handler.js'), // shared cache (e.g. Redis)</span>
+};
+
+<span class="c">// Dockerfile (multi-stage)</span>
+<span class="c">// FROM node:22-alpine AS build</span>
+<span class="c">// WORKDIR /app</span>
+<span class="c">// COPY . .</span>
+<span class="c">// RUN npm ci &amp;&amp; npm run build</span>
+<span class="c">//</span>
+<span class="c">// FROM node:22-alpine</span>
+<span class="c">// WORKDIR /app</span>
+<span class="c">// ENV NODE_ENV=production</span>
+<span class="c">// COPY --from=build /app/.next/standalone ./</span>
+<span class="c">// COPY --from=build /app/.next/static ./.next/static</span>
+<span class="c">// COPY --from=build /app/public ./public</span>
+<span class="c">// CMD [&quot;node&quot;, &quot;server.js&quot;]</span>
+
+<span class="c">// instrumentation.ts — runs once when the server starts</span>
+<span class="k">import</span> { registerOTel } <span class="k">from</span> <span class="s">'@vercel/otel'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">register</span>() {
+  <span class="f">registerOTel</span>({ serviceName: <span class="s">'shop-web'</span> });    <span class="c">// traces for requests and data calls</span>
+}
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">onRequestError</span>(error, request, context) {
+  <span class="k">await</span> <span class="f">reportToErrorTracker</span>(error, {
+    path: request.path,
+    routeType: context.routeType,               <span class="c">// 'render', 'action', 'route' ...</span>
+  });
+}
+
+<span class="c">// app/web-vitals.jsx — real-user metrics from the browser</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { useReportWebVitals } <span class="k">from</span> <span class="s">'next/web-vitals'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">WebVitals</span>() {
+  <span class="f">useReportWebVitals</span>((metric) =&gt; {
+    navigator.<span class="f">sendBeacon</span>(<span class="s">'/api/vitals'</span>, JSON.<span class="f">stringify</span>(metric));
+  });
+  <span class="k">return</span> <span class="n">null</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>output: 'standalone'</code> makes the build produce a minimal server and dependency set for a small container image.</p><p>The Dockerfile builds in one stage and copies only the standalone server, static assets and public files into the final image.</p><p>The commented <code>cacheHandler</code> line is where a shared cache (for example Redis) plugs in when running several instances.</p><p><code>register()</code> in instrumentation.ts sets up OpenTelemetry so each request and data call shows up in traces.</p><p><code>onRequestError</code> sends server errors with their path and route type to an error tracker.</p><p><code>WebVitals</code> reports real users' LCP, INP and CLS back to your server.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Two instances, two caches</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> instanceA = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'price'</span>, <span class="n">999</span>]]);
+<span class="k">const</span> instanceB = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'price'</span>, <span class="n">999</span>]]);
+<span class="c">// revalidation ran only on the instance that received the edit</span>
+instanceA.<span class="k">set</span>(<span class="s">'price'</span>, <span class="n">899</span>);
+console.<span class="f">log</span>(<span class="s">'user hits A:'</span>, instanceA.<span class="k">get</span>(<span class="s">'price'</span>));
+console.<span class="f">log</span>(<span class="s">'user hits B:'</span>, instanceB.<span class="k">get</span>(<span class="s">'price'</span>));
+<span class="k">const</span> shared = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'price'</span>, <span class="n">899</span>]]);
+console.<span class="f">log</span>(<span class="s">'with a shared cache, both see:'</span>, shared.<span class="k">get</span>(<span class="s">'price'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>user hits A: 899
+user hits B: 999
+with a shared cache, both see: 899</samp></pre>
+    <div class="notes"><p>Which price a user sees would depend on which instance the load balancer chose.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: Build-time public variables</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// In a Client Component</span>
+console.<span class="f">log</span>(process.env.NEXT_PUBLIC_API_URL);
+<span class="c">// After next build this line becomes a fixed string in the bundle, e.g.</span>
+<span class="c">// console.log(&quot;https://api.staging.example&quot;);</span>
+<span class="c">// Changing the variable on the server later does NOT change it: rebuild.</span></code></pre></div>
+    
+    <div class="notes"><p>Server-only variables (without NEXT_PUBLIC_) are read at runtime instead.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/nextjs-production">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which target?</h4><p><b>Task:</b> A marketing site has no logins, no forms that save data, and content changes weekly. Which deployment target is simplest?</p>
+      <details><summary>Show a hint</summary><p>Which features does it need at request time?</p></details><details><summary>Show the answer</summary><p>Static export to a CDN, rebuilding when content changes (or a server target if you want ISR instead of rebuilds).</p></details></div><div class="exercise"><h4>Exercise 2: Inconsistent prices</h4><p><b>Task:</b> After scaling from one to four containers, editors report that price changes appear only sometimes. Why?</p>
+      <details><summary>Show a hint</summary><p>Where is the cache stored?</p></details><details><summary>Show the answer</summary><p>Each container has its own in-memory cache and invalidation only reaches one. Configure a shared cache handler.</p></details></div><div class="exercise"><h4>Exercise 3: Wrong API URL in production</h4><p><b>Task:</b> One Docker image is promoted from staging to production, but the browser still calls the staging API. Why?</p>
+      <details><summary>Show a hint</summary><p>When is NEXT_PUBLIC_ resolved?</p></details><details><summary>Show the answer</summary><p>NEXT_PUBLIC_API_URL was inlined at build time with the staging value. Build per environment, or load public config at runtime from the server.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Self-hosting is just next start.</p><p><b>Reality:</b> With several instances you must share caches and handle images, builds and version skew.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Static export supports everything with less cost.</p><p><b>Reality:</b> It drops request-time features such as SSR, Server Actions, ISR and the proxy.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> NEXT_PUBLIC_ variables can be changed at runtime.</p><p><b>Reality:</b> They are inlined at build time.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You must rewrite the whole app to move to the App Router.</p><p><b>Reality:</b> Both routers coexist; migrate route by route.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Server logs are enough observability.</p><p><b>Reality:</b> You need traces, error reporting and real-user Web Vitals.</p></div><h3>Mistakes to avoid</h3><ul><li>Running multiple instances with in-memory caches.</li><li>Choosing static export and later needing server features.</li><li>Putting secrets in NEXT_PUBLIC_ variables.</li><li>Deleting old static assets immediately after a deploy.</li><li>Big-bang migrations without metrics.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I choose the deployment target by the features we need: a managed platform or next start support everything, Docker with standalone output is the standard self-hosted option, and static export is just files on a CDN with no SSR, Server Actions, ISR or proxy. When self-hosting several instances I configure a shared cache handler, for example Redis, so revalidation reaches every instance; ensure image optimisation works with sharp; use one build artifact and build ID; and handle version skew by keeping old assets during rollouts. I remember NEXT_PUBLIC_ variables are baked in at build time while server variables are runtime. For observability, instrumentation.ts registers OpenTelemetry for traces and onRequestError reports server errors, and the browser reports Web Vitals. Migrating from the Pages Router, I add a root layout and move routes one at a time, getServerSideProps to async Server Components, _app to the layout, next/router to next/navigation, comparing metrics as I go.</p><p>Close with: match the target to your features, share state between instances, and measure everything.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does output: 'standalone' include?</summary><p>A minimal server.js and only the node_modules files the app actually needs; static assets are copied separately.</p></details><details><summary>How do you handle skew protection on Vercel?</summary><p>The platform can route old clients to the matching old deployment; self-hosted, you approximate it by keeping old assets and rolling out gradually.</p></details><details><summary>Where do you configure a cache handler?</summary><p>In next.config (cacheHandler, and cacheHandlers for 'use cache' in newer versions).</p></details><details><summary>What should you migrate first?</summary><p>A simple, low-risk route, to establish patterns before high-traffic pages.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which features does a static export lose?</summary><h4>Answer</h4><p>Request-time features: SSR, Server Actions, ISR, cookies/headers and the proxy.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why do multiple self-hosted instances need a cache handler?</summary><h4>Answer</h4><p>Each instance otherwise has its own cache, so invalidations do not reach the others.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which next.config option produces a minimal Docker-friendly build?</summary><h4>Answer</h4><p>output: 'standalone'.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When are NEXT_PUBLIC_ variables resolved?</summary><h4>Answer</h4><p>At build time; they are inlined into the bundle.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which file sets up OpenTelemetry in Next.js?</summary><h4>Answer</h4><p>instrumentation.ts (register function).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Can the Pages Router and App Router run in the same app?</summary><h4>Answer</h4><p>Yes, which allows route-by-route migration.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Choose the target by required features: managed, Node, Docker standalone or static export.</li><li>Self-hosting many instances: shared cache handler, images, one build, version skew.</li><li>NEXT_PUBLIC_ is build-time; secrets stay runtime and server-only.</li><li>instrumentation.ts for traces and errors; migrate route by route.</li><li>Keep old assets after deploys.</li><li>Track Web Vitals per migrated route.</li></ul><p><b>The one rule to remember:</b> Match the target to the features, share the cache, watch everything, migrate in steps.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/gssp-to-app-router.html">Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a> <span class="tag Hard">Hard</span></li><li><a href="../next/caching-revalidation-next16.html">Caching and revalidation in Next.js 16: what is cached, where, for how long and how to invalidate</a> <span class="tag Hard">Hard</span></li><li><a href="../react/lighthouse-ci-pipeline.html">Build a Lighthouse CI pipeline engineers trust instead of ignoring</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/next-js">Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/nextjs-production">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/auth-security-nextjs.html"><small>Previous</small>Authentication and security in Next.js: where to check, sessions, server-only code and secrets</a><a class="next" href="../ts/unknown.html"><small>Next</small>What is the difference between any, unknown and never?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

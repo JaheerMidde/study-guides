@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Why did my state not update immediately? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/state">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/modern-react">Modern React</a></li><li aria-current="page">state</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">state</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/usestate">useState</a></p>
+  <h1>Why did my state not update immediately?</h1>
+  <p class="lede">You will be able to explain why <code>console.log(count)</code> right after <code>setCount(count + 1)</code> still shows the old number, describe state as a snapshot that belongs to one render, and choose between passing a value and passing an updater function to a setter.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does logging state right after setting it show the old value?</li><li>Why does calling <code>setCount(count + 1)</code> three times only add one?</li><li>When do you need the updater form <code>setCount(c =&gt; c + 1)</code>?</li><li>Why must you never change state objects or arrays directly?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a classic beginner question that tests your mental model of rendering. Saying 'setState is async' is only half an answer and is not quite accurate. The stronger answer: each render has its own fixed state values, the setter asks React for a future render, and the updater form is how you build on the latest queued value.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Component</dt><dd>A JavaScript function that returns what a piece of the screen should look like.</dd></div><div><dt>Render</dt><dd>React calling your component function to work out what the screen should show. Every state change causes a new render.</dd></div><div><dt>State</dt><dd>Data a component remembers between renders, created with <code>const [count, setCount] = useState(0)</code>.</dd></div><div><dt>Setter</dt><dd>The function from <code>useState</code>, such as <code>setCount</code>. It does not change the variable; it asks React to render again with a new value.</dd></div><div><dt>Snapshot</dt><dd>The fixed value of state during one render. Inside that render, <code>count</code> never changes, just like a photo.</dd></div><div><dt>Queue</dt><dd>React's list of requested state updates. They are applied together before the next render.</dd></div><div><dt>Batching</dt><dd>React grouping several state updates from the same event into one render, so the screen updates once instead of three times.</dd></div><div><dt>Updater function</dt><dd>Passing a function to the setter, such as <code>setCount(c =&gt; c + 1)</code>. React calls it with the latest queued value.</dd></div><div><dt>Closure</dt><dd>A function remembering the variables from where it was created. Event handlers remember the <code>count</code> from the render they belong to.</dd></div><div><dt>Mutation</dt><dd>Changing an existing object or array in place, such as <code>items.push(x)</code>, instead of making a new one.</dd></div><div><dt>Immutable update</dt><dd>Making a new object or array with the change, such as <code>[...items, x]</code>, so React can see that something changed.</dd></div><div><dt>Re-render</dt><dd>React running the component again with the new state and updating only the parts of the page that changed.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Photos of a whiteboard</h4><p>Imagine every render takes a photo of a whiteboard, and your code can only look at the photo. Writing on the board (calling the setter) does not change the photo you are holding. You see the new value in the next photo.</p>
+    <ul><li><b>State during a render</b> The photo. It never changes while you look at it.</li><li><b>Calling <code>setCount(5)</code></b> Leaving a note: 'please write 5 on the board'.</li><li><b>Calling <code>setCount(c =&gt; c + 1)</code></b> Leaving a note: 'add one to whatever is on the board by then'.</li><li><b>The next render</b> A new photo that shows the updated board.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> A click runs your event handler with the current render's <code>count</code><small>snapshot</small></div><div><b>2</b> Each setter call adds an update to React's queue<small>setter asks</small></div><div><b>3</b> The handler finishes; <code>count</code> in it never changed<small>batching</small></div><div><b>4</b> React applies the queued updates in order<small>updater function</small></div><div><b>5</b> React renders once with the new state<small>no mutation</small></div></div>
+    <figcaption>State is a snapshot for one render. Calling a setter queues a change for the next render, so code in the current handler still sees the old value. Use <code>setX(prev =&gt; ...)</code> when the new value depends on the previous one, and always create new objects and arrays instead of changing them.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with what a render is. React calls your component function, and that call reads <code>count</code> from state, say 0. Everything created during that call, including your click handler, sees <code>count</code> as 0. When you call <code>setCount(count + 1)</code>, you are not changing that variable. You are asking React: next time you render, please use 1. Your handler keeps running with its own <code>count</code>, still 0, so <code>console.log(count)</code> prints 0. It is less about being 'async' and more that each render has fixed values, like a photo.</p><p>This also explains the famous 'three calls add only one' surprise. <code>setCount(count + 1)</code> three times in one handler is really <code>setCount(0 + 1)</code> three times, so React queues 'set to 1' three times and ends at 1. React batches them into one render. If you want each update to build on the previous one, pass a function: <code>setCount(c =&gt; c + 1)</code>. React runs these functions in order, giving each one the latest value from the queue, so three calls give 3.</p><p>Finally, React decides whether state changed by comparing the old and new value with <code>Object.is</code>. If you change an array in place with <code>items.push(x)</code> and then call <code>setItems(items)</code>, it is the same array, so React may skip the render and the screen does not update. Always make a new value: <code>setItems([...items, x])</code> or <code>setUser({ ...user, name: 'Ana' })</code>. If you need the new value straight away in the same handler, calculate it into a local variable first and use that.</p><h3>Step 1: See the snapshot for yourself</h3>
+      <p><b>What:</b> Write a button that calls <code>setCount(count + 1)</code> and then <code>console.log(count)</code>. Click it and watch the console print the old value while the screen shows the new one. <b>Why:</b> Why: seeing it once is better than memorising the rule. The log belongs to the old render; the screen belongs to the new one.</p>
+      
+  
+  
+  
+  <h3>Step 2: Use a local variable when you need the new value now</h3>
+      <p><b>What:</b> Write <code>const next = count + 1; setCount(next); console.log(next); sendAnalytics(next);</code>. You calculate the value once and use it everywhere in the handler. <b>Why:</b> This is the simplest fix for 'I need the updated value right away'.</p>
+      
+  
+  
+  
+  <h3>Step 3: Use the updater form when the next value depends on the previous one</h3>
+      <p><b>What:</b> Replace <code>setCount(count + 1)</code> with <code>setCount(c =&gt; c + 1)</code> whenever you increment, toggle (<code>setOpen(o =&gt; !o)</code>), or update inside timers and async code. <b>Why:</b> The updater always receives the latest queued value, so it is correct even when several updates happen together or the handler's <code>count</code> is out of date.</p>
+      
+  
+  
+  
+  <h4>Value versus updater function</h4><div class="scroll" tabindex="0" role="region" aria-label="Value versus updater function"><table>
+  <thead><tr><th scope="col">Code in one click handler</th><th scope="col">Queued updates</th><th scope="col">Result</th></tr></thead>
+  <tbody><tr><th scope="row"><code>setCount(count + 1)</code> three times (count is 0)</th><td>set to 1, set to 1, set to 1</td><td>1</td></tr><tr><th scope="row"><code>setCount(c =&gt; c + 1)</code> three times</th><td>0→1, 1→2, 2→3</td><td>3</td></tr><tr><th scope="row"><code>setCount(5); setCount(c =&gt; c + 1)</code></th><td>set to 5, then 5→6</td><td>6</td></tr><tr><th scope="row"><code>setCount(c =&gt; c + 1); setCount(10)</code></th><td>0→1, then set to 10</td><td>10</td></tr></tbody></table></div>
+  <p>React applies the queue in order. A plain value replaces whatever is there; a function builds on it.</p><h3>Step 4: Update objects and arrays immutably</h3>
+      <p><b>What:</b> Add: <code>setItems(prev =&gt; [...prev, newItem])</code>. Remove: <code>setItems(prev =&gt; prev.filter(i =&gt; i.id !== id))</code>. Change a field: <code>setUser(prev =&gt; ({ ...prev, name }))</code>. <b>Why:</b> React compares references. A new array or object tells React something changed; a mutated one can look unchanged.</p>
+      
+  
+  
+  
+  <h4>Mutating versus immutable updates</h4><div class="scroll" tabindex="0" role="region" aria-label="Mutating versus immutable updates"><table>
+  <thead><tr><th scope="col">Goal</th><th scope="col">Wrong (mutation)</th><th scope="col">Right (new value)</th></tr></thead>
+  <tbody><tr><th scope="row">Add an item</th><td><code>items.push(x); setItems(items)</code></td><td><code>setItems(prev =&gt; [...prev, x])</code></td></tr><tr><th scope="row">Remove an item</th><td><code>items.splice(i, 1)</code></td><td><code>setItems(prev =&gt; prev.filter(it =&gt; it.id !== id))</code></td></tr><tr><th scope="row">Change a field</th><td><code>user.name = 'Ana'</code></td><td><code>setUser(prev =&gt; ({ ...prev, name: 'Ana' }))</code></td></tr></tbody></table></div>
+  <p>A mutated array is still the same array, so React can decide nothing changed.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>See why a mutated array looks unchanged to React, which compares with Object.is:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = [<span class="s">'a'</span>];
+<span class="k">const</span> mutated = items;
+mutated.<span class="f">push</span>(<span class="s">'b'</span>);
+console.<span class="f">log</span>(<span class="s">'mutated looks changed?'</span>, !Object.<span class="f">is</span>(items, mutated));
+<span class="k">const</span> copy = [...items, <span class="s">'c'</span>];
+console.<span class="f">log</span>(<span class="s">'new array looks changed?'</span>, !Object.<span class="f">is</span>(items, copy));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">mutated looks changed? false
+new array looks changed? true</pre><p>The pushed array is the same object, so React sees no change. The spread copy is a new object.</p></div>
+  <h3>Step 5: Use useEffect only to react to a change, not to read it</h3>
+      <p><b>What:</b> If something must happen after state changes and the screen updates, such as saving to localStorage, put it in <code>useEffect(() =&gt; { ... }, [count])</code>. Do not add an effect just to log the new value; log it in the next render or use the local variable. <b>Why:</b> Most 'I need the new state' problems are solved by computing the value in the handler, not by adding effects.</p>
+      
+  
+  
+  
+  <h3>Step 6: Explain batching</h3>
+      <p><b>What:</b> Since React 18, updates from clicks, timeouts, promises and native event handlers are all batched into one render. That is why three setter calls cause one render, not three. <b>Why:</b> In an interview, say: setters queue updates, React batches them, and the component renders once with the final value.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Predictable components: you know exactly which value your code sees, why the screen updates once, and how to build on previous state safely.</p><p><b>What it does not:</b> The updater form does not make the new value appear in the current handler. <code>count</code> in this render stays the same no matter which form you use.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Snapshots explain stale closures in timers</h3><p>Once you're comfortable with snapshots, use them to explain stale closures: a <code>setInterval</code> created in the first render keeps that render's values forever unless you use the updater form or a ref.</p><h3>Derive values instead of storing extra state</h3><p>Prefer deriving values during render (<code>const total = items.length</code>) over storing them in extra state. Fewer pieces of state means fewer chances for them to disagree.</p><h3>When to move from useState to useReducer</h3><p>When state transitions get complex (several related fields changing together), move to <code>useReducer</code>, where every change is a named action applied to the previous state.</p><h3>Why updater functions must be pure</h3><p>Explain that React may render a component more than once (for example in StrictMode in development), which is why updater functions and render code must be pure.</p><h3>Predict the number</h3><ul><li><b><code>setCount(count + 1)</code> ×3.</b> Result 1: each call uses the same snapshot.</li><li><b><code>setCount(c =&gt; c + 1)</code> ×3.</b> Result 3: each call builds on the previous.</li><li><b><code>setCount(5); setCount(c =&gt; c + 1)</code>.</b> Result 6: a value, then a function.</li></ul>
+  <h4>State surprises and their causes</h4><div class="scroll" tabindex="0" role="region" aria-label="State surprises and their causes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Log shows old value</th><td>Log reads this render's snapshot</td><td>Use a local variable for the new value</td></tr><tr><th scope="row">Three increments add one</th><td>All use the same snapshot value</td><td>Updater function <code>c =&gt; c + 1</code></td></tr><tr><th scope="row">Screen does not update</th><td>Object or array mutated in place</td><td>Create a new object or array</td></tr><tr><th scope="row">Timer always uses the first value</th><td>Closure from the first render</td><td>Updater function or a ref</td></tr><tr><th scope="row">Two pieces of state disagree</th><td>Duplicated or derived state</td><td>Derive during render, or useReducer</td></tr></tbody></table></div>
+  <p>All five come from the same idea: each render has its own fixed values.</p>
+  
+  <h3>What 'async' really means here</h3><ul><li><b>Not a promise.</b> <code>setCount</code> returns nothing to await; you cannot <code>await setCount(...)</code>.</li><li><b>Deferred render.</b> React applies the update and re-renders after your handler finishes.</li></ul>
+  <h3>What to measure</h3><ul><li>React DevTools Profiler shows one render per click when updates are batched.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> count = <span class="n">0</span>;
+<span class="k">const</span> queue = [(c) =&gt; c + <span class="n">1</span>, (c) =&gt; c + <span class="n">1</span>, (c) =&gt; c + <span class="n">1</span>];
+count = queue.<span class="f">reduce</span>((value, update) =&gt; <span class="f">update</span>(value), count);
+console.<span class="f">log</span>(<span class="s">'after one render:'</span>, count);</code></pre></div><p><b>You should see:</b> <code>after one render: 3</code>. React runs each updater function on the result of the previous one.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains state as a per-render snapshot, setters as requests for a future render, batching, the updater form for dependent updates, immutable updates for objects and arrays, and links it to stale closures and pure render code.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/state-as-a-snapshot" target="_blank" rel="noopener noreferrer">React Docs: State as a Snapshot</a></li><li><a href="https://react.dev/learn/queueing-a-series-of-state-updates" target="_blank" rel="noopener noreferrer">React Docs: Queueing a Series of State Updates</a></li><li><a href="https://react.dev/learn/updating-objects-in-state" target="_blank" rel="noopener noreferrer">React Docs: Updating Objects in State</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>This small model imitates React's update queue, so you can see both results:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Snapshot, updater functions and immutable updates</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Counter</span>() {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(<span class="n">0</span>);
+
+  <span class="k">function</span> <span class="f">handleClickWrong</span>() {
+    <span class="f">setCount</span>(count + <span class="n">1</span>);
+    <span class="f">setCount</span>(count + <span class="n">1</span>);
+    <span class="f">setCount</span>(count + <span class="n">1</span>);       <span class="c">// all three mean &quot;set to 0 + 1&quot;</span>
+    console.<span class="f">log</span>(count);        <span class="c">// still 0: this render's snapshot</span>
+  }
+
+  <span class="k">function</span> <span class="f">handleClickRight</span>() {
+    <span class="f">setCount</span>((c) =&gt; c + <span class="n">1</span>);
+    <span class="f">setCount</span>((c) =&gt; c + <span class="n">1</span>);
+    <span class="f">setCount</span>((c) =&gt; c + <span class="n">1</span>);    <span class="c">// each builds on the previous: +3</span>
+  }
+
+  <span class="k">function</span> <span class="f">handleSave</span>() {
+    <span class="k">const</span> next = count + <span class="n">1</span>;    <span class="c">// need the new value now? compute it</span>
+    <span class="f">setCount</span>(next);
+    console.<span class="f">log</span>(<span class="s">'saving'</span>, next);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;p</span>&gt;Count: {count}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={handleClickWrong}&gt;+<span class="n">3</span> (wrong)&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={handleClickRight}&gt;+<span class="n">3</span> (right)&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={handleSave}&gt;+<span class="n">1</span> and save&lt;/button&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">TodoList</span>() {
+  <span class="k">const</span> [items, setItems] = <span class="f">useState</span>([]);
+  <span class="c">// Always a NEW array, never items.push(...)</span>
+  <span class="k">const</span> add = (text) =&gt; <span class="f">setItems</span>((prev) =&gt; [...prev, { id: crypto.<span class="f">randomUUID</span>(), text }]);
+  <span class="k">const</span> remove = (id) =&gt; <span class="f">setItems</span>((prev) =&gt; prev.<span class="f">filter</span>((i) =&gt; i.id !== id));
+  <span class="k">return</span> <span class="n">null</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>handleClickWrong</code> reads <code>count</code> from this render (0) three times, so it queues 'set to 1' three times. The log prints 0 because the snapshot does not change.</p><p><code>handleClickRight</code> passes functions. React runs them in order on the latest value, so the count goes up by 3.</p><p><code>handleSave</code> computes <code>next</code> once and uses it for both the setter and the log, which is the simplest way to use the new value straight away.</p><p><code>TodoList</code> always creates a new array with spread or <code>filter</code>, so React sees a new reference and re-renders.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Values versus updater functions in the queue</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// What React does with a queue of updates (simplified)</span>
+<span class="k">const</span> apply = (start, queue) =&gt;
+  queue.<span class="f">reduce</span>((s, u) =&gt; (<span class="k">typeof</span> u === <span class="s">'function'</span> ? <span class="f">u</span>(s) : u), start);
+
+<span class="k">const</span> count = <span class="n">0</span>; <span class="c">// this render's snapshot</span>
+console.<span class="f">log</span>(<span class="s">'three values:'</span>, <span class="f">apply</span>(count, [count + <span class="n">1</span>, count + <span class="n">1</span>, count + <span class="n">1</span>]));
+console.<span class="f">log</span>(<span class="s">'three updaters:'</span>, <span class="f">apply</span>(count, [(c) =&gt; c + <span class="n">1</span>, (c) =&gt; c + <span class="n">1</span>, (c) =&gt; c + <span class="n">1</span>]));
+console.<span class="f">log</span>(<span class="s">'value then updater:'</span>, <span class="f">apply</span>(count, [<span class="n">5</span>, (c) =&gt; c + <span class="n">1</span>]));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>three values: 1
+three updaters: 3
+value then updater: 6</samp></pre>
+    <div class="notes"><p>A plain value replaces whatever is in the queue so far; a function builds on it.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/state">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Predict the output</h4><p><b>Task:</b> <code>count</code> is 0. A handler runs <code>setCount(count + 1); console.log(count);</code>. What is logged, and what does the screen show?</p>
+      <details><summary>Show a hint</summary><p>Which render does the log belong to?</p></details><details><summary>Show the answer</summary><p>It logs 0, because <code>count</code> is this render's snapshot. The screen shows 1 after React re-renders.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the triple increment</h4><p><b>Task:</b> A button should add 3 with three calls to <code>setCount(count + 1)</code>, but adds 1. Fix it without changing to a single call.</p>
+      <details><summary>Show a hint</summary><p>Each call needs the latest value.</p></details><details><summary>Show the answer</summary><p>Use <code>setCount(c =&gt; c + 1)</code> three times. Each updater receives the result of the previous one.</p></details></div><div class="exercise"><h4>Exercise 3: Why does the list not update?</h4><p><b>Task:</b> <code>items.push(newItem); setItems(items);</code> does not update the screen. Why, and what is the fix?</p>
+      <details><summary>Show a hint</summary><p>Is it a new array?</p></details><details><summary>Show the answer</summary><p>It is the same array, so React sees no change. Use <code>setItems(prev =&gt; [...prev, newItem])</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> setState is a promise you can await.</p><p><b>Reality:</b> Setters return nothing. You cannot await them; React re-renders after the handler finishes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The state variable changes as soon as you call the setter.</p><p><b>Reality:</b> It stays the same for the rest of this render. The new value appears in the next render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Calling the setter three times causes three renders.</p><p><b>Reality:</b> React batches updates from the same event into one render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mutating an array and calling the setter is fine.</p><p><b>Reality:</b> React compares references; a mutated array is the same reference and may not re-render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need useEffect to get the latest state.</p><p><b>Reality:</b> Usually you just compute the new value in the handler and use that.</p></div><h3>Mistakes to avoid</h3><ul><li>Logging state right after setting it and thinking the setter failed.</li><li>Using <code>setCount(count + 1)</code> repeatedly instead of the updater form.</li><li>Pushing to or editing state arrays and objects directly.</li><li>Adding a useEffect just to read the new value.</li><li>Storing values in state that can be calculated from other state.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>State in React is a snapshot for one render. When I call a setter, I am not changing the variable I am holding; I am asking React to render again with a new value. So code in the same handler still sees the old value, which is why a console.log right after setCount shows the old number. React queues the updates and batches them into a single render. If the next value depends on the previous one, I use the updater form, setCount(c =&gt; c + 1), because React passes each updater the latest queued value; three plain setCount(count + 1) calls add only one. If I need the new value immediately, I compute it into a local variable. And I always update objects and arrays immutably, because React compares references with Object.is, so a mutated array can look unchanged.</p><p>Finish with the one-sentence model: each render has its own fixed state; setters schedule the next render.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Does batching apply inside setTimeout and promises?</summary><p>Yes, since React 18 updates are batched everywhere, not only in React event handlers.</p></details><details><summary>How do you read the latest value inside a setInterval?</summary><p>Use the updater form for updates, or keep the latest value in a ref.</p></details><details><summary>What is flushSync?</summary><p>A rarely needed function that forces React to apply updates immediately, for example before measuring the DOM. Avoid it in normal code.</p></details><details><summary>Why can React render a component twice in development?</summary><p>StrictMode double-invokes render to help catch impure code. Pure render and updater functions are unaffected.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does <code>console.log(count)</code> after <code>setCount(count + 1)</code> show the old value?</summary><h4>Answer</h4><p><code>count</code> is the snapshot for the current render; the new value appears in the next render.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>setCount(c =&gt; c + 1)</code> do differently?</summary><h4>Answer</h4><p>React calls the function with the latest queued value, so repeated calls build on each other.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> <code>count</code> is 0. What is the result of <code>setCount(count + 1)</code> three times?</summary><h4>Answer</h4><p>1.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is the result of <code>setCount(5); setCount(c =&gt; c + 1)</code>?</summary><h4>Answer</h4><p>6.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How does React decide whether state changed?</summary><h4>Answer</h4><p>It compares old and new values with <code>Object.is</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the correct way to add an item to a state array?</summary><h4>Answer</h4><p><code>setItems(prev =&gt; [...prev, item])</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>State is a snapshot for one render; it does not change inside that render.</li><li>Setters queue updates; React batches them into one render.</li><li>Use the updater form when the next value depends on the previous one.</li><li>Never mutate state; create new objects and arrays.</li><li>Need the new value now? Compute it in a local variable.</li><li>Derive values during render instead of storing extra state.</li></ul><p><b>The one rule to remember:</b> Each render is a photo; setters order the next photo.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/stale-closure-countdown.html">Debug a stale closure: a countdown that never goes below 59</a> <span class="tag Medium">Medium</span></li><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../react/strictmode-double-effects.html">Why StrictMode runs effects twice in development, and what it is telling you</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/state">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/lighthouse-ci-pipeline.html"><small>Previous</small>Build a Lighthouse CI pipeline engineers trust instead of ignoring</a><a class="next" href="../modern-react/use-transition-deferred.html"><small>Next</small>useTransition and useDeferredValue: keeping typing responsive</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

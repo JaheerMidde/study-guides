@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Implement deepEqual: objects, arrays, Dates, Maps, Sets, NaN and cycles · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/deep-equal">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">deep-equal</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">deep-equal</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/recursion">recursion</a><a class="tag chip concept-chip" href="../../index.html#/tag/equality">equality</a></p>
+  <h1>Implement deepEqual: objects, arrays, Dates, Maps, Sets, NaN and cycles</h1>
+  <p class="lede">You will be able to write a rock-solid <code>deepEqual(a, b)</code> that compares primitives (<code>NaN</code>, <code>-0</code>), arrays, plain objects (key-order independent), <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code> and circular references cleanly without blowing the call stack. The running example is verifying nested API snapshots and test assertions.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement <code>deepEqual(a, b)</code> handling objects, arrays, <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, <code>NaN</code> and cycles.</li><li>Why isn't <code>JSON.stringify(a) === JSON.stringify(b)</code> safe for deep equality?</li><li>How do you prevent infinite recursion on circular references (<code>a.self = a</code>)?</li><li>How should <code>deepEqual</code> handle <code>NaN</code> and <code>-0</code> vs <code>+0</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers love this problem because it tests <b>every JS corner case in one helper</b>: <code>Object.is</code> for <code>NaN</code>, <code>null</code> vs <code>object</code>, distinguishing <code>Array</code> vs plain object, comparing <code>Date</code> timestamps and <code>RegExp</code> flags, checking <code>Map</code>/<code>Set</code> entries properly, and breaking <b>circular reference loops</b> using a <code>WeakMap</code>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Deep equality</dt><dd>Checking whether two values have the <b>same structure and contents</b>, even if they are different objects in memory.</dd></div><div><dt>Reference equality (<code>===</code>)</dt><dd>Checking whether two variables point to the exact same object slot.</dd></div><div><dt><code>Object.is(a, b)</code></dt><dd>Matches <code>===</code> except <code>NaN</code> equals <code>NaN</code> and <code>+0 !== -0</code> (note: check what your spec wants for <code>-0</code>!).</dd></div><div><dt><code>typeof null === 'object'</code></dt><dd>Classic JS quirk — always check <code>a === null || b === null</code> before treating values as objects.</dd></div><div><dt>Structural tag</dt><dd>Checking <code>Object.getPrototypeOf</code> / <code>Array.isArray</code> / <code>instanceof</code> so <code>[]</code> never equals <code>{}</code> or <code>new Date()</code>.</dd></div><div><dt>Key-order independence</dt><dd><code>{ a: 1, b: 2 }</code> equals <code>{ b: 2, a: 1 }</code> even though <code>JSON.stringify</code> outputs differ!</dd></div><div><dt>Circular reference</dt><dd>An object containing a link back to itself or an ancestor (<code>a.self = a</code>).</dd></div><div><dt>Visited <code>WeakMap</code></dt><dd>Tracks <code>(nodeA -&gt; nodeB)</code> pairs currently being compared to stop infinite recursion safely.</dd></div><div><dt><code>Date.prototype.getTime()</code></dt><dd>Returns numeric timestamp (<code>NaN</code> for <code>Invalid Date</code>, so compare with <code>Object.is</code>!).</dd></div><div><dt><code>RegExp.source</code> &amp; <code>flags</code></dt><dd>Two regexes match iff both pattern text (<code>.source</code>) and flags (<code>.flags</code>, sorted!) are equal.</dd></div><div><dt><code>Object.hasOwn(b, key)</code></dt><dd>Distinguishes <code>{ a: undefined }</code> from <code>{}</code> (missing key!).</dd></div><div><dt>Memo / selector cost</dt><dd>Why React uses cheap shallow equality instead of expensive recursive <code>deepEqual</code> on every render.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Comparing two suitcases item by item</h4><p>Imagine verifying two packed suitcases hold the exact same things.</p>
+    <ul><li><b>Fast path (<code>Object.is</code>)</b> is seeing it's literally the <b>exact same suitcase</b> — instant Yes!</li><li><b>Type check</b> is making sure you aren't comparing a suitcase (<code>{}</code>) to a backpack (<code>[]</code>) or calendar (<code>Date</code>).</li><li><b><code>{ a: 1, b: 2 }</code> vs <code>{ b: 2, a: 1 }</code></b> is checking every pocket by <b>label</b>, regardless of which pocket you unzipped first.</li><li><b><code>WeakMap</code> (cycles)</b> is leaving a sticky note saying 'we are <em>already</em> comparing Pouch A to Pouch B' so two mirror photos don't trap you in an infinite loop.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Fast path: <code>Object.is(a, b)</code> → <code>true</code><small>handles <code>NaN</code></small></div><div><b>2</b> Reject <code>null</code> / non-objects / type mismatch<small>blocks <code>[] === {}</code></small></div><div><b>3</b> Check cycle cache (<code>WeakMap</code>)<small>stops loops</small></div><div><b>4</b> Compare <code>Date</code>, <code>RegExp</code>, <code>Array</code>, <code>Map</code>, <code>Set</code><small>special types</small></div><div><b>5</b> Compare own keys length + values + <code>hasOwn</code><small>handles <code>undefined</code> keys</small></div></div>
+    <figcaption>Never rely on <code>JSON.stringify(a) === JSON.stringify(b)</code>: it treats <code>{ a: 1, b: 2 }</code> ≠ <code>{ b: 2, a: 1 }</code>, drops <code>undefined</code>/functions, turns <code>NaN</code> into <code>null</code>, equates <code>Map</code> to <code>{}</code>, and crashes on cycles.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Writing a trustworthy <code>deepEqual</code> follows a strict top-down decision tree: handle identical primitives/references first (<code>Object.is</code> fixes <code>NaN</code>), reject <code>null</code> and mismatched types/prototypes, check a <code>WeakMap</code> to break cycles, handle built-in types (<code>Date</code>, <code>RegExp</code>, <code>Array</code>, <code>Map</code>, <code>Set</code>), and finally compare own keys carefully.</p><p>Two subtle traps catch almost every candidate: (1) <b><code>{ a: undefined }</code> vs <code>{}</code></b> — checking <code>deepEqual(a[k], b[k])</code> without <code>Object.hasOwn(b, k)</code> wrongly returns <code>true</code>! (2) <b>Cycle mapping</b> — store <code>a -&gt; b</code> (NOT just a <code>Set</code> of seen <code>a</code>s!) so you verify both graphs actually share the <b>same cyclic shape</b>.</p><h3>Step 1: Short-circuit with <code>Object.is</code> (or <code>a === b || (NaN &amp;&amp; NaN)</code>)</h3>
+      <p><b>What:</b> If both are the exact same reference or primitive (including <code>NaN</code>), return <code>true</code> immediately. (If you want <code>+0</code> equal to <code>-0</code>, write <code>if (a === b) return true; if (Number.isNaN(a) &amp;&amp; Number.isNaN(b)) return true;</code>.) <b>Why:</b> Eliminates deep work when two branches already share the exact same reference (like React structural sharing!).</p>
+      
+  
+  
+  
+  <h3>Step 2: Filter out <code>null</code>, primitives and mismatched prototypes</h3>
+      <p><b>What:</b> If either is <code>null</code> or <code>typeof !== 'object'</code>, return <code>false</code>. Check <code>Array.isArray</code>, <code>Object.getPrototypeOf(a) === Object.getPrototypeOf(b)</code> (so <code>[]</code> ≠ <code>{}</code> and <code>Date</code> ≠ <code>{}</code>). <b>Why:</b> Stops subtle false positives across built-in types instantly.</p>
+      
+  
+  
+  
+  <h3>Step 3: Break circular references with a <code>WeakMap</code></h3>
+      <p><b>What:</b> Store <code>seen.set(a, b)</code> <b>before recursing</b>; if <code>seen.has(a)</code>, return <code>seen.get(a) === b</code>. <b>Why:</b> Compare <code>a.self = a</code> vs <code>b.self = b</code> → <code>true</code>! Compare <code>a.self = a</code> vs <code>b.self = { self: b }</code> → accurately <code>false</code>!</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>seen.set(a, b)</b><br><strong>WeakMap pair</strong><small>Detects cycles AND checks structural equivalence.</small></div><div><b>Only Set of a</b><br><strong>Flawed</strong><small>Can falsely return <code>true</code> for mismatched cycle shapes.</small></div></div><figcaption>Notice <code>seen.set(a, b)</code> happens <em>before</em> any recursive call.</figcaption></figure>
+  <h3>Step 4: Compare <code>Date</code> and <code>RegExp</code></h3>
+      <p><b>What:</b> For <code>Date</code>: <code>Object.is(a.getTime(), b.getTime())</code> (handles <code>Invalid Date</code> where <code>getTime()</code> is <code>NaN</code>!). For <code>RegExp</code>: <code>a.source === b.source &amp;&amp; a.flags === b.flags</code> (ES6+ guarantees sorted flags). <b>Why:</b> Both <code>new Date(0)</code> and <code>new Date(0)</code> have zero own enumerable keys — plain key comparison would wrongly say <em>every</em> Date equals every other Date!</p>
+      
+  
+  
+  
+  <h4>Why <code>JSON.stringify</code> fails for deep equality</h4><div class="scroll" tabindex="0" role="region" aria-label="Why JSON.stringify fails for deep equality"><table>
+  <thead><tr><th scope="col">Pair compared</th><th scope="col"><code>JSON.stringify</code></th><th scope="col"><code>deepEqual</code></th></tr></thead>
+  <tbody><tr><th scope="row"><code>{a:1, b:2}</code> vs <code>{b:2, a:1}</code></th><td><code>false</code> (wrong!)</td><td><code>true</code></td></tr><tr><th scope="row"><code>{a: undefined}</code> vs <code>{}</code></th><td><code>true</code> (wrong!)</td><td><code>false</code></td></tr><tr><th scope="row"><code>NaN</code> vs <code>null</code></th><td><code>true</code> (wrong!)</td><td><code>false</code></td></tr><tr><th scope="row"><code>new Map([[1,2]])</code> vs <code>{}</code></th><td><code>true</code> (wrong!)</td><td><code>false</code></td></tr><tr><th scope="row">Circular <code>a.self = a</code></th><td>Throws <code>TypeError</code></td><td><code>true</code></td></tr></tbody></table></div>
+  <p>Every single row above is a realistic unit-test failure when someone cheats with <code>JSON.stringify</code>.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Check what happens comparing <code>Invalid Date</code> with <code>===</code> vs <code>Object.is</code>.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> d1 = <span class="k">new</span> <span class="f">Date</span>(<span class="s">'bad'</span>), d2 = <span class="k">new</span> <span class="f">Date</span>(<span class="s">'bad'</span>);
+console.<span class="f">log</span>(<span class="s">'getTime ===:'</span>, d1.<span class="f">getTime</span>() === d2.<span class="f">getTime</span>(), <span class="s">'| Object.is:'</span>, Object.<span class="f">is</span>(d1.<span class="f">getTime</span>(), d2.<span class="f">getTime</span>()));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">getTime ===: false | Object.is: true</pre><p><code>new Date('bad').getTime()</code> is <code>NaN</code>, so <code>Object.is</code> handles invalid dates cleanly too.</p></div>
+  <h3>Step 5: Compare <code>Array</code>, <code>Map</code> and <code>Set</code></h3>
+      <p><b>What:</b> <code>Array</code>: same <code>.length</code>, recurse each index <code>0..len-1</code>. <code>Map</code>: same <code>.size</code>, for each <code>[k, v]</code> verify <code>b.has(k)</code> and <code>deepEqual(v, b.get(k))</code>. <code>Set</code>: same <code>.size</code>, verify every item exists in <code>b</code>. <b>Why:</b> Note: for <code>Map</code>/<code>Set</code> containing <em>object</em> keys/values, full structural matching requires scanning matching entries (mention <code>O(n²)</code> trade-off in interviews!).</p>
+      
+  
+  
+  
+  <h3>Step 6: Compare plain object keys with <code>Object.hasOwn</code></h3>
+      <p><b>What:</b> Check <code>keysA.length === keysB.length</code>, then for every <code>k</code> of <code>keysA</code>: verify <code>Object.hasOwn(b, k)</code> AND <code>deepEqual(a[k], b[k], seen)</code>. <b>Why:</b> Fixes <code>{ a: undefined }</code> vs <code>{ b: undefined }</code> returning false <code>true</code>.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A complete <code>deepEqual</code> handles primitives (<code>NaN</code>), key order, missing vs <code>undefined</code> keys, built-in types (<code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>) and arbitrary cycles.</p><p><b>What it does not:</b> Recursive <code>deepEqual</code> is <code>O(n)</code> to <code>O(n²)</code> — never run it casually inside hot render loops when immutable references allow cheap <code>===</code> checks.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why React uses <code>===</code>, not <code>deepEqual</code></h3><p>Always mention <b>time/space complexity &amp; UI cost</b>: deep equality walks entire graphs (<code>O(n)</code> nodes, or <code>O(n²)</code> for object-keyed Sets/Maps). That is great for test assertions (<code>expect().toEqual</code>) and dirty-form checks — <b>terrible</b> inside React <code>useEffect</code> deps or <code>memo</code> comparisons where immutable updates give <code>O(1)</code> <code>===</code> checks.</p><h3>Use <code>util.isDeepStrictEqual</code> in Node</h3><p>In Node.js tests, prefer built-in <b><code>assert.deepStrictEqual(a, b)</code></b> or <code>util.isDeepStrictEqual(a, b)</code> instead of maintaining a hand-rolled copy.</p><h3>Quick test matrix for <code>deepEqual</code></h3><ul><li><b>Primitives &amp; <code>NaN</code>.</b> <code>deepEqual(NaN, NaN)</code> → <code>true</code>; <code>deepEqual(null, {})</code> → <code>false</code>.</li><li><b>Key order &amp; <code>undefined</code>.</b> <code>{a:1,b:2}</code> = <code>{b:2,a:1}</code> → <code>true</code>; <code>{a:undefined}</code> = <code>{b:undefined}</code> → <code>false</code>.</li><li><b>Built-ins &amp; cycles.</b> <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, and <code>a.self = a</code> vs <code>b.self = b</code>.</li></ul><h3>Decide <code>+0</code> vs <code>-0</code> explicitly</h3><p>Think carefully about <b><code>+0</code> vs <code>-0</code></b>: Node's <code>util.isDeepStrictEqual(+0, -0)</code> returns <code>false</code> (using <code>Object.is</code>), while some app helpers treat them equal — state your choice explicitly!</p><h3>Symbols &amp; sparse arrays at spec level</h3><p>Consider <b>symbol keys</b> and <b>sparse arrays</b> if asked to match spec-level test libraries (like Vitest/Node <code>util.isDeepStrictEqual</code>).</p>
+  <h4>Classic <code>deepEqual</code> bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Classic deepEqual bugs"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Failing case</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Forgot <code>null</code> check</th><td><code>typeof null === 'object'</code> crashes <code>Object.keys(null)</code></td><td>Check <code>if (a === null || b === null) return false</code></td></tr><tr><th scope="row">Didn't check <code>Date</code>/<code>RegExp</code></th><td><code>new Date(1)</code> equals <code>new Date(2)</code> (<code>keys</code> both <code>[]</code>)</td><td>Handle <code>instanceof Date</code> &amp; <code>RegExp</code> explicitly</td></tr><tr><th scope="row">Missing <code>Object.hasOwn(b, k)</code></th><td><code>{a: undefined}</code> equals <code>{b: undefined}</code></td><td>Verify <code>Object.hasOwn(b, k)</code> for every key</td></tr><tr><th scope="row">No <code>WeakMap</code> cycle guard</th><td><code>a.self = a</code> throws <code>RangeError: Maximum call stack</code></td><td>Store <code>seen.set(a, b)</code> before recursing</td></tr><tr><th scope="row"><code>new Set([{}])</code> vs <code>new Set([{}])</code></th><td><code>b.has(item)</code> checks reference equality only!</td><td>Fall back to matching scan for object items</td></tr></tbody></table></div>
+  <p>Mentioning <b><code>new Set([{ a: 1 }])</code> vs <code>new Set([{ a: 1 }])</code></b> needing structural item matching is a great senior-level touch.</p>
+  
+  <h3>Built-in alternative in Node</h3><ul><li><b><code>node:util</code>.</b> <code>require('node:util').isDeepStrictEqual(a, b)</code> implements the full spec including symbols, typed arrays and cycles.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify all 7 types:</b> primitives/<code>NaN</code>, arrays, unordered plain objects, <code>Date</code>, <code>RegExp</code>, <code>Map</code>/<code>Set</code>, circular refs.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> util = <span class="f">require</span>(<span class="s">'node:util'</span>);
+console.<span class="f">log</span>(util.<span class="f">isDeepStrictEqual</span>({ a: <span class="n">1</span>, b: <span class="n">NaN</span> }, { b: <span class="n">NaN</span>, a: <span class="n">1</span> }));</code></pre></div><p><b>You should see:</b> <code>true</code> — Node's built-in spec-complete deep equality check.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers handle every JS built-in (<code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>), break cycles with paired <code>WeakMap</code> entries, catch <code>{ a: undefined }</code> vs <code>{ b: undefined }</code>, note object-valued Set/Map complexity, and explain why immutability + <code>O(1)</code> <code>===</code> beats <code>deepEqual</code> in React.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness" target="_blank" rel="noopener noreferrer">MDN: Equality comparisons and sameness</a></li><li><a href="https://nodejs.org/api/util.html#utilisdeepstrictequalval1-val2" target="_blank" rel="noopener noreferrer">Node.js Docs: <code>util.isDeepStrictEqual()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap" target="_blank" rel="noopener noreferrer">MDN: <code>WeakMap</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the full <code>deepEqual</code> implementation above — notice every single tricky case passes cleanly.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: complete deepEqual with WeakMap cycle guard</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">deepEqual</span>(a, b, seen = <span class="k">new</span> <span class="f">WeakMap</span>()) {
+  <span class="k">if</span> (Object.<span class="f">is</span>(a, b)) <span class="k">return</span> <span class="n">true</span>; <span class="c">// fast path + handles NaN === NaN</span>
+  <span class="k">if</span> (a === <span class="n">null</span> || b === <span class="n">null</span> || <span class="k">typeof</span> a !== <span class="s">'object'</span> || <span class="k">typeof</span> b !== <span class="s">'object'</span>) {
+    <span class="k">return</span> <span class="n">false</span>;
+  }
+  <span class="k">if</span> (Object.<span class="f">getPrototypeOf</span>(a) !== Object.<span class="f">getPrototypeOf</span>(b)) <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">const</span> tag = Object.prototype.toString.<span class="f">call</span>(a);
+  <span class="k">if</span> (tag !== Object.prototype.toString.<span class="f">call</span>(b)) <span class="k">return</span> <span class="n">false</span>;
+
+  <span class="c">// Break circular references while verifying matching graph shape</span>
+  <span class="k">if</span> (seen.<span class="f">has</span>(a)) <span class="k">return</span> seen.<span class="k">get</span>(a) === b;
+  seen.<span class="k">set</span>(a, b);
+
+  <span class="k">if</span> (tag === <span class="s">'[object Date]'</span>) <span class="k">return</span> Object.<span class="f">is</span>(a.<span class="f">getTime</span>(), b.<span class="f">getTime</span>());
+  <span class="k">if</span> (tag === <span class="s">'[object RegExp]'</span>) <span class="k">return</span> a.source === b.source &amp;&amp; a.flags === b.flags;
+
+  <span class="k">if</span> (Array.<span class="f">isArray</span>(a)) {
+    <span class="k">if</span> (a.length !== b.length) <span class="k">return</span> <span class="n">false</span>;
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; a.length; i++) {
+      <span class="k">if</span> (!<span class="f">deepEqual</span>(a[i], b[i], seen)) <span class="k">return</span> <span class="n">false</span>;
+    }
+    <span class="k">return</span> <span class="n">true</span>;
+  }
+
+  <span class="k">if</span> (tag === <span class="s">'[object Map]'</span>) {
+    <span class="k">if</span> (a.size !== b.size) <span class="k">return</span> <span class="n">false</span>;
+    <span class="k">for</span> (<span class="k">const</span> [k, v] <span class="k">of</span> a) {
+      <span class="k">if</span> (!b.<span class="f">has</span>(k) || !<span class="f">deepEqual</span>(v, b.<span class="k">get</span>(k), seen)) <span class="k">return</span> <span class="n">false</span>;
+    }
+    <span class="k">return</span> <span class="n">true</span>;
+  }
+
+  <span class="k">if</span> (tag === <span class="s">'[object Set]'</span>) {
+    <span class="k">if</span> (a.size !== b.size) <span class="k">return</span> <span class="n">false</span>;
+    <span class="k">for</span> (<span class="k">const</span> v <span class="k">of</span> a) {
+      <span class="k">if</span> (b.<span class="f">has</span>(v)) <span class="k">continue</span>;
+      <span class="k">if</span> (![...b].<span class="f">some</span>(other =&gt; <span class="f">deepEqual</span>(v, other, seen))) <span class="k">return</span> <span class="n">false</span>;
+    }
+    <span class="k">return</span> <span class="n">true</span>;
+  }
+
+  <span class="k">const</span> keysA = Object.<span class="f">keys</span>(a);
+  <span class="k">const</span> keysB = Object.<span class="f">keys</span>(b);
+  <span class="k">if</span> (keysA.length !== keysB.length) <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">for</span> (<span class="k">const</span> k <span class="k">of</span> keysA) {
+    <span class="k">if</span> (!Object.<span class="f">hasOwn</span>(b, k) || !<span class="f">deepEqual</span>(a[k], b[k], seen)) <span class="k">return</span> <span class="n">false</span>;
+  }
+  <span class="k">return</span> <span class="n">true</span>;
+}
+
+<span class="k">const</span> c1 = { x: <span class="n">1</span> }; c1.self = c1;
+<span class="k">const</span> c2 = { x: <span class="n">1</span> }; c2.self = c2;
+console.<span class="f">log</span>(<span class="s">'basic:'</span>, <span class="f">deepEqual</span>({ a: <span class="n">1</span>, b: [<span class="n">2</span>, <span class="n">NaN</span>] }, { b: [<span class="n">2</span>, <span class="n">NaN</span>], a: <span class="n">1</span> }));
+console.<span class="f">log</span>(<span class="s">'undef:'</span>, <span class="f">deepEqual</span>({ a: <span class="n">undefined</span> }, { b: <span class="n">undefined</span> }));
+console.<span class="f">log</span>(<span class="s">'dates:'</span>, <span class="f">deepEqual</span>(<span class="k">new</span> <span class="f">Date</span>(<span class="n">100</span>), <span class="k">new</span> <span class="f">Date</span>(<span class="n">100</span>)), <span class="f">deepEqual</span>(<span class="k">new</span> <span class="f">Date</span>(<span class="n">1</span>), <span class="k">new</span> <span class="f">Date</span>(<span class="n">2</span>)));
+console.<span class="f">log</span>(<span class="s">'maps: '</span>, <span class="f">deepEqual</span>(<span class="k">new</span> <span class="f">Map</span>([[<span class="s">'k'</span>, { n: <span class="n">1</span> }]]), <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'k'</span>, { n: <span class="n">1</span> }]])));
+console.<span class="f">log</span>(<span class="s">'sets: '</span>, <span class="f">deepEqual</span>(<span class="k">new</span> <span class="f">Set</span>([{ n: <span class="n">1</span> }]), <span class="k">new</span> <span class="f">Set</span>([{ n: <span class="n">1</span> }])));
+console.<span class="f">log</span>(<span class="s">'cycle:'</span>, <span class="f">deepEqual</span>(c1, c2));</code></pre></div>
+    
+    <div class="notes"><p><code>Object.is(a, b)</code> handles identical references, primitives and <code>NaN</code> in one <code>O(1)</code> check.</p><p>Checking <code>null</code>, <code>typeof</code>, and <code>Object.getPrototypeOf</code> stops <code>[]</code> matching <code>{}</code> or <code>Date</code> matching plain objects.</p><p><code>seen.set(a, b)</code> before recursion handles arbitrary self-referencing cycles safely.</p><p><code>Date</code>, <code>RegExp</code>, <code>Array</code>, <code>Map</code> and <code>Set</code> each compare their real internal contents (even objects inside <code>Set</code>).</p><p>Plain objects check <code>keysA.length === keysB.length</code>, <code>Object.hasOwn(b, k)</code> and recurse.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: extra sanity checks: RegExp, Invalid Date &amp; mismatched shapes</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="s">'regex:'</span>, <span class="f">deepEqual</span>(<span class="s">/abc/gi</span>, <span class="s">/abc/ig</span>), <span class="f">deepEqual</span>(<span class="s">/abc/g</span>, <span class="s">/abc/i</span>));
+console.<span class="f">log</span>(<span class="s">'badDate:'</span>, <span class="f">deepEqual</span>(<span class="k">new</span> <span class="f">Date</span>(<span class="s">'x'</span>), <span class="k">new</span> <span class="f">Date</span>(<span class="s">'y'</span>)));
+console.<span class="f">log</span>(<span class="s">'arrVsObj:'</span>, <span class="f">deepEqual</span>([], {}));</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>regex: true false
+badDate: true
+arrVsObj: false</samp></pre>
+    <div class="notes"><p>JS automatically normalises <code>RegExp.flags</code> alphabetically (<code>'gi'</code> === <code>'ig'</code>).</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/deep-equal">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why isn't <code>Object.keys</code> enough for <code>Date</code>?</h4><p><b>Task:</b> What does <code>deepEqual(new Date(1), new Date(2))</code> return if you forget the <code>instanceof Date</code> branch?</p>
+      <details><summary>Show a hint</summary><p>What are the own enumerable keys of a <code>Date</code>?</p></details><details><summary>Show the answer</summary><p><code>[]</code> — both have zero keys, so naive code wrongly returns <b><code>true</code></b>!</p></details></div><div class="exercise"><h4>Exercise 2: Fix <code>{ a: undefined }</code> vs <code>{ b: undefined }</code></h4><p><b>Task:</b> Why does checking only <code>deepEqual(a[k], b[k])</code> without <code>Object.hasOwn(b, k)</code> fail?</p>
+      <details><summary>Show a hint</summary><p>What does <code>b['a']</code> evaluate to?</p></details><details><summary>Show the answer</summary><p><code>b['a']</code> is <code>undefined</code>, matching <code>a['a']</code> (<code>undefined</code>) even though <code>'a'</code> doesn't exist on <code>b</code>!</p></details></div><div class="exercise"><h4>Exercise 3: Prevent stack overflow on cycles</h4><p><b>Task:</b> How do you handle <code>a.self = a; b.self = b;</code>?</p>
+      <details><summary>Show a hint</summary><p>Before recursing, remember the pair.</p></details><details><summary>Show the answer</summary><p>Store <code>seen.set(a, b)</code> in a <code>WeakMap</code>; if <code>seen.has(a)</code>, return <code>seen.get(a) === b</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>JSON.stringify(a) === JSON.stringify(b)</code> checks deep equality safely.</p><p><b>Reality:</b> Key order, <code>undefined</code>, <code>NaN</code>, <code>Map</code>, <code>Set</code>, <code>Date</code> and circular references all break it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using <code>a === b</code> fast path handles <code>NaN</code>.</p><p><b>Reality:</b> Use <code>Object.is(a, b)</code> so <code>NaN</code> equals <code>NaN</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Checking <code>Set</code> sizes + <code>b.has(v)</code> compares sets of objects.</p><p><b>Reality:</b> <code>b.has({ n: 1 })</code> checks reference identity only — needs recursive fallback for object items.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>deepEqual</code> should replace <code>===</code> inside React <code>memo</code> / selectors.</p><p><b>Reality:</b> Walking deep trees every render destroys performance; immutability gives <code>O(1)</code> <code>===</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A <code>WeakMap</code> keeps compared objects from being garbage-collected.</p><p><b>Reality:</b> WeakMap entries don't hold strong references, and a local <code>seen</code> disappears when <code>deepEqual</code> returns anyway.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>null</code> before checking <code>typeof a === 'object'</code>.</li><li>Comparing objects without <code>Object.hasOwn(b, key)</code>.</li><li>Forgetting <code>Date</code>, <code>RegExp</code>, <code>Map</code> and <code>Set</code> branches.</li><li>Setting <code>seen.set(a, b)</code> <em>after</em> recursing instead of before.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>A reliable deepEqual starts with Object.is as an O(1) fast path that also handles NaN, rejects null, primitives and mismatched prototypes so arrays never match plain objects, and records pairs in a WeakMap before recursing to stop circular-reference loops while verifying shape. Then it handles built-in types — Date timestamps, RegExp source and flags, Array lengths, Map keys and values, and Set entries — before checking plain object key counts and verifying every key exists with Object.hasOwn so missing keys never equal undefined.</p><p>I contrast that with JSON.stringify which fails on key order, undefined, NaN, Maps, Sets and cycles. In Node tests I reach for built-in util.isDeepStrictEqual, and in React I avoid running deepEqual inside hot render loops — immutable structural sharing gives cheap O(1) reference checks instead.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why <code>WeakMap</code> pairing (<code>a -&gt; b</code>) instead of just a <code>Set</code> of <code>a</code>?</summary><p>Pairing checks that <code>a</code>'s cycle points back to the <em>matching</em> node in <code>b</code>, not just any cycle.</p></details><details><summary>How do you handle <code>Invalid Date</code>?</summary><p><code>Object.is(a.getTime(), b.getTime())</code> — since both timestamps are <code>NaN</code>, <code>Object.is</code> returns <code>true</code>.</p></details><details><summary>Why check <code>Object.hasOwn(b, k)</code>?</summary><p>Distinguishes <code>{ a: undefined }</code> from <code>{}</code> or <code>{ b: undefined }</code>.</p></details><details><summary>Why does <code>RegExp</code> flag order not break <code>a.flags === b.flags</code>?</summary><p>Modern JS engines always return <code>RegExp.prototype.flags</code> sorted alphabetically (<code>'gi'</code> === <code>'ig'</code>).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why do we check <code>a === null</code> even after <code>typeof a !== 'object'</code>?</summary><h4>Answer</h4><p>Because <code>typeof null</code> returns <code>'object'</code> in JavaScript.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why must <code>seen.set(a, b)</code> happen <em>before</em> recursing?</summary><h4>Answer</h4><p>Otherwise the cycle re-enters <code>a</code> before it is recorded, overflowing the call stack.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>Object.is(NaN, NaN)</code> return?</summary><h4>Answer</h4><p><code>true</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why can't <code>JSON.stringify</code> compare <code>{ a: 1, b: 2 }</code> and <code>{ b: 2, a: 1 }</code>?</summary><h4>Answer</h4><p>Different key insertion orders produce different JSON strings.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What Node built-in implements spec-complete deep strict equality?</summary><h4>Answer</h4><p><code>util.isDeepStrictEqual(a, b)</code> (or <code>assert.deepStrictEqual</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What makes <code>new Set([{ n: 1 }])</code> tricky in <code>deepEqual</code>?</summary><h4>Answer</h4><p><code>b.has(v)</code> uses reference equality, so object elements need a structural match fallback.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Start with <code>Object.is</code>, reject <code>null</code>/primitives/mismatched prototypes.</li><li>Track <code>(a -&gt; b)</code> pairs in a <code>WeakMap</code> <em>before</em> recursing to handle cycles.</li><li>Handle <code>Date</code>, <code>RegExp</code>, <code>Array</code>, <code>Map</code> and <code>Set</code> explicitly.</li><li>Verify <code>Object.hasOwn(b, k)</code> so missing keys never match <code>undefined</code>.</li><li>Never use <code>JSON.stringify</code> for deep equality.</li><li>Use <code>util.isDeepStrictEqual</code> in Node tests and cheap <code>===</code> via immutability in React.</li></ul><p><b>The one rule to remember:</b> Compare structure explicitly with a <code>WeakMap</code> cycle guard — and keep <code>deepEqual</code> out of hot React renders.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/equality-coercion.html">== vs ===, type coercion, and the equality results that surprise people</a> <span class="tag Easy">Easy</span></li><li><a href="../js/shallow-deep-copy.html">Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a> <span class="tag Easy">Easy</span></li><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/deep-equal">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/curry-compose-pipe.html"><small>Previous</small>Implement curry, compose and pipe, and know when they help</a><a class="next" href="../js/typed-event-emitter.html"><small>Next</small>Implement a typed EventEmitter with on, off, once and safe emit</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

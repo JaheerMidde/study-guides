@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Polling, long polling, Server-Sent Events and WebSockets compared · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/realtime-polling-sse-ws">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">realtime-polling-sse-ws</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">realtime-polling-sse-ws</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/network">network</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/realtime">realtime</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Polling, long polling, Server-Sent Events and WebSockets compared</h1>
+  <p class="lede">You will be able to compare <b>Short Polling</b>, <b>Long Polling</b>, <b>Server-Sent Events (<code>SSE</code>)</b>, and <b>WebSockets</b> — picking the <b>simplest transport that fits direction, scale, reconnection, and auth</b> (and handling HTTP/1.1's 6-connection cap &amp; backoff).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Compare <b>polling</b>, <b>long polling</b>, <b>SSE</b>, and <b>WebSockets</b>.</li><li>Which one would you pick for <b>LLM token streaming</b>, <b>stock tickers</b>, <b>chat</b>, and <b>collaborative editing</b>?</li><li>What happens when a tab goes offline or gets <b>backgrounded</b> during real-time updates?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Core frontend system-design choice. Interviewers want <b>exact directionality (<code>1-way</code> vs <code>2-way</code>)</b>, <b>SSE's built-in reconnect + <code>Last-Event-ID</code></b>, <b>why <code>EventSource</code> can't send custom headers</b>, <b>HTTP/1.1 tab limits vs HTTP/2</b>, and <b>WebSocket heartbeats + exponential backoff + jitter</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Short polling</dt><dd>Client calls <code>fetch()</code> on a timer (e.g. every <code>5s</code>) — simplest, wastes requests when nothing changed.</dd></div><div><dt>Long polling</dt><dd>Server <b>holds the HTTP request open</b> until new data arrives (or timeout), then client immediately opens a new one.</dd></div><div><dt>Server-Sent Events (SSE)</dt><dd>Standard <b>one-way</b> (<code>server → client</code>) text stream over HTTP (<code>text/event-stream</code>) with built-in auto-reconnect.</dd></div><div><dt><code>Last-Event-ID</code></dt><dd>Header sent <b>automatically</b> by <code>EventSource</code> when reconnecting so the server can replay missed events.</dd></div><div><dt>WebSocket (<code>wss://</code>)</dt><dd><b>Full-duplex two-way</b> persistent TCP socket (<code>client ↔ server</code>) upgraded from HTTP (<code>101 Switching Protocols</code>).</dd></div><div><dt>Heartbeat (<code>ping/pong</code>)</dt><dd>Tiny keep-alive frames confirming a socket isn't silently dead (<b>half-open connection</b> behind a NAT/proxy).</dd></div><div><dt>Backoff + jitter</dt><dd>Reconnecting after <code>1s → 2s → 4s…</code> plus <b>random jitter</b> so a server restart doesn't get crushed by a <b>thundering herd</b>.</dd></div><div><dt>Thundering herd</dt><dd>100,000 dropped clients all reconnecting at the exact same second and knocking the recovering server back down.</dd></div><div><dt>HTTP/1.1 6-connection limit</dt><dd>Over HTTP/1.1, <b>6 open SSE tabs</b> to one domain block <em>all other fetches</em>. <b>HTTP/2</b> multiplexes 100+ streams over 1 connection.</dd></div><div><dt><code>EventSource</code> header trap</dt><dd>Native browser <code>EventSource</code> <b>cannot set custom <code>Authorization</code> headers</b> (uses cookies — or use <code>fetch()</code> streaming).</dd></div><div><dt><code>visibilitychange</code> pause</dt><dd>Slowing/pausing polls when <code>document.hidden === true</code> to save battery and server load.</dd></div><div><dt>Sticky / pub-sub scaling</dt><dd>Because open SSE/WS sockets sit on <em>specific</em> servers, backend nodes coordinate via <b>Redis Pub/Sub</b> or Kafka.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Checking your mailbox, waiting on hold, listening to radio, and a phone call</h4><p>Pick the simplest tool that matches who needs to talk.</p>
+    <ul><li><b>Short polling</b> Walking to the mailbox <b>every 5 minutes</b> even when it's empty.</li><li><b>Long polling</b> Standing next to the postman until a letter arrives, then restarting the wait.</li><li><b>SSE</b> <b>Live radio broadcast</b> — one-way (station → you), auto-tunes back in if the signal drops.</li><li><b>WebSocket</b> <b>Open phone call</b> — both people talk anytime at ultra-low latency (hang up when done).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Updates every 15–60s, low urgency?</b> → <b>Short polling</b> (pause when tab hidden)<small>Short polling</small></div><div><b>2</b> <b>One-way live feed</b> (AI stream, ticker, notification bell)? → <b>SSE</b> (<code>Last-Event-ID</code> + HTTP/2)<small>SSE (one way)</small></div><div><b>3</b> <b>Frequent two-way low-latency</b> (chat, whiteboard, gaming)? → <b>WebSockets</b> (<code>ping/pong</code> + jitter)<small>WebSocket (two ways)</small></div><div><b>4</b> <b>Always pair with:</b> exponential <b>backoff + jitter</b> + <b>REST catch-up</b> after reconnect.<small>Backoff + jitter</small></div></div>
+    <figcaption><b>Rule of thumb:</b> default to the <b>simplest</b> option — <b>Short polling</b> → <b>SSE</b> (for 1-way server push) → <b>WebSockets</b> (only when you genuinely need rapid two-way).</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>Short polling</b> is criminally underrated. If a dashboard refreshes every 30 seconds, <code>setInterval</code> (or TanStack Query <code>refetchInterval</code>) with <code>ETag</code>/<code>304</code> and pausing when <code>document.hidden</code> beats maintaining millions of stateful sockets. <b>Long polling</b> cuts wasted empty responses by holding each request open until data arrives — handy as a legacy fallback, though clunky behind proxies.</p><p><b>Server-Sent Events (<code>SSE</code>)</b> is the modern sweet spot for <b>one-way server → client push</b>: stock tickers, live sports scores, notification bells, and <b>LLM streaming tokens</b> (like ChatGPT). Because it's plain HTTP (<code>text/event-stream</code>), it glides through corporate firewalls, auto-reconnects out of the box, and sends <b><code>Last-Event-ID</code></b> so the server can replay gaps. Watch two gotchas: <b>(1) HTTP/1.1</b> caps concurrent connections at <b>6 per origin</b> (always run SSE on <b>HTTP/2+</b>), and <b>(2) native <code>EventSource</code></b> can't send custom <code>Authorization</code> headers (use cookies or <b><code>fetch()</code> + <code>ReadableStream</code></b>).</p><p><b>WebSockets (<code>wss://</code>)</b> unlock <b>true full-duplex two-way communication</b> with tiny frame overhead — perfect for real-time <b>chat, multiplayer games, and collaborative editors</b>. The price is operational: you build your own <b>heartbeat (<code>ping/pong</code>)</b>, <b>reconnection backoff with jitter</b>, <b>message acks/sequence numbers</b>, and <b>Redis Pub/Sub</b> fan-out across servers.</p><h3>Step 1: Ask: <b>Who initiates messages?</b></h3>
+      <p><b>What:</b> <b>Server → client only?</b> → <b>SSE</b> (or short poll if &gt;10s latency is fine). <b>Frequent client ↔ server both ways?</b> → <b>WebSocket</b>. <b>Why:</b> Avoid paying WebSocket operational complexity for a one-way notification badge or AI text stream.</p>
+      
+  
+  
+  
+  <h4>Real-time transports compared</h4><div class="scroll" tabindex="0" role="region" aria-label="Real-time transports compared"><table>
+  <thead><tr><th scope="col">Transport</th><th scope="col">Direction</th><th scope="col">Protocol</th><th scope="col">Auto-reconnect?</th><th scope="col">Best use case</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Short Polling</b></th><td>Client → Server</td><td>HTTP <code>GET</code></td><td>Yes (timer)</td><td>Admin stats, 15–60s updates</td></tr><tr><th scope="row"><b>Long Polling</b></th><td>Server → Client*</td><td>Held HTTP <code>GET</code></td><td>Manual loop</td><td>Legacy firewall fallback</td></tr><tr><th scope="row"><b>SSE</b></th><td><b>Server → Client</b> (1-way)</td><td>HTTP <code>text/event-stream</code></td><td><b>Yes (<code>Last-Event-ID</code>!)</b></td><td><b>AI streaming</b>, tickers, notifications</td></tr><tr><th scope="row"><b>WebSocket</b></th><td><b>Full-duplex</b> (2-way)</td><td><code>wss://</code> upgraded TCP</td><td><b>No (DIY + jitter)</b></td><td><b>Chat, collaborative docs, games</b></td></tr></tbody></table></div>
+  <p>For <b>AI chat</b>, <b>sending</b> the prompt is one plain <code>POST</code> and <b>streaming</b> the reply back is one <b>SSE</b> stream (<code>fetch</code> + <code>ReadableStream</code>).</p><h3>Step 2: Check <b>HTTP/2</b> and <b>auth</b> before picking SSE</h3>
+      <p><b>What:</b> Confirm <b>HTTP/2+</b> (otherwise 6 open tabs freeze normal <code>fetch()</code> calls) and use <b><code>HttpOnly</code> cookies</b> — or <code>fetch()</code> streaming for <code>Bearer</code> tokens. <b>Why:</b> <code>EventSource</code> doesn't accept custom HTTP headers and only supports <code>GET</code>.</p>
+      
+  
+  
+  
+  <h3>Step 3: Add <b>event IDs / sequence numbers</b> for gap recovery</h3>
+      <p><b>What:</b> SSE uses built-in <b><code>id:</code> + <code>Last-Event-ID</code></b>; WebSockets send <code>seq</code> and fetch missed deltas via REST after reconnect. <b>Why:</b> Every real mobile network drops connections — <b>seamless replay</b> separates toy demos from production UIs.</p>
+      
+  
+  
+  
+  <h3>Step 4: Add <b>exponential backoff + random jitter</b></h3>
+      <p><b>What:</b> <code>delay = Math.min(30000, 1000 * 2 ** attempt) * (0.5 + Math.random())</code>. <b>Why:</b> Prevents <b>thundering herds</b> from re-crashing servers right after a deploy or outage.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test <b>exponential backoff with jitter</b> so reconnect storms spread out evenly:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">nextDelay</span>(attempt, rand = <span class="n">0.5</span>) {
+  <span class="k">const</span> base = Math.<span class="f">min</span>(<span class="n">30000</span>, <span class="n">1000</span> * <span class="n">2</span> ** attempt);
+  <span class="k">return</span> Math.<span class="f">round</span>(base * (<span class="n">0.5</span> + rand));
+}
+console.<span class="f">log</span>([<span class="n">0</span>,<span class="n">1</span>,<span class="n">2</span>,<span class="n">3</span>,<span class="n">6</span>].<span class="f">map</span>(a =&gt; <span class="f">nextDelay</span>(a, <span class="n">0.5</span>)));
+console.<span class="f">log</span>(<span class="s">'jitter range a=2:'</span>, <span class="f">nextDelay</span>(<span class="n">2</span>, <span class="n">0</span>), <span class="s">'to'</span>, <span class="f">nextDelay</span>(<span class="n">2</span>, <span class="n">1</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[ 1000, 2000, 4000, 8000, 30000 ]
+jitter range a=2: 2000 to 6000</pre><p>Exponential growth caps at 30 s, while <b>jitter</b> spreads 100k clients across a 2–6 s window instead of hammering at <code>4000 ms</code> sharp.</p></div>
+  <p><b>Trade-off:</b> Slightly slower recovery for unlucky clients vs dramatically safer server restarts.</p><h3>Step 5: Detect dead sockets (<b>heartbeats</b>) &amp; hidden tabs</h3>
+      <p><b>What:</b> Send periodic <code>ping</code>/<code>pong</code> on WebSockets; pause/slow short polling on <b><code>visibilitychange</code></b> (<code>document.hidden</code>). <b>Why:</b> Catches silent half-open TCP drops and saves phone battery on backgrounded tabs.</p>
+      
+  
+  
+  
+  <h3>Step 6: Think about <b>multi-tab &amp; server scaling</b></h3>
+      <p><b>What:</b> Share 1 SSE/WS connection across tabs via <b><code>SharedWorker</code></b> / <code>BroadcastChannel</code> (leader election); fan out across backend pods with <b>Redis Pub/Sub</b>. <b>Why:</b> Cuts open sockets per user from 8 tabs down to <b>1</b>.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> The simplest, most resilient transport for every real-time UI without over-engineering.</p><p><b>What it does not:</b> Neither SSE nor WebSockets guarantee zero dropped packets across a subway tunnel — you always need reconnect + catch-up logic.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><code>EventSource</code> vs <code>fetch()</code> + <code>ReadableStream</code> (POST + auth headers)</h3><p><b>Why <code>fetch()</code> + <code>ReadableStream</code> often beats <code>EventSource</code> for AI/SPAs:</b> lets you use <b><code>POST</code></b> (send prompt JSON), custom <b><code>Authorization: Bearer</code></b> headers, and <b><code>AbortController</code></b> cancellation cleanly — while keeping SSE's simple <code>data:</code> framing.</p><h3>HTTP/1.1 6-connection cap vs HTTP/2 multiplexing</h3><p><b>Tab fan-out (<code>SharedWorker</code> / Web Locks):</b> one user opening 10 tabs creates <b>10 sockets</b>. Elect <b>1 leader tab</b> via <b>Web Locks API</b> (or <code>SharedWorker</code>) and broadcast events to sibling tabs over <b><code>BroadcastChannel</code></b>.</p><h3>Quick transport picker</h3><ul><li><b>Stats refreshed every 30s.</b> <b>Short polling</b> (+ <code>visibilitychange</code> pause + <code>304</code>).</li><li><b>AI reply / notifications / ticker.</b> <b>SSE</b> (or <code>fetch</code> streaming if <code>POST</code>/headers needed).</li><li><b>Chat / multiplayer / live doc.</b> <b>WebSockets</b> + <code>ping/pong</code> + jitter + REST catch-up.</li></ul><h3>WebSocket heartbeats, backoff + jitter, and sequence gap replay</h3><p><b>HTTP/1.1 connection starvation:</b> opening 6 SSE tabs on HTTP/1.1 deadlocks <em>every other API call</em> on that domain — always verify <b>HTTP/2+</b> in DevTools Protocol column (<code>h2</code>/<code>h3</code>).</p><h3>Cross-tab leader election (<code>BroadcastChannel</code> + Web Locks)</h3><p><b>Don't forget backpressure on fast tickers:</b> batch high-frequency WS updates via <b><code>requestAnimationFrame</code></b> (or throttle <code>100–250ms</code>) so React doesn't re-render 200 times/second.</p>
+  <h4>Production real-time checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Production real-time checklist"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Server restart storm</th><td>Exponential backoff <b>+ random jitter</b></td></tr><tr><th scope="row">Missed messages offline</th><td>SSE <b><code>Last-Event-ID</code></b> or WS <code>seq</code> + REST delta fetch</td></tr><tr><th scope="row">Half-open dead TCP</th><td>Heartbeat <b><code>ping</code>/<code>pong</code></b> timeout</td></tr><tr><th scope="row">10 open tabs per user</th><td><code>BroadcastChannel</code> + leader election / <code>SharedWorker</code></td></tr><tr><th scope="row">200 msg/sec bursts</th><td>Buffer &amp; flush per <b><code>requestAnimationFrame</code></b></td></tr></tbody></table></div>
+  <p>Always verify <b><code>h2</code> / <code>h3</code></b> in DevTools Network Protocol column when using SSE.</p>
+  
+  <h3>Binary / media exception</h3><ul><li><b>Voice / video / ultra-low-latency UDP.</b> Use <b>WebRTC</b> (peer-to-peer UDP) — WebSockets run over TCP where one lost packet stalls the stream (<b>head-of-line blocking</b>).</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools check:</b> Network tab → filter <b><code>WS</code></b> / <b><code>EventStream</code></b>; inspect <b>Messages</b> timeline, <b>Protocol (<code>h2</code>)</b>, and simulate <b>Offline → Online</b>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> es = <span class="k">new</span> <span class="f">EventSource</span>(<span class="s">'/api/events'</span>, { withCredentials: <span class="n">true</span> });
+es.<span class="f">addEventListener</span>(<span class="s">'notification'</span>, e =&gt; <span class="f">renderToast</span>(JSON.<span class="f">parse</span>(e.data)));
+es.onerror = () =&gt; <span class="f">showStatus</span>(<span class="s">'Reconnecting...'</span>); <span class="c">// browser auto-retries!</span></code></pre></div><p><b>You should see:</b> Native <code>EventSource</code> automatically sends <b><code>Last-Event-ID</code></b> on reconnect!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers choose the <b>simplest</b> transport (<code>poll → SSE → WS</code>), cite <b>HTTP/1.1's 6-connection trap</b> and <b><code>EventSource</code> header limits</b>, use <b><code>fetch()</code> streaming for <code>POST</code>/Bearer</b>, and design <b>backoff + jitter, <code>Last-Event-ID</code>/REST catch-up, heartbeats, and <code>BroadcastChannel</code> tab sharing</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events" target="_blank" rel="noopener noreferrer">MDN: Using Server-Sent Events (<code>EventSource</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API" target="_blank" rel="noopener noreferrer">MDN: The WebSocket API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API" target="_blank" rel="noopener noreferrer">MDN: Page Visibility API (<code>visibilitychange</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the raw SSE wire format returned by a server (<code>Content-Type: text/event-stream</code>):</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Resilient WebSocket reconnect + heartbeat</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Resilient WebSocket client sketch: jittered backoff + heartbeat + cleanup</span>
+<span class="k">function</span> <span class="f">createReconnectingSocket</span>(url, onMessage) {
+  <span class="k">let</span> ws, attempt = <span class="n">0</span>, closed = <span class="n">false</span>, timer, pingTimer;
+
+  <span class="k">function</span> <span class="f">connect</span>() {
+    <span class="k">if</span> (closed) <span class="k">return</span>;
+    ws = <span class="k">new</span> <span class="f">WebSocket</span>(url);
+    ws.onopen = () =&gt; {
+      attempt = <span class="n">0</span>;
+      pingTimer = <span class="f">setInterval</span>(() =&gt; {
+        <span class="k">if</span> (ws.readyState === WebSocket.OPEN) ws.<span class="f">send</span>(JSON.<span class="f">stringify</span>({ <span class="k">type</span>: <span class="s">&quot;ping&quot;</span> }));
+      }, <span class="n">25000</span>);
+    };
+    ws.onmessage = e =&gt; {
+      <span class="k">const</span> msg = JSON.<span class="f">parse</span>(e.data);
+      <span class="k">if</span> (msg.<span class="k">type</span> !== <span class="s">&quot;pong&quot;</span>) <span class="f">onMessage</span>(msg);
+    };
+    ws.onclose = () =&gt; {
+      <span class="f">clearInterval</span>(pingTimer);
+      <span class="k">if</span> (closed) <span class="k">return</span>;
+      <span class="k">const</span> base = Math.<span class="f">min</span>(<span class="n">30000</span>, <span class="n">1000</span> * <span class="n">2</span> ** attempt++);
+      <span class="k">const</span> delay = Math.<span class="f">round</span>(base * (<span class="n">0.5</span> + Math.<span class="f">random</span>()));
+      timer = <span class="f">setTimeout</span>(connect, delay);
+    };
+  }
+
+  <span class="f">connect</span>();
+  <span class="k">return</span> () =&gt; { closed = <span class="n">true</span>; <span class="f">clearInterval</span>(pingTimer); <span class="f">clearTimeout</span>(timer); ws?.<span class="f">close</span>(); };
+}
+console.<span class="f">log</span>(<span class="k">typeof</span> createReconnectingSocket);</code></pre></div>
+    
+    <div class="notes"><p><code>attempt = 0</code> resets backoff on <b><code>onopen</code></b> so a flaky blip recovers quickly next time.</p><p><code>pingTimer</code> catches silent half-open TCP drops behind NATs/proxies and stops cleanly on <b><code>onclose</code></b>.</p><p><code>delay = base * (0.5 + Math.random())</code> adds <b>jitter</b> to prevent reconnect thundering herds.</p><p>Returning a <b>cleanup function</b> prevents leaked timers/sockets when a React component unmounts.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Wire format of Server-Sent Events (plain UTF-8 text)</span><button data-copy>Copy</button></div><pre tabindex="0"><code>id: 42
+event: price
+data: {&quot;symbol&quot;:&quot;ACME&quot;,&quot;px&quot;:184.50}
+
+: keep-alive comment
+</code></pre></div>
+    
+    <div class="notes"><p>Every message ends with a <b>blank line (<code>\n\n</code>)</b>; <code>id: 42</code> becomes <b><code>Last-Event-ID: 42</code></b> on auto-reconnect.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/realtime-polling-sse-ws">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why can opening 6 SSE tabs break a site running HTTP/1.1?</h4><p><b>Task:</b> Think about browser per-origin connection pools.</p>
+      <details><summary>Show a hint</summary><p>6-socket limit.</p></details><details><summary>Show the answer</summary><p>HTTP/1.1 limits browsers to <b>6 concurrent connections per origin</b>. All 6 slots fill with SSE streams, <b>blocking every normal <code>fetch()</code></b>. Use <b>HTTP/2+</b> (or share 1 connection via <code>SharedWorker</code>).</p></details></div><div class="exercise"><h4>Exercise 2: Why does ChatGPT-style streaming use <code>fetch()</code> instead of native <code>EventSource</code>?</h4><p><b>Task:</b> What 2 things can <code>EventSource</code> NOT do?</p>
+      <details><summary>Show a hint</summary><p>Method &amp; headers.</p></details><details><summary>Show the answer</summary><p><code>EventSource</code> only supports <b><code>GET</code></b> and <b>cannot send custom headers</b> (like <code>Authorization: Bearer</code>) — <code>fetch()</code> handles <code>POST</code> prompt bodies, auth headers, and <code>AbortController</code> cleanly.</p></details></div><div class="exercise"><h4>Exercise 3: Why add <b>random jitter</b> when reconnecting dropped WebSockets?</h4><p><b>Task:</b> What happens when a server restarts and 50,000 clients all retry at <code>2000ms</code>?</p>
+      <details><summary>Show a hint</summary><p>Spike vs spread.</p></details><details><summary>Show the answer</summary><p>A <b>thundering herd</b> knocks the recovering server straight back down. Random jitter spreads retries smoothly over a window.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> WebSockets are always better than SSE or polling.</p><p><b>Reality:</b> False — WS adds heartbeats, manual reconnect, and stateful scaling; <b>SSE</b> and <b>polling</b> win when simpler fits.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Native <code>EventSource</code> lets you pass <code>Authorization: Bearer ...</code> headers.</p><p><b>Reality:</b> False — no custom headers (<code>GET</code> + cookies only); use <b><code>fetch()</code> streaming</b> if you need headers or <code>POST</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> SSE works identically on HTTP/1.1 and HTTP/2.</p><p><b>Reality:</b> False — HTTP/1.1 caps <b>6 connections per origin</b>, starving tabs; <b>HTTP/2+</b> multiplexes cleanly.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> WebSockets auto-reconnect when Wi-Fi drops.</p><p><b>Reality:</b> False — you must write <b>backoff + jitter + gap replay</b> yourself.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> WebSockets use UDP for gaming speed.</p><p><b>Reality:</b> False — WebSockets run over <b>TCP</b> (for real-time UDP media/voice, use <b>WebRTC</b>).</p></div><h3>Mistakes to avoid</h3><ul><li>Reaching for WebSockets for a one-way notification badge or AI text stream.</li><li>Reconnecting sockets in a tight fixed loop (<code>setTimeout(connect, 1000)</code>) with no backoff or jitter.</li><li>Leaving short polling hammering servers in hidden background tabs.</li><li>Skipping event IDs / REST catch-up after reconnect.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I pick the simplest transport that satisfies direction and latency. If updates can lag 15 to 60 seconds, short polling with ETag and pausing when document.hidden wins because it's stateless and trivial to scale. For low-latency one-way server-to-client updates like stock tickers, notifications, or AI token streaming, I pick Server-Sent Events over HTTP/2 — you get native firewall friendliness, automatic reconnect, and Last-Event-ID replay. I watch two SSE traps: HTTP/1.1's 6-connection limit per origin and EventSource not supporting POST or custom Authorization headers, which is why AI apps often use fetch with ReadableStream. I reach for WebSockets only when I need frequent two-way communication like chat or collaborative editing, adding heartbeats, exponential backoff with jitter to avoid thundering herds, sequence-based catch-up after reconnect, and BroadcastChannel tab sharing so ten open tabs don't hold ten sockets.</p><p>For high-frequency market ticks I also batch incoming frames with requestAnimationFrame so React doesn't choke re-rendering 200 times a second, and mention WebRTC if ultra-low-latency audio/video/UDP is needed.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <b>SSE</b> and <b>WebSockets</b> in one sentence?</summary><p>SSE is <b>one-way</b> over plain HTTP with built-in reconnect &amp; <code>Last-Event-ID</code>; WebSockets are <b>full-duplex two-way</b> over upgraded TCP where you manage reconnect &amp; heartbeats yourself.</p></details><details><summary>How do you send <b><code>POST</code> + <code>Authorization</code> header</b> with SSE?</summary><p>Use <b><code>fetch()</code></b> and read chunks from <code>res.body.getReader()</code> (parsing <code>data:</code> lines).</p></details><details><summary>How do multiple open tabs share <b>one</b> real-time socket?</summary><p>Use a <b><code>SharedWorker</code></b> (where supported) or <b>leader election via Web Locks + <code>BroadcastChannel</code></b>.</p></details><details><summary>What is a <b>half-open WebSocket</b> and how do you catch it?</summary><p>TCP thinks the socket is alive after a silent network drop — periodic <b><code>ping</code>/<code>pong</code> heartbeats</b> with a timeout detect and reconnect it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which built-in browser API auto-sends <b><code>Last-Event-ID</code></b> on reconnect?</summary><h4>Answer</h4><p><b><code>EventSource</code></b> (Server-Sent Events).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which transport should you pick for <b>one-way LLM token streaming</b>?</summary><h4>Answer</h4><p><b>SSE</b> (typically via <code>fetch()</code> + <code>ReadableStream</code> for <code>POST</code> + <code>Bearer</code> headers).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why do you add <b>random jitter</b> to reconnect backoff?</summary><h4>Answer</h4><p>Prevents a <b>thundering herd</b> of clients slamming a recovering server at the exact same millisecond.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How many concurrent connections per origin does <b>HTTP/1.1</b> allow?</summary><h4>Answer</h4><p><b>6</b> (starving tabs if you run SSE without HTTP/2).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which API tells you when a user switches away from a tab so you can pause polling?</summary><h4>Answer</h4><p><b>Page Visibility API</b> (<code>visibilitychange</code> / <code>document.hidden</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Does native <code>WebSocket</code> automatically reconnect after a drop?</summary><h4>Answer</h4><p><b>No</b> — you must implement backoff + jitter + catch-up.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Simplest wins:</b> Short poll (<code>15–60s</code>) → <b>SSE</b> (<code>1-way</code>) → <b>WebSocket</b> (<code>2-way</code>).</li><li><b>SSE traps:</b> needs <b>HTTP/2+</b> (beats HTTP/1.1 6-tab limit); <code>EventSource</code> has no <code>POST</code>/custom headers (<b>fix: <code>fetch</code> stream</b>).</li><li><b>Production resilience:</b> <b><code>Last-Event-ID</code> / <code>seq</code> catch-up</b>, <b>heartbeat <code>ping/pong</code></b>, <b>backoff + jitter</b>.</li><li><b>Scale smart:</b> pause polls on <code>visibilitychange</code>, share 1 socket across tabs (<code>BroadcastChannel</code>), batch bursts via <b><code>rAF</code></b>.</li><li>Backend multi-pod fan-out needs <b>Redis Pub/Sub</b> (or Kafka/NATS).</li><li>For voice/video/UDP without TCP head-of-line blocking, use <b>WebRTC</b>.</li></ul><p><b>The one rule to remember:</b> Start with polling, step up to SSE for one-way push, and use WebSockets only when two-way traffic earns the extra ops cost.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../method/design-chat-app.html">Design a chat application: ordering, delivery state and offline</a> <span class="tag Hard">Hard</span></li><li><a href="../method/design-realtime-dashboard.html">Design a real-time dashboard with many live widgets</a> <span class="tag Hard">Hard</span></li><li><a href="../design/offset-vs-cursor-pagination.html">Offset vs cursor pagination, and which one a feed needs</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/realtime-polling-sse-ws">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/offset-vs-cursor-pagination.html"><small>Previous</small>Offset vs cursor pagination, and which one a feed needs</a><a class="next" href="../design/lazy-loading-code-splitting.html"><small>Next</small>Lazy loading and code splitting: what to defer, and how</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ registerGuide("use-transition-deferred", {
   title: "useTransition and useDeferredValue: keeping typing responsive",
   concepts: ["react", "concurrent rendering", "useTransition", "useDeferredValue", "performance"],
   goal: "You will be able to explain why typing into a search box can feel laggy when a big list re-renders on every key, what 'urgent' and 'non-urgent' updates mean in React, and how `useTransition` and `useDeferredValue` keep the input smooth while the slow part catches up.",
+  verified: "2026-12-20",
   expects: "The interviewer wants a clear mental model, not just the hook names. Explain urgent versus non-urgent updates, show which hook to use when you own the setter and which when you only receive a value, and say how they differ from debouncing.",
   ask: [
     "Why does typing lag when each key press filters a 20,000-item list?",

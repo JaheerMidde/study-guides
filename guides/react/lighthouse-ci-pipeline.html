@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Build a Lighthouse CI pipeline engineers trust instead of ignoring · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/lighthouse-ci-pipeline">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">lighthouse-ci-pipeline</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">lighthouse-ci-pipeline</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/lighthouse">lighthouse</a><a class="tag chip concept-chip" href="../../index.html#/tag/ci">ci</a><a class="tag chip concept-chip" href="../../index.html#/tag/core-web-vitals">core-web-vitals</a><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a></p>
+  <h1>Build a Lighthouse CI pipeline engineers trust instead of ignoring</h1>
+  <p class="lede">You will be able to explain what Lighthouse and Lighthouse CI are, why a naive setup produces noisy results that everyone learns to ignore, and how to build a pipeline whose failures are rare, real and easy to act on: multiple runs, stable metrics, sensible budgets and clear reports.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does Lighthouse measure, and what does Lighthouse CI add?</li><li>Why does the performance score change between runs of the same commit?</li><li>Which assertions would you fail the build on, and which would only warn?</li><li>How do you connect lab results in CI to what real users experience?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer is testing judgement more than tools. They want to hear that lab tests vary from run to run, that a red build must mean something, and that CI results are compared with real-user data. Explain the setup simply, then explain how you keep people trusting it.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Lighthouse</dt><dd>A tool built into Chrome that loads a page in a controlled way and reports performance, accessibility, SEO and best-practice scores.</dd></div><div><dt>Lighthouse CI (LHCI)</dt><dd>A command-line tool (<code>@lhci/cli</code>) that runs Lighthouse automatically on every pull request and can fail the build when results get worse.</dd></div><div><dt>Lab data</dt><dd>Measurements from a test run on a known machine and network, such as Lighthouse. Repeatable, but not real users.</dd></div><div><dt>Field data</dt><dd>Measurements from real users' browsers, collected by RUM tools or Chrome's CrUX report.</dd></div><div><dt>Variance</dt><dd>How much results change between runs of the same code, because of CPU load, network jitter or timers.</dd></div><div><dt>Median run</dt><dd>Running Lighthouse several times (for example 5) and using the middle result, which ignores one-off slow or fast runs.</dd></div><div><dt>Assertion</dt><dd>A rule in the LHCI config, such as 'LCP must be under 2,500 ms', that marks the run as passed, warned or failed.</dd></div><div><dt>Performance budget</dt><dd>An agreed limit, such as 'no more than 170 kB of JavaScript' or 'LCP under 2.5 s', that the team commits to keep.</dd></div><div><dt>Total Blocking Time (TBT)</dt><dd>How long the main thread was blocked during load in the lab. It is the lab stand-in for INP, which needs real user input.</dd></div><div><dt>Throttling</dt><dd>Slowing the CPU and network on purpose to imitate a mid-range phone, so results reflect real users instead of a fast laptop.</dd></div><div><dt>lighthouserc</dt><dd>The config file (<code>lighthouserc.js</code> or <code>.json</code>) that lists URLs, number of runs, assertions and where to upload reports.</dd></div><div><dt>Flaky check</dt><dd>A check that sometimes fails on unchanged code. Flaky checks teach people to click Retry and ignore results.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A bathroom scale that shows a different weight every time you step on it</h4><p>If your scale says 70, then 73, then 68 within a minute, you stop believing it. Weigh three or five times and take the middle number, use a decent scale, and only worry when the trend really moves.</p>
+    <ul><li><b>One Lighthouse run</b> Stepping on the scale once.</li><li><b>Median of 5 runs</b> Weighing five times and taking the middle number.</li><li><b>Dedicated, stable runner</b> Always using the same good scale on a hard floor.</li><li><b>Field data from real users</b> How your clothes actually fit, which is what really matters.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Pick 3 to 5 key pages and test a production build<small>production build</small></div><div><b>2</b> Run Lighthouse several times per page and use the median<small>median of runs</small></div><div><b>3</b> Assert on a few stable metrics and budgets; warn on the rest<small>few hard fails</small></div><div><b>4</b> Post a clear report link on the pull request<small>clear report</small></div><div><b>5</b> Compare with real-user data and adjust budgets over time<small>check against field</small></div></div>
+    <figcaption>Test a production build of a few key pages, run Lighthouse several times and use the median, fail only on a small set of stable metrics and budgets, warn on the rest, show a clear report on every pull request, and keep checking that the lab matches real-user data.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Lighthouse loads a page on a simulated mid-range phone and slow network, then reports metrics like Largest Contentful Paint (when the main content appears), Total Blocking Time (how long the page was too busy to respond) and Cumulative Layout Shift (how much things jump around), plus an overall score. Lighthouse CI runs that automatically for every pull request and can fail the build if things get worse. The idea is simple: catch a slow change before it reaches users.</p><p>The problem is that a single run is noisy. CI machines share CPUs, networks jitter, and the same commit can score 92 on one run and 78 on the next. If the build fails randomly, engineers learn to press Retry, then to ignore the check, and soon it is turned off. So the first job is reducing noise: run each URL several times (3 to 5) and use the median, use a consistent runner, test a production build rather than a dev server, and assert on concrete metrics such as LCP, TBT, CLS and JavaScript size rather than the overall score, which combines many things.</p><p>The second job is making failures meaningful. Fail the build only on a few rules the team agreed on, for example LCP under 2.5 s on the product page, CLS under 0.1, and a JavaScript budget, and make everything else a warning. Post the report link in the pull request so people can see exactly what got worse. Finally, remember Lighthouse is a lab test. It cannot measure INP because nobody is clicking, and it does not know your users' phones. Compare the lab numbers with field data from real users (RUM or CrUX) and adjust budgets when they disagree.</p><h3>Step 1: Choose a few pages that matter</h3>
+      <p><b>What:</b> Pick 3 to 5 URLs that represent the business: home, a listing page, a product page, the cart. Testing 40 pages makes the pipeline slow and noisy without adding much. <b>Why:</b> Use stable test data (a fixed product id) so content does not change between runs.</p>
+      
+  
+  
+  
+  <h3>Step 2: Test a production build the same way every time</h3>
+      <p><b>What:</b> Configure <code>startServerCommand: 'npm run start'</code> after <code>npm run build</code>, so LHCI tests real minified code. Use the same runner type for every job, and keep Lighthouse's default simulated throttling so results reflect a mid-range phone. <b>Why:</b> Never test <code>next dev</code> or a dev server: it is unminified and much slower, so the numbers mean nothing.</p>
+      
+  
+  
+  
+  <h3>Step 3: Run several times and use the median</h3>
+      <p><b>What:</b> Set <code>numberOfRuns: 5</code> in <code>collect</code>. LHCI then uses a representative run for assertions, which removes most one-off spikes. <b>Why:</b> This one setting usually turns a flaky check into a trustworthy one.</p>
+      
+  
+  
+  
+  <h4>Single run versus median of five</h4><div class="scroll" tabindex="0" role="region" aria-label="Single run versus median of five"><table>
+  <thead><tr><th scope="col">Run</th><th scope="col">LCP (ms)</th></tr></thead>
+  <tbody><tr><th scope="row">1</th><td>2900</td></tr><tr><th scope="row">2</th><td>2410</td></tr><tr><th scope="row">3</th><td>2380</td></tr><tr><th scope="row">4</th><td>3600 (noisy neighbour on the CI machine)</td></tr><tr><th scope="row">5</th><td>2450</td></tr><tr><th scope="row">Median</th><td>2450</td></tr></tbody></table></div>
+  <p>A single run could have reported 3600 ms and failed the build for nothing.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Calculate the median of five runs and compare it with one unlucky run:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> runs = [<span class="n">2900</span>, <span class="n">2410</span>, <span class="n">2380</span>, <span class="n">3600</span>, <span class="n">2450</span>];
+<span class="k">const</span> sorted = [...runs].<span class="f">sort</span>((a, b) =&gt; a - b);
+console.<span class="f">log</span>(<span class="s">'single run could say:'</span>, runs[<span class="n">3</span>], <span class="s">'ms'</span>);
+console.<span class="f">log</span>(<span class="s">'median of 5 runs:'</span>, sorted[<span class="n">2</span>], <span class="s">'ms'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">single run could say: 3600 ms
+median of 5 runs: 2450 ms</pre><p>The median ignores the one noisy run, so the build only fails when the page really got slower.</p></div>
+  <h3>Step 4: Assert on a few stable rules</h3>
+      <p><b>What:</b> Fail (<code>error</code>) on: <code>largest-contentful-paint</code> max 2500 ms, <code>cumulative-layout-shift</code> max 0.1, <code>total-blocking-time</code> max 300 ms, and a resource budget for script size. Warn (<code>warn</code>) on the overall score and on audits that are informative but noisy. <b>Why:</b> Agree the numbers with the team, starting from today's values plus a small margin, then tighten over time.</p>
+      
+  
+  
+  
+  <h4>What to fail on and what to warn on</h4><div class="scroll" tabindex="0" role="region" aria-label="What to fail on and what to warn on"><table>
+  <thead><tr><th scope="col">Check</th><th scope="col">Level</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Largest Contentful Paint (max 2500 ms)</th><td>error</td><td>Core Web Vital, fairly stable with median runs</td></tr><tr><th scope="row">Cumulative Layout Shift (max 0.1)</th><td>error</td><td>Very stable in the lab, real user pain</td></tr><tr><th scope="row">Total Blocking Time (max 300 ms)</th><td>error</td><td>Lab stand-in for INP</td></tr><tr><th scope="row">JavaScript size budget</th><td>error</td><td>Completely stable, catches bundle mistakes</td></tr><tr><th scope="row">Overall performance score</th><td>warn</td><td>Combines many metrics, moves more between runs</td></tr><tr><th scope="row">Individual best-practice audits</th><td>warn</td><td>Useful hints, not worth blocking a release</td></tr></tbody></table></div>
+  <p>Few errors, many warnings. Every error must be something the team agreed to stop the line for.</p><h3>Step 5: Make the result easy to act on</h3>
+      <p><b>What:</b> Upload reports (to an LHCI server or temporary public storage) and post a status check with a link on the pull request. Show the change compared with the main branch, not just a score. <b>Why:</b> A failure should answer 'what got worse, on which page, by how much' in one click.</p>
+      
+  
+  
+  
+  <h3>Step 6: Connect the lab to real users</h3>
+      <p><b>What:</b> Collect field Core Web Vitals with a RUM library such as <code>web-vitals</code>, or check CrUX. Every month, compare: if field LCP is much worse than lab LCP, your lab setup is too generous (for example, the test page has no ads or personalisation). <b>Why:</b> Lighthouse has no INP. Use TBT as an early warning in CI, and INP from the field as the real measure.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A performance check that rarely fails without reason, so when it is red, engineers stop and fix the regression instead of pressing Retry.</p><p><b>What it does not:</b> Lighthouse CI does not guarantee good real-user performance. It catches regressions in the lab; field data tells you how users actually experience the site.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Measuring trust: failure and retry-pass rates</h3><p>Once you're comfortable with the setup, treat trust as the metric. Track how often the check fails, how often failures are 'retried and passed', and how often a real regression slipped through. A high retry-pass rate means the check is too noisy.</p><h3>Budgets with owners and review dates</h3><p>Give budgets an owner and a review date. Budgets set once and never revisited either block everything or catch nothing.</p><h3>Historical results to catch slow drift</h3><p>Store historical results (an LHCI server) so you can see slow drift. Many small regressions under the threshold add up to a big one over a quarter.</p><h3>Closing the loop between field alerts and CI assertions</h3><p>Pair lab and field: alert on field Core Web Vitals per route from RUM, and when the field degrades without a CI failure, add an assertion that would have caught it.</p><h3>Is our check trustworthy?</h3><ul><li><b>Run main 5 times.</b> If the same commit passes and fails, add runs or loosen noisy assertions.</li><li><b>Count retries.</b> Frequent 'retry fixed it' means people will soon ignore it.</li><li><b>Compare with field.</b> Lab and field LCP should tell a similar story.</li></ul>
+  <h4>Why Lighthouse CI gets ignored, and the fix</h4><div class="scroll" tabindex="0" role="region" aria-label="Why Lighthouse CI gets ignored, and the fix"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Same commit passes and fails</th><td>Single runs on noisy machines</td><td>5 runs, median, consistent runner</td></tr><tr><th scope="row">Scores far worse than production</th><td>Testing a dev server</td><td>Build and start a production server</td></tr><tr><th scope="row">Builds fail on harmless audits</th><td>Everything set to error</td><td>Few errors, many warnings</td></tr><tr><th scope="row">Nobody knows what broke</th><td>No report link or comparison</td><td>Post report and diff against main on the PR</td></tr><tr><th scope="row">CI green but users unhappy</th><td>Lab does not match real conditions</td><td>Compare with RUM or CrUX; adjust pages and budgets</td></tr></tbody></table></div>
+  <p>The goal is not maximum strictness. It is that a red check is always worth stopping for.</p>
+  
+  <h3>Lab versus field</h3><ul><li><b>Lab (Lighthouse).</b> Repeatable, runs before release, has TBT but no INP.</li><li><b>Field (RUM, CrUX).</b> Real users and devices, has INP, but only after release.</li></ul>
+  <h3>What to measure</h3><ul><li>Retry-pass rate of the Lighthouse CI check.</li><li>Gap between lab LCP in CI and field LCP at the 75th percentile.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> failures = <span class="n">20</span>;
+<span class="k">const</span> passedOnRetry = <span class="n">14</span>;
+console.<span class="f">log</span>(<span class="s">'retry-pass rate:'</span>, Math.<span class="f">round</span>((passedOnRetry / failures) * <span class="n">100</span>) + <span class="s">'%'</span>);</code></pre></div><p><b>You should see:</b> <code>retry-pass rate: 70%</code>. Most failures were noise, so engineers will stop trusting the check until it is fixed.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A senior answer reduces noise (production build, median of several runs, stable runner), fails only on agreed, stable rules, makes reports easy to act on, measures trust itself, and keeps the lab honest by comparing it with field data.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer">Lighthouse CI: Getting Started</a></li><li><a href="https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md" target="_blank" rel="noopener noreferrer">Lighthouse CI: Configuration (assertions and collect)</a></li><li><a href="https://developer.chrome.com/docs/lighthouse/performance/performance-scoring" target="_blank" rel="noopener noreferrer">Lighthouse: Score variability</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Why the median matters, in numbers:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: lighthouserc.js with median runs, few hard fails and warnings</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// lighthouserc.js</span>
+module.exports = {
+  ci: {
+    collect: {
+      startServerCommand: <span class="s">'npm run start'</span>,     <span class="c">// production server, after npm run build</span>
+      url: [
+        <span class="s">'http://localhost:3000/'</span>,
+        <span class="s">'http://localhost:3000/laptops'</span>,
+        <span class="s">'http://localhost:3000/laptops/demo-product'</span>,
+      ],
+      numberOfRuns: <span class="n">5</span>,                         <span class="c">// use a representative (median) run</span>
+    },
+    assert: {
+      assertions: {
+        <span class="c">// Hard fails: agreed with the team, stable with 5 runs</span>
+        <span class="s">'largest-contentful-paint'</span>: [<span class="s">'error'</span>, { maxNumericValue: <span class="n">2500</span> }],
+        <span class="s">'cumulative-layout-shift'</span>: [<span class="s">'error'</span>, { maxNumericValue: <span class="n">0.1</span> }],
+        <span class="s">'total-blocking-time'</span>: [<span class="s">'error'</span>, { maxNumericValue: <span class="n">300</span> }],
+        <span class="s">'resource-summary:script:size'</span>: [<span class="s">'error'</span>, { maxNumericValue: <span class="n">170000</span> }],
+        <span class="c">// Warnings: useful, but too noisy or minor to block a merge</span>
+        <span class="s">'categories:performance'</span>: [<span class="s">'warn'</span>, { minScore: <span class="n">0.9</span> }],
+        <span class="s">'uses-responsive-images'</span>: <span class="s">'warn'</span>,
+      },
+    },
+    upload: {
+      target: <span class="s">'temporary-public-storage'</span>,      <span class="c">// or your own LHCI server for history</span>
+    },
+  },
+};
+
+<span class="c">// .github/workflows/lighthouse.yml (steps)</span>
+<span class="c">// - run: npm ci</span>
+<span class="c">// - run: npm run build</span>
+<span class="c">// - run: npx @lhci/cli autorun</span></code></pre></div>
+    
+    <div class="notes"><p><code>startServerCommand</code> starts the production server, so Lighthouse measures the real minified build.</p><p>Three representative URLs are tested with fixed demo data, which keeps content the same between runs.</p><p><code>numberOfRuns: 5</code> runs each page five times and uses a representative run, which removes most noise.</p><p>Only four agreed rules are errors; the overall score and minor audits are warnings, so a red build always means a real regression.</p><p><code>upload</code> makes a report link available for every pull request, so people can see what changed.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: One unlucky run versus the median</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> runs = [<span class="n">2900</span>, <span class="n">2410</span>, <span class="n">2380</span>, <span class="n">3600</span>, <span class="n">2450</span>]; <span class="c">// LCP in ms, same commit</span>
+<span class="k">const</span> sorted = [...runs].<span class="f">sort</span>((a, b) =&gt; a - b);
+console.<span class="f">log</span>(<span class="s">'single run could say:'</span>, runs[<span class="n">3</span>], <span class="s">'ms'</span>);
+console.<span class="f">log</span>(<span class="s">'median of 5 runs:'</span>, sorted[<span class="n">2</span>], <span class="s">'ms'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>single run could say: 3600 ms
+median of 5 runs: 2450 ms</samp></pre>
+    <div class="notes"><p>With a 2,500 ms budget, the single run fails the build for nothing; the median correctly passes.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/lighthouse-ci-pipeline">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does it flip between red and green?</h4><p><b>Task:</b> The same commit passes and fails Lighthouse CI on different runs. What are the first two changes you make?</p>
+      <details><summary>Show a hint</summary><p>Think about noise.</p></details><details><summary>Show the answer</summary><p>Run each URL 5 times and use the median, and make sure it tests a production build on a consistent runner. Then check that the failing assertion is a stable metric, not the overall score.</p></details></div><div class="exercise"><h4>Exercise 2: Which metric for responsiveness?</h4><p><b>Task:</b> A colleague wants to assert on INP in Lighthouse CI. What do you tell them?</p>
+      <details><summary>Show a hint</summary><p>What does INP need that a lab test does not have?</p></details><details><summary>Show the answer</summary><p>INP needs real user interactions, so Lighthouse cannot measure it during a page load. Use Total Blocking Time as the lab stand-in, and track INP from real users.</p></details></div><div class="exercise"><h4>Exercise 3: CI is green but users complain</h4><p><b>Task:</b> CI LCP is 1.8 s, but field LCP at the 75th percentile is 4.2 s. Name two likely reasons.</p>
+      <details><summary>Show a hint</summary><p>How is the test page different from real visits?</p></details><details><summary>Show the answer</summary><p>For example: the test page has no ads, third-party scripts or personalisation; real users have slower phones or networks than the throttling assumes; or the tested URL is not the most visited one. Make the test closer to reality and adjust budgets.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A single Lighthouse run is accurate.</p><p><b>Reality:</b> Results vary between runs. Use the median of several runs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The overall score is the best thing to assert on.</p><p><b>Reality:</b> It combines many metrics and moves more. Assert on specific metrics and budgets.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Lighthouse measures INP.</p><p><b>Reality:</b> It cannot, because there is no real user input. It reports TBT as a lab proxy.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Stricter rules mean better performance.</p><p><b>Reality:</b> Too many hard failures cause noise, retries and an ignored check.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A green Lighthouse CI means users are happy.</p><p><b>Reality:</b> It is lab data. Confirm with field data from real users.</p></div><h3>Mistakes to avoid</h3><ul><li>Running Lighthouse against a dev server.</li><li>Using a single run per URL.</li><li>Failing the build on the overall score.</li><li>Testing dozens of pages and making the pipeline slow.</li><li>Never comparing CI results with real-user data.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Lighthouse measures a page load in a controlled lab, and Lighthouse CI runs it on every pull request so regressions are caught before release. The trap is noise: a single run on a shared CI machine can swing a lot, people learn to retry, and the check gets ignored. So I test a production build of a few representative pages with stable data, run each URL five times and use the median, and assert on specific stable metrics, LCP, CLS, TBT and a JavaScript budget, as errors, while the overall score and minor audits are warnings. Every pull request gets a report link showing what changed. Because Lighthouse is lab data and cannot measure INP, I compare it with field Core Web Vitals from RUM or CrUX and adjust pages and budgets when they disagree. I also track the check's retry-pass rate, because trust is the real goal.</p><p>Close with: the aim is a check where red always means stop, not maximum strictness.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does numberOfRuns do?</summary><p>Runs Lighthouse several times per URL and uses a representative run for assertions, reducing noise.</p></details><details><summary>Why not test every page?</summary><p>It makes the pipeline slow and noisy. A few representative pages catch most regressions.</p></details><details><summary>How do you set the first budgets?</summary><p>Start from current median values plus a small margin, so the check passes today and catches regressions, then tighten over time.</p></details><details><summary>What is the difference between lab and field data?</summary><p>Lab is a controlled test before release; field is real users after release. You need both.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why use the median of several Lighthouse runs?</summary><h4>Answer</h4><p>Single runs are noisy; the median ignores one-off slow or fast runs.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which metric does Lighthouse use in place of INP?</summary><h4>Answer</h4><p>Total Blocking Time (TBT).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which LHCI setting controls how many times each URL is tested?</summary><h4>Answer</h4><p><code>numberOfRuns</code> in <code>collect</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Should Lighthouse CI test a dev server?</summary><h4>Answer</h4><p>No, a production build.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Name a metric that is very stable in the lab and good to fail on.</summary><h4>Answer</h4><p>Cumulative Layout Shift, or a JavaScript size budget.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where do you get field Core Web Vitals?</summary><h4>Answer</h4><p>RUM (for example the web-vitals library) or Chrome's CrUX report.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Test a production build of a few key pages with stable data.</li><li>Run several times and use the median to remove noise.</li><li>Fail only on agreed, stable metrics; warn on the rest.</li><li>Compare lab results with real-user field data.</li><li>Post a clear report link on each pull request.</li><li>Track the retry-pass rate as a measure of trust.</li></ul><p><b>The one rule to remember:</b> Fewer, stabler, agreed checks; red must always mean stop.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../react/lcp-38s-nextjs-pdp.html">Break down and fix a 3.8 s LCP on a Next.js App Router product page</a> <span class="tag Hard">Hard</span></li><li><a href="../react/tame-third-party-scripts.html">Third-party scripts own 60% of main-thread time: tame them without losing the business</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/testing-and-quality">Testing and quality</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/lighthouse-ci-pipeline">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/optimistic-add-to-cart-server-actions.html"><small>Previous</small>Optimistic add-to-cart with Server Actions: races, rollback and double submits</a><a class="next" href="../modern-react/state.html"><small>Next</small>Why did my state not update immediately?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

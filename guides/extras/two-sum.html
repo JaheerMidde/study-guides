@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Two Sum, and what a hash map buys you · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/two-sum">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">two-sum</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">two-sum</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/hash-map">hash map</a><a class="tag chip concept-chip" href="../../index.html#/tag/big-o">big o</a><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/arrays">arrays</a></p>
+  <h1>Two Sum, and what a hash map buys you</h1>
+  <p class="lede">You will be able to solve Two Sum (find two numbers in an array that add up to a target) first with the simple nested-loop approach, then with a hash map in one pass, explain in plain words why the hash map turns O(n²) work into O(n), and handle edge cases like duplicates and no answer.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Given [2, 7, 11, 15] and target 9, return the indexes of the two numbers that sum to 9.</li><li>What is the time complexity of checking every pair?</li><li>How does a hash map make it O(n)?</li><li>What if the same number appears twice, or there is no answer?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a warm-up algorithm question. Interviewers want to hear you start with the brute force, state its cost, then improve it with a Map by remembering what you have seen, and talk about time versus memory and edge cases. Clear reasoning matters more than speed.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Two Sum</dt><dd>Find two different positions i and j in an array whose values add up to a target.</dd></div><div><dt>Brute force</dt><dd>Trying every possible pair; simple but slow for big inputs.</dd></div><div><dt>Big O</dt><dd>A way to describe how work grows with input size n, ignoring constants.</dd></div><div><dt>O(n²)</dt><dd>Work grows with the square of n: 10× more items means about 100× more work.</dd></div><div><dt>O(n)</dt><dd>Work grows in proportion to n: one pass through the array.</dd></div><div><dt>Hash map (Map)</dt><dd>A structure that stores key → value pairs and finds a key in about constant time.</dd></div><div><dt>Complement</dt><dd>The number you need to reach the target: target − current value.</dd></div><div><dt>One pass</dt><dd>Going through the array once, checking and storing as you go.</dd></div><div><dt>Space complexity</dt><dd>How much extra memory an algorithm uses; the Map version uses O(n).</dd></div><div><dt>Trade-off</dt><dd>Using more memory to save time, a very common pattern.</dd></div><div><dt>Two pointers</dt><dd>An alternative for sorted arrays: one pointer at each end moving inward, O(n) time and O(1) extra space.</dd></div><div><dt>Edge case</dt><dd>Unusual input such as duplicates, negatives, no solution or a very small array.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Finding a dance partner by height</h4><p>Brute force is asking every pair of people 'do your heights add up to 340 cm?'. The hash map way is keeping a guest book: each new arrival checks the book for someone of exactly the height they need, and if nobody is there, writes their own height in the book and waits.</p>
+    <ul><li><b>Brute force</b> Checking every pair of people.</li><li><b>Complement</b> The partner height each person needs.</li><li><b>Map</b> The guest book you can search instantly.</li><li><b>One pass</b> Each person arrives once, checks, and signs.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Brute force: check every pair i &lt; j (O(n²))<small>brute force first</small></div><div><b>2</b> Improve: for each number, the complement is target − num<small>complement</small></div><div><b>3</b> If the complement is already in the Map, return both indexes<small>Map lookup</small></div><div><b>4</b> Otherwise store num → index and continue<small>one pass</small></div><div><b>5</b> Return null (or an empty result) if no pair exists<small>edge cases</small></div></div>
+    <figcaption>Brute force checks every pair, which is O(n²). Instead, walk the array once: for each value, look up target − value in a Map of values seen so far; if it is there, you have the pair, otherwise store the value with its index. That is O(n) time and O(n) extra memory.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start simple: for every index i, try every later index j and check whether nums[i] + nums[j] equals the target. It is correct and easy to explain, but it compares about n²/2 pairs. With 10 items that is 45 checks; with 100,000 items it is about 5 billion, far too slow. Saying this out loud shows the interviewer you understand cost before optimising.</p><p>The key insight is that for each number you already know exactly which partner you need: the complement, target − num. The slow part of brute force is searching for that partner. A Map answers 'have I seen value x, and where?' in about constant time. So walk the array once: for each num at index i, compute the complement; if the Map has it, return [map.get(complement), i]; otherwise store map.set(num, i) and move on. Each element is looked at once, so the time is O(n), at the cost of O(n) memory for the Map.</p><p>Check the edge cases. Checking the Map before storing the current number prevents using the same element twice (target 6 with [3] should not return [0, 0]), while still handling duplicates correctly ([3, 3] with target 6 returns [0, 1]). Negative numbers and zero work without changes. If no pair exists, return null or an empty array as agreed. If the array is already sorted, two pointers at both ends give O(n) time with O(1) extra space, a good follow-up answer.</p><h3>Step 1: Say the brute force</h3>
+      <p><b>What:</b> <code>for (let i = 0; i &lt; n; i++) for (let j = i + 1; j &lt; n; j++) if (nums[i] + nums[j] === target) return [i, j];</code> Time O(n²), space O(1). <b>Why:</b> A correct baseline and a cost to beat.</p>
+      
+  
+  
+  
+  <h3>Step 2: Find the bottleneck</h3>
+      <p><b>What:</b> The inner loop searches for one specific value, target − nums[i]. Searching is what a hash map is good at. <b>Why:</b> Naming the bottleneck explains the optimisation.</p>
+      
+  
+  
+  
+  <h3>Step 3: One-pass Map</h3>
+      <p><b>What:</b> <code>const seen = new Map(); for (let i = 0; i &lt; nums.length; i++) { const need = target - nums[i]; if (seen.has(need)) return [seen.get(need), i]; seen.set(nums[i], i); } return null;</code> <b>Why:</b> Look up, then store: O(n) time, O(n) space.</p>
+      
+  
+  
+  
+  <h4>Approaches compared</h4><div class="scroll" tabindex="0" role="region" aria-label="Approaches compared"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Time</th><th scope="col">Extra space</th><th scope="col">Needs sorted input?</th></tr></thead>
+  <tbody><tr><th scope="row">Brute force (every pair)</th><td>O(n²)</td><td>O(1)</td><td>No</td></tr><tr><th scope="row">Hash map, one pass</th><td>O(n)</td><td>O(n)</td><td>No</td></tr><tr><th scope="row">Sort + two pointers</th><td>O(n log n)</td><td>O(1) to O(n)</td><td>Sorts (loses original indexes unless tracked)</td></tr><tr><th scope="row">Two pointers on already sorted input</th><td>O(n)</td><td>O(1)</td><td>Yes</td></tr></tbody></table></div>
+  <p>The hash map is the usual answer when original indexes are needed.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Brute force versus hash map, with a count of the work each does:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">bruteForce</span>(nums, target) {
+  <span class="k">let</span> checks = <span class="n">0</span>;
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; nums.length; i++)
+    <span class="k">for</span> (<span class="k">let</span> j = i + <span class="n">1</span>; j &lt; nums.length; j++) {
+      checks++;
+      <span class="k">if</span> (nums[i] + nums[j] === target) <span class="k">return</span> { pair: [i, j], checks };
+    }
+  <span class="k">return</span> { pair: <span class="n">null</span>, checks };
+}
+<span class="k">function</span> <span class="f">withMap</span>(nums, target) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; nums.length; i++) {
+    <span class="k">const</span> need = target - nums[i];
+    <span class="k">if</span> (seen.<span class="f">has</span>(need)) <span class="k">return</span> { pair: [seen.<span class="k">get</span>(need), i], steps: i + <span class="n">1</span> };
+    seen.<span class="k">set</span>(nums[i], i);
+  }
+  <span class="k">return</span> { pair: <span class="n">null</span>, steps: nums.length };
+}
+<span class="k">const</span> nums = Array.<span class="k">from</span>({ length: <span class="n">1000</span> }, (_, i) =&gt; i);
+console.<span class="f">log</span>(<span class="f">bruteForce</span>(nums, <span class="n">1997</span>));
+console.<span class="f">log</span>(<span class="f">withMap</span>(nums, <span class="n">1997</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ pair: [ 998, 999 ], checks: 499500 }
+{ pair: [ 998, 999 ], steps: 1000 }</pre><p>Half a million checks versus one thousand steps for the same answer.</p></div>
+  <h3>Step 4: Walk through an example</h3>
+      <p><b>What:</b> [2, 7, 11, 15], target 9: i=0, need 7, not seen, store 2→0. i=1, need 2, seen at 0 → return [0, 1]. <b>Why:</b> Tracing out loud catches mistakes.</p>
+      
+  
+  
+  
+  <h3>Step 5: Edge cases</h3>
+      <p><b>What:</b> Duplicates ([3, 3], 6 → [0, 1]), same element not reused ([3], 6 → null), negatives ([-1, 4, 5], 3 → [0, 1]), no answer → null. <b>Why:</b> Lookup-before-store handles reuse correctly.</p>
+      
+  
+  
+  
+  <h3>Step 6: Follow-ups</h3>
+      <p><b>What:</b> Sorted input: two pointers. All pairs: collect instead of returning. Three Sum: sort, fix one number, two pointers for the rest (O(n²)). <b>Why:</b> Show you can adapt the idea.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A fast, correct solution plus a reusable idea: when you are repeatedly searching for something, a hash map often turns a nested loop into a single pass.</p><p><b>What it does not:</b> Big O hides constants; for tiny arrays the brute force can be just as fast. The point is how the cost grows.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The 'seen before' pattern</h3><p>Once you're comfortable with Two Sum, recognise the pattern elsewhere: 'have I seen X before?' questions (duplicates, anagrams, first unique character) all use a Map or Set.</p><h3>Trade-offs in real systems</h3><p>Talk about trade-offs in real systems: memory limits, streaming input (you may only see each item once), and whether input is sorted.</p><h3>Tests first in interviews</h3><p>Write a few tests before coding in interviews: the example, duplicates, no answer.</p><h3>Solve it out loud</h3><ul><li><b>Brute force.</b> Say it and its O(n²) cost.</li><li><b>Optimise.</b> Complement + Map, one pass.</li><li><b>Test.</b> Duplicates, negatives, no answer.</li></ul><h3>Map versus object in JavaScript</h3><p>Mention JavaScript specifics: Map keeps insertion order and allows any key type; plain objects coerce keys to strings.</p>
+  <h4>Two Sum mistakes</h4><div class="scroll" tabindex="0" role="region" aria-label="Two Sum mistakes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Returns [0, 0] for [3] and 6</th><td>Stored before looking up</td><td>Look up first, then store</td></tr><tr><th scope="row">Slow on big input</th><td>Nested loops</td><td>Map for complements</td></tr><tr><th scope="row">Wrong index after sorting</th><td>Two pointers on sorted copy without tracking indexes</td><td>Keep original indexes or use the Map</td></tr><tr><th scope="row">Keys collide unexpectedly</th><td>Plain object with mixed key types</td><td>Use Map</td></tr><tr><th scope="row">Crash on no answer</th><td>Assumes a pair exists</td><td>Return null and handle it</td></tr></tbody></table></div>
+  <p>Look up before you store.</p>
+  
+  <h3>Complexity</h3><ul><li><b>Brute force.</b> O(n²) time, O(1) space.</li><li><b>Map.</b> O(n) time, O(n) space.</li></ul>
+  <h3>What to measure</h3><ul><li>Count operations on growing inputs to see O(n²) versus O(n).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> n = <span class="n">100000</span>;
+console.<span class="f">log</span>(<span class="s">'pairs to check:'</span>, (n * (n - <span class="n">1</span>)) / <span class="n">2</span>, <span class="s">'| map steps:'</span>, n);</code></pre></div><p><b>You should see:</b> <code>pairs to check: 4999950000 | map steps: 100000</code>. Why the optimisation matters.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer states the brute force and its cost, identifies searching as the bottleneck, uses a one-pass Map of value to index with look-up-before-store, analyses O(n) time and space, handles duplicates and no answer, and knows the two-pointer alternative for sorted input.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" target="_blank" rel="noopener noreferrer">MDN: Map</a></li><li><a href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener noreferrer">LeetCode 1: Two Sum</a></li><li><a href="https://www.bigocheatsheet.com/" target="_blank" rel="noopener noreferrer">Big-O Cheat Sheet</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the Map solution on the edge cases:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Brute force, one-pass Map, and two pointers</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Brute force: O(n^2) time, O(1) space</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">twoSumBrute</span>(nums, target) {
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; nums.length; i++) {
+    <span class="k">for</span> (<span class="k">let</span> j = i + <span class="n">1</span>; j &lt; nums.length; j++) {
+      <span class="k">if</span> (nums[i] + nums[j] === target) <span class="k">return</span> [i, j];
+    }
+  }
+  <span class="k">return</span> <span class="n">null</span>;
+}
+
+<span class="c">// Hash map, one pass: O(n) time, O(n) space</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">twoSum</span>(nums, target) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Map</span>();                  <span class="c">// value -&gt; index</span>
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; nums.length; i++) {
+    <span class="k">const</span> need = target - nums[i];         <span class="c">// the complement</span>
+    <span class="k">if</span> (seen.<span class="f">has</span>(need)) <span class="k">return</span> [seen.<span class="k">get</span>(need), i];
+    seen.<span class="k">set</span>(nums[i], i);                  <span class="c">// store AFTER checking, so one element is never used twice</span>
+  }
+  <span class="k">return</span> <span class="n">null</span>;                             <span class="c">// no pair</span>
+}
+
+<span class="c">// Sorted input: two pointers, O(n) time, O(1) space</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">twoSumSorted</span>(sorted, target) {
+  <span class="k">let</span> lo = <span class="n">0</span>, hi = sorted.length - <span class="n">1</span>;
+  <span class="k">while</span> (lo &lt; hi) {
+    <span class="k">const</span> sum = sorted[lo] + sorted[hi];
+    <span class="k">if</span> (sum === target) <span class="k">return</span> [lo, hi];
+    <span class="k">if</span> (sum &lt; target) lo++; <span class="k">else</span> hi--;
+  }
+  <span class="k">return</span> <span class="n">null</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p>The brute force tries every pair i &lt; j and returns the first match; simple, but quadratic.</p><p>The Map version computes the complement for each number and checks whether it was seen before; if so, it returns both indexes.</p><p>Storing the current number after checking prevents pairing an element with itself, while duplicates still work.</p><p>The two-pointer version works only on sorted input, moving the left pointer up when the sum is too small and the right pointer down when too big.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Edge cases</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">twoSum</span>(nums, target) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; nums.length; i++) {
+    <span class="k">const</span> need = target - nums[i];
+    <span class="k">if</span> (seen.<span class="f">has</span>(need)) <span class="k">return</span> [seen.<span class="k">get</span>(need), i];
+    seen.<span class="k">set</span>(nums[i], i);
+  }
+  <span class="k">return</span> <span class="n">null</span>;
+}
+console.<span class="f">log</span>(<span class="f">twoSum</span>([<span class="n">2</span>, <span class="n">7</span>, <span class="n">11</span>, <span class="n">15</span>], <span class="n">9</span>));
+console.<span class="f">log</span>(<span class="f">twoSum</span>([<span class="n">3</span>, <span class="n">3</span>], <span class="n">6</span>));
+console.<span class="f">log</span>(<span class="f">twoSum</span>([<span class="n">3</span>], <span class="n">6</span>));
+console.<span class="f">log</span>(<span class="f">twoSum</span>([-<span class="n">1</span>, <span class="n">4</span>, <span class="n">5</span>], <span class="n">3</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[ 0, 1 ]
+[ 0, 1 ]
+null
+[ 0, 1 ]</samp></pre>
+    <div class="notes"><p>Duplicates work and a single element is never reused.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/two-sum">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Trace it</h4><p><b>Task:</b> Trace the Map solution for [3, 2, 4] with target 6.</p>
+      <details><summary>Show a hint</summary><p>Look up, then store.</p></details><details><summary>Show the answer</summary><p>i=0: need 3, not seen, store 3→0. i=1: need 4, not seen, store 2→1. i=2: need 2, seen at 1 → [1, 2].</p></details></div><div class="exercise"><h4>Exercise 2: Same element twice</h4><p><b>Task:</b> Why must you check the Map before storing the current number?</p>
+      <details><summary>Show a hint</summary><p>Target 6, nums [3].</p></details><details><summary>Show the answer</summary><p>If you stored first, 3 would find itself and return [0, 0]. Checking first ensures two different indexes.</p></details></div><div class="exercise"><h4>Exercise 3: Sorted input</h4><p><b>Task:</b> The array is sorted and memory is tight. Which approach?</p>
+      <details><summary>Show a hint</summary><p>Two pointers.</p></details><details><summary>Show the answer</summary><p>Two pointers from both ends: O(n) time and O(1) extra space.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> The optimal solution is always to sort first.</p><p><b>Reality:</b> Sorting costs O(n log n) and loses original indexes; the Map is O(n).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hash maps are free.</p><p><b>Reality:</b> They cost O(n) extra memory.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Brute force is wrong.</p><p><b>Reality:</b> It is correct; it is just slow for large inputs. Say it first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Objects and Maps are the same for this.</p><p><b>Reality:</b> Maps handle any key type and avoid prototype keys.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Duplicates break the Map approach.</p><p><b>Reality:</b> Look-up-before-store handles them.</p></div><h3>Mistakes to avoid</h3><ul><li>Storing before looking up.</li><li>Jumping to code without explaining the brute force.</li><li>Forgetting the no-answer case.</li><li>Using sorted two pointers when original indexes are required.</li><li>Not stating time and space complexity.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I'd start with the brute force: check every pair i less than j, which is correct but O(n squared), about half a billion checks for 30,000 items. The bottleneck is searching for the partner, and I already know exactly which value I need: the complement, target minus the current number. A Map answers 'have I seen this value and where' in constant time on average, so I walk the array once: compute the complement, return both indexes if it's in the Map, otherwise store the current value with its index. Looking up before storing stops an element pairing with itself while still handling duplicates. That's O(n) time and O(n) extra space, a classic time-for-memory trade. If no pair exists I return null, and if the input were already sorted I'd use two pointers for O(1) extra space.</p><p>Close with: brute force first, then remember what you've seen.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you return all pairs?</summary><p>Collect pairs instead of returning, and decide how to handle duplicates (for example count occurrences).</p></details><details><summary>How does Three Sum work?</summary><p>Sort, fix one number, and use two pointers on the rest: O(n²).</p></details><details><summary>What if the input is a stream?</summary><p>The one-pass Map works naturally on streams, since it only looks backwards.</p></details><details><summary>Why Map over an object?</summary><p>Maps accept any key type, keep insertion order and have no inherited keys.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the complement?</summary><h4>Answer</h4><p>target − the current number.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What are the time and space costs of the Map solution?</summary><h4>Answer</h4><p>O(n) time and O(n) space.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is the brute force's time complexity?</summary><h4>Answer</h4><p>O(n²).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why look up before storing?</summary><h4>Answer</h4><p>So an element is never paired with itself.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which approach suits sorted input with little memory?</summary><h4>Answer</h4><p>Two pointers.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should be returned when no pair exists?</summary><h4>Answer</h4><p>null (or an agreed empty result).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Brute force: every pair, O(n²).</li><li>Complement = target − num; Map of value → index.</li><li>Look up first, then store: O(n) time, O(n) space.</li><li>Sorted input: two pointers, O(1) space.</li><li>Test duplicates, negatives and no answer.</li><li>The 'seen before' pattern recurs everywhere.</li></ul><p><b>The one rule to remember:</b> Remember what you've seen, and ask the map for what you need.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span></li><li><a href="../extras/lodash-style-helpers.html">groupBy, chunk, uniq, zip and other lodash-style helpers</a> <span class="tag Easy">Easy</span></li><li><a href="../js/map-filter-reduce-spec.html">Implement Array.prototype.map, filter and reduce the way the spec does</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/two-sum">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/kanban-board.html"><small>Previous</small>Custom Drag-and-Drop Kanban Board (pointer + keyboard)</a><a class="next" href="../extras/lodash-style-helpers.html"><small>Next</small>groupBy, chunk, uniq, zip and other lodash-style helpers</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

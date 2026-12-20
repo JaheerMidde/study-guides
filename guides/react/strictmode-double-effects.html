@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Why StrictMode runs effects twice in development, and what it is telling you · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/strictmode-double-effects">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">strictmode-double-effects</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">strictmode-double-effects</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/debugging">debugging</a><a class="tag chip concept-chip" href="../../index.html#/tag/strictmode">strictmode</a></p>
+  <h1>Why StrictMode runs effects twice in development, and what it is telling you</h1>
+  <p class="lede">You will know <b>exactly why <code>&lt;StrictMode&gt;</code> runs effects (and renders) twice in development</b>, <b>confirm it NEVER runs twice in production</b>, recognize the <b>exact bugs it catches</b> (missing cleanup, duplicate listeners/sockets, non-idempotent POSTs, impure renders), and <b>fix them the right way instead of deleting <code>&lt;StrictMode&gt;</code></b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does <code>useEffect(() =&gt; ..., [])</code> run twice in development in React 18+?</li><li>Does <code>&lt;StrictMode&gt;</code> double-run effects in <b>production</b> builds?</li><li>What exact real-world bugs is <code>&lt;StrictMode&gt;</code> trying to catch?</li><li>What should you do when StrictMode exposes a duplicate <code>fetch</code> or duplicate <code>WebSocket</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Easy React interview trap. Interviewers hear juniors say <em>'I deleted StrictMode because my API ran twice'</em> — the exact wrong answer. They want to hear: <b>dev-only stress test</b> (<code>mount → cleanup → remount</code>), <b>verifies effect resiliency</b> (future React features like Offscreen/<code>&lt;Activity&gt;</code>), and <b>how to fix each symptom properly</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>&lt;StrictMode&gt;</code></dt><dd>React development-only wrapper (<code>&lt;StrictMode&gt;&lt;App /&gt;&lt;/StrictMode&gt;</code>) that intentionally stress-tests purity and effect cleanup.</dd></div><div><dt>Dev-only behavior</dt><dd>StrictMode checks compile out completely in <b>production</b> (<code>NODE_ENV === 'production'</code>) — zero prod double-runs or overhead.</dd></div><div><dt><code>mount → cleanup → remount</code></dt><dd>Exact sequence React 18+ runs in dev: runs <code>setup</code>, immediately calls your <code>cleanup</code>, then runs <code>setup</code> a second time.</dd></div><div><dt>Idempotent / resilient effect</dt><dd>An effect whose behavior stays completely correct even if mounted, cleaned up, and mounted again (like switching tabs or bfcache).</dd></div><div><dt>Missing cleanup bug</dt><dd>If <code>setup()</code> adds a <code>keydown</code> listener or opens a WebSocket and forgets <code>return () =&gt; ...</code>, you instantly get <b>2 listeners / 2 sockets</b>.</dd></div><div><dt>Impure render</dt><dd>A component that mutates an external array, prop, or module variable during render — double-calling reveals duplicate items immediately.</dd></div><div><dt>State updater double-call</dt><dd>StrictMode also calls <code>setState(prev =&gt; ...)</code> updaters, <code>useMemo</code>, and <code>useReducer</code> <b>twice</b> in dev to catch accidental mutation.</dd></div><div><dt><code>&lt;Activity&gt;</code> / Offscreen preservation</dt><dd>React 19.2+ feature that hides/shows routes while keeping state — unmounts/remounts <b>effects</b> without destroying state.</dd></div><div><dt><code>AbortController</code> cancellation</dt><dd>Proper fix for double-run <code>fetch</code> effects in dev: run 1 is immediately aborted during the simulated cleanup.</dd></div><div><dt>Module-level <code>didInit</code> hack</dt><dd>Anti-pattern: <code>if (didInit) return;</code> silences StrictMode for one-time app init — okay <b>rarely</b> for truly global boot code, bad for component effects.</dd></div><div><dt>POST / payment double-charge</dt><dd>If a credit-card charge or POST fires inside <code>useEffect([], ...)</code> instead of <code>onClick</code>, StrictMode exposes a catastrophic real-world bug.</dd></div><div><dt>StrictMode ref cycle</dt><dd>React 18/19 also runs ref callback attach → detach → attach in dev so your ref cleanup gets tested too.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A fire drill before opening a hotel to real guests</h4><p>This instantly explains why deleting <code>&lt;StrictMode&gt;</code> is turning off the smoke alarm.</p>
+    <ul><li><b>StrictMode in dev (<code>setup → cleanup → setup</code>)</b> The inspector pulls the fire alarm twice to prove the doors unlock, reset, and work cleanly every time.</li><li><b>Real production users</b> Switching tabs, hitting Back/Forward (bfcache), or Fast Refresh — <b>exact same remount sequence</b>.</li><li><b>Deleting <code>&lt;StrictMode&gt;</code></b> Ripping the battery out of the smoke alarm because the beep annoyed you.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Dev only (<code>mount</code> -&gt; <code>setup()</code> #1)<small>dev-only test</small></div><div><b>2</b> React simulates leaving: calls <b><code>cleanup()</code> #1</b><small><code>setup→clean→setup</code></small></div><div><b>3</b> React simulates returning: calls <b><code>setup()</code> #2</b><small>catches leaks</small></div><div><b>4</b> Bug exposed (2 sockets / mutated array / double POST)? -&gt; <b>Fix the bug.</b><small>never delete it</small></div><div><b>5</b> Production build: runs <b>once</b> (zero overhead)<small>fix cleanup</small></div></div>
+    <figcaption>StrictMode is a <b>dev-only fire drill</b> (<code>setup → cleanup → setup</code>): if double-running breaks your component, <b>fix the missing cleanup or move the POST to an event handler</b> — never delete <code>&lt;StrictMode&gt;</code>!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In <b>development only</b>, React 18+ <code>&lt;StrictMode&gt;</code> intentionally mounts every component, runs <code>setup()</code>, immediately runs your <b><code>cleanup()</code></b>, and runs <code>setup()</code> a second time. In <b>production builds</b>, <code>&lt;StrictMode&gt;</code> does <b>nothing at all</b> — zero double renders, zero double effects.</p><p>Why did React add this? Because real users <em>already</em> trigger <code>setup → cleanup → setup</code> when switching routes, toggling <code>&lt;Activity&gt;</code> (React 19.2 offscreen tabs), using Fast Refresh, or navigating with browser Back/Forward cache. StrictMode simply catches <b>missing cleanups</b> right on your laptop instead of letting them leak silently in production.</p><p>What exact bugs does it expose? (1) <b>Missing listener/timer/socket cleanup</b> (you get 2 handlers firing per keystroke); (2) <b>Impure mutations during render</b> (mutating a prop array <code>props.items.push(...)</code> renders duplicates); (3) <b>Side effects in the wrong place</b> — like firing a non-idempotent <code>POST /api/purchase</code> inside <code>useEffect([], ...)</code> instead of inside the button's <code>onClick</code> handler; (4) <b>Missing <code>AbortController</code></b> on read fetches (with proper abort cleanup, the first dev request is cancelled cleanly).</p><h3>Step 1: Confirm immediately: dev-only, NEVER in production</h3>
+      <p><b>What:</b> StrictMode executes extra render/effect cycles strictly when running in development mode. <b>Why:</b> Production bundles strip the double-invocation checks completely.</p>
+      
+  
+  
+  
+  <h3>Step 2: Understand the exact sequence (<code>setup → cleanup → setup</code>)</h3>
+      <p><b>What:</b> React isn't blindly running <code>setup</code> twice — it specifically runs <b><code>cleanup()</code> in between</b> to prove your teardown completely undoes your setup. <b>Why:</b> If you forgot <code>cleanup()</code>, both setups stay active simultaneously — instant loud bug detection.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate StrictMode's dev cycle with and without proper cleanup:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">testStrict</span>(hasCleanup) {
+  <span class="k">let</span> activeListeners = <span class="n">0</span>;
+  <span class="k">const</span> setup = () =&gt; { activeListeners++; <span class="k">return</span> hasCleanup ? () =&gt; { activeListeners--; } : <span class="n">undefined</span>; };
+  <span class="k">const</span> clean = <span class="f">setup</span>(); <span class="c">// mount #1</span>
+  <span class="k">if</span> (clean) <span class="f">clean</span>();    <span class="c">// simulated unmount</span>
+  <span class="f">setup</span>();               <span class="c">// remount #2</span>
+  <span class="k">return</span> activeListeners;
+}
+console.<span class="f">log</span>(<span class="s">'With cleanup:'</span>, <span class="f">testStrict</span>(<span class="n">true</span>), <span class="s">'| Missing cleanup:'</span>, <span class="f">testStrict</span>(<span class="n">false</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">With cleanup: 1 | Missing cleanup: 2</pre><p>With cleanup → <b>1</b> active listener (healthy). Missing cleanup → <b>2</b> active listeners (leak caught immediately).</p></div>
+  <h3>Step 3: Fix Symptom #1: Duplicate event listener / interval / WebSocket</h3>
+      <p><b>What:</b> Return the exact teardown: <code>return () =&gt; window.removeEventListener(...)</code>, <code>return () =&gt; clearInterval(id)</code>, or <code>return () =&gt; socket.close()</code>. <b>Why:</b> Bonus: check React DevTools / Network tab to verify only <b>1</b> listener/connection remains active.</p>
+      
+  
+  
+  
+  <h4>StrictMode symptom → Root cause → Right fix</h4><div class="scroll" tabindex="0" role="region" aria-label="StrictMode symptom → Root cause → Right fix"><table>
+  <thead><tr><th scope="col">Dev symptom</th><th scope="col">Real bug exposed</th><th scope="col">Right fix (keep <code>&lt;StrictMode&gt;</code>!)</th></tr></thead>
+  <tbody><tr><th scope="row">Keypress fires handler <b>twice</b></th><td>Forgot <code>removeEventListener</code></td><td>Return <code>() =&gt; el.removeEventListener(...)</code></td></tr><tr><th scope="row">2 open <b>WebSockets</b></th><td>Forgot <code>socket.close()</code></td><td>Return <code>() =&gt; socket.close()</code></td></tr><tr><th scope="row">2 <b>GET</b> requests in Network tab</th><td>Normal dev drill (or missing abort)</td><td>Add <code>AbortController</code> cleanup (or TanStack Query)</td></tr><tr><th scope="row">2 <b>POST / purchase</b> requests.</th><td>Wrong place (<code>useEffect</code> vs handler)</td><td>Move to <b><code>onClick</code> / <code>onSubmit</code></b>.</td></tr><tr><th scope="row">List renders duplicate items</th><td>Impure mutation during render</td><td>Never mutate props/arrays during render</td></tr></tbody></table></div>
+  <p>Only <b>1</b> legitimate bypass exists: truly app-wide once-per-page-load setup (e.g. analytics SDK boot) → put it <b>outside</b> React or guard at module scope.</p><h3>Step 4: Fix Symptom #2: Duplicate <code>fetch</code> in dev Network tab</h3>
+      <p><b>What:</b> For <b>GET</b> reads: return <code>() =&gt; controller.abort()</code> (or <code>ignore = true</code>) so request #1 cancels cleanly — and remember in production you'll only see 1 request anyway (or use TanStack Query which deduplicates). <b>Why:</b> Seeing a cancelled first request in dev Network tab is <b>normal and healthy</b>.</p>
+      
+  
+  
+  
+  <h3>Step 5: Fix Symptom #3: Duplicate <code>POST</code> / analytics / purchase</h3>
+      <p><b>What:</b> A non-idempotent action like <em>'Buy product'</em> or <em>'Log button click'</em> <b>never belongs in <code>useEffect</code></b>. Move it straight into <code>onClick</code> / <code>onSubmit</code>. <b>Why:</b> If it truly must run once per <em>app load</em> (e.g. initializing Sentry), put it at <b>module init</b> before <code>createRoot().render()</code> — NOT inside a component effect.</p>
+      
+  
+  
+  
+  <h3>Step 6: Fix Symptom #4: What else StrictMode double-invokes</h3>
+      <p><b>What:</b> It also double-calls: component render bodies, <code>useState</code> initializer &amp; updater functions (<code>prev =&gt; ...</code>), <code>useMemo</code>/<code>useCallback</code> factories, <code>useReducer</code> reducers, and callback refs (attach → detach → attach). <b>Why:</b> All to catch accidental in-place mutation and missing cleanup.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero leaked listeners/timers/sockets, pure renders ready for concurrent React &amp; <code>&lt;Activity&gt;</code>, and no accidental double-POST bugs.</p><p><b>What it does not:</b> StrictMode double-fetching in dev does <b>not</b> mean your production site fires 2 requests per user — it is strictly a dev-time safety check.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>if (ranRef.current) return</code> hacks hide real bugs</h3><p><b>Removing <code>&lt;StrictMode&gt;</code> is a code-review red flag.</b> It hides real memory leaks and breaks compatibility with React 19.2 <b><code>&lt;Activity&gt;</code></b> (keeping UI mounted in background while tearing down/restarting effects).</p><h3>Future-proofing for React 19.2 <code>&lt;Activity&gt;</code> offscreen tabs</h3><p><b>Watch <code>useEffect</code> + <code>useRef(false)</code> <code>hasFetched</code> hacks:</b> teams often slap <code>if (ranRef.current) return; ranRef.current = true;</code> onto every effect — that <b>defeats StrictMode</b> AND silently breaks Fast Refresh and re-mounting. Use <code>AbortController</code> for reads and event handlers for writes instead.</p><h3>When you see a double effect in dev</h3><ul><li><b>Never delete <code>&lt;StrictMode&gt;</code>.</b> Treat the double run as a free automated test.</li><li><b>Check cleanup first.</b> Listeners, timers, observers, sockets, and <code>AbortController</code>.</li><li><b>Check placement second.</b> Should this actually be an event handler or app-boot module init?</li></ul><h3>App-wide SDK init outside <code>useEffect</code> (<code>main.tsx</code>)</h3><p><b>One-time global SDK init</b> (Sentry, Datadog, Stripe.js) belongs in your app entry module (<code>main.tsx</code>) <b>outside React components</b> — zero need for <code>useEffect</code> at all.</p><h3>Handling <code>POST /purchase</code> idempotency keys + event handlers</h3><p><b>Console logs looking 'greyed out'</b>: modern React DevTools dims the 2nd dev render log automatically so debugging stays readable.</p>
+  <h4>Everything <code>&lt;StrictMode&gt;</code> stress-tests in dev</h4><div class="scroll" tabindex="0" role="region" aria-label="Everything &lt;StrictMode&gt; stress-tests in dev"><table>
+  <thead><tr><th scope="col">Target</th><th scope="col">Dev check</th></tr></thead>
+  <tbody><tr><th scope="row">Component body</th><td>Called 2× (catches impure render mutations)</td></tr><tr><th scope="row"><code>useEffect</code> / <code>useLayoutEffect</code></th><td><code>setup → cleanup → setup</code> (catches missing cleanups)</td></tr><tr><th scope="row">Callback refs (React 19)</th><td><code>attach → detach → attach</code> (verifies ref cleanup)</td></tr><tr><th scope="row"><code>useState</code> / <code>useReducer</code> / <code>useMemo</code></th><td>Updaters &amp; factories called 2× (catches mutation)</td></tr><tr><th scope="row">Production build</th><td><b>Zero</b> double invocations</td></tr></tbody></table></div>
+  <p>It simulates real-world remounts (Fast Refresh, <code>&lt;Activity&gt;</code> tabs, bfcache) early in dev.</p>
+  
+  <h3>Non-obvious mistake</h3><ul><li><b>Slapping <code>useRef(false)</code> on every effect.</b> Adding <code>if (didRun.current) return;</code> silences StrictMode while leaving real cleanup/race bugs completely unfixed.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verification:</b> check Network tab (1st GET shows <code>canceled</code> via <code>AbortController</code>) and verify <code>getEventListeners</code> shows count <b><code>1</code></b> (not <code>2</code>).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isDev = <span class="n">true</span>;
+<span class="k">const</span> calls = isDev ? [<span class="s">'setup'</span>, <span class="s">'cleanup'</span>, <span class="s">'setup'</span>] : [<span class="s">'setup'</span>];
+console.<span class="f">log</span>(<span class="s">'Dev sequence:'</span>, calls.<span class="f">join</span>(<span class="s">' -&gt; '</span>));</code></pre></div><p><b>You should see:</b> <code>Dev sequence: setup -&gt; cleanup -&gt; setup</code> — production runs only <code>setup</code> once!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers immediately clarify <b>dev-only (<code>0</code> prod overhead)</b>, explain <b><code>setup → cleanup → setup</code></b>, refuse to remove <code>&lt;StrictMode&gt;</code> or spam <b><code>didRun.current</code> ref guards</b>, move <b>POSTs to handlers</b>, and link it to <b>React 19.2 <code>&lt;Activity&gt;</code></b> readiness.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/react/StrictMode" target="_blank" rel="noopener noreferrer">React Docs: <code>&lt;StrictMode&gt;</code></a></li><li><a href="https://react.dev/learn/synchronizing-with-effects#how-to-handle-the-effect-firing-twice-in-development" target="_blank" rel="noopener noreferrer">React Docs: Fixing Bugs Found by Re-running Effects</a></li><li><a href="https://react.dev/reference/react/useEffect#my-effect-runs-twice-when-the-component-mounts" target="_blank" rel="noopener noreferrer">React Docs: <code>useEffect</code> Cleanup</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Contrast the hacky <code>didRun.current</code> guard with the clean fix:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: StrictMode-safe WebSocket cleanup &amp; handler POST</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { StrictMode, useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// main.tsx — keep StrictMode ON so leaks are caught in dev!</span>
+<span class="c">// &lt;StrictMode&gt;&lt;App /&gt;&lt;/StrictMode&gt;</span>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">LivePriceTicker</span>({ symbol }) {
+  <span class="k">const</span> [price, setPrice] = <span class="f">useState</span>(<span class="n">null</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> ws = <span class="k">new</span> <span class="f">WebSocket</span>(<span class="s">`wss://ticks.example/${symbol}`</span>);
+    ws.onmessage = (e) =&gt; <span class="f">setPrice</span>(JSON.<span class="f">parse</span>(e.data).price);
+
+    <span class="c">// Cleanup makes StrictMode's setup -&gt; cleanup -&gt; setup 100% leak-free!</span>
+    <span class="k">return</span> () =&gt; ws.<span class="f">close</span>();
+  }, [symbol]);
+
+  <span class="k">return</span> &lt;span&gt;{symbol}: {price ?? <span class="s">'...'</span>}<span class="t">&lt;/span</span>&gt;;
+}
+
+<span class="c">// Non-idempotent side effect? NEVER in useEffect — put in onClick!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">BuyButton</span>({ productId }) {
+  <span class="k">async</span> <span class="k">function</span> <span class="f">handleBuy</span>() {
+    <span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/api/orders'</span>, {
+      method: <span class="s">'POST'</span>,
+      body: JSON.<span class="f">stringify</span>({ productId }),
+    });
+  }
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={handleBuy}&gt;Buy now&lt;/button&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>In dev, React runs <code>new WebSocket(...)</code> → <code>ws.close()</code> → <code>new WebSocket(...)</code> — proving only <b>1</b> open socket survives.</p><p>In production, React creates just <b>1</b> WebSocket on mount and closes it on unmount.</p><p><code>BuyButton</code> keeps the non-idempotent <code>POST /api/orders</code> inside <b><code>onClick</code></b>, never inside <code>useEffect</code>!</p><p>If you ever used <code>useRef(false)</code> to block StrictMode instead of returning <code>() =&gt; ws.close()</code>, a real route switch or <code>&lt;Activity&gt;</code> resume would leak or break.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Avoid silencing StrictMode with ranRef hacks.</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: hides missing cleanup &amp; breaks Fast Refresh / &lt;Activity&gt;!</span>
+<span class="k">const</span> ran = <span class="f">useRef</span>(<span class="n">false</span>);
+<span class="f">useEffect</span>(() =&gt; {
+  <span class="k">if</span> (ran.current) <span class="k">return</span>;
+  ran.current = <span class="n">true</span>;
+  window.<span class="f">addEventListener</span>(<span class="s">'keydown'</span>, onKey);
+}, []);
+
+<span class="c">// GOOD: clean up honestly!</span>
+<span class="f">useEffect</span>(() =&gt; {
+  window.<span class="f">addEventListener</span>(<span class="s">'keydown'</span>, onKey);
+  <span class="k">return</span> () =&gt; window.<span class="f">removeEventListener</span>(<span class="s">'keydown'</span>, onKey);
+}, [onKey]);</code></pre></div>
+    
+    <div class="notes"><p>Returning the matching <code>removeEventListener</code> fixes the double-fire cleanly and keeps <code>&lt;StrictMode&gt;</code> working for you.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/strictmode-double-effects">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why did my keyboard shortcut fire twice in dev?</h4><p><b>Task:</b> A dev adds <code>window.addEventListener('keydown', handleSave)</code> in <code>useEffect([], ...)</code> and pressing Ctrl+S runs <code>handleSave</code> twice in dev. Fix it.</p>
+      <details><summary>Show a hint</summary><p>What did StrictMode test?</p></details><details><summary>Show the answer</summary><p>Return <b><code>() =&gt; window.removeEventListener('keydown', handleSave)</code></b> — StrictMode ran <code>setup → (missing cleanup!) → setup</code>, exposing the leak.</p></details></div><div class="exercise"><h4>Exercise 2: Does <code>&lt;StrictMode&gt;</code> slow down production users?</h4><p><b>Task:</b> A teammate wants to delete <code>&lt;StrictMode&gt;</code> right before launch 'so users don't get double API calls'. Explain why that's wrong.</p>
+      <details><summary>Show a hint</summary><p>Where does StrictMode run?</p></details><details><summary>Show the answer</summary><p>StrictMode double-invocation is <b>100% dev-only</b> and stripped from production builds. Deleting it only removes your leak-detection safety net.</p></details></div><div class="exercise"><h4>Exercise 3: Where should <code>Sentry.init(...)</code> live?</h4><p><b>Task:</b> An engineer put <code>Sentry.init()</code> inside <code>&lt;App /&gt;</code>'s <code>useEffect([], ...)</code>, and it initializes twice in dev. Best fix?</p>
+      <details><summary>Show a hint</summary><p>Does Sentry depend on React component lifecycle?</p></details><details><summary>Show the answer</summary><p>Move <code>Sentry.init()</code> <b>outside React</b> into <code>main.tsx</code> before <code>createRoot().render()</code> — it runs once per page load.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>&lt;StrictMode&gt;</code> runs effects twice for real users in production.</p><p><b>Reality:</b> False. It is <b>100% development-only</b> — zero production overhead or double calls.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Deleting <code>&lt;StrictMode&gt;</code> fixes duplicate API calls properly.</p><p><b>Reality:</b> It only hides bugs — fix missing cleanup (<code>AbortController</code>) or move POSTs to event handlers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>if (didRun.current) return;</code> is the official React fix for StrictMode.</p><p><b>Reality:</b> It disables cleanup verification and breaks Fast Refresh / React 19.2 <code>&lt;Activity&gt;</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> StrictMode only double-runs <code>useEffect</code>.</p><p><b>Reality:</b> It also double-calls render bodies, <code>useState</code>/<code>useReducer</code> updaters, <code>useMemo</code>, and ref callbacks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Seeing a cancelled first GET fetch in dev Network tab means your app is broken.</p><p><b>Reality:</b> No — that proves your <b><code>AbortController</code> cleanup</b> works cleanly.</p></div><h3>Mistakes to avoid</h3><ul><li>Removing <code>&lt;StrictMode&gt;</code> from <code>main.tsx</code> to silence dev double-calls.</li><li>Wrapping every effect in <code>if (hasRunRef.current) return;</code>.</li><li>Putting non-idempotent <code>POST</code> requests inside <code>useEffect([], ...)</code>.</li><li>Forgetting to clean up listeners, intervals, observers, or WebSockets.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>In React 18 and later, StrictMode runs a development-only stress test: it executes each effect's setup, immediately runs its cleanup, and runs setup a second time. It never does this in production builds — it exists to catch missing cleanups, leaked listeners or sockets, impure render mutations, and non-idempotent side effects like POST requests accidentally placed in useEffect instead of event handlers. It also prepares apps for features like React 19.2 Activity where effects unmount and remount while state stays alive. So I never delete StrictMode or plaster ranRef guards everywhere — I fix the root cause with proper cleanup functions, AbortController for read fetches, event handlers for mutations, and module-level init for app-wide SDKs.</p><p>StrictMode also double-invokes component render bodies, state updaters, reducers and useMemo factories in dev to catch accidental in-place mutations early.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Does <code>&lt;StrictMode&gt;</code> affect production builds?</summary><p>No — double-invocations are stripped completely in production.</p></details><details><summary>What's the right fix for a GET request firing twice in dev?</summary><p>Return <code>() =&gt; controller.abort()</code> (or <code>ignore = true</code>) so the first request cancels cleanly; in prod it only runs once, or use TanStack Query.</p></details><details><summary>Why avoid <code>if (ranRef.current) return;</code>?</summary><p>It masks missing cleanups and breaks when React remounts effects (Fast Refresh, <code>&lt;Activity&gt;</code>).</p></details><details><summary>Where should one-time SDK init like Sentry or analytics go?</summary><p>Outside React components at app module entry (<code>main.tsx</code>), before <code>createRoot().render()</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does <code>&lt;StrictMode&gt;</code> double-run effects in production builds?</summary><h4>Answer</h4><p><b>No</b> — strictly development-only.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What exact sequence does StrictMode run for effects in dev?</summary><h4>Answer</h4><p><code>setup()</code> → <b><code>cleanup()</code></b> → <code>setup()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> If a <code>keydown</code> listener fires twice in dev, what's the proper fix?</summary><h4>Answer</h4><p>Return <code>() =&gt; window.removeEventListener(...)</code> from the effect (keep <code>&lt;StrictMode&gt;</code>!).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Where should a non-idempotent <code>POST /api/purchase</code> live instead of <code>useEffect</code>?</summary><h4>Answer</h4><p>Inside the user's <b><code>onClick</code> / <code>onSubmit</code> event handler</b>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which React 19.2 feature unmounts/remounts effects while preserving component state?</summary><h4>Answer</h4><p><code>&lt;Activity&gt;</code> (formerly Offscreen).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why is a <code>canceled</code> first GET fetch in dev Network tab actually a good sign?</summary><h4>Answer</h4><p>It proves your <b><code>AbortController</code> cleanup</b> works cleanly.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>&lt;StrictMode&gt;</code> is <b>100% dev-only</b> — zero double runs in production.</li><li>Runs <b><code>setup → cleanup → setup</code></b> to expose missing cleanups &amp; leaks immediately.</li><li>Fix the bug: <b>return cleanup</b>, <b><code>AbortController</code></b> for GET, <b>event handlers</b> for POST.</li><li>Never delete <code>&lt;StrictMode&gt;</code> or spam <b><code>ranRef.current</code></b> guards.</li><li>Put truly once-per-page-load SDK init (<code>Sentry.init</code>) outside React in <code>main.tsx</code>.</li><li>Also double-invokes render bodies, reducers, state updaters &amp; ref callbacks in dev.</li></ul><p><b>The one rule to remember:</b> Never turn off the smoke alarm — fix the cleanup, move mutations to handlers, and keep StrictMode on.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/strictmode-double-effects">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/useeffect-deps-cleanup.html"><small>Previous</small>useEffect: the dependency array, cleanup, and when you do not need an effect</a><a class="next" href="../react/memo-usememo-usecallback.html"><small>Next</small>React.memo, useMemo and useCallback: what each one does and when it helps</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

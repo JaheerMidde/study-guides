@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>What makes a React component re-render (and what does not) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/what-causes-rerender">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">what-causes-rerender</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">what-causes-rerender</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>What makes a React component re-render (and what does not)</h1>
+  <p class="lede">You will be able to bust the <b>#1 React misconception</b> (<em>'components re-render whenever props change'</em>), name the <b>exact 4 triggers that cause a re-render</b>, know the <b>exact things that do NOT trigger one</b>, and speed up slow trees using <b>composition (<code>children</code>)</b> before reaching for <code>React.memo</code>!</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are the exact reasons a React component re-renders?</li><li>If a parent component re-renders and a child receives <b>no props at all</b>, does the child re-render?</li><li>Does <b>re-rendering</b> mean React touches the real DOM every time?</li><li>What does <b>NOT</b> trigger a re-render (mutating state, refs, changing local variables)?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers ask this specifically to catch the myth <em>'a child only re-renders if its props change'</em>. The true rule is simpler and far more important: <b>when a parent re-renders, ALL its children re-render by default</b> — even if their props are unchanged (unless wrapped in <code>React.memo</code> or passed as unchanged <code>children</code>!).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Re-render</dt><dd>React calling your component function <b>again</b> to compute the next Virtual DOM tree (does <b>NOT</b> mean mutating the real DOM).</dd></div><div><dt>Commit (DOM mutation)</dt><dd>Updating the <b>real browser DOM</b> — happens <b>only</b> for the tiny parts where the new tree actually differs from the old tree.</dd></div><div><dt>Parent re-render cascade</dt><dd>Default React rule: when <code>&lt;Parent /&gt;</code> re-renders, <b>every child</b> inside its JSX re-renders too — even with identical or zero props.</dd></div><div><dt><code>Object.is</code> bailout</dt><dd>Calling <code>setState(sameValue)</code> (checked with <code>Object.is</code>) tells React <b>nothing changed</b> — React skips re-rendering.</dd></div><div><dt>In-place mutation bug</dt><dd><code>arr.push(x); setArr(arr);</code> passes the <b>exact same array reference</b> — <code>Object.is(arr, arr)</code> is <code>true</code>, so React <b>bails out and skips rendering</b>.</dd></div><div><dt>Context update</dt><dd>When a <code>Context.Provider</code>'s <code>value</code> reference changes (<code>Object.is</code>), <b>every</b> component calling <code>useContext(Ctx)</code> re-renders — even inside <code>React.memo</code>!</dd></div><div><dt>External store (<code>useSyncExternalStore</code>)</dt><dd>Subscription hook (used by Zustand, Redux) that triggers re-renders only when the <b>selected slice</b> changes.</dd></div><div><dt><code>React.memo(Child)</code></dt><dd>Opt-in wrapper telling React: <em>'skip re-rendering <code>Child</code> from parent cascade if its props are shallow-equal.'</em></dd></div><div><dt><code>children</code> composition trick</dt><dd>If <code>&lt;Wrapper&gt;</code> holds state and renders <code>{children}</code> passed down from <code>&lt;App /&gt;</code>, <code>&lt;App /&gt;</code>'s element references are unchanged — <b>React skips re-rendering <code>children</code> for free.</b></dd></div><div><dt>StrictMode double-render</dt><dd>Development-only double invocation of component bodies to expose accidental impure side effects (never happens in prod).</dd></div><div><dt>State colocation</dt><dd>Moving fast-changing state into a small leaf component so no heavy siblings sit underneath it.</dd></div><div><dt>Shallow equality</dt><dd>Comparing top-level prop keys with <code>Object.is</code> (<code>prev.a === next.a</code>) — fails when inline <code>{}</code>, <code>[]</code>, or <code>() =&gt; {}</code> create brand-new refs every render.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Calling a chef to check the recipe vs repainting the dining room</h4><p>One metaphor clears up BOTH re-render cascades AND DOM commits.</p>
+    <ul><li><b>Re-render (reading the recipe)</b> Parent re-renders and shouts down the hall: <em>'Hey kids, give me your latest menu description'</em> — cheap JS function calls.</li><li><b>Real DOM commit (painting)</b> If a child returns the exact same <code>&lt;div&gt;Hello&lt;/div&gt;</code>, React says <em>'nothing changed'</em> and <b>doesn't touch the real DOM at all</b>.</li><li><b><code>children</code> trick</b> Holding a <b>pre-printed poster</b> handed from upstairs (<code>props.children</code>) — even when <code>&lt;Wrapper&gt;</code> re-renders, the poster object is identical, so React skips re-checking it.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Trigger 1: <b>Own state</b> changed (<code>useState</code> / <code>useReducer</code>, by <code>Object.is</code>)<small>4 triggers only</small></div><div><b>2</b> Trigger 2: <b>Parent</b> re-rendered (default cascade to all children)<small>parent cascades.</small></div><div><b>3</b> Trigger 3: <b>Context</b> value it consumes changed (<code>Object.is</code>)<small>refs don't render</small></div><div><b>4</b> Trigger 4: <b>External store</b> subscription changed (<code>useSyncExternalStore</code>)<small><code>Object.is</code> bailout</small></div><div><b>5</b> Then diff Virtual DOM -&gt; commit <b>only actual differences</b> to real DOM<small><code>children</code> skips</small></div></div>
+    <figcaption>React components re-render for <b>4 reasons only</b>: own state, <b>parent re-render</b>, consumed Context, or external store — <b>NOT</b> 'because props changed'.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The single biggest myth in React interviews is <em>'a component re-renders when its props change'</em>. <b>FALSE.</b> A child with <b>zero props</b> re-renders every single time its parent re-renders. Props changing is just a <em>side effect</em> of the parent re-rendering (and only matters when checking whether <b><code>React.memo</code></b> can bail out).</p><p>Equally important: <b>a re-render is NOT a real DOM repaint.</b> Re-rendering simply calls your JS function to compute a new element tree. If nothing changed in the returned JSX, React commits <b>zero</b> real DOM mutations.</p><p>Finally, know what <b>never</b> triggers a re-render: (1) mutating <code>ref.current</code>, (2) mutating state <b>in place</b> (<code>arr.push(1); setArr(arr)</code> — same reference fails <code>Object.is</code>!), (3) reassigning plain local variables, (4) updating a Context that this component does <b>not</b> consume — and (5) <b>passing heavy trees as <code>children</code></b> into a stateful wrapper (unchanged JSX element references skip re-rendering automatically, with zero <code>React.memo</code>!).</p><h3>Step 1: Memorize the exact 4 re-render triggers</h3>
+      <p><b>What:</b> 1. Own state updates (<code>useState</code>/<code>useReducer</code> with new <code>Object.is</code> value). 2. <b>Parent component re-renders</b>. 3. Consumed <b>Context</b> <code>value</code> changes. 4. Subscribed <b>external store</b> changes (Zustand/Redux via <code>useSyncExternalStore</code>). <b>Why:</b> There is <b>no</b> 5th trigger — props alone never independently trigger renders.</p>
+      
+  
+  
+  
+  <h3>Step 2: Bust the 'props changed' myth immediately</h3>
+      <p><b>What:</b> A <code>&lt;StaticFooter /&gt;</code> receiving <b>zero props</b> still re-renders whenever <code>&lt;App /&gt;</code> calls <code>setCount(c =&gt; c + 1)</code>! <b>Why:</b> Props equality is checked <em>only</em> when a component is wrapped in <b><code>React.memo</code></b>.</p>
+      
+  
+  
+  
+  <h3>Step 3: Separate 're-render' from 'DOM commit'</h3>
+      <p><b>What:</b> Re-render = calling your JS function (fast). Commit = mutating the real browser DOM (only changed nodes/attributes). <b>Why:</b> A fast component re-rendering 10 times with no DOM changes is usually completely fine — <b>measure</b> with Profiler before micro-optimizing.</p>
+      
+  
+  
+  
+  <h3>Step 4: Spot what does NOT trigger a re-render</h3>
+      <p><b>What:</b> Mutating <code>ref.current</code>, mutating an array/object in place (<code>state.push(x); setState(state)</code> → <code>Object.is</code> returns <code>true</code> -&gt; bailout), changing a plain <code>let</code> variable, or passing <code>setCount(5)</code> when <code>count</code> is already <code>5</code>. <b>Why:</b> Always return <b>new references</b> (<code>[...arr, x]</code>, <code>{ ...obj, a: 1 }</code>) when updating React state.</p>
+      
+  
+  
+  
+  <h4>Triggers a re-render vs Does NOT</h4><div class="scroll" tabindex="0" role="region" aria-label="Triggers a re-render vs Does NOT"><table>
+  <thead><tr><th scope="col">Action</th><th scope="col">Re-renders?</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row"><code>setCount(c =&gt; c + 1)</code></th><td><b>Yes</b></td><td><code>Object.is(0, 1)</code> is <code>false</code></td></tr><tr><th scope="row"><code>setCount(0)</code> when <code>count === 0</code></th><td><b>No</b> (bailout)</td><td><code>Object.is(0, 0)</code> is <code>true</code></td></tr><tr><th scope="row"><code>items.push(x); setItems(items)</code></th><td><b>No (bug)</b></td><td>Same array reference (<code>Object.is</code> is <code>true</code>)</td></tr><tr><th scope="row">Parent re-renders (child has 0 props)</th><td><b>Yes</b></td><td>Default parent cascade (unless <code>memo</code>/<code>children</code>)</td></tr><tr><th scope="row"><code>ref.current = 99</code></th><td><b>No</b></td><td>Refs don't notify React</td></tr><tr><th scope="row"><code>Context</code> value ref changes (consumer)</th><td><b>Yes</b> (even inside <code>memo</code>!)</td><td>Context pierces <code>React.memo</code></td></tr></tbody></table></div>
+  <p>Inline <code>&lt;Ctx.Provider value={{ user, theme }}&gt;</code> creates a <b>new object every render</b>, re-rendering <em>every</em> consumer even if <code>user</code> and <code>theme</code> didn't change.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify React's <code>Object.is</code> bailout check in Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> arr = [<span class="n">1</span>, <span class="n">2</span>];
+<span class="k">const</span> mutated = arr; mutated.<span class="f">push</span>(<span class="n">3</span>);
+<span class="k">const</span> copied = [...arr, <span class="n">4</span>];
+console.<span class="f">log</span>(<span class="s">'NaN vs NaN:'</span>, Object.<span class="f">is</span>(<span class="n">NaN</span>, <span class="n">NaN</span>));
+console.<span class="f">log</span>(<span class="s">'mutated same ref (bailout!):'</span>, Object.<span class="f">is</span>(arr, mutated));
+console.<span class="f">log</span>(<span class="s">'new array ref (re-renders!):'</span>, Object.<span class="f">is</span>(arr, copied));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">NaN vs NaN: true
+mutated same ref (bailout!): true
+new array ref (re-renders!): false</pre><p><code>Object.is(arr, mutated)</code> is <b><code>true</code></b> — React assumes nothing changed and skips the re-render completely.</p></div>
+  <h3>Step 5: Watch Context piercing right through <code>React.memo</code></h3>
+      <p><b>What:</b> Even if <code>&lt;Child /&gt;</code> is wrapped in <code>React.memo</code>, if it calls <code>useContext(ThemeCtx)</code> and <code>ThemeCtx</code>'s value object changes, <b><code>&lt;Child /&gt;</code> WILL re-render.</b> <b>Why:</b> Always memoize Context provider values (<code>useMemo</code>) and split state vs dispatch contexts.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use <code>children</code> composition (free bailout without <code>React.memo</code>!)</h3>
+      <p><b>What:</b> Move fast state (like <code>scrollY</code> or <code>isOpen</code>) into <code>&lt;ScrollBox&gt;{children}&lt;/ScrollBox&gt;</code> while <code>&lt;App /&gt;</code> passes <code>&lt;HeavyGrid /&gt;</code> as <code>children</code>. <b>Why:</b> Because <code>&lt;HeavyGrid /&gt;</code> was created by <code>&lt;App /&gt;</code> (which did <b>not</b> re-render), its element reference is identical — React skips re-rendering <code>&lt;HeavyGrid /&gt;</code> automatically.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Accurate React mental model that immediately explains mysterious re-renders, bailouts, in-place mutation bugs, and <code>children</code> optimizations.</p><p><b>What it does not:</b> Unnecessary re-renders are <b>not</b> automatically a bug — only optimize when the component is actually slow or visibly drops frames (measure first).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The <code>children</code> prop composition optimization</h3><p><b><code>children</code> composition beats <code>React.memo</code>:</b> moving state into a wrapper that accepts <code>{children}</code> leaves the caller's element references intact (<code>prevProps.children === nextProps.children</code>), giving a free bailout even for heavy un-memoized subtrees.</p><h3>Why inline <code>Context.Provider value={{}}</code> re-renders every consumer</h3><p><b>React's Compiler (React 19+)</b> automates memoization for pure components, yet understanding the <b>4 fundamental triggers</b> remains essential for debugging Context storms, stale closures, and external stores.</p><h3>3-step re-render debugging workflow</h3><ul><li><b>Open React DevTools Profiler.</b> Enable <em>'Record why each component rendered'</em> — it literally tells you which of the 4 triggers fired.</li><li><b>Fix structure first.</b> Colocate state or pass heavy trees as <code>children</code> before sprinkling <code>React.memo</code>.</li><li><b>Memoize only measured hot spots.</b> Pair <code>React.memo</code> with stable props (<code>useMemo</code>/<code>useCallback</code>) where Profiling proves real savings.</li></ul><h3>How <code>React.memo</code> shallow equality breaks on inline objects/callbacks</h3><p><b>Wait — why does <code>setCount(c =&gt; c)</code> sometimes run the parent once more?</b> On the <em>very first</em> bailout after a real render, React may evaluate the component function once to verify nothing changed, then skip all its children (eager bailout vs render-phase bailout — fun bonus fact).</p><h3>React 19 Compiler &amp; automatic memoization</h3><p><b>Don't forget <code>Object.is(NaN, NaN)</code> is <code>true</code></b> (unlike <code>===</code> where <code>NaN === NaN</code> is <code>false</code>), so setting <code>NaN</code> twice safely bails out.</p>
+  <h4>The 4 re-render triggers &amp; bailouts</h4><div class="scroll" tabindex="0" role="region" aria-label="The 4 re-render triggers &amp; bailouts"><table>
+  <thead><tr><th scope="col">Mechanism</th><th scope="col">Result</th></tr></thead>
+  <tbody><tr><th scope="row">Own <code>useState</code>/<code>useReducer</code> (new <code>Object.is</code>)</th><td>Re-renders component + all children</td></tr><tr><th scope="row">Parent re-render</th><td>Re-renders child <b>even with zero props</b></td></tr><tr><th scope="row">Consumed Context value changes</th><td>Re-renders consumer (<b>pierces <code>React.memo</code>!</b>)</td></tr><tr><th scope="row">External store selector changes</th><td>Re-renders subscriber (<code>useSyncExternalStore</code>)</td></tr><tr><th scope="row">Unchanged <code>props.children</code> element ref</th><td><b>Skips</b> re-rendering <code>children</code> automatically.</td></tr></tbody></table></div>
+  <p>Re-rendering ≠ real DOM update; React diffs VDOM and commits only changed DOM nodes.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Inline <code>value={{ a, b }}</code> on Context.</b> Always wrap Provider values in <code>useMemo(() =&gt; ({ a, b }), [a, b])</code> — otherwise every parent render re-renders <b>every</b> consumer.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Profiler proof:</b> enable <em>'Record why each component rendered'</em> in React DevTools instead of guessing.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = { user: <span class="s">'Ali'</span> }, b = { user: <span class="s">'Ali'</span> };
+console.<span class="f">log</span>(<span class="s">'Same content, new ref -&gt; Object.is:'</span>, Object.<span class="f">is</span>(a, b));</code></pre></div><p><b>You should see:</b> <code>Same content, new ref -&gt; Object.is: false</code> — why inline objects break both <code>React.memo</code> and Context Providers!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers immediately dispel the <b>'props changed' myth</b>, list the exact <b>4 triggers + <code>Object.is</code></b>, explain <b>re-render vs DOM commit</b>, note Context <b>pierces <code>React.memo</code></b>, and use <b>colocation + <code>children</code> composition</b> before <code>React.memo</code>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/render-and-commit" target="_blank" rel="noopener noreferrer">React Docs: Render and Commit</a></li><li><a href="https://react.dev/reference/react/useState#bailing-out-of-a-state-update" target="_blank" rel="noopener noreferrer">React Docs: <code>Object.is</code> bailout in <code>useState</code></a></li><li><a href="https://react.dev/reference/react/memo" target="_blank" rel="noopener noreferrer">React Docs: <code>React.memo</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Also keep the classic in-place array mutation bug front-of-mind:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Zero props vs React.memo vs children composition</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { memo, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. Re-renders ONLY when Wrapper's state changes — HeavyChild is SKIPPED via children!</span>
+<span class="k">function</span> <span class="f">ScrollShell</span>({ children }) {
+  <span class="k">const</span> [hover, setHover] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>
+      <span class="a">onMouseEnter</span>={() =&gt; <span class="f">setHover</span>(<span class="n">true</span>)}
+      <span class="a">onMouseLeave</span>={() =&gt; <span class="f">setHover</span>(<span class="n">false</span>)}
+      <span class="a">style</span>={{ borderColor: hover ? <span class="s">'cyan'</span> : <span class="s">'gray'</span> }}
+    &gt;
+      <span class="t">&lt;ZeroPropChild</span> /&gt;   {<span class="c">/* RE-RENDERS every hover! (parent cascade) */</span>}
+      <span class="t">&lt;MemoChild</span> /&gt;       {<span class="c">/* SKIPPED! (memo + unchanged props) */</span>}
+      {children}          {<span class="c">/* SKIPPED! (created by App, unchanged ref!) */</span>}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">ZeroPropChild</span>() {
+  console.<span class="f">log</span>(<span class="s">'ZeroPropChild rendered'</span>);
+  <span class="k">return</span> &lt;span&gt;Zero props&lt;/span&gt;;
+}
+
+<span class="k">const</span> MemoChild = <span class="f">memo</span>(<span class="k">function</span> <span class="f">MemoChild</span>() {
+  console.<span class="f">log</span>(<span class="s">'MemoChild rendered'</span>);
+  <span class="k">return</span> &lt;span&gt;Memoized&lt;/span&gt;;
+});
+
+<span class="k">function</span> <span class="f">HeavyChild</span>() {
+  console.<span class="f">log</span>(<span class="s">'HeavyChild rendered'</span>);
+  <span class="k">return</span> &lt;span&gt;Heavy subtree&lt;/span&gt;;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">App</span>() {
+  <span class="k">return</span> (
+    <span class="t">&lt;ScrollShell</span>&gt;
+      <span class="t">&lt;HeavyChild</span> /&gt;
+    <span class="t">&lt;/ScrollShell</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Hovering <code>ScrollShell</code> flips <code>hover</code> state -&gt; <code>ScrollShell</code> re-renders.</p><p><code>ZeroPropChild</code> re-renders <b>even though it has zero props</b> (default parent cascade).</p><p><code>MemoChild</code> is skipped because <code>React.memo</code> sees identical shallow props.</p><p><code>HeavyChild</code> is <b>also skipped with ZERO <code>React.memo</code></b> because <code>&lt;App /&gt;</code> created its JSX element once and passed it as <code>children</code>!</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Why arr.push() + setArr(arr) never re-renders</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: same reference -&gt; Object.is(prev, next) is true -&gt; BAILOUT!</span>
+items.<span class="f">push</span>(newItem);
+<span class="f">setItems</span>(items);
+
+<span class="c">// GOOD: brand-new array reference -&gt; React re-renders!</span>
+<span class="f">setItems</span>((prev) =&gt; [...prev, newItem]);</code></pre></div>
+    
+    <div class="notes"><p>Same applies to objects: always <code>{ ...prev, name: 'Bob' }</code>, never <code>prev.name = 'Bob'; setUser(prev);</code>!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/what-causes-rerender">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Zero-prop child test</h4><p><b>Task:</b> <code>&lt;Parent /&gt;</code> holds <code>count</code> state and renders <code>&lt;Logo /&gt;</code> (zero props). When <code>count</code> goes <code>0 → 1</code>, does <code>&lt;Logo /&gt;</code> re-render?</p>
+      <details><summary>Show a hint</summary><p>Default React rule.</p></details><details><summary>Show the answer</summary><p><b>Yes.</b> Every child re-renders when its parent re-renders — unless wrapped in <code>React.memo</code> or passed as unchanged <code>children</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Why didn't <code>setUser(user)</code> update the UI?</h4><p><b>Task:</b> A dev writes <code>user.name = 'Maya'; setUser(user);</code> and nothing updates on screen. Why?</p>
+      <details><summary>Show a hint</summary><p>How does React compare state?</p></details><details><summary>Show the answer</summary><p><code>Object.is(prevUser, nextUser)</code> is <b><code>true</code></b> because it's the exact same object reference — React bails out. Always pass <code>{ ...user, name: 'Maya' }</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Does <code>React.memo</code> block Context re-renders?</h4><p><b>Task:</b> <code>&lt;Badge /&gt;</code> is wrapped in <code>React.memo</code> and calls <code>useContext(AuthCtx)</code>. When <code>AuthCtx</code> updates, does <code>&lt;Badge /&gt;</code> re-render?</p>
+      <details><summary>Show a hint</summary><p>Context vs props.</p></details><details><summary>Show the answer</summary><p><b>Yes</b> <code>React.memo</code> only checks <b>props</b>; consumed Context updates bypass it completely.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A React component only re-renders when its props change.</p><p><b>Reality:</b> False. It re-renders whenever its <b>parent</b> re-renders — even with zero props.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every re-render wipes and repaints the real DOM.</p><p><b>Reality:</b> Re-rendering only runs JS to diff the VDOM; React commits <b>only actual differences</b> to the real DOM.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>React.memo</code> stops re-renders triggered by <code>useContext</code>.</p><p><b>Reality:</b> No — <code>React.memo</code> guards only against parent prop cascades; Context changes still re-render consumers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>setState(NaN)</code> when state is already <code>NaN</code> loops forever.</p><p><b>Reality:</b> React uses <b><code>Object.is</code></b>, where <code>Object.is(NaN, NaN)</code> is <b><code>true</code></b> — it safely bails out.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should wrap every component in <code>React.memo</code> just in case.</p><p><b>Reality:</b> Shallow prop checks cost CPU too — fix structure (colocation/<code>children</code>) first, memoize only measured hot spots.</p></div><h3>Mistakes to avoid</h3><ul><li>Mutating arrays/objects in place and calling <code>setState(sameRef)</code>.</li><li>Passing inline <code>value={{ user, theme }}</code> to a <code>Context.Provider</code>.</li><li>Wrapping a component in <code>React.memo</code> while passing fresh inline <code>onClick={() =&gt; {}}</code> props.</li><li>Confusing a harmless fast JS re-render with a slow real DOM commit.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>A React component re-renders for only four reasons: its own state changes according to Object.is, its parent re-renders, a Context it consumes changes value, or an external store it subscribes to updates. A common myth is that children only re-render when props change — actually, a child with zero props still re-renders every time its parent does unless wrapped in React.memo or passed down as an unchanged children prop. Also, re-rendering just calls the component function to diff the Virtual DOM; React only touches the real DOM where output actually changed. Mutating refs, mutating state in place with the same reference, or changing local variables never triggers a re-render.</p><p>Before reaching for React.memo everywhere, I fix component structure: colocate fast-changing state down into leaf components and pass heavy subtrees as children so unchanged element references skip re-rendering automatically.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Does <code>React.memo</code> stop a component from re-rendering when its consumed Context changes?</summary><p>No — Context updates pierce right through <code>React.memo</code>.</p></details><details><summary>Why does <code>Object.is(NaN, NaN)</code> matter in React?</summary><p>Unlike <code>===</code>, <code>Object.is(NaN, NaN)</code> is <code>true</code>, so React cleanly bails out instead of re-rendering infinitely.</p></details><details><summary>How does the <code>children</code> pattern skip re-renders without <code>React.memo</code>?</summary><p>The element passed as <code>children</code> was created by an outer ancestor that did <em>not</em> re-render, so its object reference is unchanged.</p></details><details><summary>How do you check why a component re-rendered?</summary><p>Use React DevTools Profiler with <em>'Record why each component rendered'</em> enabled.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> If a parent re-renders, does a child with <b>zero props</b> re-render by default?</summary><h4>Answer</h4><p><b>Yes</b> — unless wrapped in <code>React.memo</code> or passed as unchanged <code>children</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which equality check does React use for <code>useState</code> bailouts?</summary><h4>Answer</h4><p><code>Object.is()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Name all 4 triggers that cause a React component to re-render.</summary><h4>Answer</h4><p>Own state update, parent re-render, consumed Context update, external store (<code>useSyncExternalStore</code>) update.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does <code>items.push(x); setItems(items);</code> fail to update the screen?</summary><h4>Answer</h4><p>Same reference → <code>Object.is(prev, next)</code> is <code>true</code> → React bails out.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does <code>React.memo</code> prevent re-renders when a consumed Context changes?</summary><h4>Answer</h4><p><b>No</b> — Context updates still re-render consumers.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the fastest free way to see why a component re-rendered?</summary><h4>Answer</h4><p>React DevTools Profiler → <em>'Record why each component rendered'</em>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Only <b>4 triggers</b>: own state, <b>parent re-render</b>, consumed Context, external store.</li><li>Re-rendering calls your JS function; <b>commit</b> touches only changed DOM nodes.</li><li>Bailouts use <b><code>Object.is()</code></b> — in-place mutations (<code>push</code> + same ref) silently bail out.</li><li>Use <b>colocation + <code>children</code> composition</b> before sprinkling <code>React.memo</code>.</li><li><code>Context</code> updates pierce right through <code>React.memo</code> — always memoize Provider values.</li><li>Check React DevTools Profiler (<em>'Record why each component rendered'</em>) before optimizing.</li></ul><p><b>The one rule to remember:</b> Parents cascade down, <code>Object.is</code> bails out, refs stay silent, and structure beats <code>React.memo</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/props-vs-state.html">Props vs state, lifting state up, and keeping state where it belongs</a> <span class="tag Easy">Easy</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtual-dom-reconciliation-keys.html">Virtual DOM, reconciliation and why list keys matter</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/what-causes-rerender">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/usestate-vs-useref.html"><small>Previous</small>useState vs useRef: which one, and why a ref does not re-render</a><a class="next" href="../react/controlled-vs-uncontrolled.html"><small>Next</small>Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

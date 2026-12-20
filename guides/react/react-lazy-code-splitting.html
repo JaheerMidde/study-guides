@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Route-level code splitting with React.lazy: loading states, prefetch and chunk errors · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/react-lazy-code-splitting">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">react-lazy-code-splitting</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">react-lazy-code-splitting</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/bundlers">bundlers</a><a class="tag chip concept-chip" href="../../index.html#/tag/routing">routing</a></p>
+  <h1>Route-level code splitting with React.lazy: loading states, prefetch and chunk errors</h1>
+  <p class="lede">You will be able to implement <b>route-level code splitting with <code>React.lazy</code> + <code>&lt;Suspense&gt;</code></b> properly — defining <b><code>lazy()</code> at module scope</b>, eliminating <b>loading-spinner flicker</b> (<code>startTransition</code> / skeleton layout stability), <b>prefetching on hover/intent</b>, and <b>recovering cleanly from stale deploy <code>ChunkLoadError</code>s</b> (with a one-time reload guard so you never infinite-loop).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why is <b>route-level</b> code splitting usually the highest-ROI first split?</li><li>Why must <code>React.lazy()</code> be called at <b>module scope</b>, never inside a component render?</li><li>How do you handle a <b><code>ChunkLoadError</code></b> when a user with an open tab clicks a route after a new deploy?</li><li>How do you make lazy routes feel <b>instant</b> (prefetching + avoiding spinner flashes)?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>A super practical Medium React performance question. Everyone knows <code>const Page = lazy(() =&gt; import('./Page'))</code> — senior interviewers test <b>the 4 real production headaches</b>: (1) defining <code>lazy()</code> <em>inside</em> render, (2) <b>blank/spinner flash</b> on fast route transitions (use <code>startTransition</code>!), (3) <b>hover/viewport prefetching</b>, and (4) <b><code>ChunkLoadError</code> after a new deploy</b> (plus preventing infinite reload loops).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Code splitting</dt><dd>Breaking one giant <code>bundle.js</code> into smaller per-route <b>chunks</b> loaded on demand via dynamic <code>import('./SettingsPage')</code>.</dd></div><div><dt><code>React.lazy(() =&gt; import(...))</code></dt><dd>Wraps a dynamic ES <code>import()</code> into a React component that suspends until the chunk downloads and parses. Requires a <b>default export</b> (or <code>.then(m =&gt; ({ default: m.Named }))</code>).</dd></div><div><dt>Module-scope rule</dt><dd>Always declare <code>const Settings = lazy(...)</code> <b>outside</b> components — calling <code>lazy()</code> inside render creates a brand-new component type every render (infinite remount/loading loop).</dd></div><div><dt><code>ChunkLoadError</code> (stale deploy)</dt><dd>User opened your app on <b>Deploy v1</b> (HTML references <code>Settings.aaa111.js</code>). You ship <b>Deploy v2</b> (deletes <code>aaa111.js</code>, creates <code>bbb222.js</code>). User clicks <code>/settings</code> → <b>404 chunk crash.</b></dd></div><div><dt>One-time reload guard</dt><dd>On <code>ChunkLoadError</code>, save a timestamp flag in <code>sessionStorage</code> and call <code>window.location.reload()</code> <b>once</b> (guarding against infinite reload loops if the CDN is genuinely down).</dd></div><div><dt>Intent prefetching</dt><dd>Calling the exact same <code>import('./SettingsPage')</code> on <code>onMouseEnter</code> / <code>onFocus</code> / idle so the chunk is already cached before the click even finishes.</dd></div><div><dt><code>startTransition</code> route switch</dt><dd>Marks navigation as non-urgent so React <b>keeps the previous route visible</b> instead of flashing a jarring blank fallback spinner on fast loads.</dd></div><div><dt>Layout-matched skeleton</dt><dd>Suspense fallback matching the real route's dimensions so swapping in the loaded chunk doesn't spike <b>CLS</b>.</dd></div><div><dt>Over-splitting trap</dt><dd>Splitting tiny 2 KB buttons creates dozens of extra HTTP round-trips and waterfall spinners — split <b>routes and heavy libraries</b> (charts, PDF, rich editors) first.</dd></div><div><dt>Nested import waterfall</dt><dd>Route chunk A loads → discovers it needs lazy Widget B → fetches B → spinner #2. Fix by co-bundling or prefetching together.</dd></div><div><dt><code>vite:preloadError</code></dt><dd>Built-in Vite event fired automatically when a dynamic-import chunk fails to load after a deploy — ideal centralized place for one-time reload recovery.</dd></div><div><dt>Keep old chunks on CDN</dt><dd>Infra best practice: retain previous version's hashed assets on CDN for e.g. 24–72 h after deploy so open v1 tabs never even hit 404.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Packing a suitcase vs keeping a bookshelf at home</h4><p>One picture explains code splitting, prefetching, and deploy chunk errors.</p>
+    <ul><li><b>No code splitting</b> Forcing every visitor to download <b>all 10 rooms</b> (Admin, PDF editor, Checkout, Settings) just to read the homepage.</li><li><b>Route-level <code>React.lazy</code></b> Shipping only the <b>current room</b> now and grabbing <code>/settings</code> the instant they walk down that hallway.</li><li><b>Prefetch on hover</b> Seeing their hand reach for the doorknob (<code>onMouseEnter</code>) and quietly fetching the room before they click.</li><li><b><code>ChunkLoadError</code> after deploy</b> The building renovated while the visitor was standing inside — the old room number <code>aaa111</code> moved, so reload once to grab the new map.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Define <b><code>const Page = lazy(() =&gt; import('./Page'))</code></b> at <b>module scope</b><small>module scope only</small></div><div><b>2</b> Wrap routes in <b><code>&lt;ErrorBoundary&gt;</code> OUTSIDE <code>&lt;Suspense fallback={&lt;Skeleton /&gt;}&gt;</code></b><small>prefetch on intent</small></div><div><b>3</b> Prefetch chunk on link <b><code>onMouseEnter</code> / <code>onFocus</code></b> (cached by browser)<small><code>ChunkLoadError</code> guard</small></div><div><b>4</b> Keep old route visible during fast switch (<b><code>startTransition</code></b>)<small>keep old CDN assets</small></div><div><b>5</b> Handle stale deploy <b><code>ChunkLoadError</code></b>: retain old CDN chunks + <b>1-time <code>sessionStorage</code> reload</b><small>route-first split</small></div></div>
+    <figcaption>Split <b>routes &amp; heavy libraries</b> first, declare <code>lazy()</code> at <b>module scope</b>, <b>prefetch on hover/focus</b>, and solve deploy <b><code>ChunkLoadError</code></b> with CDN retention <b>plus</b> a guarded one-time reload.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Shipping one 2 MB bundle slows initial load for <b>every</b> visitor — even someone who only reads the landing page and never opens <code>/admin</code> or the PDF exporter. <b>Route-level code splitting</b> with <code>React.lazy(() =&gt; import('./AdminPage'))</code> cuts the initial JS payload immediately because every route becomes its own lazily fetched chunk.</p><p>Always declare <code>lazy()</code> at <b>module scope</b> (never inside a component function, which creates a new component identity every render and loops). Keep UX snappy by <b>(1) prefetching on hover/focus</b> (<code>onMouseEnter={() =&gt; import('./AdminPage')}</code> — the browser/bundler deduplicates the dynamic import cache), <b>(2) wrapping transitions in <code>startTransition</code></b> so fast clicks don't flash a jarring spinner over the old page, and <b>(3) matching skeleton heights</b> so <b>CLS stays <code>0</code></b>.</p><p>The #1 production incident with <code>React.lazy</code> is <b><code>ChunkLoadError</code> after a deploy</b>: an already-open tab tries to lazy-load an old hashed chunk filename (<code>Admin.aaa111.js</code>) that the new deploy deleted. Fix it at <b>two layers</b>: (1) <b>Infra</b>: keep old hashed CDN assets alive for 24–72 h (prevents 99% of errors); (2) <b>Client</b>: catch chunk failures in your Error Boundary (or Vite's <code>vite:preloadError</code>), check a <b><code>sessionStorage</code> one-time reload guard</b>, and reload once — never loop forever if the user is simply offline.</p><h3>Step 1: Split at route boundaries &amp; heavy libraries first</h3>
+      <p><b>What:</b> Highest ROI: <code>/admin</code>, <code>/checkout</code>, <code>/reports</code>, plus heavy libs (<code>monaco-editor</code>, <code>echarts</code>, <code>pdfjs</code>). <b>Why:</b> Don't split tiny 2 KB buttons/badges — extra HTTP round-trips hurt more than they help.</p>
+      
+  
+  
+  
+  <h3>Step 2: Declare <code>React.lazy()</code> strictly at module scope (+ named export adapter)</h3>
+      <p><b>What:</b> Always write <code>const Settings = lazy(() =&gt; import('./Settings'));</code> <b>outside</b> any component. <b>Why:</b> If <code>./Settings</code> uses a named export: <code>lazy(() =&gt; import('./Settings').then(m =&gt; ({ default: m.Settings })))</code>.</p>
+      
+  
+  
+  
+  <h3>Step 3: Wrap with <code>&lt;ErrorBoundary&gt;</code> outside <code>&lt;Suspense&gt;</code> + sized skeleton</h3>
+      <p><b>What:</b> Pending chunk → skeleton matching final layout height (prevents <b>CLS</b>). Failed chunk → Retry/Reload fallback. <b>Why:</b> Note: <b>do not</b> flash a spinner for <code>&lt;100 ms</code> loads — pair with <code>startTransition</code> or a brief delayed spinner.</p>
+      
+  
+  
+  
+  <h3>Step 4: Prefetch on user intent (<code>onMouseEnter</code> / <code>onFocus</code>)</h3>
+      <p><b>What:</b> Share a tiny <code>loadSettings = () =&gt; import('./Settings')</code> helper between <code>lazy(loadSettings)</code> AND <code>&lt;NavLink onMouseEnter={loadSettings} onFocus={loadSettings}&gt;</code>! <b>Why:</b> By the time the mouse button clicks, the chunk is already downloaded and parsed — feels <b>instant</b>.</p>
+      
+  
+  
+  
+  <h3>Step 5: Prevent &amp; recover from post-deploy <code>ChunkLoadError</code></h3>
+      <p><b>What:</b> Best fix: <b>keep previous deploys' hashed assets on CDN</b> for 24–72 h. Second safety net: in Error Boundary (or <code>window.addEventListener('vite:preloadError', ...)</code>), reload <b>at most once</b> guarded by a <code>sessionStorage</code> timestamp flag. <b>Why:</b> Without the <code>sessionStorage</code> guard, a genuinely broken CDN causes an <b>infinite browser refresh loop</b>.</p>
+      
+  
+  
+  
+  <h4>Two-layer defense against post-deploy <code>ChunkLoadError</code></h4><div class="scroll" tabindex="0" role="region" aria-label="Two-layer defense against post-deploy ChunkLoadError"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Mechanism</th><th scope="col">Effect</th></tr></thead>
+  <tbody><tr><th scope="row"><b>1. CDN / Infra (Prevention)</b></th><td>Retain old hashed chunks 24–72 h (never wipe old SHA files on deploy)</td><td>Old open tabs finish loading v1 chunks smoothly — <b>0 errors.</b></td></tr><tr><th scope="row"><b>2. Client (Recovery)</b></th><td><code>lazyWithRetry</code> / <code>vite:preloadError</code> + <b><code>sessionStorage</code> 1-time reload</b></td><td>Reloads cleanly once to fetch latest HTML/manifest (no infinite loop)</td></tr><tr><th scope="row"><b>3. Fallback UX</b></th><td><code>&lt;ErrorBoundary&gt;</code> offline/Retry message</td><td>Friendly recovery when user is truly offline or CDN is down</td></tr></tbody></table></div>
+  <p>Never reload blindly without checking <code>sessionStorage</code> — otherwise an outage creates an infinite refresh loop.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify the one-time <code>sessionStorage</code> reload guard logic (prevents infinite loops):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">shouldReloadOnce</span>(lastReloadMs, nowMs, cooldownMs = <span class="n">15000</span>) {
+  <span class="k">return</span> !lastReloadMs || (nowMs - <span class="f">Number</span>(lastReloadMs)) &gt; cooldownMs;
+}
+console.<span class="f">log</span>(<span class="s">'First ChunkLoadError:'</span>, <span class="f">shouldReloadOnce</span>(<span class="n">null</span>, <span class="n">10000</span>));
+console.<span class="f">log</span>(<span class="s">'Immediate second error (STOP loop!):'</span>, <span class="f">shouldReloadOnce</span>(<span class="s">'10000'</span>, <span class="n">12000</span>));
+console.<span class="f">log</span>(<span class="s">'Later deploy (30 min later):'</span>, <span class="f">shouldReloadOnce</span>(<span class="s">'10000'</span>, <span class="n">1810000</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">First ChunkLoadError: true
+Immediate second error (STOP loop!): false
+Later deploy (30 min later): true</pre><p>Reloads <b>once</b> per deploy window, stops infinite loops immediately when offline, and allows future deploys to recover cleanly.</p></div>
+  <h3>Step 6: Watch for lazy-loading request waterfalls</h3>
+      <p><b>What:</b> Don't nest 3 levels of lazy components (<code>Route → Tab → Chart</code>) sequentially — you get spinner → spinner → spinner. Prefetch sibling/child chunks together or keep them in the route chunk. <b>Why:</b> Each level starts loading only after the one before it, so the waiting times add up.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Dramatically smaller initial JS bundles (faster LCP/INP), instant-feeling hover-prefetched navigation, and zero post-deploy <code>ChunkLoadError</code> bricking.</p><p><b>What it does not:</b> <code>React.lazy</code> does <b>not</b> automatically work for classic SSR streaming in older setups without framework support (use <b>Next.js App Router</b> / <code>next/dynamic</code> or React Router data routers for SSR apps).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Preventing <code>ChunkLoadError</code> via CDN hashed-asset retention</h3><p><b><code>vite:preloadError</code> in Vite apps:</b> Vite emits <code>window.addEventListener('vite:preloadError', (e) =&gt; { ... })</code> whenever a lazy chunk fails — centralize your guarded one-time reload right there instead of wrapping every single <code>lazy()</code> call.</p><h3>Vite's <code>vite:preloadError</code> + <code>sessionStorage</code> reload cooldown</h3><p><b>Don't lazy-load the initial homepage hero / LCP route.</b> Splitting the very first route users land on actually <b>adds a round-trip waterfall</b> (HTML → main.js → home.js) and <b>hurts LCP</b>.</p><h3>Code-splitting PR checklist</h3><ul><li><b>All <code>lazy()</code> calls at module scope?.</b> Never inside a component function body.</li><li><b><code>&lt;ErrorBoundary&gt;</code> outside <code>&lt;Suspense&gt;</code>?.</b> With layout-matched skeleton (0 CLS).</li><li><b>Prefetch + stale-chunk plan?.</b> Hover/focus prefetch + CDN retention + guarded 1-time reload.</li></ul><h3>Why lazy-loading your LCP landing route hurts initial load</h3><p><b>Use <code>startTransition</code> around tab/route state updates</b> so the current view stays visible (optionally showing a thin top progress bar) instead of flashing a jarring blank spinner while the chunk downloads.</p><h3>Eliminating spinner flicker with <code>startTransition</code></h3><p><b>Remember module-level singleton promise:</b> calling <code>loadAdmin()</code> on hover AND again inside <code>lazy(loadAdmin)</code> reuses the browser's cached module download — zero duplicate network request.</p>
+  <h4>Production <code>React.lazy</code> blueprint</h4><div class="scroll" tabindex="0" role="region" aria-label="Production React.lazy blueprint"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Best practice</th></tr></thead>
+  <tbody><tr><th scope="row">Where to split</th><td><b>Non-initial routes</b> &amp; heavy libs (charts, PDF, editors); keep LCP landing eager.</td></tr><tr><th scope="row">Placement</th><td>Strictly <b>module scope</b> (adapt named exports via <code>.then(m =&gt; ({ default: m.X }))</code>)</td></tr><tr><th scope="row">UX on switch</th><td>Hover/focus <b>prefetch</b> + <code>startTransition</code> + sized skeleton (<b>0 CLS</b>)</td></tr><tr><th scope="row">Deploy safety</th><td>Keep old hashed CDN assets 24–72 h + <b>1-time <code>sessionStorage</code> reload</b></td></tr><tr><th scope="row">Error safety</th><td><code>&lt;ErrorBoundary&gt;</code> <b>outside</b> <code>&lt;Suspense&gt;</code></td></tr></tbody></table></div>
+  <p>Check your bundle visualizer (<code>rollup-plugin-visualizer</code> / <code>@next/bundle-analyzer</code>) before and after every split.</p>
+  
+  <h3>Non-obvious mistake</h3><ul><li><b>Lazy-loading the landing route.</b> Turns <code>main.js</code> into a <b>two-hop waterfall</b> (<code>main.js</code> downloads → parses → starts fetching <code>home.js</code>!), making LCP <em>worse</em>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Before/after check:</b> inspect initial JS KB (gzip/brotli), LCP, and verify <code>prefetch</code> triggers once on hover with zero duplicate downloads.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isChunkError = (err) =&gt; <span class="s">/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module/i</span>.<span class="f">test</span>(err?.message ?? <span class="s">''</span>);
+console.<span class="f">log</span>(<span class="s">'Vite chunk error:'</span>, <span class="f">isChunkError</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'Failed to fetch dynamically imported module: /assets/x.js'</span>)));</code></pre></div><p><b>You should see:</b> <code>Vite chunk error: true</code> — exact regex covering both Webpack &amp; Vite dynamic-import errors!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers keep the <b>LCP landing route eager</b>, split <b>other routes &amp; heavy libs</b>, declare <code>lazy()</code> at <b>module scope</b>, <b>prefetch on intent</b> using the shared import loader, prevent <b>spinners via <code>startTransition</code></b>, and solve <b><code>ChunkLoadError</code></b> with <b>CDN retention + cooldown-guarded 1-time reload</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/lazy" target="_blank" rel="noopener noreferrer">React Docs: <code>React.lazy</code></a></li><li><a href="https://react.dev/reference/react/Suspense#preventing-already-revealed-content-from-hiding" target="_blank" rel="noopener noreferrer">React Docs: <code>&lt;Suspense&gt;</code> &amp; <code>startTransition</code></a></li><li><a href="https://vite.dev/guide/build.html#load-error-handling" target="_blank" rel="noopener noreferrer">Vite Docs: Load Error Handling (<code>vite:preloadError</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>In Vite apps, hook the one-time reload guard right into Vite's built-in preload event:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Route-level React.lazy + prefetch + startTransition</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { lazy, Suspense, startTransition, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { WidgetErrorBoundary } <span class="k">from</span> <span class="s">'./error-boundaries-suspense'</span>;
+
+<span class="c">// Shared loader function: reused by lazy() AND hover prefetch!</span>
+<span class="k">const</span> loadAdmin = () =&gt; <span class="k">import</span>(<span class="s">'./AdminPage'</span>);
+<span class="k">const</span> loadReports = () =&gt; <span class="k">import</span>(<span class="s">'./ReportsPage'</span>);
+
+<span class="c">// 1. ALWAYS declare React.lazy at MODULE SCOPE (never inside a component!)</span>
+<span class="k">const</span> AdminPage = <span class="f">lazy</span>(loadAdmin);
+<span class="c">// Named export adapter:</span>
+<span class="k">const</span> ReportsPage = <span class="f">lazy</span>(() =&gt; <span class="f">loadReports</span>().<span class="f">then</span>((m) =&gt; ({ <span class="k">default</span>: m.ReportsPage })));
+
+<span class="c">// 2. Cooldown-guarded one-time reload helper for post-deploy ChunkLoadError</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">reloadOnceForChunkError</span>() {
+  <span class="k">const</span> key = <span class="s">'chunk-reload-at'</span>;
+  <span class="k">const</span> last = <span class="f">Number</span>(sessionStorage.<span class="f">getItem</span>(key) || <span class="n">0</span>);
+  <span class="k">if</span> (Date.<span class="f">now</span>() - last &gt; <span class="n">15_000</span>) {
+    sessionStorage.<span class="f">setItem</span>(key, <span class="f">String</span>(Date.<span class="f">now</span>()));
+    window.location.<span class="f">reload</span>();
+  }
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">AppShell</span>() {
+  <span class="k">const</span> [route, setRoute] = <span class="f">useState</span>(<span class="s">'home'</span>);
+
+  <span class="k">function</span> <span class="f">navigate</span>(next) {
+    <span class="c">// Keep old route visible instead of flashing a jarring spinner!</span>
+    <span class="f">startTransition</span>(() =&gt; <span class="f">setRoute</span>(next));
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;nav</span>&gt;
+        <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">navigate</span>(<span class="s">'home'</span>)}&gt;Home&lt;/button&gt;
+        {<span class="c">/* 3. Intent prefetch: chunk downloads BEFORE the user clicks! */</span>}
+        <span class="t">&lt;button</span> <span class="a">onMouseEnter</span>={loadAdmin} <span class="a">onFocus</span>={loadAdmin} <span class="a">onClick</span>={() =&gt; <span class="f">navigate</span>(<span class="s">'admin'</span>)}&gt;
+          Admin
+        <span class="t">&lt;/button</span>&gt;
+        <span class="t">&lt;button</span> <span class="a">onMouseEnter</span>={loadReports} <span class="a">onFocus</span>={loadReports} <span class="a">onClick</span>={() =&gt; <span class="f">navigate</span>(<span class="s">'reports'</span>)}&gt;
+          Reports
+        <span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;/nav</span>&gt;
+
+      {<span class="c">/* 4. ErrorBoundary OUTSIDE Suspense + sized skeleton (0 CLS) */</span>}
+      <span class="t">&lt;WidgetErrorBoundary</span> <span class="a">name</span>=<span class="s">&quot;Page&quot;</span> <span class="a">resetKey</span>={route}&gt;
+        <span class="t">&lt;Suspense</span> <span class="a">fallback</span>={<span class="t">&lt;div</span> <span class="a">style</span>={{ minHeight: <span class="s">'60vh'</span> }}&gt;Loading page...&lt;/div&gt;}&gt;
+          {route === <span class="s">'home'</span> &amp;&amp; <span class="t">&lt;HomePage</span> /&gt;} {<span class="c">/* eager: protects LCP! */</span>}
+          {route === <span class="s">'admin'</span> &amp;&amp; <span class="t">&lt;AdminPage</span> /&gt;}
+          {route === <span class="s">'reports'</span> &amp;&amp; <span class="t">&lt;ReportsPage</span> /&gt;}
+        <span class="t">&lt;/Suspense</span>&gt;
+      <span class="t">&lt;/WidgetErrorBoundary</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">HomePage</span>() {
+  <span class="k">return</span> &lt;h1&gt;<span class="f">Home</span> (loaded eagerly!)&lt;/h1&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Sharing <b><code>loadAdmin</code></b> between <code>lazy(loadAdmin)</code> and <code>onMouseEnter</code>/<code>onFocus</code> prefetches the chunk on intent — zero duplicate downloads.</p><p><code>HomePage</code> stays <b>eagerly imported</b> so the initial LCP landing route never suffers a two-hop JS waterfall.</p><p><code>startTransition(() =&gt; setRoute(next))</code> keeps the current page visible during fast chunk loads instead of flashing a blank spinner.</p><p><code>reloadOnceForChunkError()</code> uses a <code>15 s</code> <code>sessionStorage</code> cooldown so post-deploy <code>ChunkLoadError</code> recovers cleanly without ever infinite-looping.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Vite built-in ChunkLoadError hook (main.tsx)</span><button data-copy>Copy</button></div><pre tabindex="0"><code>window.<span class="f">addEventListener</span>(<span class="s">'vite:preloadError'</span>, (event) =&gt; {
+  event.<span class="f">preventDefault</span>();
+  <span class="f">reloadOnceForChunkError</span>();
+});</code></pre></div>
+    
+    <div class="notes"><p>Still retain old hashed assets on CDN for 24–72 h so most open tabs never even hit this fallback.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/react-lazy-code-splitting">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why must <code>lazy()</code> never sit inside a component body?</h4><p><b>Task:</b> A dev writes <code>function App() { const Settings = lazy(() =&gt; import('./Settings')); return &lt;Settings /&gt;; }</code>. What happens on every state change?</p>
+      <details><summary>Show a hint</summary><p>Component type identity.</p></details><details><summary>Show the answer</summary><p>Every render creates a <b>brand-new lazy component type</b>, forcing React to unmount, show <code>&lt;Suspense&gt;</code> fallback, and remount over and over.</p></details></div><div class="exercise"><h4>Exercise 2: Adapt a named export for <code>React.lazy</code></h4><p><b>Task:</b> <code>Charts.tsx</code> exports <code>export function RevenueChart()</code>. How do you lazy-load it without rewriting <code>Charts.tsx</code>?</p>
+      <details><summary>Show a hint</summary><p><code>React.lazy</code> requires <code>{ default }</code>.</p></details><details><summary>Show the answer</summary><p><code>const RevenueChart = lazy(() =&gt; import('./Charts').then(m =&gt; ({ default: m.RevenueChart })));</code></p></details></div><div class="exercise"><h4>Exercise 3: Why guard <code>window.location.reload()</code> with <code>sessionStorage</code>?</h4><p><b>Task:</b> A user hits a <code>ChunkLoadError</code> while their Wi-Fi drops (or CDN is down). What happens without a cooldown flag?</p>
+      <details><summary>Show a hint</summary><p>Reload → fail → reload...</p></details><details><summary>Show the answer</summary><p><b>Infinite browser refresh loop.</b> Storing a timestamp in <code>sessionStorage</code> caps recovery to <b>1 reload</b> per cooldown window.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Splitting every tiny 2 KB component makes React apps faster.</p><p><b>Reality:</b> Over-splitting adds HTTP waterfalls &amp; spinners — split <b>non-initial routes and heavy libs</b> first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should <code>React.lazy</code>-load your homepage / LCP route too.</p><p><b>Reality:</b> That adds an extra <code>main.js → home.js</code> waterfall and <b>hurts LCP</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>React.lazy</code> works directly with named exports.</p><p><b>Reality:</b> It expects a <b>default export</b> — adapt named exports with <code>.then(m =&gt; ({ default: m.Name }))</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Putting <code>lazy()</code> inside a component body is safe because ES modules cache.</p><p><b>Reality:</b> Even though the import caches, <code>lazy()</code> returns a <b>new React component type every render</b> -&gt; unmount/remount loops.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Reloading blindly on <code>ChunkLoadError</code> is always safe.</p><p><b>Reality:</b> Without a <b><code>sessionStorage</code> cooldown</b>, a real CDN outage causes an infinite refresh loop.</p></div><h3>Mistakes to avoid</h3><ul><li>Calling <code>React.lazy()</code> inside a component function body.</li><li>Lazy-loading the initial landing/LCP route.</li><li>Omitting <code>&lt;ErrorBoundary&gt;</code> outside <code>&lt;Suspense&gt;</code> (chunk error white-screens the app).</li><li>Wiping old hashed assets from CDN immediately on deploy (causes <code>ChunkLoadError</code> for open tabs).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Route-level code splitting gives the biggest initial-bundle reduction: I keep the initial LCP landing route eager so there is no extra round-trip waterfall, and lazily load secondary routes and heavy libraries like charts or editors with React.lazy declared strictly at module scope. I wrap routes in an Error Boundary outside Suspense with a height-matched skeleton to keep CLS at zero, adapt named exports via .then when needed, share the loader function with onMouseEnter and onFocus so chunks prefetch before click, and use startTransition so fast navigations never flash a blank spinner. For stale post-deploy ChunkLoadErrors, I defend at two layers: retain old hashed CDN chunks for 24 to 72 hours, and catch preload errors with a sessionStorage cooldown so recovery reloads at most once.</p><p>Before and after splitting, I verify the actual chunk graph with rollup-plugin-visualizer or bundle analyzer rather than guessing, and watch out for nested lazy waterfalls where a route loads a tab that lazily loads a chart sequentially.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>lazy()</code> inside a component body break?</summary><p>It returns a new component type on every render, causing React to unmount and remount the subtree endlessly.</p></details><details><summary>How do you adapt a named export for <code>React.lazy</code>?</summary><p>Chain <code>.then((m) =&gt; ({ default: m.NamedExport }))</code> inside the dynamic import factory.</p></details><details><summary>What are the 2 layers for handling post-deploy <code>ChunkLoadError</code>?</summary><p>Retaining old hashed CDN assets for 24–72 h (prevention) plus a <code>sessionStorage</code> cooldown-guarded one-time reload (recovery).</p></details><details><summary>Why use <code>startTransition</code> when switching lazy routes?</summary><p>Keeps the previous route visible while the new chunk downloads instead of flashing a jarring blank fallback spinner.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Where must <code>React.lazy()</code> always be called?</summary><h4>Answer</h4><p>At <b>module scope</b> (outside any React component function).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What export shape does <code>React.lazy()</code> expect from the resolved module?</summary><h4>Answer</h4><p>A <b><code>default</code> export</b> (adapt named exports via <code>.then(m =&gt; ({ default: m.X }))</code>).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why should you usually NOT <code>React.lazy</code>-load your initial landing/LCP route?</summary><h4>Answer</h4><p>Creates an extra sequential waterfall (<code>main.js</code> → <code>home.js</code>), hurting LCP.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which Vite event fires when a dynamic-import chunk fails to load?</summary><h4>Answer</h4><p><code>vite:preloadError</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why guard <code>window.location.reload()</code> with a <code>sessionStorage</code> timestamp?</summary><h4>Answer</h4><p>Prevents an <b>infinite refresh loop</b> if the CDN is down or the user is offline.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What user-intent events make lazy routes feel instant?</summary><h4>Answer</h4><p>Prefetching via <code>onMouseEnter</code> / <code>onFocus</code> on nav links.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Split <b>secondary routes &amp; heavy libs</b> first; keep the <b>LCP landing route eager</b>.</li><li>Declare <b><code>React.lazy()</code> at module scope</b>; wrap <b><code>&lt;ErrorBoundary&gt;</code> outside <code>&lt;Suspense&gt;</code></b>.</li><li><b>Prefetch on hover/focus</b> + <b><code>startTransition</code></b> + height-matched skeleton (<b>0 CLS</b>).</li><li>Solve <b><code>ChunkLoadError</code></b> with <b>CDN asset retention</b> + <b>cooldown-guarded 1-time reload</b>.</li><li>Adapt named exports via <code>.then((m) =&gt; ({ default: m.MyComp }))</code>.</li><li>In Vite apps, centralize recovery inside <code>window.addEventListener('vite:preloadError', ...)</code>.</li></ul><p><b>The one rule to remember:</b> Split routes at module scope, prefetch on intent, keep old CDN chunks, and reload at most once.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/error-boundaries-suspense.html">Compose Error Boundaries and Suspense so one broken widget does not blank the page</a> <span class="tag Medium">Medium</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../js/vite-dev-vs-prod.html">What Vite does in development vs production, and why dev starts so fast</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/react-lazy-code-splitting">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/error-boundaries-suspense.html"><small>Previous</small>Compose Error Boundaries and Suspense so one broken widget does not blank the page</a><a class="next" href="../react/virtualisation.html"><small>Next</small>How do you render a list of 10,000 rows?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

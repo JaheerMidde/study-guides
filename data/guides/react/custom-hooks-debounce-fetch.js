@@ -5,8 +5,9 @@ registerGuide("custom-hooks-debounce-fetch", {
   level: "Medium",
   title: "Write custom hooks: useDebouncedValue and a small, correct useFetch",
   concepts: ["react", "hooks", "async", "patterns"],
-  goal: "You will be able to write two **production-clean custom hooks from memory**: **`useDebouncedValue(value, delay)`** (with proper timer cleanup & instant initial value) and a **small, race-free `useFetch(url)`** (discriminated status union, `AbortController`, `res.ok`, `finally` guard, and `url === null` conditional skipping).",
-  expects: "Extremely common live-coding React interview. Interviewers watch for **clean hook API design**, **honest dependency arrays**, **no memory leaks**, **zero race conditions** inside `useFetch`, **skipping when `url` is `null`**, and **knowing clearly when a real app should replace `useFetch` with TanStack Query**.",
+  goal: "You will be able to write two clean custom hooks from memory: `useDebouncedValue(value, delay)` (with timer cleanup and instant initial value) and a small, race-free `useFetch(url)` (discriminated status union, `AbortController`, `res.ok`, `signal.aborted` guard, and `url === null` skipping). The running example is a product search box at `books.example/search`.",
+  verified: "2026-12-20",
+  expects: "This is a live-coding filter for React fluency. A weak answer forgets `clearTimeout` cleanup, skips `AbortController`, or puts an inline `options` object into `useEffect` deps and triggers an infinite fetch loop. A strong candidate designs clean hook APIs, skips cleanly via `url === null` without breaking Rules of Hooks, prevents impossible states with a status union, and knows when to graduate to TanStack Query.",
   ask: [
     "Implement `useDebouncedValue(value, delay)` cleanly in React.",
     "Implement a small, race-free `useFetch(url)` hook handling loading, error, data, and `url = null`.",
@@ -18,21 +19,21 @@ registerGuide("custom-hooks-debounce-fetch", {
     ["`useDebouncedValue(value, delay)`", "Takes a rapidly changing value (e.g. `query`) and returns a copy that updates only after `value` stops changing for `delay` ms."],
     ["`clearTimeout` cleanup", "Inside `useDebouncedValue`, returning `() => clearTimeout(id)` cancels the old timer whenever `value` or `delay` changes **or** on unmount."],
     ["Initial value behavior", "`useState(value)` starts immediately with `value` — no awkward `undefined` flash on mount."],
-    ["Discriminated union state", "`{ status: 'idle' | 'loading' | 'success' | 'error', data, error }` — eliminates impossible states like `loading: true && error: 'boom'`!"],
-    ["Conditional fetching (`url = null`)", "Passing `null` or `undefined` skips the fetch cleanly **without** violating Rules of Hooks (`if (!url) return` *inside* `useEffect`!)."],
+    ["Discriminated union state", "`{ status: 'idle' | 'loading' | 'success' | 'error', data, error }` — eliminates impossible states like `loading: true && error: 'boom'`."],
+    ["Conditional fetching (`url = null`)", "Passing `null` or `undefined` skips the fetch cleanly **without** violating Rules of Hooks (`if (!url) return` *inside* `useEffect`)."],
     ["Options reference trap", "If a caller writes `useFetch('/api', { headers: { ... } })`, putting `[url, options]` in deps creates an **infinite re-fetch loop**."],
     ["`AbortController` in `useFetch`", "Cancels stale HTTP requests when `url` changes quickly or component unmounts."],
-    ["`res.ok` check", "`fetch()` only rejects on network/abort failures — `404`/`500` **must** throw explicitly via `if (!res.ok) throw ...`!"],
+    ["`res.ok` check", "`fetch()` only rejects on network/abort failures — `404`/`500` **must** throw explicitly via `if (!res.ok) throw ...`."],
     ["`AbortError` & `finally` guard", "Suppress intentional cancellations in `catch`, and check `!ac.signal.aborted` before updating `status`/`loading`."],
     ["`isStale` / derived reset", "Clear old `data` (or expose `isStale: value !== debounced`) while waiting so callers can show subtle searching feedback."],
-    ["TanStack Query boundary", "Once you need **caching, deduplication, pagination, retries, window-focus refetch, or mutations**, stop hand-rolling `useFetch`!"]
+    ["TanStack Query boundary", "Once you need **caching, deduplication, pagination, retries, window-focus refetch, or mutations**, stop hand-rolling `useFetch`."]
   ],
   like: [
     "Two clean kitchen appliances instead of rebuilding the wiring on every counter",
     "Think of custom hooks as reusable, well-tested mini-machines.",
     [
       ["`useDebouncedValue`", "A calming echo — ignores rapid shouts while typing and hands the search API **only the final quiet word**."],
-      ["`useFetch(url)`", "A polite waiter who cancels your old order the second you change your mind, never serves a cancelled dish, and calmly sleeps if `url` is `null`!"]
+      ["`useFetch(url)`", "A polite waiter who cancels your old order the second you change your mind, never serves a cancelled dish, and calmly sleeps if `url` is `null`."]
     ]
   ],
   flow: [
@@ -46,7 +47,7 @@ registerGuide("custom-hooks-debounce-fetch", {
   read: "**`useDebouncedValue`** pairs `setTimeout` with `clearTimeout` cleanup; **`useFetch`** pairs **`url === null` skipping, `AbortController`, `res.ok`, and `signal.aborted` guards** — and knows when to hand off to TanStack Query.",
   explain: [
     "**`useDebouncedValue(value, delay)`** is delightfully small (~10 lines): store `const [debounced, setDebounced] = useState(value)`, schedule `setTimeout(() => setDebounced(value), delay)` inside `useEffect(..., [value, delay])`, and return `() => clearTimeout(timer)`. Every keystroke runs the previous cleanup first, cancelling the old timer. Pairing it with `useFetch(debounced ? `/api/search?q=${encodeURIComponent(debounced)}` : null)` gives a complete, race-free search bar in 3 lines.",
-    "A **small, correct `useFetch(url)`** nails 5 details beginners miss: (1) accepts **`url = null`** to skip fetching conditionally while keeping the hook call top-level; (2) uses **`AbortController`** in cleanup; (3) checks **`if (!res.ok) throw ...`**; (4) guards **`controller.signal.aborted`** after `res.json()` and ignores `AbortError`; (5) models state cleanly (no contradictory `loading && error`!).",
+    "A **small, correct `useFetch(url)`** nails 5 details beginners miss: (1) accepts **`url = null`** to skip fetching conditionally while keeping the hook call top-level; (2) uses **`AbortController`** in cleanup; (3) checks **`if (!res.ok) throw ...`**; (4) guards **`controller.signal.aborted`** after `res.json()` and ignores `AbortError`; (5) models state cleanly (no contradictory `loading && error`).",
     "And watch the **#1 `useFetch` follow-up trap**: *'What if I add an `options` parameter?'* If callers pass an inline object literal `useFetch('/api', { headers: { ... } })`, putting `options` directly in `deps` triggers an **infinite fetch loop**. Either keep `useFetch(url)` focused, accept primitive/serialized key, or store non-reactive options via ref/effect-event — and once you need caching, retries, deduping, or invalidation, **graduate to TanStack Query / SWR**."
   ],
   steps: [
@@ -63,7 +64,7 @@ registerGuide("custom-hooks-debounce-fetch", {
     [
       "Design `useFetch(url)` with `url = null` support",
       "Inside `useEffect`, `if (!url) { setState({ status: 'idle', data: null, error: null }); return; }` — obeys **Rules of Hooks** while letting callers skip fetching until ready.",
-      "Always encode query parameters with `encodeURIComponent(q)`!"
+      "Always encode query parameters with `encodeURIComponent(q)`."
     ],
     [
       "Wire `AbortController`, `res.ok`, and `signal.aborted` guards",
@@ -110,10 +111,10 @@ registerGuide("custom-hooks-debounce-fetch", {
     }
   },
   staff: [
-    "**Don't forget `delay === 0` or negative:** still works with `setTimeout(..., delay)`, though returning `value` immediately if `delay <= 0` avoids an unnecessary 4 ms macrotask hop.",
-    "**Remember `encodeURIComponent(debounced)`** when building search URLs — otherwise searching `'C++ & JS'` breaks the query string (`&` starts a new parameter).",
-    "**Exposing `isPending` / `isDebouncing`:** comparing `const isDebouncing = query !== debounced;` gives instant visual feedback (*'Typing...'*) before the fetch even starts.",
-    "**Keep `useFetch` honest:** never bury `JSON.stringify(options)` blindly without noting it throws on circular refs/functions and ignores `AbortSignal` identity — prefer `useFetch(url)` + TanStack Query for anything richer."
+    "**Under the hood: custom hooks share logic, not state.** On `books.example/search`, calling `useFetch(url)` in both the search box and a recent-searches sidebar creates two independent Fiber hook lists with no shared cache or request deduplication.",
+    "**Trade-off: hand-rolled `useFetch` vs TanStack Query.** Keeping a 30-line `useFetch` avoids a dependency on tiny apps, but breaks down once you need caching, retries, pagination, or invalidation.",
+    "**Failure mode: unencoded query strings and inline objects.** Forgetting `encodeURIComponent(debounced)` breaks searches like `C++ & JS` (`&` splits the query string). Passing an inline `{ headers }` object directly into `deps` triggers an infinite re-fetch loop.",
+    "**UX polish:** compare `const isDebouncing = query !== debounced;` to show a subtle searching indicator during the debounce window, and consider returning `value` immediately if `delay <= 0`."
   ],
   deeper: {
     titles: [
@@ -158,7 +159,7 @@ registerGuide("custom-hooks-debounce-fetch", {
     code: {
       lang: "js",
       src: "const q = 'C++ & React';\nconsole.log('/api/search?q=' + encodeURIComponent(q));",
-      see: "`/api/search?q=C%2B%2B%20%26%20React` — always encode user search strings!"
+      see: "`/api/search?q=C%2B%2B%20%26%20React` — always encode user search strings."
     },
     add: "Senior engineers combine **`useDebouncedValue` (volume) + `AbortController` `useFetch` (order)**, use a **discriminated state union**, guard **`url = null`**, spot the **inline `options` infinite loop**, and explicitly name **when to switch to TanStack Query**."
   },
@@ -235,13 +236,14 @@ export function useFetch(url) {
     ]
   },
   demo: {
+    read: "Before adjusting the sliders, predict how many API calls `books.example/search` fires for 6 fast keystrokes when the typing gap is shorter than the debounce delay.",
     controls: [
       { id: "delay", label: "Debounce delay (ms)", min: 0, max: 600, step: 50, value: 250 },
       { id: "gap", label: "Typing gap per key (ms)", min: 50, max: 500, step: 50, value: 120 }
     ],
     run: v => v.gap < v.delay
-      ? `Typing 6 chars: <b>1 API call</b> (fires <b>${v.delay} ms</b> after last keystroke; 5 intermediate timers cleared!).`
-      : `Typing 6 chars: <b>6 API calls</b> (pause ≥ delay — old requests aborted by <code>useFetch</code>!).`
+      ? `Typing 6 chars: <b>1 API call</b> (fires <b>${v.delay} ms</b> after last keystroke; 5 intermediate timers cleared).`
+      : `Typing 6 chars: <b>6 API calls</b> (pause ≥ delay — old requests aborted by <code>useFetch</code>).`
   },
   exercises: [
     [
@@ -276,7 +278,7 @@ export function useFetch(url) {
     "Forgetting `encodeURIComponent(query)` when composing search URLs.",
     "Forgetting `if (!res.ok) throw ...` or ignoring `AbortError`."
   ],
-  say: "For useDebouncedValue, I initialize state to value so there is no undefined flash, schedule setTimeout inside useEffect depending on [value, delay], and return clearTimeout in cleanup so rapid updates or unmount cancel stale timers. For a small race-free useFetch(url), I keep state as a single { status, data, error } union to avoid impossible states, support conditional skipping via url = null inside useEffect to respect Rules of Hooks, check res.ok, cancel obsolete requests with AbortController, ignore AbortError, and guard signal.aborted after res.json(). Composed together with encodeURIComponent they solve both request volume and ordering — though I warn against adding inline options objects directly to deps and recommend switching to TanStack Query once you need caching, deduping or retries.",
+  say: "On `books.example/search`, `useDebouncedValue` starts with `value`, schedules `setTimeout` inside `useEffect` on `[value, delay]`, and returns `clearTimeout` so rapid edits or unmount cancel stale timers. My small `useFetch(url)` keeps a single `{ status, data, error }` union, skips cleanly when `url` is `null` inside `useEffect`, checks `res.ok`, aborts stale requests with `AbortController`, ignores `AbortError`, and guards `signal.aborted` after `res.json()`. Together with `encodeURIComponent`, they handle both volume and races — and I switch to TanStack Query once an app needs shared caching, deduplication, or retries.",
   follow: [
     "Notice we also expose a nice UX hint by comparing query.trim() !== debounced — letting the UI show a subtle 'Searching...' indicator even during the debounce pause.",
     ["What happens if `useFetch` accepts an inline `{ headers }` object in deps?", "New object ref every render + `setState` triggers an **infinite re-fetch loop**."],
@@ -285,14 +287,14 @@ export function useFetch(url) {
     ["When should you replace custom `useFetch` with TanStack Query?", "As soon as you need cross-component caching, request deduplication, retries, pagination, or focus refetching."]
   ],
   check: [
-    ["What cleans up the old timer in `useDebouncedValue`?", "`return () => clearTimeout(timer);` inside `useEffect`."],
-    ["How do you conditionally skip `useFetch` without violating Rules of Hooks?", "Pass `null` (`useFetch(ready ? url : null)`) and guard inside `useEffect`."]
+    ["Why does `useFetch(url, { headers: {} })` trigger an infinite loop if `options` is inside `useEffect` deps?", "Every render allocates a fresh object reference, so the effect re-runs, sets state, re-renders, and repeats indefinitely."],
+    ["How do you skip fetching on `books.example/search` when the search box is empty without breaking Rules of Hooks?", "Always call `useFetch(query ? url : null)` at the top level and return early inside `useEffect` when `!url`."]
   ],
   quiz: [
-    ["What breaks if `useFetch(url, options)` puts `options` directly in `useEffect` deps?", "Inline object literals cause an **infinite re-fetch loop**."],
-    ["Which function escapes user input safely in `/api/search?q=...`?", "`encodeURIComponent(query)`."],
-    ["Why use a `status: 'idle' | 'loading' | 'success' | 'error'` union?", "Eliminates impossible overlapping UI states and updates atomically."],
-    ["Name 3 things TanStack Query gives that a 30-line `useFetch` does not.", "Shared caching, request deduplication, retries, background/focus refetching, or mutation invalidation."]
+    ["What goes wrong if a user searches `C++ & JS` on `books.example/search` without `encodeURIComponent`?", "The `&` splits the URL into a new query parameter, so the backend only receives `C++ ` and drops the rest."],
+    ["Why does `useDebouncedValue` still need `AbortController` inside `useFetch`?", "Debounce reduces request count, but a user who pauses twice can still fire two overlapping requests that resolve out of order."],
+    ["Why store `{ status, data, error }` as one object instead of three separate `useState` hooks?", "It prevents impossible states like `isLoading: true` alongside a stale error and updates all fields atomically in one commit."],
+    ["When should you stop expanding a custom `useFetch` and adopt TanStack Query?", "As soon as sibling components need shared caching, request deduplication, retries, focus refetching, or mutation invalidation."]
   ],
   keys: [
     "`useDebouncedValue`: `useState(value)` + `setTimeout` + **`clearTimeout` cleanup**.",

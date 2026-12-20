@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>React Router v6: nested routes, loaders and actions, protected routes and lazy routes · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/react-router-v6">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/redux">Redux &amp; React Router</a></li><li aria-current="page">react-router-v6</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">react-router-v6</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/routing">routing</a><a class="tag chip concept-chip" href="../../index.html#/tag/react-router">react router</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-loading">data loading</a><a class="tag chip concept-chip" href="../../index.html#/tag/code-splitting">code splitting</a><a class="tag chip concept-chip" href="../../index.html#/tag/authentication">authentication</a></p>
+  <h1>React Router v6: nested routes, loaders and actions, protected routes and lazy routes</h1>
+  <p class="lede">You will be able to set up routes that share a layout, load data before a page appears, save a form with an action, keep signed-out visitors away from private pages, and download a page's code only when it is needed.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do nested routes and Outlet work?</li><li>Why load data in a loader instead of useEffect?</li><li>How do you protect a route?</li><li>How do you load a page's code only when it is visited?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to hear how nested routes map to nested layouts with <code>Outlet</code>, why loaders are faster than fetching in an effect, and that a protected route is a convenience for users while real security is on the server.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Route</dt><dd>A rule that connects a URL to what is shown on the screen.</dd></div><div><dt>Client-side routing</dt><dd>Changing the page without asking the server for a whole new document.</dd></div><div><dt>Nested route</dt><dd>A route inside another, so the child is shown inside the parent's layout.</dd></div><div><dt>Layout route</dt><dd>A parent route that shows shared parts, such as a menu.</dd></div><div><dt>Outlet</dt><dd>The place in the parent where the child route appears.</dd></div><div><dt>Index route</dt><dd>The child shown when the URL matches the parent exactly.</dd></div><div><dt>URL parameter</dt><dd>A changing part of the path, such as <code>:id</code> in <code>/products/:id</code>.</dd></div><div><dt>Loader</dt><dd>A function that gets data for a route before it is shown.</dd></div><div><dt>Action</dt><dd>A function that handles a form submission for a route.</dd></div><div><dt>Redirect</dt><dd>Sending the user to another URL.</dd></div><div><dt>Protected route</dt><dd>A route that only signed-in users should see.</dd></div><div><dt>Lazy route</dt><dd>A route whose code is downloaded when it is first needed.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A building with a reception desk</h4><p>Everyone walks through the same entrance hall. The sign on the wall stays, and only the room behind the door changes. The receptionist checks your badge for private floors and has your documents ready before you reach the room.</p>
+    <ul><li><b>The entrance hall</b> The layout route.</li><li><b>The doorway to the room</b> <code>Outlet</code>.</li><li><b>Checking the badge</b> A loader that redirects signed-out visitors.</li><li><b>Documents ready on arrival</b> Data loaded before the page is shown.</li><li><b>Opening a floor only when someone visits</b> A lazy route.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> The user clicks a link<small>match</small></div><div><b>2</b> The router finds the matching routes, from parent to child<small>load together</small></div><div><b>3</b> Their loaders run at the same time<small>layout stays</small></div><div><b>4</b> The parent layout stays, and <code>Outlet</code> shows the child<small>outlet changes</small></div><div><b>5</b> A form action saves changes, and the loaders run again<small>refresh after save</small></div></div>
+    <figcaption>The URL decides which routes match. Parents keep their layout, the child appears in the <code>Outlet</code>, and data starts loading when you click, not after the page has been drawn.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In a single-page app, the router watches the URL and shows the matching components. Nested routes follow the way screens are built. An account area has a side menu that stays, while the middle changes between orders and settings. You describe this with a parent route that shows the menu and an <code>&lt;Outlet /&gt;</code>, and child routes that fill the outlet. Since the parent stays mounted, it keeps its scroll position and state.</p><p>Version 6.4 added data routers, created with <code>createBrowserRouter</code>. A route can have a <code>loader</code>, which runs when navigation starts. This is faster than fetching in <code>useEffect</code>, because an effect can only begin after the code is downloaded and the component has rendered. With nested components, effects also run one after another, while loaders for matching routes run at the same time. An <code>action</code> handles a form submission. After it finishes, the router runs the loaders again, so the screen shows the new data.</p><p>To protect pages, check the session in a loader and <code>throw redirect('/login')</code> if there is none, or wrap the routes in a component that shows <code>&lt;Navigate&gt;</code>. Remember the purpose: this gives users a good experience. It does not protect data, because anyone can read the JavaScript. The server must check every request. Finally, the <code>lazy</code> option downloads a route's code on the first visit, which keeps the first load small. React Router 7 continues the same ideas. Its package is now <code>react-router</code>, and upgrading from the latest version 6 is designed to be gradual.</p><h3>Step 1: Draw the layout tree</h3>
+      <p><b>What:</b> Write which parts stay and which change, then make parents for the parts that stay. <b>Why:</b> The route tree should look like the screen.</p>
+      
+  
+  
+  
+  <h3>Step 2: Create the router</h3>
+      <p><b>What:</b> <code>createBrowserRouter([{ path: '/', element: &lt;Shell /&gt;, children: [...] }])</code>. <b>Why:</b> This type of router supports loaders and actions.</p>
+      
+  
+  
+  
+  <h3>Step 3: Place the outlet</h3>
+      <p><b>What:</b> Put <code>&lt;Outlet /&gt;</code> in each layout where the child should appear. <b>Why:</b> If you forget it, the child route matches but nothing is shown.</p>
+      
+  
+  
+  
+  <h3>Step 4: Load data with a loader</h3>
+      <p><b>What:</b> <code>loader: ({ params, request }) =&gt; getOrder(params.id, request.signal)</code> and read it with <code>useLoaderData()</code>. <b>Why:</b> Loading starts on the click, and <code>signal</code> cancels it if the user leaves.</p>
+      
+  
+  
+  
+  <h4>Fetching in an effect or in a loader</h4><div class="scroll" tabindex="0" role="region" aria-label="Fetching in an effect or in a loader"><table>
+  <thead><tr><td></td><th scope="col"><code>useEffect</code></th><th scope="col">Loader</th></tr></thead>
+  <tbody><tr><th scope="row">Starts</th><td>After the component has rendered</td><td>When navigation starts</td></tr><tr><th scope="row">Nested pages</th><td>Often one after another</td><td>At the same time</td></tr><tr><th scope="row">Loading state</th><td>Written in each component</td><td><code>useNavigation()</code> in one place</td></tr><tr><th scope="row">Errors</th><td>Your own state</td><td>The nearest <code>errorElement</code></td></tr><tr><th scope="row">After saving</th><td>You must refetch</td><td>The loaders run again</td></tr></tbody></table></div>
+  <p>You can also use a query cache inside a loader, so that data is reused between visits.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Why starting together matters. Times in milliseconds:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> code = <span class="n">200</span>, layoutData = <span class="n">300</span>, pageData = <span class="n">400</span>;
+<span class="k">const</span> effects = code + layoutData + pageData;        <span class="c">// each waits for the one before</span>
+<span class="k">const</span> loaders = Math.<span class="f">max</span>(code, layoutData, pageData); <span class="c">// all start on the click</span>
+console.<span class="f">log</span>(<span class="s">'effects: '</span> + effects + <span class="s">' ms, loaders: '</span> + loaders + <span class="s">' ms'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">effects: 900 ms, loaders: 400 ms</pre><p>The work is the same. Only the starting time changed.</p></div>
+  <h3>Step 5: Save with an action</h3>
+      <p><b>What:</b> Use <code>&lt;Form method='post'&gt;</code> and an <code>action</code> that saves, then returns errors or redirects. <b>Why:</b> The router refreshes the loader data for you.</p>
+      
+  
+  
+  
+  <h3>Step 6: Guard and split</h3>
+      <p><b>What:</b> Check the session in a loader of the parent route, and add <code>lazy</code> to large pages. <b>Why:</b> One guard covers all children, and visitors download less code.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Faster navigation, shared layouts without repeated code, and one clear place for each page's data.</p><p><b>What it does not:</b> A protected route is not security. Hiding a page does not protect the API behind it.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Showing slow data later</h3><p>Once you're comfortable with loaders, load slow, less important data without waiting: return a promise and show it with <code>Await</code> inside <code>Suspense</code>.</p><h3>Errors for each section</h3><p>Give each section its own <code>errorElement</code>, so one broken page does not remove the whole layout.</p><h3>Loaders with a query cache</h3><p>Combine loaders with a query cache: the loader makes sure the data is there, and the component subscribes to updates.</p><h3>Missing files after a release</h3><p>Plan for lazy files that disappear after a new release. Catch the failed download and reload the page once.</p><h3>Design the routes for an account area</h3><ul><li><b>Layout.</b> <code>/account</code> with a side menu and an outlet.</li><li><b>Children.</b> Index page, <code>orders</code>, <code>orders/:id</code>, <code>settings</code>.</li><li><b>Guard.</b> One loader on <code>/account</code> protects them all.</li></ul>
+  <h4>Routing problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Routing problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The child page is empty</th><td>No <code>&lt;Outlet /&gt;</code> in the parent</td><td>Add it to the layout</td></tr><tr><th scope="row">A 404 after refreshing <code>/orders/7</code></th><td>The server only knows <code>/</code></td><td>Serve <code>index.html</code> for app routes</td></tr><tr><th scope="row">Private page is visible for a moment</th><td>The check runs in an effect</td><td>Check in a loader before showing it</td></tr><tr><th scope="row">The whole page reloads on a click</th><td><code>&lt;a href&gt;</code> used for an internal link</td><td>Use <code>&lt;Link&gt;</code></td></tr><tr><th scope="row">Any website can be the redirect target after login</th><td>The return address is not checked</td><td>Allow only paths inside your own site</td></tr></tbody></table></div>
+  <p>The refresh problem appears only after deployment, so test it there.</p>
+  
+  <h3>Useful pieces</h3><ul><li><b><code>useNavigation()</code>.</b> Tells you if a navigation or submission is in progress.</li><li><b><code>useFetcher()</code>.</b> Runs a loader or an action without changing the page, such as a like button.</li><li><b><code>useSearchParams()</code>.</b> Reads and changes the part of the URL after <code>?</code>.</li></ul>
+  <h3>What to measure</h3><ul><li>Time from click to useful content.</li><li>Size of the JavaScript for the first page.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> safe = (to) =&gt; (to &amp;&amp; to.<span class="f">startsWith</span>(<span class="s">'/'</span>) &amp;&amp; !to.<span class="f">startsWith</span>(<span class="s">'//'</span>) &amp;&amp; !to.<span class="f">includes</span>(<span class="s">'\\'</span>) ? to : <span class="s">'/'</span>);
+console.<span class="f">log</span>(<span class="f">safe</span>(<span class="s">'/orders'</span>), <span class="f">safe</span>(<span class="s">'https://evil.example'</span>), <span class="f">safe</span>(<span class="s">'//evil.example'</span>));</code></pre></div><p><b>You should see:</b> <code>/orders / /</code>. Only paths inside your own site are accepted as a return address.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains nested layouts with Outlet, loaders that start on navigation and run together, actions that refresh data, guards that run before the page is shown, server checks for real security, and lazy routes.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://reactrouter.com/6.30.1/start/overview" target="_blank" rel="noopener noreferrer">React Router v6: Feature Overview</a></li><li><a href="https://reactrouter.com/6.30.1/route/loader" target="_blank" rel="noopener noreferrer">React Router v6: loader</a></li><li><a href="https://reactrouter.com/6.30.1/route/lazy" target="_blank" rel="noopener noreferrer">React Router v6: lazy</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>How a URL is matched, in a very small version:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Nested account routes with a guard, an action and a lazy page</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> {
+  createBrowserRouter, Form, Link, Outlet, redirect,
+  RouterProvider, useActionData, useLoaderData, useNavigation,
+} <span class="k">from</span> <span class="s">'react-router-dom'</span>;
+
+<span class="c">// Runs before any page under /account is shown</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">requireUser</span>({ request }) {
+  <span class="k">const</span> user = <span class="k">await</span> <span class="f">getCurrentUser</span>(request.signal);
+  <span class="k">if</span> (!user) {
+    <span class="k">const</span> <span class="k">from</span> = <span class="k">new</span> <span class="f">URL</span>(request.url).pathname;
+    <span class="k">throw</span> <span class="f">redirect</span>(<span class="s">'/login?from='</span> + <span class="f">encodeURIComponent</span>(<span class="k">from</span>));
+  }
+  <span class="k">return</span> user;
+}
+
+<span class="k">function</span> <span class="f">AccountLayout</span>() {
+  <span class="k">const</span> user = <span class="f">useLoaderData</span>();
+  <span class="k">const</span> { state } = <span class="f">useNavigation</span>();
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;nav</span>&gt;Hello {user.name} <span class="t">&lt;Link</span> <span class="a">to</span>=<span class="s">&quot;orders&quot;</span>&gt;Orders&lt;/Link&gt; <span class="t">&lt;Link</span> <span class="a">to</span>=<span class="s">&quot;settings&quot;</span>&gt;Settings&lt;/Link&gt;<span class="t">&lt;/nav</span>&gt;
+      <span class="t">&lt;main</span> <span class="a">aria-busy</span>={state === <span class="s">'loading'</span>}&gt;
+        <span class="t">&lt;Outlet</span> /&gt;          {<span class="c">/* the child route appears here */</span>}
+      <span class="t">&lt;/main</span>&gt;
+    &lt;/&gt;
+  );
+}
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">saveSettings</span>({ request }) {
+  <span class="k">const</span> form = <span class="k">await</span> request.<span class="f">formData</span>();
+  <span class="k">const</span> email = <span class="f">String</span>(form.<span class="k">get</span>(<span class="s">'email'</span>));
+  <span class="k">if</span> (!email.<span class="f">includes</span>(<span class="s">'@'</span>)) <span class="k">return</span> { error: <span class="s">'Please enter a valid email.'</span> };
+  <span class="k">await</span> <span class="f">updateEmail</span>(email);   <span class="c">// the server checks the user again here</span>
+  <span class="k">return</span> { ok: <span class="n">true</span> };        <span class="c">// the loaders now run again</span>
+}
+
+<span class="k">function</span> <span class="f">Settings</span>() {
+  <span class="k">const</span> result = <span class="f">useActionData</span>();
+  <span class="k">const</span> { state } = <span class="f">useNavigation</span>();
+  <span class="k">return</span> (
+    <span class="t">&lt;Form</span> <span class="a">method</span>=<span class="s">&quot;post&quot;</span>&gt;
+      <span class="t">&lt;label</span>&gt;Email &lt;input <span class="a">name</span>=<span class="s">&quot;email&quot;</span> <span class="a">type</span>=<span class="s">&quot;email&quot;</span> /&gt;<span class="t">&lt;/label</span>&gt;
+      {result?.error &amp;&amp; <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{result.error}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;button</span> <span class="a">disabled</span>={state === <span class="s">'submitting'</span>}&gt;Save&lt;/button&gt;
+    <span class="t">&lt;/Form</span>&gt;
+  );
+}
+
+<span class="k">const</span> router = <span class="f">createBrowserRouter</span>([
+  { path: <span class="s">'/login'</span>, element: <span class="t">&lt;Login</span> /&gt; },
+  {
+    path: <span class="s">'/account'</span>,
+    element: <span class="t">&lt;AccountLayout</span> /&gt;,
+    loader: requireUser,
+    errorElement: <span class="t">&lt;p</span>&gt;Something went wrong.&lt;/p&gt;,
+    children: [
+      { index: <span class="n">true</span>, element: <span class="t">&lt;p</span>&gt;Welcome back.&lt;/p&gt; },
+      { path: <span class="s">'settings'</span>, element: <span class="t">&lt;Settings</span> /&gt;, action: saveSettings },
+      <span class="c">// The orders file exports { Component, loader } and is downloaded on first visit</span>
+      { path: <span class="s">'orders'</span>, lazy: () =&gt; <span class="k">import</span>(<span class="s">'./routes/orders'</span>) },
+    ],
+  },
+]);
+
+<span class="k">export</span> <span class="k">const</span> App = () =&gt; <span class="t">&lt;RouterProvider</span> <span class="a">router</span>={router} /&gt;;</code></pre></div>
+    
+    <div class="notes"><p><code>requireUser</code> is the loader of the parent route. Without a user it throws a redirect, so the private layout is never shown.</p><p><code>AccountLayout</code> stays on the screen, and only the content of <code>Outlet</code> changes.</p><p>The action validates the form. It returns an error to show, or saves and lets the loaders run again.</p><p><code>useNavigation</code> gives one loading and submitting state, which prevents double submits.</p><p><code>lazy</code> downloads the orders page, with its own loader, on the first visit.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Matching a path with a parameter</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">match</span>(pattern, path) {
+  <span class="k">const</span> a = pattern.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean), b = path.<span class="f">split</span>(<span class="s">'/'</span>).<span class="f">filter</span>(Boolean);
+  <span class="k">if</span> (a.length !== b.length) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> params = {};
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; a.length; i++) {
+    <span class="k">if</span> (a[i].<span class="f">startsWith</span>(<span class="s">':'</span>)) params[a[i].<span class="f">slice</span>(<span class="n">1</span>)] = b[i];
+    <span class="k">else</span> <span class="k">if</span> (a[i] !== b[i]) <span class="k">return</span> <span class="n">null</span>;
+  }
+  <span class="k">return</span> params;
+}
+console.<span class="f">log</span>(<span class="f">match</span>(<span class="s">'/orders/:id'</span>, <span class="s">'/orders/7'</span>));
+console.<span class="f">log</span>(<span class="f">match</span>(<span class="s">'/orders/:id'</span>, <span class="s">'/settings'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ id: '7' }
+null</samp></pre>
+    <div class="notes"><p>Parameters are always text. Convert them if you need a number.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/react-router-v6">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Empty page</h4><p><b>Task:</b> <code>/account/orders</code> shows the menu but no orders. What is the first thing to check?</p>
+      <details><summary>Show a hint</summary><p>Where do children appear?</p></details><details><summary>Show the answer</summary><p>Whether the account layout contains <code>&lt;Outlet /&gt;</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Real security</h4><p><b>Task:</b> A candidate says 'The admin page is safe because the route redirects'. What is missing?</p>
+      <details><summary>Show a hint</summary><p>Who can call the API?</p></details><details><summary>Show the answer</summary><p>Anyone can call the API directly. The server must check the user's permissions on each request.</p></details></div><div class="exercise"><h4>Exercise 3: Choose the tool</h4><p><b>Task:</b> A like button should save without leaving the page. Which hook?</p>
+      <details><summary>Show a hint</summary><p>No navigation is needed.</p></details><details><summary>Show the answer</summary><p><code>useFetcher</code>. It calls the action and keeps the user on the page.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A protected route protects the data.</p><p><b>Reality:</b> It only controls what is shown. The server protects the data.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Loaders need a server.</p><p><b>Reality:</b> In a data router they run in the browser. They only need a framework setup to run on the server.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Nested routes are only for long URLs.</p><p><b>Reality:</b> They are for nested layouts. A layout route does not even need its own path.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>&lt;a href&gt;</code> and <code>&lt;Link&gt;</code> do the same.</p><p><b>Reality:</b> An ordinary link reloads the whole page. <code>Link</code> changes the route without a reload.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Lazy routes make every page faster.</p><p><b>Reality:</b> They make the first load smaller. The first visit to a lazy page has to download its code.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>&lt;Outlet /&gt;</code>.</li><li>Checking the login in an effect, so the private page is visible for a moment.</li><li>Relying on the client for security.</li><li>Not configuring the server to return the app for deep links.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>In React Router, nested routes follow the layout of the screen. A parent route shows the shared parts and an Outlet, and child routes appear in that outlet, so the menu stays while the content changes. With a data router I give routes loaders. They start when the user clicks and run at the same time for all matching routes, which is faster than fetching in effects, where each request waits for the component above it. Actions handle form submissions, and afterwards the router runs the loaders again, so the data is fresh. For protected pages I check the session in the parent's loader and throw a redirect to login, so the private page is never shown, even briefly. That's only user experience, though. The server must check permissions on every request. For large pages I use lazy, which downloads the code on the first visit. And I make sure the server returns the app for deep links, otherwise a refresh gives a 404.</p><p>If the team uses version 7, mention that the same concepts continue there.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you send users back after login?</summary><p>Save the path in the URL, and accept only paths inside your own site.</p></details><details><summary>How do you show a loading bar?</summary><p>Read <code>useNavigation().state</code> in the root layout.</p></details><details><summary>Where do filters belong?</summary><p>In the search parameters, so they survive a refresh and can be shared.</p></details><details><summary>What happens if a loader throws an error?</summary><p>The nearest <code>errorElement</code> is shown, and the layouts above it stay.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does Outlet do?</summary><h4>Answer</h4><p>It marks where the child route appears in the parent's layout.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> When does a loader start?</summary><h4>Answer</h4><p>When navigation starts, before the page is shown.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What runs after a successful action?</summary><h4>Answer</h4><p>The loaders run again, so the data is refreshed.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is an index route?</summary><h4>Answer</h4><p>The child shown when the URL matches the parent exactly.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why is a route guard not enough for security?</summary><h4>Answer</h4><p>The API can be called directly, so the server must check each request.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does the <code>lazy</code> option do?</summary><h4>Answer</h4><p>It downloads the route's code when the route is first visited.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Parents hold layouts. Children appear in <code>Outlet</code>.</li><li>Loaders start on navigation and run together.</li><li>Actions save, and then loaders refresh.</li><li>Guards help users. The server protects data.</li><li>Use <code>lazy</code> for large pages.</li><li>Serve the app for deep links.</li></ul><p><b>The one rule to remember:</b> The URL picks the page, the loader has the data ready, and the server holds the key.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/react-lazy-code-splitting.html">Route-level code splitting with React.lazy: loading states, prefetch and chunk errors</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/rtk-query-vs-tanstack-query.html">RTK Query versus TanStack Query: server state versus client state</a> <span class="tag Medium">Medium</span></li><li><a href="../react/instant-back-forward.html">Make back/forward instant: router cache, prefetching and bfcache eligibility</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/react-router-v6">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../redux/rtk-query-vs-tanstack-query.html"><small>Previous</small>RTK Query versus TanStack Query: server state versus client state</a><a class="next" href="../redux/redux-middleware.html"><small>Next</small>Middleware internals: write one, and thunks versus sagas</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

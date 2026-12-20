@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tell me about a conflict with a peer or a senior engineer · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/beh-conflict-peer-senior">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/behavioural">Behavioural</a></li><li aria-current="page">beh-conflict-peer-senior</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">beh-conflict-peer-senior</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/behavioural">behavioural</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a><a class="tag chip concept-chip" href="../../index.html#/tag/leadership">leadership</a></p>
+  <h1>Tell me about a conflict with a peer or a senior engineer</h1>
+  <p class="lede">You will be able to recount a <b>real technical conflict with zero ego or drama</b> — <b>steelmanning the other engineer's view, shifting from opinions to shared goals &amp; data/time-boxed experiments, speaking privately 1:1, and preserving a strong working relationship afterward.</b></p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Tell me about a <b>conflict or strong disagreement</b> with a <b>peer or senior engineer</b>.</li><li>How did you handle it <b>without damaging the relationship</b>?</li><li>What happened when you <b>still disagreed</b> after talking?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Maturity &amp; collaboration filter. Interviewers watch for <b>respect for the other person's perspective</b>, <b>solving the conflict on <em>facts/metrics</em> rather than winning loudly</b>, <b>zero 'I proved them wrong and they looked foolish'</b>, and <b>lasting healthy trust after the disagreement</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Steelmanning</dt><dd>Explaining the <b>other engineer's strongest fair reason</b> (<em>'They worried about maintenance cost on a tight deadline'</em>), NOT turning them into a cartoon villain.</dd></div><div><dt>Shared goal anchoring</dt><dd>Starting from what <b>both of you care about</b> (<em>'We both want fast checkout with low risk'</em>) — turns <em>me vs you</em> into <em>us vs the problem</em>.</dd></div><div><dt>Private 1:1 de-escalation</dt><dd>Moving tense Slack/PR fights to a <b>calm private 1:1 call</b> — ego drops immediately without an audience.</dd></div><div><dt>Data / prototype &gt; volume</dt><dd>Resolving stalemates with a <b>1-day benchmark, A/B test, or tiny prototype</b> instead of endless opinions.</dd></div><div><dt>Two-way door experiment</dt><dd>For reversible choices: <em>'Let's try Option B behind a flag for 2 weeks &amp; check LCP/error metrics'</em>.</dd></div><div><dt>Zero villain framing</dt><dd>Never call a teammate <code>'stubborn'</code>, <code>'arrogant'</code>, or <code>'wrong'</code> — describe <b>competing valid trade-offs</b>.</dd></div><div><dt>Active listening</dt><dd>Repeating back <em>their</em> concern accurately (<em>'If I hear you right, you're worried about…'</em>) before pitching your view.</dd></div><div><dt>Relationship outcome</dt><dd>Ending with proof the <b>relationship stayed strong</b> (<em>'We later co-authored the next RFC together'</em>).</dd></div><div><dt>Curiosity &gt; combat</dt><dd>Asking <em>'What risk are you seeing that I might be missing?'</em> — unlocks real info 80% of the time.</dd></div><div><dt>Escalate cleanly (if stuck)</dt><dd>When deadlocked on a <b>one-way door</b>, bring <b>both fair options</b> to the Decision Owner — <b>zero passive-aggression</b>.</dd></div><div><dt>Separating ideas from identity</dt><dd>Debating <b>the architecture on the whiteboard</b>, never attacking the engineer holding the marker.</dd></div><div><dt>Technical conflict focus</dt><dd>Pick a <b>substantive engineering/priority disagreement</b> (architecture, build, API, deadline) — NOT petty office gossip.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Two engineers looking at the same bridge from opposite banks</h4><p>Neither is crazy — each one sees a different risk from their side of the river.</p>
+    <ul><li><b>Steelmanning</b> Walking over to <b>look through their binoculars first</b> (<em>'Oh — you're watching the flood line'</em>).</li><li><b>Data / time-boxed spike</b> Testing <b>one small wooden sample</b> in the river instead of shouting theories across the canyon.</li><li><b>Us vs the problem</b> Building a <b>stronger bridge together</b> — zero winners vs losers.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Context (<code>20s</code>):</b> substantive <b>technical disagreement</b> (e.g., rewrite vs incremental, lib A vs B, CSR vs SSR)<small>Steelman their view</small></div><div><b>2</b> <b>Steelman them (<code>15s</code>):</b> state their <b>valid concern fairly</b> (ZERO villainizing)<small>Private 1:1 call</small></div><div><b>3</b> <b>Move 1:1 &amp; align on shared goal (<code>30s</code>):</b> listen first → frame <em>'us vs the problem'</em> → propose <b>criteria / data / 1-day benchmark.</b><small>Us vs the problem</small></div><div><b>4</b> <b>Resolve cleanly (<code>30s</code>):</b> decide on <b>evidence</b> (or <b>time-boxed reversible test</b> / Decision Owner) — <b>accept compromise if stronger.</b><small>Data / 1d spike</small></div><div><b>5</b> <b>Relationship + Lesson (<code>25s</code>):</b> measurable technical win <b>AND</b> strong collaboration afterward.<small>Strong relationship</small></div></div>
+    <figcaption><b>Never tell a 'I beat the stubborn villain' story</b> — <b>steelman their concern, move 1:1, test with data, resolve fairly, and show trust got <em>stronger</em> afterward.</b></figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Interviewers ask about conflict because <b>strong engineers disagree constantly</b> — they want to know if you're <b>pleasant, rigorous, and low-ego</b> when stakes run high. The #1 kiss-of-death answer is painting your peer/senior as <em>'stubborn, outdated, or wrong — until I proved them wrong in front of the VP.'</em> Even if you were technically right, that makes <b>you</b> sound risky to work with.</p><p><b>Flip the frame to 'Us vs the Problem':</b> start by <b>steelmanning the other engineer's legitimate concern</b> (<em>'They wanted to avoid adding a new dependency right before peak season — completely fair'</em>). Move the conversation <b>out of public PR/Slack threads into a calm 1:1 call</b>, repeat back their core concern accurately so they feel genuinely heard, and ask <b><code>'What risk do you see that I'm missing?'</code></b>.</p><p><b>Replace opinions with shared criteria and small evidence:</b> run a <b>half-day benchmark</b>, build a <b>tiny prototype</b>, or agree on a <b>reversible 2-week flag trial</b> measured against agreed metrics (LCP, bundle KB, DX time). Show genuine willingness to <b>blend options or yield if their evidence beats yours.</b> End showing <b>both</b> the outcome <em>and</em> that your working relationship remained warm and respectful.</p><h3>Step 1: Pick a <b>substantive engineering conflict</b></h3>
+      <p><b>What:</b> Architecture trade-off, state management, SSR vs CSR, rewrite vs patch, API contract, or scope — skip personality/gossip stories. <b>Why:</b> Highlights both technical judgment and interpersonal maturity simultaneously.</p>
+      
+  
+  
+  
+  <h3>Step 2: <b>Steelman the other engineer's position</b> fairly</h3>
+      <p><b>What:</b> State <em>why</em> their view made total sense from their seat (<em>'Protecting Q4 stability', 'Minimizing bundle KB', 'Avoiding team ramp cost'</em>). <b>Why:</b> Instantly signals high EQ — interviewers relax knowing you're fair to peers.</p>
+      
+  
+  
+  
+  <h3>Step 3: Take it <b>1:1 privately</b> (no audience)</h3>
+      <p><b>What:</b> Move off public Slack/PR threads quickly into a calm 15-min call — start by <b>summarizing their concern back accurately</b>. <b>Why:</b> Without a public audience, ego drops fast and real trade-offs surface.</p>
+      
+  
+  
+  
+  <h4>Conflict framing: combative vs collaborative</h4><div class="scroll" tabindex="0" role="region" aria-label="Conflict framing: combative vs collaborative"><table>
+  <thead><tr><th scope="col">Combative (Red Flag ❌)</th><th scope="col"><b>Collaborative (Hire Signal ✅)</b></th></tr></thead>
+  <tbody><tr><th scope="row">'Senior dev was stuck in the past.'</th><td>'They prioritized <b>low risk &amp; team familiarity</b> before peak.'</td></tr><tr><th scope="row">'I argued in the 40-msg PR thread.'</th><td>'I moved it to a <b>calm 1:1 call</b> to hear their core concern.'</td></tr><tr><th scope="row">'Eventually I proved them wrong.'</th><td>'We agreed on <b>benchmark criteria</b> &amp; ran a <b>1-day spike</b>.'</td></tr><tr><th scope="row">'I won and got my library merged.'</th><td>'We shipped a <b>hybrid</b> keeping safety <em>and</em> winning <b>-1.2s LCP</b>.'</td></tr></tbody></table></div>
+  <p>Even better: share <b>one conflict where <em>you</em> changed your mind</b> when their data beat yours.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare the <b>exact 3-line 1:1 opener</b> that defuses 90% of technical tension immediately:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> deescalate = [
+  <span class="s">'1. Shared goal: We both want fast checkout without breaking Q4.'</span>,
+  <span class="s">'2. Steelman:    If I hear you right, you worry X raises outage risk.'</span>,
+  <span class="s">'3. Evidence:    Want to test a 1-day prototype against metric Y together?'</span>,
+];
+console.<span class="f">log</span>(deescalate.<span class="f">join</span>(<span class="s">'\n'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">1. Shared goal: We both want fast checkout without breaking Q4.
+2. Steelman:    If I hear you right, you worry X raises outage risk.
+3. Evidence:    Want to test a 1-day prototype against metric Y together?</pre><p>Three calm sentences transform <b>ego clash → joint experiment</b>.</p></div>
+  <p><b>Trade-off:</b> Requires genuinely listening if they point out a risk you overlooked.</p><h3>Step 4: Anchor on <b>shared goals + small data</b></h3>
+      <p><b>What:</b> Define agreed success criteria (<em>LCP, risk, maintenance</em>), then run a <b>1-day benchmark / prototype</b> (or <b>reversible flagged trial</b>). <b>Why:</b> Turns emotional debate into calm joint engineering discovery.</p>
+      
+  
+  
+  
+  <h3>Step 5: Stay open to <b>hybrid solutions or yielding</b></h3>
+      <p><b>What:</b> Sometimes the best outcome is <b>Option C</b> combining your speed win with their safety constraint — or adopting <em>their</em> approach if facts win. <b>Why:</b> Proves you optimize for the <b>right answer</b>, not being right.</p>
+      
+  
+  
+  
+  <h3>Step 6: Confirm <b>strong relationship + lasting norm</b></h3>
+      <p><b>What:</b> End noting both the <b>technical result</b> and <b>continued trust</b> (<em>'We paired on the next RFC smoothly'</em>), plus 1 takeaway (<em>'Move heated threads to 1:1 after 3 replies'</em>). <b>Why:</b> Answers the unspoken question: <em>'Would I actually enjoy working with this person?'</em></p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Proves high EQ, calm de-escalation, evidence-based decision making, and zero-ego teamwork.</p><p><b>What it does not:</b> Don't pick a <b>fake mild preference</b> (<em>'we debated tabs vs spaces'</em>) — pick a real consequential disagreement.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><b>Steelmanning</b> the other engineer's legitimate concern</h3><p><b>Don't forget power dynamics with a <em>senior</em> engineer:</b> stay respectful and curious (<em>'Help me understand the history behind why we avoided X'</em> — they often know a scar from 2 years ago you don't).</p><h3>Moving tense threads <b>1:1 privately</b> (no audience ego)</h3><p><b>Don't confuse 'avoiding conflict' with 'resolving conflict':</b> silently resenting someone while shipping their plan isn't harmony — voice concerns constructively <b>once</b>, then commit.</p><h3>Zero-ego conflict formula</h3><ul><li><b>Steelman + 1:1.</b> Respect their real concern; drop Slack/PR audiences fast.</li><li><b>Data &gt; volume.</b> Shared goal + <b>criteria + 1-day spike / benchmark</b> (or hybrid Option C).</li><li><b>Strong ending.</b> Measurable win <b>AND</b> trusted relationship afterward.</li></ul><h3>Turning debates into <b>1-day benchmarks / reversible trials</b></h3><p><b>Keep the disagreement on the whiteboard:</b> write Option A, Option B, criteria, and risks side-by-side visually — suddenly <b>both</b> people look at the <em>board</em>, not <em>at each other</em>.</p><h3>Ending with <b>intact/stronger relationship + Option C hybrid</b></h3><p><b>Follow up warmly after resolution:</b> thanking the other engineer publicly for sharpening the final solution builds huge long-term capital.</p>
+  <h4>High-EQ conflict resolution steps</h4><div class="scroll" tabindex="0" role="region" aria-label="High-EQ conflict resolution steps"><table>
+  <thead><tr><th scope="col">Move</th><th scope="col">Why it works</th></tr></thead>
+  <tbody><tr><th scope="row"><b>1. Steelman peer's view</b></th><td>Shows fairness, zero villainizing, spots hidden context</td></tr><tr><th scope="row"><b>2. Private 1:1 call</b></th><td>Removes audience ego &amp; text tone distortion</td></tr><tr><th scope="row"><b>3. Shared goal + board</b></th><td>Shifts from <em>me vs you</em> → <b><em>us vs the problem</em></b></td></tr><tr><th scope="row"><b>4. Tiny benchmark / flag</b></th><td>Settles opinions with real evidence</td></tr><tr><th scope="row"><b>5. Hybrid / Commit + credit</b></th><td>Leaves the working relationship <b>stronger</b></td></tr></tbody></table></div>
+  <p>For deadlocked <b>one-way doors</b>, co-write both options fairly for the Decision Owner — zero back-channeling.</p>
+  
+  <h3>Non-obvious mistake</h3><ul><li><b>'I beat them' victory lap.</b> Even if your architecture won, bragging that you embarrassed a senior peer makes <b>every interviewer nervous</b> to put you on their team.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Self-test:</b> if the <b>other engineer</b> listened to your story, would they nod and say <em>'Yeah, that's actually fair'</em>?</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Steelman -&gt; Move 1:1 -&gt; Shared goal -&gt; 1-day data/spike -&gt; Hybrid/Outcome -&gt; Stronger trust!</code></pre></div><p><b>You should see:</b> Every Senior/Staff conflict story should pass the <b>'would the other person agree?'</b> test!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Strong conflict stories <b>steelman the peer/senior's valid concern</b>, <b>de-escalate privately 1:1</b>, anchor on <b>shared goals + whiteboard criteria + small benchmarks/trials</b>, embrace <b>Option C hybrids (or changing your own mind)</b>, and end with <b>proven strong collaboration afterward</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.radicalcandor.com/" target="_blank" rel="noopener noreferrer">Radical Candor / Crucial Conversations: Moving from Debate to Dialogue</a></li><li><a href="https://google.github.io/eng-practices/review/reviewer/pushback.html" target="_blank" rel="noopener noreferrer">Google Engineering Practices: Handling PR Disagreements</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the <b>exact phrasing when you need to escalate a deadlock</b> fairly:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Conflict-story EQ self-audit</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Quick EQ sanity check on a conflict story!</span>
+<span class="k">function</span> <span class="f">auditConflict</span>(story) {
+  <span class="k">const</span> tips = [];
+  <span class="k">if</span> (!story.steelmansOther) tips.<span class="f">push</span>(<span class="s">&quot;Explain the other engineer's strongest valid concern fairly&quot;</span>);
+  <span class="k">if</span> (!story.movedTo1on1) tips.<span class="f">push</span>(<span class="s">&quot;Show moving tense public text to a calm private 1:1&quot;</span>);
+  <span class="k">if</span> (!story.usedDataOrTrial) tips.<span class="f">push</span>(<span class="s">&quot;Anchor on shared criteria, data, or a small spike&quot;</span>);
+  <span class="k">if</span> (!story.intactRelationship) tips.<span class="f">push</span>(<span class="s">&quot;End showing the working relationship stayed strong!&quot;</span>);
+  <span class="k">return</span> tips.length ? tips : [<span class="s">&quot;HIGH-EQ, LOW-EGO CONFLICT STORY!&quot;</span>];
+}
+
+console.<span class="f">log</span>(<span class="f">auditConflict</span>({
+  steelmansOther: <span class="n">true</span>, movedTo1on1: <span class="n">true</span>, usedDataOrTrial: <span class="n">true</span>, intactRelationship: <span class="n">true</span>,
+}));</code></pre></div>
+    
+    <div class="notes"><p>Passes all <b>4 high-EQ checks</b> interviewers look for under the surface.</p><p>Always run the <b>'would the other person nod fairly?'</b> gut check on your story.</p><p>Remember: changing <em>your</em> mind based on their evidence also makes an extraordinary answer.</p><p>Keep it focused on <b>substantive technical trade-offs</b>, not personality drama.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Escalating a deadlocked one-way door with zero politics</span><button data-copy>Copy</button></div><pre tabindex="0"><code>'We both care about reliability; I favor A for long-term scale, Alex favors B
+for launch safety. Mind spending 15 min weighing these 2 trade-offs with us?'</code></pre></div>
+    
+    <div class="notes"><p>Always <b>co-present both options fairly</b> — never go behind a peer's back.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/beh-conflict-peer-senior">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is <em>'My senior engineer was stuck in old habits until I proved them wrong'</em> a <b>terrible conflict story</b>?</h4><p><b>Task:</b> What impression does it leave of <em>you</em>?</p>
+      <details><summary>Show a hint</summary><p>Ego &amp; disrespect.</p></details><details><summary>Show the answer</summary><p>Makes you sound combative and unfair. Always <b>steelman their valid concern</b> (<em>e.g. Q4 stability, team ramp cost</em>) and show joint problem-solving.</p></details></div><div class="exercise"><h4>Exercise 2: You and a peer are deadlocked in a <b>20-comment Slack/PR debate</b>. What is your next move?</h4><p><b>Task:</b> Write comment #21?</p>
+      <details><summary>Show a hint</summary><p>Private 1:1 call.</p></details><details><summary>Show the answer</summary><p>Move off the public stage into a <b>calm 1:1 call</b>, summarize their core concern back accurately, align on <b>shared goal + criteria</b>, and test with a <b>small spike</b>.</p></details></div><div class="exercise"><h4>Exercise 3: What's the <b>single best litmus test</b> for whether your conflict story sounds fair and mature?</h4><p><b>Task:</b> Imagine who's sitting in the room listening.</p>
+      <details><summary>Show a hint</summary><p>The other engineer.</p></details><details><summary>Show the answer</summary><p>Ask: <b>'If the other engineer heard me tell this story, would they nod and say <em>yes, that's fair</em>?'</b></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Pick a conflict where you decisively crushed the other person's idea.</p><p><b>Reality:</b> False — <b>hybrid Option C</b> or <b>evidence-based compromise</b> (even changing <em>your</em> mind) scores far higher.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Never pick a disagreement with a <em>senior</em> engineer or tech lead.</p><p><b>Reality:</b> False — respectful, curious, data-backed pushback shows <b>real leadership maturity</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Keep technical arguments public in Slack so everyone sees you're right.</p><p><b>Reality:</b> False — audiences inflate ego; <b>de-escalate privately 1:1</b> and post a clean 2-line summary.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Describe tabs-vs-spaces to keep the conflict story 'safe'.</p><p><b>Reality:</b> False — too trivial; pick a <b>real substantive engineering trade-off</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Skip mentioning what happened to the relationship afterward.</p><p><b>Reality:</b> False — showing <b>ongoing trust &amp; collaboration</b> is half the point of the question.</p></div><h3>Mistakes to avoid</h3><ul><li>Turning a respected colleague into a cartoon villain.</li><li>Going behind a peer's back to escalate without inviting them.</li><li>Avoiding stating the real stakes of the disagreement.</li><li>Ending without showing healthy collaboration afterward.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 80 seconds at a calm pace. Use your own words, not these.</p><p>On a Q4 launch, a senior engineer and I strongly disagreed on introducing a new state library versus extending our existing React context setup. Their concern was completely fair: introducing a new pattern right before peak traffic risked unfamiliar bugs and slower onboarding. When the PR thread started going in circles, I moved us into a private 1:1 call to drop the audience and hear their concern directly. I summarized back their priority — peak stability — and anchored us on our shared goal of stopping checkout re-render lag without risking launch. Instead of trading opinions, we agreed on a half-day benchmark: profile the real slowdown first and test a minimal split-context fix alongside the new library. The profiling showed splitting context removed 80 percent of wasted renders with zero new dependency — so I actually adopted a tighter version of their simpler path, and we documented when to revisit a dedicated store later. We shipped smoothly with zero launch incidents and went on to co-author our next RFC together.</p><p>I always remind myself that the best litmus test for any conflict story is asking whether the other engineer would nod fairly if they were listening in the room.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why move debates <b>1:1 privately</b>?</summary><p>Audiences trigger <b>defensiveness &amp; ego</b>; a private call turns <em>debate</em> into <em>joint curiosity</em> fast.</p></details><details><summary>What if we're <b>genuinely deadlocked</b> on a one-way door?</summary><p><b>Co-write both options fairly</b> and bring them together to the named Decision Owner — never back-channel.</p></details><details><summary>What makes <b>changing your <em>own</em> mind</b> a great ending?</summary><p>Proves <b>zero ego</b> — you genuinely care more about <b>getting it right</b> than <em>being</em> right.</p></details><details><summary>How do you handle a conflict with someone <b>more senior</b>?</summary><p>Start with <b>curiosity about history</b> (<em>'What burned us before?'</em>), bring clear data, and stay collaborative throughout.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the <b>#1 litmus test</b> for a mature conflict story?</summary><h4>Answer</h4><p>If the <b>other engineer heard it</b>, would they nod and say <b><em>'Yes, that's fair'</em></b>?</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How should you resolve a <b>stalemate over opinions</b>?</summary><h4>Answer</h4><p>Anchor on <b>shared goals + criteria</b> and run a <b>1-day benchmark / prototype / reversible trial</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <b>steelmanning</b> a peer's view mean?</summary><h4>Answer</h4><p>Stating the <b>strongest, fairest version</b> of their concern (never villainizing them).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why move a heated <b>PR/Slack argument</b> into a <b>1:1 call</b>?</summary><h4>Answer</h4><p>Removes public audience ego &amp; text tone misunderstandings — turns <b>debate into dialogue</b>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> If escalation is needed on a <b>one-way door</b>, how should you do it?</summary><h4>Answer</h4><p><b>Together</b>, presenting <b>both options fairly</b> to the Decision Owner (never behind their back).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should the <b>ending</b> prove beyond the technical result?</summary><h4>Answer</h4><p>That your <b>working relationship remained strong &amp; collaborative</b> afterward.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Steelman first:</b> state their <b>strongest fair concern</b> — zero villainizing.</li><li><b>De-escalate privately 1:1:</b> drop the audience, echo back their concern, anchor <b>shared goal</b>.</li><li><b>Evidence &gt; volume:</b> 1-day benchmark, prototype, or reversible trial (+ open to Option C / yielding).</li><li><b>Strong ending:</b> clean technical win <b>AND</b> trusted relationship afterward.</li><li>Put options on a <b>shared whiteboard</b> so both look at the problem, not each other.</li><li>Never back-channel escalate without inviting the peer.</li></ul><p><b>The one rule to remember:</b> Respect their view, drop the audience, test the facts together, and keep the friendship intact.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../behavioural/beh-disagree-and-commit.html">Tell me about a time you disagreed with a decision and then committed to it</a> <span class="tag Medium">Medium</span></li><li><a href="../behavioural/star.html">How do you answer “tell me about a time…”?</a> <span class="tag Easy">Easy</span></li><li><a href="../staff/staff-mentoring-code-review.html">Mentoring, code review and behavioural interview stories</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/behavioural-and-leadership-interviews">Behavioural and leadership interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/beh-conflict-peer-senior">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-failed-missed-deadline.html"><small>Previous</small>Tell me about a time you failed or missed a deadline</a><a class="next" href="../behavioural/beh-disagree-and-commit.html"><small>Next</small>Tell me about a time you disagreed with a decision and then committed to it</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

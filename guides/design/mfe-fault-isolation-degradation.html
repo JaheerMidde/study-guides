@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Keep the page usable when a remote is down, slow, or half-deployed · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mfe-fault-isolation-degradation">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">mfe-fault-isolation-degradation</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">mfe-fault-isolation-degradation</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/microfrontends">microfrontends</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>Keep the page usable when a remote is down, slow, or half-deployed</h1>
+  <p class="lede">You will be able to engineer <b>graceful degradation across federated micro-frontends</b> — <b>per-remote ErrorBoundaries + sized skeletons, strict load timeouts, circuit breakers, retry-with-backoff on transient chunk failures, global CSS/JS blast-radius isolation, SSR/CSR critical-tier budgets, and half-deployed skew recovery</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you keep a product page usable when <b>1 of 4 federated remotes</b> is <b>down, slow, or half-deployed</b>?</li><li>What happens during <b>SSR</b> if the Reviews remote hangs for <b>8 seconds</b>?</li><li>How do you prevent <b>one crashing remote</b> from taking down the entire page?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Staff-level resilience question. Interviewers watch for <b>distinguishing critical vs non-critical remotes</b> (<em>'Recommendations down' must NEVER block 'Buy Now'</em>), <b>hard load timeouts</b> (a hung CDN never holds SSR forever), <b>circuit breakers</b> so flaky remotes fail fast, <b>per-remote ErrorBoundaries + Retry + telemetry attribution</b>, and <b>handling half-deployed chunk skew</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Blast radius isolation</dt><dd>Ensuring a failure in the <b>Reviews</b> remote only degrades the Reviews box — <b>Header, Price &amp; Buy Now</b> stay 100% live.</dd></div><div><dt>Criticality tiers</dt><dd><b>Tier 0</b> (Shell, Auth, Buy Now/Price) vs <b>Tier 1</b> (Reviews, Size Guide) vs <b>Tier 2</b> (Recommendations, Promo Banner — safe to hide).</dd></div><div><dt>Per-remote ErrorBoundary</dt><dd>Dedicated React <code>ErrorBoundary</code> wrapping <b>every</b> mounted remote, with tailored fallback UI + tagged error reporting (<code>remote</code>, <code>sha</code>).</dd></div><div><dt>Strict load timeout</dt><dd>Capping remote fetch time (e.g. <b>1.5s–2s SSR, 4s CSR</b>) via <code>Promise.race</code> / <code>AbortSignal.timeout</code> so a hung remote never blocks TTFB.</dd></div><div><dt>Circuit breaker</dt><dd>After N consecutive failures (e.g. 5 in 30s), <b>fail fast to fallback</b> for 30s instead of making every user wait 4 seconds to time out.</dd></div><div><dt>Half-deployed / chunk skew</dt><dd><code>remoteEntry.js</code> loaded <b>v42</b>, then lazy chunk inside it <code>404</code>s because deploy wiped <code>v41</code> or upload finished halfway.</dd></div><div><dt>Atomic promotion</dt><dd>Uploading <b>all chunks first</b>, verifying checksums, and flipping <code>manifest.json</code> <b>last</b> — eliminates half-deployed states.</dd></div><div><dt>Sized fallback / skeleton</dt><dd>Matching the remote's reserved <code>min-height</code> / <code>aspect-ratio</code> so hiding or failing a widget causes <b>zero CLS</b>.</dd></div><div><dt>Streaming SSR fallback</dt><dd>Flushing critical shell + PDP immediately via React <b><code>&lt;Suspense&gt;</code></b> streaming — slow non-critical remotes resolve or degrade independently.</dd></div><div><dt>Retry (idempotent chunks)</dt><dd>Retrying a failed transient chunk fetch <b>once</b> with short jitter — before tripping into fallback UI.</dd></div><div><dt>Global error boundary guard</dt><dd>Handling <b>uncaught async errors / <code>unhandledrejection</code></b> (React ErrorBoundary <b>cannot</b> catch async promises or event handlers).</dd></div><div><dt>Graceful degradation UX</dt><dd>Tier-2 promo fails → <b>collapse silently</b>; Tier-1 reviews fail → <b>calm inline Retry</b>; Tier-0 checkout fails → <b>fallback minimal HTML / phone / status banner</b>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Watertight bulkheads inside a ship</h4><p>One flooded storage compartment must never sink the bridge.</p>
+    <ul><li><b>Per-remote ErrorBoundary</b> A <b>watertight bulkhead door</b> sealing off a crashing Reviews widget from the Buy Now button.</li><li><b>Timeout + Circuit Breaker</b> Closing the door automatically after <b>1.5 seconds</b> so one slow vendor never stalls the whole ship (<b>TTFB</b>).</li><li><b>Half-deployed guard</b> Checking <b>all cargo is loaded on board</b> before opening the gate (<code>manifest.json</code> flips <b>last</b>).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Classify remotes:</b> <b>Tier 0</b> (Price / Add-to-Cart) vs <b>Tier 1</b> (Reviews) vs <b>Tier 2</b> (Recs — collapse silently)<small>Tier 0 / 1 / 2</small></div><div><b>2</b> <b>Guard load:</b> <b>timeout (<code>1.5s</code> SSR / <code>4s</code> CSR)</b> + <b>1 jittered retry</b> + <b>circuit breaker</b> (fail fast during outage)<small>Timeout + Breaker</small></div><div><b>3</b> <b>Isolate runtime:</b> dedicated <b>ErrorBoundary</b> per remote + <code>global</code> rejection listener tagged with <b><code>remote</code> + <code>sha</code></b><small>Per-remote Boundary</small></div><div><b>4</b> <b>Protect UX:</b> <b>fixed <code>min-height</code></b> skeleton (0 CLS), <b>calm fallback / Retry</b> (Tier 1), <b>silent hide</b> (Tier 2)<small>Atomic deploy</small></div><div><b>5</b> <b>Prevent half-deploy:</b> upload <b>all chunks first → verify → flip manifest LAST</b> + <b>72h old-chunk retention</b>.<small>0 CLS fallback</small></div></div>
+    <figcaption><b>Never let a Tier-2 remote block Tier-0 revenue</b> — wrap every remote in a <b>timeout, circuit breaker, ErrorBoundary, and sized fallback</b>, and <b>prevent half-deploys via atomic manifest flips</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In a monolith, a broken widget usually breaks the build before shipping. In micro-frontends, <b>failures happen live in production</b>: Team B's CDN stalls for 8 seconds, Team C ships a <code>TypeError</code>, or a half-finished upload serves <code>remoteEntry.js</code> referencing a missing chunk. Resilience starts with <b>criticality tiers</b>: <b>Tier 0</b> (Price, Buy Now, Checkout) must never depend on <b>Tier 1</b> (Reviews) or <b>Tier 2</b> (Recommendations, Tracking pixels).</p><p>Protect every remote at <b>3 layers</b>: <b>(1) Loading (network):</b> enforce strict <b>timeouts</b> (especially during SSR — e.g. <code>500ms–1.5s</code> deadline, never stalling the entire page TTFB), retry transient chunk drops <b>once</b> with short jitter, and add a <b>circuit breaker</b> so when Reviews is down, users get the fallback in <b>1 ms</b> instead of waiting 4 seconds per page load. <b>(2) Rendering (runtime):</b> wrap each remote in its own <b>ErrorBoundary</b> sized with <code>min-height</code> (<b>0 CLS</b>) — remember React ErrorBoundaries <b>do NOT catch async <code>useEffect</code>/event errors</b>, so also tag <code>window.error</code> / <code>unhandledrejection</code> by remote script URL.</p><p><b>(3) Deployment (half-deployed skew):</b> eliminate half-deployed states structurally by <b>uploading all hashed chunks first</b>, confirming HTTP <code>200</code>, and <b>flipping <code>manifest.json</code> LAST</b> — while keeping previous release chunks on the CDN for <b>72+ hours</b>. If a chunk <code>404</code> still sneaks through, offer a clean inline <b>Retry</b> (or targeted fallback link/SSR cached fragment).</p><h3>Step 1: Assign <b>criticality tiers (<code>Tier 0 / 1 / 2</code>)</b> to every remote</h3>
+      <p><b>What:</b> Tier 0 (Checkout/Price/Add-to-Cart) fails loudly with a fallback flow; Tier 1 (Reviews) shows calm <b>Retry</b>; Tier 2 (Recs/Ads) <b>hides silently</b>. <b>Why:</b> Ensures a minor recommendation outage never costs a single dollar of checkout revenue.</p>
+      
+  
+  
+  
+  <h4>Degradation policy by remote criticality tier</h4><div class="scroll" tabindex="0" role="region" aria-label="Degradation policy by remote criticality tier"><table>
+  <thead><tr><th scope="col">Tier</th><th scope="col">Example remote</th><th scope="col">If slow (<code>&gt; deadline</code>)</th><th scope="col">If crashed / <code>404</code></th></tr></thead>
+  <tbody><tr><th scope="row"><b>Tier 0 (Critical)</b></th><td>Price, Add-to-Cart, Header Auth</td><td>Serve <b>cached SSR shell</b> / fallback HTML</td><td>Minimal fallback checkout link + <b>page on-call.</b></td></tr><tr><th scope="row"><b>Tier 1 (Important)</b></th><td>Reviews, Q&amp;A, Store availability</td><td>Stream skeleton → degrade at <code>1.5s</code></td><td>Calm inline <b>'Unavailable · Retry'</b> box</td></tr><tr><th scope="row"><b>Tier 2 (Optional)</b></th><td>Recommendations, Upsell, Promo</td><td>Skip silently at <code>800ms</code></td><td><b>Collapse cleanly</b> (zero red error banners)</td></tr></tbody></table></div>
+  <p>Never show a scary red <b><code>Oops! Something went wrong!</code></b> banner to shoppers because a Tier-2 promo tile failed.</p><h3>Step 2: Enforce <b>hard load timeouts</b> (especially in SSR)</h3>
+      <p><b>What:</b> SSR deadline <code>500–1500ms</code> (stream shell immediately via <code>&lt;Suspense&gt;</code>); CSR remote load timeout <code>3–4s</code> with <b><code>AbortController</code></b>. <b>Why:</b> One hanging remote CDN never destroys LCP/TTFB for the entire page.</p>
+      
+  
+  
+  
+  <h3>Step 3: Add a <b>circuit breaker</b> + <b>1 jittered retry</b></h3>
+      <p><b>What:</b> Transient fetch drop? Retry <b>1×</b> after <code>250ms</code> jitter. If remote fails 5× in a row → <b>open breaker for 30s</b> (instant fallback, zero waiting). <b>Why:</b> Prevents cascading latency and stops hammering a struggling remote during an incident.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test a tiny <b>circuit breaker + timeout</b> guard preventing cascading slowdowns:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createBreaker</span>(threshold = <span class="n">3</span>, cooldownMs = <span class="n">30000</span>) {
+  <span class="k">let</span> fails = <span class="n">0</span>, openUntil = <span class="n">0</span>;
+  <span class="k">return</span> {
+    isOpen: now =&gt; now &lt; openUntil,
+    recordSuccess: () =&gt; { fails = <span class="n">0</span>; openUntil = <span class="n">0</span>; },
+    recordFail: now =&gt; { <span class="k">if</span> (++fails &gt;= threshold) openUntil = now + cooldownMs; }
+  };
+}
+<span class="k">const</span> cb = <span class="f">createBreaker</span>(<span class="n">2</span>, <span class="n">30000</span>);
+cb.<span class="f">recordFail</span>(<span class="n">1000</span>); cb.<span class="f">recordFail</span>(<span class="n">2000</span>);
+console.<span class="f">log</span>(<span class="s">'open at 5s:'</span>, cb.<span class="f">isOpen</span>(<span class="n">5000</span>), <span class="s">'open at 40s:'</span>, cb.<span class="f">isOpen</span>(<span class="n">40000</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">open at 5s: true open at 40s: false</pre><p>Once the flaky remote trips the breaker, subsequent users get <b>instant fallback (0 ms wait)</b> until the 30s half-open probe.</p></div>
+  <p><b>Trade-off:</b> On server/SSR this protects <em>all</em> users immediately; in-browser it protects multi-route SPA sessions.</p><h3>Step 4: Wrap every remote in a <b>sized <code>ErrorBoundary</code> + attributed telemetry</b></h3>
+      <p><b>What:</b> Attach <code>remoteName</code> and <code>releaseSha</code> to every caught render error <b>and</b> inspect stack/URL on <code>unhandledrejection</code> (which ErrorBoundary misses). <b>Why:</b> Eliminates finger-pointing across 6 teams during an outage.</p>
+      
+  
+  
+  
+  <h3>Step 5: Prevent <b>half-deploys</b> with <b>atomic manifest flips</b></h3>
+      <p><b>What:</b> CI uploads <b>all assets first</b> (checksum verified) → flips <code>manifest.json</code> <b>last</b> → retains previous chunks <b>72+ h</b>. <b>Why:</b> Makes it virtually impossible for <code>remoteEntry.js</code> to reference a chunk that isn't live yet.</p>
+      
+  
+  
+  
+  <h3>Step 6: Protect against <b>CSS / global JS leaks</b></h3>
+      <p><b>What:</b> Namespace CSS (<code>@layer</code> / CSS Modules / Tailwind prefix), ban global <code>* { margin: 0 }</code> resets inside remotes, and discourage mutating <code>window</code> globals. <b>Why:</b> Stops a buggy remote stylesheet from turning the Host's Buy Now button invisible.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fault-isolated pages where checkout stays 100% live even while secondary remotes crash, stall, or half-deploy.</p><p><b>What it does not:</b> An <code>ErrorBoundary</code> cannot stop <b>infinite <code>while(true)</code> loops</b> on the main thread, <b>memory leaks</b>, or <b>leaked global CSS resets</b> — enforce CSP/lint/perf budgets too.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Circuit breaker pattern (<code>Closed → Open → Half-Open</code>) for SSR &amp; CSR</h3><p><b><code>ErrorBoundary</code> blind spots:</b> React ErrorBoundaries <b>only</b> catch errors during render/lifecycle — they miss <b>event handlers, <code>setTimeout</code>, and async Promise rejections</b>. Always add tagged <code>window.addEventListener('error' / 'unhandledrejection')</code> attributing by script URL.</p><h3>Why React <code>ErrorBoundary</code> misses async &amp; event-handler crashes</h3><p><b>SSR timeout budget matters 10× more:</b> a CSR spinner only slows one box; a synchronous SSR remote hang <b>delays TTFB and kills the whole page</b>. Stream non-critical remotes behind <code>&lt;Suspense&gt;</code> or degrade server-side after <code>500–800ms</code>!</p><h3>Resilience playbook</h3><ul><li><b>Tier every remote.</b> Tier 0 stays live; Tier 1 shows Retry; Tier 2 hides silently.</li><li><b>Fail fast.</b> <b>Timeout</b> (<code>1.5s</code> SSR / <code>4s</code> CSR) + <b>1 retry</b> + <b>circuit breaker</b>.</li><li><b>Atomic + isolated.</b> Flip manifest <b>last</b>, keep 72h chunks, scope CSS, per-remote <code>ErrorBoundary</code>.</li></ul><h3>Preventing half-deploys (upload all → verify → flip manifest LAST)</h3><p><b>Practice Game Days (chaos testing):</b> regularly block 1 remote URL in staging (and abort at 5 seconds) via Playwright to prove <b>Buy Now still works when Reviews is dead</b>.</p><h3>Chaos testing federated PDPs in Playwright (<code>route.abort()</code>)</h3><p><b>Don't share mutable CSS resets:</b> one remote bundling un-scoped Tailwind Preflight wipes margins across the Host. Require CSS Modules / <code>@layer</code> / prefix scoping.</p>
+  <h4>Remote fault-isolation matrix</h4><div class="scroll" tabindex="0" role="region" aria-label="Remote fault-isolation matrix"><table>
+  <thead><tr><th scope="col">Failure mode</th><th scope="col">Defense</th><th scope="col">User experience</th></tr></thead>
+  <tbody><tr><th scope="row">Remote hangs (<code>10s</code>)</th><td>Hard timeout + <b>circuit breaker</b></td><td>Instant fallback; <b>zero TTFB block</b></td></tr><tr><th scope="row">Remote throws in render</th><td>Dedicated <b>ErrorBoundary</b></td><td>Only that box degrades</td></tr><tr><th scope="row">Remote throws in async</th><td>Tagged <code>unhandledrejection</code> handler</td><td>Attributed alert to owning team</td></tr><tr><th scope="row">Half-deployed chunk <code>404</code></th><td>Upload all → <b>flip manifest last</b> + 72h retention</td><td>Virtually eliminated; 1× retry</td></tr><tr><th scope="row">Bad CSS leaks globally</th><td>CSS Modules / <code>@layer</code> / prefix lint</td><td>Host buttons stay intact</td></tr></tbody></table></div>
+  <p>Run <b>Playwright chaos tests</b> blocking every Tier-1/2 remote — verify <b>Tier-0 checkout passes.</b></p>
+  
+  <h3>Non-obvious limit</h3><ul><li><b>Same-origin JS shares the main thread.</b> An infinite loop or huge memory leak in a remote <b>still freezes the Host tab</b> — only an <b><code>iframe</code></b> gives true JS thread/security isolation.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> per-remote <b>load success %</b>, p95 load latency, <b>ErrorBoundary trip count</b>, circuit-breaker open events, and chunk <code>404</code> rate.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">withTimeout</span>(promise, ms) {
+  <span class="k">return</span> Promise.<span class="f">race</span>([
+    promise,
+    <span class="k">new</span> <span class="f">Promise</span>((_, rej) =&gt; <span class="f">setTimeout</span>(() =&gt; <span class="f">rej</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'REMOTE_TIMEOUT'</span>)), ms)),
+  ]);
+}</code></pre></div><p><b>You should see:</b> Guarantees a slow remote CDN never hangs SSR or locks up CSR loading forever!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers assign <b>Tier 0/1/2 criticality policies</b>, enforce <b>strict SSR/CSR timeouts + circuit breakers + 1 jittered retry</b>, wrap every remote in a <b>sized ErrorBoundary</b>, catch <b><code>ErrorBoundary</code> blind spots</b> via URL-attributed <code>unhandledrejection</code>, prevent <b>half-deploys via atomic manifest flips</b>, isolate <b>CSS</b>, note the <b>main-thread/iframe limit</b>, and run <b>chaos tests</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary" target="_blank" rel="noopener noreferrer">React Docs: <code>ErrorBoundary</code> (and what it does NOT catch)</a></li><li><a href="https://martinfowler.com/bliki/CircuitBreaker.html" target="_blank" rel="noopener noreferrer">Martin Fowler: Circuit Breaker pattern</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the <b>exact upload order</b> that eliminates half-deployed states:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Timeout + 1-retry safe remote loader</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Focused remote loader with timeout + 1 transient retry + graceful tier fallback</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">loadRemoteSafe</span>(loader, { timeoutMs = <span class="n">1500</span>, retries = <span class="n">1</span> } = {}) {
+  <span class="k">const</span> attempt = () =&gt;
+    <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+      <span class="k">const</span> t = <span class="f">setTimeout</span>(() =&gt; <span class="f">reject</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">&quot;REMOTE_TIMEOUT&quot;</span>)), timeoutMs);
+      Promise.<span class="f">resolve</span>()
+        .<span class="f">then</span>(loader)
+        .<span class="f">then</span>(mod =&gt; { <span class="f">clearTimeout</span>(t); <span class="f">resolve</span>(mod); })
+        .<span class="k">catch</span>(err =&gt; { <span class="f">clearTimeout</span>(t); <span class="f">reject</span>(err); });
+    });
+
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt;= retries; i++) {
+    <span class="k">try</span> {
+      <span class="k">return</span> { ok: <span class="n">true</span>, mod: <span class="k">await</span> <span class="f">attempt</span>() };
+    } <span class="k">catch</span> (err) {
+      <span class="k">if</span> (i === retries) <span class="k">return</span> { ok: <span class="n">false</span>, error: err.message };
+    }
+  }
+}
+
+<span class="f">loadRemoteSafe</span>(() =&gt; Promise.<span class="f">reject</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">&quot;ChunkLoadError&quot;</span>)))
+  .<span class="f">then</span>(res =&gt; console.<span class="f">log</span>(<span class="s">&quot;graceful:&quot;</span>, res));</code></pre></div>
+    
+    <div class="notes"><p><code>clearTimeout(t)</code> prevents leaking timers when a remote loads quickly.</p><p>Retries <b>once</b> (<code>retries = 1</code>) for a transient blip before returning <code>{ ok: false, error }</code> cleanly.</p><p>Caller mounts a <b>sized fallback</b> (Tier 1: Retry button, Tier 2: collapse silently) instead of crashing the page.</p><p>Pair with a <b>circuit breaker</b> so repeated failures skip even the timeout wait.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Atomic remote deploy order (eliminates half-deployed chunks)</span><button data-copy>Copy</button></div><pre tabindex="0"><code>1. Upload all immutable chunk.*.js &amp; CSS files to /remote/&lt;sha&gt;/
+2. Upload remoteEntry.js to /remote/&lt;sha&gt;/remoteEntry.js
+3. Verify HTTP 200 checksums on CDN
+4. Atomically flip manifest.json pointer -&gt; &lt;sha&gt;  (LAST STEP!)
+5. Keep previous &lt;prev-sha&gt; files alive for 72+ hours!</code></pre></div>
+    
+    <div class="notes"><p>If step 1 or 2 fails midway, <b><code>manifest.json</code> never changed</b> — <b>0 users ever see the broken deploy.</b></p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/mfe-fault-isolation-degradation">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does wrapping a remote in React <code>&lt;ErrorBoundary&gt;</code> <b>not</b> catch <em>every</em> crash it can cause?</h4><p><b>Task:</b> What 3 failure types bypass <code>ErrorBoundary</code>?</p>
+      <details><summary>Show a hint</summary><p>Async, events, main-thread/CSS.</p></details><details><summary>Show the answer</summary><p>It misses <b>async Promise rejections / event handlers</b> (catch via tagged <code>unhandledrejection</code>), <b>leaked global CSS resets</b>, and <b>main-thread infinite loops</b>.</p></details></div><div class="exercise"><h4>Exercise 2: Why is a <b>circuit breaker</b> better than just a <code>4s</code> timeout when Reviews is completely down?</h4><p><b>Task:</b> Think about the 100th shopper arriving during a 10-minute outage.</p>
+      <details><summary>Show a hint</summary><p>Fail fast.</p></details><details><summary>Show the answer</summary><p>Without a breaker, <em>every</em> shopper waits <b>4 full seconds</b> watching a spinner. An open breaker serves fallback in <b><code>0 ms</code></b> for 30 s before probing again.</p></details></div><div class="exercise"><h4>Exercise 3: What deploy order guarantees users never see a <b>half-deployed</b> remote?</h4><p><b>Task:</b> Which file flips <b>last</b>?</p>
+      <details><summary>Show a hint</summary><p>The pointer.</p></details><details><summary>Show the answer</summary><p>Upload <b>all chunks → <code>remoteEntry.js</code> → verify → flip <code>manifest.json</code> LAST</b> (keeping old chunks live 72+ h).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> One top-level <code>&lt;ErrorBoundary&gt;</code> around <code>&lt;App /&gt;</code> is enough.</p><p><b>Reality:</b> False — one broken Reviews widget <b>white-screens Buy Now</b>. Wrap <b>every remote individually</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>ErrorBoundary</code> catches all remote bugs including failed <code>fetch()</code> calls.</p><p><b>Reality:</b> False — misses <b>async rejections &amp; event handlers</b>; add URL-attributed global handlers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Show a big red error banner whenever any remote fails.</p><p><b>Reality:</b> False — <b>Tier-2 optional widgets</b> (recs, promos) should <b>collapse silently</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A <code>5s</code> timeout protects SSR adequately.</p><p><b>Reality:</b> False — a 5-second SSR stall destroys <b>TTFB</b> for everyone. Use <b><code>500–1500ms</code></b> + <code>&lt;Suspense&gt;</code> streaming.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Module Federation isolates crashing JS threads and runaway CSS.</p><p><b>Reality:</b> False — same-origin remotes share <b>main thread, DOM, and CSS</b> (only <code>iframe</code> truly sandboxes JS/CSS).</p></div><h3>Mistakes to avoid</h3><ul><li>No per-remote timeout on SSR (1 hung vendor kills TTFB for the entire site).</li><li>Flipping <code>manifest.json</code> <em>before</em> all chunk files finish uploading.</li><li>Letting un-scoped remote CSS resets pollute the Host page.</li><li>Never testing failure paths (<code>route.abort()</code> chaos tests in Playwright).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 95 seconds at a calm pace. Use your own words, not these.</p><p>To keep a federated page usable when a remote is down, slow, or half-deployed, I start by assigning criticality tiers: Tier 0 covers revenue essentials like Price and Add-to-Cart, Tier 1 covers important secondary widgets like Reviews, and Tier 2 covers optional modules like Recommendations. Next I protect every remote at three layers. For loading, I enforce tight timeouts — around 500 to 1500 ms during SSR with Suspense streaming so one hung CDN never blocks TTFB — plus one jittered retry for transient blips and a circuit breaker so failing remotes fail fast in zero milliseconds instead of stalling every user. For runtime, I wrap each remote in its own sized ErrorBoundary so Tier 2 collapses silently, Tier 1 shows a calm inline Retry with zero CLS, and Tier 0 triggers fallback checkout plus paging — and because ErrorBoundaries miss async rejections and event handlers, I also attribute window errors by script URL. Finally, to prevent half-deploys I upload all chunks first, verify them, keep old releases 72 hours, and flip manifest.json last, while isolating CSS with Modules or layers and running Playwright chaos tests that abort remotes to prove checkout survives.</p><p>I'm also explicit about the boundary of same-origin federation: remotes share one JS main thread and DOM, so if a remote comes from an untrusted partner or must never freeze the host thread, I move to a sandboxed iframe.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why test <b>blocking remotes in CI</b> (chaos testing)?</summary><p>Playwright <code>route.abort()</code> against Tier-1/2 remotes verifies <b>real production behavior</b> — ensuring Buy Now stays usable with zero unexpected crashes.</p></details><details><summary>How do you attribute an <b><code>unhandledrejection</code></b> to the right team?</summary><p>Parse the error <b>stack frame URL</b> (<code>/checkout/a8f2/...</code>) against the route/remote manifest and attach <code>remote</code> + <code>releaseSha</code> tags.</p></details><details><summary>Why keep <b><code>manifest.json</code></b> flip strictly as the <b>last deploy step</b>?</summary><p>If any chunk fails to upload, the manifest never points to the broken release — <b>zero half-deployed exposures.</b></p></details><details><summary>What's the biggest risk of <b>Tier-2 failure UX</b>?</summary><p>Showing scary error banners for optional widgets — <b>collapsing cleanly</b> protects trust and conversion.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What protects <b>every user</b> from waiting 4 seconds per load during a remote outage?</summary><h4>Answer</h4><p>A <b>circuit breaker</b> (fails fast in <code>0 ms</code> to fallback during cooldown).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does React <code>&lt;ErrorBoundary&gt;</code> <b>fail to catch</b> inside a remote?</summary><h4>Answer</h4><p><b>Async Promise rejections, event handlers, <code>setTimeout</code></b>, leaked global CSS, and main-thread infinite loops.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> If a <b>Tier-2 Recommendations remote</b> fails, what should shoppers see?</summary><h4>Answer</h4><p><b>Nothing</b> — collapse cleanly with zero scary error banners.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> In what order should remote deploy steps run to avoid <b>half-deploys</b>?</summary><h4>Answer</h4><p>Upload chunks → upload <code>remoteEntry.js</code> → verify → <b>flip <code>manifest.json</code> LAST</b>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What protects <b>SSR TTFB</b> from a hung remote?</summary><h4>Answer</h4><p>Tight server-side <b>timeout (<code>500–1500ms</code>)</b> + streaming <code>&lt;Suspense&gt;</code> fallback.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the <b>only browser boundary</b> giving true JS main-thread &amp; security isolation?</summary><h4>Answer</h4><p>A <b>cross-origin sandboxed <code>&lt;iframe&gt;</code></b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Criticality tiers:</b> Tier 0 stays live (+ page), Tier 1 shows calm <b>Retry</b>, Tier 2 <b>collapses silently</b>.</li><li><b>Fail fast:</b> <b>timeouts</b> (<code>500–1500ms</code> SSR / <code>4s</code> CSR) + <b>1 retry</b> + <b>circuit breaker</b>.</li><li><b>Isolate &amp; attribute:</b> sized per-remote <b>ErrorBoundary</b> + URL-attributed <b><code>unhandledrejection</code></b> + scoped CSS.</li><li><b>Prevent half-deploys:</b> upload all → verify → <b>flip manifest LAST</b> + 72h retention + <b>chaos tests</b>.</li><li>Same-origin MFEs share one JS thread — use a sandboxed <code>&lt;iframe&gt;</code> for untrusted code.</li><li>Always reserve <code>min-height</code> on fallbacks so degradation causes <b>0 CLS</b>.</li></ul><p><b>The one rule to remember:</b> Isolate every remote behind a timeout, circuit breaker, ErrorBoundary, and sized slot — and never let optional widgets take down checkout.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/mfe-remote-entry-contracts.html">Orchestrate remote-entry contracts across 6 independently deployed repos</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-cross-communication.html">Design cross-micro-frontend communication that survives independent deploys</a> <span class="tag Hard">Hard</span></li><li><a href="../design/migrate-monolith-to-mfe.html">Migrate a legacy monolith to micro-frontends incrementally, and know when not to</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/micro-frontends">Micro-frontends</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mfe-fault-isolation-degradation">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/mfe-cross-communication.html"><small>Previous</small>Design cross-micro-frontend communication that survives independent deploys</a><a class="next" href="../design/mfe-react-version-skew.html"><small>Next</small>React version skew across federated remotes: singleton negotiation and upgrade waves</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>npm, package.json, Node and bundlers · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/npm-bundlers">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">npm-bundlers</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">npm-bundlers</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/npm">npm</a><a class="tag chip concept-chip" href="../../index.html#/tag/node">node</a><a class="tag chip concept-chip" href="../../index.html#/tag/bundlers">bundlers</a><a class="tag chip concept-chip" href="../../index.html#/tag/versions">versions</a></p>
+  <h1>npm, package.json, Node and bundlers</h1>
+  <p class="lede">You will be able to read <code>package.json</code>, explain <code>dependencies</code> vs <code>devDependencies</code>, semver (<code>^</code> vs <code>~</code>), lockfiles (<code>npm ci</code> vs <code>npm install</code>), what Node does, and what modern bundlers like Vite actually ship to the browser. The running example is a React + Vite app config.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <code>dependencies</code> and <code>devDependencies</code>?</li><li>What do <code>^</code> and <code>~</code> mean in a version number like <code>^19.2.1</code>?</li><li>Why commit <code>package-lock.json</code>, and when do you run <code>npm ci</code> vs <code>npm install</code>?</li><li>What does a bundler (like Vite/Rollup/esbuild/Webpack) actually do?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers check practical engineering hygiene: knowing why lockfiles are committed, why secrets cannot live in client bundles, what <code>^</code> and <code>~</code> allow, and treating every third-party package as an ongoing security and bundle-size cost.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Node.js</dt><dd>A runtime that executes JavaScript outside the browser (build tools, tests, servers, scripts).</dd></div><div><dt>npm</dt><dd>Node Package Manager: downloads reusable libraries from the registry and runs project scripts.</dd></div><div><dt><code>package.json</code></dt><dd>The project manifest listing name, scripts, version rules and dependencies.</dd></div><div><dt><code>dependencies</code></dt><dd>Packages needed when the app <b>runs</b> (e.g. <code>react</code>, <code>zod</code>).</dd></div><div><dt><code>devDependencies</code></dt><dd>Packages needed only to <b>build, lint or test</b> (e.g. <code>vite</code>, <code>vitest</code>, <code>eslint</code>).</dd></div><div><dt>Semantic versioning (semver)</dt><dd><code>MAJOR.MINOR.PATCH</code>: breaking change, new backwards-compatible feature, or bug fix.</dd></div><div><dt>Caret (<code>^</code>)</dt><dd>For <code>&gt;=1.0.0</code>, allows newer <code>MINOR</code> and <code>PATCH</code> updates (<code>^1.2.3</code> → <code>&lt;2.0.0</code>).</dd></div><div><dt>Tilde (<code>~</code>)</dt><dd>Allows only newer <code>PATCH</code> updates (<code>~1.2.3</code> → <code>&lt;1.3.0</code>).</dd></div><div><dt>Lockfile (<code>package-lock.json</code>)</dt><dd>Records the <em>exact</em> resolved version and integrity hash of every package and sub-dependency.</dd></div><div><dt><code>npm ci</code></dt><dd>Clean Install: deletes <code>node_modules</code> and installs the <b>exact</b> versions from the lockfile (fails if out of sync).</dd></div><div><dt><code>node_modules/</code></dt><dd>The huge generated folder holding downloaded packages — gitignored, never committed.</dd></div><div><dt>Bundler</dt><dd>A build tool that follows imports, transforms code (TS/JSX/CSS), drops unused code and emits browser-ready files.</dd></div><div><dt>Tree shaking</dt><dd>Dropping unused ES module exports from the final production bundle.</dd></div><div><dt>Code splitting</dt><dd>Breaking output into smaller chunks loaded lazily when a route or feature is needed.</dd></div><div><dt>Supply-chain risk</dt><dd>Malicious code entering your machine or app via a compromised package or install script.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Packing a flat-pack kit vs reading the recipe</h4><p>Imagine running a bakery with shared ingredient suppliers.</p>
+    <ul><li><b><code>package.json</code></b> is your recipe card: 'flour (any fresh batch this year)', 'mixing bowl (kitchen only)'.</li><li><b><code>package-lock.json</code></b> is the exact delivery receipt with batch numbers so every branch bakes the <em>identical</em> loaf.</li><li><b><code>dependencies</code> vs <code>devDependencies</code></b> flour goes <em>inside</em> the cake; the whisk stays in the kitchen.</li><li><b><code>node_modules/</code></b> is the pantry — never mail the pantry in Git; send the receipt so others restock identically.</li><li><b>Bundler</b> is the oven + packaging line turning raw ingredients into small labelled boxes customers can pick up quickly.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Write app code + <code>package.json</code><small>source</small></div><div><b>2</b> Install &amp; pin with lockfile<small>exact versions</small></div><div><b>3</b> Bundler walks import graph<small>Vite / Rollup</small></div><div><b>4</b> Transform, tree-shake &amp; split<small>smaller chunks</small></div><div><b>5</b> Emit hashed public assets<small>CDN + browser</small></div></div>
+    <figcaption>Everything inside the final browser bundle is <b>public</b>. Anyone can open DevTools and read every string — never put API secrets in frontend env vars!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>Node.js</b> lets JavaScript run build scripts, dev servers and tests outside the browser. <b>npm</b> manages third-party packages declared in <code>package.json</code>.</p><p>Because <code>^19.0.0</code> allows newer minor updates, two developers installing on different days could get different versions. <b>Always commit <code>package-lock.json</code></b> (or <code>pnpm-lock.yaml</code> / <code>yarn.lock</code>) and run <b><code>npm ci</code></b> in CI so every build installs the exact same dependency tree.</p><p>A <b>bundler</b> starts at your entry file (<code>main.jsx</code>), follows every <code>import</code>, compiles TypeScript/JSX/CSS, <b>tree-shakes</b> unused exports, <b>code-splits</b> dynamic <code>import()</code> routes, minifies output and adds content hashes (<code>app.4c1d9e.js</code>) for safe long-term caching.</p><h3>Step 1: Read <code>package.json</code> at a glance</h3>
+      <p><b>What:</b> Check <code>type</code> (<code>&quot;module&quot;</code> enables ES modules in Node), <code>scripts</code> (<code>dev</code>, <code>build</code>, <code>test</code>), <code>dependencies</code> and <code>devDependencies</code>. <b>Why:</b> Knowing <code>scripts</code> immediately tells you how to start, build and verify any unfamiliar repo.</p>
+      
+  
+  
+  
+  <h3>Step 2: Separate <code>dependencies</code> from <code>devDependencies</code></h3>
+      <p><b>What:</b> Runtime packages go in <code>dependencies</code>; compilers, test runners and linters go in <code>devDependencies</code>. <b>Why:</b> Note that for client-only SPAs, bundlers still only include what your code actually <em>imports</em> — the split matters most for libraries, servers, Docker layers and reader clarity.</p>
+      
+  
+  
+  
+  <h3>Step 3: Decode semver (<code>MAJOR.MINOR.PATCH</code>), <code>^</code> and <code>~</code></h3>
+      <p><b>What:</b> <code>MAJOR</code> signals breaking changes, <code>MINOR</code> adds features safely, <code>PATCH</code> fixes bugs. <code>^1.2.3</code> allows <code>&lt;2.0.0</code>; <code>~1.2.3</code> allows <code>&lt;1.3.0</code>. (Before <code>1.0.0</code>, <code>^0.2.3</code> locks the minor and only bumps patch!) <b>Why:</b> That <code>0.x</code> caveat trips up many developers during upgrades.</p>
+      <figure class="card parts diagram"><div><code>^1.2.3</code><b>1.x.x (&lt;2.0.0)</b><small>minor + patch</small></div><div><code>~1.2.3</code><b>1.2.x (&lt;1.3.0)</b><small>patch only</small></div><div><code>^0.2.3</code><b>0.2.x (&lt;0.3.0)</b><small>patch only!</small></div></figure>
+  
+  
+  
+  <h4>Semver ranges at a glance</h4><div class="scroll" tabindex="0" role="region" aria-label="Semver ranges at a glance"><table>
+  <thead><tr><th scope="col">Written</th><th scope="col">Allows</th><th scope="col">Does NOT allow</th></tr></thead>
+  <tbody><tr><th scope="row"><code>1.4.2</code></th><td>Only <code>1.4.2</code></td><td>Any other version</td></tr><tr><th scope="row"><code>~1.4.2</code></th><td><code>1.4.2</code> up to <code>&lt;1.5.0</code></td><td><code>1.5.0</code>, <code>2.0.0</code></td></tr><tr><th scope="row"><code>^1.4.2</code></th><td><code>1.4.2</code> up to <code>&lt;2.0.0</code></td><td><code>2.0.0</code></td></tr><tr><th scope="row"><code>^0.4.2</code></th><td><code>0.4.2</code> up to <code>&lt;0.5.0</code></td><td><code>0.5.0</code> (0.x minor can break!)</td></tr></tbody></table></div>
+  <p>The lockfile overrides ranges on install, pinning one exact version for every engineer and CI job.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>List every top-level installed dependency and its exact resolved version in any npm project.</p>
+  <div class="codebar"><span>Terminal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">npm</span> ls <span class="a">--depth</span>=0</code></pre>
+  <p>The exact installed versions resolved from <code>package-lock.json</code>.</p></div>
+  <h3>Step 4: Commit the lockfile &amp; use <code>npm ci</code> in CI</h3>
+      <p><b>What:</b> Commit <code>package-lock.json</code>; gitignore <code>node_modules/</code>. Use <code>npm install</code> locally when updating dependencies, and <code>npm ci</code> in CI pipelines. <b>Why:</b> <code>npm ci</code> is faster, stricter and reproducible — it refuses to install if <code>package.json</code> and the lockfile disagree.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>npm install</b><br><strong>Updates lockfile</strong><small>Use locally when adding or bumping packages.</small></div><div><b>npm ci</b><br><strong>Strict exact match</strong><small>Use in CI/CD; fails if lockfile &amp; package.json differ.</small></div><div><b>node_modules/</b><br><strong>Generated</strong><small>Always in <code>.gitignore</code>, never committed.</small></div></div><figcaption>Reproducible builds save hours of chasing 'works on my laptop, breaks in CI'.</figcaption></figure>
+  <h3>Step 5: Understand what a bundler does</h3>
+      <p><b>What:</b> Follows <code>import</code>s → compiles TS/JSX/CSS → drops unused exports (tree shaking) → splits routes (code splitting) → minifies → hashes filenames. <b>Why:</b> Turns hundreds of modular source files into a small set of fast, cacheable assets browsers load efficiently.</p>
+      
+  
+  
+  
+  <h4>What modern bundlers do for you</h4><div class="scroll" tabindex="0" role="region" aria-label="What modern bundlers do for you"><table>
+  <thead><tr><th scope="col">Step</th><th scope="col">Why it matters</th></tr></thead>
+  <tbody><tr><th scope="row">Module graph</th><td>Traces every <code>import</code> starting from entry points</td></tr><tr><th scope="row">Transform</th><td>Compiles TypeScript, JSX, modern JS and CSS</td></tr><tr><th scope="row">Tree shaking</th><td>Drops unused exports from libraries</td></tr><tr><th scope="row">Code splitting</th><td>Emits lazy chunks for routes/modals via <code>import()</code></td></tr><tr><th scope="row">Minification &amp; hashing</th><td>Shrinks bytes and names files <code>app.4c1d9e.js</code> for 1-year caching</td></tr></tbody></table></div>
+  <p>In dev mode, tools like <b>Vite</b> serve native ES modules directly without bundling everything upfront, which is why startup is instant.</p>
+  <p><b>Trade-off:</b> Adding a 200 KB library for a 5-line helper inflates every visitor's download and parse time; check bundle impact before installing.</p><h3>Step 6: Never put secrets in browser bundles</h3>
+      <p><b>What:</b> Any env var exposed to the client (<code>VITE_API_KEY</code>, <code>NEXT_PUBLIC_*</code>) is literally baked as plain text into the downloaded JS file. <b>Why:</b> Keep private keys strictly on the backend server or serverless proxy; treat client env vars as public config only.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Even <code>ignore-scripts</code> won't save you from malicious <em>runtime</em> packages — review maintainer health, downloads and diffs before adding new dependencies.</p><div class="card"><p><b>What this gives you:</b> npm, lockfiles and bundlers give reproducible builds, instant script automation, TypeScript/JSX compilation, dead-code removal and hashed cache-busting files.</p><p><b>What it does not:</b> Frontend env prefixes (<code>VITE_*</code>, <code>NEXT_PUBLIC_*</code>) do not keep secrets hidden — everything shipped to a browser can be read by anyone.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Every package is a long-term cost</h3><p>Every dependency is a <b>recurring tax</b>: download size, parse time, security patches and upgrade effort. Before running <code>npm install</code>, ask what built-in browser/Node API replaces it, who maintains it, and how big its transitive tree is.</p><h3>Upgrade continuously, not yearly</h3><p>Update dependencies <b>little and often</b> via automated PRs (Dependabot / Renovate) backed by fast CI tests. Waiting two years turns simple bumps into risky quarter-long migrations.</p><h3>How teams keep dependencies healthy</h3><ul><li><b>Audit before adding.</b> Check bundlephobia/size, recent releases, zero-dependency alternatives and license.</li><li><b>Separate app vs build deps.</b> Avoid accidentally shipping test tools or heavy Node libraries into client bundles.</li><li><b>Use <code>npm ci</code> + lockfile checks.</b> Never ship unpinned builds to production.</li></ul><h3>Enforce bundle budgets in CI</h3><p>Enforce <b>bundle-size budgets</b> in CI so regressions fail the PR that introduced them, and inspect the bundle treemap whenever a chunk jumps unexpectedly.</p><h3>Guard against supply-chain scripts</h3><p>Treat <b>install scripts (<code>postinstall</code>)</b> as arbitrary code execution on developer laptops and CI runners. Audit new packages, restrict lifecycle scripts where possible (<code>--ignore-scripts</code> / allowlists) and pin integrity hashes via lockfiles.</p>
+  <h4>Common npm &amp; bundler problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Common npm &amp; bundler problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Likely cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Works locally, breaks in CI</th><td>Local <code>node_modules</code> drifted from lockfile</td><td>Commit lockfile &amp; run <code>npm ci</code> in CI</td></tr><tr><th scope="row">Secret found in browser bundle</th><td>Used <code>VITE_*</code> / <code>NEXT_PUBLIC_*</code> for API key</td><td>Rotate key; move call behind a backend proxy</td></tr><tr><th scope="row">Bundle doubled after 1 PR</th><td>Imported whole library or barrel instead of subpath</td><td>Check bundle report + import/code-split</td></tr><tr><th scope="row">Unexpected breaking bump</th><td><code>^0.x</code> or misbehaving package bumped</td><td>Pin exact version / rely on lockfile + tests</td></tr><tr><th scope="row"><code>postinstall</code> vulnerability worry</th><td>Untrusted package executes arbitrary code</td><td>Review new deps + restrict install scripts</td></tr><tr><th scope="row">Stale cached JS after deploy</th><td>Filenames lacked content hashes</td><td>Use hashed filenames + revalidate HTML</td></tr></tbody></table></div>
+  <p>A bundler never protects secrets — if the browser needs to call a keyed API, proxy it through your server.</p>
+  
+  <h3>Smart caching pairing</h3><ul><li><b>Hashed assets + revalidated HTML.</b> Give <code>app.4c1d9e.js</code> <code>Cache-Control: public, max-age=31536000, immutable</code>, and serve <code>index.html</code> with revalidation so new releases appear instantly.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Initial JS budget:</b> gzipped/brotli kilobytes per route tracked in CI.</li><li><b>Audit &amp; outdated report:</b> regular <code>npm audit</code> / Renovate checks with automated test runs.</li><li><b>Clean install test:</b> verify <code>npm ci &amp;&amp; npm run build</code> passes from scratch.</li></ul>
+  <div class="block code"><div class="codebar"><span>Shell</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">npm</span> ci &amp;&amp; <span class="k">npm</span> run build
+<span class="c"># Clean, reproducible install followed by production bundle output</span></code></pre></div><p><b>You should see:</b> Identical versions from <code>package-lock.json</code> and hashed production files under <code>dist/</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers view npm and bundlers through cost and risk: every dependency carries security, size and upgrade overhead; lockfiles and <code>npm ci</code> guarantee reproducibility; bundle budgets catch bloat in PRs; and browser bundles are strictly public.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://docs.npmjs.com/cli/v11/configuring-npm/package-json" target="_blank" rel="noopener noreferrer">npm Docs: <code>package.json</code></a></li><li><a href="https://docs.npmjs.com/cli/v11/commands/npm-ci" target="_blank" rel="noopener noreferrer">npm Docs: <code>npm ci</code></a></li><li><a href="https://vite.dev/guide/build.html" target="_blank" rel="noopener noreferrer">Vite Guide: Why Vite &amp; Building for Production</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Read the <code>package.json</code> manifest first, then compare local vs CI installs and caching output.</p><div class="block code"><div class="codebar"><span>JSON</span><span class="what">1 of 3: minimal React + Vite package.json</span><button data-copy>Copy</button></div><pre tabindex="0"><code>{
+  <span class="a">&quot;name&quot;</span>: <span class="s">&quot;trail-guide&quot;</span>,
+  <span class="a">&quot;private&quot;</span>: <span class="n">true</span>,
+  <span class="a">&quot;type&quot;</span>: <span class="s">&quot;module&quot;</span>,
+  <span class="a">&quot;scripts&quot;</span>: {
+    <span class="a">&quot;dev&quot;</span>: <span class="s">&quot;vite&quot;</span>,
+    <span class="a">&quot;build&quot;</span>: <span class="s">&quot;vite build&quot;</span>,
+    <span class="a">&quot;test&quot;</span>: <span class="s">&quot;vitest run&quot;</span>
+  },
+  <span class="a">&quot;dependencies&quot;</span>: {
+    <span class="a">&quot;react&quot;</span>: <span class="s">&quot;^19.0.0&quot;</span>,
+    <span class="a">&quot;react-dom&quot;</span>: <span class="s">&quot;^19.0.0&quot;</span>
+  },
+  <span class="a">&quot;devDependencies&quot;</span>: {
+    <span class="a">&quot;vite&quot;</span>: <span class="s">&quot;^7.0.0&quot;</span>,
+    <span class="a">&quot;vitest&quot;</span>: <span class="s">&quot;^3.0.0&quot;</span>
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>&quot;private&quot;: true</code> stops anyone accidentally publishing this app to the public npm registry.</p><p><code>&quot;type&quot;: &quot;module&quot;</code> enables standard <code>import</code>/<code>export</code> syntax in Node scripts.</p><p><code>scripts</code> defines short repeatable commands (<code>npm run dev</code>, <code>npm run build</code>, <code>npm test</code>).</p><p><code>dependencies</code> holds runtime libraries (<code>react</code>); <code>devDependencies</code> holds build/test tools (<code>vite</code>, <code>vitest</code>).</p></div><div class="block code"><div class="codebar"><span>Shell</span><span class="what">2 of 3: CI-safe install vs adding a package</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">npm</span> install zod        <span class="c"># adds to dependencies and updates package-lock.json</span>
+<span class="k">npm</span> install <span class="a">-D</span> eslint  <span class="c"># adds to devDependencies</span>
+<span class="k">npm</span> ci                 <span class="c"># in CI: clean, exact install from lockfile</span></code></pre></div>
+    
+    <div class="notes"><p><code>-D</code> is short for <code>--save-dev</code>.</p><p>Always commit <em>both</em> <code>package.json</code> and <code>package-lock.json</code> together.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: why client env vars are NOT secrets</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// In Vite, anything prefixed with VITE_ is embedded publicly in the built JS!</span>
+<span class="k">const</span> apiBase = <span class="s">'https://api.trails.example'</span>; <span class="c">// safe (public URL)</span>
+<span class="c">// const stripeSecret = 'sk_live_...';        // NEVER put secret keys in frontend code</span>
+console.<span class="f">log</span>(<span class="s">'Public config only:'</span>, apiBase);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>Public config only: https://api.trails.example</samp></pre>
+    <div class="notes"><p>Always keep secret keys on your backend server and expose only public URLs or publishable keys to the browser.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/npm-bundlers">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Pick <code>npm install</code> vs <code>npm ci</code></h4><p><b>Task:</b> Your GitLab/GitHub CI build should fail if someone edited <code>package.json</code> without updating <code>package-lock.json</code>. Which command do you put in CI?</p>
+      <details><summary>Show a hint</summary><p>Which command strictly verifies the lockfile?</p></details><details><summary>Show the answer</summary><p><code>npm ci</code> — it installs exact pinned versions and fails immediately if the lockfile is out of sync.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the secret leak</h4><p><b>Task:</b> A teammate puts <code>VITE_STRIPE_SECRET_KEY=sk_live_123</code> in <code>.env</code> and reads it inside a React component. Is it hidden from users?</p>
+      <details><summary>Show a hint</summary><p>Remember where the React component actually executes.</p></details><details><summary>Show the answer</summary><p>No! Vite replaces it inline into the public JS bundle sent to every browser. Rotate the key and move Stripe calls to the server.</p></details></div><div class="exercise"><h4>Exercise 3: Compare <code>^2.1.0</code> vs <code>~2.1.0</code></h4><p><b>Task:</b> Does <code>~2.1.0</code> allow <code>2.2.0</code>? Does <code>^2.1.0</code>?</p>
+      <details><summary>Show a hint</summary><p>Tilde = patch; caret = minor + patch (for <code>&gt;=1.0.0</code>).</p></details><details><summary>Show the answer</summary><p><code>~2.1.0</code> does <b>not</b> allow <code>2.2.0</code> (only <code>2.1.x</code>). <code>^2.1.0</code> <b>does</b> allow <code>2.2.0</code> (anything <code>&lt;3.0.0</code>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>node_modules/</code> should be committed so deploys are faster.</p><p><b>Reality:</b> Never commit it — commit the tiny lockfile and run <code>npm ci</code> in CI.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>VITE_*</code> or <code>NEXT_PUBLIC_*</code> env vars stay secret on the browser.</p><p><b>Reality:</b> They are plain strings baked into the public JS bundle anyone can view.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>^0.4.2</code> allows <code>0.5.0</code>.</p><p><b>Reality:</b> Before <code>1.0.0</code>, <code>^</code> treats minor bumps as potentially breaking, so <code>^0.4.2</code> only allows <code>0.4.x</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>npm install</code> and <code>npm ci</code> are identical.</p><p><b>Reality:</b> <code>npm install</code> can modify the lockfile; <code>npm ci</code> wipes <code>node_modules</code> and enforces the exact lockfile.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Bundlers automatically remove secrets and unused CommonJS code.</p><p><b>Reality:</b> Secrets remain plain text, and tree shaking works reliably only on static ES modules.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding a tiny package has zero ongoing cost.</p><p><b>Reality:</b> Every dependency adds maintenance, transitive sub-dependencies and supply-chain exposure.</p></div><h3>Mistakes to avoid</h3><ul><li>Adding <code>node_modules/</code> to git instead of <code>.gitignore</code>.</li><li>Putting private API secrets inside frontend env vars.</li><li>Using <code>npm install</code> instead of <code>npm ci</code> in CI pipelines.</li><li>Installing a large utility library for one trivial function.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Node runs JavaScript outside the browser, and npm installs packages listed in package.json. Runtime libraries go in dependencies while build and test tools go in devDependencies. Versions use major.minor.patch: caret allows minor and patch updates for 1.0 and up, while tilde allows only patch updates. I always commit the lockfile and run npm ci in CI for reproducible builds. A bundler follows imports, transforms files, tree-shakes unused code and splits chunks — and because browser bundles are public, secrets never belong there.</p><p>In production I treat every dependency as an ongoing security, size and upgrade cost, updating frequently via automated PRs rather than giant yearly upgrades. I track bundle-size budgets in CI, emit hashed asset names for long-term caching while revalidating HTML, and watch out for untrusted install scripts.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why commit <code>package-lock.json</code>?</summary><p>It pins exact versions and hashes for the entire dependency tree so every developer and CI run builds identical code.</p></details><details><summary>What does <code>^0.5.2</code> allow?</summary><p>Only <code>0.5.x</code> (<code>&lt;0.6.0</code>). For pre-1.0 versions, caret locks the minor version.</p></details><details><summary>Why do bundlers add content hashes like <code>app.4c1d9e.js</code>?</summary><p>So files can be cached forever (<code>immutable</code>); a new build gets a new filename, while HTML revalidates to reference it.</p></details><details><summary>What is a supply-chain risk in npm?</summary><p>A compromised package or malicious <code>postinstall</code> script running arbitrary code on dev machines, CI or in users' browsers.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Difference between <code>dependencies</code> and <code>devDependencies</code>?</summary><h4>Answer</h4><p><code>dependencies</code> are required to run the app; <code>devDependencies</code> are only for building, linting and testing.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why must secret keys never go in <code>VITE_*</code> / <code>NEXT_PUBLIC_*</code>?</summary><h4>Answer</h4><p>Client env vars are baked directly into public JavaScript bundles sent to every user's browser.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which command should CI run to match the lockfile exactly?</summary><h4>Answer</h4><p><code>npm ci</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> For <code>^1.2.3</code>, what is the highest minor version bump allowed?</summary><h4>Answer</h4><p>Anything strictly below <code>2.0.0</code> (e.g. <code>1.9.9</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is tree shaking?</summary><h4>Answer</h4><p>A bundler removing unused ES module exports from the final output.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Should <code>node_modules/</code> be committed to Git?</summary><h4>Answer</h4><p>No — gitignore it and commit the lockfile instead.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>dependencies</code> = runtime; <code>devDependencies</code> = build/test/lint.</li><li>Semver <code>MAJOR.MINOR.PATCH</code>: <code>^</code> allows minor+patch (<code>&gt;=1.0</code>), <code>~</code> patch only.</li><li>Commit the lockfile; use <code>npm ci</code> in CI; never commit <code>node_modules/</code>.</li><li>Bundlers compile, tree-shake, code-split and hash — and all client code is public.</li><li>Every dependency adds bundle, security and upgrade cost — add sparingly and update often.</li><li>Never put private secrets in frontend environment variables.</li></ul><p><b>The one rule to remember:</b> Pin everything with a lockfile, ship only what the browser needs, and keep every secret off the client.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/page-load.html">How does a browser load a page?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/git-basics.html">Git and GitHub: commits, branches, merges and pull requests</a> <span class="tag Easy">Easy</span></li><li><a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/npm-bundlers">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/git-basics.html"><small>Previous</small>Git and GitHub: commits, branches, merges and pull requests</a><a class="next" href="../web/ts-basics.html"><small>Next</small>TypeScript basics: types, interfaces, unions and generics</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

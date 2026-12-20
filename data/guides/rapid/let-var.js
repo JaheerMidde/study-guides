@@ -6,6 +6,7 @@ registerGuide("let-var", {
   title: "var, let and const in one minute",
   concepts: ["language"],
   goal: "You will be able to answer the classic loop question and explain scope in a minute.",
+  verified: "2026-12-20",
   expects: "A quick, exact answer. They may push on the dead zone or on changing a `const` object.",
   ask: [
     "What is the difference between `var`, `let` and `const`?",

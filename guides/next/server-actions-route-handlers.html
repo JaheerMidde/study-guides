@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Server Actions and Route Handlers: mutations, forms, validation and when to use which · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/server-actions-route-handlers">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">server-actions-route-handlers</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">server-actions-route-handlers</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/server-actions">server actions</a><a class="tag chip concept-chip" href="../../index.html#/tag/route-handlers">route handlers</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a></p>
+  <h1>Server Actions and Route Handlers: mutations, forms, validation and when to use which</h1>
+  <p class="lede">You will be able to explain what Server Actions and Route Handlers are, build a form that saves data with a Server Action, validate input safely on the server, refresh the page's data afterwards, and decide when a Route Handler is the better tool.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a Server Action and how does a form call one?</li><li>What is a Route Handler and when would you choose it instead?</li><li>How do you validate input and show field errors?</li><li>Why must every Server Action check authentication and permissions?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to hear that both run on the server but serve different callers: Server Actions are for your own UI's mutations, Route Handlers are HTTP endpoints for anyone (webhooks, mobile apps, other services). They also want to hear that a Server Action is a public endpoint, so it must authenticate and validate.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Mutation</dt><dd>Any change to data: creating, updating or deleting, such as adding a product review.</dd></div><div><dt>Server Action</dt><dd>An async function marked with <code>'use server'</code> that runs on the server. Your components can call it from a form or an event, and Next.js handles the request for you.</dd></div><div><dt>'use server'</dt><dd>A directive at the top of a file (or function) that marks exported functions as Server Actions.</dd></div><div><dt>Route Handler</dt><dd>A <code>route.js</code> file exporting functions named after HTTP methods (<code>GET</code>, <code>POST</code>, ...) that receive a Request and return a Response.</dd></div><div><dt>Webhook</dt><dd>A request another service sends to your app when something happens, such as Stripe reporting a payment. It needs a fixed URL, so a Route Handler fits.</dd></div><div><dt>Validation</dt><dd>Checking that input has the right shape and values before using it, such as 'rating is a number from 1 to 5'.</dd></div><div><dt>Schema</dt><dd>A description of valid data, often written with a library such as Zod, used to validate and parse input.</dd></div><div><dt>safeParse</dt><dd>A Zod method that returns either the valid data or a list of errors, without throwing.</dd></div><div><dt>revalidatePath / updateTag / revalidateTag</dt><dd>Functions that refresh cached data after a change. <code>updateTag</code> (Server Actions only) does it at once. <code>revalidateTag(tag, 'max')</code> does it in the background.</dd></div><div><dt>redirect()</dt><dd>Sends the user to another page after an action, for example to the new item's page.</dd></div><div><dt>Public endpoint</dt><dd>Anything reachable over HTTP. Server Actions get an internal URL that anyone could call, so they need the same protection as an API.</dd></div><div><dt>Progressive enhancement</dt><dd>A form using a Server Action can submit even before JavaScript loads, because it is a normal HTML form post.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A staff door and a public counter</h4><p>A Server Action is the staff door between the shop floor and the stockroom: built for your own team (your components), quick to use, no need for a sign on the street. A Route Handler is the public counter with an address anyone can visit: delivery drivers, partner companies, phone apps. Both need someone checking ID, because a determined visitor can find the staff door too.</p>
+    <ul><li><b>Server Action</b> The staff door for your own UI's changes.</li><li><b>Route Handler</b> The public counter with a known address for outside callers.</li><li><b>Validation</b> Checking the package before signing for it.</li><li><b>Auth check in the action</b> The guard on the staff door, not just at the main entrance.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Your own form or button changes data: Server Action<small>actions for your UI</small></div><div><b>2</b> Inside it: authenticate, authorise, validate with a schema<small>handlers for outsiders</small></div><div><b>3</b> Save, then revalidatePath or updateTag (and maybe redirect)<small>validate on server</small></div><div><b>4</b> Return errors as data for the form to show<small>auth in every action</small></div><div><b>5</b> Outside callers, webhooks, public APIs or file downloads: Route Handler<small>revalidate after</small></div></div>
+    <figcaption>Use Server Actions for mutations from your own UI: they work with forms, return results and can refresh cached data. Use Route Handlers when something outside your UI needs an HTTP endpoint. In both, check who the user is, validate input with a schema, and never trust the browser.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Before Server Actions, saving a form in Next.js meant creating an API route, writing <code>fetch('/api/reviews', { method: 'POST', body: ... })</code> in the component, handling loading and errors, and then refreshing the page data. A Server Action removes most of that. You write <code>async function addReview(formData) { 'use server'; ... }</code> or put it in a file starting with <code>'use server'</code>, and pass it to a form: <code>&lt;form action={addReview}&gt;</code>. When the form is submitted, Next.js sends the data to the server, runs your function, and updates the page. With React 19's <code>useActionState</code> you also get the returned result and a pending flag.</p><p>Because the function runs on the server, it can talk to the database directly. After saving, call <code>revalidatePath('/laptops/p1')</code> or <code>updateTag('reviews-p1')</code> so cached data is refreshed and the new review appears. But remember what is really happening: Next.js gives the action an endpoint that receives POST requests. Anyone can call it with any data, not just your form. So every action must check the session, check that this user may do this, and validate the input with a schema such as Zod, returning friendly errors instead of trusting what the browser sent.</p><p>Route Handlers are the other tool. A <code>route.js</code> file exports <code>GET</code>, <code>POST</code> and other methods using the standard Web Request and Response objects. Choose them when the caller is not your own React UI: a payment provider's webhook, a mobile app, a partner integration, a public JSON API, a file download or a streamed response. They have stable URLs and full control over status codes and headers. A simple rule: if your own component is changing data, use a Server Action; if something else needs a URL, use a Route Handler.</p><h3>Step 1: Write the action in a server file</h3>
+      <p><b>What:</b> Create <code>app/laptops/[id]/actions.js</code> starting with <code>'use server'</code> and export <code>async function addReview(prevState, formData)</code>. <b>Why:</b> Keeping actions in their own file makes it clear they are server code and easy to review as endpoints.</p>
+      
+  
+  
+  
+  <h3>Step 2: Authenticate and authorise first</h3>
+      <p><b>What:</b> At the top of the action, <code>const session = await verifySession()</code> (redirects if missing) and check permissions, such as 'has this user bought the laptop?'. Never take the user id from the form. <b>Why:</b> Why: the action can be called directly with crafted data, bypassing your UI completely.</p>
+      
+  
+  
+  
+  <h3>Step 3: Validate with a schema and return field errors</h3>
+      <p><b>What:</b> Define <code>const ReviewSchema = z.object({ rating: z.coerce.number().int().min(1).max(5), text: z.string().min(10).max(1000) })</code>. Use <code>safeParse(Object.fromEntries(formData))</code>; if it fails, return <code>{ fieldErrors: result.error.flatten().fieldErrors }</code>. <b>Why:</b> Returning errors as data lets the form show them next to each field.</p>
+      
+  
+  
+  
+  <h4>What a safe action does, in order</h4><div class="scroll" tabindex="0" role="region" aria-label="What a safe action does, in order"><table>
+  <thead><tr><th scope="col">Step</th><th scope="col">Example</th></tr></thead>
+  <tbody><tr><th scope="row">1. Who is calling?</th><td><code>await verifySession()</code></td></tr><tr><th scope="row">2. Are they allowed?</th><td><code>if (!canReview(session, id)) return { error: 'Not allowed' }</code></td></tr><tr><th scope="row">3. Is the input valid?</th><td><code>ReviewSchema.safeParse(...)</code></td></tr><tr><th scope="row">4. Do the work</th><td><code>await db.review.create(...)</code></td></tr><tr><th scope="row">5. Refresh and respond</th><td><code>updateTag(...)</code>, return result or <code>redirect(...)</code></td></tr></tbody></table></div>
+  <p>Skipping step 1 or 2 is the most common real-world Server Action vulnerability.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>A small validator that returns field errors as data, the same idea as Zod's safeParse:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">validateReview</span>(input) {
+  <span class="k">const</span> errors = {};
+  <span class="k">const</span> rating = <span class="f">Number</span>(input.rating);
+  <span class="k">if</span> (!Number.<span class="f">isInteger</span>(rating) || rating &lt; <span class="n">1</span> || rating &gt; <span class="n">5</span>) errors.rating = <span class="s">'Choose 1 to 5 stars'</span>;
+  <span class="k">if</span> (!input.text || input.text.length &lt; <span class="n">10</span>) errors.text = <span class="s">'Write at least 10 characters'</span>;
+  <span class="k">return</span> Object.<span class="f">keys</span>(errors).length ? { ok: <span class="n">false</span>, errors } : { ok: <span class="n">true</span>, data: { rating, text: input.text } };
+}
+console.<span class="f">log</span>(<span class="f">validateReview</span>({ rating: <span class="s">'7'</span>, text: <span class="s">'Nice'</span> }));
+console.<span class="f">log</span>(<span class="f">validateReview</span>({ rating: <span class="s">'5'</span>, text: <span class="s">'Fast and quiet laptop'</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{
+  ok: false,
+  errors: {
+    rating: 'Choose 1 to 5 stars',
+    text: 'Write at least 10 characters'
+  }
+}
+{ ok: true, data: { rating: 5, text: 'Fast and quiet laptop' } }</pre><p>Form data always arrives as strings, so convert and check every field on the server.</p></div>
+  <h3>Step 4: Save, refresh and optionally redirect</h3>
+      <p><b>What:</b> Write to the database, then call <code>updateTag('reviews-' + id)</code> or <code>revalidatePath(...)</code>. If the user should go somewhere else, call <code>redirect('/laptops/' + id + '#reviews')</code> last (it throws to stop execution). <b>Why:</b> Without revalidation, cached pages keep showing old data.</p>
+      
+  
+  
+  
+  <h3>Step 5: Connect it to the form</h3>
+      <p><b>What:</b> In a Client Component: <code>const [state, formAction, isPending] = useActionState(addReview, {})</code> and <code>&lt;form action={formAction}&gt;</code>. Show <code>state.fieldErrors?.text</code> under the textarea and disable the button while pending. <b>Why:</b> The form also works before JavaScript loads, because it is a real form post.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use a Route Handler for outside callers</h3>
+      <p><b>What:</b> For a payment webhook, create <code>app/api/webhooks/payments/route.js</code> with <code>export async function POST(request)</code>. Verify the provider's signature from the raw body, update the order, and return <code>Response.json({ received: true })</code>. <b>Why:</b> Route Handlers give you a stable URL, any HTTP method, and full control over status codes and headers.</p>
+      
+  
+  
+  
+  <h4>Server Action or Route Handler?</h4><div class="scroll" tabindex="0" role="region" aria-label="Server Action or Route Handler?"><table>
+  <thead><tr><th scope="col">Need</th><th scope="col">Choose</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Your form saves or updates data</th><td>Server Action</td><td>Built-in form support, pending state, revalidation</td></tr><tr><th scope="row">Payment or CMS webhook</th><td>Route Handler</td><td>Stable URL, raw body for signature checks</td></tr><tr><th scope="row">Mobile app or partner API</th><td>Route Handler</td><td>Standard HTTP, any method, versioned URLs</td></tr><tr><th scope="row">File download or streamed response</th><td>Route Handler</td><td>Full control of headers and body</td></tr><tr><th scope="row">Loading data to render a page</th><td>Neither</td><td>Load it in a Server Component</td></tr></tbody></table></div>
+  <p>Both run on the server and both need authentication and validation.</p><div class="card"><p><b>What this gives you:</b> Forms that save data with very little code, validated and authorised on the server, with fresh data afterwards, plus clean HTTP endpoints for everything outside your UI.</p><p><b>What it does not:</b> Server Actions are not a way to fetch data for rendering. Load data in Server Components; use actions for changes.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A data access layer that enforces permissions</h3><p>Once you're comfortable with actions, put all data access behind a small data access layer that checks permissions, so actions stay thin and cannot forget authorisation.</p><h3>Reviewing and rate-limiting actions like endpoints</h3><p>Treat actions as an API surface: review them like endpoints, rate-limit expensive ones, and log who called what.</p><h3>One result shape for every action</h3><p>Return a consistent result shape (<code>{ ok, fieldErrors, message }</code>) from every action, so all forms handle errors the same way.</p><h3>Server Action safety checklist</h3><ul><li><b>Session.</b> Verified inside the action, not taken from the form.</li><li><b>Permission.</b> Checked for this specific resource.</li><li><b>Validation.</b> Schema with field errors returned as data.</li></ul><h3>Versioned, documented Route Handlers and webhook signatures</h3><p>For Route Handlers used by other teams, version the URL, document the contract, and verify webhook signatures using the raw request body.</p>
+  <h4>Common Server Action and Route Handler problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Common Server Action and Route Handler problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Anyone can edit any review</th><td>Action trusts a userId from the form</td><td>Read the user from the session</td></tr><tr><th scope="row">Crash page on bad input</th><td>Throwing on validation errors</td><td>Return field errors as data</td></tr><tr><th scope="row">New review does not appear</th><td>No revalidation</td><td>updateTag or revalidatePath after saving</td></tr><tr><th scope="row">Webhook signature always fails</th><td>Body parsed as JSON before verifying</td><td>Verify using the raw text body</td></tr><tr><th scope="row">Using an action to load page data</th><td>Wrong tool</td><td>Load data in Server Components</td></tr></tbody></table></div>
+  <p>An action is an endpoint with a nicer calling convention, not a private function.</p>
+  
+  <h3>Rules of thumb</h3><ul><li><b>Your UI changes data.</b> Server Action.</li><li><b>Someone else needs a URL.</b> Route Handler.</li></ul>
+  <h3>What to measure</h3><ul><li>Rate of validation failures per action (helps spot UX problems or attacks).</li><li>Webhook processing errors and retries.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> caller = { fromOwnUI: <span class="n">false</span>, needsStableUrl: <span class="n">true</span> };
+console.<span class="f">log</span>(caller.fromOwnUI ? <span class="s">'Server Action'</span> : <span class="s">'Route Handler'</span>);</code></pre></div><p><b>You should see:</b> <code>Route Handler</code>. A webhook or mobile app needs a stable HTTP endpoint.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates the two tools by caller, shows a Server Action that authenticates, authorises, validates with a schema, saves, revalidates and returns errors as data, and uses Route Handlers for webhooks and external APIs with proper signature checks.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nextjs.org/docs/app/getting-started/mutating-data" target="_blank" rel="noopener noreferrer">Next.js Docs: Updating Data (Server Functions)</a></li><li><a href="https://nextjs.org/docs/app/getting-started/route-handlers-and-middleware" target="_blank" rel="noopener noreferrer">Next.js Docs: Route Handlers</a></li><li><a href="https://nextjs.org/blog/security-nextjs-server-components-actions" target="_blank" rel="noopener noreferrer">Next.js Blog: How to Think About Security in Next.js</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the validation idea: form values arrive as strings and errors come back as data:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: A safe Server Action with a form, plus a webhook Route Handler</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/laptops/[id]/actions.js</span>
+<span class="s">'use server'</span>;
+<span class="k">import</span> { z } <span class="k">from</span> <span class="s">'zod'</span>;
+<span class="k">import</span> { updateTag } <span class="k">from</span> <span class="s">'next/cache'</span>;
+<span class="k">import</span> { verifySession } <span class="k">from</span> <span class="s">'@/lib/dal'</span>;
+<span class="k">import</span> { db } <span class="k">from</span> <span class="s">'@/lib/db'</span>;
+
+<span class="k">const</span> ReviewSchema = z.<span class="f">object</span>({
+  laptopId: z.<span class="f">string</span>(),
+  rating: z.coerce.<span class="f">number</span>().<span class="f">int</span>().<span class="f">min</span>(<span class="n">1</span>).<span class="f">max</span>(<span class="n">5</span>),
+  text: z.<span class="f">string</span>().<span class="f">min</span>(<span class="n">10</span>, <span class="s">'Write at least 10 characters'</span>).<span class="f">max</span>(<span class="n">1000</span>),
+});
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">addReview</span>(prevState, formData) {
+  <span class="k">const</span> session = <span class="k">await</span> <span class="f">verifySession</span>();                 <span class="c">// 1. who is calling?</span>
+  <span class="k">const</span> parsed = ReviewSchema.<span class="f">safeParse</span>(Object.<span class="f">fromEntries</span>(formData));
+  <span class="k">if</span> (!parsed.success) {
+    <span class="k">return</span> { fieldErrors: parsed.error.<span class="f">flatten</span>().fieldErrors }; <span class="c">// 3. invalid input</span>
+  }
+  <span class="k">const</span> { laptopId, rating, text } = parsed.data;
+  <span class="k">if</span> (!(<span class="k">await</span> db.order.<span class="f">hasBought</span>(session.userId, laptopId))) {
+    <span class="k">return</span> { message: <span class="s">'Only buyers can review this laptop.'</span> };  <span class="c">// 2. allowed?</span>
+  }
+  <span class="k">await</span> db.review.<span class="f">create</span>({ userId: session.userId, laptopId, rating, text }); <span class="c">// 4. work</span>
+  <span class="f">updateTag</span>(<span class="s">`reviews-${laptopId}`</span>);                    <span class="c">// 5. the author sees the review at once</span>
+  <span class="k">return</span> { message: <span class="s">'Thanks for your review!'</span> };
+}
+
+<span class="c">// app/laptops/[id]/ReviewForm.jsx</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { useActionState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { addReview } <span class="k">from</span> <span class="s">'./actions'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">ReviewForm</span>({ laptopId }) {
+  <span class="k">const</span> [state, formAction, isPending] = <span class="f">useActionState</span>(addReview, {});
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">action</span>={formAction}&gt;
+      <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;hidden&quot;</span> <span class="a">name</span>=<span class="s">&quot;laptopId&quot;</span> <span class="a">value</span>={laptopId} /&gt;
+      <span class="t">&lt;input</span> <span class="a">name</span>=<span class="s">&quot;rating&quot;</span> <span class="a">type</span>=<span class="s">&quot;number&quot;</span> <span class="a">min</span>=<span class="s">&quot;1&quot;</span> <span class="a">max</span>=<span class="s">&quot;5&quot;</span> /&gt;
+      {state.fieldErrors?.rating &amp;&amp; <span class="t">&lt;p</span>&gt;{state.fieldErrors.rating[<span class="n">0</span>]}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;textarea</span> <span class="a">name</span>=<span class="s">&quot;text&quot;</span> /&gt;
+      {state.fieldErrors?.text &amp;&amp; <span class="t">&lt;p</span>&gt;{state.fieldErrors.text[<span class="n">0</span>]}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;button</span> <span class="a">disabled</span>={isPending}&gt;{isPending ? <span class="s">'Sending…'</span> : <span class="s">'Post review'</span>}<span class="t">&lt;/button</span>&gt;
+      {state.message &amp;&amp; <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{state.message}<span class="t">&lt;/p</span>&gt;}
+    <span class="t">&lt;/form</span>&gt;
+  );
+}
+
+<span class="c">// app/api/webhooks/payments/route.js — for an outside caller</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">POST</span>(request) {
+  <span class="k">const</span> raw = <span class="k">await</span> request.<span class="f">text</span>();                       <span class="c">// raw body for signature check</span>
+  <span class="k">if</span> (!<span class="f">verifySignature</span>(raw, request.headers.<span class="k">get</span>(<span class="s">'x-signature'</span>))) {
+    <span class="k">return</span> <span class="k">new</span> <span class="f">Response</span>(<span class="s">'Invalid signature'</span>, { status: <span class="n">401</span> });
+  }
+  <span class="k">const</span> event = JSON.<span class="f">parse</span>(raw);
+  <span class="k">await</span> <span class="f">markOrderPaid</span>(event.orderId);
+  <span class="k">return</span> Response.<span class="f">json</span>({ received: <span class="n">true</span> });
+}</code></pre></div>
+    
+    <div class="notes"><p>The actions file starts with 'use server', so <code>addReview</code> runs on the server and can use the database directly.</p><p>It verifies the session first and never trusts a user id from the form.</p><p><code>safeParse</code> validates and converts the form data; on failure it returns field errors as data for the form to show.</p><p>It checks permission (only buyers can review), saves, and calls <code>revalidateTag</code> so the cached reviews list refreshes.</p><p>The form uses <code>useActionState</code> to show field errors, the final message and a pending state.</p><p>The webhook uses a Route Handler because the payment provider needs a stable URL; it verifies the signature on the raw body before trusting the event.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Return field errors instead of throwing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">validateReview</span>(input) {
+  <span class="k">const</span> errors = {};
+  <span class="k">const</span> rating = <span class="f">Number</span>(input.rating); <span class="c">// form values are always strings</span>
+  <span class="k">if</span> (!Number.<span class="f">isInteger</span>(rating) || rating &lt; <span class="n">1</span> || rating &gt; <span class="n">5</span>) errors.rating = <span class="s">'Choose 1 to 5 stars'</span>;
+  <span class="k">if</span> (!input.text || input.text.length &lt; <span class="n">10</span>) errors.text = <span class="s">'Write at least 10 characters'</span>;
+  <span class="k">return</span> Object.<span class="f">keys</span>(errors).length ? { ok: <span class="n">false</span>, errors } : { ok: <span class="n">true</span>, data: { rating, text: input.text } };
+}
+console.<span class="f">log</span>(<span class="f">validateReview</span>({ rating: <span class="s">'7'</span>, text: <span class="s">'Nice'</span> }));
+console.<span class="f">log</span>(<span class="f">validateReview</span>({ rating: <span class="s">'5'</span>, text: <span class="s">'Fast and quiet laptop'</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{
+  ok: false,
+  errors: {
+    rating: 'Choose 1 to 5 stars',
+    text: 'Write at least 10 characters'
+  }
+}
+{ ok: true, data: { rating: 5, text: 'Fast and quiet laptop' } }</samp></pre>
+    <div class="notes"><p>In real code a schema library like Zod does this for you with safeParse.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/server-actions-route-handlers">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Choose the tool</h4><p><b>Task:</b> A CMS should notify your app when an article is published so the page refreshes. Server Action or Route Handler?</p>
+      <details><summary>Show a hint</summary><p>Who is the caller?</p></details><details><summary>Show the answer</summary><p>A Route Handler, because an outside service needs a stable URL. Inside it, verify the CMS's secret and call revalidateTag.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the vulnerability</h4><p><b>Task:</b> An action does <code>await db.review.delete(formData.get('reviewId'))</code> with no other checks. What is wrong?</p>
+      <details><summary>Show a hint</summary><p>Who can call it, and with which id?</p></details><details><summary>Show the answer</summary><p>Anyone can call the action with any reviewId and delete other people's reviews. Verify the session and that the review belongs to the user.</p></details></div><div class="exercise"><h4>Exercise 3: Why does the new item not appear?</h4><p><b>Task:</b> An action saves a product, but the product list still shows old data. What is missing?</p>
+      <details><summary>Show a hint</summary><p>Cached data must be refreshed.</p></details><details><summary>Show the answer</summary><p>Call revalidatePath('/products') or updateTag('products') after saving.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Server Actions are private functions.</p><p><b>Reality:</b> They are reachable over HTTP; treat them like public endpoints.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Client-side validation is enough.</p><p><b>Reality:</b> Anyone can skip the browser; validate on the server too.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Server Actions replace Route Handlers.</p><p><b>Reality:</b> Route Handlers are still the right tool for outside callers, webhooks and downloads.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Use Server Actions to fetch data for rendering.</p><p><b>Reality:</b> Load data in Server Components; actions are for mutations.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The proxy protects all actions.</p><p><b>Reality:</b> Each action must check the session and permissions itself.</p></div><h3>Mistakes to avoid</h3><ul><li>Taking the user id from form data.</li><li>Throwing for validation errors instead of returning them.</li><li>Forgetting to revalidate after saving.</li><li>Parsing a webhook body as JSON before verifying its signature.</li><li>Using Server Actions for reads.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>Server Actions are async functions marked 'use server' that run on the server and can be passed straight to a form or called from my components, so mutations need no hand-written API route or fetch call; with useActionState I get the result and pending state, and the form even works before JavaScript loads. Inside each action I verify the session, check permissions for that specific resource, validate the FormData with a schema like Zod and return field errors as data, save, then call revalidateTag or revalidatePath so cached pages update, optionally redirecting. I treat every action as a public endpoint, because it is one. Route Handlers are route.js files exporting GET, POST and so on with Web Request and Response objects; I use them when the caller is not my own UI: webhooks, mobile apps, partner APIs, downloads and streams, verifying signatures or tokens there. Simple rule: my UI changes data, Server Action; someone else needs a URL, Route Handler.</p><p>Close with the rule: your UI's changes, action; anyone else's URL, handler; both authenticated and validated.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Can Server Actions be called without a form?</summary><p>Yes, from event handlers or effects, usually inside startTransition.</p></details><details><summary>Do Server Actions run in parallel?</summary><p>From one client, Next.js sends them one at a time; design for that and avoid long-running actions.</p></details><details><summary>Are GET Route Handlers cached?</summary><p>In Next.js 15 and later they are not cached by default; you opt in.</p></details><details><summary>How do you stop someone calling an expensive action in a loop?</summary><p>Rate-limit by user or IP inside the action or in your infrastructure.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> When should you choose a Route Handler over a Server Action?</summary><h4>Answer</h4><p>When something outside your own UI needs an HTTP endpoint, such as a webhook or mobile app.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why must a Server Action check authentication itself?</summary><h4>Answer</h4><p>It is a public endpoint that can be called directly with any data.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What directive marks Server Actions?</summary><h4>Answer</h4><p>'use server'.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How should validation errors be reported from an action?</summary><h4>Answer</h4><p>Returned as data, such as fieldErrors, not thrown.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should you call after saving so cached pages update?</summary><h4>Answer</h4><p>revalidatePath or revalidateTag.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why read a webhook's raw body as text first?</summary><h4>Answer</h4><p>Signature verification needs the exact raw body.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Server Actions: mutations from your own UI, with form support and revalidation.</li><li>Route Handlers: HTTP endpoints for webhooks, apps, partners and downloads.</li><li>Every action: verify session, check permission, validate with a schema.</li><li>Return errors as data and revalidate after changes.</li><li>Load data in Server Components, not actions.</li><li>Verify webhook signatures on the raw body.</li></ul><p><b>The one rule to remember:</b> Your UI's changes go through actions; everyone else gets a route; both check ID.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../modern-react/react19-forms-actions.html">React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a> <span class="tag Medium">Medium</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li><li><a href="../next/routing-and-proxy.html">Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/next-js">Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/server-actions-route-handlers">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/routing-and-proxy.html"><small>Previous</small>Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do</a><a class="next" href="../next/seo-metadata-assets.html"><small>Next</small>SEO, metadata and assets in Next.js: metadata API, images, fonts and scripts</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

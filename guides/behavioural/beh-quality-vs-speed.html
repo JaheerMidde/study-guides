@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>A tight-deadline trade-off: quality versus speed · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/beh-quality-vs-speed">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/behavioural">Behavioural</a></li><li aria-current="page">beh-quality-vs-speed</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">beh-quality-vs-speed</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/trade-offs">trade-offs</a><a class="tag chip concept-chip" href="../../index.html#/tag/technical-debt">technical debt</a><a class="tag chip concept-chip" href="../../index.html#/tag/planning">planning</a></p>
+  <h1>A tight-deadline trade-off: quality versus speed</h1>
+  <p class="lede">You will be able to tell a true story about moving fast on purpose: what you simplified, what you refused to cut, how you limited the risk, and how you paid back the shortcut.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Tell me about a time you had to choose between quality and speed.</li><li>What did you cut, and what did you refuse to cut?</li><li>Who agreed to the shortcut?</li><li>Did you ever go back and fix it?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants judgement. They are not looking for 'I never compromise' or 'we just shipped it'. They listen for a clear line between what can be rough and what must be safe, and for proof that the shortcut did not become permanent by accident.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Trade-off</dt><dd>Choosing to have less of one thing so you can have more of another.</dd></div><div><dt>Technical debt</dt><dd>A shortcut that saves time now and costs extra time later, like borrowing money.</dd></div><div><dt>Interest</dt><dd>The extra effort the shortcut costs you every week until it is fixed.</dd></div><div><dt>Deliberate debt</dt><dd>A shortcut you chose knowingly, with a plan. Accidental debt is one you did not notice.</dd></div><div><dt>Reversible decision</dt><dd>A choice that is cheap to undo, such as a button label. You can decide these quickly.</dd></div><div><dt>Irreversible decision</dt><dd>A choice that is expensive to undo, such as deleting data. These deserve more care.</dd></div><div><dt>Blast radius</dt><dd>How many people or systems are affected if it breaks.</dd></div><div><dt>Feature flag</dt><dd>A switch that turns a feature on or off without a new release.</dd></div><div><dt>Rollback</dt><dd>Going back to the previous working version.</dd></div><div><dt>Quality bar</dt><dd>The minimum you will accept, such as 'payments are always tested'.</dd></div><div><dt>Manual fallback</dt><dd>A person does a step by hand while the automated version is not ready.</dd></div><div><dt>Follow-up ticket</dt><dd>A written task, with an owner and a date, to remove the shortcut.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Cooking for guests who arrive in thirty minutes</h4><p>You can buy dessert instead of baking it, and use simple plates. You cannot serve undercooked chicken. Speed changes what you make, not whether it is safe to eat. Afterwards you still wash the pan, or it will be harder tomorrow.</p>
+    <ul><li><b>Shop-bought dessert</b> A simple version of something less important.</li><li><b>No undercooked chicken</b> The quality bar: security, data and payments.</li><li><b>Simple plates</b> A rough look that harms nobody.</li><li><b>Washing the pan tonight</b> Paying back the debt soon.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Say what the deadline was and why it mattered<small>why the rush</small></div><div><b>2</b> Sort the work: must be safe, or can be simple<small>safe or simple</small></div><div><b>3</b> Choose the shortcut openly with the people affected<small>chosen openly</small></div><div><b>4</b> Limit the risk with a flag, monitoring and a rollback<small>limit the risk</small></div><div><b>5</b> Ship, measure, and pay the shortcut back<small>pay it back</small></div></div>
+    <figcaption>Show that the shortcut was a decision: you sorted what had to be safe from what could be simple, agreed it with others, limited the damage if it broke, and came back to fix it.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>'Quality versus speed' sounds like a choice between good and bad engineering. It is really a question of where to spend limited time. Not every part of a feature carries the same risk. If a filter looks plain for two weeks, nobody is hurt. If a payment is charged twice, customers lose money and trust. Your story should show that you can tell the two apart.</p><p>The strongest part is the line you would not cross. For example: 'I skipped the animation and the CSV export, but I kept the tests around the total price.' Then show that the shortcut was shared. A shortcut that only you know about is a trap for the next person. One agreed with your product manager and written in a ticket is a plan.</p><p>Finally, explain how you made it safe to be wrong: a feature flag to switch it off, a release to a few users first, or an alert on errors. Then tell the truth about what happened next. If you paid the debt back, say when. If you did not, say what it cost and what you do differently now. An honest version is stronger than a perfect one.</p><h3>Step 1: Explain the pressure</h3>
+      <p><b>What:</b> One or two sentences: the date, the reason, and what would happen if you missed it. <b>Why:</b> Without a real reason, the shortcut sounds careless.</p>
+      
+  
+  
+  
+  <h3>Step 2: Draw the line</h3>
+      <p><b>What:</b> Name two things you simplified and one thing you protected, with the reason. <b>Why:</b> This shows your quality bar.</p>
+      
+  
+  
+  
+  <h4>What can be simple, and what must be safe</h4><div class="scroll" tabindex="0" role="region" aria-label="What can be simple, and what must be safe"><table>
+  <thead><tr><th scope="col">Usually fine to simplify</th><th scope="col">Rarely acceptable to cut</th></tr></thead>
+  <tbody><tr><th scope="row">Animations and visual polish</th><td>Security checks and permissions</td></tr><tr><th scope="row">Admin screens used by three people</th><td>Correct prices and payments</td></tr><tr><th scope="row">A rare case handled by hand</th><td>Protecting or backing up data</td></tr><tr><th scope="row">Supporting every filter on day one</th><td>Being able to switch the feature off</td></tr><tr><th scope="row">Perfect code structure</th><td>Basic keyboard and screen reader access</td></tr></tbody></table></div>
+  <p>Ask two questions: who is hurt if this is wrong, and how hard is it to undo?</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>A quick way to decide how careful to be:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">care</span>({ peopleAffected, reversible }) {
+  <span class="k">if</span> (!reversible) <span class="k">return</span> <span class="s">'slow down: test and review'</span>;
+  <span class="k">return</span> peopleAffected &gt; <span class="n">1000</span> ? <span class="s">'release gradually'</span> : <span class="s">'ship it and watch'</span>;
+}
+console.<span class="f">log</span>(<span class="s">'admin label  -&gt;'</span>, <span class="f">care</span>({ peopleAffected: <span class="n">5</span>, reversible: <span class="n">true</span> }));
+console.<span class="f">log</span>(<span class="s">'home banner  -&gt;'</span>, <span class="f">care</span>({ peopleAffected: <span class="n">50000</span>, reversible: <span class="n">true</span> }));
+console.<span class="f">log</span>(<span class="s">'data deletion -&gt;'</span>, <span class="f">care</span>({ peopleAffected: <span class="n">5</span>, reversible: <span class="n">false</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">admin label  -&gt; ship it and watch
+home banner  -&gt; release gradually
+data deletion -&gt; slow down: test and review</pre><p>Being hard to undo matters more than the number of people affected.</p></div>
+  <h3>Step 3: Show who agreed</h3>
+      <p><b>What:</b> Say how you explained the cost in plain words, such as 'this saves a week now and costs about three days next month'. <b>Why:</b> It shows the decision was shared.</p>
+      
+  
+  
+  
+  <h3>Step 4: Describe the safety net</h3>
+      <p><b>What:</b> Mention the flag, the gradual release, the alert or the manual fallback. <b>Why:</b> It limits the damage if you were wrong.</p>
+      
+  
+  
+  
+  <h3>Step 5: Give the result</h3>
+      <p><b>What:</b> Say whether you met the date and what broke, if anything. <b>Why:</b> Small problems make a story believable.</p>
+      
+  
+  
+  
+  <h3>Step 6: Close the loop</h3>
+      <p><b>What:</b> Say when the debt was paid, or what you learned because it was not. <b>Why:</b> Most candidates forget this, so it stands out.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A story that shows balanced judgement, which is one of the clearest signs of a senior engineer.</p><p><b>What it does not:</b> It does not mean quality is optional. Some things, such as security and customer data, are not available for trading.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Explaining debt in business words</h3><p>Once you're comfortable with the basic story, explain debt in business words: what it saves now, what it costs each month, and when it should be repaid.</p><h3>Deliberate and accidental debt</h3><p>Show that you know the difference between deliberate debt and accidental debt.</p><h3>Protecting time to repay it</h3><p>Mention how you protect time for repayment, for example a fixed share of each cycle.</p><h3>Fill in the three lines</h3><ul><li><b>I simplified.</b> …because nobody would be harmed.</li><li><b>I protected.</b> …because a mistake would hurt customers.</li><li><b>I paid it back.</b> …on this date, or I learned this.</li></ul><h3>When slower was the right choice</h3><p>Have a second story ready where you chose to go slower, and explain why.</p>
+  <h4>What each level shows</h4><div class="scroll" tabindex="0" role="region" aria-label="What each level shows"><table>
+  <thead><tr><th scope="col">Level</th><th scope="col">Evidence in the story</th></tr></thead>
+  <tbody><tr><th scope="row">Mid-level</th><td>Knew what to simplify and asked before doing it</td></tr><tr><th scope="row">Senior</th><td>Set the quality bar, limited the risk and repaid the debt</td></tr><tr><th scope="row">Staff</th><td>Changed the process so the team could be fast and safe next time</td></tr></tbody></table></div>
+  <p>For staff roles, mention what you built so the next deadline was easier.</p>
+  
+  <h3>A clear way to propose a shortcut</h3><ul><li><b>Cost and benefit.</b> 'This gets us there a week earlier and will cost about three days in March.'</li><li><b>Safety.</b> 'It is behind a flag, so we can turn it off in a minute.'</li></ul>
+  <h3>What to measure</h3><ul><li>Errors after release.</li><li>Days between shipping and repaying the debt.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> savedNow = <span class="n">5</span>;
+<span class="k">const</span> costPerMonth = <span class="n">1</span>;
+<span class="k">const</span> fix = <span class="n">3</span>;
+<span class="k">const</span> total = (months) =&gt; months * costPerMonth + fix;
+console.<span class="f">log</span>(<span class="s">'after 1 month: '</span> + <span class="f">total</span>(<span class="n">1</span>) + <span class="s">' days, after 6 months: '</span> + <span class="f">total</span>(<span class="n">6</span>) + <span class="s">' days, saved: '</span> + savedNow);</code></pre></div><p><b>You should see:</b> <code>after 1 month: 4 days, after 6 months: 9 days, saved: 5</code>. Repaid early, the shortcut was worth it. Left for six months, it was not.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains the pressure, names what was simplified and what was protected, shows the decision was shared, limits the risk, and closes the loop on the debt.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://martinfowler.com/bliki/TechnicalDebtQuadrant.html" target="_blank" rel="noopener noreferrer">Martin Fowler: Technical Debt Quadrant</a></li><li><a href="https://martinfowler.com/articles/is-quality-worth-cost.html" target="_blank" rel="noopener noreferrer">Martin Fowler: Is High Quality Software Worth the Cost?</a></li><li><a href="https://basecamp.com/shapeup" target="_blank" rel="noopener noreferrer">Basecamp: Shape Up</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Two answers that sound very different:</p><div class="block code"><div class="codebar"><span>Text</span><span class="what">1 of 2: Example quality and speed story with each part labelled</span><button data-copy>Copy</button></div><pre tabindex="0"><code>EXAMPLE STORY (invented - replace every detail with your own true one)
+
+Headline   We launched gift cards before the holidays by keeping
+           payments strict and everything around them simple.
+
+Situation  Gift cards had to be live by 1 December, because most
+           are sold that month. We were two weeks behind.
+
+Task       I owned the front end and had to propose what to cut.
+
+Action     I sorted the work into 'must be safe' and 'can be simple'.
+           I kept full tests on prices, payment and card codes.
+           I cut the design picker from twelve designs to two, and
+           support staff handled refunds by hand for the first month.
+           I told our product manager this saved two weeks and would
+           cost about four days in January. She agreed, and we wrote
+           a ticket with a date. We released behind a flag,
+           to 5% of customers first.
+
+Result     We launched on 29 November. One layout bug appeared on
+           small phones, and no payment was wrong.
+
+Lesson     The refund screen slipped to February. Now I book the
+           repayment time before the launch, not after it.</code></pre></div>
+    
+    <div class="notes"><p>The reason for the date is a business reason that anyone can understand.</p><p>The sorting step shows the quality bar: money and codes are protected.</p><p>The shortcut has a price in days, and the product manager agreed to it.</p><p>The flag and the 5% release limit the damage of any mistake.</p><p>The lesson is honest: the repayment was late, and the habit changed.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Careless and deliberate</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Careless:   'We had no time, so we skipped the tests and hoped.'
+Deliberate: 'We skipped the animation and the export. We kept the tests
+             on prices, released to 5% first, and fixed the rest in January.'</code></pre></div>
+    
+    <div class="notes"><p>Both teams were in a hurry. Only one of them made a decision.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/beh-quality-vs-speed">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Sort these</h4><p><b>Task:</b> Login permissions, a hover effect, a CSV export, the total price. Which can you simplify?</p>
+      <details><summary>Show a hint</summary><p>Who is hurt if it is wrong?</p></details><details><summary>Show the answer</summary><p>The hover effect and the CSV export. Permissions and the total price must be safe.</p></details></div><div class="exercise"><h4>Exercise 2: Price the shortcut</h4><p><b>Task:</b> Explain a shortcut to a product manager in one sentence.</p>
+      <details><summary>Show a hint</summary><p>What does it save, and what does it cost?</p></details><details><summary>Show the answer</summary><p>'Hard-coding two currencies saves us four days now and will cost about two days when we add a third.'</p></details></div><div class="exercise"><h4>Exercise 3: The debt was never repaid</h4><p><b>Task:</b> Can you still use the story?</p>
+      <details><summary>Show a hint</summary><p>What did you learn?</p></details><details><summary>Show the answer</summary><p>Yes. Say what it cost, such as slower changes later, and describe the habit you changed.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> 'I never compromise on quality' is the best answer.</p><p><b>Reality:</b> It suggests you do not notice trade-offs. Say what you protect and what you are flexible about.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Technical debt is always bad.</p><p><b>Reality:</b> Deliberate debt with a plan can be sensible. Forgotten debt is the problem.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Skipping tests saves the most time.</p><p><b>Reality:</b> It often costs more within days. Reduce the scope first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A temporary fix will be cleaned up naturally.</p><p><b>Reality:</b> Without an owner and a date, it usually stays.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only engineers need to know about a shortcut.</p><p><b>Reality:</b> The people who will feel its cost should agree to it.</p></div><h3>Mistakes to avoid</h3><ul><li>Describing the shortcut without the reason for the date.</li><li>Never naming what you protected.</li><li>Hiding the shortcut from others.</li><li>Forgetting to say what happened to the debt.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>We launched gift cards before the holidays by keeping payments strict and everything around them simple. They had to be live by the first of December, because most are sold that month, and we were two weeks behind. I sorted the work into two groups: must be safe, and can be simple. I kept full tests on prices, payment and card codes. I cut the design picker from twelve designs to two, and support handled refunds by hand for the first month. I told our product manager this saved two weeks and would cost about four days in January. She agreed, and we wrote a ticket with a date. We released behind a flag to five percent of customers first. We launched two days early, with one small layout bug and no payment errors. The refund screen slipped to February, so now I book the repayment time before the launch.</p><p>That spoken answer is an invented example. Use your own project and numbers.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What would you never cut?</summary><p>Security, correct money, customer data, and the ability to switch the feature off.</p></details><details><summary>How do you make sure debt is repaid?</summary><p>A ticket with an owner and a date, agreed before launch, and a share of time kept for it.</p></details><details><summary>What if the product manager wanted to skip tests?</summary><p>Explain the risk in customer terms and offer to cut scope instead.</p></details><details><summary>When did you choose quality over speed?</summary><p>Prepare one, such as delaying a data migration to test the rollback.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What two questions help you decide how careful to be?</summary><h4>Answer</h4><p>Who is hurt if it is wrong, and how hard is it to undo?</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What turns a shortcut into a plan?</summary><h4>Answer</h4><p>Others agreed to it, and there is a ticket with an owner and a date.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is technical debt?</summary><h4>Answer</h4><p>A shortcut that saves time now and costs extra time later.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does a feature flag give you?</summary><h4>Answer</h4><p>A way to turn the feature off without a new release.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Name two things that should rarely be cut.</summary><h4>Answer</h4><p>Security and correct payments. Protecting data also counts.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What do many candidates forget at the end?</summary><h4>Answer</h4><p>What happened to the shortcut afterwards.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Give the real reason for the deadline.</li><li>Name what you simplified and what you protected.</li><li>Agree on the shortcut and limit its risk.</li><li>Close the loop on the debt, honestly.</li><li>Cut scope before you cut safety.</li><li>Being hard to undo matters more than size.</li></ul><p><b>The one rule to remember:</b> Simplify what is harmless, protect what is not, and pay back what you borrow.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../behavioural/beh-push-back-scope.html">Push back on scope or an unrealistic deadline</a> <span class="tag Medium">Medium</span></li><li><a href="../behavioural/beh-failed-missed-deadline.html">Tell me about a time you failed or missed a deadline</a> <span class="tag Medium">Medium</span></li><li><a href="../behavioural/star.html">How do you answer “tell me about a time…”?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/behavioural-and-leadership-interviews">Behavioural and leadership interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/beh-quality-vs-speed">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-push-back-scope.html"><small>Previous</small>Push back on scope or an unrealistic deadline</a><a class="next" href="../behavioural/beh-ambiguous-problem.html"><small>Next</small>Tell me about owning an ambiguous problem with no clear spec</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

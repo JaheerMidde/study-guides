@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Activity, useEffectEvent and the React Compiler: what changed in React 19.2 · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/react-19-2-activity-compiler">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/modern-react">Modern React</a></li><li aria-current="page">react-19-2-activity-compiler</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">react-19-2-activity-compiler</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/react-19.2">react 19.2</a><a class="tag chip concept-chip" href="../../index.html#/tag/activity">activity</a><a class="tag chip concept-chip" href="../../index.html#/tag/useeffectevent">useEffectEvent</a><a class="tag chip concept-chip" href="../../index.html#/tag/react-compiler">react compiler</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Activity, useEffectEvent and the React Compiler: what changed in React 19.2</h1>
+  <p class="lede">You will be able to explain three recent additions in plain words: <code>&lt;Activity&gt;</code> for hiding part of the UI while keeping its state, <code>useEffectEvent</code> for reading the latest props inside an effect without restarting it, and the React Compiler, which adds memoisation for you at build time. You will also know what problem each one removes.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does <code>&lt;Activity mode=&quot;hidden&quot;&gt;</code> do differently from not rendering a component?</li><li>What problem does <code>useEffectEvent</code> solve, and where may you call the function it returns?</li><li>What does the React Compiler do, and does it mean you never write <code>useMemo</code> again?</li><li>What must your code follow for the compiler to work safely?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see that you follow React's direction and understand the problems behind new APIs, not just their names. For each feature, describe the old workaround, what the new API does instead, and one rule or limitation.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Activity</dt><dd>A React component, <code>&lt;Activity mode=&quot;visible&quot; | &quot;hidden&quot;&gt;</code>, that can hide its children while keeping their state, instead of unmounting them.</dd></div><div><dt>Unmount</dt><dd>Removing a component completely. Its state is lost and its effects are cleaned up.</dd></div><div><dt>Hidden mode</dt><dd>In <code>&lt;Activity mode=&quot;hidden&quot;&gt;</code> the children are hidden from the page, their effects are cleaned up, and their updates are done at low priority. State is kept.</dd></div><div><dt>Pre-rendering</dt><dd>Rendering a hidden part of the UI in the background, such as the next tab, so it appears instantly when shown.</dd></div><div><dt>Effect</dt><dd>Code in <code>useEffect</code> that keeps a component in sync with something outside React, such as a chat connection.</dd></div><div><dt>Dependency array</dt><dd>The list after an effect, such as <code>[roomId]</code>. When any value changes, the effect cleans up and runs again.</dd></div><div><dt>Effect Event</dt><dd>A function from <code>useEffectEvent(fn)</code> that always sees the latest props and state but is not a dependency, so changing those values does not restart the effect.</dd></div><div><dt>React Compiler</dt><dd>A build-time tool (for example <code>babel-plugin-react-compiler</code>) that analyses components and adds memoisation automatically.</dd></div><div><dt>Memoisation</dt><dd>Remembering a result so it is reused when inputs have not changed, like <code>useMemo</code>, <code>useCallback</code> and <code>React.memo</code> do by hand.</dd></div><div><dt>Rules of React</dt><dd>The rules components must follow: render must be pure, props and state must not be mutated, and hooks are called at the top level.</dd></div><div><dt>Pure render</dt><dd>Rendering that only calculates JSX from props and state, without changing outside variables or causing side effects.</dd></div><div><dt>eslint-plugin-react-hooks</dt><dd>The official lint plugin. Its newer rules flag code that breaks the Rules of React and would stop the compiler from optimising it.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Three helpers in a busy kitchen</h4><p>Activity is putting a pan on the back burner instead of throwing it away: it stays warm, ready to bring forward. An Effect Event is a note on the fridge you can update any time without restarting the oven. The Compiler is an assistant who quietly remembers which dishes have not changed so you do not cook them twice.</p>
+    <ul><li><b>Activity hidden</b> Back burner: kept, not thrown away, not in front of you.</li><li><b>Unmounting</b> Throwing the dish away and starting from scratch later.</li><li><b>useEffectEvent</b> Reading the latest note on the fridge without restarting the oven.</li><li><b>React Compiler</b> An assistant who remembers what you already prepared.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Activity: hide parts of the UI but keep their state, and pre-render likely next views<small>Activity keeps state</small></div><div><b>2</b> useEffectEvent: split 'what should restart the effect' from 'what the effect merely reads'<small>useEffectEvent</small></div><div><b>3</b> React Compiler: add the build plugin and let it memoise components and values<small>no stale deps hacks</small></div><div><b>4</b> Fix lint warnings so code follows the Rules of React<small>Compiler memoises</small></div><div><b>5</b> Remove manual memoisation only where measurements show it is no longer needed<small>Rules of React</small></div></div>
+    <figcaption><code>&lt;Activity&gt;</code> hides UI without losing its state and can pre-render it in the background. <code>useEffectEvent</code> lets an effect read the latest values without restarting. The React Compiler adds memoisation automatically at build time, as long as components follow the Rules of React.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with Activity. Before React 19.2, hiding a tab usually meant <code>{tab === 'a' &amp;&amp; &lt;TabA /&gt;}</code>, which unmounts TabA when you switch away, losing its scroll position, form input and loaded data. The alternative, hiding it with CSS, keeps it mounted but its effects keep running and it keeps re-rendering. <code>&lt;Activity mode={tab === 'a' ? 'visible' : 'hidden'}&gt;</code> gives you the best of both: the hidden content keeps its state, but React cleans up its effects and renders its updates at low priority. You can also render the next likely view hidden in advance, so switching to it is instant.</p><p>Next, useEffectEvent. Imagine a chat effect that connects to <code>roomId</code> and shows a notification using the current <code>theme</code>. If <code>theme</code> is in the dependency array, changing the theme disconnects and reconnects the chat, which is wrong. Leaving it out triggers a lint warning and a stale value. <code>useEffectEvent</code> solves this: wrap the notification code in <code>const onConnected = useEffectEvent(() =&gt; showNotification('Connected', theme))</code>. It always reads the latest <code>theme</code>, but it is not a dependency, so only <code>roomId</code> restarts the effect. You may call an Effect Event only from inside effects (or another Effect Event), never during render or pass it to other components.</p><p>Finally, the React Compiler, which reached its stable 1.0 release in late 2025. It runs at build time, analyses your components and adds memoisation automatically, so most <code>useMemo</code>, <code>useCallback</code> and <code>React.memo</code> calls written purely for performance become unnecessary. It can only do this safely when your code follows the Rules of React: pure render, no mutation of props or state, hooks at the top level. Where code breaks these rules, the compiler skips that component. So enabling it goes together with the updated <code>eslint-plugin-react-hooks</code> rules, and you should keep measuring rather than assume everything got faster.</p><h3>Step 1: Use Activity for tabs and panels that should keep state</h3>
+      <p><b>What:</b> Replace <code>{tab === 'reviews' &amp;&amp; &lt;Reviews /&gt;}</code> with <code>&lt;Activity mode={tab === 'reviews' ? 'visible' : 'hidden'}&gt;&lt;Reviews /&gt;&lt;/Activity&gt;</code> for panels where users expect to come back to the same place. <b>Why:</b> Why: scroll position, typed text and loaded data survive switching, and hidden panels stop running effects.</p>
+      
+  
+  
+  
+  <h4>Ways to hide a panel</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways to hide a panel"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">State kept?</th><th scope="col">Effects while hidden</th><th scope="col">Updates while hidden</th></tr></thead>
+  <tbody><tr><th scope="row"><code>{show &amp;&amp; &lt;Panel /&gt;}</code></th><td>No (unmounted)</td><td>Cleaned up</td><td>None</td></tr><tr><th scope="row">CSS <code>display: none</code></th><td>Yes</td><td>Keep running</td><td>Normal priority</td></tr><tr><th scope="row"><code>&lt;Activity mode=&quot;hidden&quot;&gt;</code></th><td>Yes</td><td>Cleaned up</td><td>Low priority</td></tr></tbody></table></div>
+  <p>Activity combines keeping state with stopping effects, which neither older approach did.</p><h3>Step 2: Pre-render the next likely view</h3>
+      <p><b>What:</b> Render the view users usually go to next inside <code>&lt;Activity mode=&quot;hidden&quot;&gt;</code>. React prepares it in the background at low priority, and switching to it is instant. <b>Why:</b> Do this only for one or two likely views; pre-rendering everything wastes memory and CPU.</p>
+      
+  
+  
+  
+  <h3>Step 3: Find effects that restart for the wrong reasons</h3>
+      <p><b>What:</b> Look for effects with values in their dependency array that are only read, not reacted to, such as theme, analytics settings or the latest cart count used in a log message. <b>Why:</b> A sign: you were tempted to silence the exhaustive-deps lint warning.</p>
+      
+  
+  
+  
+  <h3>Step 4: Move those reads into an Effect Event</h3>
+      <p><b>What:</b> <code>const onConnected = useEffectEvent(() =&gt; showNotification('Connected!', theme));</code> then call <code>onConnected()</code> inside the effect. Keep only <code>roomId</code> in the dependency array. <b>Why:</b> Call Effect Events only from effects. Do not put them in dependency arrays and do not pass them to children.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>This models the difference between a dependency and an Effect Event read:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> connections = <span class="n">0</span>;
+<span class="k">const</span> deps = { roomId: <span class="s">'general'</span> };
+<span class="k">const</span> latest = { theme: <span class="s">'light'</span> };
+<span class="k">function</span> <span class="f">runEffectIfDepsChanged</span>(prev, next) {
+  <span class="k">if</span> (prev.roomId !== next.roomId) connections++;
+}
+<span class="f">runEffectIfDepsChanged</span>({}, deps);
+latest.theme = <span class="s">'dark'</span>; <span class="c">// read by the Effect Event, not a dependency</span>
+<span class="f">runEffectIfDepsChanged</span>(deps, deps);
+console.<span class="f">log</span>(<span class="s">'connections:'</span>, connections, <span class="s">'| theme used:'</span>, latest.theme);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">connections: 1 | theme used: dark</pre><p>Changing the theme did not reconnect, yet the next notification still uses the latest theme.</p></div>
+  <h3>Step 5: Enable the React Compiler and the lint rules</h3>
+      <p><b>What:</b> Install <code>babel-plugin-react-compiler</code> (or use your framework's option, such as <code>reactCompiler: true</code> in Next.js) and the latest <code>eslint-plugin-react-hooks</code>. Fix the reported rule breaks, such as mutating props or reading refs during render. <b>Why:</b> Roll it out gradually on large apps, for example one folder at a time, and compare performance.</p>
+      
+  
+  
+  
+  <h4>Old workaround and new API</h4><div class="scroll" tabindex="0" role="region" aria-label="Old workaround and new API"><table>
+  <thead><tr><th scope="col">Problem</th><th scope="col">Old workaround</th><th scope="col">React 19.2 or Compiler</th></tr></thead>
+  <tbody><tr><th scope="row">Keep tab state when hidden</th><td>Lift state up or hide with CSS</td><td><code>&lt;Activity&gt;</code></td></tr><tr><th scope="row">Read latest value in an effect without restarting</th><td>A ref updated on every render, or disabling the lint rule</td><td><code>useEffectEvent</code></td></tr><tr><th scope="row">Avoid unnecessary re-renders</th><td>Manual <code>useMemo</code>, <code>useCallback</code>, <code>React.memo</code></td><td>React Compiler</td></tr></tbody></table></div>
+  <p>Each new API replaces a pattern that was easy to get wrong.</p><h3>Step 6: Simplify manual memoisation carefully</h3>
+      <p><b>What:</b> Once the compiler is on and verified, stop adding new <code>useMemo</code> and <code>useCallback</code> for performance. Keep existing ones where they control effect dependencies or where removing them changes behaviour. <b>Why:</b> Measure with the React Profiler; the compiler shows a 'Memo' badge on components it optimised.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Tabs that keep their place, effects that restart only when they should, and fast components without hand-written memoisation everywhere.</p><p><b>What it does not:</b> None of these fix slow code by themselves. Activity still renders hidden content, Effect Events do not replace correct dependencies, and the compiler cannot optimise code that breaks the Rules of React.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Rolling out the compiler: lint first, then folder by folder</h3><p>Once you're comfortable with the APIs, plan the compiler rollout like a migration: enable the lint rules first, fix violations, then enable the compiler folder by folder with performance checks.</p><h3>Activity and memory on low-end devices</h3><p>Use Activity deliberately for memory: each hidden subtree stays in memory, so on low-end devices limit how many panels you keep alive and unmount rarely used ones.</p><h3>Effect Events are not a lint silencer</h3><p>Teach Effect Events as a tool for a specific split, not a way to silence lint warnings. If a value should restart the effect, it belongs in the dependency array.</p><h3>What the compiler cannot fix</h3><p>Keep an eye on what the compiler cannot do: it does not virtualise long lists, fix slow algorithms or reduce network requests. Profiling still decides the next optimisation.</p><h3>Spot the right tool</h3><ul><li><b>Tab loses its scroll when hidden.</b> Activity.</li><li><b>Chat reconnects when the theme changes.</b> useEffectEvent for the theme read.</li><li><b>Many useCallback calls just for performance.</b> React Compiler, after fixing lint rules.</li></ul>
+  <h4>Using the 19.2 features well</h4><div class="scroll" tabindex="0" role="region" aria-label="Using the 19.2 features well"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Hidden tab loses input</th><td>Conditional rendering unmounts it</td><td><code>&lt;Activity mode=&quot;hidden&quot;&gt;</code></td></tr><tr><th scope="row">Hidden tab still polls the server</th><td>Hidden with CSS, effects keep running</td><td>Activity cleans up effects when hidden</td></tr><tr><th scope="row">Effect reconnects on unrelated changes</th><td>Read-only value in dependencies</td><td>Move the read into useEffectEvent</td></tr><tr><th scope="row">Compiler skipped a component</th><td>Breaks the Rules of React (mutation, impure render)</td><td>Fix the code flagged by the lint plugin</td></tr><tr><th scope="row">Memory grows with many hidden panels</th><td>Too many Activity boundaries kept alive</td><td>Keep only likely panels hidden; unmount the rest</td></tr></tbody></table></div>
+  <p>Each feature has one job; using it for something else causes new bugs.</p>
+  
+  <h3>Effect Event rules</h3><ul><li><b>Allowed.</b> Call it inside useEffect, useLayoutEffect or useInsertionEffect.</li><li><b>Not allowed.</b> Call it during render, pass it as a prop, or list it in dependencies.</li></ul>
+  <h3>What to measure</h3><ul><li>React Profiler: render counts before and after enabling the compiler.</li><li>Memory usage when several panels are hidden with Activity.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> before = { renders: <span class="n">48</span> };
+<span class="k">const</span> after = { renders: <span class="n">9</span> };
+console.<span class="f">log</span>(<span class="s">'renders per interaction:'</span>, before.renders, <span class="s">'-&gt;'</span>, after.renders);</code></pre></div><p><b>You should see:</b> <code>renders per interaction: 48 -&gt; 9</code>. The kind of change you verify in the Profiler after enabling the compiler.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains the problem each feature removes, how Activity differs from unmounting and CSS hiding, the strict rules for Effect Events, and that the compiler depends on the Rules of React and still needs measuring.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/blog/2025/10/01/react-19-2" target="_blank" rel="noopener noreferrer">React Blog: React 19.2</a></li><li><a href="https://react.dev/reference/react/useEffectEvent" target="_blank" rel="noopener noreferrer">React Docs: useEffectEvent</a></li><li><a href="https://react.dev/learn/react-compiler" target="_blank" rel="noopener noreferrer">React Docs: React Compiler</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The workaround useEffectEvent replaces, and the dependency idea as a small model:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Activity for tabs, useEffectEvent for chat, compiler-friendly component</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { Activity, useEffect, useEffectEvent, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. Activity: switch tabs without losing each tab's state</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">ProductTabs</span>() {
+  <span class="k">const</span> [tab, setTab] = <span class="f">useState</span>(<span class="s">'details'</span>);
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setTab</span>(<span class="s">'details'</span>)}&gt;Details&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setTab</span>(<span class="s">'reviews'</span>)}&gt;Reviews&lt;/button&gt;
+
+      <span class="t">&lt;Activity</span> <span class="a">mode</span>={tab === <span class="s">'details'</span> ? <span class="s">'visible'</span> : <span class="s">'hidden'</span>}&gt;
+        <span class="t">&lt;Details</span> /&gt;
+      <span class="t">&lt;/Activity</span>&gt;
+      <span class="t">&lt;Activity</span> <span class="a">mode</span>={tab === <span class="s">'reviews'</span> ? <span class="s">'visible'</span> : <span class="s">'hidden'</span>}&gt;
+        <span class="t">&lt;Reviews</span> /&gt;   {<span class="c">/* keeps scroll and typed review text when hidden */</span>}
+      <span class="t">&lt;/Activity</span>&gt;
+    &lt;/&gt;
+  );
+}
+
+<span class="c">// 2. useEffectEvent: reconnect only when the room changes</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">ChatRoom</span>({ roomId, theme }) {
+  <span class="k">const</span> onConnected = <span class="f">useEffectEvent</span>(() =&gt; {
+    <span class="f">showNotification</span>(<span class="s">'Connected!'</span>, theme);   <span class="c">// always the latest theme</span>
+  });
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> connection = <span class="f">createConnection</span>(roomId);
+    connection.<span class="f">on</span>(<span class="s">'connected'</span>, () =&gt; <span class="f">onConnected</span>());
+    connection.<span class="f">connect</span>();
+    <span class="k">return</span> () =&gt; connection.<span class="f">disconnect</span>();
+  }, [roomId]);                               <span class="c">// theme is NOT a dependency</span>
+
+  <span class="k">return</span> &lt;h2&gt;Welcome to {roomId}<span class="t">&lt;/h2</span>&gt;;
+}
+
+<span class="c">// 3. React Compiler: no manual memo needed for this component</span>
+<span class="c">// next.config.js  -&gt;  { reactCompiler: true }</span>
+<span class="c">// or babel.config.js -&gt;  plugins: ['babel-plugin-react-compiler']</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">PriceList</span>({ items, currency }) {
+  <span class="c">// The compiler memoises this calculation and the JSX for you</span>
+  <span class="k">const</span> visible = items.<span class="f">filter</span>((i) =&gt; i.inStock);
+  <span class="k">return</span> &lt;ul&gt;{visible.<span class="f">map</span>((i) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={i.id}&gt;{i.price} {currency}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Each tab is wrapped in Activity, so switching hides the other tab instead of unmounting it. Its state stays, and its effects are cleaned up while hidden.</p><p><code>onConnected</code> is an Effect Event. It reads the latest <code>theme</code> whenever it is called.</p><p>The effect depends only on <code>roomId</code>, so changing the theme does not disconnect and reconnect the chat.</p><p><code>PriceList</code> has no useMemo or memo. With the compiler enabled, React memoises the filtered list and JSX automatically, because the component follows the Rules of React.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 3: The old ref workaround</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Before useEffectEvent: keep the latest theme in a ref by hand</span>
+<span class="k">const</span> themeRef = <span class="f">useRef</span>(theme);
+themeRef.current = theme;            <span class="c">// updated every render (also breaks compiler rules)</span>
+<span class="f">useEffect</span>(() =&gt; {
+  <span class="k">const</span> c = <span class="f">createConnection</span>(roomId);
+  c.<span class="f">on</span>(<span class="s">'connected'</span>, () =&gt; <span class="f">showNotification</span>(<span class="s">'Connected!'</span>, themeRef.current));
+  c.<span class="f">connect</span>();
+  <span class="k">return</span> () =&gt; c.<span class="f">disconnect</span>();
+}, [roomId]);</code></pre></div>
+    
+    <div class="notes"><p>useEffectEvent does the same job safely and readably.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: Only dependencies restart the effect</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> connections = <span class="n">0</span>;
+<span class="k">const</span> deps = { roomId: <span class="s">'general'</span> };
+<span class="k">const</span> latest = { theme: <span class="s">'light'</span> };
+<span class="k">function</span> <span class="f">runEffectIfDepsChanged</span>(prev, next) {
+  <span class="k">if</span> (prev.roomId !== next.roomId) connections++;
+}
+<span class="f">runEffectIfDepsChanged</span>({}, deps);       <span class="c">// first render: connect</span>
+latest.theme = <span class="s">'dark'</span>;                  <span class="c">// read by the Effect Event only</span>
+<span class="f">runEffectIfDepsChanged</span>(deps, deps);     <span class="c">// roomId unchanged: no reconnect</span>
+console.<span class="f">log</span>(<span class="s">'connections:'</span>, connections, <span class="s">'| theme used:'</span>, latest.theme);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>connections: 1 | theme used: dark</samp></pre>
+    <div class="notes"><p>One connection, and the latest theme is still used.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/react-19-2-activity-compiler">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Pick the API</h4><p><b>Task:</b> A search page has a filters panel users open and close often. Closing it loses their selections. Which feature helps?</p>
+      <details><summary>Show a hint</summary><p>Do you want to keep state while hidden?</p></details><details><summary>Show the answer</summary><p>Wrap the panel in <code>&lt;Activity mode={open ? 'visible' : 'hidden'}&gt;</code> so selections survive closing.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the reconnecting chat</h4><p><b>Task:</b> An effect depends on <code>[roomId, theme]</code> and reconnects whenever the theme changes. How do you fix it properly?</p>
+      <details><summary>Show a hint</summary><p>Is theme something to react to, or just to read?</p></details><details><summary>Show the answer</summary><p>Move the code that reads <code>theme</code> into <code>useEffectEvent</code> and call it from the effect. Keep only <code>roomId</code> as a dependency.</p></details></div><div class="exercise"><h4>Exercise 3: Compiler skipped my component</h4><p><b>Task:</b> The compiler did not optimise a component that does <code>props.items.sort()</code> during render. Why?</p>
+      <details><summary>Show a hint</summary><p>What does sort do to the array?</p></details><details><summary>Show the answer</summary><p><code>sort()</code> mutates the props array, which breaks the Rules of React. Use <code>[...props.items].sort()</code> or <code>toSorted()</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Activity hidden is the same as display: none.</p><p><b>Reality:</b> Activity also cleans up effects and lowers update priority; CSS hiding does neither.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> useEffectEvent lets you ignore dependencies.</p><p><b>Reality:</b> It is only for values the effect reads but should not react to; real dependencies stay in the array.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can call an Effect Event anywhere.</p><p><b>Reality:</b> Only from inside effects.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The compiler makes every app fast.</p><p><b>Reality:</b> It removes unnecessary re-renders but does not fix slow algorithms, huge lists or network waits.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> With the compiler you must delete all useMemo calls.</p><p><b>Reality:</b> Existing ones can stay; stop adding new ones for performance and remove old ones only after measuring.</p></div><h3>Mistakes to avoid</h3><ul><li>Using Activity for every panel and keeping too much in memory.</li><li>Using useEffectEvent to hide a genuine dependency.</li><li>Passing an Effect Event to a child component.</li><li>Enabling the compiler without fixing lint violations.</li><li>Mutating props or state during render.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>React 19.2 added Activity and useEffectEvent, and the React Compiler became stable around the same time. Activity lets me hide part of the UI with mode hidden while keeping its state, unlike conditional rendering, and unlike CSS hiding it cleans up effects and renders hidden updates at low priority; I can also pre-render a likely next view. useEffectEvent separates what an effect reacts to from what it only reads: code inside an Effect Event always sees the latest props and state but is not a dependency, so a chat effect depending on roomId does not reconnect when the theme changes. Effect Events may only be called from effects. The React Compiler adds memoisation at build time, so I no longer write useMemo and useCallback purely for performance, but it only optimises code that follows the Rules of React, so I enable the updated hooks lint rules, fix violations, roll it out gradually and keep measuring with the Profiler.</p><p>Close with: each API replaces an error-prone workaround, but none replaces measuring.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What other things came in React 19.2?</summary><p>Among others, Performance Tracks in Chrome DevTools, cacheSignal for server caching, and partial pre-rendering APIs in react-dom.</p></details><details><summary>Does Activity still render hidden content?</summary><p>Yes, at low priority, so it is ready when shown; that is why it uses memory and some CPU.</p></details><details><summary>Why did the old ref workaround clash with the compiler?</summary><p>Writing to a ref during render breaks the Rules of React, so the compiler may skip that component.</p></details><details><summary>How do you see whether the compiler optimised a component?</summary><p>React DevTools shows a Memo badge on compiled components.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How does Activity hidden differ from conditional rendering?</summary><h4>Answer</h4><p>It keeps the component's state instead of unmounting it, while cleaning up its effects.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where may you call a function returned by useEffectEvent?</summary><h4>Answer</h4><p>Only inside effects.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does the React Compiler do?</summary><h4>Answer</h4><p>Adds memoisation automatically at build time.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What must code follow for the compiler to optimise it?</summary><h4>Answer</h4><p>The Rules of React: pure render, no mutation of props or state, hooks at the top level.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which lint plugin helps prepare code for the compiler?</summary><h4>Answer</h4><p>eslint-plugin-react-hooks (latest version).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Should an Effect Event be listed in the dependency array?</summary><h4>Answer</h4><p>No.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Activity hides UI while keeping state, cleaning up effects and lowering priority.</li><li>useEffectEvent: read latest values in an effect without restarting it; call only from effects.</li><li>The React Compiler memoises automatically when code follows the Rules of React.</li><li>Roll out with lint rules first and keep measuring.</li><li>Pre-render only one or two likely next views with Activity.</li><li>Do not use Effect Events to hide real dependencies.</li></ul><p><b>The one rule to remember:</b> Hide without losing, read without restarting, memoise without writing it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../react/memo-usememo-usecallback.html">React.memo, useMemo and useCallback: what each one does and when it helps</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/use-transition-deferred.html">useTransition and useDeferredValue: keeping typing responsive</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/react-19-2-activity-compiler">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/choosing-state-management.html"><small>Previous</small>Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a><a class="next" href="../next/nextjs-from-zero.html"><small>Next</small>Next.js from zero: what it adds to React, the App Router and its file conventions</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

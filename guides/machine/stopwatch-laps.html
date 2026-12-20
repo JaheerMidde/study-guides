@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Stopwatch (start, pause, reset, laps) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/stopwatch-laps">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">stopwatch-laps</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">stopwatch-laps</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/useref">useRef</a><a class="tag chip concept-chip" href="../../index.html#/tag/requestanimationframe">requestAnimationFrame</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Stopwatch (start, pause, reset, laps)</h1>
+  <p class="lede">You will be able to build an accurate stopwatch with start, pause, resume, reset and laps, by measuring time from timestamps rather than counting timer ticks, updating the display with requestAnimationFrame or an interval, cleaning up correctly and formatting time as mm:ss.cc.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a stopwatch with start, pause, reset and laps.</li><li>Why does incrementing a counter every 10 ms drift?</li><li>Where do you store the start time, and why useRef?</li><li>How would you show each lap's split time?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The trap interviewers look for is drift: <code>setInterval(() =&gt; setMs(ms + 10), 10)</code> loses time because timers are not precise and throttle in background tabs. The right approach stores a start timestamp and accumulated time, computes elapsed on each frame, and cleans up timers.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Drift</dt><dd>When a timer-based count slowly falls behind real time because callbacks run late.</dd></div><div><dt>Timestamp</dt><dd>A point in time as a number, from <code>performance.now()</code> (high precision, monotonic) or <code>Date.now()</code>.</dd></div><div><dt>performance.now()</dt><dd>Milliseconds since the page loaded; never jumps backwards when the system clock changes.</dd></div><div><dt>Accumulated time</dt><dd>Time collected from previous running periods, kept when paused.</dd></div><div><dt>Elapsed</dt><dd>accumulated + (now − startedAt) while running.</dd></div><div><dt>useRef</dt><dd>Stores a value that persists between renders without causing re-renders, ideal for start times and timer ids.</dd></div><div><dt>requestAnimationFrame</dt><dd>Runs a callback before the next screen repaint, about 60 times per second, paused in background tabs.</dd></div><div><dt>Cleanup</dt><dd>Cancelling animation frames or intervals when stopping or unmounting.</dd></div><div><dt>Lap</dt><dd>A recorded moment; its split is the time since the previous lap.</dd></div><div><dt>Formatting</dt><dd>Turning milliseconds into mm:ss.cc with zero padding.</dd></div><div><dt>Background throttling</dt><dd>Browsers slow timers in hidden tabs, which breaks tick-counting stopwatches.</dd></div><div><dt>Tabular numbers</dt><dd><code>font-variant-numeric: tabular-nums</code> keeps digits the same width so the display does not jiggle.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Writing down the clock time instead of counting seconds aloud</h4><p>If you count 'one, two, three' aloud, you drift as soon as you get distracted. A better way is to note the exact time when you start, and whenever someone asks, subtract it from the current time. Pausing means writing down how much time had passed so far.</p>
+    <ul><li><b>Counting ticks</b> Counting seconds aloud: drifts.</li><li><b>startedAt timestamp</b> Writing down the start time.</li><li><b>accumulated</b> The total from earlier runs, saved when paused.</li><li><b>Lap</b> Noting the time at each checkpoint.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Keep accumulated ms and a startedAt timestamp (ref)<small>timestamps not ticks</small></div><div><b>2</b> Start: startedAt = performance.now(); begin a frame loop<small>useRef for start</small></div><div><b>3</b> Each frame: elapsed = accumulated + now − startedAt; render<small>rAF loop</small></div><div><b>4</b> Pause: accumulated = elapsed; stop the loop; reset: zero everything<small>pause accumulates</small></div><div><b>5</b> Laps: push elapsed; split = this lap − previous lap<small>lap splits</small></div></div>
+    <figcaption>Do not count ticks. Store the start timestamp and the time accumulated before the last pause, compute elapsed as accumulated + now − start on each animation frame, stop the loop on pause and cleanup, and record laps as elapsed values with splits computed from the previous lap.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The tempting solution is <code>setInterval(() =&gt; setMs(m =&gt; m + 10), 10)</code>. It looks right for a while, but browsers do not guarantee timers run on time: callbacks run late when the main thread is busy, and hidden tabs are throttled to once per second or less. Each late tick loses time, so after a minute the stopwatch is noticeably behind a real clock.</p><p>The accurate approach is to measure, not count. Keep two values: <code>accumulated</code>, the milliseconds from earlier running periods, and <code>startedAt</code>, the timestamp when the current running period began, from <code>performance.now()</code>, which never jumps if the system clock changes. While running, elapsed is <code>accumulated + (performance.now() - startedAt)</code>. The display just needs regular refreshes, so a requestAnimationFrame loop (or an interval) calls <code>setNow(performance.now())</code>; even if a frame is late, the value shown is correct because it is computed from timestamps. Store startedAt and the frame id in refs, because changing them should not cause renders.</p><p>Pause sets <code>accumulated</code> to the current elapsed and cancels the frame loop. Resume sets a new <code>startedAt</code>. Reset clears everything, including laps. A lap pushes the current elapsed into an array; each lap's split is its total minus the previous lap's total. Format with zero padding (<code>mm:ss.cc</code>), and use <code>font-variant-numeric: tabular-nums</code> so the digits do not wobble. Always cancel the animation frame in a cleanup function when stopping or unmounting.</p><h3>Step 1: State and refs</h3>
+      <p><b>What:</b> <code>const [running, setRunning] = useState(false); const [accumulated, setAccumulated] = useState(0); const [now, setNow] = useState(0); const startedAt = useRef(0); const frame = useRef(0);</code> <b>Why:</b> Refs for values that change without needing a render.</p>
+      
+  
+  
+  
+  <h4>Counting ticks versus measuring timestamps</h4><div class="scroll" tabindex="0" role="region" aria-label="Counting ticks versus measuring timestamps"><table>
+  <thead><tr><td></td><th scope="col">Count ticks</th><th scope="col">Measure timestamps</th></tr></thead>
+  <tbody><tr><th scope="row">Busy main thread</th><td>Loses time</td><td>Still correct</td></tr><tr><th scope="row">Background tab</th><td>Badly behind</td><td>Correct when you return</td></tr><tr><th scope="row">Pause / resume</th><td>Easy to get wrong</td><td>accumulated + new start</td></tr><tr><th scope="row">Code</th><td>setMs(m =&gt; m + 10)</td><td>accumulated + now − startedAt</td></tr></tbody></table></div>
+  <p>Refresh the display however you like; compute the value from time.</p><h3>Step 2: Frame loop while running</h3>
+      <p><b>What:</b> <code>useEffect(() =&gt; { if (!running) return; const tick = () =&gt; { setNow(performance.now()); frame.current = requestAnimationFrame(tick); }; frame.current = requestAnimationFrame(tick); return () =&gt; cancelAnimationFrame(frame.current); }, [running]);</code> <b>Why:</b> Cleanup stops the loop on pause and unmount.</p>
+      
+  
+  
+  
+  <h3>Step 3: Compute elapsed</h3>
+      <p><b>What:</b> <code>const elapsed = running ? accumulated + (now - startedAt.current) : accumulated;</code> <b>Why:</b> Correct even if frames are skipped.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate start, pause, resume with timestamps (milliseconds):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> accumulated = <span class="n">0</span>, startedAt = <span class="n">null</span>;
+<span class="k">const</span> start = (t) =&gt; { startedAt = t; };
+<span class="k">const</span> pause = (t) =&gt; { accumulated += t - startedAt; startedAt = <span class="n">null</span>; };
+<span class="k">const</span> elapsed = (t) =&gt; accumulated + (startedAt === <span class="n">null</span> ? <span class="n">0</span> : t - startedAt);
+<span class="f">start</span>(<span class="n">1000</span>);
+<span class="f">pause</span>(<span class="n">3500</span>);          <span class="c">// ran 2.5 s</span>
+<span class="f">start</span>(<span class="n">10000</span>);         <span class="c">// paused 6.5 s, then resumed</span>
+console.<span class="f">log</span>(<span class="s">'elapsed at t=11200:'</span>, <span class="f">elapsed</span>(<span class="n">11200</span>), <span class="s">'ms'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">elapsed at t=11200: 3700 ms</pre><p>2.5 s before the pause plus 1.2 s after resuming; the paused time is not counted.</p></div>
+  <h3>Step 4: Start, pause, reset</h3>
+      <p><b>What:</b> Start: <code>startedAt.current = performance.now(); setNow(startedAt.current); setRunning(true);</code> Pause: <code>setAccumulated(elapsed); setRunning(false);</code> Reset: zero accumulated and laps, stop running. <b>Why:</b> Resume is just Start again; accumulated carries the earlier time.</p>
+      
+  
+  
+  
+  <h3>Step 5: Laps and splits</h3>
+      <p><b>What:</b> <code>setLaps(l =&gt; [...l, elapsed])</code>; split for lap i is <code>laps[i] - (laps[i - 1] ?? 0)</code>. <b>Why:</b> Show the newest lap first for readability.</p>
+      
+  
+  
+  
+  <h3>Step 6: Format and present</h3>
+      <p><b>What:</b> <code>const mm = String(Math.floor(ms / 60000)).padStart(2, '0')</code> and similarly seconds and centiseconds; buttons labelled Start/Pause/Resume; tabular-nums. <b>Why:</b> Announce laps politely rather than the constantly changing time.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A stopwatch that stays accurate under load and in background tabs, pauses and resumes correctly and never leaks timers.</p><p><b>What it does not:</b> The display refresh rate does not affect accuracy here; only the timestamp maths does.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A testable useStopwatch hook</h3><p>Once you're comfortable with the component, extract <code>useStopwatch()</code> returning elapsed, start, pause, reset and lap, and test it with fake timers and a mocked performance.now.</p><h3>Surviving reloads</h3><p>If the stopwatch must survive reloads, persist accumulated and a wall-clock start (Date.now) to localStorage and rebuild on load.</p><h3>Lower refresh rates when precision is not needed</h3><p>Reduce render cost by updating the display at a lower rate (for example every 100 ms) if centiseconds are not needed.</p><h3>Accessible lap tables</h3><p>Highlight fastest and slowest laps and keep the lap list accessible as a table with headers.</p><h3>Accuracy test</h3><ul><li><b>Run 60 s.</b> Compare with your phone's stopwatch.</li><li><b>Switch tabs.</b> Come back after 30 s; time should be right.</li><li><b>Pause.</b> Resume continues from the paused value.</li></ul>
+  <h4>Stopwatch bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Stopwatch bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Falls behind real time</th><td>Counting ticks</td><td>Compute from timestamps</td></tr><tr><th scope="row">Wrong after switching tabs</th><td>Timers throttled in background</td><td>Timestamps, not ticks</td></tr><tr><th scope="row">Resume restarts from zero</th><td>accumulated not saved on pause</td><td>accumulated = elapsed on pause</td></tr><tr><th scope="row">Keeps running after unmount</th><td>No cancelAnimationFrame</td><td>Effect cleanup</td></tr><tr><th scope="row">Digits jiggle</th><td>Proportional digits</td><td>font-variant-numeric: tabular-nums</td></tr></tbody></table></div>
+  <p>Timestamps for truth, frames only for display.</p>
+  
+  <h3>Why performance.now()</h3><ul><li><b>Monotonic.</b> Never goes backwards when the clock changes.</li><li><b>Precise.</b> Sub-millisecond resolution.</li></ul>
+  <h3>What to measure</h3><ul><li>Compare against a real clock over minutes and with background tabs.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">format</span>(ms) {
+  <span class="k">const</span> mm = <span class="f">String</span>(Math.<span class="f">floor</span>(ms / <span class="n">60000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+  <span class="k">const</span> ss = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">60000</span>) / <span class="n">1000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+  <span class="k">const</span> cc = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">1000</span>) / <span class="n">10</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+  <span class="k">return</span> mm + <span class="s">':'</span> + ss + <span class="s">'.'</span> + cc;
+}
+console.<span class="f">log</span>(<span class="f">format</span>(<span class="n">83456</span>));</code></pre></div><p><b>You should see:</b> <code>01:23.45</code>. Zero padding keeps the display stable.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer avoids tick counting, stores accumulated time and a performance.now start in refs, computes elapsed each frame, handles pause, resume, reset and lap splits, cleans up the frame loop and formats with tabular digits.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now" target="_blank" rel="noopener noreferrer">MDN: performance.now()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" target="_blank" rel="noopener noreferrer">MDN: requestAnimationFrame</a></li><li><a href="https://react.dev/learn/referencing-values-with-refs" target="_blank" rel="noopener noreferrer">React Docs: Referencing values with refs</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The timestamp maths for pause and resume:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accurate stopwatch using timestamps, rAF and laps</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> <span class="f">format</span>(ms) {
+  <span class="k">const</span> mm = <span class="f">String</span>(Math.<span class="f">floor</span>(ms / <span class="n">60000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+  <span class="k">const</span> ss = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">60000</span>) / <span class="n">1000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+  <span class="k">const</span> cc = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">1000</span>) / <span class="n">10</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+  <span class="k">return</span> <span class="s">`${mm}:${ss}.${cc}`</span>;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Stopwatch</span>() {
+  <span class="k">const</span> [running, setRunning] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">const</span> [accumulated, setAccumulated] = <span class="f">useState</span>(<span class="n">0</span>);   <span class="c">// time from earlier runs</span>
+  <span class="k">const</span> [now, setNow] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> [laps, setLaps] = <span class="f">useState</span>([]);
+  <span class="k">const</span> startedAt = <span class="f">useRef</span>(<span class="n">0</span>);
+  <span class="k">const</span> frame = <span class="f">useRef</span>(<span class="n">0</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (!running) <span class="k">return</span>;
+    <span class="k">const</span> tick = () =&gt; {
+      <span class="f">setNow</span>(performance.<span class="f">now</span>());                       <span class="c">// refresh display only</span>
+      frame.current = <span class="f">requestAnimationFrame</span>(tick);
+    };
+    frame.current = <span class="f">requestAnimationFrame</span>(tick);
+    <span class="k">return</span> () =&gt; <span class="f">cancelAnimationFrame</span>(frame.current);  <span class="c">// stop on pause/unmount</span>
+  }, [running]);
+
+  <span class="k">const</span> elapsed = running ? accumulated + (now - startedAt.current) : accumulated;
+
+  <span class="k">function</span> <span class="f">start</span>() {
+    startedAt.current = performance.<span class="f">now</span>();
+    <span class="f">setNow</span>(startedAt.current);
+    <span class="f">setRunning</span>(<span class="n">true</span>);
+  }
+  <span class="k">function</span> <span class="f">pause</span>() { <span class="f">setAccumulated</span>(elapsed); <span class="f">setRunning</span>(<span class="n">false</span>); }
+  <span class="k">function</span> <span class="f">reset</span>() { <span class="f">setRunning</span>(<span class="n">false</span>); <span class="f">setAccumulated</span>(<span class="n">0</span>); <span class="f">setLaps</span>([]); }
+  <span class="k">function</span> <span class="f">lap</span>() { <span class="f">setLaps</span>((l) =&gt; [...l, elapsed]); }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;time&quot;</span> <span class="a">style</span>={{ fontVariantNumeric: <span class="s">'tabular-nums'</span> }}&gt;{<span class="f">format</span>(elapsed)}<span class="t">&lt;/p</span>&gt;
+      {running
+        ? <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={pause}&gt;Pause&lt;/button&gt;
+        : <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={start}&gt;{accumulated ? <span class="s">'Resume'</span> : <span class="s">'Start'</span>}<span class="t">&lt;/button</span>&gt;}
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={lap} <span class="a">disabled</span>={!running}&gt;Lap&lt;/button&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={reset} <span class="a">disabled</span>={running || accumulated === <span class="n">0</span>}&gt;Reset&lt;/button&gt;
+      <span class="t">&lt;ol</span> reversed <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;
+        {laps.<span class="f">map</span>((t, i) =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={i}&gt;Lap {i + <span class="n">1</span>}: {<span class="f">format</span>(t - (laps[i - <span class="n">1</span>] ?? <span class="n">0</span>))} (total {<span class="f">format</span>(t)})&lt;/li&gt;
+        )).<span class="f">reverse</span>()}
+      <span class="t">&lt;/ol</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>format</code> turns milliseconds into mm:ss.cc with zero padding.</p><p>The effect runs a requestAnimationFrame loop only while running, and cancels it on pause or unmount.</p><p><code>elapsed</code> is computed from accumulated time plus now minus the start timestamp, so it stays correct even if frames are late.</p><p>Pause saves the elapsed time into accumulated; Start/Resume records a new start timestamp.</p><p>Laps store total elapsed values; each lap shows its split (difference from the previous lap) and total, newest first.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Accumulate, then add the current run</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> accumulated = <span class="n">0</span>, startedAt = <span class="n">null</span>;
+<span class="k">const</span> start = (t) =&gt; { startedAt = t; };
+<span class="k">const</span> pause = (t) =&gt; { accumulated += t - startedAt; startedAt = <span class="n">null</span>; };
+<span class="k">const</span> elapsed = (t) =&gt; accumulated + (startedAt === <span class="n">null</span> ? <span class="n">0</span> : t - startedAt);
+<span class="f">start</span>(<span class="n">1000</span>);
+<span class="f">pause</span>(<span class="n">3500</span>);          <span class="c">// ran 2.5 s</span>
+<span class="f">start</span>(<span class="n">10000</span>);         <span class="c">// paused 6.5 s, then resumed</span>
+console.<span class="f">log</span>(<span class="s">'elapsed at t=11200:'</span>, <span class="f">elapsed</span>(<span class="n">11200</span>), <span class="s">'ms'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>elapsed at t=11200: 3700 ms</samp></pre>
+    <div class="notes"><p>In the component, t comes from performance.now().</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/stopwatch-laps">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why drift?</h4><p><b>Task:</b> Why does <code>setInterval(() =&gt; setMs(m =&gt; m + 10), 10)</code> fall behind?</p>
+      <details><summary>Show a hint</summary><p>Are timers exact?</p></details><details><summary>Show the answer</summary><p>Callbacks often run late (busy thread, throttled tabs), so fewer than 100 ticks happen per second and time is lost. Compute from timestamps instead.</p></details></div><div class="exercise"><h4>Exercise 2: Ref or state?</h4><p><b>Task:</b> Should the start timestamp be in useState or useRef?</p>
+      <details><summary>Show a hint</summary><p>Does changing it need a re-render?</p></details><details><summary>Show the answer</summary><p>useRef: it is needed for calculations but changing it alone should not trigger a render.</p></details></div><div class="exercise"><h4>Exercise 3: Lap splits</h4><p><b>Task:</b> Laps recorded at 10.0 s, 25.5 s and 31.2 s. What are the splits?</p>
+      <details><summary>Show a hint</summary><p>Subtract the previous lap.</p></details><details><summary>Show the answer</summary><p>10.0 s, 15.5 s and 5.7 s.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> setInterval(…, 10) gives 100 accurate ticks per second.</p><p><b>Reality:</b> Timers run late and are throttled; count-based stopwatches drift.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Date.now() is just as good.</p><p><b>Reality:</b> It can jump if the system clock changes; performance.now() is monotonic.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Faster refresh means more accuracy.</p><p><b>Reality:</b> Accuracy comes from timestamps; refresh affects only smoothness.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Start time should be state.</p><p><b>Reality:</b> A ref avoids unnecessary renders.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cleanup is optional for rAF.</p><p><b>Reality:</b> Without it, loops continue after pause or unmount.</p></div><h3>Mistakes to avoid</h3><ul><li>Counting ticks.</li><li>Forgetting to save accumulated time on pause.</li><li>No cancelAnimationFrame cleanup.</li><li>Index-only lap display without splits.</li><li>Jiggling proportional digits.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I don't count ticks, because timers run late and are throttled in background tabs, so a stopwatch that adds 10 ms per interval drifts. I store accumulated time from earlier runs and the start timestamp of the current run from performance.now(), which is monotonic, keeping the start and the frame id in refs. While running, a requestAnimationFrame loop updates a 'now' value just to refresh the display, and elapsed is accumulated plus now minus start, so it's correct even if frames are late. Pause saves elapsed into accumulated and cancels the loop; resume records a new start; reset clears everything. Laps push the current elapsed, and each split is the difference from the previous lap. The effect's cleanup cancels the frame, and I format as mm:ss.cc with tabular digits.</p><p>Close with: timestamps for truth, frames only for display.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you persist across reloads?</summary><p>Save accumulated and a wall-clock start (Date.now) and recompute on load.</p></details><details><summary>Why might rAF pause?</summary><p>Browsers stop rAF in background tabs; with timestamps the time is still right when you return.</p></details><details><summary>How do you test it?</summary><p>Mock performance.now and use fake timers to advance time deterministically.</p></details><details><summary>Countdown timers?</summary><p>Same idea: store the end timestamp and compute remaining = end − now.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How is elapsed calculated while running?</summary><h4>Answer</h4><p>accumulated + (now − startedAt).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why use performance.now()?</summary><h4>Answer</h4><p>It is precise and monotonic, unaffected by system clock changes.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens to accumulated on pause?</summary><h4>Answer</h4><p>It becomes the current elapsed time.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should the effect's cleanup do?</summary><h4>Answer</h4><p>Cancel the animation frame (or clear the interval).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How is a lap's split calculated?</summary><h4>Answer</h4><p>Its total minus the previous lap's total.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which CSS keeps digits from jiggling?</summary><h4>Answer</h4><p>font-variant-numeric: tabular-nums.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Measure timestamps; never count ticks.</li><li>accumulated + now − startedAt; refs for start and frame id.</li><li>rAF loop for display with cleanup.</li><li>Pause accumulates; laps store totals and show splits.</li><li>performance.now() is monotonic.</li><li>Format with zero padding and tabular digits.</li></ul><p><b>The one rule to remember:</b> Measure time, don't count it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/traffic-light.html">Traffic Light</a> <span class="tag Easy">Easy</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li><li><a href="../react/stale-closure-countdown.html">Debug a stale closure: a countdown that never goes below 59</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/stopwatch-laps">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/todo-list.html"><small>Previous</small>Todo List (add, toggle, edit, delete, filter)</a><a class="next" href="../machine/autocomplete-build.html"><small>Next</small>Build an autocomplete box</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

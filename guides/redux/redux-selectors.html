@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Selectors and reselect: memoisation and avoiding needless re-renders · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/redux-selectors">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/redux">Redux &amp; React Router</a></li><li aria-current="page">redux-selectors</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">redux-selectors</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/selectors">selectors</a><a class="tag chip concept-chip" href="../../index.html#/tag/memoisation">memoisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Selectors and reselect: memoisation and avoiding needless re-renders</h1>
+  <p class="lede">You will be able to explain what a selector is, why a selector that returns a new array makes a component render after every action, and how <code>createSelector</code> fixes it by remembering its last answer.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a selector, and why use one?</li><li>Why does this component render after every action in the app?</li><li>How does createSelector decide whether to recalculate?</li><li>What goes wrong when ten list rows share one memoised selector?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer looks for one key idea: <code>useSelector</code> compares results by reference. From that you should explain the problem with <code>filter</code> in a selector, how memoisation helps, and the trap of sharing one memoised selector between components with different arguments.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Selector</dt><dd>A function that takes the state and returns the part you need, such as <code>state =&gt; state.cart.items</code>.</dd></div><div><dt>Derived data</dt><dd>Something you can calculate from the state, such as a total price. Do not store it.</dd></div><div><dt>Reference</dt><dd>The identity of an object. Two arrays with the same contents are still two different references.</dd></div><div><dt>Strict equality (===)</dt><dd>For objects, it checks whether they are the same object in memory, not whether they look alike.</dd></div><div><dt>useSelector</dt><dd>The React-Redux hook that runs a selector after each action and renders if the result is a different reference.</dd></div><div><dt>Memoisation</dt><dd>Remembering the last inputs and answer, and returning the same answer if the inputs are the same.</dd></div><div><dt>Input selector</dt><dd>A small function that only reads values for a memoised selector.</dd></div><div><dt>Output function</dt><dd>The function that does the real calculation, run only when an input changed.</dd></div><div><dt>createSelector</dt><dd>The function from Reselect, included in Redux Toolkit, that builds a memoised selector.</dd></div><div><dt>Cache size</dt><dd>How many past answers are remembered.</dd></div><div><dt>Selector factory</dt><dd>A function that creates a new selector, so each component can have its own memory.</dd></div><div><dt>shallowEqual</dt><dd>A comparison that checks each property one level deep.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A waiter who remembers your total</h4><p>If you ask 'how much is my bill?' every minute, a forgetful waiter adds everything up again and gives you a new piece of paper each time. A good waiter checks if you ordered anything new. If not, they point to the same piece of paper.</p>
+    <ul><li><b>Your order</b> The input values.</li><li><b>Adding it all up</b> The output function.</li><li><b>The same piece of paper</b> The same reference, so React does nothing.</li><li><b>A new paper every time</b> A selector that creates a new array on each call.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Any action is dispatched, and the store changes<small>selector runs</small></div><div><b>2</b> Every <code>useSelector</code> runs its selector again<small>compare references</small></div><div><b>3</b> The input selectors read their values<small>inputs same?</small></div><div><b>4</b> Same inputs: return the remembered result<small>reuse or recalculate</small></div><div><b>5</b> Different inputs: calculate, remember, and render<small>render or skip</small></div></div>
+    <figcaption>After every action, <code>useSelector</code> asks 'is this the same object as last time?'. A memoised selector can say yes, because it returns the same object until its inputs change.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A selector is simply a function that reads from the state. Using them everywhere means components do not know how the state is arranged. If you move <code>state.items</code> to <code>state.cart.items</code>, you change one function instead of thirty components. Selectors are also the right place for derived data. Store the cart lines, and calculate the total when you need it, so the two can never disagree.</p><p>The performance problem comes from how <code>useSelector</code> works. After every action, even unrelated ones, it runs your selector and compares the new result with the last one using <code>===</code>. Numbers and strings compare by value, so they are safe. But <code>state.items.filter(i =&gt; i.done)</code> creates a new array each time. It has the same contents, but it is a different object, so the component renders after every action in the whole app.</p><p><code>createSelector</code> fixes this with memory. You give it input selectors, which only read values, and an output function, which calculates. It runs the inputs each time, which is cheap. If they are the same references as before, it skips the calculation and returns the remembered result, the same object. A trap appears with arguments: if ten rows call one selector with ten different ids, a selector that remembers one answer keeps forgetting. Reselect 5, used by current Redux Toolkit versions, remembers results by argument by default. With older versions, give each component its own copy through a factory and <code>useMemo</code>.</p><h3>Step 1: Write simple selectors</h3>
+      <p><b>What:</b> <code>const selectItems = (state) =&gt; state.cart.items;</code> Keep it next to the slice. <b>Why:</b> Components no longer depend on the shape of the state.</p>
+      
+  
+  
+  
+  <h3>Step 2: Select the smallest value</h3>
+      <p><b>What:</b> <code>useSelector(state =&gt; selectItems(state).length)</code> instead of the whole array, if you only show a number. <b>Why:</b> A number compares by value, so it causes fewer renders.</p>
+      
+  
+  
+  
+  <h3>Step 3: Spot selectors that create objects</h3>
+      <p><b>What:</b> Look for <code>filter</code>, <code>map</code>, <code>{ ... }</code> or <code>[...]</code> inside <code>useSelector</code>. <b>Why:</b> Each of these returns a new reference every time.</p>
+      
+  
+  
+  
+  <h4>Does this selector cause extra renders?</h4><div class="scroll" tabindex="0" role="region" aria-label="Does this selector cause extra renders?"><table>
+  <thead><tr><th scope="col">Selector</th><th scope="col">Result after an unrelated action</th><th scope="col">Renders?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>s =&gt; s.cart.items</code></th><td>Same array</td><td>No</td></tr><tr><th scope="row"><code>s =&gt; s.cart.items.length</code></th><td>Same number</td><td>No</td></tr><tr><th scope="row"><code>s =&gt; s.cart.items.filter(isDone)</code></th><td>New array</td><td>Yes, every time</td></tr><tr><th scope="row"><code>s =&gt; ({ a: s.a, b: s.b })</code></th><td>New object</td><td>Yes, every time</td></tr><tr><th scope="row"><code>createSelector(...)</code> with the same inputs</th><td>Remembered array</td><td>No</td></tr></tbody></table></div>
+  <p>For the object case you can also call <code>useSelector</code> twice, or pass <code>shallowEqual</code>.</p><h3>Step 4: Memoise the calculation</h3>
+      <p><b>What:</b> <code>createSelector([selectItems, selectFilter], (items, filter) =&gt; items.filter(...))</code>. <b>Why:</b> The result stays the same object until an input changes.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>A small createSelector shows the whole idea:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createSelector</span>(inputs, calculate) {
+  <span class="k">let</span> lastInputs = <span class="n">null</span>, lastResult;
+  <span class="k">return</span> (state) =&gt; {
+    <span class="k">const</span> values = inputs.<span class="f">map</span>((read) =&gt; <span class="f">read</span>(state));
+    <span class="k">const</span> same = lastInputs &amp;&amp; values.<span class="f">every</span>((v, i) =&gt; v === lastInputs[i]);
+    <span class="k">if</span> (!same) { lastResult = <span class="f">calculate</span>(...values); lastInputs = values; }
+    <span class="k">return</span> lastResult;
+  };
+}
+<span class="k">let</span> runs = <span class="n">0</span>;
+<span class="k">const</span> selectDone = <span class="f">createSelector</span>([(s) =&gt; s.todos], (todos) =&gt; { runs++; <span class="k">return</span> todos.<span class="f">filter</span>((t) =&gt; t.done); });
+<span class="k">const</span> s1 = { todos: [{ done: <span class="n">true</span> }, { done: <span class="n">false</span> }], theme: <span class="s">'light'</span> };
+<span class="k">const</span> s2 = { ...s1, theme: <span class="s">'dark'</span> };   <span class="c">// an unrelated change</span>
+console.<span class="f">log</span>(<span class="s">'same array:'</span>, <span class="f">selectDone</span>(s1) === <span class="f">selectDone</span>(s2), <span class="s">'| calculated'</span>, runs, <span class="s">'time'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">same array: true | calculated 1 time</pre><p>The theme changed, but <code>todos</code> did not, so the remembered array was returned.</p></div>
+  <h3>Step 5: Keep input selectors simple</h3>
+      <p><b>What:</b> They should only read. Do not filter or create arrays in them. <b>Why:</b> If an input is new each time, the memory never helps.</p>
+      
+  
+  
+  
+  <h3>Step 6: Handle arguments</h3>
+      <p><b>What:</b> Pass the id as a second argument, and check which version of Reselect you use. <b>Why:</b> Otherwise several rows can keep clearing each other's memory.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fewer renders, calculations that run only when needed, and components that do not depend on the shape of the state.</p><p><b>What it does not:</b> Memoising <code>state =&gt; state.user.name</code> is pointless. Reading a value is already fast, and it returns the same reference.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>When memoising is not worth it</h3><p>Once you're comfortable with createSelector, measure before memoising. A cheap calculation that returns a number does not need it.</p><h3>Selectors as a feature's interface</h3><p>Export selectors as the public interface of a feature, so other teams never read its state shape directly.</p><h3>Development checks in Reselect</h3><p>Reselect runs extra checks in development and warns when an input selector returns a new reference each time. Treat those warnings as bugs.</p><h3>Rows that select their own item</h3><p>For lists, pass ids to rows and let each row select its own item. One changed item then renders one row.</p><h3>Find the extra renders</h3><ul><li><b>Search.</b> Look for <code>filter</code>, <code>map</code>, <code>{</code> and <code>[</code> inside <code>useSelector</code>.</li><li><b>Check.</b> Open the Profiler, dispatch an unrelated action, and see what renders.</li><li><b>Fix.</b> Select a smaller value, or use <code>createSelector</code>.</li></ul>
+  <h4>Selector problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Selector problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Component renders after every action</th><td>The selector returns a new array or object</td><td><code>createSelector</code>, or select a primitive</td></tr><tr><th scope="row">The memoised selector recalculates every time</th><td>An input selector creates a new value</td><td>Move the work to the output function</td></tr><tr><th scope="row">Works for one row, slow for many</th><td>Several arguments share a single-entry memory</td><td>Reselect 5 defaults, or one selector per component</td></tr><tr><th scope="row">The total is wrong after an edit</th><td>Derived data was stored in state</td><td>Calculate it in a selector</td></tr></tbody></table></div>
+  <p>Check references first. Most problems are there.</p>
+  
+  <h3>useSelector facts</h3><ul><li><b>Runs often.</b> After every action, and also when the component renders.</li><li><b>Compares by reference.</b> Unless you pass another comparison such as <code>shallowEqual</code>.</li></ul>
+  <h3>What to measure</h3><ul><li><code>selector.recomputations()</code> tells you how often the calculation ran.</li><li>React Profiler shows which components rendered and why.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = [{ done: <span class="n">true</span> }, { done: <span class="n">false</span> }];
+<span class="k">const</span> pick = () =&gt; items.<span class="f">filter</span>((i) =&gt; i.done);
+console.<span class="f">log</span>(<span class="s">'same contents, same array?'</span>, <span class="f">pick</span>() === <span class="f">pick</span>());</code></pre></div><p><b>You should see:</b> <code>same contents, same array? false</code>. This is the whole reason the component renders again.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains reference comparison in <code>useSelector</code>, derived data, input and output functions in <code>createSelector</code>, and the problem of sharing one selector across different arguments.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://redux.js.org/usage/deriving-data-selectors" target="_blank" rel="noopener noreferrer">Redux: Deriving Data with Selectors</a></li><li><a href="https://reselect.js.org/" target="_blank" rel="noopener noreferrer">Reselect documentation</a></li><li><a href="https://react-redux.js.org/api/hooks#useselector" target="_blank" rel="noopener noreferrer">React Redux: useSelector</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Why one shared memory is not enough for many rows:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Memoised selectors with and without an argument</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createSelector } <span class="k">from</span> <span class="s">'@reduxjs/toolkit'</span>;
+<span class="k">import</span> { useSelector } <span class="k">from</span> <span class="s">'react-redux'</span>;
+
+<span class="c">// 1. Input selectors: they only read</span>
+<span class="k">const</span> selectItems = (state) =&gt; state.cart.items;
+<span class="k">const</span> selectCoupon = (state) =&gt; state.cart.coupon;
+
+<span class="c">// 2. Memoised selector: derived data, calculated only when an input changes</span>
+<span class="k">export</span> <span class="k">const</span> selectTotal = <span class="f">createSelector</span>(
+  [selectItems, selectCoupon],
+  (items, coupon) =&gt; {
+    <span class="k">const</span> sum = items.<span class="f">reduce</span>((n, i) =&gt; n + i.price * i.qty, <span class="n">0</span>);
+    <span class="k">return</span> coupon ? sum * (<span class="n">1</span> - coupon.percent / <span class="n">100</span>) : sum;
+  }
+);
+
+<span class="c">// 3. With an argument: the category is read by its own input selector</span>
+<span class="k">export</span> <span class="k">const</span> selectByCategory = <span class="f">createSelector</span>(
+  [selectItems, (state, category) =&gt; category],
+  (items, category) =&gt; items.<span class="f">filter</span>((i) =&gt; i.category === category)
+);
+
+<span class="k">function</span> <span class="f">Summary</span>() {
+  <span class="k">const</span> total = <span class="f">useSelector</span>(selectTotal);
+  <span class="k">return</span> &lt;p&gt;Total: {total.<span class="f">toFixed</span>(<span class="n">2</span>)}<span class="t">&lt;/p</span>&gt;;
+}
+
+<span class="k">function</span> <span class="f">CategoryList</span>({ category }) {
+  <span class="k">const</span> items = <span class="f">useSelector</span>((state) =&gt; <span class="f">selectByCategory</span>(state, category));
+  <span class="k">return</span> &lt;ul&gt;{items.<span class="f">map</span>((i) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={i.id}&gt;{i.name}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+}
+
+<span class="c">// Avoid: a new array after every action in the app</span>
+<span class="c">// const items = useSelector((s) =&gt; s.cart.items.filter((i) =&gt; i.qty &gt; 0));</span></code></pre></div>
+    
+    <div class="notes"><p>The two input selectors only read values. They are cheap and return the same reference when nothing changed.</p><p><code>selectTotal</code> calculates derived data, so the total can never disagree with the items.</p><p><code>selectByCategory</code> takes an argument by adding an input selector that returns it.</p><p>Components call the selectors and know nothing about the state shape.</p><p>The commented line shows the mistake: <code>filter</code> creates a new array on each run.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Two rows that keep clearing each other</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">rememberOne</span>(fn) {
+  <span class="k">let</span> key, result, runs = <span class="n">0</span>;
+  <span class="k">const</span> f = (k) =&gt; { <span class="k">if</span> (k !== key) { result = <span class="f">fn</span>(k); key = k; runs++; } <span class="k">return</span> result; };
+  f.runs = () =&gt; runs;
+  <span class="k">return</span> f;
+}
+<span class="k">const</span> shared = <span class="f">rememberOne</span>((id) =&gt; ({ id }));
+<span class="k">for</span> (<span class="k">let</span> render = <span class="n">0</span>; render &lt; <span class="n">3</span>; render++) { <span class="f">shared</span>(<span class="s">'a'</span>); <span class="f">shared</span>(<span class="s">'b'</span>); }
+console.<span class="f">log</span>(<span class="s">'shared by two rows:'</span>, shared.<span class="f">runs</span>(), <span class="s">'calculations'</span>);
+<span class="k">const</span> own = { a: <span class="f">rememberOne</span>((id) =&gt; ({ id })), b: <span class="f">rememberOne</span>((id) =&gt; ({ id })) };
+<span class="k">for</span> (<span class="k">let</span> render = <span class="n">0</span>; render &lt; <span class="n">3</span>; render++) { own.<span class="f">a</span>(<span class="s">'a'</span>); own.<span class="f">b</span>(<span class="s">'b'</span>); }
+console.<span class="f">log</span>(<span class="s">'one selector each:'</span>, own.a.<span class="f">runs</span>() + own.b.<span class="f">runs</span>(), <span class="s">'calculations'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>shared by two rows: 6 calculations
+one selector each: 2 calculations</samp></pre>
+    <div class="notes"><p>Reselect 5 avoids this by remembering results per argument. Older versions needed one selector per component.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/redux-selectors">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix the render</h4><p><b>Task:</b> <code>useSelector(s =&gt; ({ name: s.user.name, count: s.cart.items.length }))</code> renders too often. Give two fixes.</p>
+      <details><summary>Show a hint</summary><p>Why is it new each time?</p></details><details><summary>Show the answer</summary><p>Call <code>useSelector</code> twice, once per value, or pass <code>shallowEqual</code> as the second argument.</p></details></div><div class="exercise"><h4>Exercise 2: Broken memory</h4><p><b>Task:</b> <code>createSelector([s =&gt; s.items.filter(Boolean)], items =&gt; items.length)</code> recalculates every time. Why?</p>
+      <details><summary>Show a hint</summary><p>Look at the input.</p></details><details><summary>Show the answer</summary><p>The input selector creates a new array each time. Read <code>s.items</code> in the input and filter in the output function.</p></details></div><div class="exercise"><h4>Exercise 3: Store or derive?</h4><p><b>Task:</b> Should <code>cartTotal</code> be in the state?</p>
+      <details><summary>Show a hint</summary><p>What happens when an item changes?</p></details><details><summary>Show the answer</summary><p>No. Calculate it in a selector, so it can never be out of date.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> useSelector runs only when its data changes.</p><p><b>Reality:</b> It runs after every action. It renders only if the result is a different reference.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every selector should use createSelector.</p><p><b>Reality:</b> Only those that calculate or create new objects.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Two arrays with the same items are equal.</p><p><b>Reality:</b> With <code>===</code> they are different objects.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Memoising always makes code faster.</p><p><b>Reality:</b> It costs memory and checks. Use it when the calculation or the reference matters.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Derived values should be saved in the store.</p><p><b>Reality:</b> Calculate them, so they cannot become out of date.</p></div><h3>Mistakes to avoid</h3><ul><li>Creating arrays or objects directly in <code>useSelector</code>.</li><li>Doing work in the input selectors.</li><li>Storing totals and counts in the state.</li><li>Creating a new <code>createSelector</code> on every render.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>A selector is a function that reads or calculates something from the state, so components don't depend on its shape. The important detail is that useSelector runs after every action and compares the result with the last one by reference. If my selector uses filter or returns a new object, it's a different reference each time, so the component renders after every action in the app, even unrelated ones. I fix that by selecting a smaller value, such as a number, or with createSelector. It takes input selectors that only read, and an output function that calculates. If the inputs are the same references as before, it returns the remembered result, the same object, so nothing renders. I keep derived data like totals in selectors rather than in the store. With arguments, I make sure many rows don't share a single-entry memory. Reselect 5 handles that by default, and in older versions I create one selector per component.</p><p>If asked for proof, mention the React Profiler and <code>recomputations()</code>.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is shallowEqual for?</summary><p>It compares each property one level deep, which helps when you return a small object.</p></details><details><summary>Why not use useMemo instead?</summary><p><code>useMemo</code> works for one component. A selector can be shared and tested without React.</p></details><details><summary>How do you test a selector?</summary><p>Call it with a plain state object and check the result. No store or component is needed.</p></details><details><summary>What if the calculation is heavy and the inputs change often?</summary><p>Change the data shape, calculate less, or move the work to the server or a worker.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How does useSelector decide whether to render?</summary><h4>Answer</h4><p>It compares the new result with the last one by reference.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does createSelector return when its inputs are the same?</summary><h4>Answer</h4><p>The remembered result, the same object as before.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why is <code>s =&gt; s.items.filter(...)</code> a problem in useSelector?</summary><h4>Answer</h4><p>It returns a new array on every run.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should input selectors do?</summary><h4>Answer</h4><p>Only read values.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Where should a cart total live?</summary><h4>Answer</h4><p>In a selector, calculated from the items.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How can you check how often a selector calculated?</summary><h4>Answer</h4><p><code>selector.recomputations()</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Selectors hide the state shape and calculate derived data.</li><li>useSelector compares by reference after every action.</li><li>createSelector returns the same object until an input changes.</li><li>Watch out for shared selectors with different arguments.</li><li>Select the smallest value you need.</li><li>Do not memoise simple reads.</li></ul><p><b>The one rule to remember:</b> Same inputs, same object, no render.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../redux/redux-flow.html">How does data flow in Redux?</a> <span class="tag Easy">Easy</span></li><li><a href="../extras/memoize.html">memoize: cache keys, limits and when memoising backfires</a> <span class="tag Easy">Easy</span></li><li><a href="../react/memo-usememo-usecallback.html">React.memo, useMemo and useCallback: what each one does and when it helps</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/redux-selectors">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../redux/redux-toolkit.html"><small>Previous</small>Redux Toolkit: createSlice, Immer and createAsyncThunk</a><a class="next" href="../redux/rtk-query-vs-tanstack-query.html"><small>Next</small>RTK Query versus TanStack Query: server state versus client state</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

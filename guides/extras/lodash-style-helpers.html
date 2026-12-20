@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>groupBy, chunk, uniq, zip and other lodash-style helpers · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/lodash-style-helpers">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">lodash-style-helpers</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">lodash-style-helpers</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/arrays">arrays</a><a class="tag chip concept-chip" href="../../index.html#/tag/utility-functions">utility functions</a><a class="tag chip concept-chip" href="../../index.html#/tag/reduce">reduce</a><a class="tag chip concept-chip" href="../../index.html#/tag/map">Map</a></p>
+  <h1>groupBy, chunk, uniq, zip and other lodash-style helpers</h1>
+  <p class="lede">You will be able to write the small array helpers interviewers love, groupBy, chunk, uniq and uniqBy, zip, partition and countBy, explain how each works step by step, choose between objects and Maps for results, handle edge cases, and know which ones modern JavaScript now provides (Object.groupBy, Map.groupBy, Set).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement groupBy(array, fn) that groups items by the key fn returns.</li><li>Implement chunk(array, size).</li><li>Implement uniq and uniqBy.</li><li>When would you return a Map instead of an object?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>These questions test fluency with loops, reduce, Map and Set, and attention to edge cases (empty arrays, chunk size 0, key collisions). Interviewers also like hearing about built-ins like Object.groupBy and when not to reinvent utilities.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Utility function</dt><dd>A small, general helper reused across a codebase, like the ones in lodash.</dd></div><div><dt>groupBy</dt><dd>Turns a list into buckets keyed by a value, for example orders grouped by status.</dd></div><div><dt>chunk</dt><dd>Splits an array into smaller arrays of a fixed size, for example batches of 3.</dd></div><div><dt>uniq</dt><dd>Removes duplicate values; a Set does this for primitives.</dd></div><div><dt>uniqBy</dt><dd>Removes duplicates by a derived key, such as a user's id.</dd></div><div><dt>zip</dt><dd>Pairs up items at the same index from several arrays: [[a1, b1], [a2, b2]].</dd></div><div><dt>partition</dt><dd>Splits an array into two: items that pass a test and items that do not.</dd></div><div><dt>countBy</dt><dd>Counts how many items fall into each key.</dd></div><div><dt>reduce</dt><dd>Walks an array building up a single result, such as an object of groups.</dd></div><div><dt>Set</dt><dd>A collection of unique values with fast lookups.</dd></div><div><dt>Object.groupBy / Map.groupBy</dt><dd>Built-in grouping functions available in modern JavaScript (2024+).</dd></div><div><dt>Prototype keys</dt><dd>Plain objects inherit keys like 'toString'; Object.create(null) or Map avoids surprises.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sorting post into pigeonholes</h4><p>groupBy is sorting letters into pigeonholes labelled by street. chunk is bundling letters into stacks of 50 for the van. uniq is throwing away duplicate flyers. zip is pairing each letter with its envelope from a second pile.</p>
+    <ul><li><b>groupBy</b> Pigeonholes by street name.</li><li><b>chunk</b> Bundles of 50.</li><li><b>uniq</b> Discarding duplicate flyers.</li><li><b>zip</b> Pairing letters with envelopes.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Decide the result shape (object or Map, arrays or counts)<small>one pass</small></div><div><b>2</b> Loop once, computing each item's key<small>key function</small></div><div><b>3</b> Create the bucket if missing, then add to it<small>create then push</small></div><div><b>4</b> Handle edge cases (empty input, invalid size, odd lengths)<small>edge cases</small></div><div><b>5</b> Prefer built-ins (Object.groupBy, Set) where available<small>built-ins</small></div></div>
+    <figcaption>Most helpers are one loop that computes a key and adds the item to a bucket: groupBy pushes into arrays, countBy increments numbers, uniq uses a Set, chunk slices in steps of size, zip walks indexes. Validate inputs, pick Map or object deliberately, and use Object.groupBy or Set when the platform provides them.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>groupBy is the classic. Given an array and a function that returns a key for each item, loop once: compute the key, create an empty array for it if missing, and push the item. With an object result, use <code>Object.create(null)</code> or check with <code>Object.hasOwn</code> to avoid inherited keys such as 'constructor'. Return a Map instead when keys are not strings (objects, dates) or when insertion order and safe keys matter. Modern JavaScript also has <code>Object.groupBy(items, fn)</code> and <code>Map.groupBy(items, fn)</code> built in.</p><p>chunk splits into fixed-size pieces: loop from 0 in steps of size and push <code>array.slice(i, i + size)</code>. Validate size: a size of 0 or a negative number would loop forever or make no sense, so throw or return []. uniq for primitives is <code>[...new Set(array)]</code>, which keeps the first occurrence order. uniqBy keeps a Set of seen keys and only keeps items whose key is new, useful for removing duplicate users by id.</p><p>zip takes several arrays and builds tuples by index, up to the shortest (or longest, filling with undefined, depending on your spec; lodash uses the longest). partition is a single loop pushing into one of two arrays. countBy is groupBy that increments a number instead of pushing. All of these are short; the interview signals are clear naming, a single pass, edge cases, and not mutating the input.</p><h3>Step 1: groupBy</h3>
+      <p><b>What:</b> <code>function groupBy(arr, fn) { const out = Object.create(null); for (const item of arr) { const k = fn(item); (out[k] ??= []).push(item); } return out; }</code> <b>Why:</b> One pass; buckets created on demand.</p>
+      
+  
+  
+  
+  <h4>Helpers at a glance</h4><div class="scroll" tabindex="0" role="region" aria-label="Helpers at a glance"><table>
+  <thead><tr><th scope="col">Helper</th><th scope="col">Input → output</th><th scope="col">Core idea</th></tr></thead>
+  <tbody><tr><th scope="row">groupBy</th><td>[o1, o2] → { key: [items] }</td><td>Bucket by key</td></tr><tr><th scope="row">countBy</th><td>[o1, o2] → { key: count }</td><td>Increment by key</td></tr><tr><th scope="row">chunk</th><td>[1..7], 3 → [[1,2,3],[4,5,6],[7]]</td><td>Slice in steps</td></tr><tr><th scope="row">uniq</th><td>[1,1,2] → [1,2]</td><td>Set</td></tr><tr><th scope="row">uniqBy</th><td>users → first per id</td><td>Set of seen keys</td></tr><tr><th scope="row">zip</th><td>[a,b],[1,2] → [[a,1],[b,2]]</td><td>Tuples by index</td></tr><tr><th scope="row">partition</th><td>[...], test → [pass, fail]</td><td>Two buckets</td></tr></tbody></table></div>
+  <p>All are single passes over the input.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>groupBy, countBy and chunk in action:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">groupBy</span>(arr, fn) {
+  <span class="k">const</span> out = Object.<span class="f">create</span>(<span class="n">null</span>);
+  <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> arr) (out[<span class="f">fn</span>(item)] ??= []).<span class="f">push</span>(item);
+  <span class="k">return</span> out;
+}
+<span class="k">const</span> countBy = (arr, fn) =&gt; arr.<span class="f">reduce</span>((o, x) =&gt; { <span class="k">const</span> k = <span class="f">fn</span>(x); o[k] = (o[k] ?? <span class="n">0</span>) + <span class="n">1</span>; <span class="k">return</span> o; }, {});
+<span class="k">function</span> <span class="f">chunk</span>(arr, size) {
+  <span class="k">if</span> (!Number.<span class="f">isInteger</span>(size) || size &lt; <span class="n">1</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">RangeError</span>(<span class="s">'size must be a positive integer'</span>);
+  <span class="k">const</span> out = [];
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; arr.length; i += size) out.<span class="f">push</span>(arr.<span class="f">slice</span>(i, i + size));
+  <span class="k">return</span> out;
+}
+<span class="k">const</span> orders = [{ id: <span class="n">1</span>, status: <span class="s">'paid'</span> }, { id: <span class="n">2</span>, status: <span class="s">'new'</span> }, { id: <span class="n">3</span>, status: <span class="s">'paid'</span> }];
+console.<span class="f">log</span>(JSON.<span class="f">stringify</span>(<span class="f">groupBy</span>(orders, (o) =&gt; o.status)));
+console.<span class="f">log</span>(<span class="f">countBy</span>(orders, (o) =&gt; o.status));
+console.<span class="f">log</span>(<span class="f">chunk</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>, <span class="n">6</span>, <span class="n">7</span>], <span class="n">3</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{&quot;paid&quot;:[{&quot;id&quot;:1,&quot;status&quot;:&quot;paid&quot;},{&quot;id&quot;:3,&quot;status&quot;:&quot;paid&quot;}],&quot;new&quot;:[{&quot;id&quot;:2,&quot;status&quot;:&quot;new&quot;}]}
+{ paid: 2, new: 1 }
+[ [ 1, 2, 3 ], [ 4, 5, 6 ], [ 7 ] ]</pre><p>One loop each; buckets appear in the order keys are first seen.</p></div>
+  <h3>Step 2: groupBy with Map</h3>
+      <p><b>What:</b> <code>const m = new Map(); for (const item of arr) { const k = fn(item); if (!m.has(k)) m.set(k, []); m.get(k).push(item); }</code> <b>Why:</b> Any key type, no prototype surprises.</p>
+      
+  
+  
+  
+  <h4>Object or Map for groupBy?</h4><div class="scroll" tabindex="0" role="region" aria-label="Object or Map for groupBy?"><table>
+  <thead><tr><td></td><th scope="col">Object</th><th scope="col">Map</th></tr></thead>
+  <tbody><tr><th scope="row">Key types</th><td>Strings (others coerced)</td><td>Any value</td></tr><tr><th scope="row">Inherited keys risk</th><td>Yes, unless Object.create(null)</td><td>No</td></tr><tr><th scope="row">JSON friendly</th><td>Yes</td><td>Needs conversion</td></tr><tr><th scope="row">Built-in</th><td>Object.groupBy</td><td>Map.groupBy</td></tr></tbody></table></div>
+  <p>Use objects for JSON and simple string keys; Map for anything else.</p><h3>Step 3: chunk</h3>
+      <p><b>What:</b> <code>function chunk(arr, size) { if (!Number.isInteger(size) || size &lt; 1) throw new RangeError('size must be a positive integer'); const out = []; for (let i = 0; i &lt; arr.length; i += size) out.push(arr.slice(i, i + size)); return out; }</code> <b>Why:</b> Validation prevents infinite loops.</p>
+      
+  
+  
+  
+  <h3>Step 4: uniq and uniqBy</h3>
+      <p><b>What:</b> <code>const uniq = (arr) =&gt; [...new Set(arr)]; function uniqBy(arr, fn) { const seen = new Set(); return arr.filter(x =&gt; { const k = fn(x); if (seen.has(k)) return false; seen.add(k); return true; }); }</code> <b>Why:</b> Keeps the first occurrence, in order.</p>
+      
+  
+  
+  
+  <h3>Step 5: zip, partition, countBy</h3>
+      <p><b>What:</b> zip: <code>Array.from({ length: Math.max(...arrays.map(a =&gt; a.length)) }, (_, i) =&gt; arrays.map(a =&gt; a[i]))</code>. partition: two arrays in one loop. countBy: <code>out[k] = (out[k] ?? 0) + 1</code>. <b>Why:</b> Same loop shape, different bucket action.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use built-ins</h3>
+      <p><b>What:</b> <code>Object.groupBy(orders, o =&gt; o.status)</code>, <code>Map.groupBy(...)</code>, <code>new Set(...)</code>, <code>Array.prototype.toSorted()</code> and friends. Use lodash or similar only for what the platform lacks. <b>Why:</b> Less code to maintain and ship.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fluency with the most common data transformations, correct edge-case handling and the judgement to use built-ins.</p><p><b>What it does not:</b> Writing your own utility library is rarely worth it in production; know how they work, then use the platform or a well-tested library.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Runtime support for Object.groupBy</h3><p>Once you're comfortable with the helpers, check your runtime targets before adopting Object.groupBy (Node 21+, modern browsers) and polyfill if needed.</p><h3>Tree-shakeable utility imports</h3><p>Prefer tree-shakeable imports (lodash-es per-function imports) if you do use a utility library, to avoid shipping everything.</p><h3>Intent-revealing names</h3><p>Name helpers by intent in product code (groupOrdersByStatus) when it clarifies, even if they wrap a generic helper.</p><h3>Property-style tests</h3><p>Write property-style tests for helpers: chunk sizes always ≤ size and concatenating chunks returns the original.</p><h3>Write three in ten minutes</h3><ul><li><b>groupBy.</b> One loop, buckets on demand.</li><li><b>chunk.</b> Validate size, slice in steps.</li><li><b>uniqBy.</b> Set of seen keys, keep first.</li></ul>
+  <h4>Helper bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Helper bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">groupBy breaks on key 'constructor'</th><td>Plain object inherits keys</td><td>Object.create(null) or Map</td></tr><tr><th scope="row">chunk hangs</th><td>size 0 or negative</td><td>Validate size</td></tr><tr><th scope="row">uniq fails for objects</th><td>Set compares references</td><td>uniqBy with a key function</td></tr><tr><th scope="row">Input array changed</th><td>Helper mutates (sort, splice)</td><td>Work on copies</td></tr><tr><th scope="row">Keys like 1 and '1' merge</th><td>Object coerces keys to strings</td><td>Use Map</td></tr></tbody></table></div>
+  <p>Single pass, validate inputs, never mutate.</p>
+  
+  <h3>Built-ins to know</h3><ul><li><b>Grouping.</b> Object.groupBy, Map.groupBy.</li><li><b>Copies.</b> toSorted, toReversed, toSpliced, with.</li></ul>
+  <h3>What to measure</h3><ul><li>Unit tests with empty arrays, single items and odd sizes.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> users = [{ id: <span class="n">1</span>, n: <span class="s">'Ana'</span> }, { id: <span class="n">2</span>, n: <span class="s">'Bo'</span> }, { id: <span class="n">1</span>, n: <span class="s">'Ana again'</span> }];
+<span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>();
+console.<span class="f">log</span>(users.<span class="f">filter</span>((u) =&gt; !seen.<span class="f">has</span>(u.id) &amp;&amp; seen.<span class="f">add</span>(u.id)).<span class="f">map</span>((u) =&gt; u.n).<span class="f">join</span>(<span class="s">', '</span>));</code></pre></div><p><b>You should see:</b> <code>Ana, Bo</code>. uniqBy keeps the first item for each id.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer writes groupBy, chunk, uniq, uniqBy, zip, partition and countBy as single passes, validates inputs, avoids mutation and prototype-key surprises, chooses Map or object deliberately, and knows Object.groupBy and Set.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/groupBy" target="_blank" rel="noopener noreferrer">MDN: Object.groupBy()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set" target="_blank" rel="noopener noreferrer">MDN: Set</a></li><li><a href="https://lodash.com/docs/" target="_blank" rel="noopener noreferrer">Lodash documentation</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Try uniq, uniqBy, zip and partition:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: groupBy, countBy, chunk, uniq, uniqBy, zip and partition</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">export</span> <span class="k">function</span> <span class="f">groupBy</span>(arr, fn) {
+  <span class="k">const</span> out = Object.<span class="f">create</span>(<span class="n">null</span>);              <span class="c">// no inherited keys like &quot;toString&quot;</span>
+  <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> arr) {
+    <span class="k">const</span> key = <span class="f">fn</span>(item);
+    (out[key] ??= []).<span class="f">push</span>(item);
+  }
+  <span class="k">return</span> out;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">countBy</span>(arr, fn) {
+  <span class="k">const</span> out = Object.<span class="f">create</span>(<span class="n">null</span>);
+  <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> arr) {
+    <span class="k">const</span> key = <span class="f">fn</span>(item);
+    out[key] = (out[key] ?? <span class="n">0</span>) + <span class="n">1</span>;
+  }
+  <span class="k">return</span> out;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">chunk</span>(arr, size) {
+  <span class="k">if</span> (!Number.<span class="f">isInteger</span>(size) || size &lt; <span class="n">1</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">RangeError</span>(<span class="s">'size must be a positive integer'</span>);
+  <span class="k">const</span> out = [];
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; arr.length; i += size) out.<span class="f">push</span>(arr.<span class="f">slice</span>(i, i + size));
+  <span class="k">return</span> out;
+}
+
+<span class="k">export</span> <span class="k">const</span> uniq = (arr) =&gt; [...<span class="k">new</span> <span class="f">Set</span>(arr)];
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">uniqBy</span>(arr, fn) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">return</span> arr.<span class="f">filter</span>((item) =&gt; {
+    <span class="k">const</span> key = <span class="f">fn</span>(item);
+    <span class="k">if</span> (seen.<span class="f">has</span>(key)) <span class="k">return</span> <span class="n">false</span>;
+    seen.<span class="f">add</span>(key);
+    <span class="k">return</span> <span class="n">true</span>;
+  });
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">zip</span>(...arrays) {
+  <span class="k">const</span> length = Math.<span class="f">max</span>(<span class="n">0</span>, ...arrays.<span class="f">map</span>((a) =&gt; a.length));
+  <span class="k">return</span> Array.<span class="k">from</span>({ length }, (_, i) =&gt; arrays.<span class="f">map</span>((a) =&gt; a[i]));
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">partition</span>(arr, test) {
+  <span class="k">const</span> pass = [], fail = [];
+  <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> arr) (<span class="f">test</span>(item) ? pass : fail).<span class="f">push</span>(item);
+  <span class="k">return</span> [pass, fail];
+}
+
+<span class="c">// Modern built-ins:</span>
+<span class="c">// Object.groupBy(orders, (o) =&gt; o.status)</span>
+<span class="c">// Map.groupBy(events, (e) =&gt; e.date)  // non-string keys</span></code></pre></div>
+    
+    <div class="notes"><p>groupBy and countBy use a null-prototype object so keys like 'toString' are safe, creating buckets on demand.</p><p>chunk validates size and slices the array in steps, never mutating the input.</p><p>uniq relies on Set, which keeps first occurrences in order; uniqBy tracks seen keys for objects.</p><p>zip builds tuples up to the longest array (missing values are undefined), like lodash.</p><p>partition pushes each item into one of two arrays in a single pass.</p><p>Comments show the built-in Object.groupBy and Map.groupBy.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Small helpers, one pass each</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> uniq = (arr) =&gt; [...<span class="k">new</span> <span class="f">Set</span>(arr)];
+<span class="k">function</span> <span class="f">uniqBy</span>(arr, fn) { <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(); <span class="k">return</span> arr.<span class="f">filter</span>((x) =&gt; { <span class="k">const</span> k = <span class="f">fn</span>(x); <span class="k">if</span> (seen.<span class="f">has</span>(k)) <span class="k">return</span> <span class="n">false</span>; seen.<span class="f">add</span>(k); <span class="k">return</span> <span class="n">true</span>; }); }
+<span class="k">const</span> zip = (...arrs) =&gt; Array.<span class="k">from</span>({ length: Math.<span class="f">max</span>(<span class="n">0</span>, ...arrs.<span class="f">map</span>((a) =&gt; a.length)) }, (_, i) =&gt; arrs.<span class="f">map</span>((a) =&gt; a[i]));
+<span class="k">const</span> partition = (arr, t) =&gt; arr.<span class="f">reduce</span>(([p, f], x) =&gt; (<span class="f">t</span>(x) ? [[...p, x], f] : [p, [...f, x]]), [[], []]);
+console.<span class="f">log</span>(<span class="f">uniq</span>([<span class="n">3</span>, <span class="n">1</span>, <span class="n">3</span>, <span class="n">2</span>, <span class="n">1</span>]));
+console.<span class="f">log</span>(<span class="f">uniqBy</span>([{ id: <span class="n">1</span> }, { id: <span class="n">2</span> }, { id: <span class="n">1</span> }], (u) =&gt; u.id).length);
+console.<span class="f">log</span>(<span class="f">zip</span>([<span class="s">'a'</span>, <span class="s">'b'</span>], [<span class="n">1</span>, <span class="n">2</span>]));
+console.<span class="f">log</span>(<span class="f">partition</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>], (n) =&gt; n % <span class="n">2</span> === <span class="n">0</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[ 3, 1, 2 ]
+2
+[ [ 'a', 1 ], [ 'b', 2 ] ]
+[ [ 2, 4 ], [ 1, 3, 5 ] ]</samp></pre>
+    <div class="notes"><p>In interviews, explain the loop and edge cases as you write.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/lodash-style-helpers">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: groupBy</h4><p><b>Task:</b> Group ['apple', 'avocado', 'banana'] by first letter.</p>
+      <details><summary>Show a hint</summary><p>Key function: s =&gt; s[0].</p></details><details><summary>Show the answer</summary><p>{ a: ['apple', 'avocado'], b: ['banana'] }.</p></details></div><div class="exercise"><h4>Exercise 2: chunk edge case</h4><p><b>Task:</b> What should chunk([1, 2, 3], 0) do, and why?</p>
+      <details><summary>Show a hint</summary><p>Think about the loop step.</p></details><details><summary>Show the answer</summary><p>Throw a RangeError (or return []): a step of 0 would never advance and loop forever.</p></details></div><div class="exercise"><h4>Exercise 3: uniq for objects</h4><p><b>Task:</b> Why does [...new Set(users)] not remove duplicate users with the same id?</p>
+      <details><summary>Show a hint</summary><p>How does Set compare objects?</p></details><details><summary>Show the answer</summary><p>Set compares object references, not contents. Use uniqBy(users, u =&gt; u.id).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You always need lodash for these.</p><p><b>Reality:</b> Many are one-liners or built-ins now (Object.groupBy, Set).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Plain objects are always fine for grouping.</p><p><b>Reality:</b> Inherited keys and string coercion can surprise you; consider Map.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Set removes duplicate objects.</p><p><b>Reality:</b> Only identical references.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> chunk size 0 is harmless.</p><p><b>Reality:</b> It can cause an infinite loop.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> reduce is always clearer.</p><p><b>Reality:</b> A simple for...of loop is often more readable.</p></div><h3>Mistakes to avoid</h3><ul><li>Mutating the input array.</li><li>No validation of chunk size.</li><li>Using Set for object uniqueness.</li><li>Plain objects with unsafe keys.</li><li>Overusing reduce for readability.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Most of these helpers are a single pass that computes a key and does something with a bucket. groupBy loops once, computes the key with the callback, creates an array if missing and pushes; I use Object.create(null) so keys like constructor are safe, or a Map when keys aren't strings, and modern JavaScript has Object.groupBy and Map.groupBy built in. countBy increments instead of pushing. chunk validates that size is a positive integer, then slices in steps of size. uniq is a Set spread, keeping first occurrences in order; uniqBy tracks seen keys because Sets compare objects by reference. zip builds tuples by index up to the longest array, and partition pushes into pass or fail arrays. None of them mutate the input, and in production I'd use built-ins first and tree-shakeable imports for anything else.</p><p>Close with: one pass, safe keys, validated inputs, built-ins first.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you implement keyBy?</summary><p>Like groupBy but storing a single item per key (the last or first), useful for lookups by id.</p></details><details><summary>What does Object.groupBy return?</summary><p>A null-prototype object of arrays keyed by the callback's result.</p></details><details><summary>How do you flatten arrays?</summary><p>array.flat(depth) or flatMap for map-then-flatten.</p></details><details><summary>How do you test chunk?</summary><p>Check that joining chunks equals the original and every chunk except the last has exactly size items.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How does groupBy work?</summary><h4>Answer</h4><p>One loop: compute a key per item, create its bucket if needed, push the item.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you remove duplicate primitives?</summary><h4>Answer</h4><p>[...new Set(array)].</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does chunk([1,2,3,4,5], 2) return?</summary><h4>Answer</h4><p>[[1,2],[3,4],[5]].</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why might you return a Map from groupBy?</summary><h4>Answer</h4><p>For non-string keys and to avoid inherited-key issues.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which built-in groups items?</summary><h4>Answer</h4><p>Object.groupBy (and Map.groupBy).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you de-duplicate objects by id?</summary><h4>Answer</h4><p>uniqBy with a Set of seen ids.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>groupBy/countBy: one pass, buckets on demand.</li><li>chunk: validate size, slice in steps.</li><li>uniq: Set; uniqBy: Set of keys.</li><li>zip, partition; prefer built-ins; never mutate.</li><li>Object.create(null) or Map for safe keys.</li><li>Readable loops over clever reduce.</li></ul><p><b>The one rule to remember:</b> One pass, safe buckets, no surprises for the caller.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../extras/two-sum.html">Two Sum, and what a hash map buys you</a> <span class="tag Easy">Easy</span></li><li><a href="../js/map-filter-reduce-spec.html">Implement Array.prototype.map, filter and reduce the way the spec does</a> <span class="tag Medium">Medium</span></li><li><a href="../js/curry-compose-pipe.html">Implement curry, compose and pipe, and know when they help</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/lodash-style-helpers">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/two-sum.html"><small>Previous</small>Two Sum, and what a hash map buys you</a><a class="next" href="../extras/memoize.html"><small>Next</small>memoize: cache keys, limits and when memoising backfires</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

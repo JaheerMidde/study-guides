@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Branded types, type-safe APIs and runtime validation with Zod · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ts-branded-zod">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/ts">TypeScript</a></li><li aria-current="page">ts-branded-zod</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">ts-branded-zod</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/branded-types">branded types</a><a class="tag chip concept-chip" href="../../index.html#/tag/zod">zod</a><a class="tag chip concept-chip" href="../../index.html#/tag/runtime-validation">runtime validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/api-types">api types</a></p>
+  <h1>Branded types, type-safe APIs and runtime validation with Zod</h1>
+  <p class="lede">You will be able to explain why TypeScript types alone cannot protect you from bad data at runtime, use Zod schemas to validate data at the edges of your app and get types from them, and use branded types so that values which are both strings (like a user id and an order id) cannot be mixed up.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why is <code>const user = (await res.json()) as User</code> unsafe?</li><li>How does Zod give you both runtime validation and a TypeScript type?</li><li>What is a branded type, and what problem does it solve?</li><li>Where in an app should validation happen?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to hear that types disappear after compiling, so data from APIs, forms and storage must be validated at runtime, and that schemas can be the single source for both the check and the type. Branded types show you understand TypeScript's structural typing and how to add 'nominal' safety on top.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Compile time</dt><dd>When TypeScript checks your code. Types exist only here.</dd></div><div><dt>Runtime</dt><dd>When the JavaScript actually runs in the browser or on the server. Types are gone; only real checks protect you.</dd></div><div><dt>Type assertion (as)</dt><dd><code>value as User</code> tells TypeScript to trust you. It performs no check at runtime.</dd></div><div><dt>Runtime validation</dt><dd>Code that actually inspects data while the app runs and rejects anything with the wrong shape.</dd></div><div><dt>Zod</dt><dd>A popular library for describing data shapes as schemas, validating data against them and inferring TypeScript types.</dd></div><div><dt>Schema</dt><dd>A description of valid data, such as <code>z.object({ id: z.string(), price: z.number().positive() })</code>.</dd></div><div><dt>parse / safeParse</dt><dd><code>parse</code> returns valid data or throws; <code>safeParse</code> returns <code>{ success, data }</code> or <code>{ success: false, error }</code> without throwing.</dd></div><div><dt>z.infer</dt><dd><code>type Product = z.infer&lt;typeof ProductSchema&gt;</code> creates a TypeScript type from a schema, so the two never drift apart.</dd></div><div><dt>Structural typing</dt><dd>TypeScript treats types as compatible if their shapes match, so two different kinds of string ids are interchangeable by default.</dd></div><div><dt>Branded type</dt><dd>A type with an invisible tag, such as <code>string &amp; { __brand: 'UserId' }</code>, so it cannot be mixed with other strings by accident.</dd></div><div><dt>Boundary</dt><dd>A place where data enters your code: API responses, request bodies, form submissions, URL parameters, localStorage, environment variables.</dd></div><div><dt>Coercion</dt><dd>Converting input, such as turning the string '42' from a form into the number 42 (<code>z.coerce.number()</code>).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Airport security and boarding passes</h4><p>A type annotation is a passenger saying 'trust me, I am allowed on'. Runtime validation is the security scanner that actually checks. A branded type is the coloured boarding pass: a domestic pass and an international pass are both paper, but the gate only accepts the right colour.</p>
+    <ul><li><b>as User</b> Taking the passenger's word for it.</li><li><b>Zod parse at the boundary</b> The security scanner at the entrance.</li><li><b>z.infer</b> The scanner's rules printed as the passenger guide, always matching.</li><li><b>Branded UserId</b> A boarding pass colour that only fits the right gate.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Treat data entering the app as unknown<small>types vanish at runtime</small></div><div><b>2</b> Validate it with a Zod schema at the boundary<small>validate at boundaries</small></div><div><b>3</b> Derive the TypeScript type from the schema with z.infer<small>z.infer</small></div><div><b>4</b> Brand values that must not be mixed up (ids, money, emails)<small>branded ids</small></div><div><b>5</b> Inside the app, trust the validated, branded types<small>trust inside</small></div></div>
+    <figcaption>TypeScript types disappear at runtime, so validate data where it enters the app with a schema such as Zod, and derive types from the schema so they never drift. Use branded types for values that share a primitive type but must not be confused, such as user ids and order ids.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>TypeScript checks your code before it runs, then removes all types. So <code>const user = (await res.json()) as User</code> compiles, but if the API returns <code>{ name: null }</code> or changes a field name, nothing stops the bad data; it flows through your app until something crashes far away from the cause. Any data from outside your code (API responses, form fields, URL parameters, localStorage, messages from other windows, environment variables) needs an actual check at runtime.</p><p>Zod lets you write that check once as a schema: <code>const ProductSchema = z.object({ id: z.string(), name: z.string(), price: z.number().positive() })</code>. <code>ProductSchema.parse(data)</code> returns typed, valid data or throws a detailed error; <code>safeParse</code> returns a result object instead. Then <code>type Product = z.infer&lt;typeof ProductSchema&gt;</code> gives you the TypeScript type from the same schema, so the runtime check and the static type can never disagree. Schemas can also transform input, for example coercing form strings to numbers or trimming text.</p><p>Branded types solve a different problem. TypeScript is structural: if two types have the same shape, they are interchangeable. A <code>userId: string</code> and an <code>orderId: string</code> are both just strings, so <code>getOrder(userId)</code> compiles even though it is a bug. A branded type adds an invisible tag: <code>type UserId = string &amp; { readonly __brand: 'UserId' }</code>. A plain string is no longer accepted where a UserId is required; you only get one by validating (for example <code>z.string().uuid().brand&lt;'UserId'&gt;()</code>) or through a small constructor function. Inside your app, the compiler now stops you from passing the wrong id.</p><h3>Step 1: Stop using as for outside data</h3>
+      <p><b>What:</b> Search for <code>as</code> casts on <code>res.json()</code>, <code>JSON.parse</code> and form data. Each one is an unchecked assumption. <b>Why:</b> Replace them with validation at the boundary; keep the rest of the code unchanged.</p>
+      
+  
+  
+  
+  <h4>Casting versus validating</h4><div class="scroll" tabindex="0" role="region" aria-label="Casting versus validating"><table>
+  <thead><tr><th scope="col">Code</th><th scope="col">Checked at runtime?</th><th scope="col">If the API changes</th></tr></thead>
+  <tbody><tr><th scope="row"><code>(await res.json()) as Product</code></th><td>No</td><td>Bad data spreads; crash far away</td></tr><tr><th scope="row"><code>ProductSchema.parse(await res.json())</code></th><td>Yes</td><td>Clear error at the boundary</td></tr><tr><th scope="row"><code>ProductSchema.safeParse(...)</code></th><td>Yes</td><td>You handle the failure explicitly</td></tr></tbody></table></div>
+  <p><code>as</code> is a promise to the compiler; parse is a check of the data.</p><h3>Step 2: Write a schema and infer the type</h3>
+      <p><b>What:</b> <code>const ProductSchema = z.object({ id: z.string(), name: z.string().min(1), price: z.number().nonnegative() }); export type Product = z.infer&lt;typeof ProductSchema&gt;;</code> <b>Why:</b> Delete any hand-written <code>Product</code> interface; the schema is now the single source of truth.</p>
+      
+  
+  
+  
+  <h3>Step 3: Validate at the boundary</h3>
+      <p><b>What:</b> In the API client: <code>const data: unknown = await res.json(); return ProductSchema.parse(data);</code>. For user input: <code>const result = SignupSchema.safeParse(Object.fromEntries(formData)); if (!result.success) return { fieldErrors: result.error.flatten().fieldErrors };</code>. <b>Why:</b> Use <code>parse</code> where invalid data is a bug (API contract broken) and <code>safeParse</code> where it is expected (user input).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>A tiny hand-written validator shows what parse does: check, then return typed data or an error:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">parseProduct</span>(input) {
+  <span class="k">const</span> errors = [];
+  <span class="k">if</span> (<span class="k">typeof</span> input?.id !== <span class="s">'string'</span>) errors.<span class="f">push</span>(<span class="s">'id must be a string'</span>);
+  <span class="k">if</span> (<span class="k">typeof</span> input?.price !== <span class="s">'number'</span> || input.price &lt; <span class="n">0</span>) errors.<span class="f">push</span>(<span class="s">'price must be a non-negative number'</span>);
+  <span class="k">return</span> errors.length ? { success: <span class="n">false</span>, errors } : { success: <span class="n">true</span>, data: { id: input.id, price: input.price } };
+}
+console.<span class="f">log</span>(<span class="f">parseProduct</span>({ id: <span class="s">'p1'</span>, price: <span class="n">999</span> }));
+console.<span class="f">log</span>(<span class="f">parseProduct</span>({ id: <span class="n">42</span>, price: <span class="s">'999'</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ success: true, data: { id: 'p1', price: 999 } }
+{
+  success: false,
+  errors: [ 'id must be a string', 'price must be a non-negative number' ]
+}</pre><p>Zod does this for you, with much richer rules and error messages, and gives you the TypeScript type too.</p></div>
+  <h3>Step 4: Brand ids and other confusable values</h3>
+      <p><b>What:</b> <code>const UserId = z.string().uuid().brand&lt;'UserId'&gt;(); type UserId = z.infer&lt;typeof UserId&gt;;</code> and the same for <code>OrderId</code>. Functions then take <code>(userId: UserId)</code> and <code>(orderId: OrderId)</code>. <b>Why:</b> Passing an OrderId where a UserId is expected is now a compile error.</p>
+      
+  
+  
+  
+  <h4>Where to validate</h4><div class="scroll" tabindex="0" role="region" aria-label="Where to validate"><table>
+  <thead><tr><th scope="col">Boundary</th><th scope="col">Example</th><th scope="col">parse or safeParse</th></tr></thead>
+  <tbody><tr><th scope="row">API responses</th><td>Product list from the backend</td><td>parse (contract broken is a bug)</td></tr><tr><th scope="row">Form submissions</th><td>Signup form</td><td>safeParse (show field errors)</td></tr><tr><th scope="row">URL and search params</th><td><code>?page=abc</code></td><td>safeParse with defaults</td></tr><tr><th scope="row">localStorage</th><td>Saved cart</td><td>safeParse, discard if invalid</td></tr><tr><th scope="row">Environment variables</th><td>DATABASE_URL</td><td>parse at startup</td></tr></tbody></table></div>
+  <p>Inside the app, trust the validated types.</p><h3>Step 5: Create branded values only through checks</h3>
+      <p><b>What:</b> Without Zod: <code>function toUserId(s: string): UserId { if (!/^u_[a-z0-9]+$/.test(s)) throw new Error('Bad user id'); return s as UserId; }</code>. This is the only place an <code>as</code> cast is allowed. <b>Why:</b> A brand is a promise that the value was checked; keep the cast inside the checking function.</p>
+      
+  
+  
+  
+  <h3>Step 6: Validate configuration and environment variables too</h3>
+      <p><b>What:</b> <code>const Env = z.object({ DATABASE_URL: z.string().url(), STRIPE_KEY: z.string().min(1) }); export const env = Env.parse(process.env);</code> at startup. <b>Why:</b> The app fails fast with a clear message instead of crashing later with undefined.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Data that is checked once where it enters, precise types inside the app that match the checks, and compile errors when values like ids are mixed up.</p><p><b>What it does not:</b> Validation is not free; very large payloads cost CPU to validate. Validate at boundaries, not repeatedly inside hot loops.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Sharing schemas between frontend and backend</h3><p>Once you're comfortable with schemas, share them between frontend and backend (or generate them from OpenAPI), so both sides validate the same contract.</p><h3>A policy for invalid API data</h3><p>Decide a policy for invalid API data: fail loudly in development, and in production log the error with details and show a friendly fallback rather than a blank page.</p><h3>Which values deserve a brand</h3><p>Brand domain values that cause real incidents when confused: ids of different entities, money in cents versus units, sanitised versus raw HTML.</p><h3>Validation cost and bundle size</h3><p>Watch bundle size and performance: Zod adds code to the client; validate large lists once, and consider lighter schema libraries or server-only validation where appropriate.</p><h3>Harden one API call</h3><ul><li><b>Find.</b> A response cast with as.</li><li><b>Replace.</b> A schema with parse and a z.infer type.</li><li><b>Brand.</b> The id fields that flow into other calls.</li></ul>
+  <h4>Data safety problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Data safety problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Crash deep in a component after an API change</th><td>Response cast with as</td><td>Validate with a schema at the client</td></tr><tr><th scope="row">Type and validation rules disagree</th><td>Interface and validator written separately</td><td>z.infer from the schema</td></tr><tr><th scope="row">Wrong record updated</th><td>User id passed where order id expected</td><td>Branded id types</td></tr><tr><th scope="row">App starts, then crashes on a missing env var</th><td>No config validation</td><td>Parse env at startup</td></tr><tr><th scope="row">Form shows a generic error</th><td>parse throws on user input</td><td>safeParse with field errors</td></tr></tbody></table></div>
+  <p>Check at the edges, brand what can be confused, trust inside.</p>
+  
+  <h3>Structural versus nominal</h3><ul><li><b>Structural (TypeScript default).</b> Same shape, same type: UserId and OrderId strings are interchangeable.</li><li><b>Nominal (with brands).</b> A tag makes otherwise identical types incompatible.</li></ul>
+  <h3>What to measure</h3><ul><li>Validation failures per endpoint (spots contract drift early).</li><li>Number of <code>as</code> casts on external data (aim to zero).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> userId = <span class="s">'u_123'</span>;
+<span class="k">const</span> orderId = <span class="s">'o_987'</span>;
+console.<span class="f">log</span>(<span class="k">typeof</span> userId === <span class="k">typeof</span> orderId ? <span class="s">'both just strings at runtime'</span> : <span class="s">'different'</span>);</code></pre></div><p><b>You should see:</b> <code>both just strings at runtime</code>. Brands exist only in types, which is why they cost nothing at runtime.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains that types vanish at runtime, validates every boundary with schemas and derives types with z.infer, chooses parse or safeParse by context, brands confusable values created only through checks, and validates configuration at startup.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://zod.dev/" target="_blank" rel="noopener noreferrer">Zod Documentation</a></li><li><a href="https://zod.dev/api#branded-types" target="_blank" rel="noopener noreferrer">Zod: Brands</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Type Compatibility (structural typing)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>What parse does, written by hand in plain JavaScript:</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 3: Zod schemas with z.infer, branded ids, boundary validation and env checks</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { z } <span class="k">from</span> <span class="s">'zod'</span>;
+
+<span class="c">// 1. Branded ids: both are strings, but cannot be mixed up</span>
+<span class="k">export</span> <span class="k">const</span> UserId = z.<span class="f">string</span>().<span class="f">regex</span>(<span class="s">/^u_[a-z0-9]+$/</span>).brand&lt;<span class="s">'UserId'</span>&gt;();
+<span class="k">export</span> <span class="k">const</span> OrderId = z.<span class="f">string</span>().<span class="f">regex</span>(<span class="s">/^o_[a-z0-9]+$/</span>).brand&lt;<span class="s">'OrderId'</span>&gt;();
+<span class="k">export</span> <span class="k">type</span> UserId = z.<span class="k">infer</span>&lt;<span class="k">typeof</span> UserId&gt;;
+<span class="k">export</span> <span class="k">type</span> OrderId = z.<span class="k">infer</span>&lt;<span class="k">typeof</span> OrderId&gt;;
+
+<span class="c">// 2. One schema = runtime check + TypeScript type</span>
+<span class="k">export</span> <span class="k">const</span> OrderSchema = z.<span class="f">object</span>({
+  id: OrderId,
+  userId: UserId,
+  total: z.<span class="f">number</span>().<span class="f">nonnegative</span>(),
+  status: z.<span class="k">enum</span>([<span class="s">'pending'</span>, <span class="s">'paid'</span>, <span class="s">'shipped'</span>]),
+  createdAt: z.coerce.<span class="f">date</span>(),           <span class="c">// ISO string from JSON -&gt; Date</span>
+});
+<span class="k">export</span> <span class="k">type</span> Order = z.<span class="k">infer</span>&lt;<span class="k">typeof</span> OrderSchema&gt;;
+
+<span class="c">// 3. Validate at the boundary (API client)</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">getOrder</span>(orderId: OrderId): Promise&lt;Order&gt; {
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`/api/orders/${orderId}`</span>);
+  <span class="k">const</span> data: unknown = <span class="k">await</span> res.<span class="f">json</span>();
+  <span class="k">return</span> OrderSchema.<span class="f">parse</span>(data);       <span class="c">// throws with details if the contract broke</span>
+}
+
+<span class="c">// 4. User input: safeParse and field errors</span>
+<span class="k">const</span> SignupSchema = z.<span class="f">object</span>({
+  email: z.<span class="f">string</span>().<span class="f">email</span>(<span class="s">'Enter a valid email'</span>),
+  age: z.coerce.<span class="f">number</span>().<span class="f">int</span>().<span class="f">min</span>(<span class="n">16</span>, <span class="s">'You must be 16 or older'</span>),
+});
+<span class="k">export</span> <span class="k">function</span> <span class="f">validateSignup</span>(formData: FormData) {
+  <span class="k">const</span> result = SignupSchema.<span class="f">safeParse</span>(Object.<span class="f">fromEntries</span>(formData));
+  <span class="k">return</span> result.success
+    ? { ok: <span class="n">true</span> <span class="k">as</span> <span class="k">const</span>, data: result.data }
+    : { ok: <span class="n">false</span> <span class="k">as</span> <span class="k">const</span>, fieldErrors: result.error.<span class="f">flatten</span>().fieldErrors };
+}
+
+<span class="c">// 5. Brands stop mix-ups at compile time</span>
+declare <span class="k">const</span> someUserId: UserId;
+<span class="c">// getOrder(someUserId);   // Error: UserId is not assignable to OrderId</span>
+
+<span class="c">// 6. Validate environment variables at startup</span>
+<span class="k">export</span> <span class="k">const</span> env = z.<span class="f">object</span>({
+  DATABASE_URL: z.<span class="f">string</span>().<span class="f">url</span>(),
+  STRIPE_SECRET_KEY: z.<span class="f">string</span>().<span class="f">min</span>(<span class="n">1</span>),
+}).<span class="f">parse</span>(process.env);</code></pre></div>
+    
+    <div class="notes"><p><code>UserId</code> and <code>OrderId</code> are branded string schemas; their inferred types cannot be swapped even though both are strings.</p><p><code>OrderSchema</code> describes an order and <code>Order</code> is inferred from it, so the type always matches the check; <code>z.coerce.date()</code> turns the JSON string into a Date.</p><p><code>getOrder</code> treats the response as unknown and validates it with <code>parse</code>, so a broken API contract fails right there with a clear error.</p><p><code>validateSignup</code> uses <code>safeParse</code> for user input and returns field errors instead of throwing; <code>z.coerce.number()</code> converts the form string.</p><p>Calling <code>getOrder(someUserId)</code> is a compile error thanks to the brands.</p><p>Environment variables are validated once at startup, so a missing key fails fast.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Check, then return data or errors</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">parseProduct</span>(input) {
+  <span class="k">const</span> errors = [];
+  <span class="k">if</span> (<span class="k">typeof</span> input?.id !== <span class="s">'string'</span>) errors.<span class="f">push</span>(<span class="s">'id must be a string'</span>);
+  <span class="k">if</span> (<span class="k">typeof</span> input?.price !== <span class="s">'number'</span> || input.price &lt; <span class="n">0</span>) errors.<span class="f">push</span>(<span class="s">'price must be a non-negative number'</span>);
+  <span class="k">return</span> errors.length ? { success: <span class="n">false</span>, errors } : { success: <span class="n">true</span>, data: { id: input.id, price: input.price } };
+}
+console.<span class="f">log</span>(<span class="f">parseProduct</span>({ id: <span class="s">'p1'</span>, price: <span class="n">999</span> }));
+console.<span class="f">log</span>(<span class="f">parseProduct</span>({ id: <span class="n">42</span>, price: <span class="s">'999'</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ success: true, data: { id: 'p1', price: 999 } }
+{
+  success: false,
+  errors: [ 'id must be a string', 'price must be a non-negative number' ]
+}</samp></pre>
+    <div class="notes"><p>This is the shape safeParse returns; parse would throw on the second input instead.</p></div><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">3 of 3: A brand without Zod</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">type</span> UserId = string &amp; { <span class="k">readonly</span> __brand: <span class="s">'UserId'</span> };
+
+<span class="k">function</span> <span class="f">toUserId</span>(raw: string): UserId {
+  <span class="k">if</span> (!<span class="s">/^u_[a-z0-9]+$/</span>.<span class="f">test</span>(raw)) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Invalid user id'</span>);
+  <span class="k">return</span> raw <span class="k">as</span> UserId;   <span class="c">// the only allowed cast: right after the check</span>
+}
+
+<span class="k">function</span> <span class="f">loadUser</span>(id: UserId) { <span class="c">/* ... */</span> }
+<span class="f">loadUser</span>(<span class="f">toUserId</span>(<span class="s">'u_123'</span>));   <span class="c">// OK</span>
+<span class="c">// loadUser('u_123');          // Error: string is not a UserId</span></code></pre></div>
+    
+    <div class="notes"><p>The brand exists only in types; at runtime it is still a plain string.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ts-branded-zod">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does this compile but crash?</h4><p><b>Task:</b> <code>const p = (await res.json()) as Product; p.price.toFixed(2)</code> crashes with 'toFixed is not a function'. Why did TypeScript not warn?</p>
+      <details><summary>Show a hint</summary><p>What does as check?</p></details><details><summary>Show the answer</summary><p>as performs no runtime check; the API returned price as a string. Validate with a schema (and possibly coerce) instead.</p></details></div><div class="exercise"><h4>Exercise 2: parse or safeParse?</h4><p><b>Task:</b> Which would you use for a signup form, and which for a product API response?</p>
+      <details><summary>Show a hint</summary><p>Is invalid data expected or a bug?</p></details><details><summary>Show the answer</summary><p>safeParse for the form (expected mistakes, show field errors); parse for the API (a broken contract is a bug to report).</p></details></div><div class="exercise"><h4>Exercise 3: Prevent the mix-up</h4><p><b>Task:</b> A bug refunded the wrong order because a customer id was passed as the order id. How can types prevent it?</p>
+      <details><summary>Show a hint</summary><p>Both ids are strings.</p></details><details><summary>Show the answer</summary><p>Brand them: CustomerId and OrderId as distinct branded types, created only through validation, so swapping them is a compile error.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> TypeScript types validate data at runtime.</p><p><b>Reality:</b> Types are removed when compiling; only runtime code can check data.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>as User</code> is safe if the API is well documented.</p><p><b>Reality:</b> APIs change and return unexpected values; as checks nothing.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need separate interfaces and validators.</p><p><b>Reality:</b> z.infer derives the type from the schema, so there is one source.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Branded types slow down the app.</p><p><b>Reality:</b> Brands exist only in types and disappear at runtime.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Validate everywhere data is used.</p><p><b>Reality:</b> Validate once at the boundary; inside, trust the validated types.</p></div><h3>Mistakes to avoid</h3><ul><li>Casting external data with as.</li><li>Keeping a hand-written interface next to a schema.</li><li>Throwing on user input instead of returning field errors.</li><li>Creating branded values with casts scattered around the code.</li><li>Not validating environment variables.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>TypeScript types disappear at runtime, so casting outside data with as, like res.json() as User, checks nothing; if the API changes, bad data spreads until something crashes far away. I treat data entering the app as unknown and validate it at the boundary with a Zod schema: parse for API responses, where invalid data is a broken contract, and safeParse for user input, returning field errors. The type comes from the schema with z.infer, so the check and the type cannot drift, and schemas can coerce form strings and dates. TypeScript is structural, so a user id and an order id, both strings, are interchangeable by default; branded types add a compile-time tag, created via z.string().brand or a checking constructor, so passing the wrong id is a compile error with zero runtime cost. I also validate environment variables at startup so the app fails fast.</p><p>Close with: check at the edges, brand what can be confused, and trust the types inside.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the difference between z.input and z.infer?</summary><p>z.input is the type before transforms (for example a string), z.infer (z.output) is after (for example a Date).</p></details><details><summary>How do you share schemas with the backend?</summary><p>Put them in a shared package or generate both sides from an OpenAPI spec.</p></details><details><summary>Can brands be used without a library?</summary><p>Yes: an intersection with a unique tag property, created only through a checking function.</p></details><details><summary>Where should validation errors from APIs go?</summary><p>To logging or error tracking with details, plus a friendly fallback in the UI.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why is <code>as Product</code> unsafe for API data?</summary><h4>Answer</h4><p>It performs no runtime check; it only tells the compiler to trust you.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does z.infer do?</summary><h4>Answer</h4><p>Creates a TypeScript type from a Zod schema.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> When would you use safeParse instead of parse?</summary><h4>Answer</h4><p>When invalid data is expected, such as user input, and you want to handle errors without throwing.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What problem do branded types solve?</summary><h4>Answer</h4><p>Mixing up values with the same primitive type, such as different kinds of ids.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Do branded types exist at runtime?</summary><h4>Answer</h4><p>No, only in types.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name three boundaries where data should be validated.</summary><h4>Answer</h4><p>Any three of: API responses, form submissions, URL params, localStorage, postMessage, environment variables.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Types vanish at runtime; validate external data with schemas.</li><li>z.infer makes the schema the single source of type and check.</li><li>parse for contracts, safeParse for user input.</li><li>Brand confusable values; create them only through checks.</li><li>Validate env vars at startup.</li><li>Validate once at the boundary, trust inside.</li></ul><p><b>The one rule to remember:</b> Check at the door, brand what looks alike, trust what got in.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ts/unknown.html">What is the difference between any, unknown and never?</a> <span class="tag Easy">Easy</span></li><li><a href="../next/server-actions-route-handlers.html">Server Actions and Route Handlers: mutations, forms, validation and when to use which</a> <span class="tag Medium">Medium</span></li><li><a href="../ts/ts-types-from-values.html">Types from values: typeof, keyof, as const and satisfies</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/typescript">TypeScript</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ts-branded-zod">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ts/ts-typing-react.html"><small>Previous</small>Typing React: props, generic components, polymorphic components and hooks</a><a class="next" href="../ts/ts-conditional-mapped-types.html"><small>Next</small>Conditional, mapped and template-literal types, with infer</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

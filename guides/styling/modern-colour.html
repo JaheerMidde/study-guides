@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Colour in modern CSS: oklch, color-mix, light-dark() and dark mode · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/modern-colour">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/styling">Modern CSS &amp; Styling</a></li><li aria-current="page">modern-colour</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">modern-colour</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/colour">colour</a><a class="tag chip concept-chip" href="../../index.html#/tag/dark-mode">dark mode</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>Colour in modern CSS: oklch, color-mix, light-dark() and dark mode</h1>
+  <p class="lede">You will be able to build a colour palette with <code>oklch</code>, make hover and border colours with <code>color-mix()</code>, support dark mode with <code>color-scheme</code> and <code>light-dark()</code>, and avoid the flash of the wrong theme.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why would you use <code>oklch</code> instead of hex or HSL?</li><li>How do you implement dark mode?</li><li>How do you avoid the flash of the wrong theme?</li><li>What does <code>color-mix()</code> do?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want to know why <code>oklch</code> is easier to work with than hex or HSL, how dark mode really works (system setting, user choice, no flash), and that you check contrast.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>sRGB</dt><dd>The classic set of colours that all screens can show.</dd></div><div><dt>Wide gamut (P3)</dt><dd>A larger set of colours that many newer screens can show.</dd></div><div><dt>HSL</dt><dd>Hue, saturation and lightness. Easy to read, but its lightness does not match what we see.</dd></div><div><dt>oklch</dt><dd>Lightness, chroma and hue, made to match human sight.</dd></div><div><dt>Lightness (L)</dt><dd>How light a colour looks, from 0 to 1.</dd></div><div><dt>Chroma (C)</dt><dd>How strong a colour is. 0 is grey.</dd></div><div><dt>Hue (H)</dt><dd>The colour's place on the wheel, in degrees.</dd></div><div><dt>color-mix()</dt><dd>Mixes two colours in CSS.</dd></div><div><dt>color-scheme</dt><dd>Tells the browser which themes the page supports, so form fields and scroll bars match.</dd></div><div><dt>light-dark()</dt><dd>Takes two colours and uses the one for the current scheme.</dd></div><div><dt>prefers-color-scheme</dt><dd>A media query for the theme set in the user's system.</dd></div><div><dt>Contrast ratio</dt><dd>How different text and background are in brightness. Normal text needs at least 4.5 to 1.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A dimmer that tells the truth</h4><p>Imagine lamps of different colours with dimmers. With old dimmers, '50' is very bright for the yellow lamp and dark for the blue one. With new dimmers, '50' looks equally bright for every lamp, so you can plan a room without testing each one.</p>
+    <ul><li><b>Old dimmers</b> HSL: the same number looks different.</li><li><b>New dimmers</b> oklch: the same lightness looks similar.</li><li><b>Mixing light from two lamps</b> <code>color-mix()</code>.</li><li><b>Day and night settings</b> <code>light-dark()</code>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Choose a hue and a chroma for the brand<small>hue</small></div><div><b>2</b> Change only the lightness to get a scale<small>lightness scale</small></div><div><b>3</b> Give the colours meanings: surface, text, action<small>meanings</small></div><div><b>4</b> Set a light and a dark value for each meaning<small>two values</small></div><div><b>5</b> Check the contrast in both<small>contrast</small></div></div>
+    <figcaption>The scale comes first, the meanings second, and dark mode is only a second value for each meaning.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Hex codes such as <code>#2563eb</code> are hard to change by hand. You cannot see how to make one a little lighter. HSL looks easier, but its lightness is misleading: yellow and blue with the same 50% look completely different in brightness. <code>oklch(0.62 0.19 260)</code> fixes this. The first number is the lightness we see, the second is the strength, and the third is the hue. Keep the last two and change the first, and you have a scale that looks even. It can also describe the stronger colours of modern screens.</p><p>With <code>color-mix()</code> you can create related colours from one base: <code>color-mix(in oklch, var(--action), black 15%)</code> gives a darker hover colour, and mixing with <code>transparent</code> gives a soft background. If the brand colour changes, all the others follow.</p><p>Dark mode has three parts. First, tell the browser with <code>color-scheme: light dark</code>, so form fields, scroll bars and the default background match. Second, give every meaning two values with <code>light-dark(white, #111)</code>. Third, let users choose: system, light or dark. If their choice is stored in the browser, set it in a small script in the head before anything is shown. Otherwise the page flashes white first. Finally, dark mode is not inverted light mode. Use dark grey instead of pure black, lighter and less strong colours, and check the contrast again.</p><h3>Step 1: Build the scale in oklch</h3>
+      <p><b>What:</b> Keep hue and chroma, and change lightness in steps such as 0.95, 0.8, 0.6, 0.4. <b>Why:</b> The steps look even, so every brand colour can use the same plan.</p>
+      
+  
+  
+  
+  <h4>Ways to write a colour</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways to write a colour"><table>
+  <thead><tr><th scope="col">Format</th><th scope="col">Easy to change by hand?</th><th scope="col">Even lightness?</th><th scope="col">Beyond sRGB?</th></tr></thead>
+  <tbody><tr><th scope="row">Hex <code>#2563eb</code></th><td>No</td><td>No</td><td>No</td></tr><tr><th scope="row"><code>hsl(221 83% 53%)</code></th><td>Yes</td><td>No</td><td>No</td></tr><tr><th scope="row"><code>oklch(0.55 0.22 263)</code></th><td>Yes</td><td>Yes, approximately</td><td>Yes</td></tr></tbody></table></div>
+  <p>If a screen cannot show a strong oklch colour, the browser uses a close one it can show.</p><h3>Step 2: Derive the small variations</h3>
+      <p><b>What:</b> Use <code>color-mix()</code> for hover, borders and soft backgrounds. <b>Why:</b> You keep fewer fixed colours, and they change together.</p>
+      
+  
+  
+  
+  <h3>Step 3: Turn on color-scheme</h3>
+      <p><b>What:</b> <code>:root { color-scheme: light dark; }</code>. <b>Why:</b> The browser's own parts follow the theme, which <code>light-dark()</code> also needs.</p>
+      
+  
+  
+  
+  <h3>Step 4: Give meanings two values</h3>
+      <p><b>What:</b> <code>--surface: light-dark(white, oklch(0.2 0.01 260))</code>. <b>Why:</b> Components do not need to know about themes.</p>
+      
+  
+  
+  
+  <h3>Step 5: Add the user's choice</h3>
+      <p><b>What:</b> Set <code>color-scheme</code> to <code>light</code> or <code>dark</code> on the root, and store the choice. <b>Why:</b> Some people want a theme that is different from their system.</p>
+      
+  
+  
+  
+  <h4>Where does the theme come from?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where does the theme come from?"><table>
+  <thead><tr><th scope="col">Source</th><th scope="col">How</th><th scope="col">Wins over</th></tr></thead>
+  <tbody><tr><th scope="row">System setting</th><td><code>color-scheme: light dark</code></td><td>Nothing (the default)</td></tr><tr><th scope="row">User's choice</th><td><code>color-scheme: dark</code> on the root</td><td>The system</td></tr><tr><th scope="row">One section</th><td><code>color-scheme: dark</code> on that element</td><td>The page</td></tr></tbody></table></div>
+  <p><code>light-dark()</code> follows <code>color-scheme</code> in all three cases.</p><h3>Step 6: Prevent the flash, check contrast</h3>
+      <p><b>What:</b> Apply the stored choice in a small script in the head. Test both themes for contrast. <b>Why:</b> A white flash at night is unpleasant, and dark themes often have text that is too weak.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>How contrast is calculated, so you can check a pair of colours:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> lum = (hex) =&gt; {
+  <span class="k">const</span> [r, g, b] = hex.<span class="f">match</span>(<span class="s">/\w\w/g</span>).<span class="f">map</span>((x) =&gt; <span class="f">parseInt</span>(x, <span class="n">16</span>) / <span class="n">255</span>)
+    .<span class="f">map</span>((c) =&gt; (c &lt;= <span class="n">0.04045</span> ? c / <span class="n">12.92</span> : ((c + <span class="n">0.055</span>) / <span class="n">1.055</span>) ** <span class="n">2.4</span>));
+  <span class="k">return</span> <span class="n">0.2126</span> * r + <span class="n">0.7152</span> * g + <span class="n">0.0722</span> * b;
+};
+<span class="k">const</span> contrast = (a, b) =&gt; { <span class="k">const</span> [hi, lo] = [<span class="f">lum</span>(a), <span class="f">lum</span>(b)].<span class="f">sort</span>((x, y) =&gt; y - x); <span class="k">return</span> (hi + <span class="n">0.05</span>) / (lo + <span class="n">0.05</span>); };
+<span class="k">for</span> (<span class="k">const</span> grey <span class="k">of</span> [<span class="s">'999999'</span>, <span class="s">'767676'</span>, <span class="s">'555555'</span>]) {
+  <span class="k">const</span> ratio = <span class="f">contrast</span>(grey, <span class="s">'ffffff'</span>);
+  console.<span class="f">log</span>(<span class="s">'#'</span> + grey, ratio.<span class="f">toFixed</span>(<span class="n">2</span>), ratio &gt;= <span class="n">4.5</span> ? <span class="s">'ok'</span> : <span class="s">'too weak'</span>);
+}</code></pre>
+  <p class="muted">You should see:</p><pre class="result">#999999 2.85 too weak
+#767676 4.54 ok
+#555555 7.46 ok</pre><p>A popular light grey on white fails. Put a check like this in your tests for the main pairs.</p></div>
+  <div class="card"><p><b>What this gives you:</b> Colour scales that look even, themes without copies of components, and fewer colours to maintain.</p><p><b>What it does not:</b> <code>oklch</code> does not guarantee enough contrast. Similar lightness helps you plan, but you still have to check the ratio.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Colours in pairs</h3><p>Once you're comfortable with the functions, define colours by role in pairs, such as <code>surface</code> with <code>on-surface</code>. Contrast is then checked once for each pair.</p><h3>Older browsers</h3><p>Have a plan for older browsers: write a hex value first and the modern one after it, or let the build create the fallback.</p><h3>When the system replaces your colours</h3><p>Remember Windows high contrast mode (<code>forced-colors</code>). Borders and focus rings should still be visible when your colours are replaced.</p><h3>Meaning without colour</h3><p>Never use colour alone to show meaning. Add an icon or text for errors and success.</p><h3>Build a tiny palette</h3><ul><li><b>Scale.</b> One hue with four lightness steps in oklch.</li><li><b>Meanings.</b> Surface, text, action, and on-action.</li><li><b>Check.</b> Text on surface and on-action on action, in both themes.</li></ul>
+  <h4>Dark mode problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Dark mode problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">White flash when the page loads</th><td>The theme is set after React starts</td><td>A small script in the head, or a cookie read on the server</td></tr><tr><th scope="row">White form fields and scroll bars</th><td><code>color-scheme</code> is missing</td><td>Set it on <code>:root</code></td></tr><tr><th scope="row">Hydration warning about the theme</th><td>Server and browser show different HTML</td><td>Set only an attribute on <code>html</code>, and show the switch after mounting</td></tr><tr><th scope="row">Text glows or hurts to read</th><td>Pure white on pure black</td><td>Slightly softer colours</td></tr><tr><th scope="row">Logos disappear</th><td>Dark images on a dark surface</td><td><code>currentColor</code> in SVG, or a second image</td></tr></tbody></table></div>
+  <p>With a cookie the server already knows the theme, so there is no flash and no script.</p>
+  
+  <h3>Small useful functions</h3><ul><li><b>Soft background.</b> <code>color-mix(in oklch, var(--action) 12%, transparent)</code></li><li><b>Change one part.</b> <code>oklch(from var(--action) calc(l - 0.1) c h)</code> makes the colour darker.</li><li><b>Text that follows.</b> <code>currentColor</code> takes the text colour for icons and borders.</li></ul>
+  <h3>What to measure</h3><ul><li>Contrast of each main pair in both themes.</li><li>Number of fixed colours in the code.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> pick = (choice, system) =&gt; (choice === <span class="s">'light'</span> || choice === <span class="s">'dark'</span> ? choice : system);
+console.<span class="f">log</span>(<span class="f">pick</span>(<span class="s">'dark'</span>, <span class="s">'light'</span>), <span class="f">pick</span>(<span class="s">'system'</span>, <span class="s">'light'</span>), <span class="f">pick</span>(<span class="n">null</span>, <span class="s">'dark'</span>));</code></pre></div><p><b>You should see:</b> <code>dark light dark</code>. The user's choice wins, and everything else follows the system.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains why equal numbers look equal in oklch, derives colours with color-mix, uses color-scheme with light-dark, solves the flash, and checks contrast in both themes.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/oklch" target="_blank" rel="noopener noreferrer">MDN: oklch()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark" target="_blank" rel="noopener noreferrer">MDN: light-dark()</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener noreferrer">W3C: Understanding contrast (minimum)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Set the stored choice before the first paint:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: A palette with light and dark values</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* 1. Follow the system by default. The user can choose one. */</span>
+<span class="t">:root</span> { <span class="a">color-scheme</span>: light dark; }
+<span class="t">:root</span>[data-theme=<span class="s">&quot;light&quot;</span>] { <span class="a">color-scheme</span>: light; }
+<span class="t">:root</span>[data-theme=<span class="s">&quot;dark&quot;</span>]  { <span class="a">color-scheme</span>: dark; }
+
+<span class="c">/* 2. A scale: same hue, different lightness */</span>
+<span class="t">:root</span> {
+  <span class="a">--brand-300</span>: <span class="f">oklch</span>(<span class="n">0.80</span> <span class="n">0.10</span> <span class="n">260</span>);
+  <span class="a">--brand-600</span>: <span class="f">oklch</span>(<span class="n">0.52</span> <span class="n">0.19</span> <span class="n">260</span>);
+
+  <span class="c">/* 3. Meanings with two values: light, dark */</span>
+  <span class="a">--surface</span>:   <span class="f">light-dark</span>(white, <span class="f">oklch</span>(<span class="n">0.21</span> <span class="n">0.01</span> <span class="n">260</span>));
+  <span class="a">--text</span>:      <span class="f">light-dark</span>(<span class="f">oklch</span>(<span class="n">0.25</span> <span class="n">0.02</span> <span class="n">260</span>), <span class="f">oklch</span>(<span class="n">0.93</span> <span class="n">0.01</span> <span class="n">260</span>));
+  <span class="a">--action</span>:    <span class="f">light-dark</span>(<span class="f">var</span>(<span class="a">--brand-600</span>), <span class="f">var</span>(<span class="a">--brand-300</span>));
+  <span class="a">--on-action</span>: <span class="f">light-dark</span>(white, <span class="f">oklch</span>(<span class="n">0.21</span> <span class="n">0.01</span> <span class="n">260</span>));
+
+  <span class="c">/* 4. Derived: they follow automatically */</span>
+  <span class="a">--action-hover</span>: <span class="f">color-mix</span>(in oklch, <span class="f">var</span>(<span class="a">--action</span>), <span class="f">var</span>(<span class="a">--text</span>) <span class="n">15</span>%);
+  <span class="a">--action-soft</span>:  <span class="f">color-mix</span>(in oklch, <span class="f">var</span>(<span class="a">--action</span>) <span class="n">12</span>%, transparent);
+  <span class="a">--border</span>:       <span class="f">color-mix</span>(in oklch, <span class="f">var</span>(<span class="a">--text</span>) <span class="n">20</span>%, transparent);
+}
+
+body    { <span class="a">background</span>: <span class="f">var</span>(<span class="a">--surface</span>); <span class="a">color</span>: <span class="f">var</span>(<span class="a">--text</span>); }
+<span class="t">.button</span> { <span class="a">background</span>: <span class="f">var</span>(<span class="a">--action</span>); <span class="a">color</span>: <span class="f">var</span>(<span class="a">--on-action</span>); }
+<span class="t">.button</span>:hover { <span class="a">background</span>: <span class="f">var</span>(<span class="a">--action-hover</span>); }
+<span class="t">.note</span>   { <span class="a">background</span>: <span class="f">var</span>(<span class="a">--action-soft</span>); <span class="a">border</span>: <span class="n">1px</span> solid <span class="f">var</span>(<span class="a">--border</span>); }
+
+<span class="c">/* Windows high contrast: keep the shape visible */</span>
+<span class="k">@media</span> (<span class="a">forced-colors</span>: active) { <span class="t">.button</span> { <span class="a">border</span>: <span class="n">1px</span> solid ButtonText; } }</code></pre></div>
+    
+    <div class="notes"><p><code>color-scheme: light dark</code> follows the system. The <code>data-theme</code> attribute replaces it with the user's choice.</p><p>Both brand colours share the hue 260. Only lightness and strength are different.</p><p><code>light-dark()</code> picks a value from the active scheme, so each meaning is written once.</p><p>Hover, soft and border colours come from other tokens. Mixing with the text colour makes the hover darker in the light theme and lighter in the dark one.</p><p>In high contrast mode the system removes backgrounds, so the button gets a border.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 2: No flash of the wrong theme</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;head</span>&gt;
+  <span class="t">&lt;script</span>&gt;
+    // Small and blocking on purpose: it runs before anything is shown
+    try {
+      const t = localStorage.getItem(<span class="s">'theme'</span>);
+      if (t === <span class="s">'light'</span> || t === <span class="s">'dark'</span>) document.documentElement.dataset.theme = t;
+    } catch {}
+  <span class="t">&lt;/script</span>&gt;
+  <span class="t">&lt;link</span> <span class="a">rel</span>=<span class="s">&quot;stylesheet&quot;</span> <span class="a">href</span>=<span class="s">&quot;/styles.css&quot;</span> /&gt;
+<span class="t">&lt;/head</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>With a Content Security Policy, this inline script needs a nonce or a hash.</p><p>If the server can read a cookie, it can write the attribute itself, and you need no script.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/modern-colour">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Make a hover colour</h4><p><b>Task:</b> Write a hover colour that is 10% darker than <code>--action</code>, without a new fixed colour.</p>
+      <details><summary>Show a hint</summary><p>Which function mixes colours?</p></details><details><summary>Show the answer</summary><p><code>color-mix(in oklch, var(--action), black 10%)</code></p></details></div><div class="exercise"><h4>Exercise 2: White scroll bars</h4><p><b>Task:</b> Your dark theme looks right, but form fields and scroll bars are white. What is missing?</p>
+      <details><summary>Show a hint</summary><p>Who draws them?</p></details><details><summary>Show the answer</summary><p><code>color-scheme: dark</code>. The browser draws these parts and needs to know the theme.</p></details></div><div class="exercise"><h4>Exercise 3: Find the flash</h4><p><b>Task:</b> The theme is read from <code>localStorage</code> inside <code>useEffect</code>. What will users see?</p>
+      <details><summary>Show a hint</summary><p>When does an effect run?</p></details><details><summary>Show the answer</summary><p>First the default theme, then a jump to their choice. Set it in a script in the head, or on the server with a cookie.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Dark mode means inverting the colours.</p><p><b>Reality:</b> It needs its own values: softer contrast, lighter accents and no pure black.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> HSL lightness shows how light a colour looks.</p><p><b>Reality:</b> Yellow and blue at 50% look very different. oklch is much closer.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> oklch guarantees good contrast.</p><p><b>Reality:</b> It makes planning easier. You still measure the ratio.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>light-dark()</code> reads the system setting.</p><p><b>Reality:</b> It follows <code>color-scheme</code>, which may follow the system or the user's choice.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Colours outside sRGB break old screens.</p><p><b>Reality:</b> The browser shows the closest colour it can.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>color-scheme</code>.</li><li>Setting the theme after the page is visible.</li><li>Checking contrast only in the light theme.</li><li>Showing errors with red alone.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I like oklch because its numbers match what we see. If I keep hue and chroma and change lightness, I get an even scale, while in HSL yellow and blue at fifty percent look completely different. It can also describe the wider colours of new screens. For hover, borders and soft backgrounds I use color-mix, so they follow when the brand colour changes. For dark mode I set color-scheme to light dark, so form fields and scroll bars match, and give each semantic token two values with light-dark. Components don't know about themes. By default we follow the system, and a user's choice wins by setting color-scheme on the root. To avoid a white flash, the choice must be applied before the first paint, with a small script in the head or a cookie the server reads. Dark mode isn't inverted light mode, so I pick softer values and check the contrast again: at least 4.5 to 1 for normal text. And I never show meaning by colour alone.</p><p>Show the two-value token. It explains the whole dark mode design in one line.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What about browsers without <code>light-dark()</code>?</summary><p>Use tokens with a media query and an attribute selector. The components stay the same.</p></details><details><summary>How do you handle images in dark mode?</summary><p>Use <code>picture</code> with a dark source, <code>currentColor</code> in SVG icons, or slightly lower brightness.</p></details><details><summary>Why mix <code>in oklch</code> and not <code>in srgb</code>?</summary><p>Mixes often look more even. For opposite hues, <code>in oklab</code> avoids surprising colours in between.</p></details><details><summary>What contrast do large text and icons need?</summary><p>At least 3 to 1 for large text and for parts of controls.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What do the three numbers in oklch mean?</summary><h4>Answer</h4><p>Lightness, chroma (strength) and hue.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>light-dark()</code> depend on?</summary><h4>Answer</h4><p>The <code>color-scheme</code> of the element.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How do you create an even colour scale?</summary><h4>Answer</h4><p>Keep hue and chroma, and change the lightness in oklch.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which contrast does normal text need?</summary><h4>Answer</h4><p>At least 4.5 to 1.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you avoid the flash of the wrong theme?</summary><h4>Answer</h4><p>Apply the choice before the first paint, with a small head script or a cookie on the server.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which property makes form fields dark?</summary><h4>Answer</h4><p><code>color-scheme</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>oklch: lightness you can trust.</li><li><code>color-mix()</code> for hover, soft and border colours.</li><li><code>color-scheme</code> plus <code>light-dark()</code> for themes.</li><li>Set the theme before the first paint, and check contrast twice.</li><li>Dark mode needs its own values.</li><li>Never rely on colour alone.</li></ul><p><b>The one rule to remember:</b> Plan colours by how light they look, give each meaning two values, and measure the contrast.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../styling/custom-properties-tokens.html">CSS custom properties, @property and design tokens</a> <span class="tag Medium">Medium</span></li><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../styling/container-queries.html">Media queries or container queries?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/modern-colour">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../styling/styling-approaches.html"><small>Previous</small>Styling approaches compared: CSS Modules, Tailwind, CSS-in-JS and zero-runtime CSS</a><a class="next" href="../styling/css-animation.html"><small>Next</small>CSS animation and transitions: what is cheap, FLIP, WAAPI and View Transitions</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

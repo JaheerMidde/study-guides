@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Add offline support with a service worker: which caching strategy for which request · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/service-worker-caching-strategies">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">service-worker-caching-strategies</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">service-worker-caching-strategies</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/offline">offline</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser">browser</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Add offline support with a service worker: which caching strategy for which request</h1>
+  <p class="lede">You will be able to pick the <b>exact right Service Worker caching strategy</b> for every request type — <b>Cache-First (hashed assets), Network-First (HTML navigations), Stale-While-Revalidate (feeds/avatars), Network-Only (payments/auth)</b> — plus <b>versioned cache cleanup, <code>skipWaiting</code> safe updates, and offline fallbacks</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Which <b>Service Worker caching strategy</b> should you use for hashed JS/CSS, HTML navigations, API reads, and mutations?</li><li>How do you <b>safely roll out a new Service Worker version</b> without breaking open tabs?</li><li>What happens if you accidentally cache <b>authenticated user responses</b> on a shared device?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Must-know offline &amp; PWA design topic. Interviewers specifically check: <b>mapping each URL type to the right strategy</b>, <b>NEVER cache-firsting <code>index.html</code> or <code>/payments</code></b>, <b>evicting old caches on <code>activate</code></b>, <b>avoiding <code>skipWaiting</code> mid-session chunk crashes</b>, and <b>HTTPS + scope rules</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Service Worker (SW)</dt><dd>Programmable <b>network proxy</b> running in a background thread (HTTPS required) intercepting <code>fetch</code> events for its scope.</dd></div><div><dt>Cache-First</dt><dd>Return cached copy immediately; hit network only on miss. <b>Perfect for immutable hashed JS/CSS/fonts.</b></dd></div><div><dt>Network-First</dt><dd>Try network first (with timeout), fall back to cache if offline. <b>Perfect for HTML navigations &amp; fresh data.</b></dd></div><div><dt>Stale-While-Revalidate (SWR)</dt><dd>Return cached copy <b>instantly</b>, <em>and</em> fetch fresh copy in the background to update cache. <b>Great for avatars/non-critical APIs.</b></dd></div><div><dt>Network-Only</dt><dd>Never touch Cache API (auth, checkout, bank balance, <code>POST</code>/<code>DELETE</code> mutations).</dd></div><div><dt>Cache-Only</dt><dd>Serve strictly from precache (e.g., bundled <code>offline.html</code> fallback page).</dd></div><div><dt>Precaching</dt><dd>Downloading the tiny app shell + <code>offline.html</code> during the SW <b><code>install</code></b> event.</dd></div><div><dt><code>activate</code> cleanup</dt><dd>Deleting <b>old versioned caches</b> (<code>v1</code> → <code>v2</code>) during <code>activate</code> so disk quota doesn't fill forever.</dd></div><div><dt><code>skipWaiting()</code> trap</dt><dd>Forcing a new SW to take over <b>mid-session</b> — old open HTML can request chunks mismatched with new precache.</dd></div><div><dt>Offline fallback</dt><dd>Returning a friendly precached <b><code>/offline.html</code></b> (or cached state + banner) when a navigation fails offline.</dd></div><div><dt>Opaque response</dt><dd>Cross-origin <code>no-cors</code> response (<code>status: 0</code>) — browser <b>pads quota usage heavily</b> (up to MBs per tiny image) — avoid caching blindly.</dd></div><div><dt>Background Sync</dt><dd>Queuing failed offline <code>POST</code>s in <b>IndexedDB</b> and replaying once connectivity returns (fallback to manual <code>online</code> retry on Safari).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A smart mailroom clerk standing between your tab and the internet</h4><p>You hand the clerk a different rulebook depending on <b>how fast each item expires</b>.</p>
+    <ul><li><b>Cache-First (<code>app.a9f3.js</code>)</b> A <b>published hardcover book</b> with edition hash stamped on the cover — never changes, pull straight off the shelf.</li><li><b>Network-First (<code>index.html</code>)</b> <b>Today's newspaper</b> — check the newsstand first; read yesterday's copy <em>only</em> if the truck didn't arrive.</li><li><b>SWR (user avatar / feed)</b> Hand over the <b>current photo instantly</b>, while ordering a fresh print in the background for next time.</li><li><b>Network-Only (<code>/checkout</code>)</b> <b>Live bank transfer</b> — NEVER replay an old receipt.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Hashed JS/CSS/fonts</b> (<code>/assets/*.a9f3.js</code>) → <b>Cache-First</b> (immutable)<small>Cache-First (hashed)</small></div><div><b>2</b> <b>HTML navigations</b> (<code>req.mode === 'navigate'</code>) → <b>Network-First</b> → fallback <b><code>/offline.html</code></b>.<small>Network-First (HTML)</small></div><div><b>3</b> <b>Semi-fresh reads</b> (avatars, catalog, profile) → <b>Stale-While-Revalidate</b> (cap size + TTL)<small>SWR (avatars/API)</small></div><div><b>4</b> <b>Auth, payments, <code>POST</code>/<code>PUT</code>/<code>DELETE</code></b> → <b>Network-Only</b> (+ IndexedDB outbox if offline edits)<small>Network-Only (auth)</small></div><div><b>5</b> <b>Lifecycle:</b> <b><code>install</code></b> precache → prompt <em>'Update ready · Refresh'</em> (avoid reckless <code>skipWaiting</code>!) → <b><code>activate</code></b> deletes old caches.<small>Logout wipe</small></div></div>
+    <figcaption><b>Match strategy to mutability:</b> immutable assets = <b>Cache-First</b>, HTML = <b>Network-First</b>, fast semi-fresh reads = <b>SWR</b>, mutations/secrets = <b>Network-Only</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A <b>Service Worker</b> sits between your app and the network over <b>HTTPS</b> (<code>localhost</code> allowed in dev), intercepting requests via the <b>Cache API</b>. The #1 skill interviewers test is <b>never applying one blanket rule to every URL</b> — match each request to its exact caching strategy.</p><p><b>(1) Cache-First</b> for <b>content-hashed static assets</b> (<code>/app.8f2a.js</code>, fonts, versioned icons) — because the URL changes whenever content changes. <b>(2) Network-First</b> (with a short timeout + <code>offline.html</code> fallback) for <b>HTML navigations</b> so users always receive the newest release when online. <b>(3) Stale-While-Revalidate</b> for <b>avatars, docs, or non-critical JSON</b> where instant paint beats millisecond freshness. <b>(4) Network-Only</b> for <b>auth, payments, private health/banking APIs, and <code>POST</code>/<code>DELETE</code></b> (note Cache API only stores <b><code>GET</code></b> requests anyway).</p><p>Nail the <b>two hard operational rules</b>: <b>(a) Safe SW updates</b> — by default a new SW waits until all tabs close, which prevents old tabs from breaking. Avoid blindly calling <code>skipWaiting()</code> mid-session; instead show a calm <b>'New version available — Refresh'</b> banner that posts <code>{ type: 'SKIP_WAITING' }</code> and reloads cleanly. <b>(b) Cleanup &amp; privacy</b> — version your cache names (<code>app-v2</code>), delete old caches on <code>activate</code>, enforce max entry counts (LRU) so you don't blow disk quota, and <b>wipe user-specific caches on logout</b>.</p><h3>Step 1: Register over HTTPS (and never cache <code>sw.js</code>!)</h3>
+      <p><b>What:</b> Serve <code>sw.js</code> with <b><code>Cache-Control: no-cache</code></b> (or <code>max-age=0</code>) so browsers always check for SW updates. <b>Why:</b> If you cache <code>sw.js</code> for a year, you <b>permanently brick your ability to ship updates</b> to users.</p>
+      
+  
+  
+  
+  <h3>Step 2: Precache the tiny app shell &amp; <b><code>offline.html</code></b> on <code>install</code></h3>
+      <p><b>What:</b> Cache versioned essentials only (avoid precaching 50 MB of images on first load — kills mobile data). <b>Why:</b> Guarantees a helpful offline screen even on the very first dropped train ride.</p>
+      
+  
+  
+  
+  <h3>Step 3: Route every <code>fetch</code> to the <b>right caching strategy</b></h3>
+      <p><b>What:</b> Hashed assets → <b>Cache-First</b>. Navigations → <b>Network-First</b> (+ <code>/offline.html</code>). Avatars/catalog → <b>SWR</b>. Auth/mutations → <b>Network-Only</b>. <b>Why:</b> Zero stale HTML bugs, zero cached payment traps, lightning-fast repeat visits.</p>
+      
+  
+  
+  
+  <h4>Which caching strategy for which request?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which caching strategy for which request?"><table>
+  <thead><tr><th scope="col">Request type</th><th scope="col">Strategy</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Hashed JS/CSS/fonts (<code>/main.a9f3.js</code>)</th><td><b>Cache-First</b></td><td>URL hash makes it immutable — instant 0 ms load.</td></tr><tr><th scope="row">HTML navigation (<code>/</code> , <code>/docs</code>)</th><td><b>Network-First</b> → <code>offline.html</code></td><td>Always fresh release online; offline fallback</td></tr><tr><th scope="row">Avatars, icons, non-critical catalog</th><td><b>Stale-While-Revalidate</b></td><td>Instant render + silent background update</td></tr><tr><th scope="row">Auth, payments, sensitive balance</th><td><b>Network-Only</b></td><td>Must never serve stale or leak across users</td></tr><tr><th scope="row"><code>POST</code> / <code>PUT</code> / <code>DELETE</code> mutations</th><td><b>Network-Only</b> (+ IndexedDB outbox)</td><td>Cache API only supports <code>GET</code> requests.</td></tr></tbody></table></div>
+  <p>Always <b>clone</b> <code>res.clone()</code> before storing in Cache API — a <code>Response</code> body stream can only be consumed <b>once</b>.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test this pure <b>request → strategy router</b> matching every URL shape cleanly:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">pickStrategy</span>({ method, mode, path, sensitive }) {
+  <span class="k">if</span> (method !== <span class="s">'GET'</span> || sensitive) <span class="k">return</span> <span class="s">'network-only'</span>;
+  <span class="k">if</span> (mode === <span class="s">'navigate'</span>) <span class="k">return</span> <span class="s">'network-first'</span>;
+  <span class="k">if</span> (<span class="s">/\.[0-9a-f]{8,}\.(js|css|woff2?)$/i</span>.<span class="f">test</span>(path)) <span class="k">return</span> <span class="s">'cache-first'</span>;
+  <span class="k">return</span> <span class="s">'stale-while-revalidate'</span>;
+}
+console.<span class="f">log</span>(<span class="s">'HTML:'</span>, <span class="f">pickStrategy</span>({ method: <span class="s">'GET'</span>, mode: <span class="s">'navigate'</span>, path: <span class="s">'/app'</span>, sensitive: <span class="n">false</span> }));
+console.<span class="f">log</span>(<span class="s">'JS:'</span>, <span class="f">pickStrategy</span>({ method: <span class="s">'GET'</span>, mode: <span class="s">'cors'</span>, path: <span class="s">'/app.1234abcd.js'</span>, sensitive: <span class="n">false</span> }));
+console.<span class="f">log</span>(<span class="s">'POST:'</span>, <span class="f">pickStrategy</span>({ method: <span class="s">'POST'</span>, mode: <span class="s">'cors'</span>, path: <span class="s">'/api/pay'</span>, sensitive: <span class="n">true</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">HTML: network-first
+JS: cache-first
+POST: network-only</pre><p>One crisp router guarantees every request hits its exact safe strategy — <b>zero accidental cached <code>POST</code>s or stale HTML</b>.</p></div>
+  <p><b>Trade-off:</b> Remember to also check <b><code>res.ok</code></b> before saving into Cache API.</p><h3>Step 4: Check <b><code>res.ok</code></b> before writing to cache</h3>
+      <p><b>What:</b> Only store valid responses (<code>res.status === 200</code> and non-opaque <code>res.type === 'basic'</code> / <code>'cors'</code>) — never cache <code>404</code>/<code>500</code> errors. <b>Why:</b> Caching a single transient <code>500</code> page makes the app appear <b>broken forever</b> even after servers recover.</p>
+      
+  
+  
+  
+  <h3>Step 5: Handle <b>updates gracefully</b> without <code>skipWaiting()</code> traps</h3>
+      <p><b>What:</b> Wait for user click on a <b>'New version ready — Refresh'</b> toast, post <code>SKIP_WAITING</code>, then reload on <code>controllerchange</code>. <b>Why:</b> Prevents half-old/half-new JS bundles crashing mid-checkout.</p>
+      
+  
+  
+  
+  <h3>Step 6: Delete old caches on <b><code>activate</code></b> + wipe private data on logout</h3>
+      <p><b>What:</b> Purge caches whose key isn't in <code>ALLOWLIST</code>; cap dynamic caches (e.g. max 60 images); clear user API caches on sign-out. <b>Why:</b> Prevents disk bloat, quota eviction, and data leaks on shared laptops.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Instant repeat loads, graceful offline browsing, and safe versioned deployments.</p><p><b>What it does not:</b> Service Workers do <b>NOT</b> cache <code>POST</code> bodies or run across HTTP — use <b>IndexedDB</b> for offline write queues.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The <code>skipWaiting()</code> + <code>clients.claim()</code> mid-session crash trap</h3><p><b>Use Workbox instead of hand-rolling edge cases:</b> Google's <b>Workbox</b> (<code>vite-plugin-pwa</code>) solves revisioning, <code>ExpirationPlugin</code> (LRU caps), <code>CacheableResponsePlugin</code> (<code>statuses: [200]</code>), and navigation preload out of the box.</p><h3>Workbox <code>ExpirationPlugin</code> &amp; avoiding opaque-response quota bloat</h3><p><b>Never cache <code>sw.js</code> itself:</b> <code>Cache-Control: no-cache</code> on <code>/sw.js</code> — and keep a <b>kill-switch SW</b> playbook ready (a tiny SW that unregisters itself &amp; wipes caches) in case a broken SW ever ships.</p><h3>4-rule SW strategy map</h3><ul><li><b>Immutable hashed files.</b> <b>Cache-First</b> (fastest possible load).</li><li><b>HTML navigations.</b> <b>Network-First</b> + precached <b><code>offline.html</code></b>.</li><li><b>Semi-fresh / Auth.</b> <b>SWR</b> for avatars/catalog; <b>Network-Only</b> for auth, payments &amp; writes.</li></ul><h3>Kill-switch Service Worker recovery playbook</h3><p><b><code>res.clone()</code> trap:</b> a Fetch <code>Response</code> stream is single-use — calling <code>cache.put(req, res)</code> <em>and</em> returning <code>res</code> crashes unless you store <b><code>res.clone()</code></b>.</p><h3>Offline write queues (IndexedDB outbox vs Background Sync)</h3><p><b>Shared devices &amp; privacy:</b> never cache authenticated <code>/api/me</code> responses without <b>explicitly wiping that cache on logout</b> — and remember users can view cached bytes in DevTools.</p>
+  <h4>Service Worker production checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Service Worker production checklist"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Rule</th><th scope="col">Prevents</th></tr></thead>
+  <tbody><tr><th scope="row"><code>sw.js</code> header</th><td><code>Cache-Control: no-cache</code></td><td>Un-updatable bricked SW</td></tr><tr><th scope="row">Writing to cache</th><td>Check <code>res.ok</code> + <code>res.clone()</code></td><td>Cached <code>500</code>s &amp; stream errors</td></tr><tr><th scope="row">Updates</th><td>Prompt <b>'Refresh'</b> (skip blind <code>skipWaiting</code>)</td><td>Old tab / new chunk crashes</td></tr><tr><th scope="row">Storage cap</th><td>Versioned cache + <code>activate</code> cleanup + LRU</td><td>Quota bloat &amp; eviction</td></tr><tr><th scope="row">Security</th><td>Skip auth/payments + wipe on logout</td><td>Shared-device data leaks</td></tr></tbody></table></div>
+  <p>Keep a <b>kill-switch SW</b> ready to unregister &amp; purge caches if a bad release goes out.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Caching <code>status: 0</code> opaque responses.</b> Cross-origin <code>no-cors</code> responses count as <b>several MB each</b> in browser quota padding (preventing size sniffing) — avoid caching them blindly.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools check:</b> Application → <b>Service Workers</b> (check <code>Update on reload</code> in dev, <code>Offline</code> toggle) + <b>Cache Storage</b> sizes.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">if</span> (res &amp;&amp; res.status === <span class="n">200</span> &amp;&amp; res.<span class="k">type</span> === <span class="s">'basic'</span>) {
+  <span class="k">const</span> copy = res.<span class="f">clone</span>();
+  cache.<span class="f">put</span>(req, copy);
+}</code></pre></div><p><b>You should see:</b> Checks <b><code>status === 200</code></b>, avoids opaque bloat (<code>basic</code>), and clones before caching!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers map <b>exact URL types to strategies</b>, protect <b><code>sw.js</code> with <code>no-cache</code></b>, guard <b><code>res.ok</code> + <code>res.clone()</code></b>, avoid <b>blind <code>skipWaiting()</code></b>, prevent <b>opaque-response quota bloat</b>, <b>wipe caches on logout</b>, and keep a <b>kill-switch SW</b> handy.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API" target="_blank" rel="noopener noreferrer">MDN: Service Worker API</a></li><li><a href="https://developer.chrome.com/docs/workbox/caching-strategies-overview" target="_blank" rel="noopener noreferrer">web.dev: Service Worker Caching Strategies (Workbox)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Cache" target="_blank" rel="noopener noreferrer">MDN: Cache API</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the <b>safe update flow</b> (<code>SKIP_WAITING</code> on user click) vs blind <code>skipWaiting()</code>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Service Worker strategy router skeleton</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Focused SW fetch handler skeleton (matches strategy to request type)</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">handleFetch</span>(req, cacheName = <span class="s">&quot;app-v1&quot;</span>) {
+  <span class="k">const</span> url = <span class="k">new</span> <span class="f">URL</span>(req.url);
+  <span class="k">if</span> (req.method !== <span class="s">&quot;GET&quot;</span> || url.pathname.<span class="f">startsWith</span>(<span class="s">&quot;/api/auth&quot;</span>)) {
+    <span class="k">return</span> <span class="f">fetch</span>(req); <span class="c">// Network-Only!</span>
+  }
+  <span class="k">const</span> cache = <span class="k">await</span> caches.<span class="f">open</span>(cacheName);
+  <span class="k">if</span> (req.mode === <span class="s">&quot;navigate&quot;</span>) {
+    <span class="k">try</span> {
+      <span class="k">const</span> fresh = <span class="k">await</span> <span class="f">fetch</span>(req);
+      <span class="k">if</span> (fresh.ok) cache.<span class="f">put</span>(req, fresh.<span class="f">clone</span>());
+      <span class="k">return</span> fresh;
+    } <span class="k">catch</span> {
+      <span class="k">return</span> (<span class="k">await</span> cache.<span class="f">match</span>(req)) || (<span class="k">await</span> cache.<span class="f">match</span>(<span class="s">&quot;/offline.html&quot;</span>));
+    }
+  }
+  <span class="c">// Hashed static asset -&gt; Cache-First</span>
+  <span class="k">const</span> cached = <span class="k">await</span> cache.<span class="f">match</span>(req);
+  <span class="k">if</span> (cached) <span class="k">return</span> cached;
+  <span class="k">const</span> fresh = <span class="k">await</span> <span class="f">fetch</span>(req);
+  <span class="k">if</span> (fresh.ok &amp;&amp; fresh.<span class="k">type</span> === <span class="s">&quot;basic&quot;</span>) cache.<span class="f">put</span>(req, fresh.<span class="f">clone</span>());
+  <span class="k">return</span> fresh;
+}
+console.<span class="f">log</span>(<span class="k">typeof</span> handleFetch);</code></pre></div>
+    
+    <div class="notes"><p>Skips non-<code>GET</code> and <code>/api/auth</code> immediately (<b>Network-Only</b>).</p><p>HTML navigations try <b>Network-First</b> and fall back to cached page or <b><code>/offline.html</code></b> when offline.</p><p>Static assets check <b>Cache-First</b> and always <b><code>fresh.clone()</code></b> after confirming <code>fresh.ok &amp;&amp; fresh.type === 'basic'</code>.</p><p>In real apps add <b><code>activate</code></b> cache cleanup, <b>SWR</b> for avatars/catalog, and <b>Workbox</b> LRU expiration.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Activate event: safely delete old cache versions</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">cachesToDelete</span>(existingKeys, keepKey) {
+  <span class="k">return</span> existingKeys.<span class="f">filter</span>(k =&gt; k !== keepKey);
+}
+console.<span class="f">log</span>(<span class="f">cachesToDelete</span>([<span class="s">'app-v1'</span>, <span class="s">'app-v2'</span>, <span class="s">'img-v1'</span>], <span class="s">'app-v2'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[ 'app-v1', 'img-v1' ]</samp></pre>
+    <div class="notes"><p>Run <code>Promise.all(cachesToDelete(...).map(k =&gt; caches.delete(k)))</code> inside <b><code>activate</code></b> so old builds never hog disk.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/service-worker-caching-strategies">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is <b>Cache-First</b> disastrous for <code>index.html</code>?</h4><p><b>Task:</b> What happens after you deploy a new build with new hashed JS filenames?</p>
+      <details><summary>Show a hint</summary><p>Stale HTML references old chunks.</p></details><details><summary>Show the answer</summary><p>Users get trapped on <b>old <code>index.html</code> forever</b>, loading old code (or hitting <code>404</code> on deleted chunks). Use <b>Network-First</b> for HTML.</p></details></div><div class="exercise"><h4>Exercise 2: Why must <code>/sw.js</code> itself be served with <code>Cache-Control: no-cache</code>?</h4><p><b>Task:</b> What happens if a CDN caches <code>/sw.js</code> for 1 year?</p>
+      <details><summary>Show a hint</summary><p>Stuck update check.</p></details><details><summary>Show the answer</summary><p>Browsers never see your new Service Worker for up to a year — <b>permanently trapping users</b> on the old build.</p></details></div><div class="exercise"><h4>Exercise 3: Why call <code>res.clone()</code> before <code>cache.put(req, res)</code>?</h4><p><b>Task:</b> What happens to a Fetch <code>Response</code> body after reading it once?</p>
+      <details><summary>Show a hint</summary><p>Single-use stream.</p></details><details><summary>Show the answer</summary><p>A <code>Response</code> body stream can only be <b>consumed once</b> — cloning lets both the cache <em>and</em> the browser page read it.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Use Cache-First for everything to make your site instant.</p><p><b>Reality:</b> False — freezes HTML, stale APIs, and can leak sensitive data. <b>Match strategy per route</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Always call <code>self.skipWaiting()</code> in <code>install</code>.</p><p><b>Reality:</b> False — hijacking live tabs mid-session can cause <b>version mismatch crashes</b>. Prompt <code>'Refresh'</code> instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cache API supports caching <code>POST</code> mutations offline.</p><p><b>Reality:</b> False — Cache API only caches <b><code>GET</code></b>. Use <b>IndexedDB outbox</b> for offline writes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Caching <code>res</code> without checking <code>res.ok</code> is fine.</p><p><b>Reality:</b> False — permanently caches transient <b><code>500</code> / <code>404</code></b> error pages.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Service Workers work over plain <code>http://</code> in production.</p><p><b>Reality:</b> False — <b>HTTPS required</b> (<code>localhost</code> exempted for local dev).</p></div><h3>Mistakes to avoid</h3><ul><li>Caching <code>/sw.js</code> with long <code>max-age</code>.</li><li>Caching sensitive <code>/api/me</code> responses without wiping them on logout.</li><li>Forgetting <code>res.clone()</code> or forgetting to check <code>res.ok</code>.</li><li>Skipping old-cache cleanup inside the <code>activate</code> event.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>A Service Worker is a programmable HTTPS network proxy backed by the Cache API, and the key is picking the right strategy per request type. Hashed static assets like JS, CSS, and fonts are immutable, so I use Cache-First. HTML navigations use Network-First with a precached offline.html fallback so users always get fresh releases when online. Avatars and non-critical reads use Stale-While-Revalidate for instant display plus silent updates. Auth, payments, sensitive user data, and all POST/PUT/DELETE mutations stay strictly Network-Only — using an IndexedDB outbox for offline writes since the Cache API only supports GET. Operationally, I serve sw.js with Cache-Control: no-cache, check res.ok and clone responses before caching, clean up old cache versions in activate, wipe user caches on logout, and avoid reckless skipWaiting mid-session by prompting users with a 'New version — Refresh' banner.</p><p>In real projects I usually reach for Workbox for LRU expiration and safe status caching, avoid caching opaque cross-origin responses that inflate quota, and keep a kill-switch SW playbook ready if a bad release ever ships.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why avoid caching <b><code>status: 0</code> opaque responses</b> blindly?</summary><p>Browsers pad opaque response storage sizes heavily (often megabytes per tiny file) to prevent cross-origin size-sniffing attacks.</p></details><details><summary>What is a <b>kill-switch Service Worker</b>?</summary><p>A tiny emergency <code>/sw.js</code> that calls <code>unregister()</code> and deletes all Cache Storage entries — rescuing users if a broken SW ships.</p></details><details><summary>How do you handle <b>offline <code>POST</code>s</b>?</summary><p>Queue payloads with an <code>Idempotency-Key</code> in <b>IndexedDB</b> and replay on <code>online</code> (or Background Sync API where supported — Safari needs the <code>online</code> fallback).</p></details><details><summary>Where do you clean up <b><code>app-v1</code></b> after shipping <b><code>app-v2</code></b>?</summary><p>Inside the <b><code>activate</code></b> lifecycle event (not <code>install</code> — old tabs may still need <code>app-v1</code> while waiting).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which strategy fits <b>content-hashed JS/CSS</b> (<code>/app.8f2a.js</code>)?</summary><h4>Answer</h4><p><b>Cache-First</b> (immutable URL).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which strategy fits <b>HTML navigations</b> (<code>index.html</code>)?</summary><h4>Answer</h4><p><b>Network-First</b> (with <b><code>/offline.html</code></b> fallback).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What <code>Cache-Control</code> header must <b><code>/sw.js</code></b> itself have?</summary><h4>Answer</h4><p><b><code>no-cache</code></b> (or <code>max-age=0</code>) so browsers always check for updates.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why must you check <b><code>res.ok</code></b> before <code>cache.put()</code>?</summary><h4>Answer</h4><p>Prevents permanently caching transient <b><code>404</code>/<code>500</code></b> error pages.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Can the Cache API store <b><code>POST</code></b> requests?</summary><h4>Answer</h4><p><b>No</b> — <code>GET</code> only (use <b>IndexedDB</b> for offline writes).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why avoid calling <b><code>skipWaiting()</code></b> blindly on every deploy?</summary><h4>Answer</h4><p>Hijacks open tabs mid-session, risking <b>mismatched JS chunks</b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Strategy map:</b> Hashed assets = <b>Cache-First</b>, HTML = <b>Network-First</b>, avatars/reads = <b>SWR</b>, auth/mutations = <b>Network-Only</b>.</li><li><b>Safety:</b> <code>/sw.js</code> = <b><code>no-cache</code></b>, check <b><code>res.ok</code> + <code>res.clone()</code></b>, wipe private caches on <b>logout</b>.</li><li><b>Clean lifecycle:</b> delete old caches in <b><code>activate</code></b>; prompt <b>'Refresh'</b> instead of blind <code>skipWaiting()</code>.</li><li><b>Offline writes:</b> <b>IndexedDB outbox</b> (Cache API is <code>GET</code> only); keep a <b>kill-switch SW</b> ready.</li><li>Prefer <b>Workbox</b> (<code>vite-plugin-pwa</code>) for LRU expiration and revisioning.</li><li>Avoid caching opaque (<code>status: 0</code>) cross-origin responses blindly.</li></ul><p><b>The one rule to remember:</b> Match every URL to its mutability, never cache <code>sw.js</code> or errors, and let users refresh into new versions safely.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/http-caching-etag.html">HTTP caching: Cache-Control, ETag and content-hashed assets</a> <span class="tag Easy">Easy</span></li><li><a href="../design/browser-storage-options.html">Cookies, localStorage, sessionStorage and IndexedDB: what goes where</a> <span class="tag Easy">Easy</span></li><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/service-worker-caching-strategies">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/notification-bell-realtime-tabs.html"><small>Previous</small>Design a notification bell: unread count, live updates and multiple tabs</a><a class="next" href="../design/client-feature-flags-no-flicker.html"><small>Next</small>Design client-side feature flags with safe defaults and no flicker</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

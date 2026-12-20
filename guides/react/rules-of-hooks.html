@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>What are the rules of hooks, and why? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/rules-of-hooks">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">rules-of-hooks</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">rules-of-hooks</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/internals">internals</a><a class="tag chip concept-chip" href="../../index.html#/tag/fiber">fiber</a></p>
+  <h1>What are the rules of hooks, and why?</h1>
+  <p class="lede">You will understand both Rules of Hooks (top-level only, and React functions or custom hooks only), the internal Fiber linked-list reason React enforces them, what breaks when a hook sits inside an <code>if</code> or loop, and why React 19's <code>use()</code> is the one intentional exception. The running example is a member profile card at <code>club.example/profile</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are the two Rules of Hooks?</li><li><b>Why</b> can't you call <code>useState</code> or <code>useEffect</code> inside an <code>if</code> statement, loop, or after an early <code>return</code>?</li><li>How does React know which <code>useState</code> value belongs to which variable without string names?</li><li>What is special about React 19's <code>use()</code> API?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a React internals filter. A weak answer only recites 'don't put hooks in ifs' from memory. A strong candidate draws the Fiber <code>memoizedState</code> linked list walked by call order, explains why call order beats string keys (no collisions across composed custom hooks), spots early-return and <code>&amp;&amp;</code> traps, and notes React 19's <code>use()</code> exception.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Rule 1: Top level only</dt><dd>Call Hooks <b>at the top level</b> of your component — never inside <code>if</code>, <code>for</code>, <code>switch</code>, nested functions, or after an early <code>return</code>.</dd></div><div><dt>Rule 2: React functions only</dt><dd>Call Hooks only from <b>React function components</b> or <b>custom Hooks (<code>use*</code>)</b> — never from plain JS helpers or event handlers.</dd></div><div><dt>Call-order indexing (Fiber list)</dt><dd>React stores a component's hooks as a <b>linked list (<code>memoizedState</code>)</b> indexed purely by the <b>order</b> they are called on each render — <b>not</b> by variable name.</dd></div><div><dt>Slot shift bug</dt><dd>If Hook #2 (<code>useEffect</code> or <code>useState</code>) is skipped on render 2, Hook #3 slides into <b>slot #2</b> and reads completely wrong state or crashes.</dd></div><div><dt>Early return trap</dt><dd><code>if (!user) return null; const [x, setX] = useState(0);</code> — violates Rule 1. Always put <b>all hooks above</b> early returns.</dd></div><div><dt>Custom hook (<code>use*</code>)</dt><dd>A reusable JS function starting with <code>use</code> that calls built-in Hooks — shares <b>logic</b>, NOT <b>state</b> (each caller gets its own independent hook slots).</dd></div><div><dt><code>eslint-plugin-react-hooks</code></dt><dd>Static linter catching conditional/loop hook calls and missing effect dependencies at edit time.</dd></div><div><dt><code>memoizedState</code></dt><dd>Field on each React Fiber node pointing to the <b>first</b> hook node; each node has a <code>.next</code> pointer to the next hook.</dd></div><div><dt>Invariant error</dt><dd><code>Rendered more hooks than during the previous render</code> / <code>Rendered fewer hooks than expected</code> — React's loud runtime crash when slot counts mismatch.</dd></div><div><dt>State isolation across callers</dt><dd>Two components both calling <code>useCounter()</code> get completely separate Fiber nodes and separate hook linked lists.</dd></div><div><dt><code>use()</code> (React 19)</dt><dd>The <b>one</b> React API allowed <b>inside <code>if</code> blocks and loops</b> (for reading Promises and Context) — technically <em>not</em> a classic Hook.</dd></div><div><dt>Hook extraction fix</dt><dd>To run a hook conditionally, <b>always call the hook</b> and put the <code>if</code> <b>inside</b> it (e.g. <code>useEffect(() =&gt; { if (!enabled) return; ... }, [enabled])</code>) or mount/unmount a child component conditionally.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Reading mail out of numbered mailboxes with NO names written on them</h4><p>You will never forget <em>why</em> hook order matters after seeing this.</p>
+    <ul><li><b>Fiber linked list</b> Mailbox #1 holds <code>name</code>, Mailbox #2 holds <code>email</code>, Mailbox #3 holds <code>theme</code> — <b>no labels</b>, just positions <code>1 → 2 → 3</code>.</li><li><b>Putting <code>useState(email)</code> inside <code>if (showEmail)</code></b> On render 2, <code>showEmail</code> flips <code>false</code> — React <b>skips Mailbox #2</b>, reads Mailbox #2 (<code>email</code>) into <b><code>theme</code></b>, and everything explodes.</li><li><b>Calling hooks at the top level</b> Always walk down the exact same row <code>1 → 2 → 3</code> every single time.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Render 1 calls: Hook 1 -&gt; Hook 2 -&gt; Hook 3<small>call-order list</small></div><div><b>2</b> Fiber builds linked list: <code>slot1 -&gt; slot2 -&gt; slot3</code> (no names)<small>no <code>if</code>/loop</small></div><div><b>3</b> Render 2 MUST walk exact same order: <code>slot1 -&gt; slot2 -&gt; slot3</code><small>hooks before return</small></div><div><b>4</b> Skip Hook 2 in an <code>if</code>? Hook 3 lands in <b><code>slot2</code> -&gt; corruption/crash.</b><small>shared logic only</small></div><div><b>5</b> Fix: put <code>if</code> <b>inside</b> Hook, OR render <code>&lt;Child /&gt;</code> conditionally<small><code>use()</code> exception</small></div></div>
+    <figcaption>React identifies hooks <b>purely by call order</b> inside a Fiber linked list — never by variable name — so every render must call the <b>exact same hooks in the exact same order</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>React has <b>two Rules of Hooks</b>: (1) <b>Only call Hooks at the top level</b> — never inside conditions (<code>if</code>), loops (<code>for</code>), nested functions, <code>try/catch</code>, or after an early <code>return</code>; (2) <b>Only call Hooks from React function components or custom Hooks (<code>use*</code>)</b> — never from normal JS utility functions, class components, or event handlers.</p><p><b>Why?</b> Because <code>useState('Alice')</code> doesn't receive a string key like <code>'name'</code>. Internally, each component's <b>Fiber node</b> keeps a linked list of hook objects (<code>memoizedState → next → next</code>). On render 1, Hook call #1 creates node 1, Hook call #2 creates node 2, and Hook call #3 creates node 3. On render 2, React simply walks the linked list pointer forward one step per hook call. If an <code>if</code> skips call #2, <b>call #3 accidentally reads node #2's state</b>, corrupting everything and throwing <code>'Rendered fewer hooks than during the previous render'</code>.</p><p>To make behavior conditional, <b>keep the hook unconditional</b> and move the <code>if</code> <b>inside</b> the hook (<code>useEffect(() =&gt; { if (!active) return; ... }, [active])</code>), OR <b>conditionally render a child component</b> (<code>{isOpen &amp;&amp; &lt;Modal /&gt;}</code>) whose own hooks mount/unmount cleanly.</p><h3>Step 1: State both Rules of Hooks verbatim</h3>
+      <p><b>What:</b> Rule 1: Top level only (no loops, conditions, nested functions, or code <em>after</em> an early <code>return</code>). Rule 2: React function components &amp; custom <code>use*</code> hooks only. <b>Why:</b> Backed by <code>eslint-plugin-react-hooks</code> (<code>rules-of-hooks</code>).</p>
+      
+  
+  
+  
+  <h3>Step 2: Explain React's internal linked-list storage</h3>
+      <p><b>What:</b> Each Fiber stores <code>fiber.memoizedState</code>, pointing to Hook 1 → Hook 2 → Hook 3. React relies on <b>identical call order</b> on every render to line up each call with its saved state/effect. <b>Why:</b> Remember: JavaScript variables (<code>const [name] = useState()</code>) are invisible to React at runtime — it only sees the sequence of calls.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate React's cursor-based hook slots in 12 lines of plain Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> slots = [];
+<span class="k">let</span> cursor = <span class="n">0</span>;
+<span class="k">function</span> <span class="f">fakeUseState</span>(init) {
+  <span class="k">const</span> i = cursor++;
+  <span class="k">if</span> (!(i <span class="k">in</span> slots)) slots[i] = init;
+  <span class="k">return</span> slots[i];
+}
+<span class="c">// Render 1 (all 3 hooks run)</span>
+cursor = <span class="n">0</span>;
+console.<span class="f">log</span>(<span class="s">'R1:'</span>, <span class="f">fakeUseState</span>(<span class="s">'Alice'</span>), <span class="f">fakeUseState</span>(<span class="s">'VIP'</span>), <span class="f">fakeUseState</span>(<span class="n">true</span>));
+<span class="c">// Render 2 (middle hook skipped in an if!)</span>
+cursor = <span class="n">0</span>;
+console.<span class="f">log</span>(<span class="s">'R2 (BUG!):'</span>, <span class="f">fakeUseState</span>(<span class="s">'Alice'</span>), <span class="c">/* skipped! */</span> <span class="f">fakeUseState</span>(<span class="n">true</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">R1: Alice VIP true
+R2 (BUG!): Alice VIP</pre><p>Slot 2 (<code>true</code>) accidentally read Slot 1 (<code>'VIP'</code>). That 8-line simulation IS how React's hook cursor model works.</p></div>
+  <h3>Step 3: Trace the exact <code>if (cond)</code> shift bug</h3>
+      <p><b>What:</b> Render 1 (<code>isVip = true</code>): <code>useState('Alice')</code> → Slot 0, <code>useState('GOLD')</code> → Slot 1, <code>useState(true)</code> → Slot 2. Render 2 (<code>isVip = false</code>): <code>useState('Alice')</code> → Slot 0, skips <code>vipTier</code>, next <code>useState(true)</code> <b>reads Slot 1 (<code>'GOLD'</code>).</b> <b>Why:</b> Instant corrupted state + runtime error when slot count doesn't match.</p>
+      
+  
+  
+  
+  <h4>How skipping Hook #2 shifts every slot after it</h4><div class="scroll" tabindex="0" role="region" aria-label="How skipping Hook #2 shifts every slot after it"><table>
+  <thead><tr><th scope="col">Call order</th><th scope="col">Render 1 (<code>show = true</code>)</th><th scope="col">Render 2 (<code>show = false</code> — BUG)</th></tr></thead>
+  <tbody><tr><th scope="row">Slot 0</th><td><code>useState('Alice')</code> → <code>'Alice'</code></td><td><code>useState('Alice')</code> → <code>'Alice'</code></td></tr><tr><th scope="row">Slot 1</th><td><code>useState('VIP')</code> → <code>'VIP'</code></td><td><b>Skipped -&gt; <code>useState(false)</code> reads <code>'VIP'</code>.</b></td></tr><tr><th scope="row">Slot 2</th><td><code>useState(false)</code> → <code>false</code></td><td><b>Missing -&gt; React throws invariant crash.</b></td></tr></tbody></table></div>
+  <p>The exact error: <b><code>Error: Rendered fewer hooks than during the previous render.</code></b></p><h3>Step 4: Spot the sneaky early-return bug</h3>
+      <p><b>What:</b> <code>if (!data) return &lt;Spinner /&gt;; const [tab, setTab] = useState('info');</code> — when <code>data</code> arrives, render 2 suddenly calls <b>1 more hook</b> than render 1 and crashes. <b>Why:</b> Always place <b>all</b> hooks at the very top of the component, above every <code>if (...) return</code>.</p>
+      
+  
+  
+  
+  <h3>Step 5: Know the 2 clean ways to do conditional hook logic</h3>
+      <p><b>What:</b> Option A: put the condition <b>inside</b> the hook (<code>useEffect(() =&gt; { if (!open) return; ... }, [open])</code>). Option B: move the hooks into <code>&lt;SubComponent /&gt;</code> and render <b><code>{open &amp;&amp; &lt;SubComponent /&gt;}</code></b>. <b>Why:</b> Bonus: Option B also automatically cleans up and resets the subcomponent's state when <code>open</code> toggles.</p>
+      
+  
+  
+  
+  <h3>Step 6: Highlight React 19's <code>use()</code> exception</h3>
+      <p><b>What:</b> Unlike <code>useState</code>/<code>useEffect</code>, React 19's <b><code>use(promiseOrContext)</code></b> <em>can</em> be called inside <code>if</code> statements and loops — because React tracks its read differently without adding positional state slots. <b>Why:</b> Still enforce Rules of Hooks on every classic Hook (<code>useState</code>, <code>useEffect</code>, <code>useRef</code>, <code>useMemo</code>, etc.).</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Rock-solid grasp of React's hook architecture so you never hit slot-mismatch crashes or misunderstand custom hook isolation.</p><p><b>What it does not:</b> Custom hooks do <b>not</b> share state across components — two components calling <code>useForm()</code> each get <b>completely independent</b> Fiber hook lists.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why call-order beats string keys (custom-hook collision safety)</h3><p><b>Trade-off: why call order beats string keys.</b> Using <code>useState('name')</code> would cause silent collisions whenever two custom hooks in <code>club.example/profile</code> both pick <code>'count'</code> or <code>'value'</code>. Positional slots guarantee zero naming collisions and let custom hooks compose safely — the cost is keeping call order identical on every render.</p><h3>How Fiber <code>memoizedState</code> linked lists store hook nodes</h3><p><b>Loop failure mode:</b> calling <code>useEffect</code> inside a <code>for</code> loop works only until <code>items.length</code> changes on a later render, immediately crashing React. Extract <code>&lt;ItemRow key={item.id} /&gt;</code> so each row owns its own Fiber hook list.</p><h3>Quick Rules-of-Hooks PR scan</h3><ul><li><b>All hooks above early returns?.</b> Scan from top line down — zero <code>if (...) return</code> before any <code>use*</code>.</li><li><b>No hooks inside <code>if</code>, <code>for</code>, <code>&amp;&amp;</code>, <code>?:</code> or callbacks?.</b> Move condition inside the hook or into a child component.</li><li><b>Custom hooks named <code>useSomething</code>?.</b> Required for ESLint static checking and team readability.</li></ul><h3>The <code>&amp;&amp;</code> / ternary short-circuit hook trap</h3><p><b>Implicit <code>&amp;&amp;</code> trap:</b> <code>isReady &amp;&amp; useFetch(url)</code> is an <code>if</code> statement in disguise and corrupts the exact same linked list.</p><h3>React 19 <code>use()</code> vs classic Hooks</h3><p><b>Under the hood with React 19 and ESLint:</b> <code>eslint-plugin-react-hooks</code> enforces the <code>use</code> prefix so it can statically verify both rules, while React 19's <code>use(promiseOrContext)</code> avoids positional state slots and is therefore safe inside conditionals and loops.</p>
+  <h4>Why React chose call-order hooks</h4><div class="scroll" tabindex="0" role="region" aria-label="Why React chose call-order hooks"><table>
+  <thead><tr><th scope="col">Alternative</th><th scope="col">Trade-off</th></tr></thead>
+  <tbody><tr><th scope="row">String keys (<code>useState('count')</code>)</th><td>Risk of silent name collisions when composing 2 custom hooks</td></tr><tr><th scope="row">Decorators / mixins / classes</th><td>Hard to share stateful logic, <code>this</code> confusion, wrapper hell</td></tr><tr><th scope="row"><b>Positional linked list (<code>memoizedState</code>)</b></th><td>Zero name collisions, composable custom hooks — only requires stable call order.</td></tr><tr><th scope="row"><b>React 19 <code>use()</code></b></th><td>Special read primitive allowed inside <code>if</code>/loops (no positional state slot)</td></tr></tbody></table></div>
+  <p>Understanding <em>why</em> (not just reciting the rule) instantly elevates a Medium answer to Senior.</p>
+  
+  <h3>Non-obvious bug</h3><ul><li><b>Short-circuit <code>cond &amp;&amp; useHook()</code>.</b> Just as illegal as <code>if (cond) useHook()</code> — always run the hook unconditionally and pass <code>enabled: cond</code> inside.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Enforcement:</b> turn on <code>eslint-plugin-react-hooks</code> (<code>recommended</code>) so Rule 1 &amp; Rule 2 violations fail CI immediately.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> r1 = [<span class="s">'useState(name)'</span>, <span class="s">'useState(vip)'</span>, <span class="s">'useEffect(sync)'</span>];
+<span class="k">const</span> r2 = [<span class="s">'useState(name)'</span>, <span class="s">'useEffect(sync)'</span>];
+console.<span class="f">log</span>(<span class="s">'Slots match?'</span>, r1.length === r2.length &amp;&amp; r1.<span class="f">every</span>((h, i) =&gt; h === r2[i]));</code></pre></div><p><b>You should see:</b> <code>Slots match? false</code> — mismatched hook sequence causes state corruption or invariant crash.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain <b>why call order beats string keys</b> (zero custom-hook collisions), simulate the <b>Fiber <code>memoizedState</code> linked list</b>, catch <b>early-return &amp; <code>&amp;&amp;</code> short-circuit traps</b>, confirm <b>custom hooks share logic not state</b>, and note <b>React 19's <code>use()</code> exception</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/rules/rules-of-hooks" target="_blank" rel="noopener noreferrer">React Docs: Rules of Hooks</a></li><li><a href="https://react.dev/learn/reusing-logic-with-custom-hooks" target="_blank" rel="noopener noreferrer">React Docs: Reusing Logic with Custom Hooks</a></li><li><a href="https://react.dev/reference/react/use" target="_blank" rel="noopener noreferrer">React Docs: <code>use()</code> API (Conditional Reads)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the two clean ways to make hook logic conditional (Option A vs Option B):</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Hooks above early returns + condition inside hook</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// BAD: early return BEFORE a hook -&gt; crashes when user loads!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">BrokenProfile</span>({ user }) {
+  <span class="k">if</span> (!user) <span class="k">return</span> &lt;p&gt;Loading...&lt;/p&gt;;
+  <span class="c">// const [tab, setTab] = useState('bio'); // CRASH: more hooks than prev render!</span>
+  <span class="k">return</span> &lt;h2&gt;{user.name}<span class="t">&lt;/h2</span>&gt;;
+}
+
+<span class="c">// GOOD: ALL hooks unconditionally at the top, ABOVE every early return!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">SafeProfile</span>({ user, autoRefresh }) {
+  <span class="k">const</span> [tab, setTab] = <span class="f">useState</span>(<span class="s">'bio'</span>);
+
+  <span class="c">// Condition goes INSIDE the hook, NEVER around it!</span>
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (!user || !autoRefresh) <span class="k">return</span>;
+    <span class="k">const</span> id = <span class="f">setInterval</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'refresh'</span>, user.id), <span class="n">30000</span>);
+    <span class="k">return</span> () =&gt; <span class="f">clearInterval</span>(id);
+  }, [user, autoRefresh]);
+
+  <span class="k">if</span> (!user) <span class="k">return</span> &lt;p&gt;Loading...&lt;/p&gt;;
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;h2</span>&gt;{user.name}<span class="t">&lt;/h2</span>&gt;
+      <span class="t">&lt;p</span>&gt;Active tab: {tab}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setTab</span>(<span class="s">'settings'</span>)}&gt;Settings&lt;/button&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>useState('bio')</code> and <code>useEffect(...)</code> sit unconditionally at the <b>very top</b> — above <code>if (!user) return</code>.</p><p>Instead of wrapping <code>useEffect</code> in <code>if (autoRefresh)</code>, we run <code>useEffect</code> every time and guard <b>inside</b> it (<code>if (!user || !autoRefresh) return;</code>).</p><p>When <code>user</code> transitions <code>null → { id: 1, name: 'Ali' }</code>, React sees the <b>exact same 2 hook slots in the exact same order</b>.</p><p>Each <code>&lt;SafeProfile /&gt;</code> instance gets its own separate Fiber linked list — zero cross-component state sharing.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Option B: extract into a conditionally rendered child component</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">Parent</span>({ isOpen }) {
+  <span class="c">// Child mounts/unmounts cleanly — its own hooks stay 100% top-level!</span>
+  <span class="k">return</span> isOpen ? <span class="t">&lt;LivePanel</span> /&gt; : <span class="n">null</span>;
+}
+<span class="k">function</span> <span class="f">LivePanel</span>() {
+  <span class="k">const</span> [seconds, setSeconds] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="f">useEffect</span>(() =&gt; { <span class="c">/* timer */</span> }, []);
+  <span class="k">return</span> &lt;span&gt;{seconds}s&lt;/span&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Extracting <code>&lt;LivePanel /&gt;</code> gives clean automatic teardown and resets <code>seconds</code> every time <code>isOpen</code> flips.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/rules-of-hooks">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Spot the hidden Rule 1 violation</h4><p><b>Task:</b> <code>function View({ id }) { const data = id ? useFetch(id) : null; return &lt;div&gt;{data}&lt;/div&gt;; }</code> — why is this illegal?</p>
+      <details><summary>Show a hint</summary><p>Ternary around a hook.</p></details><details><summary>Show the answer</summary><p>When <code>id</code> changes from <code>null</code> to <code>'42'</code>, <code>useFetch</code> runs extra hooks that weren't called on render 1 → crash. Call <code>useFetch(id)</code> unconditionally and skip fetching inside when <code>!id</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Why didn't React identify hooks by variable name?</h4><p><b>Task:</b> Why does React use call order instead of <code>useState('count')</code>?</p>
+      <details><summary>Show a hint</summary><p>Think about composing custom hooks.</p></details><details><summary>Show the answer</summary><p>Two different custom hooks could easily both pick <code>'count'</code> or <code>'value'</code> and silently collide. Positional slots prevent naming conflicts completely.</p></details></div><div class="exercise"><h4>Exercise 3: Do two components calling <code>useCounter()</code> share state?</h4><p><b>Task:</b> <code>&lt;Header /&gt;</code> and <code>&lt;Footer /&gt;</code> both call <code>const { count, inc } = useCounter();</code>. When Header clicks <code>inc()</code>, does Footer's count change?</p>
+      <details><summary>Show a hint</summary><p>Logic reuse vs state sharing.</p></details><details><summary>Show the answer</summary><p><b>No.</b> Custom hooks share <b>stateful logic</b>, NOT state — each component instance has its own Fiber node and independent hook linked list.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Calling a hook inside an <code>if</code> is fine if you catch the error.</p><p><b>Reality:</b> No — it shifts the Fiber linked list and silently corrupts every hook slot after it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Two components calling the same custom hook share the same state.</p><p><b>Reality:</b> False — they share the <b>logic only</b>; each component gets its own isolated hook slots.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Putting hooks <em>after</em> <code>if (loading) return &lt;Spinner /&gt;</code> is safe.</p><p><b>Reality:</b> It breaks Rule 1 the instant <code>loading</code> flips from <code>true</code> to <code>false</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> React's <code>useState</code> reads your JS variable name at runtime.</p><p><b>Reality:</b> JS variable names aren't passed to <code>useState</code> — React tracks hooks purely by <b>call order</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Not a single React API can ever be called inside an <code>if</code> block.</p><p><b>Reality:</b> React 19's <b><code>use()</code></b> (for Promises and Context) is intentionally allowed inside <code>if</code> blocks and loops.</p></div><h3>Mistakes to avoid</h3><ul><li>Placing an early <code>if (!user) return null;</code> above a <code>useState</code> or <code>useEffect</code>.</li><li>Short-circuiting a hook via <code>enabled &amp;&amp; useMyHook()</code>.</li><li>Calling a hook inside a <code>.map()</code> loop instead of extracting a child component.</li><li>Naming a custom hook without the <code>use</code> prefix (disables ESLint protection).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>The two Rules of Hooks are: call hooks only at the top level — never inside conditions, loops, or after an early return — and only from React functions or custom <code>use*</code> hooks. On <code>club.example/profile</code>, React has no variable names at runtime; each Fiber stores hooks as a linked list walked purely by call order. Skipping one hook shifts every later hook into the wrong slot, corrupting state or throwing a hook-count error. Call order avoids name collisions between custom hooks (which share logic, not state). To run logic conditionally, I move the <code>if</code> inside the hook or render a child component — with React 19's <code>use()</code> as the one API allowed inside conditionals.</p><p>I always keep eslint-plugin-react-hooks enabled in CI so early-return or short-circuit hook bugs like enabled &amp;&amp; useQuery() get caught immediately before review.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why do custom hooks share logic rather than state?</summary><p>Every component calling the custom hook gets its own Fiber node and its own separate hook linked list.</p></details><details><summary>How do you run a <code>useEffect</code> conditionally without breaking Rule 1?</summary><p>Call <code>useEffect</code> unconditionally and put <code>if (!shouldRun) return;</code> inside the callback (or render a child component conditionally).</p></details><details><summary>Why can't you call <code>useState</code> inside a <code>.map()</code> loop?</summary><p>If the array length changes between renders, the number of hook calls changes — extract a <code>&lt;Row key={id} /&gt;</code> child component instead.</p></details><details><summary>What is the React 19 exception allowed inside <code>if</code> and loops?</summary><p><code>use(promiseOrContext)</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What breaks on <code>club.example/profile</code> if you put <code>useState('bio')</code> after <code>if (!user) return &lt;p&gt;Loading...&lt;/p&gt;</code>?</summary><h4>Answer</h4><p>When <code>user</code> finishes loading, render 2 calls more hooks than render 1 and React crashes with a hook-order invariant error.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> If <code>&lt;Header /&gt;</code> and <code>&lt;Footer /&gt;</code> both call <code>useCounter()</code>, why does clicking Header not change Footer?</summary><h4>Answer</h4><p>Custom hooks share stateful logic, not state — each component instance owns a separate Fiber node and independent hook linked list.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why did React pick call-order linked lists instead of string keys like <code>useState('count')</code>?</summary><h4>Answer</h4><p>Two custom hooks composed in the same component could silently collide on the same string key; positional slots prevent collisions.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What breaks when you write <code>isReady &amp;&amp; useFetch(url)</code> instead of passing <code>null</code> into <code>useFetch</code>?</summary><h4>Answer</h4><p>Short-circuit <code>&amp;&amp;</code> acts as a conditional branch; flipping <code>isReady</code> shifts hook slots and crashes React.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How should you fix a component that calls <code>useEffect</code> inside a <code>.map()</code> loop over dynamic items?</summary><h4>Answer</h4><p>Extract an <code>&lt;ItemRow key={item.id} /&gt;</code> child component so each item owns its own top-level hook list.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When is it safe to call React 19's <code>use()</code> inside an <code>if</code> block, unlike <code>useState</code>?</summary><h4>Answer</h4><p><code>use()</code> reads a Promise or Context without allocating a positional state slot (though it still cannot be wrapped in <code>try/catch</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Rule 1:</b> Top level only (no <code>if</code>, loops, <code>&amp;&amp;</code>, or after early <code>return</code>). <b>Rule 2:</b> React components &amp; <code>use*</code> hooks only.</li><li>React stores hooks in a <b>Fiber linked list walked strictly by call order</b> (zero name collisions).</li><li>Custom hooks share <b>logic, NOT state</b> — each caller gets isolated slots.</li><li>Put conditions <b>inside</b> hooks or extract <code>&lt;Child /&gt;</code>; React 19's <b><code>use()</code></b> is the lone exception.</li><li>Always start custom hooks with <code>use</code> so <code>eslint-plugin-react-hooks</code> checks them.</li><li>Early returns always go <b>after</b> all hook calls.</li></ul><p><b>The one rule to remember:</b> Same hooks, same order, every render — put <code>if</code> inside the hook or around a child component.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li><li><a href="../react/stale-closure-countdown.html">Debug a stale closure: a countdown that never goes below 59</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/rules-of-hooks">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/core-web-vitals-lcp-inp-cls.html"><small>Previous</small>Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a><a class="next" href="../react/stale-closure-countdown.html"><small>Next</small>Debug a stale closure: a countdown that never goes below 59</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

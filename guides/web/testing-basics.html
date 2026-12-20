@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Testing basics: unit, integration and end-to-end tests · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/testing-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">testing-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">testing-basics</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a><a class="tag chip concept-chip" href="../../index.html#/tag/vitest">vitest</a><a class="tag chip concept-chip" href="../../index.html#/tag/playwright">playwright</a><a class="tag chip concept-chip" href="../../index.html#/tag/quality">quality</a></p>
+  <h1>Testing basics: unit, integration and end-to-end tests</h1>
+  <p class="lede">You will be able to explain what unit, integration and end-to-end (E2E) tests each catch, decide what to test (and what NOT to), pick the right mix for a frontend app, and write clean Arrange–Act–Assert tests that survive refactors. The running example is testing a discount calculator and checkout flow.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between unit, integration and end-to-end tests?</li><li>How do you decide how much of each test type to write?</li><li>What makes a frontend test brittle — and how do you avoid it?</li><li>What should you mock (and what should you avoid mocking)?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want judgement, not dogma: knowing the speed-vs-confidence trade-off across the three layers, testing user-visible <em>behaviour</em> instead of internal implementation details, keeping E2E focused on critical revenue/user journeys, and avoiding brittle mocks.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Unit test</dt><dd>A tiny fast test checking one isolated function or module (like <code>ticketPrice(12)</code>).</dd></div><div><dt>Integration test</dt><dd>A test checking several pieces working together (like a React form + validation + mocked HTTP response).</dd></div><div><dt>End-to-end (E2E) test</dt><dd>A test driving a real browser against the running app, clicking and typing like a real user.</dd></div><div><dt>Arrange–Act–Assert</dt><dd>The 3-step test shape: set up inputs, trigger the action, verify the visible outcome.</dd></div><div><dt>Test runner</dt><dd>The tool that discovers, executes and reports tests (e.g. Vitest or Jest for unit/integration; Playwright for E2E).</dd></div><div><dt>Mocking</dt><dd>Replacing a slow or unpredictable dependency (like <code>fetch</code> or <code>Date.now()</code>) with controlled test behaviour.</dd></div><div><dt>Implementation detail</dt><dd>Internal code structure (private helper names, exact state shape) that users never see.</dd></div><div><dt>Flaky test</dt><dd>A test that randomly passes and fails without any code change, eroding team trust.</dd></div><div><dt>Test trophy / pyramid</dt><dd>Mental models balancing many cheap lower-level tests with fewer high-confidence E2E journeys.</dd></div><div><dt>Code coverage</dt><dd>Percentage of lines/branches executed by tests — useful to spot <em>untested</em> code, useless as a blind target.</dd></div><div><dt>Regression</dt><dd>A bug where something that previously worked silently breaks after a new change.</dd></div><div><dt>Contract test</dt><dd>A check verifying frontend expectations match what the backend API actually returns.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Checking a new bicycle before a race</h4><p>You would not test every bolt only by riding 100 km through traffic — and you wouldn't skip riding it altogether either.</p>
+    <ul><li><b>Unit test</b> is spinning one wheel on a stand to verify the brake pad grabs cleanly (milliseconds, tiny blast radius).</li><li><b>Integration test</b> is shifting gears while pedalling on a trainer — confirming chain, levers and brakes cooperate.</li><li><b>E2E test</b> is riding the whole bicycle around the real block — slowest, yet proves everything actually works together.</li><li><b>Brittle test</b> is checking whether the spoke is painted a specific shade instead of checking whether the wheel rolls.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Pure logic → Unit tests<small>Vitest (ms)</small></div><div><b>2</b> Components + API → Integration<small>RTL + MSW</small></div><div><b>3</b> Critical journeys → E2E browser<small>Playwright</small></div><div><b>4</b> Run fast checks on every PR<small>CI gate</small></div><div><b>5</b> Track flake rate &amp; real regressions<small>trust metric</small></div></div>
+    <figcaption>As you move right, <b>confidence rises</b> while <b>speed drops</b> and <b>flake risk rises</b>. Write the lowest-level test that proves the behaviour you fear breaking.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Automated tests exist to give you <b>confidence to ship and refactor</b> without clicking through 30 screens manually before every release.</p><p>The three layers solve different problems: <b>unit tests</b> verify pure calculations in milliseconds; <b>integration tests</b> verify components, state, accessibility roles and mocked network replies together (the sweet spot for frontend apps — often called the <em>Testing Trophy</em>); <b>E2E tests</b> launch a real browser to confirm critical paths like login, search and checkout work end to end.</p><p>The #1 rule for maintainable tests: <b>test behaviour, not implementation</b>. Query elements by accessible role/label like a real user (<code>getByRole('button', { name: 'Buy' })</code>) so renaming a CSS class or refactoring <code>useState</code> to <code>useReducer</code> never breaks your suite.</p><h3>Step 1: Unit-test pure business logic</h3>
+      <p><b>What:</b> Put pricing, filtering, formatting and validation rules into pure functions and cover normal inputs, boundaries (<code>0</code>, negative, empty) and edge cases. <b>Why:</b> Zero DOM, zero network — 100 unit tests run in under a second and pinpoint exact math mistakes.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Putting calculations in pure functions outside React turns a 200 ms component render test into a 1 ms unit test.</p><h3>Step 2: Integration-test components the way users use them</h3>
+      <p><b>What:</b> Render the component (e.g. React Testing Library), simulate typing/clicking with <code>userEvent</code>, mock only the <b>network boundary</b> (e.g. MSW), and assert visible DOM outcomes. <b>Why:</b> Catches bugs between child components, hooks, form validation and API shapes — the exact seams where real UI bugs hide.</p>
+      
+  
+  
+  
+  <h3>Step 3: Reserve E2E tests for critical user journeys</h3>
+      <p><b>What:</b> Use Playwright on a small focused set of golden paths: sign in, browse/search, add to cart, checkout, permissions. <b>Why:</b> Real browsers catch CSS clipping, redirects, cookies, CORS and hydration issues unit tests <em>cannot</em> see — while keeping runtime manageable.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Unit</b><br><strong>Fastest (ms)</strong><small>Pure logic, edge cases, formatters.</small></div><div><b>Integration</b><br><strong>Sweet spot</strong><small>Forms, hooks, UI + mocked API (MSW).</small></div><div><b>E2E</b><br><strong>Highest confidence</strong><small>Auth, checkout, real browser + routing.</small></div></div><figcaption>Notice the frontend <b>Testing Trophy</b>: put the largest share in integration tests, backed by fast units and critical E2Es.</figcaption></figure>
+  <h4>Unit vs Integration vs E2E compared</h4><div class="scroll" tabindex="0" role="region" aria-label="Unit vs Integration vs E2E compared"><table>
+  <thead><tr><td></td><th scope="col">Unit</th><th scope="col">Integration</th><th scope="col">E2E</th></tr></thead>
+  <tbody><tr><th scope="row">Scope</th><td>1 function / module</td><td>Component tree + state (+ mocked API)</td><td>Full app in real browser</td></tr><tr><th scope="row">Speed</th><td>1–5 ms</td><td>20–200 ms</td><td>1–15 s</td></tr><tr><th scope="row">Reliability</th><td>Very high</td><td>High</td><td>Lower if poorly isolated</td></tr><tr><th scope="row">Catches CSS/routing/cookies?</th><td>No</td><td>Mostly no</td><td><b>Yes</b></td></tr><tr><th scope="row">Typical tool</th><td>Vitest / Jest</td><td>Vitest + Testing Library + MSW</td><td>Playwright / Cypress</td></tr></tbody></table></div>
+  <p>Static checks (TypeScript + ESLint) form the base underneath all three layers for almost zero runtime cost.</p><h3>Step 4: Structure every test with Arrange–Act–Assert</h3>
+      <p><b>What:</b> Keep each test focused on <b>one</b> clear behaviour with a descriptive name (<code>'shows inline error when email is missing'</code>). <b>Why:</b> When a test fails in CI at 5 pm, a readable name tells you what broke without opening the file.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> One clear test per behaviour reads like documentation; a 120-line kitchen-sink test hides <em>which</em> rule broke.</p><h3>Step 5: Mock only the boundaries you don't own</h3>
+      <p><b>What:</b> Mock HTTP (<code>MSW</code> / <code>page.route</code>), clock (<code>vi.useFakeTimers()</code>), randomness or payment SDKs. Do <em>not</em> mock your own helper modules or React hooks. <b>Why:</b> Mocking your own internals creates 'testing the mocks' — green tests that fail completely in production.</p>
+      <ol class="steps"><li>Prefer MSW (Mock Service Worker) over stubbing <code>window.fetch</code> directly — MSW intercepts real <code>fetch</code> requests cleanly across tests.</li><li>Wait for visible UI state (<code>findByRole</code>, <code>toBeVisible</code>) instead of arbitrary <code>setTimeout</code> sleeps.</li></ol>
+  
+  
+  
+  <h4>What to mock vs keep real</h4><div class="scroll" tabindex="0" role="region" aria-label="What to mock vs keep real"><table>
+  <thead><tr><th scope="col">Safe to mock</th><th scope="col">Keep real</th></tr></thead>
+  <tbody><tr><th scope="row">External HTTP APIs (at network level)</th><td>Your own child components</td></tr><tr><th scope="row">Current time / timers / random IDs</th><td>Pure utilities &amp; validators</td></tr><tr><th scope="row">Third-party email / payment providers</th><td>Browser routing &amp; state updates in E2E</td></tr><tr><th scope="row">Slow file/hardware APIs</th><td>Accessible DOM queries &amp; events</td></tr></tbody></table></div>
+  <p>Rule of thumb: mock at the <b>network / clock / external boundary</b>, not between your own files.</p><h3>Step 6: Fix or quarantine flaky tests immediately</h3>
+      <p><b>What:</b> Use web-first retrying assertions (<code>expect(locator).toBeVisible()</code>) instead of <code>sleep(2000)</code>, isolate test data per run, and fix flaky tests right away. <b>Why:</b> A single flaky test teaches the whole team to hit 'Retry' blindly until a real bug slips into production.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Run a quick Node assertion right in your terminal with built-in <code>node:assert/strict</code> (zero packages needed!).</p>
+  <div class="codebar"><span>Terminal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">node</span> <span class="a">-e</span> <span class="s">&quot;const assert=require('node:assert/strict'); assert.equal(2+2, 4); console.log('PASS');&quot;</span></code></pre>
+  <p><code>PASS</code> — every test framework builds on the same idea: run code, assert expected result, exit non-zero on mismatch.</p></div>
+  <div class="card"><p><b>What this gives you:</b> A balanced unit + integration + E2E suite catches regressions early, documents expected behaviour and lets teams refactor confidently.</p><p><b>What it does not:</b> 100% line coverage does <b>not</b> guarantee zero bugs — you can execute every line without asserting meaningful outcomes.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Optimise for confidence per second</h3><p>Optimise your test suite for <b>confidence per second</b>. A 45-minute flaky E2E suite hurts delivery more than a smaller, rock-solid 6-minute suite covering critical journeys plus fast integration tests.</p><h3>Write regression tests, not coverage vanity</h3><p>Track <b>escaped regressions</b> rather than chasing arbitrary 90%+ line coverage. When a production bug hits, write the lowest-level test that would have caught it before shipping the fix.</p><h3>How teams keep tests trustworthy</h3><ul><li><b>Static layer first.</b> Let TypeScript, ESLint and Prettier kill typos and null bugs before any test runner even starts.</li><li><b>Query by role/label.</b> Avoid <code>.btn-blue</code> or <code>data-testid</code> unless no semantic role/label applies.</li><li><b>Verify your test can fail.</b> Briefly break the implementation once when writing a critical test to prove you didn't write a false green assertion.</li></ul><h3>Zero tolerance for flaky tests</h3><p>Fight flake ruthlessly: forbid arbitrary <code>sleep()</code> calls, run E2E tests with isolated accounts/data, save Playwright traces/screenshots on CI failure, and quarantine flaky specs with an owner instead of silently retrying forever.</p><h3>Accessibility comes free with role queries</h3><p>Keep testing and accessibility aligned: querying by <code>getByRole</code> and accessible name verifies <b>both</b> functionality and screen-reader usability in a single test.</p>
+  <h4>Why test suites fail teams</h4><div class="scroll" tabindex="0" role="region" aria-label="Why test suites fail teams"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Refactor breaks 30 green tests</th><td>Tests asserted internal state/hook calls</td><td>Assert user-visible output via <code>getByRole</code></td></tr><tr><th scope="row">Tests pass, prod crashes on API change</th><td>Mock returned stale hand-typed JSON</td><td>Contract test / shared schema + MSW</td></tr><tr><th scope="row">Team ignores red CI &amp; hits retry</th><td>Flaky sleeps &amp; shared mutable test DB</td><td>Web-first assertions + isolated data</td></tr><tr><th scope="row">95% coverage, critical checkout broke</th><td>Tested trivial getters, skipped real flows</td><td>Cover critical user risks across layers</td></tr><tr><th scope="row">E2E takes 40 min per PR</th><td>Used browser E2E for every form edge case</td><td>Push edge cases down to unit/integration</td></tr><tr><th scope="row">False-green async test</th><td>Forgot <code>await</code> on assertion / <code>findByRole</code></td><td>Enable ESLint <code>testing-library</code> + <code>playwright</code> rules</td></tr></tbody></table></div>
+  <p>A test suite should make refactoring feel <b>safer</b>, not harder. If a refactor that keeps behaviour breaks tests, fix the tests.</p>
+  
+  <h3>Picking the right assertion</h3><ul><li><b>Avoid snapshots for huge markup.</b> People blindly run <code>-u</code> to update noisy diffs; assert specific meaningful text, roles and states instead.</li></ul>
+  <h3>What to measure</h3><ul><li><b>CI runtime:</b> fast unit/integration checks (&lt; 2 min) and focused E2E (&lt; 8–10 min).</li><li><b>Flake rate:</b> retries needed / total runs; investigate anything over ~1%.</li><li><b>Escaped bugs:</b> verify every critical incident adds one regression test.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> assert = <span class="f">require</span>(<span class="s">'node:assert/strict'</span>);
+<span class="k">const</span> applyDiscount = (pence, pct) =&gt; Math.<span class="f">round</span>(pence * (<span class="n">1</span> - pct / <span class="n">100</span>));
+assert.<span class="f">equal</span>(<span class="f">applyDiscount</span>(<span class="n">1000</span>, <span class="n">20</span>), <span class="n">800</span>);
+assert.<span class="f">equal</span>(<span class="f">applyDiscount</span>(<span class="n">1000</span>, <span class="n">0</span>), <span class="n">1000</span>);
+console.<span class="f">log</span>(<span class="s">'All assertions passed'</span>);</code></pre></div><p><b>You should see:</b> <code>All assertions passed</code> — fast, clear and zero mocking required.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers trade coverage vanity for confidence per second: static checks at the base, fast unit tests for logic, rich integration tests with MSW mocking only the boundary, small rock-solid E2E suites for critical revenue flows, and zero tolerance for flaky tests.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications" target="_blank" rel="noopener noreferrer">Kent C. Dodds: The Testing Trophy</a></li><li><a href="https://testing-library.com/docs/guiding-principles/" target="_blank" rel="noopener noreferrer">Testing Library: Guiding Principles</a></li><li><a href="https://playwright.dev/docs/best-practices" target="_blank" rel="noopener noreferrer">Playwright: Best Practices</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Start with the runnable unit test, then compare how an integration test reads with Testing Library roles.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: unit test with Arrange–Act–Assert using built-in node:assert</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Run with: node discount.test.js</span>
+<span class="k">const</span> assert = <span class="f">require</span>(<span class="s">'node:assert/strict'</span>);
+
+<span class="k">function</span> <span class="f">applyDiscount</span>(pence, percent) {
+  <span class="k">if</span> (pence &lt; <span class="n">0</span> || percent &lt; <span class="n">0</span> || percent &gt; <span class="n">100</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">RangeError</span>(<span class="s">'Invalid input'</span>);
+  <span class="k">return</span> Math.<span class="f">round</span>(pence * (<span class="n">1</span> - percent / <span class="n">100</span>));
+}
+
+<span class="c">// Arrange -&gt; Act -&gt; Assert</span>
+assert.<span class="f">equal</span>(<span class="f">applyDiscount</span>(<span class="n">1000</span>, <span class="n">20</span>), <span class="n">800</span>);
+assert.<span class="f">equal</span>(<span class="f">applyDiscount</span>(<span class="n">1000</span>, <span class="n">0</span>), <span class="n">1000</span>);
+assert.<span class="f">equal</span>(<span class="f">applyDiscount</span>(<span class="n">1000</span>, <span class="n">100</span>), <span class="n">0</span>);
+assert.<span class="f">throws</span>(() =&gt; <span class="f">applyDiscount</span>(-<span class="n">100</span>, <span class="n">10</span>), RangeError);
+
+console.<span class="f">log</span>(<span class="s">'4/4 unit checks passed'</span>);</code></pre></div>
+    
+    <div class="notes"><p><code>node:assert/strict</code> ships inside Node, showing how unit tests need zero magic.</p><p>The pure <code>applyDiscount</code> helper has no DOM or network dependencies, so tests finish in ~1 ms.</p><p>Assertions cover the happy path (<code>20%</code>), boundaries (<code>0%</code>, <code>100%</code>) and invalid input (<code>RangeError</code>).</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: integration test shape (user-centric queries)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Example using Vitest + @testing-library/react</span>
+<span class="c">// render(&lt;NewsletterForm /&gt;);</span>
+<span class="c">// await user.type(screen.getByLabelText(/email/i), 'bad');</span>
+<span class="c">// await user.click(screen.getByRole('button', { name: /join/i }));</span>
+<span class="c">// expect(screen.getByRole('alert')).toHaveTextContent(/sam@example.com/i);</span></code></pre></div>
+    
+    <div class="notes"><p>Notice zero class names, zero <code>data-testid</code> and zero state-hook assertions — if the markup stays accessible, this test survives refactors.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: E2E test shape (Playwright web-first assertions)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Example using Playwright</span>
+<span class="c">// await page.goto('/checkout');</span>
+<span class="c">// await page.getByRole('button', { name: 'Pay now' }).click();</span>
+<span class="c">// await expect(page.getByText('Order confirmed')).toBeVisible(); // auto-waits!</span></code></pre></div>
+    
+    <div class="notes"><p>Web-first assertions retry until the timeout expires, eliminating brittle <code>waitForTimeout(3000)</code> sleeps.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/testing-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Pick the right test layer</h4><p><b>Task:</b> You want to verify 14 edge cases of a postcode formatter <em>and</em> prove users can log in and place an order. Which layer handles each?</p>
+      <details><summary>Show a hint</summary><p>Fast logic vs critical real-browser journey.</p></details><details><summary>Show the answer</summary><p>14 unit tests for the pure postcode formatter, and 1–2 Playwright E2E tests for login → order.</p></details></div><div class="exercise"><h4>Exercise 2: Fix a brittle query</h4><p><b>Task:</b> A test uses <code>container.querySelector('.sc-bdfBwQ &gt; div:nth-child(2)')</code>. Why is it bad and what replaces it?</p>
+      <details><summary>Show a hint</summary><p>Query the way a user finds it.</p></details><details><summary>Show the answer</summary><p>It breaks on any CSS refactor or styling change. Replace with <code>getByRole('button', { name: /save/i })</code> or <code>getByLabelText(...)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Stop mocking too much</h4><p><b>Task:</b> A form test mocks <code>validateEmail</code> to return <code>true</code>. What bug slips straight past it?</p>
+      <details><summary>Show a hint</summary><p>What happens if <code>validateEmail</code> itself is broken or wired backwards?</p></details><details><summary>Show the answer</summary><p>A real bug in <code>validateEmail</code> or the form calling it with wrong arguments passes silently. Keep your own helper real!</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> 100% code coverage means zero bugs.</p><p><b>Reality:</b> Coverage measures <em>executed</em> lines, not whether assertions checked real requirements or edge cases.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every single feature needs its own E2E browser test.</p><p><b>Reality:</b> Overusing E2E creates slow, flaky CI pipelines — test edge cases lower down and keep E2E for critical paths.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mocking internal helpers makes unit tests 'purer'.</p><p><b>Reality:</b> Over-mocking couples tests to implementation and hides real integration bugs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>sleep(2000)</code> fixes flaky async tests.</p><p><b>Reality:</b> It slows suites down and still fails on busy CI runners — use retrying web-first assertions.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Testing React internal state hooks is better than checking visible DOM.</p><p><b>Reality:</b> Users never see state names — assert what renders on screen so refactors stay painless.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A test that breaks during a harmless refactor is helpful.</p><p><b>Reality:</b> It is friction — tests should fail when <em>behaviour</em> breaks, not when code gets cleaner.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>expect(...)</code> without <code>await</code> on <code>findByRole</code> / Playwright assertions.</li><li>Using brittle CSS selectors instead of semantic <code>getByRole</code> / <code>getByLabelText</code>.</li><li>Leaving flaky tests with <code>retries: 5</code> instead of fixing root causes.</li><li>Testing third-party framework internals instead of your own app behaviour.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Unit tests check one isolated piece of logic very fast, integration tests verify components and mocked network calls working together, and end-to-end tests drive a real browser across critical journeys like login and checkout. In frontend apps I put most effort into integration tests backed by fast unit tests for pure logic and a small, reliable Playwright E2E suite for key flows. I test user-visible behaviour with accessible role queries, mock only external boundaries like HTTP or time, and rely on TypeScript and linting underneath.</p><p>I measure a test suite by confidence per second rather than vanity line coverage. Whenever a production bug escapes, I add the lowest-level test that would have caught it. I treat flakiness seriously — eliminating arbitrary sleeps with web-first assertions and isolating test data — because flaky tests teach teams to stop trusting CI.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between unit and integration tests?</summary><p>Unit tests isolate a single function; integration tests exercise multiple real modules together (such as a form component, validation and state with mocked HTTP).</p></details><details><summary>What is the Testing Trophy?</summary><p>Static analysis at the base, some fast unit tests, the largest share in integration tests, and a focused set of critical E2E tests on top.</p></details><details><summary>Why mock at the network layer (MSW) instead of mocking your own hook?</summary><p>Network mocking keeps your component, hook, fetch wrapper and parsing logic all running for real.</p></details><details><summary>How do you handle a flaky Playwright test?</summary><p>Replace fixed sleeps with web-first assertions, isolate test state/data, inspect trace artifacts on failure, and fix or quarantine it quickly.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What are the three steps of Arrange–Act–Assert?</summary><h4>Answer</h4><p>Set up inputs/state (Arrange), trigger the action (Act), and verify the visible result (Assert).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why prefer <code>getByRole('button', { name: 'Save' })</code> over <code>.save-btn</code>?</summary><h4>Answer</h4><p>It verifies both functionality and accessibility, and survives CSS/class refactors.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which test layer gives the highest confidence across routing, cookies and real CSS?</summary><h4>Answer</h4><p>End-to-end (E2E) tests in a real browser.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why is 100% code coverage misleading?</summary><h4>Answer</h4><p>Executing a line doesn't prove you checked the right outcome or edge case.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should you mock in a frontend integration test?</summary><h4>Answer</h4><p>External boundaries (HTTP via MSW, timers/clock, third-party SDKs) — not your own helpers.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why is <code>waitForTimeout(2000)</code> bad in E2E tests?</summary><h4>Answer</h4><p>Slow when fast, still flaky under CI load — use retrying web-first assertions instead.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Unit = isolated fast logic; Integration = real components + boundary mocks; E2E = real browser critical paths.</li><li>Test user-visible behaviour via accessible roles, never internal implementation details.</li><li>Arrange–Act–Assert, one clear behaviour per test.</li><li>Mock external boundaries (network, clock), not your own modules.</li><li>Optimise for confidence per second, not vanity 100% line coverage.</li><li>Fix or quarantine flaky tests immediately so CI stays trustworthy.</li></ul><p><b>The one rule to remember:</b> Write the lowest-level test that proves the behaviour you fear breaking — and assert only what a user can observe.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../testing/test-what.html">What should you test?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/js-basics.html">JavaScript basics: values, variables, conditions, loops and functions</a> <span class="tag Easy">Easy</span></li><li><a href="../web/git-basics.html">Git and GitHub: commits, branches, merges and pull requests</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/testing-and-quality">Testing and quality</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/testing-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/react-basics.html"><small>Previous</small>React basics: components, JSX, props, state and effects</a><a class="next" href="../web/performance-basics.html"><small>Next</small>Web performance basics: what slow means and how to measure it</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

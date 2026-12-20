@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>File explorer: an expandable folder tree with rename and keyboard support · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/file-explorer-tree">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">file-explorer-tree</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">file-explorer-tree</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/ui">ui</a></p>
+  <h1>File explorer: an expandable folder tree with rename and keyboard support</h1>
+  <p class="lede">You will be able to <b>architect a VS Code-style File Explorer tree</b> — choosing <b>normalized flat state (<code>Record&lt;id, Node&gt;</code>) over deeply nested recursion</b>, implementing <b>immutable expand/collapse, inline rename (validation + <code>Escape</code> cancel + duplicate check)</b>, <b>create/delete</b>, and <b>full WAI-ARIA Tree View keyboard navigation (<code>ArrowUp</code>/<code>Down</code>/<code>Right</code>/<code>Left</code>, <code>Home</code>/<code>End</code>, <code>F2</code>/<code>Enter</code>)</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Should you store a file explorer tree as <b>nested JSON</b> or a <b>normalized flat map (<code>byId</code> + <code>childrenIds</code>)</b>?</li><li>Walk through the exact <b>WAI-ARIA Tree View keyboard shortcuts</b> (<code>ArrowRight</code>, <code>ArrowLeft</code>, <code>ArrowUp</code>, <code>ArrowDown</code>, <code>Home</code>, <code>End</code>).</li><li>What edge cases must <b>inline rename</b> handle cleanly?</li><li>How do you delete a folder safely without leaving orphaned descendants in a normalized map?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Hard frontend machine-coding/architecture prompt (VS Code / IDE sidebar). Interviewers watch immediately for <b>how you model tree state</b> (flat normalized map vs recursive nested clone hell), <b>clean immutable updates</b>, <b>inline rename UX edge cases</b> (empty name, duplicate sibling name, slash <code>/</code>, <code>Escape</code> reverts), and <b>real WAI-ARIA <code>role='tree'</code> keyboard rules</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Normalized tree state</dt><dd>Flat map <code>nodesById: Record&lt;id, { id, name, type, parentId, childrenIds }&gt;</code> + <code>rootIds</code> — makes rename/lookup <b><code>O(1)</code></b> with zero deep recursion.</dd></div><div><dt>Nested tree state</dt><dd><code>{ name, children: [...] }</code> — easy to display initially, painful for updates (cloning 8 ancestor levels just to rename 1 leaf file).</dd></div><div><dt>Flattened visible list</dt><dd>Computing <code>visibleIds</code> (walking only <b>expanded</b> folders in DFS order) once per expand/collapse — makes <code>ArrowUp</code>/<code>ArrowDown</code> AND <b>virtualisation</b> trivial.</dd></div><div><dt><code>expandedIds</code> (<code>Set&lt;id&gt;</code>)</dt><dd>Keeping open/closed UI state <b>separate</b> from the file-node data itself (easy to persist or toggle in <code>O(1)</code>!).</dd></div><div><dt>WAI-ARIA Tree roles</dt><dd><code>role='tree'</code> on root, <code>role='treeitem'</code> (<code>aria-expanded</code>, <code>aria-level</code>, <code>aria-setsize</code>, <code>aria-posinset</code>) on rows, <code>role='group'</code> on nested lists.</dd></div><div><dt><code>ArrowRight</code> rule</dt><dd>Closed folder → <b>expand it</b>. Already-open folder → <b>move focus to its first child</b>. File → do nothing.</dd></div><div><dt><code>ArrowLeft</code> rule</dt><dd>Open folder → <b>collapse it</b>. Closed folder or file → <b>move focus to its parent folder</b>.</dd></div><div><dt>Roving <code>tabIndex</code> (tree)</dt><dd>Only the active focused treeitem has <code>tabIndex={0}</code> (all others <code>-1</code>) so <code>Tab</code> enters/leaves the sidebar in <b>one stop</b>.</dd></div><div><dt>Inline rename validation</dt><dd>Trim whitespace, reject empty names, reject <code>/</code> or <code>\</code>, reject <b>duplicate sibling names</b> (case-sensitive/insensitive per OS), revert on <b><code>Escape</code></b>, commit on <b><code>Enter</code> / <code>blur</code></b>.</dd></div><div><dt>Blur + <code>Escape</code> race</dt><dd>Pressing <code>Escape</code> to cancel rename often triggers <code>onBlur</code> too — guard with a <code>cancelledRef</code> so <code>Escape</code> doesn't accidentally commit the bad name.</dd></div><div><dt>Recursive subtree delete</dt><dd>When deleting a folder in a normalized map, DFS-collect all descendant IDs and delete them all from <code>nodesById</code> + remove folder ID from <code>parent.childrenIds</code>!</dd></div><div><dt>Natural sorting</dt><dd>Sort folders before files, then <b><code>localeCompare(b, undefined, { numeric: true })</code></b> so <code>file2.ts</code> sorts <b>before</b> <code>file10.ts</code>!</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: An apartment building directory vs nested Russian dolls</h4><p>This makes normalized tree state click instantly.</p>
+    <ul><li><b>Nested Russian dolls</b> To rename one file 6 folders deep, you have to <b>open and rebuild all 6 outer dolls</b>.</li><li><b>Normalized flat map (<code>nodesById</code>)</b> Every file &amp; folder has its own <b>flat mailbox (<code>O(1)</code>)</b> listing its <code>parentId</code> and <code>childrenIds</code> — renaming 1 file touches <b>1 mailbox only.</b></li><li><b>Visible rows DFS list</b> Pressing <code>ArrowDown</code> simply walks index <code>i → i + 1</code> down the visible rows.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Model <b><code>nodesById</code></b> (<code>O(1)</code> lookup/rename) + <b><code>expandedIds</code> Set</b> + <code>rootIds</code><small>flat <code>nodesById</code></small></div><div><b>2</b> Derive <b><code>visibleIds</code></b> (DFS over expanded folders, folders first + natural sort)<small><code>expandedIds</code> Set</small></div><div><b>3</b> Keyboard: <b><code>ArrowUp</code>/<code>Down</code></b> walk <code>visibleIds</code>; <b><code>ArrowRight</code>/<code>Left</code></b> follow VS Code expand/child/collapse/parent rules.<small><code>visibleIds</code> DFS</small></div><div><b>4</b> Inline rename (<code>F2</code> / double-click): validate empty, <code>/</code>, duplicate sibling; guard <b><code>Escape</code> vs <code>onBlur</code></b>.<small>ARIA Arrow rules</small></div><div><b>5</b> Delete folder: remove from parent's <code>childrenIds</code> + <b>DFS-delete all descendants</b><small>rename <code>Escape</code> guard</small></div></div>
+    <figcaption>Store the tree <b>normalized (<code>nodesById</code> + <code>parentId</code> + <code>childrenIds</code>)</b>, derive a flat <b><code>visibleIds</code></b> list for <b>Arrows &amp; virtualisation</b>, and guard <b><code>Escape</code> vs <code>onBlur</code></b> during inline rename.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Beginners store a file explorer as deeply nested JS objects (<code>children: [...]</code>). That works for reading, yet <b>renaming, toggling, moving, or selecting</b> a file 6 levels deep forces awkward recursive immutable cloning of every ancestor. Normalizing into <b><code>nodesById: Record&lt;id, Node&gt;</code></b> (with <code>parentId</code> and <code>childrenIds</code>) + a separate <b><code>expandedIds</code> <code>Set</code></b> makes lookups, renames, and expand toggles <b><code>O(1)</code></b> and keeps drag-and-drop / move operations clean.</p><p>For both <b>accessibility</b> and <b>performance</b>, derive a flat <b><code>visibleIds</code></b> array via DFS skipping collapsed folders (sorting folders before files with <b><code>localeCompare(..., { numeric: true })</code></b> so <code>item2</code> comes before <code>item10</code>!). Now <code>ArrowUp</code>/<code>ArrowDown</code> is literally <code>idx ± 1</code>, and plugging in virtualisation for 50,000 files takes 10 lines.</p><p>Follow exact <b>WAI-ARIA Tree View</b> keyboard rules (<code>ArrowRight</code>: open closed folder OR enter first child; <code>ArrowLeft</code>: close open folder OR jump to parent), and nail the <b>3 inline-rename edge cases</b>: (1) reject empty, <code>/</code>, or <b>duplicate sibling names</b>; (2) guard <b><code>Escape</code> vs <code>onBlur</code></b> using a ref so cancelling with <code>Escape</code> doesn't commit on blur; (3) <b>focus back onto the treeitem</b> when rename finishes or cancels.</p><h3>Step 1: Normalize state: <code>nodesById</code> + <code>rootIds</code> + <code>expandedIds</code></h3>
+      <p><b>What:</b> Each node: <code>{ id, name, type: 'file' | 'folder', parentId, childrenIds }</code>. Keeping <code>expandedIds</code> as a separate <code>Set&lt;id&gt;</code> lets you toggle open/close in <code>O(1)</code> without mutating nodes. <b>Why:</b> With a flat map you can change one item without copying every folder above it.</p>
+      
+  
+  
+  
+  <h3>Step 2: Derive sorted <code>visibleIds</code> (DFS over expanded folders)</h3>
+      <p><b>What:</b> Walk <code>rootIds</code> recursively <b>only descending when <code>expandedIds.has(id)</code></b>. Sort siblings: <b>folders first</b>, then <code>a.name.localeCompare(b.name, undefined, { numeric: true })</code> so <code>file2.js</code> precedes <code>file10.js</code>. <b>Why:</b> Rendering, keyboard movement and virtualisation can all use the same simple list.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify natural sorting (<code>file2</code> before <code>file10</code>!) and normalized <code>flattenVisible</code> in Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> nodes = {
+  src: { id: <span class="s">'src'</span>, name: <span class="s">'src'</span>, <span class="k">type</span>: <span class="s">'folder'</span>, childrenIds: [<span class="s">'f10'</span>, <span class="s">'f2'</span>, <span class="s">'sub'</span>] },
+  f10: { id: <span class="s">'f10'</span>, name: <span class="s">'file10.ts'</span>, <span class="k">type</span>: <span class="s">'file'</span>, childrenIds: [] },
+  f2: { id: <span class="s">'f2'</span>, name: <span class="s">'file2.ts'</span>, <span class="k">type</span>: <span class="s">'file'</span>, childrenIds: [] },
+  sub: { id: <span class="s">'sub'</span>, name: <span class="s">'utils'</span>, <span class="k">type</span>: <span class="s">'folder'</span>, childrenIds: [<span class="s">'h'</span>] },
+  h: { id: <span class="s">'h'</span>, name: <span class="s">'helper.ts'</span>, <span class="k">type</span>: <span class="s">'file'</span>, childrenIds: [] },
+};
+<span class="k">const</span> cmp = (a, b) =&gt; (a.<span class="k">type</span> === b.<span class="k">type</span> ? a.name.<span class="f">localeCompare</span>(b.name, <span class="n">undefined</span>, { numeric: <span class="n">true</span> }) : a.<span class="k">type</span> === <span class="s">'folder'</span> ? -<span class="n">1</span> : <span class="n">1</span>);
+<span class="k">function</span> <span class="f">flatten</span>(ids, expanded, out = []) {
+  <span class="k">const</span> sorted = ids.<span class="f">map</span>(id =&gt; nodes[id]).<span class="f">sort</span>(cmp);
+  <span class="k">for</span> (<span class="k">const</span> n <span class="k">of</span> sorted) {
+    out.<span class="f">push</span>(n.name);
+    <span class="k">if</span> (n.<span class="k">type</span> === <span class="s">'folder'</span> &amp;&amp; expanded.<span class="f">has</span>(n.id)) <span class="f">flatten</span>(n.childrenIds, expanded, out);
+  }
+  <span class="k">return</span> out;
+}
+console.<span class="f">log</span>(<span class="s">'src expanded:'</span>, <span class="f">flatten</span>([<span class="s">'src'</span>], <span class="k">new</span> <span class="f">Set</span>([<span class="s">'src'</span>])));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">src expanded: [ 'src', 'utils', 'file2.ts', 'file10.ts' ]</pre><p>Folders sorted first (<code>utils</code>), natural sort puts <b><code>file2.ts</code> before <code>file10.ts</code></b>, collapsed <code>utils</code> hides <code>helper.ts</code>!</p></div>
+  <h3>Step 3: Wire exact WAI-ARIA Tree View keyboard contract</h3>
+      <p><b>What:</b> Roving <code>tabIndex</code> (<code>0</code> on <code>focusedId</code>, <code>-1</code> elsewhere). <b><code>ArrowDown</code>/<code>ArrowUp</code></b>: move along <code>visibleIds</code>. <b><code>ArrowRight</code></b>: closed folder → expand; open folder → focus 1st child. <b><code>ArrowLeft</code></b>: open folder → collapse; closed folder/file → focus <code>parentId</code>! <b><code>Home</code>/<code>End</code></b>: jump to 1st/last visible. <b><code>F2</code></b>: start inline rename. <b>Why:</b> Screen reader and keyboard users expect a tree to work exactly like this, as it does in their system.</p>
+      
+  
+  
+  
+  <h4>WAI-ARIA Tree View keyboard contract</h4><div class="scroll" tabindex="0" role="region" aria-label="WAI-ARIA Tree View keyboard contract"><table>
+  <thead><tr><th scope="col">Key</th><th scope="col">On Closed Folder</th><th scope="col">On Open Folder</th><th scope="col">On File</th></tr></thead>
+  <tbody><tr><th scope="row"><code>ArrowRight</code></th><td><b>Expand folder</b></td><td><b>Focus 1st child</b> (if any)</td><td>No-op</td></tr><tr><th scope="row"><code>ArrowLeft</code></th><td>Focus <b><code>parentId</code></b></td><td><b>Collapse folder</b></td><td>Focus <b><code>parentId</code></b></td></tr><tr><th scope="row"><code>ArrowDown</code> / <code>ArrowUp</code></th><td>Next / prev <code>visibleIds</code></td><td>Next / prev <code>visibleIds</code></td><td>Next / prev <code>visibleIds</code></td></tr><tr><th scope="row"><code>Home</code> / <code>End</code></th><td>1st / last visible item</td><td>1st / last visible item</td><td>1st / last visible item</td></tr><tr><th scope="row"><code>Enter</code> / <code>Space</code></th><td>Toggle expand</td><td>Toggle expand</td><td>Open file</td></tr><tr><th scope="row"><code>F2</code></th><td>Start inline rename</td><td>Start inline rename</td><td>Start inline rename</td></tr></tbody></table></div>
+  <p>These exact bindings match <b>VS Code, macOS Finder, and W3C WAI-ARIA APG</b>.</p><h3>Step 4: Handle inline rename edge cases cleanly</h3>
+      <p><b>What:</b> Validate trimmed name: reject empty, reject <code>/</code> or <code>\</code>, reject <b>duplicate sibling name</b> (excluding self). Guard <b><code>Escape</code> vs <code>onBlur</code></b> with <code>cancelledRef</code> so pressing <code>Escape</code> cancels cleanly and <b>never</b> commits. Restore focus to the treeitem after commit/cancel. <b>Why:</b> Renaming goes wrong in small ways, such as saving when the person pressed Escape.</p>
+      
+  
+  
+  
+  <h3>Step 5: Implement safe recursive delete (no orphans)</h3>
+      <p><b>What:</b> When deleting a folder, detach <code>id</code> from <code>parent.childrenIds</code> (or <code>rootIds</code>), <b>DFS-collect every descendant ID</b>, and delete all of them from <code>nodesById</code> — plus clear <code>focusedId</code> to the nearest surviving sibling/parent. <b>Why:</b> Children that are left behind stay in memory and can appear again later.</p>
+      
+  
+  
+  
+  <h3>Step 6: Bonus polish: cycle check on move &amp; focus restoration</h3>
+      <p><b>What:</b> If supporting drag-and-drop move later, <b>reject moving a folder into itself or any of its own descendants</b> (walk <code>parentId</code> upward from target). Also note virtualising <code>visibleIds</code> scales seamlessly to huge repos. <b>Why:</b> A folder inside itself creates an endless loop, and the whole branch disappears from the tree.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> <code>O(1)</code> lookup/rename, clean DFS keyboard navigation, lossless cascade delete, rock-solid inline rename, and virtualisation-ready <code>visibleIds</code>.</p><p><b>What it does not:</b> Don't forget to <b>stop <code>ArrowRight</code> from opening a folder that's already empty</b>? Actually expanding/toggling is fine — just don't focus <code>undefined</code> when <code>childrenIds.length === 0</code>!</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Preventing circular folder moves (<code>isDescendant</code> check)</h3><p><b>Preventing cycles on drag-and-drop move:</b> before moving folder <code>A</code> into folder <code>B</code>, walk <code>B.parentId → ... → root</code>; if you encounter <code>A</code>, <b>reject the move</b> (otherwise <code>A</code> vanishes from the entire tree forever).</p><h3>Handling the <code>Escape</code> + <code>onBlur</code> race in inline rename</h3><p><b>Don't forget <code>Escape</code> vs <code>onBlur</code> on inline rename:</b> pressing <code>Escape</code> closes the <code>&lt;input&gt;</code> which immediately fires <code>onBlur</code>. Track <code>skipBlurCommitRef.current = true</code> inside <code>onKeyDown('Escape')</code> so cancelling <b>never</b> accidentally commits the edited text.</p><h3>File Explorer QA checklist</h3><ul><li><b>Rename edge cases.</b> Empty string, <code>/</code> char, duplicate sibling name, <b><code>Escape</code> reverts</b> (doesn't commit on blur).</li><li><b>Arrow rules.</b> <code>ArrowRight</code> opens then enters; <code>ArrowLeft</code> closes then climbs to parent.</li><li><b>Delete folder.</b> Removes ALL nested descendants from <code>nodesById</code> + moves focus cleanly.</li></ul><h3>Natural alphanumeric sorting with <code>localeCompare({ numeric: true })</code></h3><p><b>Keep focus predictable after Delete:</b> when deleting the focused file, move <code>focusedId</code> to the next visible sibling, else previous visible item, else parent — <b>never</b> strand focus on <code>&lt;body&gt;</code>!</p><h3>Scaling a flat <code>visibleIds</code> tree with virtualisation</h3><p><b>Virtualise <code>visibleIds</code> for large repos:</b> because <code>visibleIds</code> is already a flat array, swapping in <code>@tanstack/react-virtual</code> takes minutes and handles 50,000 files effortlessly.</p>
+  <h4>Normalized File Explorer architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Normalized File Explorer architecture"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Choice</th></tr></thead>
+  <tbody><tr><th scope="row">State shape</th><td>Flat <b><code>nodesById</code></b> + <code>rootIds</code> + separate <b><code>expandedIds</code> <code>Set</code></b></td></tr><tr><th scope="row">Navigation</th><td>Derived flat <b><code>visibleIds</code></b> DFS array (folders first, <code>numeric: true</code> sort)</td></tr><tr><th scope="row">Keyboard</th><td>WAI-ARIA <code>role='tree'</code> + roving <code>tabIndex</code> + exact <code>ArrowRight</code>/<code>Left</code>/<code>F2</code></td></tr><tr><th scope="row">Inline rename</th><td>Validate empty / <code>/</code> / dup sibling; <b><code>skipBlurRef</code></b> guards <code>Escape</code> vs <code>onBlur</code></td></tr><tr><th scope="row">Delete / Move</th><td>DFS cascade delete (zero orphans) + ancestor cycle check on move</td></tr></tbody></table></div>
+  <p>Flattening <code>visibleIds</code> unlocks both <b>trivial Arrow-key math</b> and <b>instant virtualisation</b>.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Renaming to the <em>same</em> name.</b> When checking duplicate sibling names, <b>exclude the node being renamed (<code>sibId !== node.id</code>)</b> — otherwise pressing <code>Enter</code> without changes falsely shows <em>'Already exists'</em>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify:</b> rename <code>file2</code> → <code>file2</code> succeeds silently; rename to duplicate sibling fails with inline error; <code>Escape</code> reverts cleanly; folder delete leaves 0 orphans.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> names = [<span class="s">'file10.ts'</span>, <span class="s">'file2.ts'</span>, <span class="s">'file1.ts'</span>];
+console.<span class="f">log</span>(<span class="s">'Natural sort:'</span>, names.<span class="f">sort</span>((a, b) =&gt; a.<span class="f">localeCompare</span>(b, <span class="n">undefined</span>, { numeric: <span class="n">true</span> })));</code></pre></div><p><b>You should see:</b> <code>Natural sort: [ 'file1.ts', 'file2.ts', 'file10.ts' ]</code> — human-friendly ordering with zero custom regex!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers choose <b>normalized <code>nodesById</code> over nested JSON</b>, derive <b>naturally-sorted <code>visibleIds</code></b>, implement <b>exact WAI-ARIA <code>ArrowRight</code>/<code>ArrowLeft</code> rules</b>, guard <b><code>Escape</code> vs <code>onBlur</code> + self-duplicate</b> on rename, <b>DFS-delete orphans</b>, and mention <b>cycle checks on move</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA APG: Tree View Pattern</a></li><li><a href="https://react.dev/learn/choosing-the-state-structure#avoid-deeply-nested-state" target="_blank" rel="noopener noreferrer">React Docs: Choosing the State Structure (Flat/Normalized)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/localeCompare" target="_blank" rel="noopener noreferrer">MDN: <code>String.prototype.localeCompare()</code> (<code>numeric: true</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember the tiny 4-line guard preventing <code>Escape</code> from accidentally committing rename on <code>onBlur</code>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Normalized File Explorer state reducers</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Normalized tree helpers: O(1) rename/lookup, zero orphan delete, cycle-safe move!</span>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">renameNode</span>(state, id, rawName) {
+  <span class="k">const</span> node = state.nodesById[id];
+  <span class="k">if</span> (!node) <span class="k">return</span> { state, error: <span class="s">'Node not found'</span> };
+
+  <span class="k">const</span> name = rawName.<span class="f">trim</span>();
+  <span class="k">if</span> (!name) <span class="k">return</span> { state, error: <span class="s">'Name cannot be empty'</span> };
+  <span class="k">if</span> (<span class="s">/[\\/]/</span>.<span class="f">test</span>(name)) <span class="k">return</span> { state, error: <span class="s">'Name cannot contain slashes'</span> };
+
+  <span class="k">const</span> siblingIds = node.parentId
+    ? state.nodesById[node.parentId].childrenIds
+    : state.rootIds;
+
+  <span class="c">// Exclude self (id) so saving unchanged name succeeds silently!</span>
+  <span class="k">const</span> duplicate = siblingIds.<span class="f">some</span>(
+    (sibId) =&gt; sibId !== id &amp;&amp; state.nodesById[sibId].name === name
+  );
+  <span class="k">if</span> (duplicate) <span class="k">return</span> { state, error: <span class="s">`&quot;${name}&quot; already exists`</span> };
+
+  <span class="k">return</span> {
+    error: <span class="n">null</span>,
+    state: {
+      ...state,
+      nodesById: { ...state.nodesById, [id]: { ...node, name } },
+    },
+  };
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">deleteNodeSubtree</span>(state, id) {
+  <span class="k">const</span> target = state.nodesById[id];
+  <span class="k">if</span> (!target) <span class="k">return</span> state;
+
+  <span class="c">// DFS-collect target + ALL descendants so no orphans leak in nodesById!</span>
+  <span class="k">const</span> toDelete = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">const</span> stack = [id];
+  <span class="k">while</span> (stack.length) {
+    <span class="k">const</span> cur = stack.<span class="f">pop</span>();
+    toDelete.<span class="f">add</span>(cur);
+    <span class="k">for</span> (<span class="k">const</span> childId <span class="k">of</span> state.nodesById[cur]?.childrenIds ?? []) {
+      stack.<span class="f">push</span>(childId);
+    }
+  }
+
+  <span class="k">const</span> nodesById = { ...state.nodesById };
+  <span class="k">for</span> (<span class="k">const</span> deadId <span class="k">of</span> toDelete) <span class="k">delete</span> nodesById[deadId];
+
+  <span class="k">let</span> rootIds = state.rootIds;
+  <span class="k">if</span> (target.parentId &amp;&amp; nodesById[target.parentId]) {
+    <span class="k">const</span> parent = nodesById[target.parentId];
+    nodesById[target.parentId] = {
+      ...parent,
+      childrenIds: parent.childrenIds.<span class="f">filter</span>((c) =&gt; c !== id),
+    };
+  } <span class="k">else</span> {
+    rootIds = rootIds.<span class="f">filter</span>((r) =&gt; r !== id);
+  }
+
+  <span class="k">return</span> { ...state, nodesById, rootIds };
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">isDescendant</span>(nodesById, ancestorId, candidateId) {
+  <span class="k">let</span> cur = candidateId;
+  <span class="k">while</span> (cur) {
+    <span class="k">if</span> (cur === ancestorId) <span class="k">return</span> <span class="n">true</span>;
+    cur = nodesById[cur]?.parentId ?? <span class="n">null</span>;
+  }
+  <span class="k">return</span> <span class="n">false</span>; <span class="c">// safe to move ancestorId inside candidateId!</span>
+}</code></pre></div>
+    
+    <div class="notes"><p><code>renameNode</code> validates trimmed non-empty name, forbids slashes, and checks <b>duplicate siblings while excluding <code>id</code> itself</b> — pure <b><code>O(1)</code> immutable update</b>.</p><p><code>deleteNodeSubtree</code> uses an iterative DFS stack to delete every nested descendant from <code>nodesById</code> (zero orphaned records) and removes <code>id</code> from <code>parent.childrenIds</code> (or <code>rootIds</code>).</p><p><code>isDescendant</code> walks <code>parentId</code> upward so moving a folder into itself or its own subfolder is blocked immediately.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Guarding the Escape vs onBlur inline-rename race</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cancelRef = <span class="f">useRef</span>(<span class="n">false</span>);
+<span class="c">// inside &lt;input&gt;:</span>
+<span class="a">onKeyDown</span>={(e) =&gt; {
+  <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) { cancelRef.current = <span class="n">true</span>; <span class="f">onCancel</span>(); }
+  <span class="k">if</span> (e.key === <span class="s">'Enter'</span>) { <span class="f">onCommit</span>(draft); }
+}}
+<span class="a">onBlur</span>={() =&gt; {
+  <span class="k">if</span> (cancelRef.current) { cancelRef.current = <span class="n">false</span>; <span class="k">return</span>; }
+  <span class="f">onCommit</span>(draft);
+}}</code></pre></div>
+    
+    <div class="notes"><p>Without <code>cancelRef</code>, unmounting/blurring after pressing <code>Escape</code> fires <code>onBlur</code> and <b>accidentally saves</b> the discarded rename.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/file-explorer-tree">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why normalize instead of nested JSON?</h4><p><b>Task:</b> Rename a file nested 6 folders deep. Compare work required in nested JSON vs normalized <code>nodesById</code>.</p>
+      <details><summary>Show a hint</summary><p>Cloning ancestors.</p></details><details><summary>Show the answer</summary><p>Nested JSON must clone all <b>6 ancestor folders + arrays</b> recursively. Normalized <code>nodesById</code> updates <b>1 single entry in <code>O(1)</code></b>.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the self-duplicate rename bug</h4><p><b>Task:</b> A dev validates rename with <code>siblingIds.some(sid =&gt; nodes[sid].name === name)</code>. User hits <code>F2</code> then <code>Enter</code> without changing anything — gets <em>'Already exists'</em>. Fix?</p>
+      <details><summary>Show a hint</summary><p>Check <code>sibId</code>.</p></details><details><summary>Show the answer</summary><p>Add <b><code>sibId !== id</code></b> so matching yourself is allowed.</p></details></div><div class="exercise"><h4>Exercise 3: Prevent a folder from disappearing on move</h4><p><b>Task:</b> User drags folder <code>src/</code> into <code>src/components/</code>. What breaks without <code>isDescendant</code>?</p>
+      <details><summary>Show a hint</summary><p>Cycle in <code>parentId</code>.</p></details><details><summary>Show the answer</summary><p>Creates a disconnected cycle — <code>src/</code> and all its files <b>vanish from <code>rootIds</code> forever.</b> Walk <code>parentId</code> upward and reject if target is inside source.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Deeply nested JSON <code>{ name, children: [...] }</code> is best for interactive tree editors.</p><p><b>Reality:</b> Painful for updates/renames/moves — use a <b>normalized <code>nodesById</code> map</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Pressing <code>ArrowRight</code> on a closed folder should immediately expand AND jump focus to the child.</p><p><b>Reality:</b> WAI-ARIA Tree View expands first; a <b>2nd</b> <code>ArrowRight</code> moves focus into the first child.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Deleting a folder ID from <code>parent.childrenIds</code> is enough in a normalized map.</p><p><b>Reality:</b> Leaves all nested descendants <b>leaked/orphaned</b> inside <code>nodesById</code> — always DFS-delete the subtree.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Standard <code>.sort()</code> puts <code>file2.ts</code> before <code>file10.ts</code>.</p><p><b>Reality:</b> Lexicographic sort puts <code>'file10'</code> before <code>'file2'</code> — use <b><code>localeCompare(..., { numeric: true })</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Listening to <code>onBlur</code> + <code>onKeyDown('Escape')</code> on inline rename needs no guard.</p><p><b>Reality:</b> Cancelling with <code>Escape</code> often triggers <code>onBlur</code>, accidentally committing the cancelled name.</p></div><h3>Mistakes to avoid</h3><ul><li>Storing <code>expanded</code> inside nested node objects and recursively cloning 8 layers on click.</li><li>Forgetting <code>sibId !== id</code> when checking duplicate sibling names on rename.</li><li>Forgetting <code>cancelRef</code> to stop <code>Escape</code> from committing via <code>onBlur</code>.</li><li>Leaving orphaned descendants in <code>nodesById</code> when deleting a folder.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I model a file explorer with normalized flat state — nodesById holding parentId and childrenIds, rootIds, and a separate expandedIds Set — so lookup, expand/collapse and rename are O(1) without deeply nested cloning. I derive a flat visibleIds list via DFS over expanded folders, sorting folders first with numeric localeCompare so file2 precedes file10 — which makes ArrowUp/ArrowDown trivial and virtualisation plug-in ready. For WAI-ARIA role='tree' keyboard support, I use roving tabIndex, ArrowRight expands a closed folder or enters its first child, ArrowLeft collapses an open folder or jumps to parent, and F2 triggers inline rename. Inline rename trims, rejects empty, slashes and duplicate siblings (excluding self), and guards the Escape-vs-onBlur race with a ref. Deleting a folder DFS-removes all descendants to avoid orphans, and moving checks isDescendant to block cycles.</p><p>After deleting a focused node I move focus to the next visible sibling (or previous, or parent) so keyboard users never get dropped back onto document body.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does <code>ArrowLeft</code> do on a <b>file</b> vs an <b>open folder</b>?</summary><p>On an open folder it collapses the folder; on a file (or closed folder) it moves focus up to <code>parentId</code>.</p></details><details><summary>Why keep <code>expandedIds</code> separate from <code>nodesById</code>?</summary><p>Toggling folders is pure UI state — keeping it in a separate <code>Set</code> avoids rewriting node objects and makes persisting open folders easy.</p></details><details><summary>How do you avoid circular folder moves?</summary><p>Walk <code>parentId</code> upward from the destination folder; if you encounter the dragged folder ID, reject the move.</p></details><details><summary>How do you handle <code>file2.ts</code> vs <code>file10.ts</code> sorting?</summary><p>Use <code>a.name.localeCompare(b.name, undefined, { numeric: true })</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why is normalized <code>nodesById</code> better than deeply nested objects for a file explorer?</summary><h4>Answer</h4><p><b><code>O(1)</code></b> lookup, rename, and toggle updates without recursive ancestor cloning.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>ArrowRight</code> do on a <b>closed</b> folder vs an <b>open</b> folder?</summary><h4>Answer</h4><p>Closed: <b>expand</b> folder. Open: move focus to its <b>first child</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What race happens on inline rename when pressing <code>Escape</code>?</summary><h4>Answer</h4><p><code>Escape</code> triggers <b><code>onBlur</code></b>, which can accidentally commit the discarded name — guard with a <code>cancelRef</code>!</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why DFS-collect descendants when deleting a folder from <code>nodesById</code>?</summary><h4>Answer</h4><p>Prevents leaking orphaned descendant entries inside the normalized map.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which <code>localeCompare</code> option sorts <code>file2</code> before <code>file10</code>?</summary><h4>Answer</h4><p><code>{ numeric: true }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What check prevents a folder from disappearing when dragged into its own subfolder?</summary><h4>Answer</h4><p><b><code>isDescendant</code></b> ancestor cycle check before moving.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Normalize state (<b><code>nodesById</code> + <code>parentId</code> + <code>childrenIds</code> + <code>expandedIds</code> <code>Set</code></b>).</li><li>Derive <b><code>visibleIds</code></b> DFS array (<b>folders first + <code>{ numeric: true }</code></b>) -&gt; easy Arrows &amp; virtualisation.</li><li>ARIA Tree: <b><code>ArrowRight</code></b> expand/enter; <b><code>ArrowLeft</code></b> collapse/parent; <b><code>F2</code></b> rename.</li><li>Guard <b><code>Escape</code> vs <code>onBlur</code></b>, <b><code>sibId !== id</code></b>, <b>DFS orphan delete</b>, and <b>cycle check</b>.</li><li>Always move focus to nearest surviving sibling/parent after deleting the focused node.</li><li>Swap in <code>@tanstack/react-virtual</code> over <code>visibleIds</code> for 50,000-file repos.</li></ul><p><b>The one rule to remember:</b> Keep the tree flat, walk only what's visible, guard rename blur, and never leave orphans or cycles.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li><li><a href="../react/tabs-compound-components.html">Design a Tabs component with the compound components pattern</a> <span class="tag Medium">Medium</span></li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/accessibility">Accessibility</a><a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/file-explorer-tree">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/resizable-split-pane.html"><small>Previous</small>Resizable split pane: pointer and keyboard</a><a class="next" href="../extras/command-palette-cmd-k.html"><small>Next</small>Command palette (Cmd+K): fuzzy search and keyboard control</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

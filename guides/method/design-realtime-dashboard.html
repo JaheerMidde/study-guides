@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a real-time dashboard with many live widgets · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-realtime-dashboard">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-realtime-dashboard</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">design-realtime-dashboard</span><span class="tag chip">About 19 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system-design</a><a class="tag chip concept-chip" href="../../index.html#/tag/realtime">realtime</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>Design a real-time dashboard with many live widgets</h1>
+  <p class="lede">You will be able to design a live dashboard with 20–40 updating widgets — solving connection fan-out (1 multiplexed stream), update batching (<code>Map</code> + coalesced flush), bounded ring buffers, isolated widget subscriptions with Error Boundaries, visibility pausing, and Canvas vs SVG charts. The running example is an operations console at <code>ops-live.example</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why is opening <b>1 WebSocket per widget</b> (30 widgets = 30 sockets) a disaster — and what replaces it?</li><li>A stream pushes <b>500 ticks/second</b> across 30 widgets. How do you keep React at a calm <b>60 fps</b> with <code>&lt; 10%</code> CPU?</li><li>How do you stop a wallboard running 24/7 on a TV monitor from <b>crashing with Out of Memory</b>?</li><li>When should live charts use <b>Canvas / WebGL</b> instead of <b>SVG</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a real-time UI architecture filter. A weak answer opens one WebSocket per widget, calls <code>setState</code> on every tick, or pushes points into an unbounded array. A strong candidate multiplexes one stream with ref-counted topics, buffers off React in fixed-size ring buffers, preserves <code>{ min, max, last }</code> spikes during coalesced flushes, switches to Canvas above ~500 points, and surfaces an honest <code>STALE</code> badge on disconnect.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Multiplexed single stream</dt><dd>Sharing <b>one</b> WebSocket or SSE connection across all 30 widgets — widgets declare subscriptions (<code>subscribe(['cpu', 'orders'])</code>) through a central <b>Subscription Manager</b>.</dd></div><div><dt>HTTP/1.1 connection limit</dt><dd>Browsers allow only <b>~6 concurrent connections per origin</b> on HTTP/1.1 — opening 1 SSE per widget deadlocks the page after widget #6.</dd></div><div><dt>Backpressure / rAF coalescing</dt><dd>Buffering incoming ticks inside a plain JS <code>Map</code> (keeping <b>latest</b> snapshot or tiny array per metric) and flushing <b>once per <code>250–1000 ms</code> or <code>requestAnimationFrame</code></b>.</dd></div><div><dt>Coalescing vs sampling</dt><dd><b>Coalescing</b> keeps the <em>latest</em> value for gauges (<code>CPU: 74%</code>); <b>downsampling (LTTB)</b> keeps peaks/shape for time-series charts without plotting 50,000 invisible points.</dd></div><div><dt>Fixed-size ring buffer</dt><dd>Circular array holding <b>strictly the last <code>N</code> points</b> (e.g. <code>300</code> points = 5 min at 1 Hz) — memory stays <b><code>O(1)</code> forever</b> on 24/7 wallboards.</dd></div><div><dt>Isolated per-widget store</dt><dd>Each widget subscribes <b>only</b> to its own metric key — ticking <code>'orders'</code> triggers <b>0 re-renders</b> on the <code>'latency'</code> chart or <code>'alerts'</code> panel.</dd></div><div><dt>Granular Error Boundary</dt><dd>Wrapping every widget individually so <b>one malformed JSON payload or crashing chart</b> never blanks the other 29 live widgets.</dd></div><div><dt><code>visibilitychange</code> + <code>IntersectionObserver</code></dt><dd>Pausing visual repaints (and unsubscribing high-freq off-screen streams) when the tab is hidden or scrolled out of view.</dd></div><div><dt><b>Canvas</b> vs <b>SVG</b> charts</dt><dd><b>SVG</b>: crisp vector, DOM nodes per point (great <code>&lt; ~500</code> points). <b>Canvas / WebGL</b>: <b>1 DOM node total</b>, handles <b>10,000+ live points</b> smoothly at 60 fps.</dd></div><div><dt>Snapshot + Delta hydration</dt><dd>Loading <b>one initial HTTP snapshot</b> (fast historical baseline) then attaching the live <b>delta stream</b> (with seq/timestamp watermark) for tiny incremental updates.</dd></div><div><dt>Web Worker ingestion</dt><dd>Offloading JSON parsing, aggregation, and LTTB downsampling of massive streams off the main thread when CPU spikes.</dd></div><div><dt>Stale-data indicator</dt><dd>Showing <b>exact <code>'Last updated 42s ago — Reconnecting'</code></b> badge when stream stalls — critical so ops engineers never trust frozen green graphs.</dd></div><div><dt>INP (Interaction to Next Paint)</dt><dd>Core Web Vital measuring responsiveness to taps and clicks (Good: <code>≤ 200 ms</code>), degraded when live ticks saturate the main thread.</dd></div><div><dt>OOM (Out of Memory)</dt><dd>Crash caused when unbounded <code>.push()</code> chart arrays grow endlessly on a 24/7 wallboard tab.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: An air-traffic control tower with 30 radar screens</h4><p>One picture captures multiplexing, batching, ring buffers, and stale alerts.</p>
+    <ul><li><b>1 multiplexed radio tower</b> You don't build <b>30 separate antennas</b> for 30 screens — <b>one</b> shared antenna routes each signal to the right screen.</li><li><b>Metered refresh (<code>Map</code> buffer)</b> Planes radio position 500×/sec, yet the human screen updates calmly <b>2–4×/sec</b> — crisp, readable, zero melting CPU.</li><li><b>Stale warning lamp</b> If the radio goes quiet for 10 seconds, flash <b><code>STALE</code></b> loudly — a frozen <code>'All Green'</code> screen during an outage is the <b>worst possible bug</b>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Initial load:</b> HTTP <b><code>GET /snapshot</code></b> (all visible widgets in 1 request)<small>1 shared stream</small></div><div><b>2</b> <b>Multiplex:</b> open <b>1 shared SSE/WS</b> -&gt; Subscription Manager ref-counts widget topics<small>buffer + flush</small></div><div><b>3</b> <b>Ingest &amp; buffer:</b> parse (Worker if heavy) -&gt; write into <b>fixed ring buffer / latest <code>Map</code></b> (<b>0 <code>setState</code>!</b>)<small>ring buffer <code>O(1)</code></small></div><div><b>4</b> <b>Coalesced flush:</b> flush dirty keys <b>every <code>250–1,000 ms</code> (or <code>rAF</code>)</b> -&gt; <b>only subscribed widgets update.</b><small>Canvas &gt;500 pts</small></div><div><b>5</b> <b>Lifecycle:</b> pause off-screen / hidden tabs, isolate via <b><code>&lt;ErrorBoundary&gt;</code></b>, show <b><code>STALE</code></b> badge on disconnect.<small><code>STALE</code> badge</small></div></div>
+    <figcaption>Use <b>1 multiplexed stream</b> (<code>snapshot + deltas</code>), <b>buffer ticks off React</b> and flush on a <b>steady cadence</b> to <b>per-widget subscribers</b>, bound history with <b>ring buffers</b>, use <b>Canvas</b> for dense charts, and <b>shout <code>STALE</code></b> when disconnected.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A naive live dashboard attaches 1 <code>useEffect</code> + 1 <code>EventSource</code>/WebSocket + 1 <code>setState</code> inside every widget. At 30 widgets and 500 updates/sec, <b>three things explode immediately</b>: (1) <b>Connection limits &amp; server fan-out</b> (HTTP/1.1 caps SSE at <b>6/origin</b>, deadlocking widget #7); (2) <b>Main-thread death</b> (500 React reconciliations/sec melt mobile laptops and peg INP past 1,000 ms); (3) <b>Memory leak OOM</b> (<code>.push()</code> forever crashes a 24/7 ops TV monitor in hours).</p><p>Fix all three with a clean <b>3-layer data plane</b>: <b>(1) Single multiplexed transport + ref-counted Subscription Manager</b> (1 SSE or WS shared across all widgets — initial load fetches <b>1 batched HTTP snapshot</b> so charts paint immediately, then streams tiny deltas). <b>(2) Off-React ingestion buffer + fixed-size ring buffers</b> (incoming ticks mutate a plain JS <code>Map</code> / circular buffer — <b>zero <code>setState</code> on message</b> — optionally parsed inside a <b>Web Worker</b> for massive streams). <b>(3) Coalesced flush timer</b> (every <code>250–1,000 ms</code> or <code>rAF</code> for gauges/tickers, push <b>only dirty topic keys</b> to the exact widgets subscribed to them).</p><p>Add <b>4 operational must-haves</b>: <b>(a) Canvas/WebGL</b> (1 DOM node) instead of SVG when plotting &gt; ~500–1,000 live points; <b>(b) Pause/unsubscribe</b> when <code>document.hidden</code> or scrolled off-screen (<code>IntersectionObserver</code>); <b>(c) Per-widget <code>&lt;ErrorBoundary&gt;</code></b> so one bad payload never blanks the wallboard; <b>(d) Loud <code>STALE</code> / <code>'Last updated'</code> banner</b> — because a <em>frozen green dashboard during an outage</em> causes catastrophic ops mistakes.</p><h3>Step 1: Clarify scale, update SLA &amp; directionality</h3>
+      <p><b>What:</b> Key questions: <em>1-way metrics (→ <b>SSE</b> over HTTP/2) or 2-way interactive commands (→ <b>WebSocket</b>)?</em>, <em>How many widgets visible at once?</em>, <em>Max tick rate?</em>, <em>24/7 wallboard uptime?</em>. <b>Why:</b> If data flows only one way, a simpler connection is enough.</p>
+      
+  
+  
+  
+  <h3>Step 2: Layer 1: 1 multiplexed stream + initial HTTP snapshot</h3>
+      <p><b>What:</b> Load all visible widgets' baseline history in <b>1 batched <code>GET /dashboard/snapshot</code></b> (instant first paint). Open <b>1 shared SSE/WS</b> with a <b>ref-counted Subscription Manager</b>: when 3 widgets watch <code>cpu</code>, subscribe <b>once</b>; unsubscribe <b>only when ref-count hits <code>0</code></b>. <b>Why:</b> Ten connections for ten widgets waste resources, and browsers limit how many you may open.</p>
+      
+  
+  
+  
+  <h3>Step 3: Layer 2: Buffer off React + fixed-size <b>ring buffers</b></h3>
+      <p><b>What:</b> On every incoming tick, update a plain JS <code>Map&lt;metricId, RingBuffer&gt;</code> and mark <code>dirty.add(metricId)</code> — <b>zero React <code>setState</code> inside <code>ws.onmessage</code>.</b> <b>Why:</b> A fixed-size ring buffer (<code>capacity = 300</code> points) guarantees <b>flat <code>O(1)</code> memory</b> even if the dashboard runs on a wall TV for <b>30 days straight</b>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify a fixed-size <b>ring buffer</b> stays strictly <code>O(1)</code> memory after 10,000 ticks:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> RingBuffer {
+  <span class="f">constructor</span>(cap) { <span class="k">this</span>.cap = cap; <span class="k">this</span>.buf = <span class="k">new</span> <span class="f">Array</span>(cap); <span class="k">this</span>.head = <span class="n">0</span>; <span class="k">this</span>.len = <span class="n">0</span>; }
+  <span class="f">push</span>(v) { <span class="k">this</span>.buf[<span class="k">this</span>.head] = v; <span class="k">this</span>.head = (<span class="k">this</span>.head + <span class="n">1</span>) % <span class="k">this</span>.cap; <span class="k">if</span> (<span class="k">this</span>.len &lt; <span class="k">this</span>.cap) <span class="k">this</span>.len++; }
+  <span class="f">toArray</span>() {
+    <span class="k">const</span> out = <span class="k">new</span> <span class="f">Array</span>(<span class="k">this</span>.len);
+    <span class="k">const</span> start = (<span class="k">this</span>.head - <span class="k">this</span>.len + <span class="k">this</span>.cap) % <span class="k">this</span>.cap;
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="k">this</span>.len; i++) out[i] = <span class="k">this</span>.buf[(start + i) % <span class="k">this</span>.cap];
+    <span class="k">return</span> out;
+  }
+}
+<span class="k">const</span> rb = <span class="k">new</span> <span class="f">RingBuffer</span>(<span class="n">4</span>);
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">1</span>; i &lt;= <span class="n">1000</span>; i++) rb.<span class="f">push</span>(i);
+console.<span class="f">log</span>(<span class="s">'len after 1000 ticks:'</span>, rb.len, <span class="s">'| latest 4:'</span>, rb.<span class="f">toArray</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">len after 1000 ticks: 4 | latest 4: [ 997, 998, 999, 1000 ]</pre><p>After 1,000 (or 1,000,000) ticks, <b><code>len</code> is strictly <code>4</code></b> — zero unbounded array growth, zero <code>.shift()</code> <code>O(N)</code> cost.</p></div>
+  <h3>Step 4: Layer 3: Coalesced flush + isolated per-widget subscriptions</h3>
+      <p><b>What:</b> Flush <code>dirty</code> metrics on a deliberate interval (<code>250 ms</code> for live tickers, <code>1,000 ms</code> for ops charts — humans can't read 60 changing numbers/sec anyway). Notify <b>only</b> widgets subscribed to those exact <code>metricId</code>s. <b>Why:</b> Keep <b>zero</b> dashboard-wide <code>setDashboard(newObj)</code> state at the page root (prevents 30× parent cascade).</p>
+      
+  
+  
+  
+  <h3>Step 5: Choose <b>Canvas/WebGL</b> vs <b>SVG</b> + pause when hidden/off-screen</h3>
+      <p><b>What:</b> Use <b>SVG</b> for simple KPIs / tiny sparklines (<code>&lt; 300</code> pts). Switch to <b>Canvas / WebGL</b> (uPlot, ECharts Canvas, Chart.js) for dense multi-series real-time charts (<code>1 DOM node</code> vs <code>5,000 &lt;circle&gt;</code> nodes). <b>Why:</b> Listen to <code>document.visibilitychange</code> + <code>IntersectionObserver</code>: <b>stop repainting</b> hidden tabs and scrolled-out widgets (catching up cleanly on resume).</p>
+      
+  
+  
+  
+  <h4>SVG vs Canvas / WebGL for live dashboard charts</h4><div class="scroll" tabindex="0" role="region" aria-label="SVG vs Canvas / WebGL for live dashboard charts"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col">SVG</th><th scope="col">Canvas / WebGL</th></tr></thead>
+  <tbody><tr><th scope="row">DOM nodes (5,000 points)</th><td><b>5,000+ DOM nodes (slow)</b></td><td><b>1 <code>&lt;canvas&gt;</code> node.</b></td></tr><tr><th scope="row">Zoom crispness &amp; CSS/a11y</th><td>Native crisp &amp; easy DOM focus</td><td>Need <code>devicePixelRatio</code> + accessible table fallback</td></tr><tr><th scope="row">Best for</th><td>Simple sparklines, <code>&lt; 300</code> pts</td><td><b>High-freq live telemetry (<code>1,000+</code> pts)</b></td></tr><tr><th scope="row">CPU under constant updates</th><td>Heavy style + layout recalc</td><td><b>Fast pixel redraw (60 fps)</b></td></tr></tbody></table></div>
+  <p>Always pair Canvas charts with an <b>accessible text summary / data-table toggle</b> for screen-reader users.</p><h3>Step 6: Resilience: per-widget Error Boundary, <b><code>STALE</code> state</b>, &amp; jittered reconnect</h3>
+      <p><b>What:</b> Wrap every widget in <b><code>&lt;ErrorBoundary&gt;</code></b> (one bad payload isolates cleanly). Reconnect dropped streams with <b>exponential backoff + full jitter</b> + snapshot catch-up. Display an unmistakable <b><code>STALE — last update 18s ago</code></b> indicator when heartbeat/data stops. <b>Why:</b> An old number that looks current is dangerous, because people make decisions with it.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Calm 60 fps CPU usage even at 500+ ticks/sec, <b>1</b> shared network connection, flat <b>24/7 heap memory</b>, isolated widget failures, and honest staleness visibility.</p><p><b>What it does not:</b> Batching frames at 500 ms doesn't mean losing data peaks — compute <b>min/max/avg aggregation (or LTTB downsampling)</b> while coalescing if spike visibility matters.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Preserving error spikes during coalescing (<code>{ min, max, last }</code>)</h3><p><b>Trade-off: human readability vs 60 fps numeric churn.</b> On <code>ops-live.example</code>, flashing latency numbers 60 times/sec is unreadable — coalescing displays to <code>250–1,000 ms</code> saves CPU and makes the board calmer to read.</p><h3>Ref-counted Subscription Manager (deduping shared widget topics)</h3><p><b>Failure mode: hiding brief spikes during coalescing.</b> If CPU spikes to <code>99%</code> for 50 ms and drops before the 1-second flush, keeping only <code>last</code> hides the incident. Bucket <code>{ last, min, max, count }</code> for ops metrics.</p><h3>Live dashboard 4-pillar check</h3><ul><li><b>Transport.</b> 1 multiplexed SSE/WS (ref-counted) + initial batched HTTP snapshot.</li><li><b>Data plane.</b> Buffer in <code>Map</code> + <b>fixed RingBuffer</b>; flush dirty keys every <code>250–1,000 ms</code>.</li><li><b>Safety.</b> Per-widget <code>&lt;ErrorBoundary&gt;</code>, <b>Canvas</b> for dense plots, <b><code>STALE</code></b> banner when disconnected.</li></ul><h3>Canvas accessibility (<code>role='img'</code> summary + table fallback)</h3><p><b>Hidden-tab throttling:</b> browsers throttle timers in background tabs; on <code>visibilitychange</code> back to visible, flush once from the latest bounded buffer rather than replaying queued frames.</p><h3>Web Worker parsing &amp; LTTB downsampling for massive streams</h3><p><b>Ref-count leak risk:</b> enforce strict unsubscribe cleanup in <code>useEffect</code> whenever users drag, add, or remove widgets.</p>
+  <h4>Real-time dashboard architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Real-time dashboard architecture"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Solution</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Transport</b></th><td>Initial batched HTTP snapshot + <b>1 multiplexed SSE/WS</b> (ref-counted topics)</td></tr><tr><th scope="row"><b>Ingestion</b></th><td>Off-React <code>Map</code> + <b>fixed RingBuffer</b> (<code>O(1)</code> 24/7 RAM) — Worker if parsing is heavy</td></tr><tr><th scope="row"><b>Scheduling</b></th><td>Coalesced flush (<code>250–1,000 ms</code> / <code>rAF</code>); preserve <b><code>min/max</code></b> spikes.</td></tr><tr><th scope="row"><b>Rendering</b></th><td><b>Per-widget subscriptions</b> (no root state), <b>Canvas/WebGL</b> &gt; 500 pts, <code>visibilitychange</code> pause</td></tr><tr><th scope="row"><b>Resilience</b></th><td>Per-widget <code>&lt;ErrorBoundary&gt;</code>, jittered reconnect, unmistakable <b><code>STALE</code></b> badge</td></tr></tbody></table></div>
+  <p>A <b>frozen green dashboard</b> during an outage is far worse than an honest red <b><code>STALE</code></b> banner.</p>
+  
+  <h3>Non-obvious mistake</h3><ul><li><b>Using <code>array.shift()</code> to cap chart history.</b> On a 1,000-point buffer updated 500×/sec, <code>shift()</code> copies 999 elements 500×/sec — a <b>RingBuffer</b> does <code>O(1)</code> index wrap with zero shifting.</li></ul>
+  <h3>What to measure</h3><ul><li><b>KPIs:</b> steady frame pacing <code>&lt; 16 ms</code> under 500 ticks/sec, flat heap over 24 hrs, active WS count = <b><code>1</code></b>, honest <code>STALE</code> transition <code>&lt; 15 s</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ticksPerSec = <span class="n">500</span>, flushMs = <span class="n">500</span>;
+<span class="k">const</span> commitsPerSec = <span class="n">1000</span> / flushMs;
+console.<span class="f">log</span>(<span class="s">`Raw: ${ticksPerSec} renders/s -&gt; Coalesced: ${commitsPerSec} renders/s (${ticksPerSec/commitsPerSec}x less React work!)`</span>);</code></pre></div><p><b>You should see:</b> <code>Raw: 500 renders/s -&gt; Coalesced: 2 renders/s (250x less React work)</code> — major CPU win.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior/Staff engineers prevent <b>connection exhaustion</b> (1 multiplexed SSE/WS + ref-count), decouple <b>ingestion from React</b> (RingBuffer + <b><code>min/max</code>-safe coalescing</b> + Worker), isolate <b>per-widget updates &amp; Error Boundaries</b>, choose <b>Canvas over SVG</b> for dense streams, pause <b>hidden/off-screen</b> widgets, and highlight <b><code>STALE</code> dishonesty risk</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" target="_blank" rel="noopener noreferrer">MDN: Server-Sent Events (<code>EventSource</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API" target="_blank" rel="noopener noreferrer">MDN: <code>Page Visibility API</code> (<code>visibilitychange</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API" target="_blank" rel="noopener noreferrer">MDN: <code>HTMLCanvasElement</code> (High-frequency Rendering)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember this 4-line visibility hook so hidden tabs stop burning laptop batteries:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Multiplexed DashboardDataPlane (ref-count + buffer + coalesced flush)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Central multiplexed ingestion buffer: 1 socket -&gt; N widgets, 0 wasted renders!</span>
+<span class="k">class</span> DashboardDataPlane {
+  <span class="f">constructor</span>({ flushMs = <span class="n">500</span>, maxPoints = <span class="n">300</span> } = {}) {
+    <span class="k">this</span>.flushMs = flushMs;
+    <span class="k">this</span>.maxPoints = maxPoints;
+    <span class="k">this</span>.buffers = <span class="k">new</span> <span class="f">Map</span>();     <span class="c">// metricId -&gt; circular buffer</span>
+    <span class="k">this</span>.listeners = <span class="k">new</span> <span class="f">Map</span>();   <span class="c">// metricId -&gt; Set&lt;callback&gt;</span>
+    <span class="k">this</span>.dirty = <span class="k">new</span> <span class="f">Set</span>();       <span class="c">// metrics changed since last flush</span>
+    <span class="k">this</span>.timer = <span class="n">null</span>;
+  }
+
+  <span class="c">// Subscribe 1 widget (ref-counted: wire WS subscribe only on 0 -&gt; 1!)</span>
+  <span class="f">subscribe</span>(metricId, cb, onWireSub, onWireUnsub) {
+    <span class="k">let</span> <span class="k">set</span> = <span class="k">this</span>.listeners.<span class="k">get</span>(metricId);
+    <span class="k">if</span> (!<span class="k">set</span>) {
+      <span class="k">set</span> = <span class="k">new</span> <span class="f">Set</span>();
+      <span class="k">this</span>.listeners.<span class="k">set</span>(metricId, <span class="k">set</span>);
+      onWireSub?.(metricId); <span class="c">// first widget watching this metric</span>
+    }
+    <span class="k">set</span>.<span class="f">add</span>(cb);
+    <span class="k">return</span> () =&gt; {
+      <span class="k">set</span>.<span class="k">delete</span>(cb);
+      <span class="k">if</span> (<span class="k">set</span>.size === <span class="n">0</span>) {
+        <span class="k">this</span>.listeners.<span class="k">delete</span>(metricId);
+        onWireUnsub?.(metricId); <span class="c">// last widget left -&gt; stop server sending!</span>
+      }
+    };
+  }
+
+  <span class="c">// Called on EVERY high-rate WebSocket/SSE message (ZERO React setState here!)</span>
+  <span class="f">ingest</span>(metricId, value, ts = Date.<span class="f">now</span>()) {
+    <span class="k">let</span> buf = <span class="k">this</span>.buffers.<span class="k">get</span>(metricId);
+    <span class="k">if</span> (!buf) {
+      buf = [];
+      <span class="k">this</span>.buffers.<span class="k">set</span>(metricId, buf);
+    }
+    buf.<span class="f">push</span>({ ts, value });
+    <span class="k">if</span> (buf.length &gt; <span class="k">this</span>.maxPoints) buf.<span class="f">shift</span>(); <span class="c">// or O(1) RingBuffer!</span>
+    <span class="k">this</span>.dirty.<span class="f">add</span>(metricId);
+    <span class="k">this</span>.<span class="f">scheduleFlush</span>();
+  }
+
+  <span class="f">scheduleFlush</span>() {
+    <span class="k">if</span> (<span class="k">this</span>.timer !== <span class="n">null</span> || document.hidden) <span class="k">return</span>; <span class="c">// pause when tab hidden!</span>
+    <span class="k">this</span>.timer = <span class="f">setTimeout</span>(() =&gt; {
+      <span class="k">this</span>.timer = <span class="n">null</span>;
+      <span class="k">const</span> changed = [...<span class="k">this</span>.dirty];
+      <span class="k">this</span>.dirty.<span class="f">clear</span>();
+      <span class="c">// Notify ONLY widgets watching dirty metrics!</span>
+      <span class="k">for</span> (<span class="k">const</span> id <span class="k">of</span> changed) {
+        <span class="k">const</span> subs = <span class="k">this</span>.listeners.<span class="k">get</span>(id);
+        <span class="k">if</span> (!subs) <span class="k">continue</span>;
+        <span class="k">const</span> snapshot = <span class="k">this</span>.buffers.<span class="k">get</span>(id)?.<span class="f">slice</span>() ?? [];
+        <span class="k">for</span> (<span class="k">const</span> cb <span class="k">of</span> subs) <span class="f">cb</span>(snapshot);
+      }
+    }, <span class="k">this</span>.flushMs);
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>subscribe()</code> <b>ref-counts topics</b> — if 3 widgets watch <code>'cpu'</code>, the server only streams <code>'cpu'</code> <b>once</b>, unsubscribing automatically when the last widget unmounts.</p><p><code>ingest()</code> writes straight into plain JS arrays/ring buffers and marks <code>dirty.add(metricId)</code> — <b>zero React <code>setState</code> calls inside <code>ws.onmessage</code>!</b></p><p><code>scheduleFlush()</code> pauses when <code>document.hidden</code> and coalesces 500 ticks/sec into <b>2 calm flushes/sec</b>, waking <b>only</b> widgets subscribed to dirty metrics.</p><p>Pair with <code>visibilitychange</code> (calling <code>scheduleFlush()</code> immediately when returning to the tab) and an explicit <b><code>STALE</code></b> timestamp badge.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Pause visual flushes when tab is hidden</span><button data-copy>Copy</button></div><pre tabindex="0"><code>document.<span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, () =&gt; {
+  <span class="k">if</span> (!document.hidden &amp;&amp; dataPlane.dirty.size &gt; <span class="n">0</span>) {
+    dataPlane.<span class="f">scheduleFlush</span>(); <span class="c">// catch up immediately on tab return!</span>
+  }
+});</code></pre></div>
+    
+    <div class="notes"><p>Avoid replaying 500 backlog animation frames when returning — flush <b>once</b> with the latest bounded buffer.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/design-realtime-dashboard">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does 1 SSE connection per widget deadlock at widget #7?</h4><p><b>Task:</b> A dev puts <code>new EventSource('/stream/' + metric)</code> inside <code>&lt;Widget /&gt;</code> on an HTTP/1.1 backend. There are 20 widgets. What happens?</p>
+      <details><summary>Show a hint</summary><p>Browser per-origin limit.</p></details><details><summary>Show the answer</summary><p>HTTP/1.1 caps browsers at <b>~6 concurrent connections per origin</b>. Widgets 7–20 (and even normal API calls) <b>hang forever</b>. Multiplex over <b>1 shared connection</b>.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the ops hazard in coalescing only <code>lastValue</code></h4><p><b>Task:</b> An API's CPU spikes to <b><code>100%</code></b> for <code>80 ms</code> then drops to <code>30%</code> before the 1-second flush runs. Why is keeping only <code>lastValue</code> dangerous?</p>
+      <details><summary>Show a hint</summary><p>Transient incidents.</p></details><details><summary>Show the answer</summary><p>The dashboard <b>hides the <code>100%</code> spike completely</b>. Store <code>{ last, min, max }</code> buckets when coalescing alert/ops metrics.</p></details></div><div class="exercise"><h4>Exercise 3: SVG vs Canvas for a 5,000-point live chart</h4><p><b>Task:</b> Why does an SVG line chart with 5,000 points stutter while Canvas runs at 60 fps?</p>
+      <details><summary>Show a hint</summary><p>DOM cost.</p></details><details><summary>Show the answer</summary><p>SVG puts <b>thousands of DOM nodes</b> through style/layout/reconciliation; Canvas paints directly to pixels inside <b>1 single <code>&lt;canvas&gt;</code> element</b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Opening one WebSocket/SSE inside each widget component is cleaner.</p><p><b>Reality:</b> Exhausts browser connection limits (HTTP/1.1) and hammers server fan-out — <b>multiplex 1 shared stream</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Calling <code>setState</code> directly inside <code>ws.onmessage</code> is fine because React batches.</p><p><b>Reality:</b> React batches <em>sync</em> loops; async ticks arriving every 2 ms still cause <b>hundreds of renders/sec</b> — <b>buffer &amp; coalesce.</b></p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Keeping the dashboard running 24/7 works with <code>history.push(point)</code>.</p><p><b>Reality:</b> Leads to an OOM crash — always cap with a <b>fixed-size RingBuffer</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Coalescing always drops peak spikes.</p><p><b>Reality:</b> Not if you aggregate <b><code>{ min, max, last }</code></b> per flush window (or LTTB downsample).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hiding an error silently leaves the last good chart looking reassuring.</p><p><b>Reality:</b> A <b>frozen green wallboard during an outage</b> is disastrous — display an unmistakable <b><code>STALE</code></b> banner.</p></div><h3>Mistakes to avoid</h3><ul><li>Opening 1 WebSocket/EventSource per widget instead of multiplexing 1 stream.</li><li>Putting live tick data into top-level <code>&lt;Dashboard /&gt;</code> state (re-renders all 30 widgets).</li><li>Unbounded <code>.push()</code> arrays crashing 24/7 wallboards.</li><li>Omitting an unmistakable <code>STALE — last updated Xs ago</code> badge on disconnect.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>On <code>ops-live.example</code>, I separate the data plane from React. Load starts with one batched HTTP snapshot, then a single multiplexed SSE or WebSocket managed by a ref-counted Subscription Manager — avoiding HTTP/1.1 connection limits. Ticks write off React into fixed-size ring buffers (<code>O(1)</code> 24/7 memory) and mark keys dirty; a coalesced timer flushes every 250–1,000 ms, keeping <code>min</code>/<code>max</code> buckets so brief spikes are not lost, and notifies only subscribed widgets. Dense charts use Canvas over SVG, hidden tabs pause via <code>visibilitychange</code>, each widget gets an Error Boundary, and disconnects show a loud <code>STALE</code> badge.</p><p>If message parsing or downsampling itself gets heavy on the main thread, I move the WebSocket ingestion and LTTB downsampling into a Web Worker and transfer compact typed arrays right into the Canvas renderer.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>SSE vs WebSocket for a read-mostly monitoring dashboard?</summary><p><b>SSE</b> reuses HTTP/2, auto-reconnects natively, and works cleanly through proxies when traffic is server → client; pick <b>WebSocket</b> if you need low-latency bidirectional control commands.</p></details><details><summary>How do you prevent a 24/7 wallboard TV from crashing with Out of Memory?</summary><p>Store chart history in <b>fixed-size RingBuffers</b> (<code>O(1)</code> memory) and strictly clean up ref-counted subscriptions on widget unmount.</p></details><details><summary>Why pause updates on <code>visibilitychange</code>?</summary><p>Saves CPU/battery in hidden background tabs — on return, flush once from the latest bounded buffer instead of replaying queued frames.</p></details><details><summary>Why is a <b>'STALE'</b> badge mandatory on ops dashboards?</summary><p>A frozen green graph during a real outage actively misleads engineers into thinking everything is healthy.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What breaks if 20 widgets on <code>ops-live.example</code> each open their own <code>EventSource</code> over HTTP/1.1?</summary><h4>Answer</h4><p>Browsers cap concurrent connections at ~6 per origin, so widgets #7–20 and normal API calls stall indefinitely; multiplex over one shared stream.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why is keeping only <code>lastValue</code> during a 1-second coalesced flush dangerous on <code>ops-live.example</code>?</summary><h4>Answer</h4><p>A brief 50 ms CPU spike to <code>100%</code> disappears before the flush runs; bucket <code>{ min, max, last }</code> so transient incidents stay visible.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How would you keep a 24/7 wallboard running <code>ops-live.example</code> from crashing with Out of Memory?</summary><h4>Answer</h4><p>Store chart history in fixed-size RingBuffers (<code>O(1)</code> memory) and enforce ref-counted unsubscribe cleanup when widgets unmount.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does <code>array.shift()</code> degrade performance compared to a RingBuffer on a 1,000-point streaming chart?</summary><h4>Answer</h4><p><code>shift()</code> copies 999 elements on every tick (<code>O(N)</code>), whereas a RingBuffer wraps an index pointer in <code>O(1)</code> time with zero copying.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When should a live chart on <code>ops-live.example</code> switch from SVG to Canvas or WebGL?</summary><h4>Answer</h4><p>When plotting dense real-time series (~500–1,000+ points) where thousands of SVG DOM nodes overwhelm style, layout, and reconciliation.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why is displaying a loud <code>STALE</code> badge on disconnect critical on <code>ops-live.example</code>?</summary><h4>Answer</h4><p>A frozen green graph actively misleads on-call engineers during an outage; showing exact staleness keeps decisions honest.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>1 batched snapshot + 1 multiplexed SSE/WS</b> (ref-counted — never 1 socket per widget).</li><li>Buffer ticks <b>off React</b> in <b>fixed RingBuffers</b> (<code>O(1)</code> 24/7 RAM); flush <b><code>250–1,000 ms</code></b>.</li><li>Preserve spikes with <b><code>{ min, max, last }</code></b>; use <b>Canvas/WebGL</b> for dense live series.</li><li>Pause when <b><code>document.hidden</code></b>, isolate w/ <b><code>&lt;ErrorBoundary&gt;</code></b>, always show <b><code>STALE</code></b>.</li><li>Pair Canvas charts with accessible text summary / data-table toggle.</li><li>Offload heavy JSON parsing &amp; LTTB downsampling to a Web Worker when CPU spikes.</li></ul><p><b>The one rule to remember:</b> One stream in, buffer off React, flush at human speed, cap memory forever, and shout loudly when stale.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li><li><a href="../react/zustand-rerender-storm.html">Stop a Zustand re-render storm in a live device configurator</a> <span class="tag Hard">Hard</span></li><li><a href="../react/memory-leak-8hr-retail-session.html">Hunt down a memory leak that crashes an 8-hour retail-store session</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-realtime-dashboard">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-chat-app.html"><small>Previous</small>Design a chat application: ordering, delivery state and offline</a><a class="next" href="../method/design-offline-first-app.html"><small>Next</small>Design an offline-first app with sync and conflict resolution</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

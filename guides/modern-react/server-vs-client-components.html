@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Server Components vs Client Components: the mental model · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/server-vs-client-components">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/modern-react">Modern React</a></li><li aria-current="page">server-vs-client-components</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">server-vs-client-components</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/server-components">server-components</a><a class="tag chip concept-chip" href="../../index.html#/tag/client-components">client-components</a><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>Server Components vs Client Components: the mental model</h1>
+  <p class="lede">You will be able to explain, in plain words, where each kind of component runs, what each one can and cannot do, how they fit together in one tree, and how to decide quickly which one a new component should be.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Where does a Server Component run, and what does it send to the browser?</li><li>What can a Client Component do that a Server Component cannot?</li><li>Can a Client Component render a Server Component?</li><li>How do you decide which kind a new component should be?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants a clear mental model rather than framework trivia. Explain that Server Components run only on the server and send no JavaScript, Client Components add interactivity in the browser, and that the decision comes down to one question: does this component need the browser?</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Server Component</dt><dd>A component that runs only on the server. It can read files and databases directly, and the browser receives only its rendered result, never its code.</dd></div><div><dt>Client Component</dt><dd>A component whose code is also sent to the browser, so it can use state, effects, event handlers and browser APIs. It is marked with &quot;use client&quot; at the top of its file (or imported by such a file).</dd></div><div><dt>&quot;use client&quot;</dt><dd>The line that marks where client code starts. That file and everything it imports run in the browser too.</dd></div><div><dt>Interactivity</dt><dd>Anything that responds to the user after the page loads: clicks, typing, toggles, animations driven by state.</dd></div><div><dt>Browser API</dt><dd>Features only the browser has, such as <code>window</code>, <code>localStorage</code>, <code>navigator</code> or <code>IntersectionObserver</code>.</dd></div><div><dt>Serialisable props</dt><dd>Props that can be turned into text to travel from server to browser: strings, numbers, plain objects and arrays, dates, promises and JSX. Plain functions cannot.</dd></div><div><dt>Composition</dt><dd>Building components from other components. Server Components can be passed into Client Components as <code>children</code>.</dd></div><div><dt>Bundle</dt><dd>The JavaScript the browser downloads. Server Components add nothing to it.</dd></div><div><dt>Hydration</dt><dd>React in the browser attaching event handlers to server HTML. Only Client Components need it.</dd></div><div><dt>Server Action</dt><dd>A server function (&quot;use server&quot;) that Client Components can call, for example when a form is submitted.</dd></div><div><dt>Secret</dt><dd>A value such as an API key that must never reach the browser. Safe to use inside Server Components.</dd></div><div><dt>Default</dt><dd>In the Next.js App Router, every component is a Server Component unless it is marked or imported as client code.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A restaurant kitchen and the dining room</h4><p>The kitchen (server) has the fridge, the knives and the recipes. Diners never see it; they only get the finished plate. The dining room (browser) is where people interact: they pour water, add salt, ask for the bill. You do not move the whole kitchen into the dining room just so someone can add salt.</p>
+    <ul><li><b>Server Component</b> Cooking in the kitchen: ingredients and recipes stay there, only the plate goes out.</li><li><b>Client Component</b> A salt shaker on the table: small, interactive, used by the diner.</li><li><b>&quot;use client&quot; too high</b> Moving the entire kitchen into the dining room.</li><li><b>children pattern</b> A serving tray (client) carrying food cooked in the kitchen (server).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Start every component as a Server Component (the default)<small>runs where</small></div><div><b>2</b> Ask: does it need state, effects, event handlers or browser APIs?<small>needs the browser?</small></div><div><b>3</b> If yes, make only that small piece a Client Component<small>small client leaves</small></div><div><b>4</b> Pass server-rendered content into client wrappers as children<small>children pattern</small></div><div><b>5</b> Keep data loading and secrets on the server; pass only small, serialisable props<small>serialisable props</small></div></div>
+    <figcaption>Server Components run only on the server, can load data and use secrets, and ship no JavaScript. Client Components run in the browser too and add interactivity. Default to server, and make only the parts that need the browser into small Client Components.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In the Next.js App Router and other React Server Components frameworks, there are two kinds of component. Server Components run only on the server. They can be async, load data straight from a database, read files and use secret keys, and the browser receives only the result. Their code, and the libraries they use, never reach the browser. That is why a page made mostly of Server Components loads quickly: there is very little JavaScript to download.</p><p>Client Components are the React you already know. Their code is sent to the browser so they can use <code>useState</code>, <code>useEffect</code>, <code>onClick</code>, <code>window</code> and so on. They still render to HTML on the server for the first load, then hydrate in the browser. You mark a file with &quot;use client&quot;, and from that point down in the import chain everything is client code. So the decision is simple: if a component needs to respond to the user or use a browser feature, it must be a Client Component; otherwise leave it as a Server Component.</p><p>The two kinds fit together in one tree. A Server Component can render Client Components and pass them props, as long as the props are serialisable (plain data, not functions). A Client Component cannot import a Server Component, but it can receive one as <code>children</code> or as another prop holding JSX. That lets you write, for example, a client <code>&lt;Tabs&gt;</code> that switches between panels whose content was rendered on the server. A good habit is to keep Client Components small and near the leaves of the tree: a like button, a search box, a carousel.</p><h3>Step 1: Default to Server Components</h3>
+      <p><b>What:</b> Write new components without &quot;use client&quot;. Load their data directly with <code>await</code>. Only add &quot;use client&quot; when the component actually needs the browser. <b>Why:</b> Why: every Server Component you keep is JavaScript the user does not have to download.</p>
+      
+  
+  
+  
+  <h3>Step 2: Apply the 'needs the browser' test</h3>
+      <p><b>What:</b> Mark a component as client only if it uses state (<code>useState</code>, <code>useReducer</code>), effects (<code>useEffect</code>), event handlers (<code>onClick</code>, <code>onChange</code>), browser APIs (<code>window</code>, <code>localStorage</code>) or a library that does. <b>Why:</b> If none apply, it stays on the server, even if it is large.</p>
+      
+  
+  
+  
+  <h4>What each kind can do</h4><div class="scroll" tabindex="0" role="region" aria-label="What each kind can do"><table>
+  <thead><tr><th scope="col">Capability</th><th scope="col">Server Component</th><th scope="col">Client Component</th></tr></thead>
+  <tbody><tr><th scope="row"><code>async</code> component and direct database access</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Use secrets such as API keys</th><td>Yes</td><td>No (would leak)</td></tr><tr><th scope="row">useState, useEffect, event handlers</th><td>No</td><td>Yes</td></tr><tr><th scope="row">Browser APIs (window, localStorage)</th><td>No</td><td>Yes</td></tr><tr><th scope="row">Ships its code to the browser</th><td>No</td><td>Yes</td></tr><tr><th scope="row">Rendered to HTML on the first load</th><td>Yes</td><td>Yes</td></tr></tbody></table></div>
+  <p>The last row surprises people: Client Components also render on the server first, then hydrate.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The decision rule as a tiny function:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">decide</span>(needs) {
+  <span class="k">const</span> browserOnly = [<span class="s">'state'</span>, <span class="s">'effects'</span>, <span class="s">'onClick'</span>, <span class="s">'browser APIs'</span>];
+  <span class="k">return</span> needs.<span class="f">some</span>((n) =&gt; browserOnly.<span class="f">includes</span>(n)) ? <span class="s">'Client Component'</span> : <span class="s">'Server Component'</span>;
+}
+console.<span class="f">log</span>(<span class="s">'product description:'</span>, <span class="f">decide</span>([<span class="s">'database'</span>]));
+console.<span class="f">log</span>(<span class="s">'add to cart button:'</span>, <span class="f">decide</span>([<span class="s">'onClick'</span>, <span class="s">'state'</span>]));
+console.<span class="f">log</span>(<span class="s">'markdown article:'</span>, <span class="f">decide</span>([<span class="s">'big library'</span>]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">product description: Server Component
+add to cart button: Client Component
+markdown article: Server Component</pre><p>A big library is a reason to stay on the server, not to move to the client.</p></div>
+  <h3>Step 3: Extract the interactive part</h3>
+      <p><b>What:</b> If a big product card needs one Add to Cart button, keep the card as a Server Component and move only the button into <code>AddToCartButton.jsx</code> with &quot;use client&quot;. <b>Why:</b> This is the most useful habit: the client part becomes a small island in a server page.</p>
+      
+  
+  
+  
+  <h3>Step 4: Use the children pattern for client wrappers</h3>
+      <p><b>What:</b> A Client Component like <code>Accordion</code> can accept <code>children</code>. The Server Component writes <code>&lt;Accordion&gt;&lt;ProductSpecs /&gt;&lt;/Accordion&gt;</code>, and <code>ProductSpecs</code> stays server-rendered. <b>Why:</b> Client Components cannot import Server Components, but they can display them when they are passed in.</p>
+      
+  
+  
+  
+  <h4>Who can render whom</h4><div class="scroll" tabindex="0" role="region" aria-label="Who can render whom"><table>
+  <thead><tr><th scope="col">Parent</th><th scope="col">Child</th><th scope="col">Allowed?</th></tr></thead>
+  <tbody><tr><th scope="row">Server Component</th><td>Client Component (by import)</td><td>Yes</td></tr><tr><th scope="row">Server Component</th><td>Server Component</td><td>Yes</td></tr><tr><th scope="row">Client Component</th><td>Client Component</td><td>Yes</td></tr><tr><th scope="row">Client Component</th><td>Server Component by import</td><td>No (it would become client code)</td></tr><tr><th scope="row">Client Component</th><td>Server Component passed as children</td><td>Yes</td></tr></tbody></table></div>
+  <p>When in doubt, pass server content as children.</p><h3>Step 5: Pass small, serialisable props</h3>
+      <p><b>What:</b> From server to client, pass plain data like ids, strings and small objects. Do not pass functions (use Server Actions for server work) or huge objects (they are written into the page). <b>Why:</b> Never pass secrets as props; anything given to a Client Component can be seen in the browser.</p>
+      
+  
+  
+  
+  <h3>Step 6: Protect server-only code</h3>
+      <p><b>What:</b> Add <code>import 'server-only'</code> to modules with database access or secrets. If one is ever imported into client code by mistake, the build fails. <b>Why:</b> This turns a security mistake into a build error.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Pages that ship much less JavaScript, keep data loading and secrets on the server, and still have all the interactivity users need.</p><p><b>What it does not:</b> Server Components do not replace Client Components. Anything interactive still needs the browser; the skill is choosing the smallest client piece.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Conventions that make client boundaries visible</h3><p>Once you're comfortable with the model, set team conventions: client files in a predictable place or with a <code>.client.jsx</code> suffix, so boundaries are visible in code review.</p><h3>Loading data near where it is shown</h3><p>Think about data flow as well as interactivity: load data in Server Components close to where it is shown, and pass promises to Client Components that need streaming data.</p><h3>A single client Providers component</h3><p>Keep providers (theme, query client) in one small client <code>Providers</code> component that takes children, so the root layout stays a Server Component.</p><h3>Classify five components</h3><ul><li><b>Product title and description.</b> Server.</li><li><b>Image carousel with swipe.</b> Client.</li><li><b>Reviews list from the database.</b> Server; the 'show more' button inside it is client.</li></ul><h3>Security across the server and client boundary</h3><p>Explain the security angle: Server Components and Server Actions are part of your server's attack surface. Validate inputs in actions and never pass secrets across the boundary.</p>
+  <h4>Common confusions</h4><div class="scroll" tabindex="0" role="region" aria-label="Common confusions"><table>
+  <thead><tr><th scope="col">Confusion</th><th scope="col">Reality</th><th scope="col">Practical rule</th></tr></thead>
+  <tbody><tr><th scope="row">Client Components do not render on the server</th><td>They render HTML on the server, then hydrate</td><td>Client means 'also runs in the browser'</td></tr><tr><th scope="row">&quot;use client&quot; affects one file</th><td>It affects that file and all its imports</td><td>Put it on small leaves</td></tr><tr><th scope="row">A client wrapper forces its contents to the client</th><td>Not if contents are passed as children</td><td>Use the children pattern</td></tr><tr><th scope="row">Functions can be passed as props from server</th><td>Not serialisable</td><td>Use Server Actions</td></tr><tr><th scope="row">Server Components are always better</th><td>They cannot handle interaction</td><td>Pick the smallest client piece needed</td></tr></tbody></table></div>
+  <p>One question decides it: does this exact component need the browser?</p>
+  
+  <h3>Signs you need a Client Component</h3><ul><li><b>Hooks.</b> useState, useEffect, useRef for DOM, custom hooks using these.</li><li><b>Events and browser.</b> onClick, onChange, window, localStorage, IntersectionObserver.</li></ul>
+  <h3>What to measure</h3><ul><li>First Load JS per route from <code>next build</code>.</li><li>Number of &quot;use client&quot; files and their position in the tree.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> components = [<span class="s">'Header'</span>, <span class="s">'ProductInfo'</span>, <span class="s">'Reviews'</span>, <span class="s">'AddToCart'</span>, <span class="s">'SearchBox'</span>];
+<span class="k">const</span> client = [<span class="s">'AddToCart'</span>, <span class="s">'SearchBox'</span>];
+console.<span class="f">log</span>(<span class="s">'server:'</span>, components.length - client.length, <span class="s">'| client:'</span>, client.length);</code></pre></div><p><b>You should see:</b> <code>server: 3 | client: 2</code>. A healthy page is mostly server components with a few small client islands.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains where each kind runs, what each can do, the 'needs the browser' test, small client leaves, the children pattern, serialisable props, and server-only protection for secrets.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/rsc/server-components" target="_blank" rel="noopener noreferrer">React Docs: Server Components</a></li><li><a href="https://react.dev/reference/rsc/use-client" target="_blank" rel="noopener noreferrer">React Docs: 'use client'</a></li><li><a href="https://nextjs.org/docs/app/getting-started/server-and-client-components" target="_blank" rel="noopener noreferrer">Next.js Docs: Server and Client Components</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The decision rule you can say out loud in an interview, as code:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Server page with a small client button and a client wrapper using children</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/products/[id]/page.jsx — Server Component (the default)</span>
+<span class="k">import</span> <span class="s">'server-only'</span>;
+<span class="k">import</span> { db } <span class="k">from</span> <span class="s">'@/lib/db'</span>;                  <span class="c">// database access: server only</span>
+<span class="k">import</span> { AddToCartButton } <span class="k">from</span> <span class="s">'./AddToCartButton'</span>;
+<span class="k">import</span> { Accordion } <span class="k">from</span> <span class="s">'./Accordion'</span>;
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">ProductPage</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="k">const</span> product = <span class="k">await</span> db.product.<span class="f">find</span>(id);    <span class="c">// no API route needed</span>
+
+  <span class="k">return</span> (
+    <span class="t">&lt;main</span>&gt;
+      <span class="t">&lt;h1</span>&gt;{product.title}<span class="t">&lt;/h1</span>&gt;
+      <span class="t">&lt;p</span>&gt;{product.description}<span class="t">&lt;/p</span>&gt;
+
+      {<span class="c">/* Small client island: only id and price cross the boundary */</span>}
+      <span class="t">&lt;AddToCartButton</span> <span class="a">id</span>={product.id} <span class="a">price</span>={product.price} /&gt;
+
+      {<span class="c">/* Client wrapper, server content passed as children */</span>}
+      <span class="t">&lt;Accordion</span> <span class="a">title</span>=<span class="s">&quot;Specifications&quot;</span>&gt;
+        <span class="t">&lt;ul</span>&gt;{product.specs.<span class="f">map</span>((s) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={s.name}&gt;{s.name}: {s.value}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;
+      <span class="t">&lt;/Accordion</span>&gt;
+    <span class="t">&lt;/main</span>&gt;
+  );
+}
+
+<span class="c">// app/products/[id]/AddToCartButton.jsx</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">AddToCartButton</span>({ id, price }) {
+  <span class="k">const</span> [added, setAdded] = <span class="f">useState</span>(<span class="n">false</span>);     <span class="c">// state: needs the browser</span>
+  <span class="k">return</span> (
+    <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setAdded</span>(<span class="n">true</span>)}&gt;
+      {added ? <span class="s">'Added'</span> : <span class="s">`Add to cart · $${price}`</span>}
+    <span class="t">&lt;/button</span>&gt;
+  );
+}
+
+<span class="c">// app/products/[id]/Accordion.jsx</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Accordion</span>({ title, children }) {
+  <span class="k">const</span> [open, setOpen] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">setOpen</span>(!open)}&gt;{title}<span class="t">&lt;/button</span>&gt;
+      {open &amp;&amp; children}
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>The page is a Server Component: it reads the database directly and none of its code is sent to the browser.</p><p><code>AddToCartButton</code> uses state and onClick, so it is a Client Component. It receives just <code>id</code> and <code>price</code>.</p><p><code>Accordion</code> is a client wrapper that receives the specifications list as <code>children</code>. The list stays server-rendered.</p><p><code>import 'server-only'</code> makes the build fail if this database code is ever pulled into a Client Component.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Does it need the browser?</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">decide</span>(needs) {
+  <span class="k">const</span> browserOnly = [<span class="s">'state'</span>, <span class="s">'effects'</span>, <span class="s">'onClick'</span>, <span class="s">'browser APIs'</span>];
+  <span class="k">return</span> needs.<span class="f">some</span>((n) =&gt; browserOnly.<span class="f">includes</span>(n)) ? <span class="s">'Client Component'</span> : <span class="s">'Server Component'</span>;
+}
+console.<span class="f">log</span>(<span class="s">'product description:'</span>, <span class="f">decide</span>([<span class="s">'database'</span>]));
+console.<span class="f">log</span>(<span class="s">'add to cart button:'</span>, <span class="f">decide</span>([<span class="s">'onClick'</span>, <span class="s">'state'</span>]));
+console.<span class="f">log</span>(<span class="s">'markdown article:'</span>, <span class="f">decide</span>([<span class="s">'big library'</span>]));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>product description: Server Component
+add to cart button: Client Component
+markdown article: Server Component</samp></pre>
+    <div class="notes"><p>Heavy libraries are a reason to keep a component on the server, so their code never ships.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/server-vs-client-components">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Classify it</h4><p><b>Task:</b> A component shows a blog post rendered from markdown with a big parsing library, and has no interaction. Which kind?</p>
+      <details><summary>Show a hint</summary><p>Does it need the browser?</p></details><details><summary>Show the answer</summary><p>Server Component. It needs no browser features, and keeping it on the server means the parsing library is never downloaded.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the import</h4><p><b>Task:</b> A Client Component <code>Tabs</code> imports <code>ServerStats</code>, a component that queries the database. What goes wrong and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>What happens to imports of a client file?</p></details><details><summary>Show the answer</summary><p><code>ServerStats</code> would become client code and cannot query the database. Have the server parent render <code>&lt;Tabs stats={&lt;ServerStats /&gt;} /&gt;</code> or pass it as children.</p></details></div><div class="exercise"><h4>Exercise 3: Passing a function</h4><p><b>Task:</b> A Server Component passes <code>onSave={saveToDb}</code> to a Client Component. Why does it fail, and what should you use?</p>
+      <details><summary>Show a hint</summary><p>Can functions be serialised?</p></details><details><summary>Show the answer</summary><p>Plain functions cannot cross the boundary. Mark <code>saveToDb</code> as a Server Action with &quot;use server&quot; and pass that, or call it from a form action.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Client Components only render in the browser.</p><p><b>Reality:</b> They render HTML on the server for the first load too, then hydrate.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Server Components are a replacement for Client Components.</p><p><b>Reality:</b> They work together; interaction still needs Client Components.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A Client Component can never show server-rendered content.</p><p><b>Reality:</b> It can, when that content is passed in as children or another JSX prop.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Large components should be Client Components.</p><p><b>Reality:</b> Size does not matter; the only question is whether they need the browser.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Props passed to Client Components are private.</p><p><b>Reality:</b> They are visible in the browser; never pass secrets.</p></div><h3>Mistakes to avoid</h3><ul><li>Adding &quot;use client&quot; to pages or layouts by default.</li><li>Importing Server Components inside client files.</li><li>Passing plain functions or huge objects as props across the boundary.</li><li>Putting API keys in components that might become client code.</li><li>Making a whole card a Client Component for one button.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Server Components run only on the server: they can be async, read databases and secrets directly, and the browser gets only their output, so they add no JavaScript. Client Components are the React I already know: their code ships to the browser so they can use state, effects, event handlers and browser APIs; they still render HTML on the server first, then hydrate. I default to Server Components and ask one question for each component: does it need the browser? If yes, I make only that small piece a Client Component with &quot;use client&quot;, remembering that everything it imports becomes client code too. Server Components can render Client Components with serialisable props, and Client Components can display server content passed as children. I keep data and secrets on the server, use Server Actions instead of passing functions, and protect server modules with server-only.</p><p>Close with the single test: does this exact component need the browser?</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Can a Server Component use context?</summary><p>No. Context needs a client provider; put the provider in a small client component and read context in Client Components.</p></details><details><summary>How does a Client Component trigger server work?</summary><p>By calling a Server Action, for example as a form action.</p></details><details><summary>Where do third-party components without &quot;use client&quot; go?</summary><p>If they use hooks, wrap them in your own small client file that re-exports them.</p></details><details><summary>Do Server Components re-render on the client?</summary><p>They re-render on the server when you navigate or refresh; the browser receives new output, not their code.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does a Server Component send its code to the browser?</summary><h4>Answer</h4><p>No, only its rendered output.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What single question decides if a component should be a Client Component?</summary><h4>Answer</h4><p>Does it need the browser (state, effects, event handlers or browser APIs)?</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Can a Client Component import a Server Component?</summary><h4>Answer</h4><p>No, but it can receive one as children or a JSX prop.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Do Client Components render on the server?</summary><h4>Answer</h4><p>Yes, for the initial HTML, then they hydrate in the browser.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should you use instead of passing a function from server to client?</summary><h4>Answer</h4><p>A Server Action.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>import 'server-only'</code> do?</summary><h4>Answer</h4><p>Fails the build if that module ends up in client code.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Server Components: run on the server, load data, use secrets, ship no JavaScript.</li><li>Client Components: also run in the browser for state, events and browser APIs.</li><li>Default to server; make only small interactive leaves client.</li><li>Pass server content to client wrappers as children; pass only small, serialisable props.</li><li>&quot;use client&quot; affects the file and everything it imports.</li><li>Protect server code with server-only; never pass secrets as props.</li></ul><p><b>The one rule to remember:</b> Server by default; client only where the user touches it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/use-client-bundle-bloat.html">A misplaced &quot;use client&quot; tripled the JS bundle and doubled the HTML size</a> <span class="tag Hard">Hard</span></li><li><a href="../modern-react/use-hook-suspense.html">The use() hook, Suspense data fetching and streaming</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/react19-forms-actions.html">React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a><a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/server-vs-client-components">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/react19-forms-actions.html"><small>Previous</small>React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a><a class="next" href="../modern-react/choosing-state-management.html"><small>Next</small>Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Find and fix a memory leak: listeners, detached DOM nodes and caches · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/find-memory-leak">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">find-memory-leak</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">find-memory-leak</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/memory">memory</a><a class="tag chip concept-chip" href="../../index.html#/tag/devtools">devtools</a><a class="tag chip concept-chip" href="../../index.html#/tag/debugging">debugging</a></p>
+  <h1>Find and fix a memory leak: listeners, detached DOM nodes and caches</h1>
+  <p class="lede">You will be able to spot the 4 most common frontend memory leaks (forgotten listeners/timers, detached DOM nodes, unbounded caches, runaway closures), prove a leak with Chrome's <b>3-snapshot heap comparison</b>, and fix it cleanly with <code>AbortController</code>, <code>WeakMap</code> or bounded LRU caches. The running example is a kiosk tab crashing after 8 hours.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are the most common causes of memory leaks in frontend apps?</li><li>How do you prove and locate a memory leak in Chrome DevTools?</li><li>What is a detached DOM node, and why does it stay in memory?</li><li>When do <code>WeakMap</code> / <code>WeakSet</code> or LRU caches prevent leaks?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want a systematic investigation workflow, not random guesses: reproduce reliably → take <b>3 Heap Snapshots</b> (baseline, after repeat, after repeat again) → compare <b>Allocated between snapshots</b> → follow the <b>Retainers</b> chain to the root keeping dead objects alive → fix and re-verify a flat sawtooth graph.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Memory leak</dt><dd>Memory that is no longer needed by the app yet stays <b>reachable</b>, so the garbage collector cannot free it.</dd></div><div><dt>Garbage collector (GC)</dt><dd>Engine process reclaiming memory from objects no longer reachable from roots (<code>window</code>, stack, active listeners).</dd></div><div><dt>GC root</dt><dd>Starting anchors (globals, active call stack, live timers/listeners, module caches) keeping referenced graphs alive.</dd></div><div><dt>Retainer path</dt><dd>The exact chain of references preventing an object from being garbage-collected.</dd></div><div><dt>Shallow size vs Retained size</dt><dd>Shallow = object's own bytes. Retained = <em>total</em> bytes freed if this object disappeared.</dd></div><div><dt>Detached DOM node</dt><dd>An element removed from the visible page yet still pinned in RAM by a JS variable, listener or closure.</dd></div><div><dt>Sawtooth pattern</dt><dd>Healthy memory graph: climbs during work, then drops back down cleanly on every GC.</dd></div><div><dt>Heap snapshot</dt><dd>A frozen photograph of every JS object and retainer path in memory at one moment.</dd></div><div><dt>3-snapshot technique</dt><dd>Snapshot 1 (warmup) → action N times → Snapshot 2 → action N times → Snapshot 3; check objects kept between 1 and 2 that stay alive in 3.</dd></div><div><dt>Unbounded cache</dt><dd>A module-level <code>Map</code>/<code>{}</code> that keeps adding entries forever with no max size or eviction (no LRU/TTL).</dd></div><div><dt><code>WeakMap</code> / <code>WeakSet</code></dt><dd>Collections holding <em>weak</em> object keys — once the object is gone elsewhere, its entry can be GC'd automatically.</dd></div><div><dt><code>AbortController</code></dt><dd>One-line teardown handle cancelling fetches and removing grouped event listeners together.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A coatroom that forgets to hand tickets back</h4><p>The garbage collector is a cleaner who throws away coats <em>only</em> when nobody holds the claim ticket.</p>
+    <ul><li><b>Healthy GC (sawtooth)</b> is guests dropping coats off and picking them back up — the rack stays steady all night.</li><li><b>Memory leak</b> is locking 50 coats in a back closet with lost claim tickets pinned to the front desk (<code>window</code>).</li><li><b>Detached DOM node</b> is a demolished room's furniture still stored in the basement because one sticky note points to it.</li><li><b>Retainer path</b> is following the string tied to that coat back to the exact desk drawer holding it.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Reproduce in clean incognito tab<small>no extensions</small></div><div><b>2</b> Watch Performance Monitor (sawtooth vs climb)<small>confirm climb</small></div><div><b>3</b> Take 3 Heap Snapshots (compare 1→2→3)<small>isolate true leak</small></div><div><b>4</b> Inspect <code>Detached</code> &amp; largest Retained Size<small>find culprit</small></div><div><b>5</b> Follow Retainers → fix root → re-verify<small>flat baseline</small></div></div>
+    <figcaption>Always test leaks in a <b>clean profile</b> and click the <b>garbage-can icon (Collect garbage)</b> before each snapshot — otherwise normal uncollected temp objects look like fake leaks!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In JavaScript, memory leaks happen whenever something you <em>think</em> is finished remains <b>reachable from a GC root</b> (a <code>window</code> listener, active <code>setInterval</code>, module-level cache <code>Map</code>, or closure on a long-lived singleton).</p><p>Finding a leak is pure detective work: repeat the suspect action (open/close a modal or navigate between routes 10 times), click Collect Garbage, and use Chrome DevTools <b>3-Snapshot Heap comparison</b> to see objects allocated in cycle 1 that <em>still survive</em> after cycle 2. Then read the <b>Retainers</b> pane from bottom up to find the exact variable holding them.</p><p>Almost every frontend leak falls into four buckets: (1) forgotten <b>listeners/timers/observers</b>, (2) <b>detached DOM nodes</b> kept by JS refs or closures, (3) <b>unbounded caches/logs/history arrays</b>, and (4) <b>React effects missing cleanup</b>.</p><h3>Step 1: Confirm it's a real leak (not normal GC delay)</h3>
+      <p><b>What:</b> Open DevTools → <b>Performance Monitor</b> (or Task Manager <code>Shift+Esc</code>), click Collect Garbage, repeat the flow 5–10 times, click Collect Garbage again. <b>Why:</b> If JS heap drops back to baseline (sawtooth), it's fine. If baseline <b>climbs steadily</b> every cycle, you have a real leak.</p>
+      
+  
+  
+  
+  <h3>Step 2: Use the 3-snapshot technique in Memory tab</h3>
+      <p><b>What:</b> Warm up the view once → <b>Snapshot 1</b>. Repeat flow 5× → <b>Snapshot 2</b>. Repeat flow 5× → <b>Snapshot 3</b>. Select <b>Snapshot 3 → 'Objects allocated between Snapshot 1 and 2'</b>. <b>Why:</b> Filters out one-time app startup noise <em>and</em> temporary objects from the latest action, leaving <b>only leaked objects</b>!</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Snapshot 1 <em>must</em> come after one warmup cycle so lazy-loaded chunks and one-time framework caches aren't mistaken for leaks.</p><h3>Step 3: Filter for <code>Detached</code> &amp; sort by Retained Size</h3>
+      <p><b>What:</b> Type <code>Detached</code> in the Class filter (catches removed DOM nodes still pinned in RAM), and inspect top rows sorted by <b>Retained Size</b>. <b>Why:</b> A single retained <code>&lt;div class=&quot;modal&quot;&gt;</code> can keep megabytes of images, canvas buffers and React Fiber trees alive.</p>
+      
+  
+  
+  
+  <h4>The 4 classic frontend memory leaks</h4><div class="scroll" tabindex="0" role="region" aria-label="The 4 classic frontend memory leaks"><table>
+  <thead><tr><th scope="col">Leak pattern</th><th scope="col">Example</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Forgotten global listener / timer</th><td><code>window.addEventListener('resize', fn)</code> with no cleanup</td><td><code>AbortController</code> / <code>clearInterval</code> on unmount</td></tr><tr><th scope="row">Detached DOM node</th><td><code>const saved = modalEl;</code> never cleared after <code>remove()</code></td><td>Null reference / store only small IDs</td></tr><tr><th scope="row">Unbounded cache / log array</th><td><code>const cache = new Map()</code> growing every search</td><td>LRU max size + TTL eviction</td></tr><tr><th scope="row">Observer not disconnected</th><td><code>new ResizeObserver(cb).observe(el)</code></td><td>Call <code>observer.disconnect()</code> on unmount</td></tr></tbody></table></div>
+  <p>In long-lived apps (kiosks, dashboards, POS tablets open 8+ hours), even a 2 MB leak per route switch crashes the tab!</p><h3>Step 4: Read the Retainers pane to find the owning code</h3>
+      <p><b>What:</b> Click the leaked object and follow the <b>Retainers</b> tree upward to the variable, closure <code>(closure)</code>, event listener or module-level <code>Map</code> holding the reference. <b>Why:</b> Yellow highlights often point to DOM nodes directly referenced by JS; red points to detached subtrees.</p>
+      
+  
+  
+  
+  <h3>Step 5: Fix the 4 root-cause patterns</h3>
+      <p><b>What:</b> 1. Remove listeners (<code>AbortController</code>), clear timers and <code>.disconnect()</code> observers on unmount. 2. Clear DOM refs (<code>ref = null</code>). 3. Cap caches with <b>LRU / max size / TTL</b>. 4. Use <b><code>WeakMap</code></b> when caching metadata keyed by object/DOM element. <b>Why:</b> Every subscription created on mount needs an exact matching cleanup on unmount.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Listeners / timers / observers</b><br><strong>AbortController / clearInterval / disconnect()</strong><small>Tear down inside React cleanup.</small></div><div><b>Detached DOM refs</b><br><strong>Clear array/ref &amp; remove listeners</strong><small>Never store raw DOM nodes in global arrays.</small></div><div><b>Unbounded string-keyed cache</b><br><strong>LRU cache / max entries / TTL</strong><small>TanStack Query <code>gcTime</code> handles server caches.</small></div><div><b>Per-object metadata cache</b><br><strong><code>WeakMap&lt;Node, Data&gt;</code></strong><small>Auto-frees when the key object is GC'd!</small></div></div><figcaption>Match the leak type to the right fix: <b><code>WeakMap</code> works only for object/symbol keys</b>, never string URLs!</figcaption></figure>
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Remember: <code>console.log(bigDomNode)</code> itself can retain objects in memory <b>while DevTools is open</b>!</p>
+  
+  <p>Remove heavy <code>console.log</code> of large objects/DOM trees in production code — DevTools Console retains logged object references!</p></div>
+  <h3>Step 6: Re-verify with the exact same 10-cycle test</h3>
+      <p><b>What:</b> Repeat the exact navigation/modal sequence and confirm JS heap and DOM node count stay <b>flat</b> after GC. <b>Why:</b> Never declare a leak fixed from reading code alone — prove it with the flat baseline.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> The 3-snapshot workflow + Retainers chain pinpoints the exact line keeping dead memory alive, without guesswork.</p><p><b>What it does not:</b> <code>WeakMap</code> does <b>not</b> solve string-keyed cache leaks (like <code>cache.set(url, json)</code>): string keys aren't GC-tracked — use an <b>LRU / max-size cache</b> instead.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Automate soak checks for long-lived tabs</h3><p>In SPA/kiosk products running all day, build <b>automated soak/memory tests</b> (e.g. Playwright opening/closing a route 20× and asserting <code>usedJSHeapSize</code> stays bounded) so leaks never reach store tablets.</p><h3>Watch <code>console.log</code> &amp; offline retry queues</h3><p>Always beware <b>third-party scripts, analytics buffers and dev-only <code>console.log(bigObj)</code></b>: an analytics queue retrying offline with no cap can quietly consume hundreds of megabytes during a network hiccup.</p><h3>Memory hygiene checklist</h3><ul><li><b>Pair every setup with teardown.</b> Every <code>addEventListener</code>, <code>setInterval</code>, <code>observe</code>, <code>subscribe</code> needs cleanup.</li><li><b>Cap every cache &amp; retry buffer.</b> Define <code>maxSize</code> / <code>gcTime</code> on every module-level <code>Map</code> or queue.</li><li><b>Check DOM node count too.</b> Watch Performance Monitor's <code>DOM Nodes</code> line alongside <code>JS heap size</code>.</li></ul><h3>StrictMode catches missing cleanups early</h3><p>Watch <b><code>React StrictMode</code> double-mount</b> in dev: it exists specifically to flush out missing <code>useEffect</code> cleanups early before they become production leaks.</p><h3>Sneaky V8 shared-context closure leaks</h3><p>Know the <b>two sneaky closure leaks</b>: V8 shared-context closures (sibling function pinning a big local buffer) and event listeners holding a reference to a component's entire props/state graph.</p>
+  <h4>Debugging memory leaks cleanly</h4><div class="scroll" tabindex="0" role="region" aria-label="Debugging memory leaks cleanly"><table>
+  <thead><tr><th scope="col">Mistake while investigating</th><th scope="col">Why it fools you</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Skipped clicking Collect Garbage</th><td>Uncollected temp objects look like leaks</td><td>Click GC icon before every snapshot</td></tr><tr><th scope="row">Measured on first visit (no warmup)</th><td>One-time module init looks like growth</td><td>Warm up once before Snapshot 1</td></tr><tr><th scope="row">Debugged with extensions active</th><td>Extension caches pollute heap</td><td>Use clean incognito profile</td></tr><tr><th scope="row">Tried <code>WeakMap</code> for URL string cache</th><td><code>WeakMap</code> throws TypeError on string keys</td><td>Use bounded LRU <code>Map</code> with TTL</td></tr><tr><th scope="row">Kept <code>console.log(largeEl)</code> in loop</th><td>DevTools Console retains logged nodes</td><td>Remove verbose object logs</td></tr></tbody></table></div>
+  <p>Always focus on <b>Retained Size</b> (what gets freed if removed), not Shallow Size (which is often tiny!).</p>
+  
+  <h3>Bonus: checking <code>FinalizationRegistry</code> vs clean teardown</h3><ul><li><b>Explicit beats implicit.</b> Always clean up deterministically in unmount/dispose hooks — never depend on GC timing for correctness.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Performance Monitor:</b> <code>JS heap size</code>, <code>DOM Nodes</code>, <code>JS event listeners</code> should stay flat after repeated cycles + GC.</li><li><b>3-Snapshot Retainers:</b> confirm zero unexpected <code>Detached</code> subtrees survive between Snapshot 1 and 2 in Snapshot 3.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Tiny bounded LRU cache using Map insertion order (safe max size!)</span>
+<span class="k">class</span> BoundedCache {
+  #map = <span class="k">new</span> <span class="f">Map</span>(); #max;
+  <span class="f">constructor</span>(max = <span class="n">100</span>) { <span class="k">this</span>.#max = max; }
+  <span class="k">get</span>(k) { <span class="k">if</span> (!<span class="k">this</span>.#map.<span class="f">has</span>(k)) <span class="k">return</span>; <span class="k">const</span> v = <span class="k">this</span>.#map.<span class="k">get</span>(k); <span class="k">this</span>.#map.<span class="k">delete</span>(k); <span class="k">this</span>.#map.<span class="k">set</span>(k, v); <span class="k">return</span> v; }
+  <span class="k">set</span>(k, v) { <span class="k">if</span> (<span class="k">this</span>.#map.<span class="f">has</span>(k)) <span class="k">this</span>.#map.<span class="k">delete</span>(k); <span class="k">this</span>.#map.<span class="k">set</span>(k, v); <span class="k">if</span> (<span class="k">this</span>.#map.size &gt; <span class="k">this</span>.#max) <span class="k">this</span>.#map.<span class="k">delete</span>(<span class="k">this</span>.#map.<span class="f">keys</span>().<span class="f">next</span>().value); }
+}
+<span class="k">const</span> c = <span class="k">new</span> <span class="f">BoundedCache</span>(<span class="n">2</span>); c.<span class="k">set</span>(<span class="s">'a'</span>, <span class="n">1</span>); c.<span class="k">set</span>(<span class="s">'b'</span>, <span class="n">2</span>); c.<span class="k">set</span>(<span class="s">'c'</span>, <span class="n">3</span>);
+console.<span class="f">log</span>(<span class="s">'has a?'</span>, c.<span class="k">get</span>(<span class="s">'a'</span>), <span class="s">'| has c?'</span>, c.<span class="k">get</span>(<span class="s">'c'</span>));</code></pre></div><p><b>You should see:</b> <code>has a? undefined | has c? 3</code> — oldest key <code>'a'</code> evicted automatically so RAM never grows forever.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers prove leaks with the clean-profile <b>3-snapshot technique</b> + GC button, inspect <b>Retained Size</b> and <code>Detached</code> nodes, know <code>WeakMap</code> only accepts object/symbol keys (use LRU for strings), catch unbounded <code>console.log</code>/retry queues, and verify a flat sawtooth graph after fixing.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots" target="_blank" rel="noopener noreferrer">Chrome DevTools: Record heap snapshots</a></li><li><a href="https://developer.chrome.com/docs/devtools/memory-problems" target="_blank" rel="noopener noreferrer">Chrome DevTools: Fix memory problems</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Memory_management" target="_blank" rel="noopener noreferrer">MDN: Memory management &amp; WeakMap</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the leaking mount with the clean teardown, then verify a <code>BoundedCache</code> preventing string-keyed cache growth.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: leaking window listener vs AbortController cleanup</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Common leak vs clean fix</span>
+<span class="k">function</span> <span class="f">mountLeak</span>(panel) {
+  <span class="k">const</span> bigData = <span class="k">new</span> <span class="f">Array</span>(<span class="n">100_000</span>).<span class="f">fill</span>(<span class="s">'cached'</span>);
+  <span class="c">// LEAK: anonymous listener never removed keeps panel + bigData alive!</span>
+  window.<span class="f">addEventListener</span>(<span class="s">'resize'</span>, () =&gt; {
+    panel.dataset.w = <span class="f">String</span>(window.innerWidth);
+    <span class="k">void</span> bigData.length;
+  });
+}
+
+<span class="k">function</span> <span class="f">mountClean</span>(panel) {
+  <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>();
+  <span class="k">const</span> id = <span class="f">setInterval</span>(() =&gt; {
+    panel.dataset.t = <span class="f">String</span>(Date.<span class="f">now</span>());
+  }, <span class="n">5000</span>);
+
+  window.<span class="f">addEventListener</span>(<span class="s">'resize'</span>, () =&gt; {
+    panel.dataset.w = <span class="f">String</span>(window.innerWidth);
+  }, { signal: controller.signal });
+
+  <span class="c">// Always return deterministic teardown!</span>
+  <span class="k">return</span> () =&gt; {
+    controller.<span class="f">abort</span>();
+    <span class="f">clearInterval</span>(id);
+  };
+}</code></pre></div>
+    
+    <div class="notes"><p><code>mountLeak</code> registers a <code>window</code> listener holding <code>panel</code> and <code>bigData</code> — even after <code>panel.remove()</code>, both stay pinned forever!</p><p><code>mountClean</code> binds listeners to an <code>AbortController</code> signal and returns one teardown function clearing both the listener and interval.</p><p>Calling the returned cleanup function drops all GC roots so <code>panel</code> is reclaimed on the very next garbage collection.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: cap string-keyed caches with a 6-line LRU Map</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createLRU</span>(max = <span class="n">2</span>) {
+  <span class="k">const</span> map = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">return</span> {
+    <span class="k">get</span>(k) {
+      <span class="k">if</span> (!map.<span class="f">has</span>(k)) <span class="k">return</span> <span class="n">undefined</span>;
+      <span class="k">const</span> v = map.<span class="k">get</span>(k); map.<span class="k">delete</span>(k); map.<span class="k">set</span>(k, v); <span class="k">return</span> v;
+    },
+    <span class="k">set</span>(k, v) {
+      <span class="k">if</span> (map.<span class="f">has</span>(k)) map.<span class="k">delete</span>(k);
+      map.<span class="k">set</span>(k, v);
+      <span class="k">if</span> (map.size &gt; max) map.<span class="k">delete</span>(map.<span class="f">keys</span>().<span class="f">next</span>().value);
+    }
+  };
+}
+<span class="k">const</span> cache = <span class="f">createLRU</span>(<span class="n">2</span>);
+cache.<span class="k">set</span>(<span class="s">'a'</span>, <span class="n">1</span>); cache.<span class="k">set</span>(<span class="s">'b'</span>, <span class="n">2</span>); cache.<span class="k">get</span>(<span class="s">'a'</span>); cache.<span class="k">set</span>(<span class="s">'c'</span>, <span class="n">3</span>);
+console.<span class="f">log</span>(<span class="s">'a:'</span>, cache.<span class="k">get</span>(<span class="s">'a'</span>), <span class="s">'b:'</span>, cache.<span class="k">get</span>(<span class="s">'b'</span>), <span class="s">'c:'</span>, cache.<span class="k">get</span>(<span class="s">'c'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>a: 1 b: undefined c: 3</samp></pre>
+    <div class="notes"><p>Accessing <code>'a'</code> refreshed it to most-recently-used, so <code>'b'</code> was evicted when <code>'c'</code> arrived — capping RAM at <code>max</code> entries.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/find-memory-leak">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why 3 snapshots instead of 1?</h4><p><b>Task:</b> Why does the Chrome Memory workflow use <b>3</b> Heap Snapshots instead of checking just 1?</p>
+      <details><summary>Show a hint</summary><p>One snapshot mixes startup code + temp objects + leaks.</p></details><details><summary>Show the answer</summary><p>Warmup → Snapshot 1 → repeat → Snapshot 2 → repeat → Snapshot 3 isolates objects allocated <em>between 1 and 2</em> that <b>still survive</b> after cycle 2 (true leaks).</p></details></div><div class="exercise"><h4>Exercise 2: Can <code>WeakMap</code> fix a URL response cache?</h4><p><b>Task:</b> A dev tries <code>const cache = new WeakMap(); cache.set('/api/users', data);</code>. What happens?</p>
+      <details><summary>Show a hint</summary><p>What key types does <code>WeakMap</code> allow?</p></details><details><summary>Show the answer</summary><p>Throws <code>TypeError: Invalid value used as weak map key</code> (strings aren't objects!). Use a bounded LRU <code>Map</code> instead.</p></details></div><div class="exercise"><h4>Exercise 3: Shallow size vs Retained size</h4><p><b>Task:</b> A leaked <code>&lt;div class=&quot;modal&quot;&gt;</code> has Shallow size 240 bytes and Retained size 18 MB. Which number matters and why?</p>
+      <details><summary>Show a hint</summary><p>Which represents total memory freed if the leak stops?</p></details><details><summary>Show the answer</summary><p><b>Retained size (18 MB)</b> — fixing that single reference frees the entire subtree, closures and image buffers hanging off it.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Garbage collection makes memory leaks impossible in JavaScript.</p><p><b>Reality:</b> GC frees <em>unreachable</em> objects only — forgotten listeners, timers and unbounded caches stay reachable forever.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>WeakMap</code> works with string keys like API URLs.</p><p><b>Reality:</b> Keys must be objects (or non-registered symbols); use a bounded LRU cache for strings.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A rising memory graph always means a leak.</p><p><b>Reality:</b> Normal apps climb and drop in a <b>sawtooth</b>; a leak is when the <em>post-GC baseline</em> climbs continuously.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Shallow Size tells you how big a leaked object really is.</p><p><b>Reality:</b> Always sort by <b>Retained Size</b> to see the full memory pinned by that reference.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>console.log(domNode)</code> has zero memory impact.</p><p><b>Reality:</b> With DevTools open, Console retains logged objects/DOM nodes in memory.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting to click Collect Garbage before taking heap snapshots.</li><li>Profiling memory in a browser profile packed with extensions.</li><li>Forgetting to call <code>.disconnect()</code> on <code>ResizeObserver</code> / <code>IntersectionObserver</code> / <code>MutationObserver</code>.</li><li>Leaving unbounded retry/analytics arrays or <code>Map</code> caches in module scope.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>A JavaScript memory leak happens whenever unneeded objects stay reachable from a GC root — usually forgotten event listeners, timers or observers, detached DOM nodes pinned by references, unbounded module-level caches, or runaway closures. To prove and find one, I open a clean profile, trigger GC, run the repeat action across three Chrome Heap Snapshots comparing objects allocated between snapshot one and two that survive in three, sort by Retained Size and inspect the Detached filter and Retainers tree. Then I fix the root with AbortController, observer disconnect, bounded LRU caches, or WeakMap for object keys, and verify a flat sawtooth graph.</p><p>For long-lived apps like store kiosks or dashboards running all day, I also check DOM node and event-listener counts in Performance Monitor, watch out for dev console logs and offline retry queues without size caps, and remember StrictMode's double-mount in dev exists to catch missing cleanups early.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between Shallow Size and Retained Size?</summary><p>Shallow is the object's own bytes; Retained is the total memory freed if that object and everything only it reaches were removed.</p></details><details><summary>What is a detached DOM node?</summary><p>An element removed from the document tree that cannot be freed because a JS variable, closure or listener still references it.</p></details><details><summary>When does <code>WeakMap</code> work vs LRU <code>Map</code>?</summary><p><code>WeakMap</code> works only for object/symbol keys (e.g. per-DOM-node metadata). String keys like URLs need a bounded LRU <code>Map</code> or TTL.</p></details><details><summary>Why click the Collect Garbage button before each snapshot?</summary><p>So normal uncollected temporary allocations aren't mistaken for genuine leaks.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Name the 4 most common frontend memory leaks.</summary><h4>Answer</h4><p>Forgotten listeners/timers/observers, detached DOM nodes, unbounded caches/arrays, and long-lived closures.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What shape should a healthy JS heap graph look like over time?</summary><h4>Answer</h4><p>A steady <b>sawtooth</b> returning to the same baseline after GC.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which size column tells you total memory freed if a leaked object is released?</summary><h4>Answer</h4><p><code>Retained Size</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Can <code>WeakMap</code> accept string keys?</summary><h4>Answer</h4><p>No — only objects (and non-registered symbols).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What filter keyword in Chrome Heap Snapshots finds removed-but-pinned DOM elements?</summary><h4>Answer</h4><p><code>Detached</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which API tears down multiple <code>window</code>/<code>document</code> listeners in one call?</summary><h4>Answer</h4><p><code>AbortController</code> (<code>{ signal }</code> + <code>.abort()</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>4 common leaks: listeners/timers/observers, detached DOM, unbounded caches, closures.</li><li>Use clean profile + GC + <b>3 Heap Snapshots</b> + <b>Retained Size</b> + <b>Retainers</b>.</li><li><code>AbortController</code> / <code>.disconnect()</code> / <code>clearInterval</code> for teardown; LRU for string caches; <code>WeakMap</code> for object keys.</li><li>Re-verify a steady <b>sawtooth</b> heap baseline after every fix.</li><li>Healthy memory rises and drops; leaks climb <em>even after manual GC</em>.</li><li>Watch offline retry queues and <code>console.log</code> of large DOM trees.</li></ul><p><b>The one rule to remember:</b> Prove leaks with three GC'd heap snapshots, follow the retainers chain to the root, and pair every setup with teardown.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/closures.html">What a closure is, with three practical uses</a> <span class="tag Easy">Easy</span></li><li><a href="../web/devtools.html">Browser DevTools: inspect, debug and measure</a> <span class="tag Easy">Easy</span></li><li><a href="../web/performance-basics.html">Web performance basics: what slow means and how to measure it</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/find-memory-leak">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/ts-generics-utility.html"><small>Previous</small>TypeScript generics and utility types for everyday frontend code</a><a class="next" href="../js/vitest-async-mocking.html"><small>Next</small>Test async code with Vitest: fake timers, mocked fetch, and module mocks</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

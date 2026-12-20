@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Types from values: typeof, keyof, as const and satisfies · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ts-types-from-values">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/ts">TypeScript</a></li><li aria-current="page">ts-types-from-values</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">ts-types-from-values</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/typeof">typeof</a><a class="tag chip concept-chip" href="../../index.html#/tag/keyof">keyof</a><a class="tag chip concept-chip" href="../../index.html#/tag/as-const">as const</a><a class="tag chip concept-chip" href="../../index.html#/tag/satisfies">satisfies</a><a class="tag chip concept-chip" href="../../index.html#/tag/type-inference">type inference</a></p>
+  <h1>Types from values: typeof, keyof, as const and satisfies</h1>
+  <p class="lede">You will be able to write a value once and let TypeScript create its type for you, using <code>typeof</code> to copy a value's type, <code>keyof</code> to get its keys, <code>as const</code> to keep exact literal values, and <code>satisfies</code> to check a value against a type without losing those exact details.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does the type-level <code>typeof</code> do, and how is it different from JavaScript's <code>typeof</code>?</li><li>What does <code>keyof typeof config</code> give you?</li><li>What does <code>as const</code> change about an array or object's type?</li><li>What is the difference between <code>const x: Config = ...</code> and <code>const x = ... satisfies Config</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see that you avoid writing the same information twice. Show a config or list of options defined as a value, with types derived from it, so adding an option in one place updates everything. Explain clearly how <code>satisfies</code> differs from a type annotation.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Type inference</dt><dd>TypeScript working out a type from a value without you writing it, such as <code>let n = 5</code> being a number.</dd></div><div><dt>Type-level typeof</dt><dd>In a type position, <code>typeof value</code> means 'the type of this variable', such as <code>type Config = typeof config</code>.</dd></div><div><dt>keyof</dt><dd>Produces a union of an object type's keys, such as <code>'small' | 'medium' | 'large'</code>.</dd></div><div><dt>Literal type</dt><dd>A type that is one exact value, such as <code>'small'</code> or <code>42</code>, rather than any string or number.</dd></div><div><dt>Widening</dt><dd>TypeScript turning a literal into its general type, so <code>let size = 'small'</code> becomes <code>string</code>.</dd></div><div><dt>as const</dt><dd>A suffix that keeps the narrowest literal types and makes everything readonly, such as <code>['S', 'M', 'L'] as const</code>.</dd></div><div><dt>readonly</dt><dd>A property or array that cannot be changed through that type.</dd></div><div><dt>Indexed access type</dt><dd>Getting the type of a property or element, such as <code>Config['theme']</code> or <code>(typeof sizes)[number]</code>.</dd></div><div><dt>Type annotation</dt><dd>Writing <code>: Type</code> after a variable. The variable then has exactly that type, and extra detail from the value is lost.</dd></div><div><dt>satisfies</dt><dd>An operator that checks a value matches a type but keeps the value's own, more precise, inferred type.</dd></div><div><dt>Single source of truth</dt><dd>Defining something once (for example the list of sizes) and deriving everything else from it.</dd></div><div><dt>Record</dt><dd>A utility type for objects with given keys and value types, such as <code>Record&lt;Size, number&gt;</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A master copy and photocopies</h4><p>Instead of retyping a price list on every shop sign, you keep one master list and photocopy it. When you add an item to the master, every copy updates. <code>as const</code> is laminating the master so nobody scribbles on it; <code>satisfies</code> is a manager checking the master follows the company template without retyping it.</p>
+    <ul><li><b>typeof</b> Photocopying the master list's shape.</li><li><b>keyof</b> Copying just the item names.</li><li><b>as const</b> Laminating the master so values stay exact and fixed.</li><li><b>satisfies</b> Checking against the template while keeping the original details.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Write the data once as a value<small>typeof</small></div><div><b>2</b> Add <code>as const</code> when the exact values matter<small>keyof</small></div><div><b>3</b> Derive types with <code>typeof</code>, <code>keyof</code> and indexed access<small>as const</small></div><div><b>4</b> Use <code>satisfies</code> to check the value against a shape without widening it<small>satisfies</small></div><div><b>5</b> Add or remove an entry once; every derived type updates<small>one source of truth</small></div></div>
+    <figcaption>Define data once and derive types from it: <code>typeof</code> copies a value's type, <code>keyof</code> gives its keys, <code>as const</code> keeps exact literal values, and <code>satisfies</code> checks the value against a type while keeping those precise types. Adding an entry then updates every type automatically.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A common source of bugs is writing the same list twice: once as a value (<code>const sizes = ['S', 'M', 'L']</code>) and once as a type (<code>type Size = 'S' | 'M' | 'L'</code>). When someone adds 'XL' to one and not the other, they drift apart. TypeScript lets you write the value once and derive the type. In a type position, <code>typeof sizes</code> means 'the type of the variable sizes'. This is different from JavaScript's runtime <code>typeof</code>, which returns a string like 'object'.</p><p>There is a catch: by default TypeScript widens literals. <code>const sizes = ['S', 'M', 'L']</code> is typed as <code>string[]</code>, because arrays can change. Adding <code>as const</code> tells TypeScript the values are fixed: the type becomes <code>readonly ['S', 'M', 'L']</code>, and <code>(typeof sizes)[number]</code> gives <code>'S' | 'M' | 'L'</code>. For objects, <code>keyof typeof shippingRates</code> gives a union of the object's keys, so a function can accept only real keys.</p><p>Finally, <code>satisfies</code> solves a subtle problem. If you annotate <code>const theme: Record&lt;string, string&gt; = { primary: '#2563eb' }</code>, TypeScript checks it but forgets the exact keys, so <code>theme.primry</code> (a typo) is allowed. If you write <code>const theme = { primary: '#2563eb' } satisfies Record&lt;string, string&gt;</code>, TypeScript checks the shape and keeps the precise type, so <code>theme.primry</code> is an error and <code>keyof typeof theme</code> is <code>'primary'</code>. Use annotations when you want a variable to be exactly a type; use <code>satisfies</code> when you want checking plus precise inference.</p><h3>Step 1: Derive a union from an array</h3>
+      <p><b>What:</b> <code>const SIZES = ['S', 'M', 'L'] as const; type Size = (typeof SIZES)[number];</code> gives <code>'S' | 'M' | 'L'</code>. <b>Why:</b> Now you can also loop over <code>SIZES</code> at runtime to render buttons, and the type always matches.</p>
+      
+  
+  
+  
+  <h4>What as const changes</h4><div class="scroll" tabindex="0" role="region" aria-label="What as const changes"><table>
+  <thead><tr><th scope="col">Value</th><th scope="col">Without as const</th><th scope="col">With as const</th></tr></thead>
+  <tbody><tr><th scope="row"><code>['S', 'M', 'L']</code></th><td>string[]</td><td>readonly ['S', 'M', 'L']</td></tr><tr><th scope="row"><code>{ mode: 'fast' }</code></th><td>{ mode: string }</td><td>{ readonly mode: 'fast' }</td></tr><tr><th scope="row"><code>let x = 'a'</code></th><td>string</td><td>Use <code>const x = 'a'</code> (already 'a')</td></tr></tbody></table></div>
+  <p>as const only affects types; to freeze at runtime use Object.freeze.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>At runtime you can loop over the same constant that the types are derived from:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> SIZES = Object.<span class="f">freeze</span>([<span class="s">'S'</span>, <span class="s">'M'</span>, <span class="s">'L'</span>]);
+<span class="k">const</span> SHIPPING = Object.<span class="f">freeze</span>({ standard: <span class="n">4.99</span>, express: <span class="n">9.99</span> });
+console.<span class="f">log</span>(<span class="s">'buttons:'</span>, SIZES.<span class="f">join</span>(<span class="s">' | '</span>));
+console.<span class="f">log</span>(<span class="s">'methods:'</span>, Object.<span class="f">keys</span>(SHIPPING).<span class="f">join</span>(<span class="s">', '</span>));
+console.<span class="f">log</span>(<span class="s">'express costs'</span>, SHIPPING.express);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">buttons: S | M | L
+methods: standard, express
+express costs 9.99</pre><p>The same values drive both the UI and (in TypeScript) the Size and Shipping types, so they cannot drift apart.</p></div>
+  <h3>Step 2: Derive keys from an object</h3>
+      <p><b>What:</b> <code>const SHIPPING = { standard: 4.99, express: 9.99 } as const; type Shipping = keyof typeof SHIPPING;</code> gives <code>'standard' | 'express'</code>. <b>Why:</b> A function <code>price(method: Shipping)</code> now rejects <code>'overnight'</code> until you add it to the object.</p>
+      
+  
+  
+  
+  <h3>Step 3: Copy a complex value's type</h3>
+      <p><b>What:</b> For a default settings object, write <code>type Settings = typeof defaultSettings</code> instead of a separate interface. <b>Why:</b> Use this when the value is the natural source; use an explicit type when several values must conform to a shared contract.</p>
+      
+  
+  
+  
+  <h4>Annotation versus satisfies</h4><div class="scroll" tabindex="0" role="region" aria-label="Annotation versus satisfies"><table>
+  <thead><tr><th scope="col">Code</th><th scope="col">Checked?</th><th scope="col">Type of theme.primary</th><th scope="col">Typo theme.primry</th></tr></thead>
+  <tbody><tr><th scope="row"><code>const theme: Record&lt;string, string&gt; = {...}</code></th><td>Yes</td><td>string</td><td>Allowed (no error)</td></tr><tr><th scope="row"><code>const theme = {...} satisfies Record&lt;string, string&gt;</code></th><td>Yes</td><td>string</td><td>Error</td></tr><tr><th scope="row"><code>const theme = {...} as const satisfies Record&lt;string, string&gt;</code></th><td>Yes</td><td>'#2563eb'</td><td>Error</td></tr></tbody></table></div>
+  <p>satisfies checks without replacing the inferred type.</p><h3>Step 4: Check with satisfies without widening</h3>
+      <p><b>What:</b> Define a <code>Path</code> type for strings that start with '/' (a template literal type), then write <code>const ROUTES = { home: '/', cart: '/cart' } satisfies Record&lt;string, Path&gt;;</code>. Every route is checked, and <code>ROUTES.cart</code> is still the literal <code>'/cart'</code>. <b>Why:</b> A typo like <code>ROUTES.crat</code> is an error, which an annotation with <code>Record&lt;string, ...&gt;</code> would not catch.</p>
+      
+  
+  
+  
+  <h3>Step 5: Combine satisfies and as const</h3>
+      <p><b>What:</b> <code>const CONFIG = { retries: 3, mode: 'fast' } as const satisfies { retries: number; mode: 'fast' | 'safe' };</code> keeps exact readonly values and checks the shape. <b>Why:</b> This is a common pattern for configuration objects.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use indexed access for property types</h3>
+      <p><b>What:</b> <code>type Product = (typeof products)[number]</code> for an element of an array, or <code>type Theme = Config['theme']</code> for one property. <b>Why:</b> This keeps nested types in sync with their source.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Types that cannot drift from the data they describe, exact literal unions for options, and configuration objects that are both checked and precisely typed.</p><p><b>What it does not:</b> Deriving types from values is not always right. When a type is a contract many values must follow, such as an API response, define the type (or a schema) first.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>One source of truth for options, routes and flags</h3><p>Once you're comfortable with these tools, establish 'one source of truth' rules: option lists, route maps, feature flags and permission names are defined once as const objects, with types derived.</p><h3>satisfies for configuration tables</h3><p>Prefer satisfies for configuration and lookup tables so typos in keys are caught while values keep their literal types.</p><h3>Remove a duplicated list</h3><ul><li><b>Before.</b> A const array and a hand-written union type.</li><li><b>After.</b> <code>as const</code> array and <code>(typeof X)[number]</code>.</li><li><b>Check.</b> Adding a value updates both UI and type.</li></ul><h3>Deriving types from runtime schemas</h3><p>Know where to stop: for data from APIs, derive types from a schema (for example <code>z.infer&lt;typeof Schema&gt;</code>) so runtime validation and types share one source.</p><h3>Keeping derived types readable</h3><p>Watch readability: deeply nested derived types can confuse newcomers; name intermediate types and keep derivations short.</p>
+  <h4>Typing problems these tools solve</h4><div class="scroll" tabindex="0" role="region" aria-label="Typing problems these tools solve"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Value list and type union drift apart</th><td>Written twice</td><td><code>as const</code> + <code>(typeof X)[number]</code></td></tr><tr><th scope="row">Union is just string</th><td>Literal widening</td><td>as const</td></tr><tr><th scope="row">Typos in config keys not caught</th><td>Annotation with a wide Record type</td><td>satisfies</td></tr><tr><th scope="row">Function accepts any string as a key</th><td>Parameter typed string</td><td><code>keyof typeof obj</code></td></tr><tr><th scope="row">Nested type copied by hand</th><td>No indexed access</td><td><code>Type['prop']</code> or <code>(typeof arr)[number]</code></td></tr></tbody></table></div>
+  <p>If you are typing the same names twice, there is probably a way to derive one from the other.</p>
+  
+  <h3>Two typeofs</h3><ul><li><b>JavaScript typeof.</b> Runtime: returns a string like 'object' or 'number'.</li><li><b>TypeScript typeof.</b> In a type position: the type of a variable.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of hand-written unions that duplicate a runtime list (aim to zero).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> routes = { home: <span class="s">'/'</span>, cart: <span class="s">'/cart'</span> };
+console.<span class="f">log</span>(<span class="s">'valid route keys:'</span>, Object.<span class="f">keys</span>(routes));</code></pre></div><p><b>You should see:</b> <code>valid route keys: [ 'home', 'cart' ]</code>. In TypeScript, keyof typeof routes gives exactly 'home' | 'cart'.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer shows deriving types from values with typeof, keyof and indexed access, uses as const to keep literals, explains satisfies versus annotations with the typo example, and knows when a schema or explicit type should be the source instead.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.typescriptlang.org/docs/handbook/2/typeof-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Typeof Type Operator</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/keyof-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Keyof Type Operator</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html" target="_blank" rel="noopener noreferrer">TypeScript 4.9 release notes: satisfies</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The runtime half: the same constants drive the UI.</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 3: Deriving types with as const, typeof, keyof and satisfies</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 1. A union from an array: write the list once</span>
+<span class="k">export</span> <span class="k">const</span> SIZES = [<span class="s">'S'</span>, <span class="s">'M'</span>, <span class="s">'L'</span>, <span class="s">'XL'</span>] <span class="k">as</span> <span class="k">const</span>;
+<span class="k">export</span> <span class="k">type</span> Size = (<span class="k">typeof</span> SIZES)[number];             <span class="c">// 'S' | 'M' | 'L' | 'XL'</span>
+
+<span class="c">// 2. Keys from an object</span>
+<span class="k">export</span> <span class="k">const</span> SHIPPING = { standard: <span class="n">4.99</span>, express: <span class="n">9.99</span> } <span class="k">as</span> <span class="k">const</span>;
+<span class="k">export</span> <span class="k">type</span> ShippingMethod = <span class="k">keyof</span> <span class="k">typeof</span> SHIPPING;   <span class="c">// 'standard' | 'express'</span>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">shippingPrice</span>(method: ShippingMethod): number {
+  <span class="k">return</span> SHIPPING[method];
+}
+<span class="f">shippingPrice</span>(<span class="s">'express'</span>);      <span class="c">// OK</span>
+<span class="c">// shippingPrice('overnight'); // Error: not a key of SHIPPING</span>
+
+<span class="c">// 3. satisfies: checked, but keeps precise types</span>
+<span class="k">type</span> Color = <span class="s">`#${string}`</span>;
+<span class="k">export</span> <span class="k">const</span> THEME = {
+  primary: <span class="s">'#2563eb'</span>,
+  danger: <span class="s">'#dc2626'</span>,
+} <span class="k">satisfies</span> Record&lt;string, Color&gt;;
+
+THEME.primary;                 <span class="c">// OK, type is string literal-compatible</span>
+<span class="c">// THEME.primry;               // Error: typo caught (an annotation would allow it)</span>
+<span class="k">export</span> <span class="k">type</span> ThemeKey = <span class="k">keyof</span> <span class="k">typeof</span> THEME;            <span class="c">// 'primary' | 'danger'</span>
+
+<span class="c">// 4. as const + satisfies for config</span>
+<span class="k">export</span> <span class="k">const</span> CONFIG = {
+  retries: <span class="n">3</span>,
+  mode: <span class="s">'fast'</span>,
+} <span class="k">as</span> <span class="k">const</span> <span class="k">satisfies</span> { retries: number; mode: <span class="s">'fast'</span> | <span class="s">'safe'</span> };
+<span class="c">// CONFIG.mode is 'fast' (readonly), and the shape was checked</span>
+
+<span class="c">// 5. Indexed access for element types</span>
+<span class="k">const</span> products = [{ id: <span class="s">'p1'</span>, name: <span class="s">'MacBook Air'</span>, price: <span class="n">999</span> }];
+<span class="k">type</span> Product = (<span class="k">typeof</span> products)[number];             <span class="c">// { id: string; name: string; price: number }</span></code></pre></div>
+    
+    <div class="notes"><p><code>SIZES</code> is written once with <code>as const</code>, and <code>Size</code> is derived from it, so adding 'XXL' updates the type automatically.</p><p><code>ShippingMethod</code> is <code>keyof typeof SHIPPING</code>, so <code>shippingPrice</code> only accepts real shipping keys.</p><p><code>THEME</code> uses <code>satisfies</code> to check every value is a hex colour, while keeping the exact keys, so a typo like <code>THEME.primry</code> is an error.</p><p><code>CONFIG</code> combines <code>as const</code> (exact, readonly values) with <code>satisfies</code> (shape check).</p><p><code>Product</code> is derived from an element of the <code>products</code> array using an indexed access type.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: One list, used at runtime</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> SIZES = Object.<span class="f">freeze</span>([<span class="s">'S'</span>, <span class="s">'M'</span>, <span class="s">'L'</span>]);
+<span class="k">const</span> SHIPPING = Object.<span class="f">freeze</span>({ standard: <span class="n">4.99</span>, express: <span class="n">9.99</span> });
+console.<span class="f">log</span>(<span class="s">'buttons:'</span>, SIZES.<span class="f">join</span>(<span class="s">' | '</span>));
+console.<span class="f">log</span>(<span class="s">'methods:'</span>, Object.<span class="f">keys</span>(SHIPPING).<span class="f">join</span>(<span class="s">', '</span>));
+console.<span class="f">log</span>(<span class="s">'express costs'</span>, SHIPPING.express);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>buttons: S | M | L
+methods: standard, express
+express costs 9.99</samp></pre>
+    <div class="notes"><p>Object.freeze stops changes at runtime; as const does the equivalent for types.</p></div><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">3 of 3: Annotation loses detail; satisfies keeps it</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a: Record&lt;string, string&gt; = { primary: <span class="s">'#2563eb'</span> };
+a.primry;            <span class="c">// no error: any string key is allowed</span>
+
+<span class="k">const</span> b = { primary: <span class="s">'#2563eb'</span> } <span class="k">satisfies</span> Record&lt;string, string&gt;;
+b.primry;            <span class="c">// error: Property 'primry' does not exist</span></code></pre></div>
+    
+    <div class="notes"><p>Both are checked against the Record type; only satisfies keeps the exact keys.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ts-types-from-values">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Derive the union</h4><p><b>Task:</b> <code>const STATUSES = ['draft', 'published', 'archived'];</code> Make a <code>Status</code> type that stays in sync.</p>
+      <details><summary>Show a hint</summary><p>The array needs exact values.</p></details><details><summary>Show the answer</summary><p><code>const STATUSES = ['draft', 'published', 'archived'] as const; type Status = (typeof STATUSES)[number];</code></p></details></div><div class="exercise"><h4>Exercise 2: Only real keys</h4><p><b>Task:</b> A function <code>label(key: string)</code> reads from <code>const LABELS = { cart: 'Cart', account: 'Account' }</code>. Make it reject unknown keys.</p>
+      <details><summary>Show a hint</summary><p>keyof plus typeof.</p></details><details><summary>Show the answer</summary><p><code>function label(key: keyof typeof LABELS)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Annotation or satisfies?</h4><p><b>Task:</b> A route map should be checked so every path starts with '/', but <code>ROUTES.cart</code> must still autocomplete and typos must fail. Which do you use?</p>
+      <details><summary>Show a hint</summary><p>Which keeps the exact keys?</p></details><details><summary>Show the answer</summary><p>Use satisfies with a Record whose values must be paths (for example <code>satisfies Record&lt;string, Path&gt;</code>). It checks the values while keeping the precise keys.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> TypeScript's typeof is the same as JavaScript's typeof.</p><p><b>Reality:</b> In type positions it means 'the type of this variable'; at runtime it returns a string.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> as const freezes objects at runtime.</p><p><b>Reality:</b> It only affects types; use Object.freeze for runtime.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> satisfies and a type annotation do the same thing.</p><p><b>Reality:</b> Both check, but an annotation replaces the inferred type while satisfies keeps it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Deriving types from values is always best.</p><p><b>Reality:</b> For contracts like API responses, define a type or schema first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> const variables never need as const.</p><p><b>Reality:</b> <code>const x = 'a'</code> is literal, but arrays and object properties inside a const are still widened.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing a list as a value and again as a type union.</li><li>Forgetting as const, so the derived union is just string.</li><li>Annotating config objects with wide Record types and losing key checks.</li><li>Typing key parameters as string instead of keyof typeof.</li><li>Building very deep derived types that nobody can read.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I avoid writing the same information twice by deriving types from values. In a type position, typeof copies a variable's type, which is different from JavaScript's runtime typeof. keyof typeof obj gives a union of an object's keys, so functions accept only real keys, and indexed access like (typeof arr)[number] gives element types. Because TypeScript widens literals, I add as const to arrays and objects whose exact values matter: ['S', 'M', 'L'] as const becomes a readonly tuple and (typeof SIZES)[number] is 'S' | 'M' | 'L'. satisfies checks a value against a type without replacing its inferred type, so a theme object that satisfies Record&lt;string, Color&gt; is validated while keeping its exact keys, and a typo like theme.primry is an error, which a plain annotation would allow. For API data I derive types from a runtime schema instead.</p><p>Close with: write it once, derive the rest, and check with satisfies.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does <code>as const satisfies T</code> do?</summary><p>Keeps exact readonly literal types and checks the value matches T.</p></details><details><summary>How do you get the type of a function's return value?</summary><p><code>ReturnType&lt;typeof fn&gt;</code>.</p></details><details><summary>How do you get a Zod schema's type?</summary><p><code>z.infer&lt;typeof Schema&gt;</code>.</p></details><details><summary>Does satisfies change the runtime code?</summary><p>No, it disappears when compiling, like all type syntax.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>keyof typeof SHIPPING</code> produce?</summary><h4>Answer</h4><p>A union of SHIPPING's keys, such as 'standard' | 'express'.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does as const do to <code>['S', 'M']</code>?</summary><h4>Answer</h4><p>Makes its type readonly ['S', 'M'] with exact literals instead of string[].</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How do you get a union of an as const array's values?</summary><h4>Answer</h4><p><code>(typeof ARR)[number]</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which operator checks a value against a type but keeps its inferred type?</summary><h4>Answer</h4><p>satisfies.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does as const affect runtime behaviour?</summary><h4>Answer</h4><p>No, only types.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why might a Record&lt;string, string&gt; annotation miss a typo?</summary><h4>Answer</h4><p>It allows any string key, so the exact keys are lost.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Type-level typeof copies a value's type; keyof gives its keys.</li><li>as const keeps exact literal, readonly types.</li><li>satisfies checks without widening; annotations replace the inferred type.</li><li>Define once, derive everywhere, so types never drift from data.</li><li>Use indexed access for element and property types.</li><li>For API contracts, derive types from a schema.</li></ul><p><b>The one rule to remember:</b> Write the value once; let the types follow it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ts/ts-narrowing-unions.html">Narrowing, discriminated unions and exhaustive checks</a> <span class="tag Medium">Medium</span></li><li><a href="../ts/unknown.html">What is the difference between any, unknown and never?</a> <span class="tag Easy">Easy</span></li><li><a href="../js/ts-generics-utility.html">TypeScript generics and utility types for everyday frontend code</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/typescript">TypeScript</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ts-types-from-values">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ts/ts-narrowing-unions.html"><small>Previous</small>Narrowing, discriminated unions and exhaustive checks</a><a class="next" href="../ts/ts-typing-react.html"><small>Next</small>Typing React: props, generic components, polymorphic components and hooks</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

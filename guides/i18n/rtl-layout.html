@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Layout for any language: RTL, bidirectional text, logical CSS properties and text expansion · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/rtl-layout">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/i18n">Internationalisation</a></li><li aria-current="page">rtl-layout</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">rtl-layout</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/internationalisation">internationalisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/rtl">rtl</a><a class="tag chip concept-chip" href="../../index.html#/tag/layout">layout</a></p>
+  <h1>Layout for any language: RTL, bidirectional text, logical CSS properties and text expansion</h1>
+  <p class="lede">You will be able to build one layout that works for English, German, Arabic and Japanese: with start and end instead of left and right, correct mixed-direction text, icons that flip only when they should, and boxes that can grow.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you support right-to-left languages?</li><li>What are logical CSS properties?</li><li>Why does punctuation jump to the wrong side in mixed text?</li><li>Which icons should be mirrored?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want <code>dir='rtl'</code> with logical properties rather than a second stylesheet. The difficult part is mixed text, such as an English name inside an Arabic sentence. Naming <code>&lt;bdi&gt;</code> and <code>dir='auto'</code> shows experience.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>RTL</dt><dd>Right to left. Used for Arabic, Hebrew, Persian and Urdu.</dd></div><div><dt>LTR</dt><dd>Left to right, as in English.</dd></div><div><dt>dir</dt><dd>The HTML attribute that sets the direction: <code>ltr</code>, <code>rtl</code> or <code>auto</code>.</dd></div><div><dt>Logical property</dt><dd>A CSS property that depends on the reading direction, such as <code>margin-inline-start</code>.</dd></div><div><dt>Physical property</dt><dd>A CSS property with a fixed side, such as <code>margin-left</code>.</dd></div><div><dt>Inline direction</dt><dd>The direction in which words follow each other in a line.</dd></div><div><dt>Block direction</dt><dd>The direction in which paragraphs follow each other, usually downwards.</dd></div><div><dt>Bidirectional text (bidi)</dt><dd>Text that mixes both directions, such as an English brand in Arabic.</dd></div><div><dt>Bidi algorithm</dt><dd>The Unicode rules the browser uses to arrange mixed text.</dd></div><div><dt>&lt;bdi&gt;</dt><dd>An HTML element that isolates a piece of text, so that it does not disturb its neighbours.</dd></div><div><dt>Mirroring</dt><dd>Flipping layout or icons horizontally.</dd></div><div><dt>Text expansion</dt><dd>A translation that is longer than the original.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A theatre with mirrored seating plans</h4><p>If the plan says 'the entrance is at the start of the row', it works in every theatre. If it says 'on the left', it is wrong in half of them. And when a guest sings in another language, you give them their own microphone, so that they don't confuse the choir.</p>
+    <ul><li><b>'At the start of the row'</b> Logical properties.</li><li><b>'On the left'</b> Physical properties.</li><li><b>The mirrored theatre</b> <code>dir='rtl'</code>.</li><li><b>The guest's own microphone</b> <code>&lt;bdi&gt;</code> isolates mixed text.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Set <code>lang</code> and <code>dir</code> on the html element<small>dir</small></div><div><b>2</b> Replace left and right with start and end<small>start and end</small></div><div><b>3</b> Isolate names and other text from users<small>isolate</small></div><div><b>4</b> Flip only icons that show direction<small>icons</small></div><div><b>5</b> Let boxes grow, and test with long texts<small>room to grow</small></div></div>
+    <figcaption>Steps 1 and 2 solve most of it. Steps 3 to 5 are the details that users of these languages notice at once.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In Arabic and Hebrew people read from right to left, and they expect the whole page to follow: the menu on the right, the 'next' button on the left. You do not need a second design. Set <code>dir='rtl'</code> on the <code>html</code> element, and the browser changes text direction, Flexbox, Grid and tables by itself. What does not change is every place where you wrote <code>left</code> or <code>right</code>.</p><p>That is why logical properties exist. <code>margin-inline-start</code> means 'the side where reading begins'. In English this is the left, and in Arabic the right. Write <code>padding-inline</code>, <code>inset-inline-end</code>, <code>border-start-start-radius</code> and <code>text-align: start</code>, and one stylesheet is enough for both.</p><p>Mixed text is the surprising part. Numbers and Latin words run from left to right, even inside an Arabic sentence. The browser arranges this with a fixed algorithm, but it has to guess where neutral characters such as brackets or a full stop belong. If a username in another direction appears in your sentence, the punctuation may jump. Put such text into <code>&lt;bdi&gt;</code>, or use <code>dir='auto'</code> for content written by users. Finally, length: a German or Finnish button can be much longer, so avoid fixed widths, allow line breaks, and use <code>min-width</code> rather than <code>width</code>. Scripts such as Thai or Arabic also need more height, so do not fix the height of lines.</p><h3>Step 1: Set the direction once</h3>
+      <p><b>What:</b> <code>&lt;html lang='ar' dir='rtl'&gt;</code>, on the server if possible. <b>Why:</b> Direction belongs to the content. Setting it in CSS alone is not enough for the browser and screen readers.</p>
+      
+  
+  
+  
+  <h3>Step 2: Write start and end</h3>
+      <p><b>What:</b> Change <code>left/right</code> to <code>inline-start/inline-end</code>, and <code>text-align: left</code> to <code>start</code>. <b>Why:</b> One stylesheet works in both directions.</p>
+      
+  
+  
+  
+  <h4>Physical and logical CSS</h4><div class="scroll" tabindex="0" role="region" aria-label="Physical and logical CSS"><table>
+  <thead><tr><th scope="col">Instead of</th><th scope="col">Write</th></tr></thead>
+  <tbody><tr><th scope="row"><code>margin-left</code>, <code>padding-right</code></th><td><code>margin-inline-start</code>, <code>padding-inline-end</code></td></tr><tr><th scope="row"><code>left: 0</code></th><td><code>inset-inline-start: 0</code></td></tr><tr><th scope="row"><code>text-align: left</code></th><td><code>text-align: start</code></td></tr><tr><th scope="row"><code>border-top-left-radius</code></th><td><code>border-start-start-radius</code></td></tr><tr><th scope="row"><code>width</code>, <code>height</code></th><td><code>inline-size</code>, <code>block-size</code> (only needed for vertical writing)</td></tr><tr><th scope="row"><code>translateX(100%)</code></th><td>No logical version: multiply by a variable that is 1 or -1</td></tr></tbody></table></div>
+  <p><code>transform</code>, shadows and gradients are always physical. These are the typical leftovers.</p><h3>Step 3: Isolate mixed text</h3>
+      <p><b>What:</b> <code>&lt;bdi&gt;{username}&lt;/bdi&gt;</code>, <code>dir='auto'</code> for comments and inputs, <code>dir='ltr'</code> for phone numbers and code. <b>Why:</b> Neighbouring punctuation stays in its place.</p>
+      
+  
+  
+  
+  <h3>Step 4: Decide about icons</h3>
+      <p><b>What:</b> Mirror arrows, 'back', and progress. Do not mirror logos, clocks, play buttons or check marks. <b>Why:</b> Only things that show reading direction should turn around.</p>
+      
+  
+  
+  
+  <h4>Mirror or not?</h4><div class="scroll" tabindex="0" role="region" aria-label="Mirror or not?"><table>
+  <thead><tr><th scope="col">Mirror</th><th scope="col">Do not mirror</th></tr></thead>
+  <tbody><tr><th scope="row">Arrows for back, next and send</th><td>Logos and photos</td></tr><tr><th scope="row">Progress bars and sliders</th><td>Clocks (they turn the same way everywhere)</td></tr><tr><th scope="row">Lists with indentation</th><td>Play and fast forward in media players</td></tr><tr><th scope="row">A question mark in Arabic (؟)</th><td>Phone numbers, code, check marks</td></tr></tbody></table></div>
+  <p>Ask: does this picture show the direction of reading? If not, leave it.</p><h3>Step 5: Leave room for text</h3>
+      <p><b>What:</b> No fixed widths or heights, <code>flex-wrap</code>, and <code>overflow-wrap: anywhere</code> for long words. <b>Why:</b> Short English words can become three times as long.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>How a pseudo-locale shows layout problems before any translation exists:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> accents = { a: <span class="s">'á'</span>, e: <span class="s">'é'</span>, i: <span class="s">'í'</span>, o: <span class="s">'ó'</span>, u: <span class="s">'ú'</span>, S: <span class="s">'Š'</span>, c: <span class="s">'ç'</span>, n: <span class="s">'ñ'</span> };
+<span class="k">const</span> pseudo = (text) =&gt; {
+  <span class="k">const</span> changed = text.<span class="f">replace</span>(<span class="s">/\{\w+\}|./g</span>, (m) =&gt; (m.length &gt; <span class="n">1</span> ? m : accents[m] ?? m));
+  <span class="k">const</span> extra = <span class="s">'~'</span>.<span class="f">repeat</span>(Math.<span class="f">ceil</span>(text.length * (text.length &lt; <span class="n">12</span> ? <span class="n">1</span> : <span class="n">0.4</span>)));
+  <span class="k">return</span> <span class="s">'['</span> + changed + extra + <span class="s">']'</span>;
+};
+console.<span class="f">log</span>(<span class="f">pseudo</span>(<span class="s">'Save'</span>));
+console.<span class="f">log</span>(<span class="f">pseudo</span>(<span class="s">'Hello {name}, welcome'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[Šávé~~~~]
+[Hélló {name}, wélçómé~~~~~~~~~]</pre><p>If the brackets are cut off, the box is too small. A text without accents was written directly in the code. The gap <code>{name}</code> stays as it is.</p></div>
+  <h3>Step 6: Test without speaking the language</h3>
+      <p><b>What:</b> A pseudo-locale with longer text, and an RTL switch in Storybook or visual tests. <b>Why:</b> Developers find nearly all layout problems without a translator.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> One layout for all languages, instead of a separate stylesheet that is always out of date.</p><p><b>What it does not:</b> Mirroring is not the whole job. Ask native readers to check fonts, line breaks and tone.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Lint rules for CSS</h3><p>Once you're comfortable with the CSS, stop new mistakes: a Stylelint rule that forbids physical properties keeps the code clean.</p><h3>Direction in the design system</h3><p>Put the direction into the design system. If every component is tested in both directions, pages are nearly free.</p><h3>Code that uses coordinates</h3><p>Be careful with code that uses coordinates: drag and drop, carousels, charts and <code>scrollLeft</code>, which is zero or negative in RTL.</p><h3>Convert a card</h3><ul><li><b><code>margin-left: 1rem</code>.</b> <code>margin-inline-start: 1rem</code></li><li><b><code>position: absolute; right: 0</code>.</b> <code>inset-inline-end: 0</code></li><li><b><code>transform: translateX(8px)</code>.</b> <code>translate: calc(8px * var(--dir))</code></li></ul><h3>Portals and iframes</h3><p>Let only one thing change the direction at a time. A portal or an iframe outside your root needs its own <code>dir</code>.</p>
+  <h4>Problems in RTL and long languages</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems in RTL and long languages"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">An icon overlaps the text</th><td><code>padding-left</code> for the icon</td><td><code>padding-inline-start</code></td></tr><tr><th scope="row">'(Ana)' appears as ')Ana('</th><td>Mixed text without isolation</td><td><code>&lt;bdi&gt;</code></td></tr><tr><th scope="row">A drawer slides in from the wrong side</th><td><code>translateX</code> is physical</td><td>A direction variable</td></tr><tr><th scope="row">The carousel jumps</th><td><code>scrollLeft</code> is negative in RTL</td><td><code>scrollIntoView</code>, or <code>scrollBy</code> with the direction</td></tr><tr><th scope="row">A button shows 'Einstellun…'</th><td>Fixed width</td><td><code>min-width</code>, and let the text wrap</td></tr><tr><th scope="row">Dots under letters are cut off</th><td>Fixed line height with <code>overflow: hidden</code></td><td>A larger <code>line-height</code> and no fixed height</td></tr></tbody></table></div>
+  <p>Avoid <code>letter-spacing</code> in Arabic. It breaks the connections between letters.</p>
+  
+  <h3>How much longer does text get?</h3><ul><li><b>Very short English texts.</b> Up to two or three times as long.</li><li><b>Whole sentences.</b> About 30–40% longer in German or Finnish.</li><li><b>Chinese and Japanese.</b> Often shorter, but with larger, wider characters, and line breaks without spaces.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of physical properties left in the CSS.</li><li>Visual tests in LTR, RTL and the pseudo-locale.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> css = <span class="s">'a{margin-left:4px}b{padding-inline:8px}c{left:0;text-align:right}'</span>;
+<span class="k">const</span> physical = css.<span class="f">match</span>(<span class="s">/(margin|padding|border)-(left|right)|(^|[{;])(left|right):|text-align:(left|right)/g</span>);
+console.<span class="f">log</span>(physical.length, <span class="s">'physical rules to change'</span>);</code></pre></div><p><b>You should see:</b> <code>3 physical rules to change</code>. A count like this, or a lint rule, shows how much work is left.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer sets <code>dir</code> in HTML, uses logical properties everywhere, isolates user text, knows which icons flip, handles <code>transform</code> and scrolling, and tests with a pseudo-locale.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values" target="_blank" rel="noopener noreferrer">MDN: CSS logical properties and values</a></li><li><a href="https://www.w3.org/International/questions/qa-html-dir" target="_blank" rel="noopener noreferrer">W3C: Structural markup and right-to-left text in HTML</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/bdi" target="_blank" rel="noopener noreferrer">MDN: The bdi element</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Keyboard and scrolling also depend on the direction:</p><div class="block code"><div class="codebar"><span>HTML</span><span class="what">1 of 2: One comment component for both directions</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">&quot;ar&quot;</span> <span class="a">dir</span>=<span class="s">&quot;rtl&quot;</span>&gt;
+
+<span class="t">&lt;article</span> <span class="a">class</span>=<span class="s">&quot;comment&quot;</span>&gt;
+  <span class="t">&lt;img</span> <span class="a">class</span>=<span class="s">&quot;avatar&quot;</span> <span class="a">src</span>=<span class="s">&quot;/ana.jpg&quot;</span> <span class="a">alt</span>=<span class="s">&quot;&quot;</span> /&gt;
+  <span class="t">&lt;div</span>&gt;
+    <span class="c">&lt;!-- The name may be in any direction: isolate it --&gt;</span>
+    <span class="t">&lt;h3</span>&gt;<span class="t">&lt;bdi</span>&gt;Ana (Admin)<span class="t">&lt;/bdi</span>&gt;<span class="t">&lt;/h3</span>&gt;
+    <span class="c">&lt;!-- Written by a user: the browser decides from the first letter --&gt;</span>
+    <span class="t">&lt;p</span> <span class="a">dir</span>=<span class="s">&quot;auto&quot;</span>&gt;مرحبا بكم في React<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;a</span> <span class="a">href</span>=<span class="s">&quot;tel:+4930123456&quot;</span> <span class="a">dir</span>=<span class="s">&quot;ltr&quot;</span>&gt;+49 30 123456<span class="t">&lt;/a</span>&gt;
+  <span class="t">&lt;/div</span>&gt;
+  <span class="t">&lt;button</span> <span class="a">class</span>=<span class="s">&quot;reply&quot;</span>&gt;رد <span class="t">&lt;svg</span> <span class="a">class</span>=<span class="s">&quot;icon-arrow&quot;</span> <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span>&gt;…<span class="t">&lt;/svg</span>&gt;<span class="t">&lt;/button</span>&gt;
+<span class="t">&lt;/article</span>&gt;
+
+<span class="t">&lt;style</span>&gt;
+  :root { --dir: 1; }
+  :root[dir=<span class="s">&quot;rtl&quot;</span>] { --dir: -1; }                 <span class="c">/* for things without a logical version */</span>
+
+  .comment {
+    display: flex;                                <span class="c">/* turns around by itself */</span>
+    flex-wrap: wrap;                              <span class="c">/* long texts may use a second line */</span>
+    gap: 1rem;
+    padding-inline: 1rem;
+    border-inline-start: 4px solid var(--action); <span class="c">/* at the side where reading begins */</span>
+    text-align: start;
+  }
+  .comment &gt; div { flex: 1 1 12rem; min-inline-size: 0; overflow-wrap: anywhere; }
+
+  .reply {
+    margin-inline-start: auto;                    <span class="c">/* moves to the end of the row */</span>
+    min-inline-size: 6rem;                        <span class="c">/* a minimum, not a fixed width */</span>
+    padding: 0.5em 1em;                           <span class="c">/* no fixed height */</span>
+  }
+
+  .icon-arrow { scale: var(--dir) 1; }            <span class="c">/* shows direction: mirror it */</span>
+  .drawer { position: fixed; inset-block: 0; inset-inline-end: 0;
+            translate: calc(100% * var(--dir)); }
+  .drawer[data-open] { translate: 0; }
+<span class="t">&lt;/style</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p><code>dir='rtl'</code> on <code>html</code> turns Flexbox, text and tables around.</p><p><code>&lt;bdi&gt;</code> keeps the brackets of the name in place, whatever the direction of the sentence is.</p><p><code>dir='auto'</code> looks at the first strong letter of a user's text. The phone number is always left to right.</p><p>All spacing uses start and end. The button has a minimum width, so longer texts fit.</p><p><code>--dir</code> is 1 or -1 and helps with <code>translate</code> and <code>scale</code>, which have no logical version.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Arrow keys follow the reading direction</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 'Next' is the left arrow in RTL</span>
+<span class="k">const</span> step = (key, dir) =&gt; {
+  <span class="k">if</span> (key !== <span class="s">'ArrowLeft'</span> &amp;&amp; key !== <span class="s">'ArrowRight'</span>) <span class="k">return</span> <span class="n">0</span>;
+  <span class="k">const</span> forward = dir === <span class="s">'rtl'</span> ? <span class="s">'ArrowLeft'</span> : <span class="s">'ArrowRight'</span>;
+  <span class="k">return</span> key === forward ? <span class="n">1</span> : -<span class="n">1</span>;
+};
+console.<span class="f">log</span>(<span class="s">'ltr, right:'</span>, <span class="f">step</span>(<span class="s">'ArrowRight'</span>, <span class="s">'ltr'</span>), <span class="s">'| rtl, right:'</span>, <span class="f">step</span>(<span class="s">'ArrowRight'</span>, <span class="s">'rtl'</span>));
+console.<span class="f">log</span>(<span class="s">'rtl, left:'</span>, <span class="f">step</span>(<span class="s">'ArrowLeft'</span>, <span class="s">'rtl'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>ltr, right: 1 | rtl, right: -1
+rtl, left: 1</samp></pre>
+    <div class="notes"><p>Read the direction with <code>getComputedStyle(element).direction</code>, so that it also works inside a part with another <code>dir</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/rtl-layout">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Convert it</h4><p><b>Task:</b> <code>.badge { position: absolute; top: 8px; right: 8px; }</code> How do you write it for both directions?</p>
+      <details><summary>Show a hint</summary><p>Which side changes?</p></details><details><summary>Show the answer</summary><p><code>.badge { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; }</code></p></details></div><div class="exercise"><h4>Exercise 2: Explain the brackets</h4><p><b>Task:</b> In an Arabic sentence, 'Ana (Admin)' shows the last bracket on the wrong side. Why, and what do you do?</p>
+      <details><summary>Show a hint</summary><p>What direction do brackets have?</p></details><details><summary>Show the answer</summary><p>Brackets are neutral, so the browser uses the direction of the sentence. Put the name in <code>&lt;bdi&gt;</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Flip or not?</h4><p><b>Task:</b> Which ones do you mirror: a back arrow, a play button, a clock, a progress bar?</p>
+      <details><summary>Show a hint</summary><p>Does it show the reading direction?</p></details><details><summary>Show the answer</summary><p>Mirror the back arrow and the progress bar. Leave the play button and the clock.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You need a second stylesheet for RTL.</p><p><b>Reality:</b> With logical properties, one is enough.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>direction: rtl</code> in CSS is the same as <code>dir='rtl'</code>.</p><p><b>Reality:</b> The attribute belongs to the content and works without CSS. Use it in HTML.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Everything must be mirrored.</p><p><b>Reality:</b> Logos, media controls, clocks and phone numbers stay as they are.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Numbers are written from right to left in Arabic.</p><p><b>Reality:</b> Numbers run from left to right, also inside RTL text.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Translations have about the same length.</p><p><b>Reality:</b> Short texts can become two or three times as long.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>left</code> and <code>right</code> in new CSS.</li><li>Giving buttons a fixed width or height.</li><li>Putting usernames into a sentence without <code>&lt;bdi&gt;</code>.</li><li>Forgetting <code>translateX</code> and <code>scrollLeft</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I set lang and dir on the html element, and then the browser turns text, Flexbox, Grid and tables around. In CSS I write start and end instead of left and right: margin-inline-start, inset-inline-end, text-align start. One stylesheet then works for both directions. Transforms have no logical version, so I use a variable that's 1 or minus 1, and I check code that uses scrollLeft or arrow keys. The hard part is mixed text. Brackets and punctuation have no direction of their own, so an English name in an Arabic sentence can move them. I put such text into bdi, use dir auto for content from users, and dir ltr for phone numbers and code. I mirror only icons that show reading direction, like back arrows, not logos or play buttons. And text gets longer. A short label can double in German, so I avoid fixed widths and heights and let things wrap. I test all this early with a pseudo-locale and an RTL mode in visual tests, so we find problems before we have any translations.</p><p>Mention <code>&lt;bdi&gt;</code> with a small example. Most candidates stop at <code>dir='rtl'</code>.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you convert an old codebase?</summary><p>A tool or script can replace most physical properties. Add a lint rule, then check transforms and absolute positions by hand.</p></details><details><summary>What about libraries that only know left and right?</summary><p>Look for an RTL option, or convert their CSS in the build with a tool such as RTLCSS.</p></details><details><summary>How do you handle vertical Japanese text?</summary><p>Logical properties also work with <code>writing-mode: vertical-rl</code>. Then use <code>inline-size</code> and <code>block-size</code>, too.</p></details><details><summary>How do you choose fonts?</summary><p>One font rarely has all scripts. Define a list, load parts with <code>unicode-range</code>, and check the height of lines.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>margin-inline-start</code> mean in Arabic?</summary><h4>Answer</h4><p>The margin on the right, where reading begins.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is <code>&lt;bdi&gt;</code> for?</summary><h4>Answer</h4><p>It isolates text with an unknown direction, so its neighbours stay in place.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Where do you set the direction of a page?</summary><h4>Answer</h4><p>With <code>dir</code> on the <code>html</code> element.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which CSS properties have no logical version?</summary><h4>Answer</h4><p>For example <code>transform</code>, shadows and gradients.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does <code>dir='auto'</code> do?</summary><h4>Answer</h4><p>The browser chooses the direction from the first strong letter.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How can you test layout without translations?</summary><h4>Answer</h4><p>With a pseudo-locale that makes texts longer, and a switch for RTL.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>dir</code> in HTML, start and end in CSS.</li><li>Isolate names and user text.</li><li>Mirror only what shows reading direction.</li><li>Let boxes grow.</li><li>Check <code>translateX</code>, <code>scrollLeft</code> and arrow keys.</li><li>No <code>letter-spacing</code> in Arabic.</li></ul><p><b>The one rule to remember:</b> Describe where reading begins, not where left is.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../i18n/i18n-basics.html">Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</a> <span class="tag Easy">Easy</span></li><li><a href="../i18n/i18n-at-scale.html">Internationalisation at scale: routing, SEO, caching, rollouts and translation operations</a> <span class="tag Hard">Hard</span></li><li><a href="../styling/custom-properties-tokens.html">CSS custom properties, @property and design tokens</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a><a class="tag" href="../../index.html#/concepts/internationalisation-and-localisation">Internationalisation and localisation</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/rtl-layout">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../i18n/translating-react-app.html"><small>Previous</small>Translating a React app: message catalogs, ICU MessageFormat, loading locales and fallbacks</a><a class="next" href="../i18n/i18n-at-scale.html"><small>Next</small>Internationalisation at scale: routing, SEO, caching, rollouts and translation operations</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

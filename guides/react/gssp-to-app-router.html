@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/gssp-to-app-router">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">gssp-to-app-router</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">gssp-to-app-router</span><span class="tag chip">About 19 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-fetching">data-fetching</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/migration">migration</a></p>
+  <h1>Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</h1>
+  <p class="lede">You will be able to move a Pages Router page that uses <code>getServerSideProps</code> to the App Router, explaining in plain words where the data loading goes, how to keep requests running in parallel instead of one after another, how to choose how fresh each piece of data must be, and how to stop a cache expiring and flooding your backend.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Where does the code from <code>getServerSideProps</code> go in the App Router?</li><li>How can moving data loading into components create a waterfall, and how do you avoid it?</li><li>How do you make sure prices are never stale, while product descriptions can be cached?</li><li>What is a cache stampede, and how do you prevent one?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to know you understand that the App Router changes how data loading works, not just where the code lives. Talk through three risks with simple examples: waterfalls (requests waiting on each other), stale data (prices cached for too long), and stampedes (thousands of requests rebuilding the same cache at once).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>getServerSideProps</dt><dd>A Pages Router function that ran on the server for every request, loaded all the page's data, and passed it to the page as props.</dd></div><div><dt>App Router</dt><dd>The newer Next.js router in the <code>app/</code> folder. Components are Server Components by default and can load their own data with <code>await</code>.</dd></div><div><dt>Async Server Component</dt><dd>A component written as <code>async function Page()</code> that can <code>await</code> data directly, with no separate data function.</dd></div><div><dt>Waterfall</dt><dd>Requests that run one after another because each waits for the previous one, so the total time is the sum of them all.</dd></div><div><dt>Promise.all</dt><dd>Starts several async tasks at once and waits for all of them, so the total time is roughly the slowest one.</dd></div><div><dt>Streaming with Suspense</dt><dd>Sending the fast parts of the page first and slower parts later, each wrapped in <code>&lt;Suspense fallback={...}&gt;</code>.</dd></div><div><dt>Request memoisation</dt><dd>Within one request, identical <code>fetch</code> GET calls (same URL and options) run once and share the result. For database calls, <code>React.cache()</code> does the same.</dd></div><div><dt>revalidate</dt><dd>How long a cached result is reused before being refreshed, for example <code>fetch(url, { next: { revalidate: 60 } })</code>.</dd></div><div><dt>no-store</dt><dd><code>fetch(url, { cache: 'no-store' })</code>: never cache this, always ask the source. Right for live prices.</dd></div><div><dt>revalidateTag</dt><dd>Throws away cached results labelled with a tag, for example when a price changes, so the next request gets fresh data.</dd></div><div><dt>Cache stampede</dt><dd>When a popular cached item expires and many requests all try to rebuild it at the same moment, overloading the backend.</dd></div><div><dt>Stale-while-revalidate</dt><dd>Serve the old cached copy immediately, and rebuild a fresh one in the background, once. This prevents stampedes.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Cooking a three-course meal</h4><p>If you cook the soup, then start the main course, then start the dessert, dinner takes ages. Start everything at once and it is ready when the slowest dish is. Some ingredients must be bought fresh every day; others can sit in the cupboard.</p>
+    <ul><li><b>Waterfall</b> Cooking one dish at a time, so the total is soup plus main plus dessert.</li><li><b>Promise.all</b> Putting all three on the hob together.</li><li><b>no-store for prices</b> Buying fish fresh every morning.</li><li><b>revalidate for descriptions</b> Restocking the pasta cupboard once a week.</li><li><b>Stampede</b> Everyone in the building running to the same shop the moment it opens.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> List every data source the old <code>getServerSideProps</code> loaded, and how fresh each must be<small>parallel not serial</small></div><div><b>2</b> Move loading into async Server Components, starting independent requests together<small>freshness per data</small></div><div><b>3</b> Set freshness per request: <code>no-store</code> for prices, <code>revalidate</code> plus tags for the rest<small>Suspense streaming</small></div><div><b>4</b> Stream slow, less important parts with Suspense<small>tags for updates</small></div><div><b>5</b> Protect popular cached data from stampedes with stale-while-revalidate and request coalescing<small>no stampedes</small></div></div>
+    <figcaption>Load data in async Server Components, start independent requests together, decide freshness for each request (prices <code>no-store</code>, descriptions cached with tags), stream slow parts with Suspense, and serve stale-while-revalidate so an expiring cache never floods the backend.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In the Pages Router, <code>getServerSideProps</code> was simple: one function ran on every request, loaded everything, and handed it to the page. In the App Router there is no such function. Instead, any Server Component can be <code>async</code> and <code>await</code> its own data. That is more flexible, because each component loads what it needs, but it also makes it easy to create a waterfall by accident. If the page awaits the product, then renders a component that awaits the price, which renders another that awaits reviews, those three requests run one after another.</p><p>The second change is caching. <code>getServerSideProps</code> never cached anything: every request got fresh data. In the App Router you choose freshness for each request. In Next.js 15, <code>fetch</code> is not cached unless you ask, but in Next.js 14 it was cached by default, and many teams migrating on 14 suddenly served old prices. So be explicit: live prices and stock get <code>cache: 'no-store'</code>, product descriptions can be cached with <code>revalidate</code> and a tag, and when the catalogue changes you call <code>revalidateTag</code> to refresh exactly what changed.</p><p>The third risk only appears once you cache. Imagine the product page for a new phone is cached for 60 seconds and gets 2,000 requests a second. When the cache expires, all of those requests might try to rebuild it at the same moment and hit your product API together. That is a stampede. Next.js's built-in revalidation already uses stale-while-revalidate: it keeps serving the old version and rebuilds once in the background. For your own caches (Redis, in-memory), copy that idea: coalesce identical requests so only one goes to the origin, and add a little random jitter to expiry times so items do not all expire together.</p><h3>Step 1: Inventory the old data loading</h3>
+      <p><b>What:</b> Write down every call in <code>getServerSideProps</code>: product, price, stock, reviews, user. For each, note how fresh it must be (live, a minute, a day) and whether it depends on another call. <b>Why:</b> This list decides parallelism (what can start together) and caching (what can be stored).</p>
+      
+  
+  
+  
+  <h3>Step 2: Start independent requests together</h3>
+      <p><b>What:</b> In the page, kick off all independent requests before awaiting any: <code>const [product, reviews] = await Promise.all([getProduct(id), getReviews(id)])</code>. Or start a promise early and pass it to a child that awaits it inside Suspense. <b>Why:</b> Why: in the App Router, an <code>await</code> inside a parent blocks its children from even starting. Parallel requests cut the total time to roughly the slowest one.</p>
+      
+  
+  
+  
+  <h4>Waterfall versus parallel</h4><div class="scroll" tabindex="0" role="region" aria-label="Waterfall versus parallel"><table>
+  <thead><tr><th scope="col">Pattern</th><th scope="col">Time with 300, 200 and 400 ms calls</th></tr></thead>
+  <tbody><tr><th scope="row">await product, then await price, then await reviews</th><td>900 ms</td></tr><tr><th scope="row">Promise.all([product, price, reviews])</th><td>400 ms</td></tr><tr><th scope="row">Promise.all for product and price, reviews streamed in Suspense</th><td>300 ms to first useful content</td></tr></tbody></table></div>
+  <p>The streamed version shows useful content even sooner, because it does not wait for reviews at all.</p><h3>Step 3: Set freshness for each request</h3>
+      <p><b>What:</b> Prices and stock: <code>fetch(url, { cache: 'no-store' })</code>. Descriptions and images: <code>fetch(url, { next: { revalidate: 3600, tags: ['product-' + id] } })</code>. For database calls, wrap them in <code>unstable_cache</code> or the newer <code>'use cache'</code> directive with similar options, depending on your Next.js version. <b>Why:</b> Write the freshness rule next to each call so reviewers can see it. Never rely on the version's default.</p>
+      
+  
+  
+  
+  <h4>Choosing freshness for each piece of data</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing freshness for each piece of data"><table>
+  <thead><tr><th scope="col">Data</th><th scope="col">How fresh?</th><th scope="col">App Router setting</th></tr></thead>
+  <tbody><tr><th scope="row">Price, stock</th><td>Live</td><td><code>cache: 'no-store'</code></td></tr><tr><th scope="row">Product description, images</th><td>Can be an hour old, must update on edit</td><td><code>revalidate: 3600</code> plus <code>tags</code>, and <code>revalidateTag</code> on change</td></tr><tr><th scope="row">Navigation menu</th><td>Daily</td><td><code>revalidate: 86400</code></td></tr><tr><th scope="row">Logged-in user's cart</th><td>Per user, live</td><td>Read cookies; never in a shared cache</td></tr></tbody></table></div>
+  <p>Next.js 14 cached <code>fetch</code> by default and Next.js 15 does not. Writing the option explicitly makes the code correct on both.</p><h3>Step 4: Stream the slow, less important parts</h3>
+      <p><b>What:</b> Wrap reviews and recommendations in <code>&lt;Suspense fallback={&lt;ReviewsSkeleton /&gt;}&gt;</code>. The title, price and Add to Cart button render immediately, and slower sections arrive when ready. Add a <code>loading.js</code> for the whole route. <b>Why:</b> This keeps LCP fast even when one backend is slow.</p>
+      
+  
+  
+  
+  <h3>Step 5: Refresh caches when data changes, not on a timer only</h3>
+      <p><b>What:</b> When the catalogue service updates a product, call a route handler or Server Action that runs <code>revalidateTag('product-' + id, 'max')</code>. Then cached descriptions are replaced straight away instead of waiting for the timer. <b>Why:</b> Time-based revalidation is a safety net; tag-based revalidation is what keeps data correct.</p>
+      
+  
+  
+  
+  <h3>Step 6: Prevent stampedes</h3>
+      <p><b>What:</b> Prefer stale-while-revalidate (Next.js revalidation already works this way). In your own data layer, coalesce concurrent identical requests into one promise (single flight), add random jitter to expiry times, and use <code>React.cache()</code> so one render does not call the same function twice. <b>Why:</b> Load test the hottest page by expiring its cache under traffic and watching the origin request rate.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>See how coalescing turns 100 simultaneous requests into one origin call. This is a simplified, synchronous model:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> originHits = <span class="n">0</span>;
+<span class="k">const</span> inFlight = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">function</span> <span class="f">getPrice</span>(sku) {
+  <span class="k">if</span> (!inFlight.<span class="f">has</span>(sku)) { originHits++; inFlight.<span class="k">set</span>(sku, { sku, price: <span class="n">999</span> }); }
+  <span class="k">return</span> inFlight.<span class="k">get</span>(sku);
+}
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">100</span>; i++) <span class="f">getPrice</span>(<span class="s">'LAPTOP-1'</span>);
+console.<span class="f">log</span>(<span class="s">'requests: 100, origin hits:'</span>, originHits);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">requests: 100, origin hits: 1</pre><p>In real code the Map holds the in-flight promise and is cleared when it settles, so the next expiry starts a new single call.</p></div>
+  <div class="card"><p><b>What this gives you:</b> A product page that renders as fast as the slowest important request, always shows live prices, caches everything else safely, and protects the backend when caches expire.</p><p><b>What it does not:</b> Moving to the App Router does not make pages faster by itself. A careless migration can be slower than the old <code>getServerSideProps</code> page.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Route-by-route migration with Pages and App Router side by side</h3><p>Once you're comfortable with the mechanics, migrate route by route. The Pages Router and App Router can run side by side, so move the highest-traffic page first behind a flag, compare LCP and origin load, then continue.</p><h3>A data-access layer where every call declares its cache policy</h3><p>Make freshness a reviewed decision: a small data-access layer where every function declares its cache policy (<code>live</code>, <code>minutes</code>, <code>tagged</code>), so no component calls the backend with an implicit default.</p><h3>Migration checklist for one page</h3><ul><li><b>Parallel.</b> No <code>await</code> that blocks an independent request.</li><li><b>Freshness.</b> Every fetch has an explicit cache option.</li><li><b>Stampede.</b> The hottest data uses stale-while-revalidate or single flight.</li></ul><h3>Personalised data and shared caches</h3><p>Watch out for personalisation. Anything that reads cookies or headers makes the route dynamic, and anything per user must never go into a shared cache, or one customer could see another's data.</p><h3>Rehearsing a cache stampede with a load test</h3><p>Plan for the stampede with numbers: requests per second on the hottest page, origin capacity, and what happens when the cache is cleared during a sale. Rehearse it with a load test before launch.</p>
+  <h4>Migration risks and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Migration risks and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Page slower than before</th><td>Sequential awaits through nested components</td><td>Promise.all, start promises early, Suspense</td></tr><tr><th scope="row">Old prices shown</th><td>Implicit cache default (Next.js 14) or long revalidate</td><td><code>no-store</code> for prices, explicit options everywhere</td></tr><tr><th scope="row">Description edits take an hour to appear</th><td>Time-based revalidation only</td><td>Tags plus <code>revalidateTag</code> on update</td></tr><tr><th scope="row">Backend overloaded every minute</th><td>Many requests rebuild an expired cache</td><td>Stale-while-revalidate, single flight, jitter</td></tr><tr><th scope="row">Same call twice per render</th><td>Two components ask for the same data</td><td>Request memoisation or <code>React.cache()</code></td></tr></tbody></table></div>
+  <p>Old getServerSideProps code was slow but simple. The App Router is faster only if you make these three decisions explicitly.</p>
+  
+  <h3>Dynamic or static?</h3><ul><li><b>Reads cookies or headers.</b> The route renders per request, like getServerSideProps did.</li><li><b>Only cached fetches.</b> The route can be prerendered and served from cache.</li></ul>
+  <h3>What to measure</h3><ul><li>Server response time and LCP for the migrated route compared with the old page.</li><li>Origin requests per second when the hottest cache entry expires.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> t = { product: <span class="n">300</span>, price: <span class="n">200</span>, reviews: <span class="n">400</span> };
+console.<span class="f">log</span>(<span class="s">'sequential:'</span>, t.product + t.price + t.reviews, <span class="s">'ms'</span>);
+console.<span class="f">log</span>(<span class="s">'parallel:'</span>, Math.<span class="f">max</span>(t.product, t.price, t.reviews), <span class="s">'ms'</span>);</code></pre></div><p><b>You should see:</b> <code>sequential: 900 ms</code> and <code>parallel: 400 ms</code>. The cost of one accidental waterfall.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A senior answer migrates route by route, starts independent requests together, makes freshness explicit for each call, refreshes with tags, streams slow sections, and protects the origin with stale-while-revalidate and request coalescing, proven by load tests.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nextjs.org/docs/app/guides/migrating/app-router-migration" target="_blank" rel="noopener noreferrer">Next.js Docs: Migrating from Pages to App Router</a></li><li><a href="https://nextjs.org/docs/app/getting-started/fetching-data" target="_blank" rel="noopener noreferrer">Next.js Docs: Fetching Data (parallel and sequential)</a></li><li><a href="https://nextjs.org/docs/app/getting-started/caching-and-revalidating" target="_blank" rel="noopener noreferrer">Next.js Docs: Caching and Revalidating</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Two small models to run: the waterfall cost, and request coalescing.</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: getServerSideProps migrated with parallel loading, explicit freshness and streaming</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BEFORE: pages/laptops/[id].jsx</span>
+<span class="c">// export async function getServerSideProps({ params }) {</span>
+<span class="c">//   const product = await getProduct(params.id);</span>
+<span class="c">//   const price = await getPrice(params.id);     // waits for product first</span>
+<span class="c">//   const reviews = await getReviews(params.id); // waits for price first</span>
+<span class="c">//   return { props: { product, price, reviews } };</span>
+<span class="c">// }</span>
+
+<span class="c">// AFTER: app/laptops/[id]/page.jsx</span>
+<span class="k">import</span> { Suspense } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { revalidateTag } <span class="k">from</span> <span class="s">'next/cache'</span>;
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">getProduct</span>(id) {
+  <span class="c">// Description can be cached for an hour, and refreshed on edit via the tag</span>
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`${API}/products/${id}`</span>, {
+    next: { revalidate: <span class="n">3600</span>, tags: [<span class="s">`product-${id}`</span>] },
+  });
+  <span class="k">return</span> res.<span class="f">json</span>();
+}
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">getPrice</span>(id) {
+  <span class="c">// Prices must always be live</span>
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`${API}/prices/${id}`</span>, { cache: <span class="s">'no-store'</span> });
+  <span class="k">return</span> res.<span class="f">json</span>();
+}
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">LaptopPage</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="c">// Start both at once: total time is the slower of the two, not the sum</span>
+  <span class="k">const</span> [product, price] = <span class="k">await</span> Promise.<span class="f">all</span>([<span class="f">getProduct</span>(id), <span class="f">getPrice</span>(id)]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;main</span>&gt;
+      <span class="t">&lt;h1</span>&gt;{product.title}<span class="t">&lt;/h1</span>&gt;
+      <span class="t">&lt;p</span>&gt;{price.formatted}<span class="t">&lt;/p</span>&gt;
+      {<span class="c">/* Reviews are slow and less important: stream them in later */</span>}
+      <span class="t">&lt;Suspense</span> <span class="a">fallback</span>={<span class="t">&lt;p</span>&gt;Loading reviews…<span class="t">&lt;/p</span>&gt;}&gt;
+        <span class="t">&lt;Reviews</span> <span class="a">id</span>={id} /&gt;
+      <span class="t">&lt;/Suspense</span>&gt;
+    <span class="t">&lt;/main</span>&gt;
+  );
+}
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">Reviews</span>({ id }) {
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">`${API}/reviews/${id}`</span>, { next: { revalidate: <span class="n">300</span> } });
+  <span class="k">const</span> reviews = <span class="k">await</span> res.<span class="f">json</span>();
+  <span class="k">return</span> &lt;ul&gt;{reviews.<span class="f">map</span>((r) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={r.id}&gt;{r.text}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+}
+
+<span class="c">// app/api/catalog-updated/route.js — called by the catalogue service on edits</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">POST</span>(req) {
+  <span class="k">const</span> { id } = <span class="k">await</span> req.<span class="f">json</span>();
+  <span class="f">revalidateTag</span>(<span class="s">`product-${id}`</span>, <span class="s">'max'</span>); <span class="c">// refresh the cached description in the background</span>
+  <span class="k">return</span> Response.<span class="f">json</span>({ ok: <span class="n">true</span> });
+}</code></pre></div>
+    
+    <div class="notes"><p>The old version awaited product, then price, then reviews, so the times added up.</p><p><code>getProduct</code> caches the description for an hour with a tag, so an edit can refresh it immediately through <code>revalidateTag</code>.</p><p><code>getPrice</code> uses <code>cache: 'no-store'</code>, so prices are always live no matter which Next.js version you are on.</p><p><code>Promise.all</code> starts product and price together, so the page waits only for the slower one.</p><p><code>Reviews</code> is wrapped in Suspense, so the title, price and buttons appear first and reviews stream in afterwards.</p><p>The route handler lets the catalogue service tell Next.js exactly which product changed.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: The cost of one waterfall</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> timings = { product: <span class="n">300</span>, price: <span class="n">200</span>, reviews: <span class="n">400</span> };
+<span class="c">// One await after another: times add up</span>
+<span class="k">const</span> sequential = timings.product + timings.price + timings.reviews;
+<span class="c">// Started together: you wait for the slowest only</span>
+<span class="k">const</span> parallel = Math.<span class="f">max</span>(timings.product, timings.price, timings.reviews);
+console.<span class="f">log</span>(<span class="s">'one await after another:'</span>, sequential, <span class="s">'ms'</span>);
+console.<span class="f">log</span>(<span class="s">'Promise.all:'</span>, parallel, <span class="s">'ms'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>one await after another: 900 ms
+Promise.all: 400 ms</samp></pre>
+    <div class="notes"><p>Streaming reviews in Suspense makes the useful part of the page appear after only 300 ms.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: 100 requests, one origin call</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> originHits = <span class="n">0</span>;
+<span class="k">const</span> inFlight = <span class="k">new</span> <span class="f">Map</span>();
+<span class="c">// Single flight: identical requests share one call to the origin</span>
+<span class="k">function</span> <span class="f">getPrice</span>(sku) {
+  <span class="k">if</span> (!inFlight.<span class="f">has</span>(sku)) { originHits++; inFlight.<span class="k">set</span>(sku, { sku, price: <span class="n">999</span> }); }
+  <span class="k">return</span> inFlight.<span class="k">get</span>(sku);
+}
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">100</span>; i++) <span class="f">getPrice</span>(<span class="s">'LAPTOP-1'</span>);
+console.<span class="f">log</span>(<span class="s">'requests: 100, origin hits:'</span>, originHits);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>requests: 100, origin hits: 1</samp></pre>
+    <div class="notes"><p>Real code stores the promise and deletes it when it settles, so a later expiry triggers exactly one new call.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/gssp-to-app-router">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Find the waterfall</h4><p><b>Task:</b> <code>Page</code> awaits <code>getProduct</code>, then renders <code>&lt;Price id={id} /&gt;</code>, which awaits <code>getPrice</code>. Both only need the id. Why is this slow, and what is the fix?</p>
+      <details><summary>Show a hint</summary><p>Does Price start before Page finishes awaiting?</p></details><details><summary>Show the answer</summary><p>No. The child cannot render until the parent's await finishes, so the calls run one after another. Start both in Page with Promise.all, or start the price promise in Page and pass it down to a child inside Suspense.</p></details></div><div class="exercise"><h4>Exercise 2: Stale prices after migration</h4><p><b>Task:</b> After moving to the App Router on Next.js 14, customers see yesterday's prices. Why?</p>
+      <details><summary>Show a hint</summary><p>What was the fetch default in version 14?</p></details><details><summary>Show the answer</summary><p>In Next.js 14, <code>fetch</code> was cached by default. Add <code>cache: 'no-store'</code> to price requests, and make cache options explicit everywhere.</p></details></div><div class="exercise"><h4>Exercise 3: Stop the stampede</h4><p><b>Task:</b> Every 60 seconds the product API spikes to 2,000 requests. What is happening, and what do you change?</p>
+      <details><summary>Show a hint</summary><p>What happens at the moment a popular entry expires?</p></details><details><summary>Show the answer</summary><p>All requests miss at once and rebuild the same entry. Serve stale while one request refreshes in the background, coalesce identical requests, and add jitter to expiry times.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> The App Router is automatically faster than getServerSideProps.</p><p><b>Reality:</b> Only if requests run in parallel and caching is set deliberately. A careless migration can be slower.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> fetch in the App Router is always cached.</p><p><b>Reality:</b> It depends on the version: cached by default in Next.js 14, not cached by default in Next.js 15. Be explicit.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Child Server Components start loading at the same time as their parent.</p><p><b>Reality:</b> A child cannot start until its parent's await finishes, which creates waterfalls.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A short revalidate time fixes stale data.</p><p><b>Reality:</b> It reduces staleness but increases origin load. Use tags to refresh on change, and no-store for truly live data.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Stampedes only happen to huge sites.</p><p><b>Reality:</b> Any popular page with a cache expiry can do it, for example a product during a sale.</p></div><h3>Mistakes to avoid</h3><ul><li>Awaiting independent requests one after another.</li><li>Relying on Next.js's default fetch caching instead of explicit options.</li><li>Caching per-user data in a shared cache.</li><li>Using only time-based revalidation for data that changes on edits.</li><li>Letting every request rebuild an expired cache entry.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>getServerSideProps loaded everything per request with no caching. In the App Router, async Server Components load their own data, which is flexible but easily creates waterfalls, because a child cannot start until its parent's await finishes. So I list every data source and how fresh it must be, start independent requests together with Promise.all or by passing promises down, and stream slow sections like reviews with Suspense. I make freshness explicit for every call, because Next.js 14 cached fetch by default and 15 does not: prices and stock are no-store, descriptions use revalidate with tags, and the catalogue service calls revalidateTag on edits. For popular cached pages I prevent stampedes with stale-while-revalidate, single-flight coalescing and jittered expiry. I migrate route by route and compare LCP and origin load before moving on.</p><p>A good one-line summary: parallel by default, explicit freshness per call, and one rebuild at a time.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How does request memoisation help?</summary><p>Identical fetch GET calls in one render pass run once, so two components asking for the same product do not double the requests.</p></details><details><summary>What is React.cache() for?</summary><p>Deduplicating your own async functions, such as database queries, within one server request.</p></details><details><summary>What makes an App Router route dynamic?</summary><p>Reading cookies or headers, using no-store fetches, or setting <code>dynamic = 'force-dynamic'</code>.</p></details><details><summary>Why add jitter to cache expiry?</summary><p>So many items cached at the same time do not all expire at the same time and hit the origin together.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Where does getServerSideProps logic go in the App Router?</summary><h4>Answer</h4><p>Into async Server Components (usually the page) that await their data directly.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which fetch option keeps prices always live?</summary><h4>Answer</h4><p><code>cache: 'no-store'</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What causes a waterfall in nested Server Components?</summary><h4>Answer</h4><p>A child cannot start loading until its parent's await finishes, so requests run one after another.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which function refreshes cached data with a given label?</summary><h4>Answer</h4><p><code>revalidateTag</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is a cache stampede?</summary><h4>Answer</h4><p>Many requests rebuilding the same expired cache entry at the same time and overloading the origin.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name one way to prevent a stampede.</summary><h4>Answer</h4><p>Stale-while-revalidate, single-flight request coalescing, or jittered expiry times.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Start independent requests together; stream slow parts with Suspense.</li><li>Make cache options explicit on every call: no-store for prices, revalidate plus tags for the rest.</li><li>Refresh with revalidateTag when data changes.</li><li>Prevent stampedes with stale-while-revalidate, coalescing and jitter.</li><li>Never put per-user data in a shared cache.</li><li>Migrate route by route and compare LCP and origin load.</li></ul><p><b>The one rule to remember:</b> Parallel by default, explicit freshness, one rebuild at a time.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/lcp-38s-nextjs-pdp.html">Break down and fix a 3.8 s LCP on a Next.js App Router product page</a> <span class="tag Hard">Hard</span></li><li><a href="../react/zustand-cross-user-ssr-leak.html">A Zustand store showed one customer another customer's cart</a> <span class="tag Hard">Hard</span></li><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/gssp-to-app-router">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/instant-back-forward.html"><small>Previous</small>Make back/forward instant: router cache, prefetching and bfcache eligibility</a><a class="next" href="../react/optimistic-add-to-cart-server-actions.html"><small>Next</small>Optimistic add-to-cart with Server Actions: races, rollback and double submits</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

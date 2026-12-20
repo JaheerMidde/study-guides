@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>What Vite does in development vs production, and why dev starts so fast · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/vite-dev-vs-prod">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">vite-dev-vs-prod</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">vite-dev-vs-prod</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/vite">vite</a><a class="tag chip concept-chip" href="../../index.html#/tag/bundlers">bundlers</a><a class="tag chip concept-chip" href="../../index.html#/tag/esm">esm</a><a class="tag chip concept-chip" href="../../index.html#/tag/tooling">tooling</a></p>
+  <h1>What Vite does in development vs production, and why dev starts so fast</h1>
+  <p class="lede">You will be able to explain why Vite starts a huge app in under a second during dev (native ESM + esbuild pre-bundling), why it <b>still bundles</b> for production (Rollup/Rolldown), how HMR updates only the changed module, and why some bugs appear <em>only</em> in <code>vite build</code>. The running example is a React + TS app.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does <code>vite dev</code> start so much faster than traditional bundle-first dev servers?</li><li>If browsers support ES modules, why does <code>vite build</code> still bundle for production?</li><li>What does dependency pre-bundling (esbuild) do in dev?</li><li>What kinds of bugs work in <code>vite dev</code> yet break in <code>vite build</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers love this question because it separates 'I ran <code>npm run dev</code>' from actually understanding modern frontend build pipelines. Mention <b>native ES modules</b>, <b>dependency pre-bundling with esbuild</b>, <b>on-demand transforms</b>, <b>HMR</b>, and <b>why production still bundles</b> (network waterfalls, tree shaking, chunking, minification).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Dev server</dt><dd>Local server (<code>vite dev</code>) serving your app with instant reloads while you code.</dd></div><div><dt>Bundle-based dev server</dt><dd>Older tools (like classic Webpack) that bundle the <em>entire</em> app before the browser can load page 1.</dd></div><div><dt>Native ESM</dt><dd>Browsers directly loading <code>&lt;script type=&quot;module&quot;&gt;</code> and fetching <code>import</code>ed files on demand.</dd></div><div><dt>On-demand transform</dt><dd>Vite compiling a <code>.tsx</code> or <code>.css</code> file <em>only</em> when the browser actually requests it.</dd></div><div><dt>Pre-bundling</dt><dd>Vite bundling <code>node_modules</code> dependencies once upfront with <b>esbuild</b> (Go/fast native speed).</dd></div><div><dt>esbuild</dt><dd>Ultra-fast bundler/transpiler written in Go (used by Vite in dev for pre-bundling &amp; TS stripping).</dd></div><div><dt>Rollup / Rolldown</dt><dd>Bundler Vite uses for <code>vite build</code> to produce optimal tree-shaken, split production chunks.</dd></div><div><dt>HMR (Hot Module Replacement)</dt><dd>Swapping just one edited module live in the browser <em>without</em> wiping app state or doing a full reload.</dd></div><div><dt>Network waterfall</dt><dd>Hundreds of chained module requests slowing production page loads over real internet latency.</dd></div><div><dt>Content hash</dt><dd>Fingerprint in built filenames (<code>index-B4k2a.js</code>) enabling safe long-term immutable caching.</dd></div><div><dt>Type stripping</dt><dd>Removing TypeScript syntax <em>without</em> running full type checking (<code>tsc --noEmit</code> still required!).</dd></div><div><dt><code>VITE_*</code> env prefix</dt><dd>Only env vars starting with <code>VITE_</code> are statically replaced into client code (and are completely public!).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A made-to-order kitchen vs shipping packaged meal kits</h4><p>Think of development and production as two completely different jobs.</p>
+    <ul><li><b>Old bundle-first dev</b> is cooking <b>every dish on the menu</b> before letting the very first guest sit down.</li><li><b>Vite dev</b> is opening the doors instantly and cooking <em>only</em> the one dish the browser actually ordered (native ESM on demand).</li><li><b>Pre-bundling (<code>node_modules</code>)</b> is chopping onions once into a big jar upfront so you don't open 600 tiny spice packets (<code>lodash-es</code>) on every page load.</li><li><b>Vite prod build</b> is sealing dishes into a few compact insulated boxes (bundles + tree shaking + hashes) so delivery over the highway (internet) is fast.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Dev: pre-bundle deps (esbuild)<small>10–100× faster</small></div><div><b>2</b> Dev: serve native ESM on demand<small>browser requests</small></div><div><b>3</b> Dev: HMR swaps 1 edited file<small>keeps state</small></div><div><b>4</b> Prod: Rollup/Rolldown full bundle<small>no waterfalls</small></div><div><b>5</b> Prod: tree-shake, split, minify &amp; hash<small>immutable cache</small></div></div>
+    <figcaption>Dev optimises for <b>startup and edit feedback speed</b>. Production optimises for <b>minimal bytes and round trips</b> across real user networks.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Traditional dev servers rebuild the entire dependency graph before serving anything — so startup gets slower as your app grows. <b>Vite splits work cleanly</b>: dependencies (rarely change) are pre-bundled <em>once</em> with Go-based <b>esbuild</b>; your source code (changes constantly) is served as <b>native ES modules</b> and transformed <b>on demand</b> only when requested.</p><p>Why does <b>pre-bundling</b> matter even in dev? Two reasons: converting CommonJS packages into ESM for the browser, and merging packages with 600 tiny files (like <code>lodash-es</code>) into <b>one</b> HTTP request instead of stalling the browser.</p><p>In <b>production (<code>vite build</code>)</b>, Vite switches to <b>Rollup (or Rolldown)</b> to bundle, tree-shake, code-split, minify and content-hash files — eliminating deep ESM waterfalls over real internet round trips.</p><h3>Step 1: Pre-bundle <code>node_modules</code> once with esbuild</h3>
+      <p><b>What:</b> Before serving source files, Vite scans imports and converts/bundles <code>node_modules</code> into <code>.vite/deps/</code> as single ESM files. <b>Why:</b> Solves CJS-to-ESM compatibility and prevents 600 parallel browser requests from a single utility library.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>vite dev</b><br><strong>Native ESM + esbuild</strong><small>No full bundle; on-demand transforms + instant HMR.</small></div><div><b>vite build</b><br><strong>Rollup / Rolldown</strong><small>Full graph bundle, tree-shake, split, minify &amp; hash.</small></div></div><figcaption>Because dev and prod use <em>different pipelines</em>, always test the real <code>vite build &amp;&amp; vite preview</code> before shipping!</figcaption></figure>
+  
+  <p><b>Trade-off:</b> Pre-bundling costs ~1 second once on cold start (cached in <code>node_modules/.vite</code>), saving hundreds of browser requests on every reload.</p><h3>Step 2: Serve app source via native ESM on demand</h3>
+      <p><b>What:</b> Vite launches an HTTP server instantly; when the browser imports <code>/src/App.tsx</code>, Vite compiles just that file to JS right then. <b>Why:</b> If your app has 500 routes and you're editing 1 route, Vite doesn't waste time compiling the other 499!</p>
+      
+  
+  
+  
+  <h3>Step 3: Update live with HMR</h3>
+      <p><b>What:</b> When you save a file, Vite invalidates only the edited module chain and sends a WebSocket notice so the browser swaps it cleanly without losing React state. <b>Why:</b> HMR stays fast regardless of how huge the overall repo grows.</p>
+      
+  
+  
+  
+  <h3>Step 4: Cache smartly using HTTP headers in dev</h3>
+      <p><b>What:</b> Pre-bundled deps get <code>Cache-Control: max-age=31536000, immutable</code> (they rarely change); source files use <code>304 Not Modified</code> revalidation. <b>Why:</b> Reloads stay blazing fast because the browser skips re-downloading <code>react</code> every refresh.</p>
+      
+  
+  
+  
+  <h3>Step 5: Bundle for production with Rollup / Rolldown</h3>
+      <p><b>What:</b> <code>vite build</code> emits optimised, tree-shaken, code-split, minified and content-hashed chunks (<code>assets/index-8a2f.js</code>). <b>Why:</b> Even with HTTP/2, unbundled shipping of hundreds of tiny files hurts compression and causes deep import waterfalls across real RTTs.</p>
+      
+  
+  
+  
+  <h4>Vite dev vs Vite production</h4><div class="scroll" tabindex="0" role="region" aria-label="Vite dev vs Vite production"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col"><code>vite dev</code></th><th scope="col"><code>vite build</code></th></tr></thead>
+  <tbody><tr><th scope="row">Primary goal</th><td>Instant start &amp; fast HMR</td><td>Fastest real-user load</td></tr><tr><th scope="row">Engine</th><td>Native ESM + esbuild</td><td>Rollup / Rolldown</td></tr><tr><th scope="row">Transforms</th><td>On demand (per requested file)</td><td>Whole app ahead of time</td></tr><tr><th scope="row">Tree shaking / minify</th><td>No</td><td><b>Yes</b></td></tr><tr><th scope="row">Code splitting</th><td>Native per-file modules</td><td>Optimised route/vendor chunks</td></tr><tr><th scope="row">Type checking</th><td>No (strips types only)</td><td>No (run <code>tsc --noEmit</code>!)</td></tr></tbody></table></div>
+  <p>Think of Vite as <b>two tools under one roof</b>: an instant ESM dev server and a production bundler.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Always verify your production bundle locally before deploying:</p>
+  <div class="codebar"><span>Terminal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">npx</span> tsc <span class="a">--noEmit</span> &amp;&amp; <span class="k">npm</span> run build &amp;&amp; <span class="k">npm</span> run preview</code></pre>
+  <p>Type-checks first, emits <code>dist/</code>, and serves the real built bundle locally.</p></div>
+  <h3>Step 6: Remember what Vite does NOT do</h3>
+      <p><b>What:</b> Vite strips TypeScript syntax for speed — it does <b>not</b> type-check! Always run <code>tsc --noEmit</code> in CI alongside <code>vite build</code>. <b>Why:</b> Also remember <code>import.meta.env.VITE_*</code> values are statically replaced as <b>public</b> plain-text strings.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Vite gives sub-second dev startup, state-preserving HMR regardless of app size, and tightly optimised Rollup/Rolldown production bundles.</p><p><b>What it does not:</b> Vite does <b>not</b> run TypeScript type checking during <code>dev</code> or <code>build</code>, and does <b>not</b> keep <code>VITE_*</code> env variables secret.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why 'works in dev, breaks in prod' happens</h3><p>Because Vite uses <b>esbuild in dev and Rollup in prod</b>, subtle <b>dev-only passes / prod-only breaks</b> happen: CommonJS default-export interop quirks, dynamic imports that aren't statically analysable (<code>import(variable)</code>), missing <code>optimizeDeps</code>, circular ESM TDZ crashes after bundling, and minification dropping names code relied on (<code>fn.name</code>).</p><h3>Production Vite checklist</h3><ul><li><b>Run <code>tsc --noEmit</code> in CI.</b> Never assume a green <code>vite build</code> means valid TypeScript.</li><li><b>Keep dynamic imports explicit.</b> Prefer <code>import(\</code>./pages/${name}.tsx\<code>)</code> over totally dynamic <code>import(path)</code>.</li><li><b>Use content hashes + immutable cache.</b> Serve <code>dist/assets/*</code> forever; revalidate <code>index.html</code>.</li></ul><h3>Run E2E against <code>vite preview</code>, not <code>dev</code></h3><p>Always run <b><code>vite build</code> + Playwright E2E against the built <code>vite preview</code> output</b> (not only <code>vite dev</code>) in CI — otherwise prod-only interop and chunk errors hit real customers first.</p><h3>Build-time <code>VITE_*</code> env vars &amp; Docker</h3><p>Check <b>env var exposure</b> explicitly: <code>import.meta.env.VITE_*</code> is public and baked statically during <code>build</code> (meaning one Docker image cannot swap runtime env vars unless injected via runtime config!).</p><h3>Inspect bundles with size budgets</h3><p>Use <code>rollup-plugin-visualizer</code> (or equivalent bundle report) + CI bundle budgets to inspect vendor chunks, duplicate dependencies and accidental whole-library imports.</p>
+  <h4>Classic 'works in vite dev, breaks in vite build' bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Classic 'works in vite dev, breaks in vite build' bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>pkg.default is not a function</code> in prod</th><td>CJS/ESM interop difference (esbuild vs Rollup)</td><td>Check <code>exports</code> / <code>commonjsOptions</code> or named import</td></tr><tr><th scope="row"><code>Cannot access X before initialization</code> in prod</th><td>Circular ESM imports exposed by bundling</td><td>Break circular dependency</td></tr><tr><th scope="row">Dynamic <code>import(url)</code> fails in prod</th><td>Rollup cannot statically glob arbitrary variable</td><td>Use <code>import.meta.glob</code> or explicit switch</td></tr><tr><th scope="row"><code>VITE_API_URL</code> frozen at wrong env</th><td>Build-time static replacement baked staging URL</td><td>Inject runtime config or build per env</td></tr><tr><th scope="row">Type errors slipped to prod</th><td><code>vite build</code> strips TS without checking</td><td>Add <code>tsc --noEmit</code> gate in CI</td></tr></tbody></table></div>
+  <p>Testing <code>vite preview</code> in CI eliminates virtually all dev-vs-prod surprises before deployment.</p>
+  
+  <h3>Smart dev caching</h3><ul><li><b>Why reload feels slow sometimes.</b> Avoid barrel files re-exporting 200 modules — Vite dev has to serve every imported file in the chain over HTTP!</li></ul>
+  <h3>What to measure</h3><ul><li><b>CI pipeline:</b> <code>tsc --noEmit</code> + <code>vite build</code> + bundle size check + Playwright against built output.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Statically analysable dynamic import map (Vite bundles each cleanly!)</span>
+<span class="k">const</span> loaders = {
+  home: () =&gt; <span class="k">import</span>(<span class="s">'./Home.js'</span>),
+  help: () =&gt; <span class="k">import</span>(<span class="s">'./Help.js'</span>)
+};
+console.<span class="f">log</span>(<span class="s">'Routes:'</span>, Object.<span class="f">keys</span>(loaders));</code></pre></div><p><b>You should see:</b> <code>Routes: [ 'home', 'help' ]</code> — explicit maps guarantee reliable code-splitting in Rollup.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain Vite's dual-engine architecture (native ESM + esbuild dev, Rollup/Rolldown prod), connect pre-bundling to CJS conversion and request count, remember Vite skips type checking, and catch dev-vs-prod interop, circular TDZ, barrel-file and build-time env bugs.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://vite.dev/guide/why.html" target="_blank" rel="noopener noreferrer">Vite Docs: Why Vite</a></li><li><a href="https://vite.dev/guide/dep-pre-bundling.html" target="_blank" rel="noopener noreferrer">Vite Docs: Dependency Pre-Bundling</a></li><li><a href="https://vite.dev/guide/build.html" target="_blank" rel="noopener noreferrer">Vite Docs: Building for Production</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Review the Vite config above, then double-check why Vite separates <code>build</code> from <code>tsc --noEmit</code>.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: clean production vite.config.js</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// vite.config.js — minimal real-world config</span>
+<span class="k">import</span> { defineConfig } <span class="k">from</span> <span class="s">'vite'</span>;
+
+<span class="k">export</span> <span class="k">default</span> <span class="f">defineConfig</span>({
+  build: {
+    target: <span class="s">'es2022'</span>,
+    sourcemap: <span class="s">'hidden'</span> <span class="c">// generate .map for error tracker, don't link publicly!</span>
+  },
+  preview: {
+    port: <span class="n">4173</span>
+  }
+});</code></pre></div>
+    
+    <div class="notes"><p><code>target: 'es2022'</code> ships leaner modern JS without unnecessary legacy polyfills.</p><p><code>sourcemap: 'hidden'</code> produces <code>.map</code> files for private upload to Sentry/Datadog without exposing the <code>//# sourceMappingURL</code> comment publicly.</p><p><code>preview</code> serves the real production <code>dist/</code> output locally so you can test the exact bundle users receive.</p></div><div class="block code"><div class="codebar"><span>Shell</span><span class="what">2 of 2: the safe CI build sequence</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">npm</span> ci
+<span class="k">npx</span> tsc <span class="a">--noEmit</span>   <span class="c"># real TypeScript type check</span>
+<span class="k">npm</span> run build      <span class="c"># Rollup/Rolldown bundle + tree-shake + hash</span>
+<span class="k">npm</span> run preview    <span class="c"># smoke-test / E2E the ACTUAL built output</span></code></pre></div>
+    
+    <div class="notes"><p>Running Playwright E2E against <code>vite preview</code> catches CJS interop and chunk bugs that <code>vite dev</code> hides.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/vite-dev-vs-prod">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does Vite still pre-bundle <code>node_modules</code>?</h4><p><b>Task:</b> If browsers support native ES modules, give the two reasons Vite pre-bundles <code>node_modules</code> with esbuild in dev.</p>
+      <details><summary>Show a hint</summary><p>Think package formats and HTTP request count.</p></details><details><summary>Show the answer</summary><p>1. Converting CommonJS dependencies into ESM. 2. Merging packages with hundreds of small internal files (like <code>lodash-es</code>) into a single request.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the missing CI step</h4><p><b>Task:</b> A team's CI runs <code>npm ci &amp;&amp; vite build</code> and assumes TypeScript passed. What bug slips through?</p>
+      <details><summary>Show a hint</summary><p>What does Vite do with TS annotations?</p></details><details><summary>Show the answer</summary><p>Vite strips types <em>without</em> type-checking. Add <code>npx tsc --noEmit</code> to CI.</p></details></div><div class="exercise"><h4>Exercise 3: Why can't you ship unbundled native ESM to prod yet?</h4><p><b>Task:</b> Name two real costs of shipping 300 unbundled ESM files directly to mobile users.</p>
+      <details><summary>Show a hint</summary><p>Think latency chains and payload size.</p></details><details><summary>Show the answer</summary><p>Nested import waterfalls over real RTTs, worse compression across many tiny files, and lack of tree shaking/minification.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Vite never bundles anything, even in production.</p><p><b>Reality:</b> It avoids bundling <em>your source</em> in dev; <code>vite build</code> bundles with Rollup/Rolldown for production.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>vite build</code> verifies all TypeScript types.</p><p><b>Reality:</b> It only strips TS syntax — always run <code>tsc --noEmit</code> separately.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> If it works in <code>vite dev</code>, it is guaranteed to work in <code>vite build</code>.</p><p><b>Reality:</b> Dev uses esbuild/native ESM; prod uses Rollup bundling — always test <code>vite preview</code> in CI.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>VITE_*</code> env vars stay secret and can change without rebuilding.</p><p><b>Reality:</b> They are statically baked as public plain text at build time.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Barrel <code>index.ts</code> files are free in Vite dev.</p><p><b>Reality:</b> Importing one helper from a huge barrel can cause the browser to request dozens of extra files in dev.</p></div><h3>Mistakes to avoid</h3><ul><li>Skipping <code>tsc --noEmit</code> in CI.</li><li>Running E2E tests only against <code>vite dev</code> instead of <code>vite preview</code>.</li><li>Putting private secrets in <code>VITE_*</code> variables.</li><li>Using unanalysable dynamic <code>import(randomVariable)</code> calls.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Vite starts so fast in development because it separates dependencies from source code: it pre-bundles node_modules once with fast esbuild to convert CommonJS and avoid hundreds of tiny requests, then serves your own source as native ES modules transformed only on demand, using HMR to swap just the edited file. In production it still bundles with Rollup or Rolldown to eliminate import waterfalls, tree-shake, split chunks, minify and add content hashes. Because dev and prod use different engines and Vite doesn't type-check, I always run tsc --noEmit and test against vite preview in CI.</p><p>Classic prod-only issues include CommonJS default-export interop mismatches, circular ESM TDZ errors exposed during bundling, and dynamic imports Rollup cannot statically analyse. I also remember VITE_* variables are public and baked at build time, and use hidden source maps for private error tracking.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does Vite pre-bundle <code>lodash-es</code> in dev?</summary><p>Without pre-bundling, importing one function could trigger hundreds of separate HTTP requests for internal sub-modules in the browser.</p></details><details><summary>Why does <code>vite build</code> run faster or slower vs <code>tsc</code>?</summary><p>esbuild/Rollup strip TypeScript syntax without performing full type checking — so you must run <code>tsc --noEmit</code> in CI.</p></details><details><summary>What does <code>sourcemap: 'hidden'</code> do?</summary><p>Emits <code>.map</code> files so you can upload them privately to an error tracker without adding public sourceMappingURL references.</p></details><details><summary>Why can barrel files slow down <code>vite dev</code>?</summary><p>Because native ESM requests modules individually over HTTP, huge re-export barrels trigger extra network requests on every reload.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What two things happen during <code>vite dev</code> startup?</summary><h4>Answer</h4><p>Dependencies are pre-bundled with esbuild; app source is served on demand as native ES modules.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Does <code>vite build</code> type-check TypeScript?</summary><h4>Answer</h4><p>No — run <code>tsc --noEmit</code> separately.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which engine does Vite use for production bundling?</summary><h4>Answer</h4><p>Rollup (or Rolldown in newer Vite versions).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does HMR stand for?</summary><h4>Answer</h4><p>Hot Module Replacement — updating edited modules in place without a full reload or losing state.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Are <code>VITE_*</code> env vars safe for API secrets?</summary><h4>Answer</h4><p>No — they are statically replaced into public client JavaScript.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What command serves the real production <code>dist/</code> output locally?</summary><h4>Answer</h4><p><code>vite preview</code> (<code>npm run preview</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>vite dev</code>: esbuild pre-bundles <code>node_modules</code> + serves source as on-demand native ESM.</li><li>HMR swaps only the edited module, keeping app state intact.</li><li><code>vite build</code>: bundles with Rollup/Rolldown (tree-shake, split, minify, content hash).</li><li>Run <code>tsc --noEmit</code> and test against <code>vite preview</code> in CI.</li><li><code>VITE_*</code> env vars are public AND statically baked at build time.</li><li>Avoid massive barrel <code>index.ts</code> files — they slow down both dev and tree shaking.</li></ul><p><b>The one rule to remember:</b> Dev optimises for instant feedback; production optimises for real user networks — always verify both with <code>tsc</code> and <code>vite preview</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/esm-vs-cjs.html">ES modules vs CommonJS: syntax, loading, live bindings and tree shaking</a> <span class="tag Easy">Easy</span></li><li><a href="../web/npm-bundlers.html">npm, package.json, Node and bundlers</a> <span class="tag Easy">Easy</span></li><li><a href="../js/var-let-const.html">var, let and const: scope, hoisting and the temporal dead zone</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/vite-dev-vs-prod">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/esm-vs-cjs.html"><small>Previous</small>ES modules vs CommonJS: syntax, loading, live bindings and tree shaking</a><a class="next" href="../js/event-loop.html"><small>Next</small>What is the event loop?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

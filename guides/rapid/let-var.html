@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>var, let and const in one minute · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/let-var">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire</a></li><li aria-current="page">let-var</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">let-var</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/language">language</a></p>
+  <h1>var, let and const in one minute</h1>
+  <p class="lede">You will be able to answer the classic loop question and explain scope in a minute.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <code>var</code>, <code>let</code> and <code>const</code>?</li><li>Why does the <code>var</code> loop print 3 three times?</li><li>What is the temporal dead zone?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>A quick, exact answer. They may push on the dead zone or on changing a <code>const</code> object.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Variable</dt><dd>A name that refers to a value.</dd></div><div><dt>Declaration</dt><dd>The line that creates the name.</dd></div><div><dt>Assignment</dt><dd>Giving the name a value, at the start or later.</dd></div><div><dt>Block</dt><dd>Code between <code>{</code> and <code>}</code>.</dd></div><div><dt>Closure</dt><dd>A function together with the variables it can still see.</dd></div><div><dt>Scope</dt><dd>Where a name can be used.</dd></div><div><dt>Hoisting</dt><dd>Declarations being known before their line runs.</dd></div><div><dt>Temporal dead zone (TDZ)</dt><dd>The time from the start of a block until the <code>let</code> or <code>const</code> line runs. The name exists, but you cannot use it yet.</dd></div><div><dt>Reassign</dt><dd>Giving an existing name a new value.</dd></div><div><dt>Mutate</dt><dd>Changing the inside of an object or array, while the name stays the same.</dd></div><div><dt>Function scope</dt><dd>The name works in the whole function, even outside the block where it was written. <code>var</code> does this.</dd></div><div><dt>Block scope</dt><dd>The name works only between the nearest <code>{</code> and <code>}</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Where a name badge works</h4><p>A badge opens some doors and not others.</p>
+    <ul><li><b><code>var</code></b> is a badge for the whole building.</li><li><b><code>let</code></b> is a badge for one room, and the name on it can be changed.</li><li><b><code>const</code></b> is a badge for one room, with the name printed for good.</li></ul></div>
+    <figure class="card diagram"><div class="flow plain"><div>Need to reassign? → let</div><div>Otherwise → const</div><div>Old code → you will see var</div></div>
+    <figcaption>These are choices. Read from the top and stop at the first that fits.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>All three words create a name for a value. They differ in two things: where the name can be used, and whether it can be given a new value. <code>var</code> is the old word. It belongs to the whole function and starts as <code>undefined</code>. <code>let</code> and <code>const</code> belong to the nearest block, which is the code between two curly brackets, and cannot be used before their line.</p><p><code>const</code> stops reassignment. It does not freeze an object. Think of a label glued to a box: you cannot move the label to another box, but you can still put things into the box.</p><p>The famous loop question is about sharing. With <code>var</code>, the whole loop has one variable, so functions that run later all see its last value. With <code>let</code>, every turn of the loop gets its own variable. If you understand this one sentence, you also understand closures.</p><h3>Step 1: Start with <code>const</code></h3>
+      <p><b>What:</b> Use it for everything by default. <b>Why:</b> Readers know the name will always mean the same thing.</p>
+      
+  
+  
+  
+  <h3>Step 2: Switch to <code>let</code> when needed</h3>
+      <p><b>What:</b> Use it for counters and values you build up. <b>Why:</b> It then signals “this one changes”.</p>
+      
+  
+  
+  
+  <h3>Step 3: Know <code>var</code> for old code</h3>
+      <p><b>What:</b> Remember that it ignores blocks. <b>Why:</b> It explains the loop question and many old bugs.</p>
+      
+  
+  
+  
+  <h4>The three side by side</h4><div class="scroll" tabindex="0" role="region" aria-label="The three side by side"><table>
+  <thead><tr><td></td><th scope="col"><code>var</code></th><th scope="col"><code>let</code></th><th scope="col"><code>const</code></th></tr></thead>
+  <tbody><tr><th scope="row">Scope</th><td>Function</td><td>Block</td><td>Block</td></tr><tr><th scope="row">Reassign?</th><td>Yes</td><td>Yes</td><td>No</td></tr><tr><th scope="row">Declare again in the same scope?</th><td>Yes</td><td>No</td><td>No</td></tr><tr><th scope="row">Used before its line</th><td><code>undefined</code></td><td>Error</td><td>Error</td></tr></tbody></table></div>
+  <p>Both errors in the last row are the temporal dead zone.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Press F12 (or right-click and choose Inspect), open the Console tab, paste this and press Enter. If Chrome blocks the paste, type <code>allow pasting</code> first.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>{ <span class="k">var</span> a = <span class="n">1</span>; <span class="k">let</span> b = <span class="n">2</span>; }
+console.<span class="f">log</span>(<span class="k">typeof</span> a, <span class="k">typeof</span> b);
+<span class="k">const</span> list = [<span class="n">1</span>];
+list.<span class="f">push</span>(<span class="n">2</span>);
+console.<span class="f">log</span>(list.length);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">number undefined
+2</pre><p><code>var</code> escapes the block and <code>let</code> does not. A <code>const</code> array can still grow.</p></div>
+  <p><b>Trade-off:</b> Using <code>const</code> everywhere is a clear signal to readers, but it does not protect the contents.</p><h3>Step 4: Explain the loop</h3>
+      <p><b>What:</b> Say: one shared variable with <code>var</code>, one for each turn with <code>let</code>. <b>Why:</b> This is the follow-up in almost every interview, and it shows that you understand closures.</p>
+      
+  
+  
+  
+  <h3>Step 5: Explain the dead zone</h3>
+      <p><b>What:</b> Say: the name exists from the start of the block, but using it before its line is an error. <b>Why:</b> It corrects the common claim that <code>let</code> is not hoisted.</p>
+      
+  
+  
+  
+  <h3>Step 6: Let a tool enforce it</h3>
+      <p><b>What:</b> Turn on the lint rules <code>no-var</code> and <code>prefer-const</code>. <b>Why:</b> The team never has to discuss it again.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Names that live only where you need them, and errors when you use them too early.</p><p><b>What it does not:</b> <code>const</code> does not freeze objects or arrays.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Globals</h3><p>Once you're comfortable with the three words, know the global case. A <code>var</code> at the top of a classic script becomes a property of <code>window</code>. In a module it does not.</p><h3>Real immutability</h3><p>For real immutability use <code>Object.freeze</code>, which is shallow, or <code>readonly</code> types.</p><h3>Automate it</h3><p>Let a lint rule settle this, so reviews do not have to.</p><h3>How teams settle it</h3><ul><li><b><code>const</code> first.</b> Use <code>let</code> only when the value really changes. Readers then know which names to watch.</li><li><b>Small scopes.</b> Declare a name just before its first use, in the smallest block that works.</li><li><b>Leave working code alone.</b> Replace old <code>var</code> when you are already changing that file. A blind swap can change behaviour.</li></ul>
+  <h4>Surprises and their reasons</h4><div class="scroll" tabindex="0" role="region" aria-label="Surprises and their reasons"><table>
+  <thead><tr><th scope="col">You see</th><th scope="col">Reason</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>3 3 3</code> from a loop with timers</th><td>One shared <code>var</code></td><td>Use <code>let</code></td></tr><tr><th scope="row"><code>undefined</code> instead of an error</th><td><code>var</code> was read before its line</td><td>Use <code>const</code>, and declare it first</td></tr><tr><th scope="row">'Cannot access before initialization'</th><td>The dead zone of <code>let</code> or <code>const</code></td><td>Move the declaration up</td></tr><tr><th scope="row">'Assignment to constant variable'</th><td>A <code>const</code> was reassigned</td><td>Use <code>let</code> if it really changes</td></tr></tbody></table></div>
+  <p>The last two are helpful errors. <code>var</code> would have stayed silent.</p>
+  
+  <h3>If they ask for more</h3><ul><li><b>Global names.</b> A top-level <code>var</code> in a classic script becomes a property of <code>window</code>. <code>let</code> and <code>const</code> do not.</li><li><b><code>const</code> in loops.</b> <code>for (const item of list)</code> works, because each turn creates a new name.</li></ul>
+  <h3>What to measure</h3><ul><li>Lint results for <code>no-var</code> and <code>prefer-const</code>, which should be zero in new code.</li><li>Bugs caused by shared values that changed by surprise.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> user = { name: <span class="s">'Ana'</span> };
+user.name = <span class="s">'Bo'</span>;
+<span class="k">try</span> { user = {}; } <span class="k">catch</span> (error) { console.<span class="f">log</span>(user.name, error.name); }</code></pre></div><p><b>You should see:</b> <code>Bo TypeError</code>. Changing the content worked. Reassigning the name did not.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>They explain why each rule exists in one line, and then spend the time on design, because a tool can enforce the rest.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let" target="_blank" rel="noopener noreferrer">MDN: let</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const" target="_blank" rel="noopener noreferrer">MDN: const</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures" target="_blank" rel="noopener noreferrer">MDN: Closures</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The first block is the classic question. The second covers the two follow-ups.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: the famous loop</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">for</span> (<span class="k">var</span> i = <span class="n">0</span>; i &lt; <span class="n">3</span>; i++) <span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(i)); <span class="c">// 3 3 3</span>
+<span class="k">for</span> (<span class="k">let</span> j = <span class="n">0</span>; j &lt; <span class="n">3</span>; j++) <span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(j)); <span class="c">// 0 1 2</span></code></pre></div>
+    
+    <div class="notes"><p>All three <code>var</code> callbacks read the same <code>i</code>, which is <code>3</code> when the timers run.</p><p>A <code>let</code> loop makes a fresh <code>j</code> for every turn, so each callback keeps its own.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: too early, and const</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">try</span> {
+  console.<span class="f">log</span>(price);
+  <span class="k">let</span> price = <span class="n">5</span>;
+} <span class="k">catch</span> (error) {
+  console.<span class="f">log</span>(error.name);
+}
+<span class="k">const</span> cart = [];
+cart.<span class="f">push</span>(<span class="s">'boots'</span>);
+console.<span class="f">log</span>(<span class="s">'items:'</span>, cart.length);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>ReferenceError
+items: 1</samp></pre>
+    <div class="notes"><p><code>price</code> exists from the start of the block, but you cannot use it before its line.</p><p><code>const</code> fixes the name, not the content, so <code>push</code> is allowed.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/let-var">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Predict it</h4><p><b>Task:</b> What does this print? <code>var a = 1; { var a = 2; } let b = 1; { let b = 2; } console.log(a, b);</code></p>
+      <details><summary>Show a hint</summary><p>Which of them respects the block?</p></details><details><summary>Show the answer</summary><p><code>2 1</code>. The two <code>var a</code> are the same variable. The inner <code>b</code> is a separate one.</p></details></div><div class="exercise"><h4>Exercise 2: Is it constant?</h4><p><b>Task:</b> Which lines fail? <code>const user = { name: &quot;Ana&quot; }; user.name = &quot;Bo&quot;; user = {};</code></p>
+      <details><summary>Show a hint</summary><p>The name is fixed. The content is not.</p></details><details><summary>Show the answer</summary><p>Only the last, with a <code>TypeError</code>. Changing <code>name</code> is allowed.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>let</code> and <code>const</code> are not hoisted.</p><p><b>Reality:</b> The name exists from the start of the block, but you cannot use it before its line runs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>const</code> makes an object unchangeable.</p><p><b>Reality:</b> It only stops the name from pointing to something else. The content can still change.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>const</code> makes programs faster.</p><p><b>Reality:</b> Do not expect a difference you can notice. Choose it because it tells the reader something.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>var</code> inside an <code>if</code> stays inside the <code>if</code>.</p><p><b>Reality:</b> It belongs to the whole function. Only <code>let</code> and <code>const</code> stay in the block.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A <code>let</code> loop works because timers are faster.</p><p><b>Reality:</b> Timing has nothing to do with it. Every turn gets its own variable.</p></div><h3>Mistakes to avoid</h3><ul><li>Saying <code>const</code> objects cannot change.</li><li>Saying <code>let</code> is not hoisted. It is, but it cannot be accessed yet.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>var is function-scoped and initialised to undefined. let and const are block-scoped with a temporal dead zone. I default to const, use let when reassigning, and remember const does not make objects immutable.</p><p>The classic example is a loop with timers. With var, all callbacks share one variable, so they all print the final value. With let, each turn gets its own. In a team I would not discuss this in reviews. A lint rule can require const where possible and forbid var. I would not rewrite old working code only for this, because changing scope can change behaviour.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How did people fix the loop before <code>let</code>?</summary><p>They called a function for each turn and passed the value in, which gave every callback its own copy.</p></details><details><summary>What happens with <code>var</code> inside an <code>if</code> block?</summary><p>The block is ignored. The variable belongs to the whole function, and is <code>undefined</code> until its line runs.</p></details><details><summary>Are function declarations hoisted?</summary><p>Yes, with their body, so you can call them above their line. A function stored in a <code>const</code> cannot be used early.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><div class="card quiz-run" id="quiz-run"><h3>Quiz: 15 questions</h3><p>Choose an answer to see at once whether it is right, and why.</p><p><button data-quiz="start">Start the quiz</button></p></div><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the temporal dead zone?</summary><h4>Answer</h4><p>The time from entering a block until the <code>let</code> or <code>const</code> line runs.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does the <code>var</code> loop print 3 three times?</summary><h4>Answer</h4><p>All callbacks share one variable.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>typeof x</code> do inside a block, above <code>let x = 1</code>?</summary><h4>Answer</h4><p>It throws a <code>ReferenceError</code>. <code>x</code> exists in that block but cannot be used yet.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How many <code>i</code> variables does a <code>var</code> loop with three turns have?</summary><h4>Answer</h4><p>One. All callbacks share it.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Can you add an item to a <code>const</code> array?</summary><h4>Answer</h4><p>Yes. Only giving the name a new value is forbidden.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>const</code> first, <code>let</code> if needed, <code>var</code> never.</li><li><code>var</code>: function scope. <code>let</code> and <code>const</code>: block scope.</li><li><code>const</code> fixes the name, not the contents.</li><li>A <code>let</code> loop gives each turn its own variable.</li><li>The dead zone turns silent bugs into clear errors.</li></ul><p><b>The one rule to remember:</b> Use <code>const</code> until you have a reason not to.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/debounce.html">Implement debounce</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision">Rapid-fire revision</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/let-var">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../lld/plugin-pipeline.html"><small>Previous</small>Design a plugin or middleware pipeline</a><a class="next" href="../rapid/html-css-browser-rapid-fire.html"><small>Next</small>HTML, CSS and browser rapid-fire: 15 quick questions</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

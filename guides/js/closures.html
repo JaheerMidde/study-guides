@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>What a closure is, with three practical uses · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/closures">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">closures</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">closures</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/scope">scope</a><a class="tag chip concept-chip" href="../../index.html#/tag/functions">functions</a></p>
+  <h1>What a closure is, with three practical uses</h1>
+  <p class="lede">You will be able to explain closures in one clear sentence, trace why inner functions remember outer variables even after the outer function has returned, build three practical uses (private state, function factory, once/memoize), and avoid the stale-closure trap. The running example is a private bank-style counter.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a closure in plain English?</li><li>Give three practical uses of closures in real frontend code.</li><li>Do closures copy variable values, or hold a live reference?</li><li>What are stale closures and memory leaks caused by closures?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers ask closures constantly because they unlock debounce, React hooks, event handlers, private state and memoisation. They want a crystal-clear definition ('a function plus the lexical environment where it was created'), concrete real-world examples, and awareness of stale values and accidental memory retention.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Closure</dt><dd>A function bundled together with a live reference to the outer scope variables where it was created.</dd></div><div><dt>Lexical scope</dt><dd>Scope decided by where code is <em>written</em> in the file — inner functions can read outer variables.</dd></div><div><dt>Outer function</dt><dd>The function creating variables (like <code>let count = 0</code>) and returning or registering an inner function.</dd></div><div><dt>Inner function</dt><dd>The function that survives after the outer function finishes, keeping those outer variables alive.</dd></div><div><dt>Private state</dt><dd>Variables trapped inside a closure so outside code can only change them via the functions you return.</dd></div><div><dt>Function factory</dt><dd>A function that returns customised functions (like <code>makeTax(0.2)</code> or <code>multiplyBy(3)</code>).</dd></div><div><dt>Garbage collection (GC)</dt><dd>The JS engine freeing memory once nothing holds a live reference to it anymore.</dd></div><div><dt>Stale closure</dt><dd>A callback/effect remembering an <em>older</em> render's variable snapshot instead of the newest value.</dd></div><div><dt>Higher-order function</dt><dd>A function that takes a function as input or returns one (like <code>once</code>, <code>debounce</code>, <code>memoize</code>).</dd></div><div><dt>Call stack</dt><dd>The stack of currently executing functions — popped when a function returns, though closed-over variables survive.</dd></div><div><dt>Functional updater</dt><dd>Passing <code>c =&gt; c + 1</code> to React's setter so updates read the latest queued state instead of a stale closure.</dd></div><div><dt>Scope chain</dt><dd>The nested ladder of scopes JS searches outward when looking up a variable name.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A backpack a function carries everywhere</h4><p>When a function is born inside another function, it packs a tiny invisible backpack.</p>
+    <ul><li><b>The outer variables</b> are notebooks inside the backpack (<code>count</code>, <code>timer</code>, <code>rate</code>).</li><li><b>Returning the inner function</b> is letting it walk out of the room <em>still wearing its backpack</em> — even after the room closes.</li><li><b>Live reference (not a photo!)</b> means if the variable changes later, opening the backpack shows the <b>updated</b> value.</li><li><b>Memory cost</b> means don't shove a giant 50 MB array inside the backpack if you only need one ID.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Outer function runs (<code>let count = 0</code>)<small>creates scope</small></div><div><b>2</b> Inner function references <code>count</code><small>links binding</small></div><div><b>3</b> Outer function finishes &amp; returns inner<small>stack pops</small></div><div><b>4</b> <code>count</code> stays alive in closure backpack<small>GC keeps it</small></div><div><b>5</b> Future calls read &amp; update live <code>count</code><small>shared private state</small></div></div>
+    <figcaption>Normally, local variables vanish when a function returns. A closure keeps <em>just the referenced outer variables</em> alive for as long as the inner function exists.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A <b>closure</b> is formed every time a function remembers variables from the outer scope where it was created — even after that outer function has already finished running.</p><p>One critical detail: a closure does <b>not</b> freeze a copy of the variable's value. It holds a <b>live reference</b> to the variable binding itself. That is why a counter can increment <code>count</code>, why <code>debounce</code> can clear and replace <code>timer</code>, and why <code>for (var i = 0; ...)</code> sees <code>3 3 3</code>.</p><p>You already use closures daily: <code>debounce</code> (remembering <code>timer</code>), <code>once</code> / <code>memoize</code> (remembering cached results), private state without classes, React hooks/event handlers, and curried/factory helpers.</p><h3>Step 1: See why outer variables stay alive</h3>
+      <p><b>What:</b> Because the returned inner function still references <code>count</code>, the garbage collector sees a live link and keeps <code>count</code> in memory after <code>createCounter()</code> finishes. <b>Why:</b> Without a closure, <code>count</code> would be deleted the instant <code>createCounter()</code> returned.</p>
+      
+  
+  
+  
+  <h3>Step 2: Separate instances get separate backpacks</h3>
+      <p><b>What:</b> Calling <code>const a = createCounter()</code> and <code>const b = createCounter()</code> runs the outer function twice, creating two completely independent <code>count</code> bindings. <b>Why:</b> Incrementing <code>a()</code> never touches <code>b()</code>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Prove two counters have independent closures in Node/Console.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> make = () =&gt; { <span class="k">let</span> n = <span class="n">0</span>; <span class="k">return</span> () =&gt; ++n; };
+<span class="k">const</span> a = <span class="f">make</span>(), b = <span class="f">make</span>();
+console.<span class="f">log</span>(<span class="f">a</span>(), <span class="f">a</span>(), <span class="f">b</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">1 2 1</pre><p><code>b()</code> starts fresh at <code>1</code> even though <code>a()</code> already reached <code>2</code>.</p></div>
+  <h3>Step 3: Practical use 1: Private encapsulated state</h3>
+      <p><b>What:</b> Hide <code>count</code> (or <code>balance</code> or <code>timer</code>) inside the outer function and return only controlled methods like <code>{ inc, dec, value }</code>. <b>Why:</b> External code cannot write <code>counter.count = -999</code> — invariants stay protected.</p>
+      
+  
+  
+  
+  <h3>Step 4: Practical use 2: Function factories</h3>
+      <p><b>What:</b> Write <code>const makeMultiplier = factor =&gt; n =&gt; n * factor;</code> to stamp out specialised helpers (<code>double</code>, <code>addVat</code>). <b>Why:</b> Eliminates repetitive wrapper code and pairs naturally with <code>.map()</code> and event handlers.</p>
+      
+  
+  
+  
+  <h3>Step 5: Practical use 3: <code>once()</code> and <code>debounce()</code> / <code>memoize()</code></h3>
+      <p><b>What:</b> <code>once(fn)</code> hides <code>let ran = false; let result;</code> in a closure so an initialisation function runs strictly once — the exact same trick powers <code>debounce</code> (holding <code>timer</code>) and <code>memoize</code> (holding <code>cache</code>). <b>Why:</b> Every classic JS utility interview question is secretly a closure question.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Private state</b><br><strong>counter / store</strong><small>Hides raw variables behind clean methods.</small></div><div><b>Factory</b><br><strong>makeAdder(10)</strong><small>Bakes configuration into reusable functions.</small></div><div><b>Control / cache</b><br><strong>once / debounce / memo</strong><small>Remembers <code>ran</code>, <code>timer</code> or <code>cache</code> across calls.</small></div></div><figcaption>In interviews, naming these three real uses immediately shows practical mastery beyond textbook definitions.</figcaption></figure>
+  
+  <p><b>Trade-off:</b> <code>once()</code> and <code>memoize()</code> keep <code>result</code>/<code>cache</code> in memory forever unless you add a reset/clear or size limit (LRU).</p><h3>Step 6: Watch stale closures and memory retention</h3>
+      <p><b>What:</b> In React, a timer or <code>useEffect</code> created during render 1 closes over render 1's <code>count</code> snapshot (e.g. <code>0</code>) forever unless dependencies or functional updaters (<code>setCount(c =&gt; c + 1)</code>) are used. And keeping a listener alive keeps everything in its closure alive too! <b>Why:</b> Always remove listeners/timers on teardown and avoid closing over huge unneeded objects.</p>
+      
+  
+  
+  
+  <h4>Closure traps vs fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Closure traps vs fixes"><table>
+  <thead><tr><th scope="col">Trap</th><th scope="col">Why it happens</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Loop callbacks print <code>3 3 3</code></th><td><code>var i</code> creates one shared binding</td><td>Use <code>let i</code> (fresh binding per iteration)</td></tr><tr><th scope="row">React <code>setInterval</code> stuck at <code>1</code></th><td>Effect closed over initial <code>count = 0</code></td><td>Use <code>setCount(c =&gt; c + 1)</code> or update deps</td></tr><tr><th scope="row">Memory leak after closing modal</th><td>Global listener holds closure referencing big array/DOM</td><td>Remove listener (<code>AbortController</code>) + null big refs</td></tr><tr><th scope="row">Two callers share <code>debounce</code> timer</th><td>Created one debounced function at module level</td><td>Create one instance per input/widget</td></tr></tbody></table></div>
+  <p>Modern JS engines only retain variables referenced by a closure — <em>except</em> when two sibling closures share one scope, where a big variable used by one stays alive as long as the other lives!</p><div class="card"><p><b>What this gives you:</b> Closures give you true private state, clean function factories, stateful utilities (<code>debounce</code>, <code>once</code>, <code>memoize</code>) and callbacks that remember context.</p><p><b>What it does not:</b> Closures do <b>not</b> magically snapshot primitive values from a changing <code>var</code> loop variable — they capture the <em>binding</em> itself (use <code>let</code> per iteration or React's render snapshot).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Stale closures in React renders</h3><p>In real React production apps, the #1 closure bug is the <b>stale closure</b>: an effect, event subscription or interval captures an older render's state/props snapshot. Recognising that <em>each render is its own function call with its own closure</em> makes stale values obvious immediately.</p><h3>The V8 shared-context leak</h3><p>Watch the subtle <b>shared-scope leak</b> in V8: if function A and function B are created inside the same outer function, and A holds a huge 20 MB buffer while B is kept alive long-term as a callback, V8 shares one context object between A and B — accidentally pinning the 20 MB buffer in memory!</p><h3>Using closures cleanly</h3><ul><li><b>Return clean APIs.</b> Expose <code>{ inc, value }</code> instead of leaking mutable internal objects.</li><li><b>Keep only what you need.</b> Extract <code>const id = bigObj.id;</code> before closing over it so <code>bigObj</code> can be garbage-collected.</li><li><b>Use functional updaters in React.</b> <code>setCount(c =&gt; c + 1)</code> avoids reading a stale closed-over <code>count</code>.</li></ul><h3>Allocation cost on hot paths</h3><p>Closures are also a key performance detail: creating 10,000 callbacks in a tight list loop allocates 10,000 closure objects. That's fine for 50 buttons, noticeable for huge grids or hot animation loops.</p><h3>Every closure needs a teardown path</h3><p>Pair closures with explicit teardown (<code>unsubscribe</code> / <code>AbortController</code>): a closure's hidden variables stay alive precisely as long as <em>any</em> listener can still call the inner function.</p>
+  <h4>Debugging closure issues</h4><div class="scroll" tabindex="0" role="region" aria-label="Debugging closure issues"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Likely cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Countdown timer stuck at <code>59</code></th><td>Interval closed over initial <code>seconds = 60</code></td><td>Use <code>setSeconds(s =&gt; s - 1)</code></td></tr><tr><th scope="row">Memory climbs after every search</th><td>Closure cached unbounded query results</td><td>Bound cache size (LRU) or clear on unmount</td></tr><tr><th scope="row">Huge array never freed by GC</th><td>Sibling closure shares outer context object</td><td>Avoid holding giant temp data alongside long-lived callbacks</td></tr><tr><th scope="row"><code>var</code> loop alerts <code>3</code> on every click</th><td>Single shared <code>var i</code> binding</td><td>Use <code>let i</code></td></tr></tbody></table></div>
+  <p>Whenever an async callback prints an outdated value, ask: <em>which call of the outer function created this closure?</em></p>
+  
+  <h3>Live reference vs snapshot</h3><ul><li><b>In plain loops.</b> <code>let</code> makes one binding per step; <code>var</code> shares one across all steps.</li><li><b>In React renders.</b> Each render declares a brand-new <code>const count</code> — so old callbacks hold old renders' constants.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools Memory → Heap snapshot:</b> inspect <code>(closure)</code> retainers when chasing leaked listeners or large arrays.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">once</span>(fn) {
+  <span class="k">let</span> called = <span class="n">false</span>, value;
+  <span class="k">return</span> <span class="k">function</span> (...args) {
+    <span class="k">if</span> (!called) { called = <span class="n">true</span>; value = fn.<span class="f">apply</span>(<span class="k">this</span>, args); }
+    <span class="k">return</span> value;
+  };
+}
+<span class="k">const</span> init = <span class="f">once</span>(() =&gt; <span class="s">'connected'</span>);
+console.<span class="f">log</span>(<span class="f">init</span>(), <span class="f">init</span>());</code></pre></div><p><b>You should see:</b> <code>connected connected</code> — <code>fn</code> ran only once; the second call returned the closed-over <code>value</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain closures as live lexical references (not value copies), demonstrate three practical uses (<code>private state</code>, <code>factory</code>, <code>once</code>/<code>debounce</code>), connect them directly to React stale closures, and warn about V8's shared-context memory leak when sibling closures live together.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures" target="_blank" rel="noopener noreferrer">MDN: Closures</a></li><li><a href="https://javascript.info/closure" target="_blank" rel="noopener noreferrer">javascript.info: Variable scope, closure</a></li><li><a href="https://react.dev/learn/state-as-a-snapshot" target="_blank" rel="noopener noreferrer">React Docs: State as a Snapshot</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the three real-world patterns first, then prove closures hold live references rather than frozen copies.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: three practical uses: private state, factory, once()</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Use 1: Private state</span>
+<span class="k">function</span> <span class="f">createCounter</span>(start = <span class="n">0</span>) {
+  <span class="k">let</span> count = start;
+  <span class="k">return</span> {
+    inc: () =&gt; ++count,
+    dec: () =&gt; --count,
+    value: () =&gt; count
+  };
+}
+
+<span class="c">// Use 2: Function factory</span>
+<span class="k">const</span> multiplyBy = factor =&gt; n =&gt; n * factor;
+<span class="k">const</span> double = <span class="f">multiplyBy</span>(<span class="n">2</span>);
+
+<span class="c">// Use 3: Run once (same closure trick powers debounce &amp; memoize!)</span>
+<span class="k">function</span> <span class="f">once</span>(fn) {
+  <span class="k">let</span> done = <span class="n">false</span>, result;
+  <span class="k">return</span> <span class="k">function</span> (...args) {
+    <span class="k">if</span> (!done) { done = <span class="n">true</span>; result = fn.<span class="f">apply</span>(<span class="k">this</span>, args); }
+    <span class="k">return</span> result;
+  };
+}
+
+<span class="k">const</span> c = <span class="f">createCounter</span>(<span class="n">10</span>);
+console.<span class="f">log</span>(<span class="s">'counter:'</span>, c.<span class="f">inc</span>(), c.<span class="f">inc</span>(), c.<span class="f">value</span>());
+console.<span class="f">log</span>(<span class="s">'factory:'</span>, <span class="f">double</span>(<span class="n">7</span>));
+<span class="k">let</span> runs = <span class="n">0</span>;
+<span class="k">const</span> setup = <span class="f">once</span>(() =&gt; ++runs);
+console.<span class="f">log</span>(<span class="s">'once:'</span>, <span class="f">setup</span>(), <span class="f">setup</span>(), <span class="s">'runs:'</span>, runs);</code></pre></div>
+    
+    <div class="notes"><p><code>createCounter</code> hides <code>count</code> completely — callers can only change it via <code>inc</code>, <code>dec</code> or read via <code>value</code>.</p><p><code>multiplyBy(2)</code> returns a customised function carrying <code>factor = 2</code> in its closure backpack.</p><p><code>once</code> hides <code>done</code> and <code>result</code> and forwards <code>this</code> + <code>...args</code>, guaranteeing <code>fn</code> executes at most once.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: closures hold a live reference, NOT a frozen copy</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> greeting = <span class="s">'hello'</span>;
+<span class="k">const</span> say = () =&gt; greeting;
+console.<span class="f">log</span>(<span class="s">'before:'</span>, <span class="f">say</span>());
+greeting = <span class="s">'goodbye'</span>;
+console.<span class="f">log</span>(<span class="s">'after: '</span>, <span class="f">say</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>before: hello
+after:  goodbye</samp></pre>
+    <div class="notes"><p>Changing <code>greeting</code> <em>after</em> creating <code>say</code> immediately affects what <code>say()</code> prints — proving closures link to live bindings.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: independent instances do not share state</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> makeId = (prefix) =&gt; {
+  <span class="k">let</span> next = <span class="n">1</span>;
+  <span class="k">return</span> () =&gt; <span class="s">`${prefix}-${next++}`</span>;
+};
+<span class="k">const</span> userId = <span class="f">makeId</span>(<span class="s">'u'</span>), orderId = <span class="f">makeId</span>(<span class="s">'o'</span>);
+console.<span class="f">log</span>(<span class="f">userId</span>(), <span class="f">userId</span>(), <span class="f">orderId</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>u-1 u-2 o-1</samp></pre>
+    <div class="notes"><p>Each call to <code>makeId</code> creates its own fresh <code>prefix</code> and <code>next</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/closures">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Build <code>makeGreeter(prefix)</code></h4><p><b>Task:</b> Write a function factory where <code>const hi = makeGreeter('Hello'); hi('Sam')</code> returns <code>'Hello, Sam'</code>.</p>
+      <details><summary>Show a hint</summary><p>Return an inner arrow that remembers <code>prefix</code>.</p></details><details><summary>Show the answer</summary><p><code>const makeGreeter = prefix =&gt; name =&gt; </code>${prefix}, ${name}<code>;</code></p></details></div><div class="exercise"><h4>Exercise 2: Spot the live-reference surprise</h4><p><b>Task:</b> Predict: <code>let n = 1; const get = () =&gt; n; n = 5; console.log(get());</code></p>
+      <details><summary>Show a hint</summary><p>Does a closure freeze <code>n</code> at <code>1</code> or link to the live binding?</p></details><details><summary>Show the answer</summary><p>It prints <b><code>5</code></b> — closures hold a live reference to the binding.</p></details></div><div class="exercise"><h4>Exercise 3: Fix a stale React countdown</h4><p><b>Task:</b> <code>useEffect(() =&gt; { const id = setInterval(() =&gt; setCount(count - 1), 1000); return () =&gt; clearInterval(id); }, []);</code> stays stuck at <code>59</code>. Why and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>What value of <code>count</code> did the interval callback capture?</p></details><details><summary>Show the answer</summary><p>It captured <code>count = 60</code> from render 1 forever. Change to functional updater <code>setCount(c =&gt; c - 1)</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A closure copies/freezes outer variable values at creation time.</p><p><b>Reality:</b> It captures a <b>live reference</b> to the binding itself — updates are immediately visible.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All calls to <code>createCounter()</code> share the same closure.</p><p><b>Reality:</b> Every call to the outer function creates a brand-new, independent lexical scope.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Closures are only an obscure interview trick.</p><p><b>Reality:</b> Every <code>debounce</code>, <code>once</code>, event handler, hook and callback relies on closures.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Closures automatically free memory as soon as you're done using a UI screen.</p><p><b>Reality:</b> As long as a listener or timer holds the closure alive, referenced variables stay in memory.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> In React, <code>useEffect(..., [])</code> always sees the latest state.</p><p><b>Reality:</b> It captures the state snapshot from the render that created it — a stale closure.</p></div><h3>Mistakes to avoid</h3><ul><li>Closing over a huge object when the inner function only needs one <code>id</code> string.</li><li>Sharing one debounced/once wrapper across multiple independent UI widgets.</li><li>Reading stale state inside intervals/subscriptions instead of using functional updaters.</li><li>Forgetting to clean up listeners that keep closures alive in memory.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>A closure is a function bundled with a live reference to the variables from the outer scope where it was created, so it can still read and update them after the outer function returns. Notice it holds a live binding, not a frozen copy. Three practical uses I rely on constantly are private state like a counter or store, function factories like makeMultiplier, and stateful helpers like once, debounce and memoize — while watching out for React stale closures and keeping listeners cleaned up so closures do not leak memory.</p><p>Because closures keep referenced bindings alive for garbage collection, I extract just the small values I need instead of trapping huge objects, and stay alert for V8's shared-context edge case where a sibling closure keeps a large buffer pinned in memory. In React, functional updaters solve most stale-closure bugs cleanly.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Do closures capture values or references?</summary><p>Live references to the variable bindings — which is why <code>let</code> updates persist and <code>var</code> loops print <code>3 3 3</code>.</p></details><details><summary>What is a stale closure in React?</summary><p>An effect, timer or event listener that closed over an older render's <code>const</code> snapshot of state or props.</p></details><details><summary>How can two sibling closures cause a memory leak?</summary><p>In V8, inner functions defined in the same outer scope can share one context object; if one long-lived callback survives, a huge variable referenced only by its sibling can stay pinned.</p></details><details><summary>Give one real library/UI helper built on closures.</summary><p><code>debounce</code> (remembers <code>timer</code>), <code>once</code> (remembers <code>done</code> + <code>result</code>), <code>memoize</code> (remembers <code>cache</code>), or React's <code>useState</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Define a closure in one sentence.</summary><h4>Answer</h4><p>A function bundled with live access to variables from the outer scope where it was created.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Does <code>createCounter()</code> called twice share the same <code>count</code>?</summary><h4>Answer</h4><p>No — each invocation creates a separate independent lexical environment.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Predict: <code>let x = 1; const f = () =&gt; x; x = 9; f()</code>.</summary><h4>Answer</h4><p><code>9</code> — closures hold live bindings.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Name three practical uses of closures.</summary><h4>Answer</h4><p>Private state, function factories, and stateful helpers (<code>debounce</code>, <code>once</code>, <code>memoize</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you fix a <code>setInterval</code> stuck decrementing from <code>60</code> to <code>59</code> in React?</summary><h4>Answer</h4><p>Use the functional updater <code>setCount(c =&gt; c - 1)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What keeps a closure's outer variables from being garbage-collected?</summary><h4>Answer</h4><p>Any live reference to the inner function (such as an unremoved event listener or active timer).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Closure = function + live reference to its outer creation scope.</li><li>Variables stay alive until nothing references the inner function.</li><li>Three core uses: <b>private state</b>, <b>function factories</b>, <b><code>once</code>/<code>debounce</code>/<code>memoize</code></b>.</li><li>Watch stale closures (React intervals/effects) and uncleaned listeners leaking memory.</li><li>Each call to the outer function produces an independent closure.</li><li>Avoid closing over huge unneeded objects (and watch sibling-closure shared scopes).</li></ul><p><b>The one rule to remember:</b> A closure keeps the exact outer bindings it touches alive for as long as the inner function can still be called.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/var-let-const.html">var, let and const: scope, hoisting and the temporal dead zone</a> <span class="tag Easy">Easy</span></li><li><a href="../vanilla/debounce.html">Implement debounce</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-fundamentals">JavaScript fundamentals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/closures">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/this-rules.html"><small>Previous</small>How this is determined: call site rules, call/apply/bind and arrow functions</a><a class="next" href="../js/prototypes-classes.html"><small>Next</small>Prototypal inheritance and what the class keyword really creates</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

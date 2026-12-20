@@ -5,8 +5,9 @@ registerGuide("cls-regression-nextjs-catalog", {
   level: "Hard",
   title: "Fix a CLS regression on a Next.js catalog route from 0.04 to 0.31",
   concepts: ["react", "nextjs", "cls", "performance"],
-  goal: "You will be able to **triage and fix a sudden production CLS regression (`0.04 → 0.31`, Poor) on a Next.js catalog route** — using **RUM attribution (`largestShiftTarget`) + Performance panel layout-shift tracks**, catching the **top 5 real Next.js culprits** (unsized images/banners, injected promo/consent bars, `Suspense` skeleton height mismatch, custom web-font swap, hydration client-only swaps), and **locking in a CI regression gate** so it never slips back.",
-  expects: "Real-world Hard incident-response interview. Notice the exact numbers (`0.04 → 0.31`, sudden regression). Interviewers want **incident triage speed**: bisect recent deploy/CMS/experiment changes, pinpoint **`largestShiftTarget` + `sources`**, fix **reserved geometry** (not hiding symptoms), and add **automated Lighthouse CI / RUM alerting**.",
+  goal: "You will be able to triage and fix a sudden production CLS regression (`0.04 → 0.31`, Poor) on a Next.js catalog route — using RUM attribution (`largestShiftTarget`) and the Performance panel layout-shift track, catching the top 5 Next.js culprits, and adding a CI regression gate. The running example is a storefront catalog at `shop.example/catalog`.",
+  verified: "2026-12-20",
+  expects: "This is a practical incident-response filter, not a definition quiz. A weak answer jumps straight to guessing about images or wrapping the page in `opacity: 0` until hydration. A strong candidate correlates the jump timestamp with non-code changes first (CMS banners, A/B flags, GTM tags), reads `largestShiftTarget` on mobile 375px, reserves real geometry, and adds a regression gate so the shift stays fixed.",
   ask: [
     "CLS on `/catalog` jumped overnight from **`0.04` (Good)** to **`0.31` (Poor)**. Walk through your first 15 minutes of triage.",
     "What are the **5 most common causes** of a sudden CLS regression on a Next.js catalog route?",
@@ -25,11 +26,14 @@ registerGuide("cls-regression-nextjs-catalog", {
     ["Hydration client-only mount shift", "Conditional `{isClient && <PersonalizedBar />}` pushing SSR content downward right after hydration."],
     ["`transform` vs layout properties", "Animating/moving via **`transform: translateY()`** NEVER triggers CLS; changing `top`, `height`, `margin`, or inserting DOM above content DOES."],
     ["`scrollbar-gutter: stable`", "Prevents subtle horizontal CLS when pages transition between short and tall content or open modals."],
-    ["User-initiated shift exemption", "Layout shifts within **`500 ms` of a click/tap/key** (e.g. expanding an accordion) are excluded from CLS — unexpected post-load/async shifts are penalized."]
+    ["User-initiated shift exemption", "Layout shifts within **`500 ms` of a click/tap/key** (e.g. expanding an accordion) are excluded from CLS — unexpected post-load/async shifts are penalized."],
+    ["RUM (Real User Monitoring)", "Field telemetry collected from real visitors' browsers (for example via `web-vitals/attribution`), capturing p75 Core Web Vitals per route and device."],
+    ["GTM (Google Tag Manager)", "A third-party tag loader that lets marketing teams inject scripts or banners at runtime without a Git deploy."],
+    ["CMP (Consent Management Platform)", "A third-party cookie-consent banner library; if injected in document flow above the catalog, it shoves the whole grid down."]
   ],
   like: [
     "Someone sliding a tray underneath your entire dinner plate after you started eating",
-    "This explains why **one 80 px top banner** instantly wrecks CLS from `0.04` to `0.31`!",
+    "This explains why **one 80 px top banner** on `shop.example/catalog` turns CLS from `0.04` into `0.31`.",
     [
       ["Why `0.04 → 0.31` happens so suddenly", "One marketing promo banner or cookie bar injected **above the grid** pushes **85% of the entire viewport** down."],
       ["Fix (reserve or overlay)", "Either **SSR it with fixed reserved height** (so nothing ever moves) OR render cookie/toast bars as **fixed-position overlays** (`position: fixed; bottom: 0;`)."],
@@ -38,7 +42,7 @@ registerGuide("cls-regression-nextjs-catalog", {
   ],
   flow: [
     "**Triage (min 0–5):** check **deploy timestamp, feature flags, CMS banners & GTM tags** (did CLS jump at one exact hour?)",
-    "**Pinpoint (min 5–10):** check RUM **`largestShiftTarget`** + DevTools **Performance -> Layout Shifts** (`sources`!)",
+    "**Pinpoint (min 5–10):** check RUM **`largestShiftTarget`** + DevTools **Performance -> Layout Shifts** (`sources`)",,
     "**Classify root cause:** top-injected banner? unsized `next/image`? skeleton mismatch? font swap? client hydration bar?",
     "**Fix geometry:** SSR + reserve exact space (`min-height` / `aspect-ratio`), overlay fixed bars, `next/font`",
     "**Lock it down:** verify `CLS ≤ 0.05` lab + RUM + **Lighthouse CI CLS budget (`≤ 0.08`)**"
@@ -111,10 +115,10 @@ registerGuide("cls-regression-nextjs-catalog", {
     }
   },
   staff: [
-    "**Check `non-code` changes first.** In real e-commerce incidents, CLS regressions come from **CMS promo bars, A/B tests, CMP cookie banners, and GTM scripts** nearly as often as git commits.",
-    "**Don't forget dynamic mobile line wrapping:** a promo message that fits on 1 line at `1280px` desktop wraps onto **3 lines** on `375px` mobile — spiking mobile CLS while desktop stays green.",
-    "**Remember `CLS` uses session windows** (max burst of shifts separated by `< 1s`, capped at `5s`) — so fixing the *single biggest burst* brings the whole score back down.",
-    "**Never fix CLS by wrapping the page in `opacity: 0` until hydrated** — that wrecks **LCP** to hide a **CLS** bug."
+    "**Trade-off: check non-code changes before blaming engineers.** In real e-commerce incidents on `shop.example/catalog`, CLS regressions come from CMS promo bars, A/B tests, CMP cookie banners, and GTM scripts nearly as often as Git deploys. Reverting a flag takes 2 minutes; bisecting commits can waste an hour.",
+    "**Mobile line-wrapping failure mode:** a promo message that fits on 1 line at `1280px` desktop wraps onto 3 lines at `375px` mobile — spiking mobile CLS while desktop stays green.",
+    "**Under the hood: CLS uses session windows** (maximum burst of shifts separated by `< 1s`, capped at `5s`). Delaying a shift past `window.onload` does not hide it; fixing the single largest burst brings the whole score back down.",
+    "**Failure mode: never hide CLS with `opacity: 0` until hydrated.** That trades a visual-stability bug for a severe LCP regression on slow networks."
   ],
   deeper: {
     titles: [
@@ -160,7 +164,7 @@ registerGuide("cls-regression-nextjs-catalog", {
     code: {
       lang: "js",
       src: "const base = 0.04, bannerImpact = 0.85, bannerDist = 0.32;\nconsole.log('Projected CLS:', (base + bannerImpact * bannerDist).toFixed(2));",
-      see: "`Projected CLS: 0.31` — exact math for how one top banner flips Good → Poor!"
+      see: "`Projected CLS: 0.31` — exact math for how one top banner flips Good to Poor."
     },
     add: "Senior/Staff engineers **check non-code changes (CMS, A/B, CMP, GTM) alongside deploys**, use **`largestShiftTarget` + `layout-shift` `sources`** on **mobile 375px**, fix root geometry (**SSR / `min-height` / `aspect-ratio` / `next/font` / `position: fixed`**), reject `opacity: 0` hacks, and lock in **LHCI + RUM alerting**."
   },
@@ -237,6 +241,7 @@ export function watchLayoutShifts() {
     ]
   },
   demo: {
+    read: "Before toggling any control, predict whether fixing unsized images or removing the top-injected banner brings `shop.example/catalog` back under `0.10`.",
     controls: [
       { id: "bannerPush", label: "Top banner pushes content? (1=injected, 0=reserved/fixed)", min: 0, max: 1, value: 1 },
       { id: "unsizedImg", label: "Unsized product images? (1=yes, 0=aspect-ratio)", min: 0, max: 1, value: 0 },
@@ -281,23 +286,23 @@ export function watchLayoutShifts() {
     "Injecting banners/cookie bars *above* content inside `useEffect`.",
     "Forgetting to match `loading.tsx` skeleton height to final hydrated content."
   ],
-  say: "When CLS jumps suddenly from 0.04 to 0.31 on a Next.js catalog route, my first move is correlating the exact spike timestamp against not just deploys, but also feature flags, CMS promo banners, A/B scripts and cookie-consent updates. Next I pinpoint the culprit element using web-vitals attribution's largestShiftTarget and Chrome DevTools Performance layout-shift entries — testing mobile 375px too, since wrapped text shifts farther. Then I fix the root geometry: server-render top banners or reserve exact min-height (or use position: fixed overlays for cookie/toast bars), give every next/image explicit dimensions or an aspect-ratio parent for fill, align loading.tsx skeleton heights to hydrated markup, and use next/font for automatic size-adjust fallback metrics — never hiding shifts with opacity: 0. Finally I verify p75 field recovery and lock in a Lighthouse CI CLS budget.",
+  say: "On `shop.example/catalog`, I first compare the CLS spike timestamp against deploys, CMS promo banners, feature flags, and tag-manager changes — half of sudden spikes are non-code. Next I pinpoint the culprit with `largestShiftTarget` in RUM and DevTools layout-shift entries on mobile 375px, where wrapped text shifts farther. Then I fix the geometry: server-render or reserve `min-height` for top banners, float cookie bars as `position: fixed`, give every `next/image` explicit dimensions or an `aspect-ratio` parent, match `loading.tsx` heights, and use `next/font`. Finally I confirm p75 recovery and add a Lighthouse CI CLS budget.",
   follow: [
     "I also remember that shifts within 500 ms of a user click are excluded via hadRecentInput, so our PerformanceObserver triage filters those out to focus purely on unexpected shifts.",
-    ["Why can one top promo banner add `+0.27` CLS immediately?", "CLS multiplies `impactFraction × distanceFraction` — pushing 85% of the viewport downward by 32% instantly scores `0.272`!"],
+    ["Why can one top promo banner add `+0.27` CLS immediately?", "CLS multiplies `impactFraction × distanceFraction` — pushing 85% of the viewport downward by 32% immediately scores `0.272`."],
     ["How does `next/font` eliminate font-swap CLS?", "It automatically generates CSS `size-adjust` / override fallback metrics so the fallback font matches the web font's box dimensions."],
     ["What's the safe way to render a cookie consent bar without hurting CLS?", "Render it as a **`position: fixed`** overlay (bottom/top) rather than inserting it in normal document flow above page content."],
     ["How do you stop CLS regressions from shipping again?", "Add a **Lighthouse CI budget** (`cumulative-layout-shift <= 0.08`) on `/catalog` plus a field p75 CLS alert."]
   ],
   check: [
-    ["Which `web-vitals/attribution` field names the exact DOM element that shifted most?", "`largestShiftTarget`."],
-    ["Are layout shifts within `500 ms` of a user click counted toward CLS?", "**No** (`entry.hadRecentInput === true` is excluded)."]
+    ["If `shop.example/catalog` jumps from `0.04` to `0.31` with no code deploy, how would you diagnose the culprit first?", "Check RUM `largestShiftTarget` and correlate the spike hour with CMS promo banners, A/B experiments, CMP cookie bars, and GTM tag changes."],
+    ["What breaks if you hide `shop.example/catalog` behind `opacity: 0` until hydrated to suppress a layout shift?", "LCP regresses badly on slow networks while real users stare at a blank screen; reserve geometry instead of delaying paint."]
   ],
   quiz: [
-    ["Besides Git deploys, name 2 non-code changes that often cause sudden `0.30` CLS spikes.", "CMS promo banners, A/B experiments / feature flags, CMP cookie bars, or GTM scripts."],
-    ["What CSS property prevents CLS when using `<Image fill />`?", "`aspect-ratio` (plus `position: relative`) on the parent wrapper."],
-    ["Which Next.js feature prevents web-font swap CLS automatically?", "`next/font` (auto `size-adjust` fallback metrics)."],
-    ["Which CSS property lets you move elements smoothly without triggering CLS?", "`transform` (never `top`, `margin`, or `height`)."]
+    ["Why can a promo banner pass CLS checks on desktop yet fail on a `375px` phone?", "Text wraps onto multiple lines on narrow screens, increasing the shift distance and pushing more of the catalog grid down."],
+    ["What breaks when `<Image fill />` sits inside a plain `<div>` with no `aspect-ratio` or fixed height?", "The box collapses to `0 px` until the image loads, then snaps open and shifts every card below it."],
+    ["Why does delaying a banner past `window.onload` fail to improve CLS?", "CLS scores session windows across the entire page visit, not only shifts before `load`."],
+    ["When should you choose `position: fixed` over reserving `min-height` for a banner on `shop.example/catalog`?", "Use `position: fixed` for dismissible overlays like cookie consent or toasts; reserve `min-height` when the banner belongs inline in page flow."]
   ],
   keys: [
     "Sudden `0.04 → 0.31`: check **deploys + CMS + flags + GTM/CMP** timestamps first.",

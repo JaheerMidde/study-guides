@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Box model: content-box vs border-box · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/box-model">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">box-model</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">box-model</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/box-model">box model</a><a class="tag chip concept-chip" href="../../index.html#/tag/box-sizing">box-sizing</a><a class="tag chip concept-chip" href="../../index.html#/tag/layout">layout</a><a class="tag chip concept-chip" href="../../index.html#/tag/margins">margins</a></p>
+  <h1>Box model: content-box vs border-box</h1>
+  <p class="lede">You will be able to explain the four layers of the CSS box model (content, padding, border, margin), calculate how wide an element really is with <code>content-box</code> and with <code>border-box</code>, and explain why most projects set <code>box-sizing: border-box</code> on everything.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What are the layers of the CSS box model?</li><li>An element has <code>width: 200px; padding: 20px; border: 5px</code>. How wide is it with content-box, and with border-box?</li><li>Why do most CSS resets set <code>box-sizing: border-box</code>?</li><li>What is margin collapse?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a basic but very common question. The interviewer wants you to draw or describe the layers, do the width arithmetic correctly for both box-sizing values, and mention a classic surprise such as margin collapse.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Box model</dt><dd>Every element is drawn as a rectangle made of content, padding, border and margin, from the inside out.</dd></div><div><dt>Content box</dt><dd>The area where text and images go. Its size is what <code>width</code> and <code>height</code> set by default.</dd></div><div><dt>Padding</dt><dd>Space inside the border, between the content and the border. It shows the element's background.</dd></div><div><dt>Border</dt><dd>The line around the padding. It takes up space too.</dd></div><div><dt>Margin</dt><dd>Space outside the border that pushes other elements away. It is always transparent.</dd></div><div><dt>box-sizing</dt><dd>A property deciding what <code>width</code> and <code>height</code> measure: just the content (<code>content-box</code>) or content plus padding plus border (<code>border-box</code>).</dd></div><div><dt>content-box</dt><dd>The default. Padding and border are added on top of the width you set, so the element ends up wider.</dd></div><div><dt>border-box</dt><dd>Width includes padding and border. The element is exactly as wide as you said; the content area shrinks to fit.</dd></div><div><dt>Margin collapse</dt><dd>When two vertical margins touch (for example a paragraph's bottom margin and the next one's top margin), only the larger one is used.</dd></div><div><dt>Block element</dt><dd>An element like <code>&lt;div&gt;</code> or <code>&lt;p&gt;</code> that takes the full width available and starts on a new line.</dd></div><div><dt>Inline element</dt><dd>An element like <code>&lt;span&gt;</code> or <code>&lt;a&gt;</code> that flows in a line of text; vertical margins and width do not apply to it as you might expect.</dd></div><div><dt>DevTools box diagram</dt><dd>The coloured box model picture in the browser's Elements panel, showing each layer's size.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A framed picture on a wall</h4><p>The picture itself is the content. The mount (the white card around it) is the padding. The frame is the border. The empty wall space you leave around it is the margin. content-box means you ordered the picture size and then the mount and frame made it bigger than the space; border-box means you ordered the outside size of the frame and the picture was trimmed to fit.</p>
+    <ul><li><b>Content</b> The picture.</li><li><b>Padding</b> The mount around the picture.</li><li><b>Border</b> The frame.</li><li><b>Margin</b> Empty wall space around the frame.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Content in the middle<small>four layers</small></div><div><b>2</b> Padding around it (shows background)<small>content-box adds</small></div><div><b>3</b> Border around the padding<small>border-box includes</small></div><div><b>4</b> Margin outside, pushing neighbours away<small>border-box reset</small></div><div><b>5</b> box-sizing decides whether width includes padding and border<small>margins collapse</small></div></div>
+    <figcaption>Every element is content, then padding, then border, then margin. With the default <code>content-box</code>, width sets only the content, so padding and border make the element bigger. With <code>border-box</code>, width includes padding and border, which is easier to reason about, so most projects apply it everywhere.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every element on a page is a box with four layers. In the middle is the content (text, images). Around it is padding, space inside the element that shows its background colour. Then the border, the visible line. Then the margin, transparent space outside that keeps other elements away. Open DevTools, select an element, and you will see this as a coloured diagram with each layer's size.</p><p>The confusing part is what <code>width</code> means. By default, <code>box-sizing</code> is <code>content-box</code>, so <code>width: 200px</code> sets only the content. Add <code>padding: 20px</code> and <code>border: 5px</code> and the element is 200 + 20 + 20 + 5 + 5 = 250px wide. That is why two boxes set to <code>width: 50%</code> with padding often do not fit side by side: each is more than half. With <code>box-sizing: border-box</code>, <code>width: 200px</code> means the whole box including padding and border is 200px, and the content area shrinks to 150px. Margin is never included in either case.</p><p>Because border-box matches how designers think ('this card is 300px wide'), almost every project starts with a small reset: <code>*, *::before, *::after { box-sizing: border-box; }</code>. One more surprise worth knowing is margin collapse: when the bottom margin of one block meets the top margin of the next, they do not add up; only the larger one is used. It also happens between a parent and its first or last child when nothing (border, padding, or a flex or grid layout) separates them. Flex and grid containers do not collapse their children's margins, and many modern layouts use <code>gap</code> instead of margins anyway.</p><h3>Step 1: Look at the box in DevTools</h3>
+      <p><b>What:</b> Select any element, open the Computed tab and find the box model diagram. Hover each layer to see it highlighted on the page. <b>Why:</b> Why: seeing the four layers makes every later rule obvious.</p>
+      
+  
+  
+  
+  <h3>Step 2: Do the content-box arithmetic</h3>
+      <p><b>What:</b> <code>width: 200px; padding: 20px; border: 5px solid;</code> with the default content-box gives total width 200 + 2×20 + 2×5 = 250px. <b>Why:</b> Margin is outside and is never part of the element's own width.</p>
+      
+  
+  
+  
+  <h3>Step 3: Do the border-box arithmetic</h3>
+      <p><b>What:</b> Add <code>box-sizing: border-box</code>. Total width is exactly 200px; the content area is 200 − 40 − 10 = 150px. <b>Why:</b> This is why border-box layouts are predictable: what you set is what you get.</p>
+      
+  
+  
+  
+  <h4>Same CSS, two box-sizing values</h4><div class="scroll" tabindex="0" role="region" aria-label="Same CSS, two box-sizing values"><table>
+  <thead><tr><th scope="col">CSS: width 200px, padding 20px, border 5px</th><th scope="col">content-box</th><th scope="col">border-box</th></tr></thead>
+  <tbody><tr><th scope="row">Content width</th><td>200px</td><td>150px</td></tr><tr><th scope="row">Total width (without margin)</th><td>250px</td><td>200px</td></tr><tr><th scope="row">Two at width 50% with padding fit side by side?</th><td>No, they overflow</td><td>Yes</td></tr></tbody></table></div>
+  <p>Margins are added outside in both cases.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Calculate both widths for the same CSS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> css = { width: <span class="n">200</span>, padding: <span class="n">20</span>, border: <span class="n">5</span> };
+<span class="k">const</span> contentBoxTotal = css.width + <span class="n">2</span> * css.padding + <span class="n">2</span> * css.border;
+<span class="k">const</span> borderBoxContent = css.width - <span class="n">2</span> * css.padding - <span class="n">2</span> * css.border;
+console.<span class="f">log</span>(<span class="s">'content-box total width:'</span>, contentBoxTotal + <span class="s">'px'</span>);
+console.<span class="f">log</span>(<span class="s">'border-box total width:'</span>, css.width + <span class="s">'px'</span>, <span class="s">'| content area:'</span>, borderBoxContent + <span class="s">'px'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">content-box total width: 250px
+border-box total width: 200px | content area: 150px</pre><p>content-box adds padding and border to the width; border-box takes them out of it.</p></div>
+  <h3>Step 4: Apply the global reset</h3>
+      <p><b>What:</b> At the top of your CSS: <code>*, *::before, *::after { box-sizing: border-box; }</code>. <b>Why:</b> Most frameworks and resets (Tailwind's preflight, modern normalize sheets) already include it.</p>
+      
+  
+  
+  
+  <h3>Step 5: Recognise margin collapse</h3>
+      <p><b>What:</b> Two stacked paragraphs with <code>margin: 20px 0</code> are 20px apart, not 40px. A child's top margin can also 'leak' out of its parent if the parent has no padding or border. <b>Why:</b> Fix leaks with padding on the parent, <code>display: flow-root</code>, or by laying out with flex or grid and <code>gap</code>.</p>
+      
+  
+  
+  
+  <h4>When margins collapse</h4><div class="scroll" tabindex="0" role="region" aria-label="When margins collapse"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Collapses?</th></tr></thead>
+  <tbody><tr><th scope="row">Two stacked blocks (bottom meets top)</th><td>Yes, larger margin wins</td></tr><tr><th scope="row">Parent and first child with no padding or border between</th><td>Yes, child's margin leaks out</td></tr><tr><th scope="row">Children of a flex or grid container</th><td>No</td></tr><tr><th scope="row">Horizontal (left and right) margins</th><td>No</td></tr><tr><th scope="row">Parent with padding, border or display: flow-root</th><td>No</td></tr></tbody></table></div>
+  <p>Using gap in flex and grid avoids the question entirely.</p><h3>Step 6: Prefer gap for spacing between items</h3>
+      <p><b>What:</b> In flex and grid containers, use <code>gap: 16px</code> instead of margins on children. It only adds space between items, never at the edges, and never collapses. <b>Why:</b> This removes many 'why is there extra space here?' problems.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> The ability to predict exactly how big elements will be, fix overflowing side-by-side layouts, and understand surprising vertical spacing.</p><p><b>What it does not:</b> box-sizing does not affect margins. Margins are always outside the width, in both content-box and border-box.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The border-box reset in base styles</h3><p>Once you're comfortable with the basics, include the border-box reset in your design system's base styles so every team starts from the same rules.</p><h3>Spacing tokens and gap instead of margins</h3><p>Standardise spacing with tokens and <code>gap</code> rather than ad hoc margins on components, which avoids margin collapse surprises and makes components composable.</p><h3>Logical properties for right-to-left layouts</h3><p>Prefer logical properties (<code>padding-inline</code>, <code>margin-block</code>) in international products, so spacing flips correctly for right-to-left languages.</p><h3>Why not to animate box model properties</h3><p>Remember that changing padding, border or width triggers layout recalculation, so avoid animating them; animate transform instead.</p><h3>Calculate before you check</h3><ul><li><b>width 300, padding 10, border 2, content-box.</b> Total 324px.</li><li><b>Same with border-box.</b> Total 300px, content 276px.</li><li><b>Two paragraphs with 24px and 16px margins.</b> 24px apart (collapse).</li></ul>
+  <h4>Box model surprises</h4><div class="scroll" tabindex="0" role="region" aria-label="Box model surprises"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Two 50% columns wrap onto two lines</th><td>content-box adds padding to width</td><td>box-sizing: border-box</td></tr><tr><th scope="row">Element wider than its parent</th><td>Padding and border added to width: 100%</td><td>border-box</td></tr><tr><th scope="row">Gap between sections smaller than expected</th><td>Vertical margins collapsed</td><td>Use padding or gap, or accept larger margin wins</td></tr><tr><th scope="row">Space appears above a container</th><td>Child's top margin leaked through parent</td><td>Padding, border or display: flow-root on parent</td></tr><tr><th scope="row">Inline element ignores width and vertical margin</th><td>Inline boxes behave differently</td><td>display: inline-block or block</td></tr></tbody></table></div>
+  <p>DevTools' box diagram shows which layer is causing the extra space.</p>
+  
+  <h3>Quick formula</h3><ul><li><b>content-box.</b> Total = width + padding × 2 + border × 2.</li><li><b>border-box.</b> Total = width; content = width − padding × 2 − border × 2.</li></ul>
+  <h3>What to measure</h3><ul><li>Use DevTools' box model diagram and the layout overlay to confirm sizes.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> margins = { firstBottom: <span class="n">24</span>, secondTop: <span class="n">16</span> };
+console.<span class="f">log</span>(<span class="s">'space between:'</span>, Math.<span class="f">max</span>(margins.firstBottom, margins.secondTop) + <span class="s">'px'</span>);</code></pre></div><p><b>You should see:</b> <code>space between: 24px</code>. Collapsed vertical margins use the larger value, not the sum.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer names the four layers, does the content-box and border-box arithmetic correctly, explains the border-box reset, describes margin collapse and its fixes, and prefers gap for spacing in modern layouts.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Box_model" target="_blank" rel="noopener noreferrer">MDN: The box model</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/box-sizing" target="_blank" rel="noopener noreferrer">MDN: box-sizing</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_box_model/Mastering_margin_collapsing" target="_blank" rel="noopener noreferrer">MDN: Mastering margin collapsing</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Do the arithmetic for both box-sizing values:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: border-box reset, width comparison, gap and flow-root</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* 1. The reset almost every project uses */</span>
+*,
+*::before,
+*::after {
+  <span class="a">box-sizing</span>: border-box;
+}
+
+<span class="c">/* 2. Same numbers, different totals */</span>
+<span class="t">.content-box</span> {
+  <span class="a">box-sizing</span>: content-box;  <span class="c">/* the browser default */</span>
+  <span class="a">width</span>: <span class="n">200px</span>;
+  <span class="a">padding</span>: <span class="n">20px</span>;
+  <span class="a">border</span>: <span class="n">5px</span> solid <span class="n">#333</span>;   <span class="c">/* total width: 250px */</span>
+}
+
+<span class="t">.border-box</span> {
+  <span class="a">box-sizing</span>: border-box;
+  <span class="a">width</span>: <span class="n">200px</span>;
+  <span class="a">padding</span>: <span class="n">20px</span>;
+  <span class="a">border</span>: <span class="n">5px</span> solid <span class="n">#333</span>;   <span class="c">/* total width: 200px, content: 150px */</span>
+}
+
+<span class="c">/* 3. Two columns that actually fit */</span>
+<span class="t">.row</span> {
+  <span class="a">display</span>: flex;
+  <span class="a">gap</span>: <span class="n">16px</span>;                <span class="c">/* space between items, never collapses */</span>
+}
+<span class="t">.col</span> {
+  <span class="a">flex</span>: <span class="n">1</span>;
+  <span class="a">padding</span>: <span class="n">16px</span>;            <span class="c">/* included in the width with border-box */</span>
+}
+
+<span class="c">/* 4. Stop a child's margin leaking out of its parent */</span>
+<span class="t">.card</span> {
+  <span class="a">display</span>: flow-root;       <span class="c">/* new formatting context: no collapse through */</span>
+}</code></pre></div>
+    
+    <div class="notes"><p>The reset makes every element and pseudo-element use border-box, so widths include padding and border.</p><p><code>.content-box</code> and <code>.border-box</code> use the same numbers; the first ends up 250px wide, the second exactly 200px.</p><p>The <code>.row</code> uses flex with <code>gap</code>, and each <code>.col</code> has padding that stays inside its width, so the columns fit side by side.</p><p><code>display: flow-root</code> on <code>.card</code> creates a new formatting context, so a child's top margin cannot collapse through it.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Total width with content-box and border-box</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> css = { width: <span class="n">200</span>, padding: <span class="n">20</span>, border: <span class="n">5</span> };
+<span class="c">// content-box: width is just the content, so padding and border are added</span>
+<span class="k">const</span> contentBoxTotal = css.width + <span class="n">2</span> * css.padding + <span class="n">2</span> * css.border;
+<span class="c">// border-box: width already includes padding and border</span>
+<span class="k">const</span> borderBoxContent = css.width - <span class="n">2</span> * css.padding - <span class="n">2</span> * css.border;
+console.<span class="f">log</span>(<span class="s">'content-box total width:'</span>, contentBoxTotal + <span class="s">'px'</span>);
+console.<span class="f">log</span>(<span class="s">'border-box total width:'</span>, css.width + <span class="s">'px'</span>, <span class="s">'| content area:'</span>, borderBoxContent + <span class="s">'px'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>content-box total width: 250px
+border-box total width: 200px | content area: 150px</samp></pre>
+    <div class="notes"><p>Margins would be added outside in both cases.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/box-model">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Calculate the width</h4><p><b>Task:</b> <code>width: 300px; padding: 10px; border: 2px solid;</code> with content-box. How wide is it?</p>
+      <details><summary>Show a hint</summary><p>Add both sides of padding and border.</p></details><details><summary>Show the answer</summary><p>300 + 20 + 4 = 324px.</p></details></div><div class="exercise"><h4>Exercise 2: Why do the columns wrap?</h4><p><b>Task:</b> Two divs have <code>width: 50%; padding: 16px;</code> and the second drops below the first. Why, and what is the fix?</p>
+      <details><summary>Show a hint</summary><p>What does width measure by default?</p></details><details><summary>Show the answer</summary><p>With content-box, each is 50% plus 32px, so together they exceed 100%. Use box-sizing: border-box (or flex with gap).</p></details></div><div class="exercise"><h4>Exercise 3: Where did the margin go?</h4><p><b>Task:</b> Two stacked paragraphs have <code>margin-bottom: 30px</code> and <code>margin-top: 20px</code>. How far apart are they?</p>
+      <details><summary>Show a hint</summary><p>Vertical margins collapse.</p></details><details><summary>Show the answer</summary><p>30px, the larger of the two, not 50px.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> width always sets the full visible width.</p><p><b>Reality:</b> With the default content-box it sets only the content; padding and border are added.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> border-box includes margin.</p><p><b>Reality:</b> Margin is never included in width.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Margins always add up.</p><p><b>Reality:</b> Adjacent vertical margins collapse to the larger one.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Padding shows the parent's background.</p><p><b>Reality:</b> Padding shows the element's own background; margin is transparent.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Flex children have collapsing margins.</p><p><b>Reality:</b> Margins do not collapse in flex or grid layouts.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting the border-box reset.</li><li>Adding padding to width: 100% elements with content-box.</li><li>Expecting vertical margins to add up.</li><li>Setting width or vertical margin on inline elements.</li><li>Using margins between flex items instead of gap.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Every element is a box with four layers: content in the middle, padding inside the border showing the element's background, the border, and margin outside that pushes neighbours away. box-sizing decides what width measures. With the default content-box, width is only the content, so width 200px with 20px padding and a 5px border is 250px wide. With border-box, width includes padding and border, so it stays 200px and the content shrinks to 150px; margin is never included. Because border-box matches how we think about sizes, most projects apply it to everything with a universal reset. I also mention margin collapse: adjacent vertical margins between blocks, or between a parent and first child with nothing separating them, collapse to the larger value, which doesn't happen in flex or grid, and gap avoids it entirely.</p><p>Close with: border-box everywhere, gap for spacing, and DevTools to see the layers.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why include ::before and ::after in the reset?</summary><p>Pseudo-elements are boxes too and do not inherit box-sizing unless you set it.</p></details><details><summary>How do you stop a margin leaking out of a parent?</summary><p>Give the parent padding or a border, or use display: flow-root (or make it a flex or grid container).</p></details><details><summary>Does padding affect background?</summary><p>Yes, the background extends under padding (and border, by default), not under margin.</p></details><details><summary>What are logical properties?</summary><p>Properties like padding-inline-start that follow writing direction instead of fixed left/right.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What are the four layers of the box model?</summary><h4>Answer</h4><p>Content, padding, border and margin.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> With border-box, does width include padding and border?</summary><h4>Answer</h4><p>Yes (but never margin).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> width 200, padding 20, border 5, content-box: total width?</summary><h4>Answer</h4><p>250px.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Same with border-box: content width?</summary><h4>Answer</h4><p>150px.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is the default box-sizing?</summary><h4>Answer</h4><p>content-box.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Two stacked blocks have 30px and 20px vertical margins between them. Gap?</summary><h4>Answer</h4><p>30px.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Content, padding, border, margin: inside to outside.</li><li>content-box: width is content only; border-box: width includes padding and border.</li><li>Apply border-box globally.</li><li>Vertical margins collapse; flex/grid gap avoids it.</li><li>Margin is never part of width.</li><li>Use DevTools' box diagram to debug spacing.</li></ul><p><b>The one rule to remember:</b> Set border-box everywhere, and measure what you see.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../css/semantic-html-landmarks.html">Semantic HTML5 landmarks, and button vs clickable div</a> <span class="tag Easy">Easy</span></li><li><a href="../web/css-layout.html">CSS layout: normal flow, position, Flexbox and Grid</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/box-model">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/semantic-html-landmarks.html"><small>Previous</small>Semantic HTML5 landmarks, and button vs clickable div</a><a class="next" href="../css/specificity.html"><small>Next</small>Why is my CSS rule not applying?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

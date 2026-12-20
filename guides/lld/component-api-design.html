@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a reusable component API: controlled and uncontrolled, compound and headless · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/component-api-design">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/lld">LLD &amp; Patterns</a></li><li aria-current="page">component-api-design</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">component-api-design</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/low-level-design">low-level design</a><a class="tag chip concept-chip" href="../../index.html#/tag/component-api">component api</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/design-systems">design systems</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>Design a reusable component API: controlled and uncontrolled, compound and headless</h1>
+  <p class="lede">You will be able to design a component that many teams can use without asking for a new option every week: decide who owns the state, let people arrange the parts, separate behaviour from appearance, and keep it accessible.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design the API of a reusable Select (or Tabs, or Dialog).</li><li>What is the difference between controlled and uncontrolled?</li><li>What are compound components and headless components?</li><li>How do you stop the number of props from growing?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer gives you something like a Select or a Dialog and watches your questions. They want controlled and uncontrolled use, composition instead of twenty options, keyboard and screen reader support by default, and a plan for changes over time.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Component API</dt><dd>The props, children and events people use. It is a promise to other developers.</dd></div><div><dt>Controlled</dt><dd>The parent owns the value and passes <code>value</code> and <code>onChange</code>.</dd></div><div><dt>Uncontrolled</dt><dd>The component keeps its own value. The parent can set a <code>defaultValue</code>.</dd></div><div><dt>Composition</dt><dd>Building something by combining small parts, such as <code>&lt;Card&gt;&lt;CardTitle /&gt;&lt;/Card&gt;</code>.</dd></div><div><dt>Compound components</dt><dd>A family of parts that share hidden state, such as <code>&lt;Tabs&gt;</code>, <code>&lt;Tabs.List&gt;</code> and <code>&lt;Tabs.Panel&gt;</code>.</dd></div><div><dt>Headless component</dt><dd>It gives you behaviour and accessibility but no styles.</dd></div><div><dt>Boolean trap</dt><dd>Many true/false props that can be combined in ways that make no sense.</dd></div><div><dt>Slot</dt><dd>A named place where the user can put their own content.</dd></div><div><dt>Prop getter</dt><dd>A function that returns the props an element needs, such as <code>getButtonProps()</code>.</dd></div><div><dt>Ref</dt><dd>A direct connection to the DOM element, needed for focus and measuring.</dd></div><div><dt>Breaking change</dt><dd>A change that stops existing code from working.</dd></div><div><dt>Escape hatch</dt><dd>A safe way to do something unusual without changing the component.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Building blocks and a ready-made toy</h4><p>A ready-made toy castle is quick, but if you want a second tower, you must ask the factory. Building blocks let each child make their own castle, and the blocks always fit together because their connectors are the same.</p>
+    <ul><li><b>Ready-made castle</b> One component with many options.</li><li><b>Asking the factory</b> Requesting another prop.</li><li><b>Blocks</b> Compound components.</li><li><b>The connectors</b> Shared state through Context.</li><li><b>Blocks without colour</b> Headless: you decide the look.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Collect real uses, then write the code people would like to type<small>usage first</small></div><div><b>2</b> Decide who owns the state: support both ways<small>who owns state</small></div><div><b>3</b> Prefer composition to more options<small>compose</small></div><div><b>4</b> Build in keyboard, focus and labels<small>accessible by default</small></div><div><b>5</b> Pass on native props and refs, and plan for change<small>easy to extend</small></div></div>
+    <figcaption>Write the usage before the implementation. If the usage reads well for the simple case and the unusual case, the API is good.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A reusable component is a product, and developers are its users. Start with three real uses and write the code you wish you could type. The simple case should be one line. The unusual case should be possible without changing the component.</p><p>First decide who owns the state. In an uncontrolled component, the component remembers its own value: <code>&lt;Tabs defaultValue='a'&gt;</code>. This is perfect for simple pages. In a controlled one, the parent owns it: <code>&lt;Tabs value={tab} onValueChange={setTab}&gt;</code>. This is needed when something else depends on the value, such as the URL. Good libraries support both with a small hook: if <code>value</code> is passed, use it, otherwise use internal state, and call the change handler in both cases.</p><p>Next, avoid growing options. <code>showIcon</code>, <code>iconRight</code>, <code>iconColor</code> and <code>hideTitle</code> are signs that people want to arrange parts. Let them: give them <code>&lt;Dialog.Title&gt;</code> and <code>&lt;Dialog.Footer&gt;</code> and allow any content inside. These are compound components. The parts share state through Context, so users do not have to connect them. If teams need very different looks, go one step further and offer a headless version that handles keyboard, focus and ARIA, and leaves all styles to them. Finally, behave like the platform: pass native props on, support <code>ref</code> and <code>className</code>, and never remove accessibility because a design looks nicer without it.</p><h3>Step 1: Write the usage first</h3>
+      <p><b>What:</b> Type the simple, the controlled and the unusual case before any implementation. <b>Why:</b> Bad names and missing features show up in minutes.</p>
+      
+  
+  
+  
+  <h3>Step 2: Support both kinds of state</h3>
+      <p><b>What:</b> Accept <code>value</code>, <code>defaultValue</code> and <code>onValueChange</code>. <b>Why:</b> Simple pages stay simple, and complex ones stay possible.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>The rule behind 'controlled or uncontrolled', without React:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createValue</span>({ value, defaultValue, onChange }) {
+  <span class="k">let</span> inner = defaultValue;
+  <span class="k">const</span> isControlled = value !== <span class="n">undefined</span>;
+  <span class="k">return</span> {
+    <span class="k">get</span>: () =&gt; (isControlled ? value : inner),
+    <span class="k">set</span>: (next) =&gt; { <span class="k">if</span> (!isControlled) inner = next; onChange?.(next); },
+  };
+}
+<span class="k">const</span> free = <span class="f">createValue</span>({ defaultValue: <span class="s">'a'</span> });
+free.<span class="k">set</span>(<span class="s">'b'</span>);
+<span class="k">const</span> owned = <span class="f">createValue</span>({ value: <span class="s">'a'</span>, onChange: (v) =&gt; console.<span class="f">log</span>(<span class="s">'parent is asked for'</span>, v) });
+owned.<span class="k">set</span>(<span class="s">'b'</span>);
+console.<span class="f">log</span>(<span class="s">'uncontrolled:'</span>, free.<span class="k">get</span>(), <span class="s">'| controlled:'</span>, owned.<span class="k">get</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">parent is asked for b
+uncontrolled: b | controlled: a</pre><p>The controlled one stays on 'a' until the parent agrees and passes a new value.</p></div>
+  <h3>Step 3: Turn options into parts</h3>
+      <p><b>What:</b> Replace groups of props with <code>children</code> or sub-components. <b>Why:</b> Users can arrange things you did not think of.</p>
+      
+  
+  
+  
+  <h4>Four ways to offer flexibility</h4><div class="scroll" tabindex="0" role="region" aria-label="Four ways to offer flexibility"><table>
+  <thead><tr><th scope="col">Style</th><th scope="col">Example</th><th scope="col">Best when</th></tr></thead>
+  <tbody><tr><th scope="row">Simple props</th><td><code>&lt;Button variant='primary'&gt;</code></td><td>There are a few clear choices</td></tr><tr><th scope="row">Children or slots</th><td><code>&lt;Card footer={&lt;Pay /&gt;}&gt;</code></td><td>Content differs, the layout stays</td></tr><tr><th scope="row">Compound parts</th><td><code>&lt;Tabs.List&gt;</code>, <code>&lt;Tabs.Panel&gt;</code></td><td>Users arrange parts that share state</td></tr><tr><th scope="row">Headless</th><td><code>useSelect()</code> or unstyled parts</td><td>Same behaviour, very different looks</td></tr></tbody></table></div>
+  <p>Each row gives more freedom and asks more from the user. Use the first one that is enough.</p><h3>Step 4: Share state with Context</h3>
+      <p><b>What:</b> The parent provides it, and the parts read it. Give a clear error if a part is used alone. <b>Why:</b> Users never connect ids and handlers by hand.</p>
+      
+  
+  
+  
+  <h3>Step 5: Build in accessibility</h3>
+      <p><b>What:</b> Roles, labels, keyboard and focus belong inside the component. <b>Why:</b> Hundreds of uses become accessible at once.</p>
+      
+  
+  
+  
+  <h3>Step 6: Behave like the platform</h3>
+      <p><b>What:</b> Spread the remaining props, forward <code>ref</code>, merge <code>className</code>, and call the user's handler as well as your own. <b>Why:</b> This removes most requests for new props.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A component that fits uses you did not plan for, with fewer options and fewer breaking changes.</p><p><b>What it does not:</b> Not everything needs to be flexible. A component used once should stay simple and specific.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Changing an API safely</h3><p>Once you're comfortable with the patterns, treat the API as a contract: version it, announce changes early, and offer automatic code changes (codemods) for large renames.</p><h3>Looking at real usage</h3><p>Collect how the component is really used, for example by searching the codebase for props, before you remove or change anything.</p><h3>Design a Select on paper</h3><ul><li><b>Simple.</b> <code>&lt;Select options={sizes} defaultValue='M' /&gt;</code></li><li><b>Controlled.</b> <code>value</code> and <code>onValueChange</code>, connected to the URL.</li><li><b>Unusual.</b> Options with pictures, and a 'create new' button at the end.</li></ul><h3>Building on a headless library</h3><p>Consider building on a tested headless library. Focus management in menus and dialogs takes much longer than it seems.</p><h3>Types that prevent mistakes</h3><p>Use types to forbid combinations that make no sense, such as a link button with <code>type='submit'</code>.</p>
+  <h4>API problems you will see in reviews</h4><div class="scroll" tabindex="0" role="region" aria-label="API problems you will see in reviews"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>isPrimary isDanger isLarge</code> together</th><td>Boolean trap</td><td>One <code>variant</code> and one <code>size</code></td></tr><tr><th scope="row">A new prop every sprint</th><td>Layout controlled by options</td><td>Offer parts and children</td></tr><tr><th scope="row">Teams copy the component</th><td>They cannot add a class, ref or attribute</td><td>Pass on native props</td></tr><tr><th scope="row">React warns about changing controlled to uncontrolled</th><td><code>value</code> was undefined at first</td><td>Use <code>null</code> or an empty string for 'nothing'</td></tr><tr><th scope="row">The user's onClick is ignored</th><td>Your handler replaced it</td><td>Call both</td></tr></tbody></table></div>
+  <p>A copied component is feedback about its API.</p>
+  
+  <h3>Names that work well</h3><ul><li><b>Values.</b> <code>value</code>, <code>defaultValue</code>, <code>onValueChange</code>. Also <code>open</code>, <code>defaultOpen</code>, <code>onOpenChange</code>.</li><li><b>Choices.</b> <code>variant</code> and <code>size</code> with words, not several booleans.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of props and how many are actually used.</li><li>How many teams copied the component instead of using it.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> booleans = [<span class="s">'primary'</span>, <span class="s">'danger'</span>, <span class="s">'ghost'</span>, <span class="s">'link'</span>];
+console.<span class="f">log</span>(<span class="n">2</span> ** booleans.length + <span class="s">' combinations with booleans, '</span> + booleans.length + <span class="s">' with one variant prop'</span>);</code></pre></div><p><b>You should see:</b> <code>16 combinations with booleans, 4 with one variant prop</code>. Most of the 16 make no sense, but you would have to handle them.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer starts from usage, supports controlled and uncontrolled state, uses composition for layout, shares state with Context, builds in accessibility, behaves like native elements, and plans for change.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/sharing-state-between-components" target="_blank" rel="noopener noreferrer">React: Sharing State Between Components (controlled and uncontrolled)</a></li><li><a href="https://react.dev/learn/passing-data-deeply-with-context" target="_blank" rel="noopener noreferrer">React: Passing Data Deeply with Context</a></li><li><a href="https://www.radix-ui.com/primitives/docs/overview/introduction" target="_blank" rel="noopener noreferrer">Radix Primitives: Introduction</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The same card, designed with options and then with parts:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: A headless, compound Disclosure that works controlled and uncontrolled</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createContext, useContext, useId, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// Works with the parent's state or with its own</span>
+<span class="k">function</span> <span class="f">useControllable</span>({ value, defaultValue, onChange }) {
+  <span class="k">const</span> [inner, setInner] = <span class="f">useState</span>(defaultValue);
+  <span class="k">const</span> controlled = value !== <span class="n">undefined</span>;
+  <span class="k">const</span> current = controlled ? value : inner;
+  <span class="k">const</span> <span class="k">set</span> = (next) =&gt; {
+    <span class="k">if</span> (next === current) <span class="k">return</span>;
+    <span class="k">if</span> (!controlled) <span class="f">setInner</span>(next);
+    onChange?.(next);
+  };
+  <span class="k">return</span> [current, <span class="k">set</span>];
+}
+
+<span class="k">const</span> Ctx = <span class="f">createContext</span>(<span class="n">null</span>);
+<span class="k">const</span> useDisclosure = () =&gt; {
+  <span class="k">const</span> ctx = <span class="f">useContext</span>(Ctx);
+  <span class="k">if</span> (!ctx) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Disclosure parts must be inside &lt;Disclosure&gt;'</span>);
+  <span class="k">return</span> ctx;
+};
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Disclosure</span>({ open, defaultOpen = <span class="n">false</span>, onOpenChange, children }) {
+  <span class="k">const</span> [isOpen, setOpen] = <span class="f">useControllable</span>({ value: open, defaultValue: defaultOpen, onChange: onOpenChange });
+  <span class="k">const</span> panelId = <span class="f">useId</span>();
+  <span class="k">return</span> &lt;Ctx.Provider <span class="a">value</span>={{ isOpen, setOpen, panelId }}&gt;{children}<span class="t">&lt;/Ctx.Provider</span>&gt;;
+}
+
+Disclosure.Button = <span class="k">function</span> <span class="f">DisclosureButton</span>({ onClick, ...props }) {
+  <span class="k">const</span> { isOpen, setOpen, panelId } = <span class="f">useDisclosure</span>();
+  <span class="k">return</span> (
+    <span class="t">&lt;button</span>
+      <span class="a">type</span>=<span class="s">&quot;button&quot;</span>
+      {...props}                                     <span class="c">// className, ref, data-*, aria-label…</span>
+      <span class="a">aria-expanded</span>={isOpen}
+      <span class="a">aria-controls</span>={panelId}
+      <span class="a">onClick</span>={(e) =&gt; {
+        onClick?.(e);                                <span class="c">// the user's handler runs first</span>
+        <span class="k">if</span> (!e.defaultPrevented) <span class="f">setOpen</span>(!isOpen);   <span class="c">// and it can cancel ours</span>
+      }}
+    /&gt;
+  );
+};
+
+Disclosure.Panel = <span class="k">function</span> <span class="f">DisclosurePanel</span>(props) {
+  <span class="k">const</span> { isOpen, panelId } = <span class="f">useDisclosure</span>();
+  <span class="k">return</span> &lt;div {...props} <span class="a">id</span>={panelId} <span class="a">hidden</span>={!isOpen} /&gt;;
+};
+
+<span class="c">/* Simple:      &lt;Disclosure&gt;&lt;Disclosure.Button&gt;Details&lt;/Disclosure.Button&gt;
+                  &lt;Disclosure.Panel&gt;…&lt;/Disclosure.Panel&gt;&lt;/Disclosure&gt;
+   Controlled:  &lt;Disclosure open={open} onOpenChange={setOpen}&gt;…&lt;/Disclosure&gt;
+   Custom look: pass className to any part. No styles are built in. */</span></code></pre></div>
+    
+    <div class="notes"><p><code>useControllable</code> uses the parent's value if there is one, and its own state otherwise. The change handler runs in both cases.</p><p>Context connects the parts, and <code>useId</code> creates matching ids, so users do not wire anything.</p><p>Using a part outside its parent gives a helpful error.</p><p>The button passes on all native props and calls the user's <code>onClick</code> before its own. <code>preventDefault</code> can cancel the toggle.</p><p>The three examples at the end are the usage that the design started from.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 3: Options compared with composition</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Every new wish needs another prop</span>
+&lt;Card <span class="a">title</span>=<span class="s">&quot;Plan&quot;</span> showIcon iconRight <span class="a">badge</span>=<span class="s">&quot;New&quot;</span> <span class="a">footerText</span>=<span class="s">&quot;Cancel any time&quot;</span> hideDivider /&gt;
+
+<span class="c">// Users arrange the parts themselves</span>
+&lt;Card&gt;
+  <span class="t">&lt;Card.Header</span>&gt;Plan &lt;Badge&gt;New&lt;/Badge&gt;<span class="t">&lt;/Card.Header</span>&gt;
+  <span class="t">&lt;p</span>&gt;Everything <span class="k">in</span> Basic, plus reports.&lt;/p&gt;
+  <span class="t">&lt;Card.Footer</span>&gt;Cancel any time&lt;/Card.Footer&gt;
+<span class="t">&lt;/Card</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>The second version needs no change when someone wants two badges.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: Call the user's handler and your own</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> callBoth = (theirs, ours) =&gt; (event) =&gt; { theirs?.(event); <span class="k">if</span> (!event.defaultPrevented) <span class="f">ours</span>(event); };
+<span class="k">const</span> log = [];
+<span class="k">const</span> click = (theirs) =&gt; { <span class="k">const</span> e = { defaultPrevented: <span class="n">false</span>, <span class="f">preventDefault</span>() { <span class="k">this</span>.defaultPrevented = <span class="n">true</span>; } }; <span class="f">callBoth</span>(theirs, () =&gt; log.<span class="f">push</span>(<span class="s">'toggle'</span>))(e); };
+<span class="f">click</span>(<span class="n">undefined</span>);
+<span class="f">click</span>(() =&gt; log.<span class="f">push</span>(<span class="s">'track'</span>));
+<span class="f">click</span>((e) =&gt; { log.<span class="f">push</span>(<span class="s">'blocked'</span>); e.<span class="f">preventDefault</span>(); });
+console.<span class="f">log</span>(log);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[ 'toggle', 'track', 'toggle', 'blocked' ]</samp></pre>
+    <div class="notes"><p>In the last click the user cancelled the toggle. This is a good escape hatch.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/component-api-design">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix the props</h4><p><b>Task:</b> <code>&lt;Button primary large loading outline /&gt;</code> What would you change?</p>
+      <details><summary>Show a hint</summary><p>Which ones exclude each other?</p></details><details><summary>Show the answer</summary><p><code>&lt;Button variant='outline' size='large' loading /&gt;</code>. Use words for choices, and keep a boolean only for a real yes/no state.</p></details></div><div class="exercise"><h4>Exercise 2: Controlled or not?</h4><p><b>Task:</b> The open tab must be in the URL so people can share it. Which mode?</p>
+      <details><summary>Show a hint</summary><p>Who owns the value?</p></details><details><summary>Show the answer</summary><p>Controlled. The URL is the owner, so pass <code>value</code> and update the URL in <code>onValueChange</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Compound or headless?</h4><p><b>Task:</b> Two brands need the same menu behaviour with completely different designs.</p>
+      <details><summary>Show a hint</summary><p>What do they share?</p></details><details><summary>Show the answer</summary><p>Headless. They share keyboard, focus and ARIA, and each brand adds its own styles.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> More props make a component more reusable.</p><p><b>Reality:</b> They often make it harder to use. Composition gives more freedom with less.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You must choose controlled or uncontrolled.</p><p><b>Reality:</b> A good shared component supports both.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Headless means no accessibility.</p><p><b>Reality:</b> The opposite: behaviour and accessibility are what it provides.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Compound components need <code>React.Children</code> tricks.</p><p><b>Reality:</b> Context is simpler and works at any depth.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every component should be reusable.</p><p><b>Reality:</b> Start with a specific one, and extract it when a second real use appears.</p></div><h3>Mistakes to avoid</h3><ul><li>Designing the implementation before the usage.</li><li>Boolean props that exclude each other.</li><li>Not passing on <code>ref</code>, <code>className</code> and other native props.</li><li>Leaving accessibility to the people who use it.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I'd begin with the usage: the simple case, a controlled case and an unusual one, written as I'd like to type them. Then I decide who owns the state. I'd support both: defaultValue for simple pages, and value with onValueChange when the parent needs control, such as keeping a tab in the URL. Next I avoid a growing list of options. When props start to describe layout, I offer parts instead, such as Tabs.List and Tabs.Panel, which share state through Context, so users arrange them freely and never connect ids by hand. If teams need very different looks, I'd separate behaviour from style and offer it headless. Accessibility is inside the component: roles, keyboard, focus and labels. It should also behave like a native element, so I pass on remaining props and the ref, merge class names, and call the user's handler as well as mine. Finally, I treat the API as a promise, so I version it and make changes gradually.</p><p>Write the example usage on the board first. It guides the whole conversation.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you handle a breaking change?</summary><p>Support both for a while, warn in development, provide a codemod, and remove the old one in the next major version.</p></details><details><summary>How do you test it?</summary><p>Test behaviour with the keyboard and by role, in both controlled and uncontrolled mode.</p></details><details><summary>When would you not build it yourself?</summary><p>For menus, dialogs and comboboxes, I'd start with a tested headless library.</p></details><details><summary>How do you document it?</summary><p>Live examples for the three uses, a table of props, and keyboard behaviour.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Who owns the value in a controlled component?</summary><h4>Answer</h4><p>The parent.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What do compound components share, and how?</summary><h4>Answer</h4><p>State and ids, usually through Context.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does headless mean?</summary><h4>Answer</h4><p>Behaviour and accessibility without styles.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is the boolean trap?</summary><h4>Answer</h4><p>Several true/false props that can be combined in meaningless ways.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why spread the remaining props on the native element?</summary><h4>Answer</h4><p>So users can add classes, refs, labels and test ids without new props.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should you write before the implementation?</summary><h4>Answer</h4><p>The usage examples.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Usage first: simple, controlled, unusual.</li><li>Support both <code>value</code> and <code>defaultValue</code>.</li><li>Composition instead of more options.</li><li>Accessible inside, and native-like outside.</li><li><code>variant</code> and <code>size</code>, not many booleans.</li><li>The API is a promise to other teams.</li></ul><p><b>The one rule to remember:</b> Make the simple case one line and the strange case possible.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/tabs-compound-components.html">Design a Tabs component with the compound components pattern</a> <span class="tag Medium">Medium</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/dropdown-menu-button.html">Dropdown Menu Button</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/low-level-design-and-patterns">Low-level design and patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/component-api-design">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../lld/solid-patterns.html"><small>Previous</small>SOLID and the factory, strategy and adapter patterns in frontend code</a><a class="next" href="../lld/state-store-design.html"><small>Next</small>Design a small state store: observer, singleton and testability</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Traffic Light · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/traffic-light">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">traffic-light</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">traffic-light</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-machines">state machines</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/useeffect">useEffect</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Traffic Light</h1>
+  <p class="lede">You will be able to build a traffic light that cycles red, green and yellow with a different duration for each light, using a small state machine and a timer that is cleaned up correctly, with pause and resume, and that is described sensibly to screen reader users.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a traffic light: red 4 s, green 3 s, yellow 1 s, repeating.</li><li>Why setTimeout per state rather than one setInterval?</li><li>How do you add pause and resume?</li><li>What goes wrong if you forget the effect cleanup?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers use this to see how you handle timers in React: setTimeout inside useEffect keyed on the current light, cleanup to avoid leaks and double timers in StrictMode, and modelling the cycle as data (a state machine) instead of nested ifs.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>State machine</dt><dd>A model with a fixed set of states and rules for moving between them, like red → green → yellow → red.</dd></div><div><dt>Config object</dt><dd>Data describing each state: its duration and the next state, so the logic is just 'look it up'.</dd></div><div><dt>setTimeout</dt><dd>Runs a function once after a delay. Used to move to the next light.</dd></div><div><dt>setInterval</dt><dd>Runs a function repeatedly at a fixed delay; awkward when each light lasts a different time.</dd></div><div><dt>useEffect</dt><dd>React hook for side effects like timers; runs after render.</dd></div><div><dt>Cleanup function</dt><dd>The function returned from useEffect, run before the effect re-runs or the component unmounts; here it clears the timer.</dd></div><div><dt>clearTimeout</dt><dd>Cancels a pending timeout.</dd></div><div><dt>StrictMode double effects</dt><dd>In development React mounts, unmounts and remounts once to reveal missing cleanups.</dd></div><div><dt>Pause and resume</dt><dd>Stopping the timer and later continuing, ideally with the remaining time.</dd></div><div><dt>aria-live</dt><dd>Announces changes to screen readers; useful for 'Light is green' but should not be too chatty.</dd></div><div><dt>Drift</dt><dd>Timers are not exact; they can fire late when the tab is busy or hidden.</dd></div><div><dt>Derived state</dt><dd>Values computed from the current state (like which lamp is lit) rather than stored separately.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A recipe card for the lights</h4><p>Instead of remembering complicated rules, the light follows a card: 'Red: wait 4 seconds, then go to Green. Green: wait 3 seconds, then go to Yellow. Yellow: wait 1 second, then go to Red.' The timer is a kitchen timer you set again each time you move to the next line, and throw away if you leave the kitchen (cleanup).</p>
+    <ul><li><b>Config object</b> The recipe card.</li><li><b>setTimeout per state</b> Setting the kitchen timer for each step.</li><li><b>Cleanup</b> Turning the timer off when you leave.</li><li><b>Pause</b> Stopping the timer and noting how long was left.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Describe the cycle as data: { red: { duration, next }, ... }<small>config as data</small></div><div><b>2</b> Store the current light in state<small>one state value</small></div><div><b>3</b> useEffect on the current light: setTimeout(duration) → next<small>timeout per state</small></div><div><b>4</b> Return clearTimeout as cleanup<small>cleanup</small></div><div><b>5</b> Add pause/resume and accessible text<small>pause</small></div></div>
+    <figcaption>Describe the lights as data (duration and next light), keep the current light in state, and in an effect keyed on that light set one timeout that moves to the next light, returning clearTimeout as cleanup. Pause by not scheduling while paused, and describe the current light in text.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The heart of this exercise is modelling. Instead of writing <code>if (light === 'red') ... else if ...</code>, describe the cycle as data: <code>const LIGHTS = { red: { duration: 4000, next: 'green' }, green: { duration: 3000, next: 'yellow' }, yellow: { duration: 1000, next: 'red' } }</code>. That is a tiny state machine: there is one current state, and each state knows how long it lasts and what comes next. Changing timings or adding a state means editing data, not logic.</p><p>The timer belongs in useEffect. Keep <code>const [light, setLight] = useState('red')</code>. In an effect that depends on <code>light</code>, call <code>setTimeout(() =&gt; setLight(LIGHTS[light].next), LIGHTS[light].duration)</code> and return <code>() =&gt; clearTimeout(id)</code>. Every time the light changes, the old timer is cleared and a new one is set with the right duration. This is easier than setInterval, which assumes a fixed delay, while our lights last different times.</p><p>The cleanup is essential. Without it, unmounting the component leaves a timer running that tries to update state, and React's StrictMode in development, which mounts effects twice, would create two timers that make lights skip. For pause, keep a <code>paused</code> flag and skip scheduling when paused; for a precise resume, remember when the current light started and use the remaining time. For accessibility, render the lamps with a text alternative and a polite live region like 'Light is green', and do not rely on colour alone (position or labels help).</p><h3>Step 1: Model the cycle as data</h3>
+      <p><b>What:</b> <code>const LIGHTS = { red: { duration: 4000, next: 'green' }, green: { duration: 3000, next: 'yellow' }, yellow: { duration: 1000, next: 'red' } };</code> <b>Why:</b> Adding a 'red+amber' state later is just one more entry.</p>
+      
+  
+  
+  
+  <h3>Step 2: Keep one state value</h3>
+      <p><b>What:</b> <code>const [light, setLight] = useState('red');</code> Everything else (which lamp is lit) is derived. <b>Why:</b> One source of truth avoids out-of-sync lamps.</p>
+      
+  
+  
+  
+  <h3>Step 3: Schedule the next light in an effect</h3>
+      <p><b>What:</b> <code>useEffect(() =&gt; { const id = setTimeout(() =&gt; setLight(LIGHTS[light].next), LIGHTS[light].duration); return () =&gt; clearTimeout(id); }, [light]);</code> <b>Why:</b> Each state sets exactly one timer with its own duration.</p>
+      
+  
+  
+  
+  <h4>setTimeout per state versus setInterval</h4><div class="scroll" tabindex="0" role="region" aria-label="setTimeout per state versus setInterval"><table>
+  <thead><tr><td></td><th scope="col">setTimeout per state</th><th scope="col">setInterval</th></tr></thead>
+  <tbody><tr><th scope="row">Different durations per light</th><td>Natural</td><td>Awkward (tick counting)</td></tr><tr><th scope="row">Pause</th><td>Do not schedule</td><td>Clear and recreate</td></tr><tr><th scope="row">Cleanup</th><td>clearTimeout in effect</td><td>clearInterval in effect</td></tr><tr><th scope="row">Readability</th><td>Each state's rule is clear</td><td>Logic spread across ticks</td></tr></tbody></table></div>
+  <p>Both need cleanup; timeout-per-state fits state machines best.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate the cycle over 10 seconds without real timers:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> LIGHTS = {
+  red: { duration: <span class="n">4000</span>, next: <span class="s">'green'</span> },
+  green: { duration: <span class="n">3000</span>, next: <span class="s">'yellow'</span> },
+  yellow: { duration: <span class="n">1000</span>, next: <span class="s">'red'</span> },
+};
+<span class="k">let</span> light = <span class="s">'red'</span>, t = <span class="n">0</span>;
+<span class="k">const</span> log = [];
+<span class="k">while</span> (t &lt; <span class="n">10000</span>) {
+  log.<span class="f">push</span>(t / <span class="n">1000</span> + <span class="s">'s '</span> + light);
+  t += LIGHTS[light].duration;
+  light = LIGHTS[light].next;
+}
+console.<span class="f">log</span>(log.<span class="f">join</span>(<span class="s">' | '</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">0s red | 4s green | 7s yellow | 8s red</pre><p>Each state's duration and next state come from the data; no if/else chain needed.</p></div>
+  <h3>Step 4: Add pause and resume</h3>
+      <p><b>What:</b> Add <code>paused</code> state and <code>if (paused) return;</code> at the top of the effect, with <code>paused</code> in the dependency array. For exact resume, store <code>startedAt</code> and compute the remaining time. <b>Why:</b> Pausing then becomes 'do not schedule'.</p>
+      
+  
+  
+  
+  <h3>Step 5: Render accessibly</h3>
+      <p><b>What:</b> Lamps in fixed positions (red top, yellow middle, green bottom), the active one bright, plus <code>&lt;p aria-live=&quot;polite&quot;&gt;Light is {light}&lt;/p&gt;</code> or a visually hidden equivalent. <b>Why:</b> Position and text mean colour is not the only cue.</p>
+      
+  
+  
+  
+  <h3>Step 6: Test timing without waiting</h3>
+      <p><b>What:</b> Use fake timers (<code>vi.useFakeTimers()</code> in Vitest) and advance time to check each transition. <b>Why:</b> Tests run instantly and deterministically.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A clean, data-driven cycle with no leaked or duplicate timers, easy to extend and test.</p><p><b>What it does not:</b> Browser timers are not precise; for a real signal system you would use a dedicated controller, not a web page.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A reusable timed state machine hook</h3><p>Once you're comfortable with the basic version, extract a generic <code>useStateMachine(config)</code> hook that handles timed transitions, pause and resume, reusable for carousels and onboarding tours.</p><h3>Timer throttling in hidden tabs</h3><p>Account for hidden tabs: browsers throttle timers in background tabs, so compute the current state from elapsed time when the tab becomes visible again if accuracy matters.</p><h3>Calm announcements</h3><p>Keep announcements calm: announcing every change every few seconds can be tiring; offer a setting or announce only on user action.</p><h3>Fake-timer and unmount tests</h3><p>Test transitions with fake timers and include an unmount test to prove no timers leak.</p><h3>Build in three steps</h3><ul><li><b>Data.</b> LIGHTS config with duration and next.</li><li><b>Effect.</b> setTimeout keyed on light, clearTimeout cleanup.</li><li><b>Extras.</b> Pause, accessible text, fake-timer test.</li></ul>
+  <h4>Traffic light bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Traffic light bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Lights skip or change too fast in dev</th><td>No cleanup; StrictMode created two timers</td><td>Return clearTimeout from the effect</td></tr><tr><th scope="row">Warning about updating unmounted component / leak</th><td>Timer survives unmount</td><td>Cleanup</td></tr><tr><th scope="row">All lights same duration</th><td>Single setInterval</td><td>Timeout per state from config</td></tr><tr><th scope="row">Resume restarts the full duration</th><td>Remaining time not tracked</td><td>Store startedAt, compute remaining</td></tr><tr><th scope="row">Colour-blind users cannot tell</th><td>Colour only</td><td>Fixed positions and text</td></tr></tbody></table></div>
+  <p>Model as data, one timer per state, always clean up.</p>
+  
+  <h3>Effect shape</h3><ul><li><b>Dependencies.</b> [light, paused].</li><li><b>Cleanup.</b> clearTimeout(id).</li></ul>
+  <h3>What to measure</h3><ul><li>Unit tests with fake timers for each transition and for pause.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> LIGHTS = { red: <span class="n">4000</span>, green: <span class="n">3000</span>, yellow: <span class="n">1000</span> };
+<span class="k">const</span> cycle = Object.<span class="f">values</span>(LIGHTS).<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
+console.<span class="f">log</span>(<span class="s">'full cycle:'</span>, cycle / <span class="n">1000</span> + <span class="s">'s'</span>);</code></pre></div><p><b>You should see:</b> <code>full cycle: 8s</code>. Durations live in data, so changing them changes the cycle.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer models the cycle as a config-driven state machine, schedules one timeout per state in an effect keyed on the light, cleans up, supports pause and accurate resume, uses accessible cues beyond colour and tests with fake timers.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/synchronizing-with-effects" target="_blank" rel="noopener noreferrer">React Docs: Synchronizing with Effects</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout" target="_blank" rel="noopener noreferrer">MDN: setTimeout</a></li><li><a href="https://vitest.dev/api/vi.html#vi-usefaketimers" target="_blank" rel="noopener noreferrer">Vitest: Fake timers (vi.useFakeTimers)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Simulate the state machine without waiting:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Config-driven traffic light with timeout per state, cleanup and pause</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> LIGHTS = {
+  red:    { duration: <span class="n">4000</span>, next: <span class="s">'green'</span> },
+  green:  { duration: <span class="n">3000</span>, next: <span class="s">'yellow'</span> },
+  yellow: { duration: <span class="n">1000</span>, next: <span class="s">'red'</span> },
+};
+<span class="k">const</span> ORDER = [<span class="s">'red'</span>, <span class="s">'yellow'</span>, <span class="s">'green'</span>];   <span class="c">// top to bottom on the pole</span>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">TrafficLight</span>() {
+  <span class="k">const</span> [light, setLight] = <span class="f">useState</span>(<span class="s">'red'</span>);
+  <span class="k">const</span> [paused, setPaused] = <span class="f">useState</span>(<span class="n">false</span>);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (paused) <span class="k">return</span>;                       <span class="c">// paused: schedule nothing</span>
+    <span class="k">const</span> id = <span class="f">setTimeout</span>(() =&gt; <span class="f">setLight</span>(LIGHTS[light].next), LIGHTS[light].duration);
+    <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(id);            <span class="c">// cleanup: no leaks, no double timers</span>
+  }, [light, paused]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;pole&quot;</span> <span class="a">role</span>=<span class="s">&quot;img&quot;</span> <span class="a">aria-label</span>={<span class="s">`Traffic light showing ${light}`</span>}&gt;
+        {ORDER.<span class="f">map</span>((c) =&gt; (
+          <span class="t">&lt;span</span> <span class="a">key</span>={c} <span class="a">className</span>={<span class="s">`lamp ${c} ${c === light ? 'on' : ''}`</span>} /&gt;
+        ))}
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;Light is {light}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">setPaused</span>((p) =&gt; !p)}&gt;
+        {paused ? <span class="s">'Resume'</span> : <span class="s">'Pause'</span>}
+      <span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">/* CSS
+.pole { display: grid; gap: 8px; width: 60px; padding: 8px; background: #111; border-radius: 12px; }
+.lamp { width: 44px; height: 44px; border-radius: 50%; opacity: 0.25; }
+.lamp.red { background: #ef4444; } .lamp.yellow { background: #f59e0b; } .lamp.green { background: #22c55e; }
+.lamp.on { opacity: 1; box-shadow: 0 0 16px currentColor; }
+*/</span></code></pre></div>
+    
+    <div class="notes"><p><code>LIGHTS</code> is the state machine: each light's duration and the next light.</p><p>The effect sets one timeout for the current light and returns clearTimeout, so changing light or unmounting never leaves stray timers.</p><p>When paused, the effect returns early and schedules nothing; resuming re-runs the effect.</p><p>Lamps are drawn in fixed positions with the active one fully opaque; the pole has a text label.</p><p>A polite live region states the current light for screen reader users.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Ten seconds of the cycle</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> LIGHTS = {
+  red: { duration: <span class="n">4000</span>, next: <span class="s">'green'</span> },
+  green: { duration: <span class="n">3000</span>, next: <span class="s">'yellow'</span> },
+  yellow: { duration: <span class="n">1000</span>, next: <span class="s">'red'</span> },
+};
+<span class="k">let</span> light = <span class="s">'red'</span>, t = <span class="n">0</span>;
+<span class="k">const</span> log = [];
+<span class="k">while</span> (t &lt; <span class="n">10000</span>) {
+  log.<span class="f">push</span>(t / <span class="n">1000</span> + <span class="s">'s '</span> + light);
+  t += LIGHTS[light].duration;   <span class="c">// stay for this light's duration</span>
+  light = LIGHTS[light].next;    <span class="c">// then move to the next</span>
+}
+console.<span class="f">log</span>(log.<span class="f">join</span>(<span class="s">' | '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>0s red | 4s green | 7s yellow | 8s red</samp></pre>
+    <div class="notes"><p>Fake timers in tests let you check the real component the same way.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/traffic-light">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why not setInterval?</h4><p><b>Task:</b> Why is setInterval awkward here?</p>
+      <details><summary>Show a hint</summary><p>Durations differ.</p></details><details><summary>Show the answer</summary><p>Each light lasts a different time; setInterval uses one fixed delay, so you would need to count ticks. A timeout per state uses each duration directly.</p></details></div><div class="exercise"><h4>Exercise 2: Lights skipping in development</h4><p><b>Task:</b> In development, lights sometimes skip yellow. What is the likely bug?</p>
+      <details><summary>Show a hint</summary><p>StrictMode runs effects twice.</p></details><details><summary>Show the answer</summary><p>The effect has no cleanup, so two timers are scheduled. Return () =&gt; clearTimeout(id).</p></details></div><div class="exercise"><h4>Exercise 3: Accurate resume</h4><p><b>Task:</b> Pausing 2 s into a 3 s green, then resuming, should give 1 s more of green. How?</p>
+      <details><summary>Show a hint</summary><p>Track time.</p></details><details><summary>Show the answer</summary><p>Store when the current light started; on pause store the remaining time; on resume schedule a timeout for the remaining time instead of the full duration.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> setInterval is the obvious choice for cycles.</p><p><b>Reality:</b> Different durations per state fit setTimeout per state better.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cleanup is optional for timers.</p><p><b>Reality:</b> Missing cleanup leaks timers and causes double timers in StrictMode.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Store each lamp's on/off in state.</p><p><b>Reality:</b> Store one current light; derive the lamps.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Timers are exact.</p><p><b>Reality:</b> They can fire late, especially in background tabs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Colour alone is fine for lights.</p><p><b>Reality:</b> Position and text help colour-blind users.</p></div><h3>Mistakes to avoid</h3><ul><li>Nested if/else instead of a config.</li><li>No effect cleanup.</li><li>Multiple pieces of state for lamps.</li><li>setInterval with tick counting.</li><li>Colour-only indication.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I model the lights as a small state machine in data: each light has a duration and a next light. I keep one piece of state, the current light, and derive the lamps from it. A useEffect keyed on the light schedules one setTimeout for that light's duration that sets the next light, and returns clearTimeout as cleanup, so changing light, unmounting or StrictMode's double-run never leaves extra timers. setTimeout per state fits better than setInterval because the durations differ. Pause is a flag that makes the effect schedule nothing; for exact resume I store when the light started and use the remaining time. I draw lamps in fixed positions with text and a polite live region so colour isn't the only cue, and I test transitions with fake timers.</p><p>Close with: data for the rules, one timer per state, always clean up.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you add a pedestrian button?</summary><p>Add a requested flag; when green ends, go to a 'walk' state if requested, again just data plus one condition.</p></details><details><summary>How do background tabs affect it?</summary><p>Timers are throttled; compute the state from elapsed time on visibilitychange if accuracy matters.</p></details><details><summary>Would useReducer help?</summary><p>Yes for more events (pause, resume, request), with a reducer as the state machine.</p></details><details><summary>What about XState?</summary><p>A library for larger state machines with visualisation; overkill here but useful for complex flows.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What should the effect return?</summary><h4>Answer</h4><p>A cleanup that clears the timeout.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why keep only one state value?</summary><h4>Answer</h4><p>The lamps can be derived from the current light, avoiding inconsistency.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which hook schedules the timer?</summary><h4>Answer</h4><p>useEffect.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What are the effect's dependencies?</summary><h4>Answer</h4><p>The current light (and paused).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you test timing quickly?</summary><h4>Answer</h4><p>With fake timers, advancing time manually.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What causes double timers in development?</summary><h4>Answer</h4><p>StrictMode running effects twice without cleanup.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Config-driven state machine: duration and next per light.</li><li>One state value; derive the lamps.</li><li>setTimeout per state in useEffect with clearTimeout cleanup.</li><li>Pause by not scheduling; accessible cues beyond colour.</li><li>Track remaining time for accurate resume.</li><li>Test with fake timers.</li></ul><p><b>The one rule to remember:</b> Rules in data, one timer per state, always clean up.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/counter-quantity-stepper.html">Counter / Quantity Stepper (step, min, max)</a> <span class="tag Easy">Easy</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../react/strictmode-double-effects.html">Why StrictMode runs effects twice in development, and what it is telling you</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/traffic-light">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/progress-bar.html"><small>Previous</small>Progress Bar (determinate and indeterminate)</a><a class="next" href="../machine/password-field.html"><small>Next</small>Password Field (show/hide, rules, strength)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

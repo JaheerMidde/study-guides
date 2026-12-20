@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Optimistic add-to-cart with Server Actions: races, rollback and double submits · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/optimistic-add-to-cart-server-actions">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">optimistic-add-to-cart-server-actions</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">optimistic-add-to-cart-server-actions</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/server-actions">server-actions</a><a class="tag chip concept-chip" href="../../index.html#/tag/useoptimistic">useOptimistic</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a></p>
+  <h1>Optimistic add-to-cart with Server Actions: races, rollback and double submits</h1>
+  <p class="lede">You will be able to build an Add to Cart button that updates the cart count instantly, explain what Server Actions and <code>useOptimistic</code> do in plain words, and handle the three things that go wrong: responses arriving out of order, the server saying no, and the user clicking twice.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is optimistic UI, and why use it for Add to Cart?</li><li>What does <code>useOptimistic</code> do, and what happens if the Server Action fails?</li><li>How can a fast double click add two items, and how do you stop it on both client and server?</li><li>How do you avoid an older response overwriting a newer one?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see that you know optimistic UI is a promise you might have to take back. Explain the happy path simply, then show you have thought about failure: rollback with a clear message, ordering, and making the server safe against duplicate requests.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Optimistic UI</dt><dd>Showing the result of an action straight away, before the server confirms it, because it almost always succeeds.</dd></div><div><dt>Server Action</dt><dd>An async function marked with <code>'use server'</code> that runs on the server but can be called from a form or a button in the browser, like a built-in API endpoint.</dd></div><div><dt>useOptimistic</dt><dd>A React hook that shows a temporary value while an action is running. When the action finishes, React switches back to the real state.</dd></div><div><dt>Transition</dt><dd>React's name for a non-urgent update. Server Actions called from forms run inside a transition, which is when optimistic values are shown.</dd></div><div><dt>Rollback</dt><dd>Undoing the optimistic change when the server reports a failure, such as 'out of stock'.</dd></div><div><dt>useActionState</dt><dd>A React hook that runs an action and keeps its last result, for example <code>{ error: 'Out of stock' }</code>, so you can show it.</dd></div><div><dt>useFormStatus</dt><dd>A React hook that tells a button inside a form whether that form is currently submitting, so it can show 'Adding…' or disable itself.</dd></div><div><dt>Double submit</dt><dd>The same action sent twice, usually by a fast double click or a retry, which can add two items instead of one.</dd></div><div><dt>Idempotency key</dt><dd>A unique ID sent with a request. If the server sees the same ID again, it ignores the repeat, so retries are safe.</dd></div><div><dt>Race condition</dt><dd>When the result depends on which of two requests finishes first, for example an older response arriving after a newer one.</dd></div><div><dt>revalidatePath / revalidateTag</dt><dd>Next.js functions that refresh cached server data after a change, so the real cart is re-read.</dd></div><div><dt>Source of truth</dt><dd>Where the real value lives. For a cart this is the server; the optimistic number is only a preview.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A waiter who writes your order on the board before the kitchen confirms</h4><p>You order a coffee and the waiter immediately writes it on your table's board. Almost always the kitchen makes it. If they have run out of milk, the waiter rubs it off and tells you why.</p>
+    <ul><li><b>Optimistic update</b> Writing the coffee on the board straight away.</li><li><b>Server Action</b> The kitchen actually making it.</li><li><b>Rollback</b> Rubbing it off and saying 'sorry, no milk'.</li><li><b>Idempotency key</b> An order number, so the kitchen does not make two coffees if the waiter shouts the order twice.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> User clicks Add: the count goes up instantly via <code>useOptimistic</code><small>instant preview</small></div><div><b>2</b> The Server Action runs and saves the change on the server<small>server is truth</small></div><div><b>3</b> Success: revalidate so the real cart matches the preview<small>automatic rollback</small></div><div><b>4</b> Failure: React drops the optimistic value; show a clear message<small>pending state</small></div><div><b>5</b> Safety: disable while pending, and send an idempotency key the server checks<small>idempotency key</small></div></div>
+    <figcaption>Show the new cart count instantly with <code>useOptimistic</code>, let the Server Action save it, refresh the real data on success, show a message when it fails (React drops the preview automatically), and protect against double clicks with a pending state and an idempotency key on the server.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Clicking Add to Cart and waiting 600 milliseconds for the count to change feels slow, even though the request almost always succeeds. Optimistic UI fixes the feel: show the new count immediately and let the server catch up. In React 19 you do this with <code>useOptimistic</code>. You give it the real cart and a function that describes the change, and it gives you a temporary value to display while the action runs.</p><p>The action itself is a Server Action: a function with <code>'use server'</code> that saves the item. When it finishes, you call <code>revalidatePath</code> or <code>revalidateTag</code>, so the page re-reads the real cart from the server. The nice part is rollback: if the action throws or returns without the real state changing, React simply stops showing the optimistic value when the transition ends, so the count goes back by itself. Your job is to explain why, for example with <code>useActionState</code> returning <code>{ error: 'Out of stock' }</code>.</p><p>Then think about the messy cases. A fast double click can send two requests and add two laptops, so disable the button while the form is pending with <code>useFormStatus</code>, and, more importantly, send an idempotency key that the server remembers, because client-side protection can always be bypassed by retries or slow networks. Out-of-order responses are less of a problem with Next.js Server Actions because the client sends them one at a time, but if you call your own APIs, use 'set quantity to 3' instead of 'add one', or ignore responses older than the latest one you sent.</p><h3>Step 1: Start with a plain Server Action</h3>
+      <p><b>What:</b> Write <code>async function addToCart(formData)</code> with <code>'use server'</code>. It reads the product id, saves the item for the current user (from the session cookie, never from the form), and calls <code>updateTag('cart')</code>. Use it as <code>&lt;form action={addToCart}&gt;</code> so it works even before JavaScript loads. <b>Why:</b> Why first: get the correct, slow version working before you make it feel fast.</p>
+      
+  
+  
+  
+  <h3>Step 2: Add the optimistic count</h3>
+      <p><b>What:</b> In a client component, <code>const [optimisticCount, addOptimistic] = useOptimistic(count, (current, delta) =&gt; current + delta)</code>. In the form's action, call <code>addOptimistic(1)</code> and then <code>await addToCart(formData)</code>. Display <code>optimisticCount</code>. <b>Why:</b> <code>count</code> comes from the server. The optimistic value is just a preview layered on top while the action runs.</p>
+      
+  
+  
+  
+  <h3>Step 3: Make failure visible</h3>
+      <p><b>What:</b> Return <code>{ ok: false, error: 'Only 2 left in stock' }</code> from the action instead of throwing for expected problems, and keep that result with <code>useActionState</code>. Show the message next to the button. The optimistic count disappears automatically when the transition ends, because the real <code>count</code> did not change. <b>Why:</b> A rollback without a message looks like a bug. Always say why.</p>
+      
+  
+  
+  
+  <h4>What happens in each case</h4><div class="scroll" tabindex="0" role="region" aria-label="What happens in each case"><table>
+  <thead><tr><th scope="col">Case</th><th scope="col">What the user sees</th><th scope="col">What makes it correct</th></tr></thead>
+  <tbody><tr><th scope="row">Success</th><td>Count goes up instantly and stays</td><td>Server saves, revalidateTag refreshes the real cart</td></tr><tr><th scope="row">Out of stock</th><td>Count goes up, then back, with a message</td><td>Action returns an error; React drops the optimistic value</td></tr><tr><th scope="row">Double click</th><td>Button disabled after the first click</td><td>useFormStatus pending plus server idempotency key</td></tr><tr><th scope="row">Network retry</th><td>One item, not two</td><td>Server returns the stored result for a repeated key</td></tr><tr><th scope="row">Slow network</th><td>Instant count, 'Adding…' on the button</td><td>Optimistic value shown during the transition</td></tr></tbody></table></div>
+  <p>The server is always the source of truth. The optimistic value only decides what the user sees for a moment.</p><h3>Step 4: Stop double clicks in the browser</h3>
+      <p><b>What:</b> Inside the form, a <code>SubmitButton</code> uses <code>useFormStatus()</code> to read <code>pending</code>, then sets <code>disabled={pending}</code> and shows 'Adding…'. This prevents most accidental double submits. <b>Why:</b> It is a usability fix, not a safety guarantee, which is why the next step matters.</p>
+      
+  
+  
+  
+  <h3>Step 5: Make the server safe with an idempotency key</h3>
+      <p><b>What:</b> Generate a key per click with <code>crypto.randomUUID()</code> inside the action wrapper (not during render, which would cause a hydration mismatch) and add it to the form data. On the server, store processed keys for a few minutes (for example in Redis) and return the earlier result if a key repeats. Now network retries and double clicks can never add two items. <b>Why:</b> Prefer operations that are naturally safe to repeat, such as 'set quantity to 2', where it fits the product.</p>
+      
+  
+  
+  
+  <h3>Step 6: Handle ordering and keep the server as truth</h3>
+      <p><b>What:</b> Next.js sends Server Actions from one client one at a time, which avoids most ordering bugs. If you call your own endpoints in parallel, attach a sequence number and ignore responses older than the newest one. After every action, revalidate so the UI shows the server's real cart, not just your guess. <b>Why:</b> Test with DevTools network throttling and fast clicking, and a server that randomly fails.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>If you ever send requests in parallel, ignore responses older than the newest one:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> responses = [{ seq: <span class="n">2</span>, qty: <span class="n">2</span> }, { seq: <span class="n">1</span>, qty: <span class="n">1</span> }]; <span class="c">// arrived in this order</span>
+<span class="k">let</span> latest = <span class="n">0</span>;
+<span class="k">let</span> shown = <span class="n">0</span>;
+<span class="k">for</span> (<span class="k">const</span> r <span class="k">of</span> responses) {
+  <span class="k">if</span> (r.seq &gt; latest) { latest = r.seq; shown = r.qty; }
+}
+console.<span class="f">log</span>(<span class="s">'shown quantity:'</span>, shown);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">shown quantity: 2</pre><p>The older response (seq 1) arrived last but was ignored, so the screen keeps the newest quantity.</p></div>
+  <div class="card"><p><b>What this gives you:</b> An Add to Cart that feels instant, never double-adds, and clearly explains itself when the server refuses.</p><p><b>What it does not:</b> Optimistic UI is not right for everything. Payments, irreversible actions and anything that fails often should show a real pending state instead.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A shared helper for optimistic mutations</h3><p>Once you're comfortable with the pattern, standardise it: one <code>useOptimisticMutation</code>-style helper or shared component, so every team gets pending state, error messages and idempotency keys without re-inventing them.</p><h3>When optimistic UI is the wrong choice</h3><p>Decide per action whether optimism is appropriate, based on failure rate and cost of being wrong. Add to Cart and Like are good candidates; Place Order is not.</p><h3>Rollback rate as a product metric</h3><p>Track rollback rate as a metric. If many optimistic updates roll back (for example because stock is often wrong), fix the data or stop being optimistic there.</p><h3>Idempotency as part of the backend contract</h3><p>Idempotency belongs in the backend contract, not just this button. Store keys with a short expiry and return the original response, so mobile apps and retries benefit too.</p><h3>Break it on purpose</h3><ul><li><b>Throttle to Slow 3G.</b> The count should still change instantly.</li><li><b>Click five times quickly.</b> The server should record one add per intended click.</li><li><b>Make the action fail.</b> The count should return and a message should appear.</li></ul>
+  <h4>Optimistic add-to-cart failure modes</h4><div class="scroll" tabindex="0" role="region" aria-label="Optimistic add-to-cart failure modes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Count jumps back with no explanation</th><td>Error not surfaced</td><td>Return an error result and show it with useActionState</td></tr><tr><th scope="row">Two items added on double click</th><td>No pending state, no idempotency</td><td>useFormStatus disable plus server idempotency key</td></tr><tr><th scope="row">Count wrong after several quick adds</th><td>Responses applied out of order</td><td>Sequential actions, sequence numbers or set-quantity operations</td></tr><tr><th scope="row">Preview never matches server</th><td>No revalidation after the action</td><td>updateTag('cart') in the action</td></tr><tr><th scope="row">Another user's cart affected</th><td>User id taken from form data</td><td>Read the user from the session on the server</td></tr></tbody></table></div>
+  <p>Every Server Action is a public endpoint. Check who the user is and validate input inside it.</p>
+  
+  <h3>Security reminder</h3><ul><li><b>Server Actions are public.</b> Anyone can call them with any arguments, so authenticate and validate inside the action.</li><li><b>Never trust client totals.</b> Compute prices and quantities on the server.</li></ul>
+  <h3>What to measure</h3><ul><li>Time from click to visible count change (should be under 100 ms).</li><li>Rollback rate and duplicate-key hit rate on the server.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> realCount = <span class="n">3</span>;
+<span class="k">const</span> pending = [<span class="n">1</span>];
+<span class="k">const</span> optimistic = pending.<span class="f">reduce</span>((n, d) =&gt; n + d, realCount);
+console.<span class="f">log</span>(<span class="s">'showing'</span>, optimistic, <span class="s">'while saving; real is'</span>, realCount);</code></pre></div><p><b>You should see:</b> <code>showing 4 while saving; real is 3</code>. The optimistic value is the real value plus pending changes.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A senior answer builds the correct server action first, layers useOptimistic on top, surfaces errors, prevents double submits on both sides with pending state and idempotency keys, handles ordering, and treats every Server Action as a public, authenticated endpoint.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/useOptimistic" target="_blank" rel="noopener noreferrer">React Docs: useOptimistic</a></li><li><a href="https://react.dev/reference/react/useActionState" target="_blank" rel="noopener noreferrer">React Docs: useActionState and useFormStatus</a></li><li><a href="https://nextjs.org/docs/app/getting-started/mutating-data" target="_blank" rel="noopener noreferrer">Next.js Docs: Updating Data with Server Functions</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>This is how the server side of idempotency works, in a tiny runnable model:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Server Action with idempotency, plus useOptimistic and useFormStatus</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/cart/actions.js</span>
+<span class="s">'use server'</span>;
+<span class="k">import</span> { updateTag } <span class="k">from</span> <span class="s">'next/cache'</span>;
+<span class="k">import</span> { getUserId } <span class="k">from</span> <span class="s">'@/lib/session'</span>;
+<span class="k">import</span> { db, seenKey } <span class="k">from</span> <span class="s">'@/lib/db'</span>;
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">addToCart</span>(prevState, formData) {
+  <span class="k">const</span> userId = <span class="k">await</span> <span class="f">getUserId</span>();               <span class="c">// from the session, never from the form</span>
+  <span class="k">const</span> productId = <span class="f">String</span>(formData.<span class="k">get</span>(<span class="s">'productId'</span>));
+  <span class="k">const</span> key = <span class="f">String</span>(formData.<span class="k">get</span>(<span class="s">'idempotencyKey'</span>));
+
+  <span class="k">if</span> (<span class="k">await</span> <span class="f">seenKey</span>(key)) <span class="k">return</span> { ok: <span class="n">true</span> };    <span class="c">// repeat of a request we already handled</span>
+
+  <span class="k">const</span> inStock = <span class="k">await</span> db.<span class="f">reserve</span>(productId, <span class="n">1</span>);
+  <span class="k">if</span> (!inStock) <span class="k">return</span> { ok: <span class="n">false</span>, error: <span class="s">'Sorry, this item just sold out.'</span> };
+
+  <span class="k">await</span> db.<span class="f">addItem</span>(userId, productId, key);
+  <span class="f">updateTag</span>(<span class="s">'cart'</span>);                              <span class="c">// re-read the real cart</span>
+  <span class="k">return</span> { ok: <span class="n">true</span> };
+}
+
+<span class="c">// app/cart/AddToCart.jsx</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { useActionState, useOptimistic } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { useFormStatus } <span class="k">from</span> <span class="s">'react-dom'</span>;
+<span class="k">import</span> { addToCart } <span class="k">from</span> <span class="s">'./actions'</span>;
+
+<span class="k">function</span> <span class="f">SubmitButton</span>() {
+  <span class="k">const</span> { pending } = <span class="f">useFormStatus</span>();            <span class="c">// true while this form submits</span>
+  <span class="k">return</span> &lt;button <span class="a">disabled</span>={pending}&gt;{pending ? <span class="s">'Adding…'</span> : <span class="s">'Add to cart'</span>}<span class="t">&lt;/button</span>&gt;;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">AddToCart</span>({ productId, count }) {
+  <span class="k">const</span> [optimisticCount, addOptimistic] = <span class="f">useOptimistic</span>(count, (n, delta) =&gt; n + delta);
+  <span class="k">const</span> [state, formAction] = <span class="f">useActionState</span>(<span class="k">async</span> (prev, formData) =&gt; {
+    formData.<span class="k">set</span>(<span class="s">'idempotencyKey'</span>, crypto.<span class="f">randomUUID</span>()); <span class="c">// one key per click, made in the browser</span>
+    <span class="f">addOptimistic</span>(<span class="n">1</span>);                             <span class="c">// show +1 immediately</span>
+    <span class="k">return</span> <span class="f">addToCart</span>(prev, formData);             <span class="c">// if it fails, React drops the +1</span>
+  }, { ok: <span class="n">true</span> });
+
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">action</span>={formAction}&gt;
+      <span class="t">&lt;input</span> <span class="a">type</span>=<span class="s">&quot;hidden&quot;</span> <span class="a">name</span>=<span class="s">&quot;productId&quot;</span> <span class="a">value</span>={productId} /&gt;
+      <span class="t">&lt;span</span>&gt;Cart: {optimisticCount}<span class="t">&lt;/span</span>&gt;
+      <span class="t">&lt;SubmitButton</span> /&gt;
+      {!state.ok &amp;&amp; <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{state.error}<span class="t">&lt;/p</span>&gt;}
+    <span class="t">&lt;/form</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>The Server Action gets the user from the session, so nobody can add items to someone else's cart by editing the form.</p><p>If the idempotency key was already handled, it returns early, so a double submit or retry never adds a second item.</p><p>Expected failures like 'sold out' are returned as a result, not thrown, so the client can show a friendly message.</p><p><code>useOptimistic</code> adds 1 to the displayed count straight away. When the action finishes, React shows the real <code>count</code> again, which is higher on success and unchanged on failure.</p><p><code>SubmitButton</code> uses <code>useFormStatus</code> to disable itself while the form is pending.</p><p>The idempotency key is created inside the action, once per click. Creating it during render would give different values on the server and in the browser and cause a hydration mismatch. A network retry of the same request still carries the same key.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Idempotency key stops double adds</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> processed = <span class="k">new</span> <span class="f">Set</span>();
+<span class="k">let</span> cartQty = <span class="n">0</span>;
+<span class="k">function</span> <span class="f">addToCart</span>(requestId) {
+  <span class="k">if</span> (processed.<span class="f">has</span>(requestId)) <span class="k">return</span> <span class="s">'duplicate ignored'</span>;
+  processed.<span class="f">add</span>(requestId);
+  cartQty++;
+  <span class="k">return</span> <span class="s">'added'</span>;
+}
+console.<span class="f">log</span>(<span class="f">addToCart</span>(<span class="s">'req-1'</span>));
+console.<span class="f">log</span>(<span class="f">addToCart</span>(<span class="s">'req-1'</span>)); <span class="c">// double click resent the same request</span>
+console.<span class="f">log</span>(<span class="f">addToCart</span>(<span class="s">'req-2'</span>)); <span class="c">// a genuinely new click</span>
+console.<span class="f">log</span>(<span class="s">'quantity:'</span>, cartQty);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>added
+duplicate ignored
+added
+quantity: 2</samp></pre>
+    <div class="notes"><p>In production the processed keys live in a shared store such as Redis, with an expiry of a few minutes.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/optimistic-add-to-cart-server-actions">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Where did my rollback code go?</h4><p><b>Task:</b> A teammate asks where to write the code that puts the count back when the action fails. What do you tell them?</p>
+      <details><summary>Show a hint</summary><p>What does useOptimistic show after the transition ends?</p></details><details><summary>Show the answer</summary><p>You do not write it. When the action finishes, React shows the real state again. If the server did not change the cart, the count is simply back to where it was. You only need to show a message.</p></details></div><div class="exercise"><h4>Exercise 2: Why is disabling the button not enough?</h4><p><b>Task:</b> The button is disabled while pending, yet the logs show duplicate adds from mobile users. Why?</p>
+      <details><summary>Show a hint</summary><p>What else can repeat a request?</p></details><details><summary>Show the answer</summary><p>Network retries, a slow connection or a page reload can resend the request. Only a server-side idempotency key makes repeats harmless.</p></details></div><div class="exercise"><h4>Exercise 3: Security check</h4><p><b>Task:</b> The form sends <code>userId</code> as a hidden field and the action uses it. What is the problem?</p>
+      <details><summary>Show a hint</summary><p>Can users edit hidden fields?</p></details><details><summary>Show the answer</summary><p>Anyone can change it and add items to another user's cart. Read the user from the session on the server.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You must write manual rollback code with useOptimistic.</p><p><b>Reality:</b> React stops showing the optimistic value when the action finishes, so it rolls back automatically.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Disabling the button fully prevents duplicate adds.</p><p><b>Reality:</b> Retries and slow networks can still resend. Use a server-side idempotency key.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Server Actions are private because they live in my code.</p><p><b>Reality:</b> They are public endpoints. Authenticate and validate inside them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Optimistic UI is always better.</p><p><b>Reality:</b> Not for payments or actions that often fail; there, an honest pending state is better.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The optimistic value is the new truth.</p><p><b>Reality:</b> The server is the truth. Revalidate after each action so the UI shows real data.</p></div><h3>Mistakes to avoid</h3><ul><li>Taking the user id from form data instead of the session.</li><li>Silently rolling back with no message.</li><li>Forgetting to revalidate the cart after the action.</li><li>Using 'add one' operations sent in parallel with no ordering.</li><li>Throwing for expected errors instead of returning a result.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Optimistic UI shows the result immediately because Add to Cart almost always succeeds. In React 19 I keep the real cart count from the server and use useOptimistic to show the count plus one while a Server Action saves the item. The action reads the user from the session, validates stock and calls revalidateTag so the real cart is re-read. If it fails, React drops the optimistic value when the transition ends, so I only need to show why, which I do by returning an error result and reading it with useActionState. For double submits I disable the button with useFormStatus, but the real protection is an idempotency key that the server remembers, because retries can always resend. Next.js sends Server Actions one at a time, which avoids most ordering problems; with my own parallel endpoints I use sequence numbers or set-quantity operations. I measure click-to-update time and rollback rate.</p><p>End with the principle: show the guess instantly, but let the server decide.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why return errors instead of throwing?</summary><p>Expected problems like out of stock are normal outcomes. Returning them lets the UI show a message; throwing would hit an error boundary.</p></details><details><summary>Does the form work without JavaScript?</summary><p>Yes. A form whose action is a Server Action submits normally before hydration, which is called progressive enhancement.</p></details><details><summary>How long should idempotency keys be stored?</summary><p>Long enough to cover retries, typically minutes to a day, with automatic expiry.</p></details><details><summary>When would you not use optimistic UI?</summary><p>For payments, irreversible actions, or actions with high failure rates.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does useOptimistic show while an action is running?</summary><h4>Answer</h4><p>A temporary value computed from the real state and your update function.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What happens to the optimistic value if the Server Action fails?</summary><h4>Answer</h4><p>React stops showing it when the action ends, so the display returns to the real state.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which hook lets a submit button know its form is pending?</summary><h4>Answer</h4><p><code>useFormStatus</code> (from react-dom).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What makes repeated requests harmless on the server?</summary><h4>Answer</h4><p>An idempotency key that the server remembers.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Where should a Server Action get the user id from?</summary><h4>Answer</h4><p>The session on the server, never from form data.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which function refreshes the cached cart after a change?</summary><h4>Answer</h4><p><code>updateTag('cart')</code> (or <code>revalidatePath</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>useOptimistic shows a preview; the server stays the source of truth.</li><li>Rollback is automatic; always show a message saying why.</li><li>Prevent double adds with pending state and, crucially, a server idempotency key.</li><li>Treat Server Actions as public endpoints: authenticate and validate.</li><li>Revalidate after every action so the preview is replaced by real data.</li><li>Avoid parallel 'add one' requests; use sequence numbers or set-quantity operations.</li></ul><p><b>The one rule to remember:</b> Show the guess now, let the server decide, and make repeats harmless.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li><li><a href="../react/gssp-to-app-router.html">Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a> <span class="tag Hard">Hard</span></li><li><a href="../react/zustand-cross-user-ssr-leak.html">A Zustand store showed one customer another customer's cart</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/optimistic-add-to-cart-server-actions">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/gssp-to-app-router.html"><small>Previous</small>Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a><a class="next" href="../react/lighthouse-ci-pipeline.html"><small>Next</small>Build a Lighthouse CI pipeline engineers trust instead of ignoring</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

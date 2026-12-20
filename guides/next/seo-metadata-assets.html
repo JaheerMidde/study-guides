@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>SEO, metadata and assets in Next.js: metadata API, images, fonts and scripts · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/seo-metadata-assets">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">seo-metadata-assets</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">seo-metadata-assets</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/seo">seo</a><a class="tag chip concept-chip" href="../../index.html#/tag/metadata">metadata</a><a class="tag chip concept-chip" href="../../index.html#/tag/next%2Fimage">next/image</a><a class="tag chip concept-chip" href="../../index.html#/tag/next%2Ffont">next/font</a><a class="tag chip concept-chip" href="../../index.html#/tag/next%2Fscript">next/script</a><a class="tag chip concept-chip" href="../../index.html#/tag/core-web-vitals">core web vitals</a></p>
+  <h1>SEO, metadata and assets in Next.js: metadata API, images, fonts and scripts</h1>
+  <p class="lede">You will be able to set page titles, descriptions, social previews, canonical URLs, sitemaps and robots rules with the Next.js Metadata API, and use <code>next/image</code>, <code>next/font</code> and <code>next/script</code> so pages are found by search engines and load quickly without layout jumps.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you set a different title and description for every product page?</li><li>What does <code>next/image</code> do for you, and what must you provide?</li><li>Why use <code>next/font</code> instead of a Google Fonts link?</li><li>How do you load a third-party script without slowing the page down?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see that you connect SEO with performance. Explain how metadata is defined per route (static or generated from data), then how the built-in image, font and script components protect Core Web Vitals, which also affect search ranking.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>SEO</dt><dd>Search engine optimisation: making pages easy for search engines to find, understand and rank.</dd></div><div><dt>Metadata</dt><dd>Information about a page in the <code>&lt;head&gt;</code>: title, description, social preview images, canonical URL and so on.</dd></div><div><dt>metadata export</dt><dd><code>export const metadata = { title: '...', description: '...' }</code> in a layout or page, for fixed values.</dd></div><div><dt>generateMetadata</dt><dd>An async function in a page that builds metadata from data, such as the product name, for dynamic routes.</dd></div><div><dt>Title template</dt><dd>A pattern in a layout, like <code>'%s | My Shop'</code>, applied to child page titles.</dd></div><div><dt>Open Graph</dt><dd>Tags that control how a link looks when shared on social media and chat apps (title, description, image).</dd></div><div><dt>Canonical URL</dt><dd>The one official URL for a page, so search engines do not treat copies (with tracking parameters, for example) as duplicates.</dd></div><div><dt>sitemap.js / robots.js</dt><dd>Special files that generate <code>/sitemap.xml</code> (the list of pages to index) and <code>/robots.txt</code> (crawler rules).</dd></div><div><dt>next/image</dt><dd>An image component that serves resized, modern-format images, lazy-loads below-the-fold images and reserves space to prevent layout shift.</dd></div><div><dt>next/font</dt><dd>Loads fonts at build time and serves them from your own domain, with fallback sizing that avoids layout shift.</dd></div><div><dt>next/script</dt><dd>A script component with loading strategies, such as loading analytics after the page is interactive.</dd></div><div><dt>Structured data (JSON-LD)</dt><dd>A script tag describing the page in a standard format (product, price, rating) so search engines can show rich results.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A well-labelled shop window</h4><p>Metadata is the sign above the shop and the label on each product, telling passers-by (search engines) what is inside. next/image is a window display that shows the right size picture for each viewer. next/font is having your own sign paint instead of borrowing it from across town. next/script is letting the cleaners in after opening, not blocking the door.</p>
+    <ul><li><b>Title and description</b> The shop sign and product label.</li><li><b>Open Graph image</b> The photo used when someone shares your shop with a friend.</li><li><b>next/image</b> Displays sized to each viewer, with space reserved before they arrive.</li><li><b>next/script lazyOnload</b> Cleaners coming in once customers are already shopping.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Set defaults and a title template in the root layout<small>metadata per route</small></div><div><b>2</b> Static pages: export metadata; dynamic pages: generateMetadata from data<small>generateMetadata</small></div><div><b>3</b> Add canonical URLs, Open Graph images, sitemap and robots<small>canonical and OG</small></div><div><b>4</b> Use next/image with sizes, and preload only the main (LCP) image<small>next/image</small></div><div><b>5</b> Load fonts with next/font and third-party scripts with next/script strategies<small>next/font and next/script</small></div></div>
+    <figcaption>Define metadata in layouts and pages, using <code>generateMetadata</code> for data-driven routes, and add canonical URLs, social images, a sitemap and robots rules. Use <code>next/image</code> (with sizes, and preload only the main image), <code>next/font</code> for self-hosted fonts without layout shift, and <code>next/script</code> to load third-party scripts later.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Search engines and social apps read the <code>&lt;head&gt;</code> of your HTML. In the App Router you do not write <code>&lt;head&gt;</code> by hand. Instead, a layout or page exports <code>metadata</code> for fixed values, or an async <code>generateMetadata</code> function when values come from data, such as a product's name and image. Next.js merges metadata from the root layout down to the page, so you can set site-wide defaults and a title template (<code>'%s | My Shop'</code>) once, and each page only provides its own part. Special files add more: <code>opengraph-image.js</code> can generate share images, <code>sitemap.js</code> builds <code>/sitemap.xml</code>, and <code>robots.js</code> builds <code>/robots.txt</code>.</p><p>SEO is not only tags. Google also uses Core Web Vitals, and images, fonts and scripts are the usual culprits. <code>next/image</code> resizes images and serves modern formats like WebP or AVIF, lazy-loads images below the fold, and needs width and height (or <code>fill</code> with a sized parent) so the browser reserves space and the layout does not jump. Give it a <code>sizes</code> attribute so phones do not download desktop-sized images, and mark only the main above-the-fold image to load early (<code>priority</code>, renamed <code>preload</code> in Next.js 16), which helps LCP.</p><p>Fonts loaded from Google's servers cost an extra connection and often cause text to jump when the real font arrives. <code>next/font</code> downloads the font at build time, serves it from your own domain and adjusts the fallback font's size so the switch barely moves anything. For third-party scripts such as analytics or chat widgets, <code>next/script</code> lets you choose when they load: <code>afterInteractive</code> (the default) for scripts needed soon, and <code>lazyOnload</code> for things like chat that can wait until the browser is idle, keeping the main thread free while the page loads.</p><h3>Step 1: Set site-wide defaults in the root layout</h3>
+      <p><b>What:</b> <code>export const metadata = { metadataBase: new URL('https://shop.example'), title: { default: 'My Shop', template: '%s | My Shop' }, description: 'Laptops and accessories' }</code>. <b>Why:</b> <code>metadataBase</code> lets you write relative image and canonical URLs elsewhere.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>This is how a title template combines with each page's title:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> template = <span class="s">'%s | My Shop'</span>;
+<span class="k">const</span> fallback = <span class="s">'My Shop'</span>;
+<span class="k">const</span> pageTitle = (title) =&gt; (title ? template.<span class="f">replace</span>(<span class="s">'%s'</span>, title) : fallback);
+console.<span class="f">log</span>(<span class="f">pageTitle</span>(<span class="s">'MacBook Air 13'</span>));
+console.<span class="f">log</span>(<span class="f">pageTitle</span>(<span class="n">undefined</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">MacBook Air 13 | My Shop
+My Shop</pre><p>Pages set only their own part; the layout's template adds the site name, and the default covers pages with no title.</p></div>
+  <h3>Step 2: Generate metadata for dynamic pages</h3>
+      <p><b>What:</b> In <code>app/laptops/[id]/page.js</code>: <code>export async function generateMetadata({ params }) { const { id } = await params; const laptop = await getLaptop(id); return { title: laptop.name, description: laptop.summary, alternates: { canonical: '/laptops/' + id }, openGraph: { images: [laptop.image] } }; }</code>. <b>Why:</b> Requests made here and in the page are deduplicated, so loading the product twice does not hit the database twice when you use fetch or React cache().</p>
+      
+  
+  
+  
+  <h4>Where metadata comes from</h4><div class="scroll" tabindex="0" role="region" aria-label="Where metadata comes from"><table>
+  <thead><tr><th scope="col">Need</th><th scope="col">How</th></tr></thead>
+  <tbody><tr><th scope="row">Same title for a fixed page</th><td><code>export const metadata = { title: 'About' }</code></td></tr><tr><th scope="row">Title from data</th><td><code>export async function generateMetadata({ params })</code></td></tr><tr><th scope="row">Site name on every page</th><td>Title template in the root layout</td></tr><tr><th scope="row">Social share image</th><td><code>openGraph.images</code> or <code>opengraph-image.js</code></td></tr><tr><th scope="row">Sitemap and robots</th><td><code>app/sitemap.js</code>, <code>app/robots.js</code></td></tr></tbody></table></div>
+  <p>Metadata can only be exported from Server Components (layouts and pages).</p><h3>Step 3: Add sitemap, robots and structured data</h3>
+      <p><b>What:</b> <code>app/sitemap.js</code> returns a list of <code>{ url, lastModified }</code>; <code>app/robots.js</code> returns rules and the sitemap URL. For products, render a <code>&lt;script type=&quot;application/ld+json&quot;&gt;</code> with name, price and rating. <b>Why:</b> Structured data can earn rich results such as star ratings and prices in search.</p>
+      
+  
+  
+  
+  <h3>Step 4: Use next/image correctly</h3>
+      <p><b>What:</b> <code>&lt;Image src={laptop.image} alt={laptop.name} width={800} height={600} sizes=&quot;(max-width: 768px) 100vw, 50vw&quot; preload fetchPriority=&quot;high&quot; /&gt;</code> for the main product image; leave other images lazy (the default). <b>Why:</b> Always write meaningful <code>alt</code> text: it helps accessibility and image search.</p>
+      
+  
+  
+  
+  <h4>Built-in components and the Core Web Vital they protect</h4><div class="scroll" tabindex="0" role="region" aria-label="Built-in components and the Core Web Vital they protect"><table>
+  <thead><tr><th scope="col">Component</th><th scope="col">What it does</th><th scope="col">Helps</th></tr></thead>
+  <tbody><tr><th scope="row">next/image</th><td>Resizes, modern formats, lazy loading, reserved space</td><td>LCP and CLS</td></tr><tr><th scope="row">next/font</th><td>Self-hosted fonts, fallback size adjustment</td><td>CLS and LCP</td></tr><tr><th scope="row">next/script</th><td>Load scripts after interactive or when idle</td><td>INP and LCP</td></tr></tbody></table></div>
+  <p>Preload only the single main image; preloading many images slows the important one.</p><h3>Step 5: Load fonts with next/font</h3>
+      <p><b>What:</b> <code>import { Inter } from 'next/font/google'; const inter = Inter({ subsets: ['latin'], display: 'swap' });</code> and put <code>inter.className</code> on <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code>. <b>Why:</b> No request to Google at runtime, and almost no layout shift when the font loads.</p>
+      
+  
+  
+  
+  <h3>Step 6: Load third-party scripts with a strategy</h3>
+      <p><b>What:</b> <code>&lt;Script src=&quot;https://chat.example/widget.js&quot; strategy=&quot;lazyOnload&quot; /&gt;</code> for a chat widget; <code>strategy=&quot;afterInteractive&quot;</code> for analytics you need soon. Avoid <code>beforeInteractive</code> except for scripts that truly must run first, such as consent managers. <b>Why:</b> Check the result with Lighthouse and field Core Web Vitals; scripts are a common cause of poor INP.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Pages with correct titles, descriptions, social previews and indexing rules, which also load fast and stay stable, both of which help search ranking and users.</p><p><b>What it does not:</b> Metadata does not guarantee ranking. Useful content, good performance and links matter; the Metadata API just makes sure search engines read your pages correctly.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Automated checks for titles, canonicals and sitemaps</h3><p>Once you're comfortable with the API, automate checks: a test that every public route has a unique title, description and canonical URL, and that sitemap URLs return 200.</p><h3>Per-product Open Graph images</h3><p>Generate Open Graph images per product with <code>opengraph-image.js</code>, so shared links always look right without manual design work.</p><h3>Governing third-party scripts</h3><p>Govern third-party scripts: keep a list of approved scripts with owners and strategies, and measure their cost on INP before adding new ones.</p><h3>hreflang and canonicals for international sites</h3><p>Watch internationalised sites: use <code>alternates.languages</code> (hreflang) so search engines show the right language version, and keep canonical URLs consistent.</p><h3>Audit one product page</h3><ul><li><b>View source.</b> Unique title, description, canonical and og:image present.</li><li><b>Main image.</b> next/image with sizes and early loading.</li><li><b>Scripts.</b> Chat and marketing scripts use lazyOnload or afterInteractive.</li></ul>
+  <h4>SEO and asset problems</h4><div class="scroll" tabindex="0" role="region" aria-label="SEO and asset problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Every page has the same title</th><td>Only root metadata set</td><td>generateMetadata per dynamic page</td></tr><tr><th scope="row">Duplicate pages in search</th><td>No canonical URL</td><td>alternates.canonical</td></tr><tr><th scope="row">Ugly link previews</th><td>Missing Open Graph image</td><td>openGraph.images or opengraph-image.js</td></tr><tr><th scope="row">Layout jumps as images load</th><td>No width/height or sized parent</td><td>Provide dimensions or fill with sizes</td></tr><tr><th scope="row">Slow LCP</th><td>Main image lazy-loaded or oversized</td><td>Load it early, set sizes</td></tr><tr><th scope="row">Poor INP</th><td>Heavy third-party scripts during load</td><td>next/script lazyOnload or afterInteractive</td></tr></tbody></table></div>
+  <p>SEO problems are often performance problems in disguise.</p>
+  
+  <h3>Metadata rules</h3><ul><li><b>Server only.</b> metadata and generateMetadata work in Server Components.</li><li><b>Merging.</b> Child pages override parent fields; templates apply to children.</li></ul>
+  <h3>What to measure</h3><ul><li>Search Console: indexed pages, rich result status.</li><li>Field LCP, CLS and INP for key templates.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> pages = [{ url: <span class="s">'/laptops/p1'</span>, title: <span class="s">'MacBook Air'</span> }, { url: <span class="s">'/laptops/p2'</span>, title: <span class="s">'MacBook Air'</span> }];
+<span class="k">const</span> titles = pages.<span class="f">map</span>((p) =&gt; p.title);
+console.<span class="f">log</span>(<span class="s">'duplicate titles:'</span>, titles.length - <span class="k">new</span> <span class="f">Set</span>(titles).size);</code></pre></div><p><b>You should see:</b> <code>duplicate titles: 1</code>. A simple automated check catches pages missing their own metadata.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer covers route-level and data-driven metadata with templates, canonicals, social images, sitemap, robots and structured data, and explains how next/image, next/font and next/script protect Core Web Vitals.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://nextjs.org/docs/app/getting-started/metadata-and-og-images" target="_blank" rel="noopener noreferrer">Next.js Docs: Metadata and OG images</a></li><li><a href="https://nextjs.org/docs/app/getting-started/images" target="_blank" rel="noopener noreferrer">Next.js Docs: Image Optimization</a></li><li><a href="https://nextjs.org/docs/app/getting-started/fonts" target="_blank" rel="noopener noreferrer">Next.js Docs: Font Optimization</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>How the title template works, in a tiny model:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Metadata, next/image, next/font, next/script, JSON-LD and a sitemap</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/layout.js — defaults, template and font</span>
+<span class="k">import</span> { Inter } <span class="k">from</span> <span class="s">'next/font/google'</span>;
+<span class="k">const</span> inter = <span class="f">Inter</span>({ subsets: [<span class="s">'latin'</span>], display: <span class="s">'swap'</span> });
+
+<span class="k">export</span> <span class="k">const</span> metadata = {
+  metadataBase: <span class="k">new</span> <span class="f">URL</span>(<span class="s">'https://shop.example'</span>),
+  title: { <span class="k">default</span>: <span class="s">'My Shop'</span>, template: <span class="s">'%s | My Shop'</span> },
+  description: <span class="s">'Laptops and accessories, delivered fast.'</span>,
+};
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">RootLayout</span>({ children }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">&quot;en&quot;</span> <span class="a">className</span>={inter.className}&gt;
+      <span class="t">&lt;body</span>&gt;{children}<span class="t">&lt;/body</span>&gt;
+    <span class="t">&lt;/html</span>&gt;
+  );
+}
+
+<span class="c">// app/laptops/[id]/page.js — data-driven metadata, image and structured data</span>
+<span class="k">import</span> Image <span class="k">from</span> <span class="s">'next/image'</span>;
+<span class="k">import</span> Script <span class="k">from</span> <span class="s">'next/script'</span>;
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">generateMetadata</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="k">const</span> laptop = <span class="k">await</span> <span class="f">getLaptop</span>(id);
+  <span class="k">return</span> {
+    title: laptop.name,                                   <span class="c">// &quot;MacBook Air 13 | My Shop&quot;</span>
+    description: laptop.summary,
+    alternates: { canonical: <span class="s">`/laptops/${id}`</span> },
+    openGraph: { images: [{ url: laptop.image, width: <span class="n">1200</span>, height: <span class="n">630</span> }] },
+  };
+}
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">LaptopPage</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="k">const</span> laptop = <span class="k">await</span> <span class="f">getLaptop</span>(id);
+  <span class="k">const</span> jsonLd = {
+    <span class="s">'@context'</span>: <span class="s">'https://schema.org'</span>,
+    <span class="s">'@type'</span>: <span class="s">'Product'</span>,
+    name: laptop.name,
+    offers: { <span class="s">'@type'</span>: <span class="s">'Offer'</span>, price: laptop.price, priceCurrency: <span class="s">'USD'</span> },
+  };
+  <span class="k">return</span> (
+    <span class="t">&lt;main</span>&gt;
+      <span class="t">&lt;h1</span>&gt;{laptop.name}<span class="t">&lt;/h1</span>&gt;
+      <span class="t">&lt;Image</span>
+        <span class="a">src</span>={laptop.image}
+        <span class="a">alt</span>={laptop.name}
+        <span class="a">width</span>={<span class="n">800</span>}
+        <span class="a">height</span>={<span class="n">600</span>}
+        <span class="a">sizes</span>=<span class="s">&quot;(max-width: 768px) 100vw, 50vw&quot;</span>
+        preload                                           <span class="c">// main LCP image only (called priority before Next.js 16)</span>
+        <span class="a">fetchPriority</span>=<span class="s">&quot;high&quot;</span>
+      /&gt;
+      <span class="t">&lt;script</span> <span class="a">type</span>=<span class="s">&quot;application/ld+json&quot;</span> <span class="a">dangerouslySetInnerHTML</span>={{ __html: JSON.<span class="f">stringify</span>(jsonLd) }} /&gt;
+      <span class="t">&lt;Script</span> <span class="a">src</span>=<span class="s">&quot;https://chat.example/widget.js&quot;</span> <span class="a">strategy</span>=<span class="s">&quot;lazyOnload&quot;</span> /&gt;
+    <span class="t">&lt;/main</span>&gt;
+  );
+}
+
+<span class="c">// app/sitemap.js</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">sitemap</span>() {
+  <span class="k">const</span> laptops = <span class="k">await</span> <span class="f">getAllLaptops</span>();
+  <span class="k">return</span> laptops.<span class="f">map</span>((l) =&gt; ({ url: <span class="s">`https://shop.example/laptops/${l.id}`</span>, lastModified: l.updatedAt }));
+}</code></pre></div>
+    
+    <div class="notes"><p>The root layout sets <code>metadataBase</code>, a default title and a template, and applies the <code>next/font</code> class so text uses a self-hosted font.</p><p><code>generateMetadata</code> builds the product's title, description, canonical URL and social image from data; the template turns the title into 'MacBook Air 13 | My Shop'.</p><p>The main product image uses <code>next/image</code> with dimensions, <code>sizes</code> and early loading, which protects LCP and CLS.</p><p>A JSON-LD script describes the product and price for rich search results.</p><p>The chat widget loads with <code>lazyOnload</code>, so it does not compete with the page's first load.</p><p><code>sitemap.js</code> generates <code>/sitemap.xml</code> from the product list.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Title template plus page title</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> template = <span class="s">'%s | My Shop'</span>;
+<span class="k">const</span> fallback = <span class="s">'My Shop'</span>;
+<span class="k">const</span> pageTitle = (title) =&gt; (title ? template.<span class="f">replace</span>(<span class="s">'%s'</span>, title) : fallback);
+console.<span class="f">log</span>(<span class="f">pageTitle</span>(<span class="s">'MacBook Air 13'</span>));
+console.<span class="f">log</span>(<span class="f">pageTitle</span>(<span class="n">undefined</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>MacBook Air 13 | My Shop
+My Shop</samp></pre>
+    <div class="notes"><p>Next.js applies the template from the nearest layout to each child page's title.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/seo-metadata-assets">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Unique titles</h4><p><b>Task:</b> Every product page shows 'My Shop' as its title. How do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Metadata from data.</p></details><details><summary>Show the answer</summary><p>Add <code>generateMetadata</code> to the product page returning <code>{ title: laptop.name }</code>; the layout's template adds the site name.</p></details></div><div class="exercise"><h4>Exercise 2: Image causes layout shift</h4><p><b>Task:</b> A hero image pushes content down when it loads. What is missing?</p>
+      <details><summary>Show a hint</summary><p>How does the browser know the space to reserve?</p></details><details><summary>Show the answer</summary><p>Width and height (or <code>fill</code> inside a parent with a fixed size and a <code>sizes</code> attribute) on next/image.</p></details></div><div class="exercise"><h4>Exercise 3: Chat widget slows the page</h4><p><b>Task:</b> A chat widget script is added in the root layout and INP is poor. What do you change?</p>
+      <details><summary>Show a hint</summary><p>When does the chat need to load?</p></details><details><summary>Show the answer</summary><p>Use <code>&lt;Script strategy=&quot;lazyOnload&quot;&gt;</code> so it loads when the browser is idle, after the page is interactive.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You write the head tag by hand in the App Router.</p><p><b>Reality:</b> Use the metadata export or generateMetadata; Next.js renders the head.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> next/image makes every image load early.</p><p><b>Reality:</b> It lazy-loads by default; mark only the main image to load early.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Linking Google Fonts directly is just as fast.</p><p><b>Reality:</b> It adds connections and layout shift; next/font self-hosts and adjusts fallbacks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Metadata can be set in Client Components.</p><p><b>Reality:</b> metadata and generateMetadata only work in Server Components.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> SEO is only about tags.</p><p><b>Reality:</b> Core Web Vitals and content quality matter too.</p></div><h3>Mistakes to avoid</h3><ul><li>Same title and description on every dynamic page.</li><li>Missing canonical URLs on pages reachable with query parameters.</li><li>Images without dimensions or sizes.</li><li>Marking many images to load early.</li><li>Loading chat and marketing scripts before the page is interactive.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>In the App Router, metadata is defined per route. The root layout sets metadataBase, defaults and a title template like '%s | My Shop'; static pages export metadata, and dynamic pages use generateMetadata to build the title, description, canonical URL and Open Graph image from data. Special files generate sitemap.xml, robots.txt and share images, and I add JSON-LD for products. Because Core Web Vitals affect ranking, I use next/image with width and height or fill and sizes so space is reserved and phones get smaller images, lazy loading by default and early loading only for the main LCP image. next/font self-hosts fonts at build time and sizes the fallback to avoid layout shift, and next/script loads third-party scripts afterInteractive or lazyOnload so they do not block the page. I verify with view source, Search Console and field Web Vitals.</p><p>Close with: correct metadata gets you read properly; fast, stable pages help you rank and keep users.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do metadata objects merge?</summary><p>From the root layout down; child fields override parent fields, and title templates apply to children.</p></details><details><summary>Can generateMetadata and the page share a data request?</summary><p>Yes; fetch requests are memoised within a render, and React cache() does the same for other functions.</p></details><details><summary>What is metadataBase for?</summary><p>It provides the base URL so relative URLs in metadata (images, canonical) become absolute.</p></details><details><summary>When is beforeInteractive appropriate?</summary><p>Rarely, for scripts that must run before hydration, such as consent management or bot detection.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How do you set a product-specific title?</summary><h4>Answer</h4><p>Export generateMetadata from the product page and return the title from data.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What must next/image know to prevent layout shift?</summary><h4>Answer</h4><p>The image's width and height, or fill inside a sized parent.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which file generates /sitemap.xml?</summary><h4>Answer</h4><p>app/sitemap.js.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does next/font reduce layout shift?</summary><h4>Answer</h4><p>It self-hosts the font and adjusts the fallback font's size to match.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which next/script strategy suits a chat widget?</summary><h4>Answer</h4><p>lazyOnload.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does a canonical URL tell search engines?</summary><h4>Answer</h4><p>Which URL is the official version of the page.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Metadata per route: export metadata or generateMetadata; templates in layouts.</li><li>Add canonicals, Open Graph images, sitemap, robots and structured data.</li><li>next/image with dimensions and sizes; load only the main image early.</li><li>next/font for self-hosted fonts; next/script strategies for third-party scripts.</li><li>Metadata only in Server Components.</li><li>Measure with Search Console and field Core Web Vitals.</li></ul><p><b>The one rule to remember:</b> Label every page clearly, and keep it fast and still while it loads.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../react/lcp-38s-nextjs-pdp.html">Break down and fix a 3.8 s LCP on a Next.js App Router product page</a> <span class="tag Hard">Hard</span></li><li><a href="../react/tame-third-party-scripts.html">Third-party scripts own 60% of main-thread time: tame them without losing the business</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/next-js">Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/seo-metadata-assets">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/server-actions-route-handlers.html"><small>Previous</small>Server Actions and Route Handlers: mutations, forms, validation and when to use which</a><a class="next" href="../next/caching-revalidation-next16.html"><small>Next</small>Caching and revalidation in Next.js 16: what is cached, where, for how long and how to invalidate</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

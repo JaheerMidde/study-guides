@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Semantic HTML5 landmarks, and button vs clickable div · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/semantic-html-landmarks">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">semantic-html-landmarks</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">semantic-html-landmarks</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/html">html</a><a class="tag chip concept-chip" href="../../index.html#/tag/semantics">semantics</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/landmarks">landmarks</a><a class="tag chip concept-chip" href="../../index.html#/tag/buttons">buttons</a></p>
+  <h1>Semantic HTML5 landmarks, and button vs clickable div</h1>
+  <p class="lede">You will be able to explain what 'semantic HTML' means, use landmark elements such as <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code> and <code>&lt;footer&gt;</code> to give a page a clear structure, and explain why a real <code>&lt;button&gt;</code> is better than a <code>&lt;div onClick&gt;</code> for keyboard users, screen reader users and everyone else.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does semantic HTML mean, and why does it matter?</li><li>Which landmark elements would you use for a typical page layout?</li><li>What does a <code>&lt;button&gt;</code> give you that a <code>&lt;div onClick&gt;</code> does not?</li><li>When should you use a link and when a button?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a foundations question that tells interviewers whether you build accessible interfaces by default. Explain that the right element gives you behaviour and meaning for free, list the main landmarks, and walk through everything a clickable div is missing.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Semantic HTML</dt><dd>Using the element that describes what the content is (a heading, a list, a button), not just how it looks.</dd></div><div><dt>Landmark</dt><dd>An element that marks a major region of the page, such as navigation or main content, so assistive technology can jump between regions.</dd></div><div><dt>Screen reader</dt><dd>Software that reads the page aloud for blind and low-vision users, and lets them navigate by headings, landmarks and links.</dd></div><div><dt>Accessibility tree</dt><dd>The browser's description of the page for assistive technology: each element's role, name and state.</dd></div><div><dt>Role</dt><dd>What an element is for, such as button, link, navigation or heading. Native elements have roles built in.</dd></div><div><dt>Accessible name</dt><dd>The text assistive technology announces for an element, usually its visible text or an <code>aria-label</code>.</dd></div><div><dt>Focusable</dt><dd>An element that can receive keyboard focus with Tab. Buttons, links and form fields are focusable by default; divs are not.</dd></div><div><dt>Keyboard activation</dt><dd>Pressing Enter or Space on a focused button runs it. A div does not respond to these keys unless you code it.</dd></div><div><dt>ARIA</dt><dd>Attributes like <code>role</code> and <code>aria-label</code> that add accessibility information. The first rule of ARIA: use a native element instead when one exists.</dd></div><div><dt>&lt;main&gt;</dt><dd>The landmark for the page's main content. There should be one visible <code>&lt;main&gt;</code> per page.</dd></div><div><dt>&lt;nav&gt;</dt><dd>The landmark for a major group of navigation links, such as the site menu.</dd></div><div><dt>Heading hierarchy</dt><dd>Using <code>&lt;h1&gt;</code> to <code>&lt;h6&gt;</code> in order to outline the page, so users can skim and jump by heading.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Labelled rooms and real door handles</h4><p>A building with signs on every room (Reception, Kitchen, Exit) is easy to navigate even with your eyes closed if someone reads the signs to you. Landmarks are those signs. A <code>&lt;button&gt;</code> is a real door handle: you can find it, grab it and use it in the standard way. A clickable div is a painting of a handle: it looks right, but you cannot reach it with a keyboard and a screen reader does not know it is a handle.</p>
+    <ul><li><b>Landmarks</b> Signs on each room of the building.</li><li><b>Heading levels</b> The floor plan's titles and subtitles.</li><li><b>&lt;button&gt;</b> A real handle that works with any hand: mouse, keyboard or voice.</li><li><b>&lt;div onClick&gt;</b> A painted handle: looks right, does not work for many people.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Mark page regions with header, nav, main, aside and footer<small>right element</small></div><div><b>2</b> Outline content with headings in order<small>landmarks</small></div><div><b>3</b> Use button for actions and a for navigation<small>headings</small></div><div><b>4</b> Reach for ARIA only when no native element fits<small>button for actions</small></div><div><b>5</b> Test with the keyboard and a screen reader<small>link for navigation</small></div></div>
+    <figcaption>Use elements for what they mean: landmarks such as header, nav, main and footer for page regions, headings in order, <code>&lt;button&gt;</code> for actions and <code>&lt;a href&gt;</code> for navigation. Native elements give you focus, keyboard support, roles and names for free; a clickable div gives you none of them.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Semantic HTML means choosing elements for their meaning, not their look. Browsers, search engines and assistive technology such as screen readers read that meaning. If your page has <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;aside&gt;</code> and <code>&lt;footer&gt;</code>, a screen reader user can press a key to jump straight to the main content or the navigation, just like a sighted user glances at the layout. Headings (<code>&lt;h1&gt;</code> to <code>&lt;h6&gt;</code>) in a logical order give a second way to skim. A page built only from <code>&lt;div&gt;</code>s looks fine but is a single unlabelled block to these users.</p><p>The most common real-world mistake is the clickable div: <code>&lt;div class=&quot;btn&quot; onClick={save}&gt;Save&lt;/div&gt;</code>. With a mouse it works. But it is not focusable, so keyboard users cannot reach it with Tab. It does not respond to Enter or Space. A screen reader announces it as plain text, not as a button, so users do not know they can activate it. It is also not disabled properly, not submitted with forms, and voice-control users cannot say 'click Save'. To fix all of that by hand you need <code>role=&quot;button&quot;</code>, <code>tabIndex={0}</code>, key handlers and disabled logic, which is exactly what <code>&lt;button&gt;</code> already does.</p><p>A simple rule decides between button and link. If it takes the user somewhere (another page, another place on this page), it is a link: <code>&lt;a href=&quot;/cart&quot;&gt;</code>. If it does something here (save, open a menu, add to cart), it is a button: <code>&lt;button type=&quot;button&quot;&gt;</code>. Inside forms, remember that a button defaults to <code>type=&quot;submit&quot;</code>, so add <code>type=&quot;button&quot;</code> for buttons that should not submit. Style them however you like with CSS; semantics and looks are separate.</p><h3>Step 1: Lay out the page with landmarks</h3>
+      <p><b>What:</b> Wrap the site header in <code>&lt;header&gt;</code>, the main menu in <code>&lt;nav aria-label=&quot;Main&quot;&gt;</code>, the page content in a single <code>&lt;main&gt;</code>, side content in <code>&lt;aside&gt;</code>, and the bottom area in <code>&lt;footer&gt;</code>. <b>Why:</b> Why: screen reader users can list and jump between these regions; without them, they must listen through everything.</p>
+      
+  
+  
+  
+  <h4>Main landmark elements</h4><div class="scroll" tabindex="0" role="region" aria-label="Main landmark elements"><table>
+  <thead><tr><th scope="col">Element</th><th scope="col">Region</th><th scope="col">Notes</th></tr></thead>
+  <tbody><tr><th scope="row">&lt;header&gt;</th><td>Banner: logo, site title</td><td>Inside an article it is just that article's header</td></tr><tr><th scope="row">&lt;nav&gt;</th><td>Navigation links</td><td>Add aria-label when there is more than one</td></tr><tr><th scope="row">&lt;main&gt;</th><td>Main content</td><td>One per page; target of 'skip to content' links</td></tr><tr><th scope="row">&lt;aside&gt;</th><td>Complementary content</td><td>Related links, filters, ads</td></tr><tr><th scope="row">&lt;footer&gt;</th><td>Content info: copyright, links</td><td>Inside an article it is that article's footer</td></tr><tr><th scope="row">&lt;section&gt; / &lt;article&gt;</th><td>Thematic group / standalone item</td><td>A section with a heading; an article like a product card or post</td></tr></tbody></table></div>
+  <p>Landmarks only help when used for their meaning; one big &lt;section&gt; around everything adds nothing.</p><h3>Step 2: Outline content with headings</h3>
+      <p><b>What:</b> One <code>&lt;h1&gt;</code> describing the page, then <code>&lt;h2&gt;</code> for sections and <code>&lt;h3&gt;</code> for subsections. Do not skip levels to get a smaller font; change the size with CSS instead. <b>Why:</b> Many screen reader users navigate primarily by headings.</p>
+      
+  
+  
+  
+  <h3>Step 3: Use button for actions</h3>
+      <p><b>What:</b> <code>&lt;button type=&quot;button&quot; onClick={openMenu}&gt;Menu&lt;/button&gt;</code>. It is focusable, works with Enter and Space, is announced as a button, and supports <code>disabled</code>. <b>Why:</b> Reset its default styles with CSS if you need a custom look; never change the element to get the look.</p>
+      
+  
+  
+  
+  <h4>Button versus clickable div</h4><div class="scroll" tabindex="0" role="region" aria-label="Button versus clickable div"><table>
+  <thead><tr><th scope="col">Feature</th><th scope="col">&lt;button&gt;</th><th scope="col">&lt;div onClick&gt;</th></tr></thead>
+  <tbody><tr><th scope="row">Reachable with Tab</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Enter and Space activate it</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Announced as a button</th><td>Yes</td><td>No (plain text)</td></tr><tr><th scope="row">disabled attribute</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Submits forms</th><td>Yes (type=submit by default)</td><td>No</td></tr><tr><th scope="row">Voice control 'click Save'</th><td>Works</td><td>Often fails</td></tr></tbody></table></div>
+  <p>Recreating all of this on a div needs role, tabIndex, key handlers and disabled logic. Just use button.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>This small model lists what a div is missing compared with a button:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> button = { focusable: <span class="n">true</span>, enterAndSpace: <span class="n">true</span>, role: <span class="s">'button'</span>, disabledSupport: <span class="n">true</span> };
+<span class="k">const</span> div = { focusable: <span class="n">false</span>, enterAndSpace: <span class="n">false</span>, role: <span class="s">'generic'</span>, disabledSupport: <span class="n">false</span> };
+<span class="k">const</span> missing = Object.<span class="f">keys</span>(button).<span class="f">filter</span>((k) =&gt; button[k] !== div[k]);
+console.<span class="f">log</span>(<span class="s">'a clickable div is missing:'</span>, missing.<span class="f">join</span>(<span class="s">', '</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">a clickable div is missing: focusable, enterAndSpace, role, disabledSupport</pre><p>Each item is something you would have to rebuild by hand; the native button gives them all for free.</p></div>
+  <h3>Step 4: Use links for navigation</h3>
+      <p><b>What:</b> <code>&lt;a href=&quot;/orders&quot;&gt;My orders&lt;/a&gt;</code> (or your framework's Link). Links can be opened in a new tab, bookmarked and are announced as links. <b>Why:</b> A button that navigates, or a link with <code>href=&quot;#&quot;</code> that runs code, confuses users and breaks browser features.</p>
+      
+  
+  
+  
+  <h3>Step 5: Give icon-only controls a name</h3>
+      <p><b>What:</b> <code>&lt;button type=&quot;button&quot; aria-label=&quot;Close dialog&quot;&gt;&lt;XIcon aria-hidden=&quot;true&quot; /&gt;&lt;/button&gt;</code>. The label is what screen readers announce; the icon is hidden from them. <b>Why:</b> Without a name, the button is announced only as 'button', which tells the user nothing.</p>
+      
+  
+  
+  
+  <h3>Step 6: Test with the keyboard and a screen reader</h3>
+      <p><b>What:</b> Unplug the mouse: Tab through the page, make sure focus is visible, and activate every control with Enter or Space. Then try VoiceOver (macOS) or NVDA (Windows) and use the landmarks and headings lists. <b>Why:</b> Lighthouse and axe catch many issues automatically, but only manual testing shows the real experience.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Pages that work for keyboard and screen reader users by default, are easier to navigate, rank better in search, and need less custom JavaScript.</p><p><b>What it does not:</b> Semantic HTML is the foundation, not the whole of accessibility. You still need colour contrast, visible focus, labels for form fields and accessible custom widgets.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Lint rules that catch clickable divs</h3><p>Once you're comfortable with the basics, enforce them: lint rules such as <code>jsx-a11y/no-static-element-interactions</code> and <code>click-events-have-key-events</code> catch clickable divs in code review automatically.</p><h3>Design-system components on native elements</h3><p>Build design-system Button and Link components on the native elements, so product teams cannot accidentally ship div buttons.</p><h3>Automated and manual accessibility testing</h3><p>Add automated accessibility tests (axe in unit or end-to-end tests) to CI, and schedule regular manual screen reader checks of key journeys.</p><h3>Accessibility as a legal requirement</h3><p>Remember legal and business context: accessibility regulations such as the European Accessibility Act (in force from June 2025) make accessible markup a requirement, not a nice-to-have.</p><h3>Two-minute semantics audit</h3><ul><li><b>Landmarks.</b> Does the page have header, nav, main and footer?</li><li><b>Tab through.</b> Can every clickable thing be reached and activated?</li><li><b>Inspect.</b> Any div or span with onClick? Replace it with a button or link.</li></ul>
+  <h4>Semantic HTML problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Semantic HTML problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Keyboard users cannot open the menu</th><td>Menu trigger is a div</td><td>Use &lt;button type=&quot;button&quot;&gt;</td></tr><tr><th scope="row">Screen reader says only 'button'</th><td>Icon-only button without a name</td><td>aria-label on the button, aria-hidden on the icon</td></tr><tr><th scope="row">Form submits when opening a dropdown</th><td>Button inside form without type</td><td>type=&quot;button&quot;</td></tr><tr><th scope="row">Users cannot skip to content</th><td>No &lt;main&gt; or skip link</td><td>Add &lt;main&gt; and a skip link</td></tr><tr><th scope="row">Headings jump from h1 to h4</th><td>Heading chosen for font size</td><td>Use the right level, style with CSS</td></tr></tbody></table></div>
+  <p>Most fixes are simply using the element that already does the job.</p>
+  
+  <h3>Button or link?</h3><ul><li><b>Goes somewhere.</b> &lt;a href&gt; (or framework Link).</li><li><b>Does something here.</b> &lt;button type=&quot;button&quot;&gt;.</li></ul>
+  <h3>What to measure</h3><ul><li>axe or Lighthouse accessibility violations per page.</li><li>Keyboard-only completion of key journeys (checkout, sign-in).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> elements = [<span class="s">'header'</span>, <span class="s">'nav'</span>, <span class="s">'main'</span>, <span class="s">'footer'</span>];
+<span class="k">const</span> found = [<span class="s">'header'</span>, <span class="s">'main'</span>];
+console.<span class="f">log</span>(<span class="s">'missing landmarks:'</span>, elements.<span class="f">filter</span>((e) =&gt; !found.<span class="f">includes</span>(e)).<span class="f">join</span>(<span class="s">', '</span>));</code></pre></div><p><b>You should see:</b> <code>missing landmarks: nav, footer</code>. A quick check you can automate in tests.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer defines semantic HTML, lays out pages with landmarks and ordered headings, explains everything a clickable div lacks, chooses link versus button by navigation versus action, names icon buttons, and backs it with lint rules and testing.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element" target="_blank" rel="noopener noreferrer">MDN: HTML elements reference (sectioning and landmarks)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/button" target="_blank" rel="noopener noreferrer">MDN: The Button element</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/" target="_blank" rel="noopener noreferrer">W3C WAI: ARIA Authoring Practices, Landmark Regions</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>If you are ever forced to fix a div button instead of replacing it, this is the amount of work involved:</p><div class="block code"><div class="codebar"><span>HTML</span><span class="what">1 of 3: A page with landmarks, ordered headings, buttons for actions and links for navigation</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;body</span>&gt;
+  <span class="t">&lt;a</span> <span class="a">class</span>=<span class="s">&quot;skip-link&quot;</span> <span class="a">href</span>=<span class="s">&quot;#content&quot;</span>&gt;Skip to main content<span class="t">&lt;/a</span>&gt;
+
+  <span class="t">&lt;header</span>&gt;
+    <span class="t">&lt;a</span> <span class="a">href</span>=<span class="s">&quot;/&quot;</span> <span class="a">aria-label</span>=<span class="s">&quot;My Shop home&quot;</span>&gt;<span class="t">&lt;img</span> <span class="a">src</span>=<span class="s">&quot;/logo.svg&quot;</span> <span class="a">alt</span>=<span class="s">&quot;&quot;</span> /&gt;<span class="t">&lt;/a</span>&gt;
+    <span class="t">&lt;nav</span> <span class="a">aria-label</span>=<span class="s">&quot;Main&quot;</span>&gt;
+      <span class="t">&lt;ul</span>&gt;
+        <span class="t">&lt;li</span>&gt;<span class="t">&lt;a</span> <span class="a">href</span>=<span class="s">&quot;/laptops&quot;</span>&gt;Laptops<span class="t">&lt;/a</span>&gt;<span class="t">&lt;/li</span>&gt;
+        <span class="t">&lt;li</span>&gt;<span class="t">&lt;a</span> <span class="a">href</span>=<span class="s">&quot;/phones&quot;</span>&gt;Phones<span class="t">&lt;/a</span>&gt;<span class="t">&lt;/li</span>&gt;
+      <span class="t">&lt;/ul</span>&gt;
+    <span class="t">&lt;/nav</span>&gt;
+    <span class="c">&lt;!-- Action: a real button, not a div --&gt;</span>
+    <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-expanded</span>=<span class="s">&quot;false&quot;</span> <span class="a">aria-controls</span>=<span class="s">&quot;cart-panel&quot;</span>&gt;Cart (2)<span class="t">&lt;/button</span>&gt;
+  <span class="t">&lt;/header</span>&gt;
+
+  <span class="t">&lt;main</span> <span class="a">id</span>=<span class="s">&quot;content&quot;</span>&gt;
+    <span class="t">&lt;h1</span>&gt;Laptops<span class="t">&lt;/h1</span>&gt;
+    <span class="t">&lt;section</span> <span class="a">aria-labelledby</span>=<span class="s">&quot;deals&quot;</span>&gt;
+      <span class="t">&lt;h2</span> <span class="a">id</span>=<span class="s">&quot;deals&quot;</span>&gt;Today's deals<span class="t">&lt;/h2</span>&gt;
+      <span class="t">&lt;article</span>&gt;
+        <span class="t">&lt;h3</span>&gt;MacBook Air 13<span class="t">&lt;/h3</span>&gt;
+        <span class="t">&lt;p</span>&gt;£999<span class="t">&lt;/p</span>&gt;
+        <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span>&gt;Add to cart<span class="t">&lt;/button</span>&gt;
+        <span class="t">&lt;a</span> <span class="a">href</span>=<span class="s">&quot;/laptops/macbook-air-13&quot;</span>&gt;View details<span class="t">&lt;/a</span>&gt;
+      <span class="t">&lt;/article</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  <span class="t">&lt;/main</span>&gt;
+
+  <span class="t">&lt;aside</span> <span class="a">aria-label</span>=<span class="s">&quot;Filters&quot;</span>&gt;…<span class="t">&lt;/aside</span>&gt;
+
+  <span class="t">&lt;footer</span>&gt;
+    <span class="t">&lt;p</span>&gt;© 2026 My Shop<span class="t">&lt;/p</span>&gt;
+  <span class="t">&lt;/footer</span>&gt;
+<span class="t">&lt;/body</span>&gt;
+
+<span class="c">&lt;!-- Avoid: looks like a button, but not focusable, no keyboard, no role --&gt;</span>
+<span class="c">&lt;!-- &lt;div class=&quot;btn&quot; onclick=&quot;addToCart()&quot;&gt;Add to cart&lt;/div&gt; --&gt;</span></code></pre></div>
+    
+    <div class="notes"><p>A skip link lets keyboard users jump straight to <code>&lt;main id=&quot;content&quot;&gt;</code>.</p><p><code>&lt;header&gt;</code>, <code>&lt;nav aria-label=&quot;Main&quot;&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;aside aria-label=&quot;Filters&quot;&gt;</code> and <code>&lt;footer&gt;</code> create landmarks screen reader users can jump between.</p><p>The cart control is a <code>&lt;button type=&quot;button&quot;&gt;</code> with <code>aria-expanded</code>, because it opens a panel (an action), not a new page.</p><p>Headings go h1, h2, h3 in order, giving the page a clear outline.</p><p>Inside the product card, 'Add to cart' is a button (action) and 'View details' is a link (navigation).</p><p>The commented div shows the anti-pattern to avoid.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 3: What it takes to fake a button (do not do this)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;div</span>
+  <span class="a">role</span>=<span class="s">&quot;button&quot;</span>
+  <span class="a">tabIndex</span>={<span class="n">0</span>}
+  <span class="a">aria-disabled</span>={disabled}
+  <span class="a">onClick</span>={disabled ? <span class="n">undefined</span> : save}
+  <span class="a">onKeyDown</span>={(e) =&gt; {
+    <span class="k">if</span> (disabled) <span class="k">return</span>;
+    <span class="k">if</span> (e.key === <span class="s">'Enter'</span> || e.key === <span class="s">' '</span>) { e.<span class="f">preventDefault</span>(); <span class="f">save</span>(); }
+  }}
+&gt;
+  Save
+&lt;/div&gt;
+
+<span class="c">// The same, done right:</span>
+<span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">disabled</span>={disabled} <span class="a">onClick</span>={save}&gt;Save&lt;/button&gt;</code></pre></div>
+    
+    <div class="notes"><p>Even this misses form submission and some assistive technology behaviour. Use the native element.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: What a clickable div is missing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> button = { focusable: <span class="n">true</span>, enterAndSpace: <span class="n">true</span>, role: <span class="s">'button'</span>, disabledSupport: <span class="n">true</span> };
+<span class="k">const</span> div = { focusable: <span class="n">false</span>, enterAndSpace: <span class="n">false</span>, role: <span class="s">'generic'</span>, disabledSupport: <span class="n">false</span> };
+<span class="k">const</span> missing = Object.<span class="f">keys</span>(button).<span class="f">filter</span>((k) =&gt; button[k] !== div[k]);
+console.<span class="f">log</span>(<span class="s">'a clickable div is missing:'</span>, missing.<span class="f">join</span>(<span class="s">', '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>a clickable div is missing: focusable, enterAndSpace, role, disabledSupport</samp></pre>
+    <div class="notes"><p>Every one of these affects real users: keyboard users, screen reader users, voice control users.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/semantic-html-landmarks">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Button or link?</h4><p><b>Task:</b> A 'View order' control opens the order details page. Which element?</p>
+      <details><summary>Show a hint</summary><p>Does it go somewhere or do something?</p></details><details><summary>Show the answer</summary><p>A link (<code>&lt;a href=&quot;/orders/123&quot;&gt;</code>), because it navigates to another page.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the icon button</h4><p><b>Task:</b> <code>&lt;button&gt;&lt;TrashIcon /&gt;&lt;/button&gt;</code> is announced only as 'button'. How do you fix it?</p>
+      <details><summary>Show a hint</summary><p>It needs an accessible name.</p></details><details><summary>Show the answer</summary><p>Add <code>aria-label=&quot;Delete item&quot;</code> to the button and <code>aria-hidden=&quot;true&quot;</code> to the icon (or include visually hidden text).</p></details></div><div class="exercise"><h4>Exercise 3: Unexpected form submit</h4><p><b>Task:</b> Clicking a 'Show password' button inside a login form submits the form. Why?</p>
+      <details><summary>Show a hint</summary><p>What is a button's default type inside a form?</p></details><details><summary>Show the answer</summary><p>Buttons default to type=&quot;submit&quot;. Add <code>type=&quot;button&quot;</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Semantics only matter for SEO.</p><p><b>Reality:</b> They matter most for keyboard and assistive technology users.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A div with onClick is fine if it is styled like a button.</p><p><b>Reality:</b> It is not focusable, has no keyboard support and is not announced as a button.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding role=&quot;button&quot; fixes a div.</p><p><b>Reality:</b> It only fixes the announcement; you still need focus, keys and disabled handling.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Heading levels are for font sizes.</p><p><b>Reality:</b> They describe structure; change sizes with CSS.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> More ARIA means more accessible.</p><p><b>Reality:</b> Native elements first; wrong ARIA makes things worse.</p></div><h3>Mistakes to avoid</h3><ul><li>Using divs and spans with onClick for actions.</li><li>Links with href=&quot;#&quot; that run JavaScript instead of navigating.</li><li>Buttons in forms without type=&quot;button&quot;.</li><li>Icon-only buttons with no accessible name.</li><li>Skipping heading levels for visual reasons.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Semantic HTML means choosing elements for their meaning, which browsers, search engines and assistive technology rely on. I lay out pages with landmarks, header, nav with a label, a single main, aside and footer, so screen reader users can jump between regions, and use headings in order to outline the content. For controls, the rule is: if it navigates, it is a link with an href; if it does something on the page, it is a button, with type=&quot;button&quot; inside forms. A clickable div is missing everything a button gives for free: it is not focusable, does not respond to Enter or Space, is not announced as a button, has no disabled state and does not submit forms; faking it needs role, tabIndex, key handlers and disabled logic. Icon-only buttons need an accessible name via aria-label. I back this up with lint rules, axe in CI and keyboard and screen reader testing.</p><p>Close with: the right element gives behaviour and meaning for free.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the first rule of ARIA?</summary><p>If a native HTML element or attribute provides what you need, use it instead of ARIA.</p></details><details><summary>Why add aria-label to nav?</summary><p>When there are several nav regions, labels like 'Main' and 'Footer' let users tell them apart.</p></details><details><summary>What is a skip link?</summary><p>A link at the top of the page, visible on focus, that jumps to the main content.</p></details><details><summary>Can you style a button to look like a link?</summary><p>Yes; looks are CSS. Choose the element by behaviour, then style it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Name four landmark elements.</summary><h4>Answer</h4><p>Any four of: header, nav, main, aside, footer (and section/article with names).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Give two things a button does that a clickable div does not.</summary><h4>Answer</h4><p>Any two of: receives Tab focus, activates with Enter/Space, is announced as a button, supports disabled, submits forms.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How many visible main elements should a page have?</summary><h4>Answer</h4><p>One.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which element should a control that opens another page be?</summary><h4>Answer</h4><p>A link (&lt;a href&gt;).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is a button's default type inside a form?</summary><h4>Answer</h4><p>submit.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you name an icon-only button?</summary><h4>Answer</h4><p>aria-label on the button (and aria-hidden on the icon).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Semantic HTML: elements chosen for meaning.</li><li>Landmarks and ordered headings let users navigate by structure.</li><li>Button for actions, link for navigation.</li><li>Clickable divs lack focus, keyboard support, role and disabled state.</li><li>Name icon-only buttons with aria-label.</li><li>Test with keyboard and a screen reader; lint for div buttons.</li></ul><p><b>The one rule to remember:</b> Use the element that already does the job.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/box-model.html">Box model: content-box vs border-box</a> <span class="tag Easy">Easy</span></li><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/accessibility">Accessibility</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/semantic-html-landmarks">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ts/ts-conditional-mapped-types.html"><small>Previous</small>Conditional, mapped and template-literal types, with infer</a><a class="next" href="../css/box-model.html"><small>Next</small>Box model: content-box vs border-box</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

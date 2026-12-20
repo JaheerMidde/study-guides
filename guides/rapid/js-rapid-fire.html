@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/js-rapid-fire">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire</a></li><li aria-current="page">js-rapid-fire</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">js-rapid-fire</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/language">language</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more)</h1>
+  <p class="lede">You will be able to explain fifteen less common JavaScript features in a few sentences each, with one honest use for every one, so that a surprise question does not throw you.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a WeakMap, and when would you use it?</li><li>What does a generator do?</li><li>What is the difference between <code>call</code>, <code>apply</code> and <code>bind</code>?</li><li>What is a Proxy?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want to see if you know the language beyond daily use. A short definition and one realistic use is enough. It is fine to say 'I've rarely needed it, but a library I use does'.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Map</dt><dd>Key and value pairs where a key can be anything, even an object.</dd></div><div><dt>WeakMap</dt><dd>A Map with object keys that does not keep those objects alive.</dd></div><div><dt>Garbage collection</dt><dd>The engine freeing memory that nobody can reach any more.</dd></div><div><dt>Symbol</dt><dd>A unique value that can be used as a property key and never clashes.</dd></div><div><dt>Iterable</dt><dd>Something you can use in <code>for...of</code>, such as an array, string or Map.</dd></div><div><dt>Generator</dt><dd>A function that can pause with <code>yield</code> and continue later.</dd></div><div><dt>Proxy</dt><dd>A wrapper that can react when someone reads or changes an object.</dd></div><div><dt>bind</dt><dd>Creates a new function with a fixed <code>this</code>.</dd></div><div><dt>Prototype</dt><dd>The object where JavaScript looks for a property if the object itself does not have it.</dd></div><div><dt>Currying</dt><dd>Turning a function of several arguments into a chain of functions with one argument each.</dd></div><div><dt>Nullish</dt><dd><code>null</code> or <code>undefined</code>, and nothing else.</dd></div><div><dt>Shallow</dt><dd>Only the first level. Deeper objects are not included.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A toolbox with special tools</h4><p>You use the hammer and the screwdriver every day. At the bottom are tools you need once a year. You don't have to be an expert with them, but you should know what each one is for, so that you recognise the job when it comes.</p>
+    <ul><li><b>Hammer and screwdriver</b> Arrays, objects, functions and promises.</li><li><b>Special tools</b> WeakMap, Proxy, Symbol, generators.</li><li><b>Knowing what it is for</b> One sentence and one real use.</li><li><b>Using a special tool for everything</b> Showing off, which makes code harder to read.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Say what it is in one sentence<small>what</small></div><div><b>2</b> Say which problem it solves<small>why</small></div><div><b>3</b> Give one real use, or a library that uses it<small>where</small></div><div><b>4</b> Mention one limit<small>limit</small></div></div>
+    <figcaption>For rare features, 'where is it used?' is the most convincing part. Anyone can learn a definition.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>These questions are about the less common parts of JavaScript. You may not use them every week, but your tools do. Vue uses Proxy to notice changes, <code>for...of</code> works because of a Symbol, and caches use WeakMap.</p><p>They form four groups. Collections (Map, Set, WeakMap) are about where you keep data and how long it lives. Functions (<code>bind</code>, currying, generators) are about controlling how and when code runs. Objects (prototype, Proxy, Symbol, getters) are about what happens when someone reads a property. Small operators (<code>??</code>, <code>?.</code>, <code>===</code>) are about avoiding surprises with empty values.</p><p>Prepare one sentence and one use for each. If you have never used a feature, say that openly and describe what it would be good for. That is honest, and it still answers the question.</p><h3>Step 1: Collections (questions 1–3)</h3>
+      <p><b>What:</b> Map or object, Set, and WeakMap. <b>Why:</b> The main question is always: what can be a key, and who keeps it alive?</p>
+      
+  
+  
+  
+  <h4>Object, Map or WeakMap?</h4><div class="scroll" tabindex="0" role="region" aria-label="Object, Map or WeakMap?"><table>
+  <thead><tr><td></td><th scope="col">Object</th><th scope="col">Map</th><th scope="col">WeakMap</th></tr></thead>
+  <tbody><tr><th scope="row">Keys</th><td>Strings and symbols</td><td>Anything</td><td>Objects (and unregistered symbols)</td></tr><tr><th scope="row">Can be listed?</th><td>Yes</td><td>Yes, in insertion order</td><td>No</td></tr><tr><th scope="row">Has a size?</th><td>No, you count the keys</td><td><code>map.size</code></td><td>No</td></tr><tr><th scope="row">Keeps keys alive?</th><td>Does not apply</td><td>Yes</td><td>No</td></tr><tr><th scope="row">Good for</th><td>Records with known fields</td><td>Lookups that change often</td><td>Extra data about objects you do not own</td></tr></tbody></table></div>
+  <p>You cannot list a WeakMap, because its content can change whenever memory is cleaned.</p><h3>Step 2: Functions (questions 4–7)</h3>
+      <p><b>What:</b> <code>call</code>, <code>apply</code>, <code>bind</code>, currying, generators and iterables. <b>Why:</b> They control <code>this</code>, arguments and timing.</p>
+      
+  
+  
+  
+  <h3>Step 3: Objects (questions 8–11)</h3>
+      <p><b>What:</b> Prototypes, Symbol, Proxy, and copying or freezing. <b>Why:</b> They explain how libraries seem to do magic.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>A Proxy that gives a clear error for misspelled settings:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> strict = (obj) =&gt; <span class="k">new</span> <span class="f">Proxy</span>(obj, {
+  <span class="k">get</span>(target, key) {
+    <span class="k">if</span> (!(key <span class="k">in</span> target)) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Unknown setting: '</span> + <span class="f">String</span>(key));
+    <span class="k">return</span> target[key];
+  },
+});
+<span class="k">const</span> settings = <span class="f">strict</span>({ theme: <span class="s">'dark'</span> });
+console.<span class="f">log</span>(settings.theme);
+<span class="k">try</span> { settings.them; } <span class="k">catch</span> (e) { console.<span class="f">log</span>(e.message); }</code></pre>
+  <p class="muted">You should see:</p><pre class="result">dark
+Unknown setting: them</pre><p>The Proxy steps in on every read. Vue uses the same idea to learn which data a template needs.</p></div>
+  <h3>Step 4: Values and operators (questions 12–14)</h3>
+      <p><b>What:</b> <code>==</code> and <code>===</code>, <code>??</code> and <code>||</code>, and <code>null</code> and <code>undefined</code>. <b>Why:</b> They are small, and they cause real bugs.</p>
+      
+  
+  
+  
+  <h3>Step 5: Async (question 15)</h3>
+      <p><b>What:</b> The four ways to combine promises. <b>Why:</b> You will use this one often.</p>
+      
+  
+  
+  
+  <h4>Combining promises</h4><div class="scroll" tabindex="0" role="region" aria-label="Combining promises"><table>
+  <thead><tr><td></td><th scope="col">Finishes when</th><th scope="col">If one fails</th></tr></thead>
+  <tbody><tr><th scope="row"><code>Promise.all</code></th><td>All succeed</td><td>Fails at once</td></tr><tr><th scope="row"><code>Promise.allSettled</code></th><td>All are finished</td><td>Never fails, you get a status for each</td></tr><tr><th scope="row"><code>Promise.race</code></th><td>The first one finishes</td><td>Fails if the first one failed</td></tr><tr><th scope="row"><code>Promise.any</code></th><td>The first one succeeds</td><td>Fails only if all fail</td></tr></tbody></table></div>
+  <p>None of them cancels the others. Use an AbortController for that.</p><h3>Step 6: Add a use for each</h3>
+      <p><b>What:</b> Write one real use next to each feature. <b>Why:</b> That turns a definition into an answer.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Calm, short answers about features you rarely touch.</p><p><b>What it does not:</b> You don't need to use these features to look experienced. Simple code is still the goal.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The cost of clever features</h3><p>Once you're comfortable with the definitions, be ready for the trade-off. A Proxy is clever but makes debugging harder, so a plain function is often better.</p><h3>Where your tools use them</h3><p>Explain where a feature appears in your stack: generators in Redux-Saga, Symbols in iterables, WeakMap in caches for DOM elements.</p><h3>Reviewing rare features</h3><p>When you review code, ask whether the rare feature is needed. The next reader pays for it.</p><h3>One sentence, one use</h3><ul><li><b>WeakMap.</b> 'Data about an object that disappears with it', such as cached sizes of DOM elements.</li><li><b>Generator.</b> 'A function that can pause', such as creating ids one by one.</li><li><b>Symbol.</b> 'A key that never clashes', such as <code>Symbol.iterator</code>.</li></ul>
+  <h4>Feature, problem and limit</h4><div class="scroll" tabindex="0" role="region" aria-label="Feature, problem and limit"><table>
+  <thead><tr><th scope="col">Feature</th><th scope="col">Solves</th><th scope="col">Limit</th></tr></thead>
+  <tbody><tr><th scope="row">WeakMap</th><td>Memory leaks in caches for objects</td><td>Cannot be listed or counted</td></tr><tr><th scope="row">Proxy</th><td>Reacting to reads and writes</td><td>Slower and harder to debug</td></tr><tr><th scope="row">Generator</th><td>Values one at a time, even endless ones</td><td>Unfamiliar to many readers</td></tr><tr><th scope="row">Symbol</th><td>Keys without name clashes</td><td>Ignored by <code>JSON.stringify</code></td></tr><tr><th scope="row"><code>structuredClone</code></th><td>Deep copies, including dates and circles</td><td>Fails on functions</td></tr></tbody></table></div>
+  <p>Naming the limit is what makes the answer sound experienced.</p>
+  
+  <h3>Quick comparisons</h3><ul><li><b><code>call</code> and <code>apply</code>.</b> Both run the function now. <code>apply</code> takes the arguments as an array.</li><li><b><code>bind</code>.</b> Runs nothing. It returns a new function.</li><li><b><code>Object.freeze</code> and <code>const</code>.</b> <code>freeze</code> protects the first level of the content. <code>const</code> protects only the name.</li></ul>
+  <h3>What to measure</h3><ul><li>How many features you can explain with a real use.</li><li>Answers shorter than thirty seconds.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> count = <span class="n">0</span>;
+console.<span class="f">log</span>(<span class="s">'||:'</span>, count || <span class="n">10</span>, <span class="s">'| ??:'</span>, count ?? <span class="n">10</span>);</code></pre></div><p><b>You should see:</b> <code>||: 10 | ??: 0</code>. <code>||</code> replaces every falsy value, and <code>??</code> only <code>null</code> and <code>undefined</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong candidate gives a definition, a real use and a limit, and admits openly what they have not used.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap" target="_blank" rel="noopener noreferrer">MDN: WeakMap</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Iterators_and_generators" target="_blank" rel="noopener noreferrer">MDN: Iterators and generators</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy" target="_blank" rel="noopener noreferrer">MDN: Proxy</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The first block prints <code>total: 12</code>, <code>row-1 row-2</code>, <code>1 2 3 4</code> and <code>140 140 140</code>. Now some small comparisons:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: WeakMap, generators, iterables and bind in action</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// WeakMap: remember something about an object without keeping it alive</span>
+<span class="k">const</span> cache = <span class="k">new</span> <span class="f">WeakMap</span>();
+<span class="k">function</span> <span class="f">summary</span>(order) {
+  <span class="k">if</span> (!cache.<span class="f">has</span>(order)) cache.<span class="k">set</span>(order, order.items.<span class="f">reduce</span>((sum, i) =&gt; sum + i.price, <span class="n">0</span>));
+  <span class="k">return</span> cache.<span class="k">get</span>(order);
+}
+console.<span class="f">log</span>(<span class="s">'total:'</span>, <span class="f">summary</span>({ items: [{ price: <span class="n">5</span> }, { price: <span class="n">7</span> }] }));
+
+<span class="c">// Generator: values one at a time, even from an endless list</span>
+<span class="k">function</span>* <span class="f">ids</span>(prefix) {
+  <span class="k">let</span> n = <span class="n">1</span>;
+  <span class="k">while</span> (<span class="n">true</span>) <span class="k">yield</span> prefix + n++;       <span class="c">// pauses here until the next call</span>
+}
+<span class="k">const</span> next = <span class="f">ids</span>(<span class="s">'row-'</span>);
+console.<span class="f">log</span>(next.<span class="f">next</span>().value, next.<span class="f">next</span>().value);
+
+<span class="c">// Symbol.iterator: make your own object work with for...of and spread</span>
+<span class="k">const</span> range = {
+  <span class="k">from</span>: <span class="n">1</span>, to: <span class="n">4</span>,
+  *[Symbol.iterator]() { <span class="k">for</span> (<span class="k">let</span> i = <span class="k">this</span>.<span class="k">from</span>; i &lt;= <span class="k">this</span>.to; i++) <span class="k">yield</span> i; },
+};
+console.<span class="f">log</span>([...range].<span class="f">join</span>(<span class="s">' '</span>));
+
+<span class="c">// call, apply, bind</span>
+<span class="k">function</span> <span class="f">price</span>(tax, discount) { <span class="k">return</span> <span class="k">this</span>.base * (<span class="n">1</span> + tax) - discount; }
+<span class="k">const</span> item = { base: <span class="n">100</span> };
+console.<span class="f">log</span>(price.<span class="f">call</span>(item, <span class="n">0.5</span>, <span class="n">10</span>), price.<span class="f">apply</span>(item, [<span class="n">0.5</span>, <span class="n">10</span>]), price.<span class="f">bind</span>(item, <span class="n">0.5</span>)(<span class="n">10</span>));</code></pre></div>
+    
+    <div class="notes"><p>The WeakMap stores the total for each order object. When the order is no longer used anywhere, its entry can be cleaned up too.</p><p><code>while (true)</code> is safe here, because the generator stops at every <code>yield</code> until someone asks for the next value.</p><p><code>Symbol.iterator</code> is the agreed key that <code>for...of</code> and spread look for.</p><p><code>call</code> takes separate arguments and <code>apply</code> takes an array. <code>bind</code> returns a function, which is then called with the last argument.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Copying and freezing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> original = { date: <span class="k">new</span> <span class="f">Date</span>(<span class="n">0</span>), nested: { n: <span class="n">1</span> } };
+<span class="k">const</span> shallow = { ...original };
+<span class="k">const</span> viaJson = JSON.<span class="f">parse</span>(JSON.<span class="f">stringify</span>(original));
+shallow.nested.n = <span class="n">2</span>;
+console.<span class="f">log</span>(<span class="s">'shared with the shallow copy:'</span>, original.nested.n);
+console.<span class="f">log</span>(<span class="s">'a date after JSON:'</span>, <span class="k">typeof</span> viaJson.date);
+
+<span class="k">const</span> frozen = Object.<span class="f">freeze</span>({ list: [<span class="n">1</span>] });
+frozen.list.<span class="f">push</span>(<span class="n">2</span>);
+console.<span class="f">log</span>(<span class="s">'freeze is shallow:'</span>, frozen.list.length);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>shared with the shallow copy: 2
+a date after JSON: string
+freeze is shallow: 2</samp></pre>
+    <div class="notes"><p>For a real deep copy use <code>structuredClone(original)</code>. It keeps dates, but it cannot copy functions.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: Set, currying and prototypes</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>([...<span class="k">new</span> <span class="f">Set</span>([<span class="n">3</span>, <span class="n">1</span>, <span class="n">3</span>, <span class="n">2</span>, <span class="n">1</span>])].<span class="f">join</span>(<span class="s">' '</span>));
+
+<span class="k">const</span> multiply = (a) =&gt; (b) =&gt; a * b;
+console.<span class="f">log</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>].<span class="f">map</span>(<span class="f">multiply</span>(<span class="n">10</span>)).<span class="f">join</span>(<span class="s">' '</span>));
+
+<span class="k">const</span> animal = { eats: <span class="n">true</span> };
+<span class="k">const</span> cat = Object.<span class="f">create</span>(animal);
+cat.name = <span class="s">'Mia'</span>;
+console.<span class="f">log</span>(cat.eats, Object.<span class="f">hasOwn</span>(cat, <span class="s">'eats'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>3 1 2
+10 20 30
+true false</samp></pre>
+    <div class="notes"><p><code>cat</code> does not have <code>eats</code> itself. JavaScript finds it on the prototype.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/js-rapid-fire">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Pick the collection</h4><p><b>Task:</b> You want to remember the last known size of many DOM elements, which come and go. What do you use?</p>
+      <details><summary>Show a hint</summary><p>Who should keep the elements alive?</p></details><details><summary>Show the answer</summary><p>A WeakMap with the element as the key. When the element is removed, the cache does not hold it back.</p></details></div><div class="exercise"><h4>Exercise 2: Pick the operator</h4><p><b>Task:</b> A volume setting can be 0. Which is correct: <code>volume || 50</code> or <code>volume ?? 50</code>?</p>
+      <details><summary>Show a hint</summary><p>Is 0 a valid choice?</p></details><details><summary>Show the answer</summary><p><code>volume ?? 50</code>. The other one would turn a muted player to 50.</p></details></div><div class="exercise"><h4>Exercise 3: Pick the promise helper</h4><p><b>Task:</b> A dashboard loads five widgets. One failure must not hide the others. Which method?</p>
+      <details><summary>Show a hint</summary><p>Who should decide about failures?</p></details><details><summary>Show the answer</summary><p><code>Promise.allSettled</code>, and then show an error only in the widget that failed.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> WeakMap is just a smaller Map.</p><p><b>Reality:</b> The point is memory: it does not keep its keys alive.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Generators run in the background.</p><p><b>Reality:</b> They run on the same thread and only pause when they reach <code>yield</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Symbols are private.</p><p><b>Reality:</b> They avoid name clashes, but <code>Object.getOwnPropertySymbols</code> can find them. Use <code>#field</code> for privacy.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>bind</code> calls the function.</p><p><b>Reality:</b> It returns a new one. <code>call</code> and <code>apply</code> run it at once.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.race</code> cancels the slower ones.</p><p><b>Reality:</b> They continue. Only their result is ignored.</p></div><h3>Mistakes to avoid</h3><ul><li>Giving a definition without a use.</li><li>Pretending to have used a feature.</li><li>Using <code>||</code> for a default when 0 or an empty string is valid.</li><li>Using a Proxy where a function would do.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I try to give what it is, why it exists, and one use. A WeakMap holds data about objects without keeping those objects alive, so it's good for caches about DOM elements. A generator is a function that can pause with yield, so it can create values one at a time, even from an endless list. A Symbol is a key that never clashes with another one, and for of works through Symbol.iterator. A Proxy wraps an object and reacts to reads and writes. That's how Vue notices changes, though I'd rarely write one myself, because it makes debugging harder. Call and apply run a function with a chosen this, and bind returns a new function with a fixed this. For defaults I use the nullish operator, because zero and an empty string can be valid values. And for promises: all needs every one, allSettled waits for every result, race takes the first to finish, and any takes the first success.</p><p>If you have not used something, say it and name a library that does.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>When is a plain object better than a Map?</summary><p>For records with known fields, and when you need JSON.</p></details><details><summary>Does <code>bind</code> work on arrow functions?</summary><p>It cannot change their <code>this</code>. It can still fix arguments in advance.</p></details><details><summary>What can't <code>structuredClone</code> copy?</summary><p>Functions and DOM nodes throw an error, and class instances lose their prototype.</p></details><details><summary>How do you cancel the slower requests after a race?</summary><p>Pass an AbortController signal to each request and abort when you have a result.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><div class="card quiz-run" id="quiz-run"><h3>Quiz: 15 questions</h3><p>Choose an answer to see at once whether it is right, and why.</p><p><button data-quiz="start">Start the quiz</button></p></div><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is special about a WeakMap?</summary><h4>Answer</h4><p>It does not keep its key objects alive, and you cannot list its content.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do <code>call</code>, <code>apply</code> and <code>bind</code> differ?</summary><h4>Answer</h4><p><code>call</code> and <code>apply</code> run the function now, with separate arguments or an array. <code>bind</code> returns a new function.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> 1. Map or object?</summary><h4>Answer</h4><p>An object for records with known fields. A Map for changing lookups, any type of key, <code>size</code> and insertion order.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> 2. What is a Set good for?</summary><h4>Answer</h4><p>Unique values and fast <code>has</code> checks. <code>[...new Set(list)]</code> removes duplicates.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> 3. What is a WeakMap?</summary><h4>Answer</h4><p>A map with object keys that does not stop those objects from being cleaned up. Good for caches and private data.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> 4. What do <code>call</code>, <code>apply</code> and <code>bind</code> do?</summary><h4>Answer</h4><p>All set <code>this</code>. <code>call</code> and <code>apply</code> run the function at once, and <code>bind</code> returns a new one.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> 5. What is currying?</summary><h4>Answer</h4><p>Turning <code>f(a, b)</code> into <code>f(a)(b)</code>, so you can fix the first argument and reuse the rest.</p></details><details class="quiz"><summary><b class="q-num">Q8</b> 6. What is a generator?</summary><h4>Answer</h4><p>A <code>function*</code> that pauses at <code>yield</code> and continues on <code>next()</code>. Good for values on demand.</p></details><details class="quiz"><summary><b class="q-num">Q9</b> 7. What makes something iterable?</summary><h4>Answer</h4><p>A method under <code>Symbol.iterator</code>. Then <code>for...of</code> and spread work.</p></details><details class="quiz"><summary><b class="q-num">Q10</b> 8. What is the prototype chain?</summary><h4>Answer</h4><p>If an object lacks a property, JavaScript looks at its prototype, then the next one, until <code>null</code>.</p></details><details class="quiz"><summary><b class="q-num">Q11</b> 9. What is a Symbol?</summary><h4>Answer</h4><p>A unique value for keys that can never clash. Also used for agreed language hooks such as <code>Symbol.iterator</code>.</p></details><details class="quiz"><summary><b class="q-num">Q12</b> 10. What is a Proxy?</summary><h4>Answer</h4><p>A wrapper that reacts when an object is read or changed. Vue's reactivity is built on it.</p></details><details class="quiz"><summary><b class="q-num">Q13</b> 11. Shallow or deep copy?</summary><h4>Answer</h4><p>Spread copies one level. <code>structuredClone</code> copies all levels, but not functions. <code>Object.freeze</code> is shallow too.</p></details><details class="quiz"><summary><b class="q-num">Q14</b> 12. <code>==</code> or <code>===</code>?</summary><h4>Answer</h4><p><code>===</code> compares without changing types. The only common use of <code>==</code> is <code>value == null</code>, which checks for both <code>null</code> and <code>undefined</code>.</p></details><details class="quiz"><summary><b class="q-num">Q15</b> 13. <code>||</code> or <code>??</code>?</summary><h4>Answer</h4><p><code>||</code> replaces every falsy value. <code>??</code> replaces only <code>null</code> and <code>undefined</code>.</p></details><details class="quiz"><summary><b class="q-num">Q16</b> 14. <code>null</code> or <code>undefined</code>?</summary><h4>Answer</h4><p><code>undefined</code> means no value was given. <code>null</code> means 'empty on purpose'. <code>typeof null</code> is 'object', an old mistake in the language.</p></details><details class="quiz"><summary><b class="q-num">Q17</b> 15. <code>Promise.all</code>, <code>allSettled</code>, <code>race</code> or <code>any</code>?</summary><h4>Answer</h4><p>All must succeed, wait for every result, first to finish, or first success.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>What, why, where, limit.</li><li>WeakMap is about memory, Symbol about clashes, Proxy about reacting.</li><li><code>bind</code> returns a function. <code>call</code> and <code>apply</code> run it.</li><li><code>??</code> keeps 0 and empty strings.</li><li>Honest answers are fine.</li><li>Rare features have a cost for readers.</li></ul><p><b>The one rule to remember:</b> Know what each special tool is for, and keep using the simple ones.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../rapid/js-output-prediction.html">JS output prediction: 15 snippets (hoisting, this, closures, the event loop)</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/let-var.html">var, let and const in one minute</a> <span class="tag Easy">Easy</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision">Rapid-fire revision</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/js-rapid-fire">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/js-output-prediction.html"><small>Previous</small>JS output prediction: 15 snippets (hoisting, this, closures, the event loop)</a><a class="next" href="../rapid/react-rapid-fire.html"><small>Next</small>React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

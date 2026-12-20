@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tooltip (flip, shift, hover and focus) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/tooltip">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">tooltip</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tooltip</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/positioning">positioning</a><a class="tag chip concept-chip" href="../../index.html#/tag/popover">popover</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Tooltip (flip, shift, hover and focus)</h1>
+  <p class="lede">You will be able to build a tooltip that appears on hover and on keyboard focus, is linked to its trigger with aria-describedby, stays visible while the pointer moves onto it, closes on Escape, and positions itself next to the trigger, flipping to the other side or shifting along when it would go off screen.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a tooltip for an icon button.</li><li>Why must a tooltip open on focus as well as hover?</li><li>How do you position it, and what do flip and shift mean?</li><li>What should not go inside a tooltip?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want correct triggers (hover AND focus, never hover only), accessible linking, WCAG 1.4.13 behaviour (dismissible, hoverable, persistent), small show/hide delays, and a positioning approach with flip and shift, ideally using the top layer so nothing clips it.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Tooltip</dt><dd>A small text label that appears near an element to describe it, such as 'Copy link' on an icon.</dd></div><div><dt>role=&quot;tooltip&quot;</dt><dd>The ARIA role for the tooltip element.</dd></div><div><dt>aria-describedby</dt><dd>On the trigger, points to the tooltip's id so screen readers read it as a description.</dd></div><div><dt>Hover and focus</dt><dd>Mouse users see it on hover; keyboard users must see it on focus.</dd></div><div><dt>WCAG 1.4.13</dt><dd>Content on hover or focus must be dismissible (Escape), hoverable (you can move onto it) and persistent (stays until moved away or dismissed).</dd></div><div><dt>Show delay</dt><dd>A short wait (about 300–500 ms) before showing, so tooltips do not flash while moving the mouse across the page.</dd></div><div><dt>Hide delay</dt><dd>A short wait before hiding, so the pointer can move from trigger to tooltip.</dd></div><div><dt>Placement</dt><dd>Where the tooltip sits: top, bottom, left or right of the trigger.</dd></div><div><dt>Flip</dt><dd>Switching to the opposite side when there is not enough room.</dd></div><div><dt>Shift</dt><dd>Sliding along the edge to stay inside the viewport.</dd></div><div><dt>getBoundingClientRect</dt><dd>Returns an element's position and size on screen, used for manual positioning.</dd></div><div><dt>Top layer / popover</dt><dd>Rendering above everything with the popover attribute, so parents cannot clip it.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A museum label that appears when you look at a painting</h4><p>Walk up to a painting (hover) or point at it with the guide's laser pointer (keyboard focus) and a small label appears beside it. If the label would go off the wall, it appears on the other side (flip) or slides along (shift). You can step closer to read it (hoverable), and wave it away (Escape).</p>
+    <ul><li><b>Hover and focus</b> Walking up or pointing with the laser.</li><li><b>aria-describedby</b> The audio guide reading the label.</li><li><b>Flip and shift</b> Moving the label so it stays on the wall.</li><li><b>Escape</b> Waving the label away.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Trigger: show on pointerenter and focus, hide on pointerleave and blur<small>hover AND focus</small></div><div><b>2</b> Delays: show after ~400 ms, hide after ~100 ms<small>aria-describedby</small></div><div><b>3</b> Link: trigger aria-describedby → tooltip id; role=tooltip<small>delays</small></div><div><b>4</b> Position: preferred side, flip if no room, shift to stay in view<small>flip and shift</small></div><div><b>5</b> Escape closes; tooltip hoverable; render in the top layer<small>Escape and hoverable</small></div></div>
+    <figcaption>Show the tooltip on hover and focus (with a short delay), link it with aria-describedby and role=&quot;tooltip&quot;, let users move onto it and dismiss it with Escape, and position it on a preferred side that flips when there is no room and shifts to stay on screen, rendered in the top layer so nothing clips it.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A tooltip is a short description attached to an element, most often an icon-only button. The first rule is that it must work for keyboard users too: open it on focus, not just hover. Link the trigger to the tooltip with <code>aria-describedby</code> and give the tooltip <code>role=&quot;tooltip&quot;</code>, so screen readers read 'Copy, button, Copy a link to this page'. Note the tooltip describes; the trigger still needs its own accessible name (aria-label) because many touch users never see tooltips.</p><p>WCAG 1.4.13 sets three behaviours for content that appears on hover or focus. Dismissible: Escape hides it without moving focus. Hoverable: users can move the pointer from the trigger onto the tooltip (for example to magnify it) without it disappearing, which is why a small hide delay helps. Persistent: it stays until the user moves away, dismisses it or it becomes irrelevant. Add a show delay of around 400 ms so tooltips do not flash as the pointer crosses the page.</p><p>Positioning is the hard part. Measure the trigger with <code>getBoundingClientRect()</code>, place the tooltip on the preferred side, and if it would overflow the viewport, flip to the opposite side; then shift it along the axis so it stays within the edges, keeping the arrow pointing at the trigger. Libraries like Floating UI implement flip and shift, and CSS anchor positioning with <code>position-try-fallbacks</code> is arriving in browsers. Render the tooltip in the top layer (the popover attribute) or a portal, so containers with overflow hidden or transforms cannot clip or cover it. Do not put interactive content like links or buttons in a tooltip; use a popover or dialog for that.</p><h3>Step 1: Triggers</h3>
+      <p><b>What:</b> On the wrapper or trigger: onPointerEnter → schedule show; onPointerLeave → schedule hide; onFocus → show; onBlur → hide. <b>Why:</b> Keyboard users rely on focus; never hover only.</p>
+      
+  
+  
+  
+  <h3>Step 2: Delays</h3>
+      <p><b>What:</b> Use timeouts: show after 400 ms, hide after 100 ms; cancel the pending one when the opposite event happens. <b>Why:</b> Prevents flicker and lets the pointer reach the tooltip.</p>
+      
+  
+  
+  
+  <h3>Step 3: Accessibility links</h3>
+      <p><b>What:</b> Trigger: <code>aria-describedby={tooltipId}</code> (and aria-label if icon-only). Tooltip: <code>id={tooltipId} role=&quot;tooltip&quot;</code>. Escape key listener closes it while open. <b>Why:</b> The description is read even before the tooltip is visible if it stays in the DOM; render it conditionally or keep it hidden when closed.</p>
+      
+  
+  
+  
+  <h4>WCAG 1.4.13 requirements</h4><div class="scroll" tabindex="0" role="region" aria-label="WCAG 1.4.13 requirements"><table>
+  <thead><tr><th scope="col">Requirement</th><th scope="col">Meaning</th><th scope="col">Implementation</th></tr></thead>
+  <tbody><tr><th scope="row">Dismissible</th><td>Can be hidden without moving pointer or focus</td><td>Escape closes it</td></tr><tr><th scope="row">Hoverable</th><td>Pointer can move onto it</td><td>Hide delay; keep open while hovering the tooltip</td></tr><tr><th scope="row">Persistent</th><td>Stays until moved away or dismissed</td><td>No auto-hide timer while hovered or focused</td></tr></tbody></table></div>
+  <p>Most broken tooltips fail 'hoverable' or 'dismissible'.</p><h3>Step 4: Position with flip</h3>
+      <p><b>What:</b> Compute top-placement coordinates; if <code>top &lt; 0</code>, use bottom placement instead. Do the same for left/right. <b>Why:</b> Flip keeps the tooltip visible near the top of the page.</p>
+      
+  
+  
+  
+  <h3>Step 5: Shift to stay in view</h3>
+      <p><b>What:</b> Clamp the left coordinate: <code>left = Math.min(Math.max(left, 8), window.innerWidth - tooltipWidth - 8)</code>. <b>Why:</b> Keeps it 8px from the edges; move the arrow to keep pointing at the trigger.</p>
+      
+  
+  
+  
+  <h4>Flip and shift</h4><div class="scroll" tabindex="0" role="region" aria-label="Flip and shift"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Action</th></tr></thead>
+  <tbody><tr><th scope="row">Trigger near top, placement top</th><td>Flip to bottom</td></tr><tr><th scope="row">Trigger near right edge</th><td>Shift left to stay inside</td></tr><tr><th scope="row">Both apply</th><td>Flip first, then shift</td></tr></tbody></table></div>
+  <p>Floating UI's flip() and shift() middleware do exactly this.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Flip and shift maths for a top-placed tooltip:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">place</span>(trigger, tip, viewport, gap = <span class="n">8</span>, margin = <span class="n">8</span>) {
+  <span class="k">let</span> top = trigger.top - tip.height - gap;
+  <span class="k">let</span> side = <span class="s">'top'</span>;
+  <span class="k">if</span> (top &lt; margin) { top = trigger.bottom + gap; side = <span class="s">'bottom'</span>; }   <span class="c">// flip</span>
+  <span class="k">let</span> left = trigger.left + trigger.width / <span class="n">2</span> - tip.width / <span class="n">2</span>;
+  left = Math.<span class="f">min</span>(Math.<span class="f">max</span>(left, margin), viewport.width - tip.width - margin); <span class="c">// shift</span>
+  <span class="k">return</span> { side, top, left };
+}
+<span class="k">const</span> tip = { width: <span class="n">160</span>, height: <span class="n">32</span> };
+console.<span class="f">log</span>(<span class="f">place</span>({ top: <span class="n">20</span>, bottom: <span class="n">52</span>, left: <span class="n">10</span>, width: <span class="n">32</span> }, tip, { width: <span class="n">390</span> }));
+console.<span class="f">log</span>(<span class="f">place</span>({ top: <span class="n">300</span>, bottom: <span class="n">332</span>, left: <span class="n">350</span>, width: <span class="n">32</span> }, tip, { width: <span class="n">390</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ side: 'bottom', top: 60, left: 8 }
+{ side: 'top', top: 260, left: 222 }</pre><p>Near the top it flips below; near the edges it shifts inward.</p></div>
+  <h3>Step 6: Layering and touch</h3>
+      <p><b>What:</b> Render with <code>popover=&quot;manual&quot;</code> (top layer) or a portal. On touch devices, rely on the trigger's visible label or aria-label; do not hide essential information in tooltips. <b>Why:</b> Recalculate position on scroll and resize while open.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Tooltips that help everyone, appear in the right place on any screen edge, are never clipped, and meet WCAG hover and focus rules.</p><p><b>What it does not:</b> A tooltip is not a substitute for a visible label or for interactive popups; essential information and links belong elsewhere.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>One Tooltip component with shared rules</h3><p>Once you're comfortable with the logic, standardise one Tooltip component (or a headless library) with fixed delays and placement rules across the product.</p><h3>Visible labels first</h3><p>Prefer visible labels for important controls; tooltips should be supplementary, especially for touch users.</p><h3>CSS anchor positioning</h3><p>Adopt CSS anchor positioning with fallbacks where supported to remove JavaScript measuring.</p><h3>Edge, zoom and keyboard testing</h3><p>Test in scroll containers, near edges, with zoom and with keyboard only.</p><h3>Tooltip checklist</h3><ul><li><b>Triggers.</b> Hover and focus, with delays.</li><li><b>A11y.</b> aria-describedby, role=tooltip, Escape, hoverable.</li><li><b>Position.</b> Flip near top, shift near edges, top layer.</li></ul>
+  <h4>Tooltip problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Tooltip problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Keyboard users never see it</th><td>Hover-only events</td><td>Show on focus too</td></tr><tr><th scope="row">Disappears when moving onto it</th><td>Hides instantly on leave</td><td>Hide delay; keep open on tooltip hover</td></tr><tr><th scope="row">Cut off at the top of the page</th><td>No flip</td><td>Flip to bottom</td></tr><tr><th scope="row">Clipped inside a card</th><td>overflow hidden ancestor</td><td>Top layer or portal</td></tr><tr><th scope="row">Screen reader does not read it</th><td>No aria-describedby</td><td>Link trigger to tooltip id</td></tr></tbody></table></div>
+  <p>Focus, describedby, Escape, flip and shift, top layer.</p>
+  
+  <h3>Never in a tooltip</h3><ul><li><b>Interactive content.</b> Links and buttons cannot be reached reliably.</li><li><b>Essential information.</b> Touch users may never see it.</li></ul>
+  <h3>What to measure</h3><ul><li>Keyboard and screen reader checks; visual checks at all four edges.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> triggers = [<span class="s">'pointerenter'</span>, <span class="s">'focus'</span>];
+<span class="k">const</span> closers = [<span class="s">'pointerleave'</span>, <span class="s">'blur'</span>, <span class="s">'Escape'</span>];
+console.<span class="f">log</span>(<span class="s">'open on:'</span>, triggers.<span class="f">join</span>(<span class="s">', '</span>), <span class="s">'| close on:'</span>, closers.<span class="f">join</span>(<span class="s">', '</span>));</code></pre></div><p><b>You should see:</b> <code>open on: pointerenter, focus | close on: pointerleave, blur, Escape</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer opens on hover and focus with delays, links with aria-describedby and role tooltip, meets dismissible, hoverable and persistent rules, positions with flip and shift, renders in the top layer, and keeps interactive or essential content out.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/" target="_blank" rel="noopener noreferrer">W3C WAI: Tooltip Pattern</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 1.4.13 Content on Hover or Focus</a></li><li><a href="https://floating-ui.com/docs/flip" target="_blank" rel="noopener noreferrer">Floating UI: flip and shift</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The flip and shift calculation:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Tooltip with hover and focus, Escape, hoverable, flip and shift</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useId, useLayoutEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Tooltip</span>({ content, children }) {
+  <span class="k">const</span> [open, setOpen] = <span class="f">useState</span>(<span class="n">false</span>);
+  <span class="k">const</span> [pos, setPos] = <span class="f">useState</span>({ top: <span class="n">0</span>, left: <span class="n">0</span>, side: <span class="s">'top'</span> });
+  <span class="k">const</span> triggerRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> tipRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> timer = <span class="f">useRef</span>(<span class="n">0</span>);
+  <span class="k">const</span> id = <span class="f">useId</span>();
+
+  <span class="k">const</span> show = (delay = <span class="n">400</span>) =&gt; { <span class="f">clearTimeout</span>(timer.current); timer.current = <span class="f">setTimeout</span>(() =&gt; <span class="f">setOpen</span>(<span class="n">true</span>), delay); };
+  <span class="k">const</span> hide = (delay = <span class="n">100</span>) =&gt; { <span class="f">clearTimeout</span>(timer.current); timer.current = <span class="f">setTimeout</span>(() =&gt; <span class="f">setOpen</span>(<span class="n">false</span>), delay); };
+
+  <span class="c">// Escape dismisses without moving focus</span>
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (!open) <span class="k">return</span>;
+    <span class="k">const</span> onKey = (e) =&gt; { <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) <span class="f">setOpen</span>(<span class="n">false</span>); };
+    document.<span class="f">addEventListener</span>(<span class="s">'keydown'</span>, onKey);
+    <span class="k">return</span> () =&gt; document.<span class="f">removeEventListener</span>(<span class="s">'keydown'</span>, onKey);
+  }, [open]);
+
+  <span class="c">// Position before paint: flip and shift</span>
+  <span class="f">useLayoutEffect</span>(() =&gt; {
+    <span class="k">if</span> (!open) <span class="k">return</span>;
+    <span class="k">const</span> t = triggerRef.current.<span class="f">getBoundingClientRect</span>();
+    <span class="k">const</span> tip = tipRef.current.<span class="f">getBoundingClientRect</span>();
+    <span class="k">let</span> top = t.top - tip.height - <span class="n">8</span>, side = <span class="s">'top'</span>;
+    <span class="k">if</span> (top &lt; <span class="n">8</span>) { top = t.bottom + <span class="n">8</span>; side = <span class="s">'bottom'</span>; }                         <span class="c">// flip</span>
+    <span class="k">let</span> left = t.left + t.width / <span class="n">2</span> - tip.width / <span class="n">2</span>;
+    left = Math.<span class="f">min</span>(Math.<span class="f">max</span>(left, <span class="n">8</span>), window.innerWidth - tip.width - <span class="n">8</span>);        <span class="c">// shift</span>
+    <span class="f">setPos</span>({ top, left, side });
+  }, [open]);
+
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;span</span>
+        <span class="a">ref</span>={triggerRef}
+        <span class="a">onPointerEnter</span>={() =&gt; <span class="f">show</span>()}
+        <span class="a">onPointerLeave</span>={() =&gt; <span class="f">hide</span>()}
+        <span class="a">onFocus</span>={() =&gt; <span class="f">show</span>(<span class="n">0</span>)}
+        <span class="a">onBlur</span>={() =&gt; <span class="f">hide</span>(<span class="n">0</span>)}
+        <span class="a">aria-describedby</span>={open ? id : <span class="n">undefined</span>}
+      &gt;
+        {children}
+      <span class="t">&lt;/span</span>&gt;
+      {open &amp;&amp; (
+        <span class="t">&lt;div</span>
+          <span class="a">ref</span>={tipRef}
+          <span class="a">id</span>={id}
+          <span class="a">role</span>=<span class="s">&quot;tooltip&quot;</span>
+          <span class="a">className</span>={<span class="s">`tooltip ${pos.side}`</span>}
+          <span class="a">style</span>={{ position: <span class="s">'fixed'</span>, top: pos.top, left: pos.left }}
+          <span class="a">onPointerEnter</span>={() =&gt; <span class="f">clearTimeout</span>(timer.current)}   <span class="c">// hoverable</span>
+          <span class="a">onPointerLeave</span>={() =&gt; <span class="f">hide</span>()}
+        &gt;
+          {content}
+        <span class="t">&lt;/div</span>&gt;
+      )}
+    &lt;/&gt;
+  );
+}
+
+<span class="c">// Usage: the button keeps its own accessible name</span>
+<span class="c">// &lt;Tooltip content=&quot;Copy a link to this page&quot;&gt;</span>
+<span class="c">//   &lt;button type=&quot;button&quot; aria-label=&quot;Copy link&quot;&gt;&lt;LinkIcon aria-hidden=&quot;true&quot; /&gt;&lt;/button&gt;</span>
+<span class="c">// &lt;/Tooltip&gt;</span>
+<span class="c">// For layering, render the tooltip with the popover attribute or a portal to document.body.</span></code></pre></div>
+    
+    <div class="notes"><p>Hover shows the tooltip after 400 ms and hides it after 100 ms; focus shows it immediately and blur hides it.</p><p>An Escape listener closes it while open, meeting the dismissible rule.</p><p>useLayoutEffect measures the trigger and tooltip before paint, flips below if there is no room above, and shifts horizontally to stay 8px inside the viewport.</p><p>Moving the pointer onto the tooltip cancels the hide timer, so it is hoverable.</p><p>The trigger links to the tooltip with aria-describedby while open, and the tooltip has role=&quot;tooltip&quot;; the button keeps its own aria-label.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Flip near the top, shift near the edges</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">place</span>(trigger, tip, viewport, gap = <span class="n">8</span>, margin = <span class="n">8</span>) {
+  <span class="k">let</span> top = trigger.top - tip.height - gap;
+  <span class="k">let</span> side = <span class="s">'top'</span>;
+  <span class="k">if</span> (top &lt; margin) { top = trigger.bottom + gap; side = <span class="s">'bottom'</span>; }   <span class="c">// flip</span>
+  <span class="k">let</span> left = trigger.left + trigger.width / <span class="n">2</span> - tip.width / <span class="n">2</span>;
+  left = Math.<span class="f">min</span>(Math.<span class="f">max</span>(left, margin), viewport.width - tip.width - margin); <span class="c">// shift</span>
+  <span class="k">return</span> { side, top, left };
+}
+<span class="k">const</span> tip = { width: <span class="n">160</span>, height: <span class="n">32</span> };
+console.<span class="f">log</span>(<span class="f">place</span>({ top: <span class="n">20</span>, bottom: <span class="n">52</span>, left: <span class="n">10</span>, width: <span class="n">32</span> }, tip, { width: <span class="n">390</span> }));
+console.<span class="f">log</span>(<span class="f">place</span>({ top: <span class="n">300</span>, bottom: <span class="n">332</span>, left: <span class="n">350</span>, width: <span class="n">32</span> }, tip, { width: <span class="n">390</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ side: 'bottom', top: 60, left: 8 }
+{ side: 'top', top: 260, left: 222 }</samp></pre>
+    <div class="notes"><p>Floating UI also handles scrolling containers, arrows and resize for you.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tooltip">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Keyboard access</h4><p><b>Task:</b> A tooltip opens only on mouseenter. Who is excluded and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Not everyone uses a mouse.</p></details><details><summary>Show the answer</summary><p>Keyboard users. Also open on focus and close on blur; add Escape to dismiss.</p></details></div><div class="exercise"><h4>Exercise 2: Disappearing tooltip</h4><p><b>Task:</b> Users with screen magnifiers say the tooltip vanishes when they move to read it. Which WCAG requirement fails?</p>
+      <details><summary>Show a hint</summary><p>1.4.13.</p></details><details><summary>Show the answer</summary><p>Hoverable: add a short hide delay and keep it open while the pointer is over the tooltip.</p></details></div><div class="exercise"><h4>Exercise 3: Links in a tooltip</h4><p><b>Task:</b> Design wants a 'Learn more' link inside a tooltip. What do you suggest?</p>
+      <details><summary>Show a hint</summary><p>Interactive content.</p></details><details><summary>Show the answer</summary><p>Use a popover or toggletip that opens on click and can receive focus, not a tooltip.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Tooltips are hover-only.</p><p><b>Reality:</b> They must also appear on keyboard focus.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A tooltip can replace a button's label.</p><p><b>Reality:</b> Give the button its own accessible name; tooltips are supplementary.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Instant show and hide feels best.</p><p><b>Reality:</b> Small delays prevent flicker and allow hovering onto it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> z-index solves clipping.</p><p><b>Reality:</b> Use the top layer or a portal.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Links in tooltips are fine.</p><p><b>Reality:</b> Interactive content needs a popover or dialog.</p></div><h3>Mistakes to avoid</h3><ul><li>Hover-only triggers.</li><li>No Escape to dismiss.</li><li>Instant hide on pointer leave.</li><li>No flip/shift near edges.</li><li>Essential or interactive content inside tooltips.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I open the tooltip on pointerenter and on focus, close on pointerleave and blur, with a show delay of about 400 ms and a short hide delay. The trigger references the tooltip with aria-describedby and the tooltip has role=&quot;tooltip&quot;, while icon buttons keep their own aria-label. Following WCAG 1.4.13, Escape dismisses it, the pointer can move onto it without it vanishing, and it persists until the user moves away. For positioning I measure the trigger with getBoundingClientRect before paint, place it on the preferred side, flip to the opposite side if there's no room, and shift it along the edge to stay inside the viewport, which is what Floating UI's flip and shift do; CSS anchor positioning is the emerging native option. I render it in the top layer or a portal so it's never clipped, and I keep links and essential information out of tooltips.</p><p>Close with: hover and focus, describedby, Escape, flip and shift, top layer.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is a toggletip?</summary><p>A click-triggered popup for extra info, which can contain interactive content and works on touch.</p></details><details><summary>Why useLayoutEffect for positioning?</summary><p>It runs before the browser paints, avoiding a visible jump.</p></details><details><summary>How do you keep it positioned while scrolling?</summary><p>Recompute on scroll and resize (Floating UI's autoUpdate does this).</p></details><details><summary>Should the tooltip stay in the DOM when hidden?</summary><p>Either render conditionally or hide it; avoid aria-describedby pointing to visible-looking but hidden content inconsistently.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which attribute links the trigger to the tooltip?</summary><h4>Answer</h4><p>aria-describedby.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What are WCAG 1.4.13's three requirements?</summary><h4>Answer</h4><p>Dismissible, hoverable and persistent.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does flip do?</summary><h4>Answer</h4><p>Moves the tooltip to the opposite side when there is no room.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does shift do?</summary><h4>Answer</h4><p>Slides it along the edge to stay inside the viewport.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which key must dismiss it?</summary><h4>Answer</h4><p>Escape.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why a show delay?</summary><h4>Answer</h4><p>To avoid flashing tooltips while the pointer crosses the page.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Open on hover and focus, with delays.</li><li>aria-describedby and role=tooltip; trigger keeps its own name.</li><li>Dismissible, hoverable, persistent (WCAG 1.4.13).</li><li>Flip and shift; top layer to avoid clipping.</li><li>No interactive or essential content.</li><li>Recompute on scroll and resize.</li></ul><p><b>The one rule to remember:</b> Hover or focus, describe, dismiss, and always stay on screen.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/dropdown-menu-button.html">Dropdown Menu Button</a> <span class="tag Medium">Medium</span></li><li><a href="../css/z-index-stacking-contexts.html">Debugging &quot;z-index: 9999 does not work&quot; (stacking contexts)</a> <span class="tag Medium">Medium</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tooltip">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/dropdown-menu-button.html"><small>Previous</small>Dropdown Menu Button</a><a class="next" href="../machine/pagination-ellipsis.html"><small>Next</small>Pagination with Ellipsis</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

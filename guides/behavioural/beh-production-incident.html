@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tell me about a production incident you led or handled · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/beh-production-incident">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/behavioural">Behavioural</a></li><li aria-current="page">beh-production-incident</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">beh-production-incident</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/incidents">incidents</a><a class="tag chip concept-chip" href="../../index.html#/tag/leadership">leadership</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a></p>
+  <h1>Tell me about a production incident you led or handled</h1>
+  <p class="lede">You will be able to tell a clear incident story: how you noticed the problem, how you stopped customers being hurt before searching for the cause, how you kept people informed, and what you changed so it could not happen again in the same way.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Tell me about a production incident you handled.</li><li>What did you do in the first ten minutes?</li><li>How did you find the root cause?</li><li>What did you change afterwards?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer checks that you stay calm, put customers first, communicate well and learn without blaming anyone. They will ask for technical detail, so choose an incident you really understood.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Production</dt><dd>The live system that real customers use.</dd></div><div><dt>Incident</dt><dd>An unplanned problem that hurts customers or the business.</dd></div><div><dt>Severity</dt><dd>How bad it is. Many teams use SEV1 for the worst and SEV3 for minor problems.</dd></div><div><dt>Mitigation</dt><dd>Stopping the harm quickly, even before you understand it. Turning a feature off is a mitigation.</dd></div><div><dt>Root cause</dt><dd>The deeper reason it happened. There is often more than one.</dd></div><div><dt>Incident lead</dt><dd>The person who coordinates: who does what, and what is decided. They do not need to fix the code.</dd></div><div><dt>Status update</dt><dd>A short, regular message: what is broken, who is affected, what we are doing, when the next update is.</dd></div><div><dt>Rollback</dt><dd>Going back to the previous working version.</dd></div><div><dt>Time to detect</dt><dd>How long until someone noticed.</dd></div><div><dt>Time to recover</dt><dd>How long until customers were fine again.</dd></div><div><dt>Blameless review</dt><dd>A meeting after the incident that looks at how the system allowed the mistake, not at who made it.</dd></div><div><dt>Action item</dt><dd>A specific improvement with an owner and a date.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A burst water pipe at home</h4><p>You do not begin by studying the pipe. You close the main valve so the flooding stops. You tell the neighbours below. Then you find the crack and fix it. Afterwards you label the valve, because it took you five minutes to find it.</p>
+    <ul><li><b>Closing the main valve</b> Mitigation: stop the harm first.</li><li><b>Telling the neighbours</b> Clear updates to the people affected.</li><li><b>Finding the crack</b> The root cause, after the flooding stops.</li><li><b>Labelling the valve</b> An improvement that makes next time faster.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Detect: something is wrong, and how bad is it?<small>how bad</small></div><div><b>2</b> Mitigate: stop the harm to customers<small>stop the harm</small></div><div><b>3</b> Communicate: short updates on a fixed rhythm<small>keep people informed</small></div><div><b>4</b> Find and fix the root cause<small>find the cause</small></div><div><b>5</b> Review without blame and improve the system<small>improve</small></div></div>
+    <figcaption>Tell it in the order it should happen: notice, stop the harm, inform people, find the cause, improve the system. The most common mistake is to jump straight to the cause.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>An incident story shows how you behave when things go wrong. The most important idea is that mitigation comes before diagnosis. If a release broke checkout, undo the release first and study it afterwards. Customers do not need you to understand the bug. They need to be able to pay.</p><p>The second idea is communication. During an incident, silence worries people and they start asking questions, which slows you down. A good update has four parts: what is broken, who is affected, what we are doing, and when the next update will come. Say clearly which role you had. 'I led the response while two colleagues worked on the fix' is as strong as 'I found the bug'.</p><p>The third idea is learning without blame. 'Someone forgot to test' is not a useful cause, because people will always forget things. Ask why the system allowed it: no test for that case, no gradual release, an alert that nobody saw. Finish with one or two improvements that were actually completed, and say what they did for you later. If you caused the incident yourself, say so plainly. It is one of the strongest versions of this story.</p><h3>Step 1: Open with impact and length</h3>
+      <p><b>What:</b> For example: 'Checkout failed for about 8% of customers for 24 minutes, and I led the response.' <b>Why:</b> It gives the size and your role in one sentence.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Work out the times before the interview, so you can answer follow-ups:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> minutes = { started: <span class="n">0</span>, detected: <span class="n">6</span>, mitigated: <span class="n">24</span>, fixed: <span class="n">190</span> };
+console.<span class="f">log</span>(<span class="s">'time to detect:  '</span> + (minutes.detected - minutes.started) + <span class="s">' min'</span>);
+console.<span class="f">log</span>(<span class="s">'time to recover: '</span> + (minutes.mitigated - minutes.started) + <span class="s">' min'</span>);
+console.<span class="f">log</span>(<span class="s">'cause fixed after '</span> + (minutes.fixed / <span class="n">60</span>).<span class="f">toFixed</span>(<span class="n">1</span>) + <span class="s">' hours'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">time to detect:  6 min
+time to recover: 24 min
+cause fixed after 3.2 hours</pre><p>Customers were fine after 24 minutes. The real fix took hours, and that was acceptable.</p></div>
+  <h3>Step 2: Explain how it was found</h3>
+      <p><b>What:</b> Was it an alert, a customer or a colleague? Say how you confirmed it and judged the severity. <b>Why:</b> Detection is often where the best improvement is.</p>
+      
+  
+  
+  
+  <h3>Step 3: Show the mitigation first</h3>
+      <p><b>What:</b> Describe the quickest safe action, such as a flag or a rollback, and how you knew it worked. <b>Why:</b> It proves that customers came first.</p>
+      
+  
+  
+  
+  <h4>Mitigate first, then diagnose</h4><div class="scroll" tabindex="0" role="region" aria-label="Mitigate first, then diagnose"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Quick mitigation</th><th scope="col">Diagnosis later</th></tr></thead>
+  <tbody><tr><th scope="row">Errors after a release</th><td>Roll back</td><td>Compare the two versions</td></tr><tr><th scope="row">One feature is failing</th><td>Turn off its flag</td><td>Reproduce it with the flag on</td></tr><tr><th scope="row">A partner service is slow</th><td>Use a timeout and a simple fallback</td><td>Review limits with the partner</td></tr><tr><th scope="row">Too much traffic</th><td>Add capacity or limit requests</td><td>Find what is expensive</td></tr></tbody></table></div>
+  <p>Save logs and screenshots before you roll back, so you can still investigate.</p><h3>Step 4: Describe communication and roles</h3>
+      <p><b>What:</b> Who led, who investigated, and how often you posted updates. <b>Why:</b> This is what separates leading from fixing.</p>
+      
+  
+  
+  
+  <h3>Step 5: Explain the cause simply</h3>
+      <p><b>What:</b> Two or three sentences that a non-engineer could follow, with details ready for questions. <b>Why:</b> If you cannot explain it simply, choose another incident.</p>
+      
+  
+  
+  
+  <h3>Step 6: End with what changed</h3>
+      <p><b>What:</b> One or two completed actions, and evidence that they helped. <b>Why:</b> Learning is the real result of an incident.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A story that shows calm, customer focus and learning, which matter a great deal for senior roles.</p><p><b>What it does not:</b> It is not a hero story. If you were the only person who could fix it, that is also a problem the review should have found.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Running the response</h3><p>Once you're comfortable with the basic story, explain how you ran the response: roles, one channel and one person deciding.</p><h3>Causes in layers</h3><p>Talk about causes in layers: the bug, why tests missed it, why the release reached everyone, and why the alert was slow.</p><h3>Write your timeline</h3><ul><li><b>Start.</b> When it began, and when you noticed.</li><li><b>Stop.</b> What stopped the harm, and when.</li><li><b>Change.</b> What is different today because of it?</li></ul><h3>Improvements beyond your own team</h3><p>Show an improvement that helped other teams, such as a shared rollback guide or automatic checks during release.</p><h3>Being open with customers</h3><p>Be honest about customer impact and how it was communicated to them.</p>
+  <h4>What each level shows</h4><div class="scroll" tabindex="0" role="region" aria-label="What each level shows"><table>
+  <thead><tr><th scope="col">Level</th><th scope="col">Evidence in the story</th></tr></thead>
+  <tbody><tr><th scope="row">Mid-level</th><td>Investigated well and communicated findings</td></tr><tr><th scope="row">Senior</th><td>Led the response, mitigated first and completed improvements</td></tr><tr><th scope="row">Staff</th><td>Changed how several teams release, monitor or respond</td></tr></tbody></table></div>
+  <p>State your real role. A clear supporting role is better than an invented leading one.</p>
+  
+  <h3>Questions about the cause</h3><ul><li><b>'Why did tests not catch it?'.</b> Explain the gap without excuses.</li><li><b>'Why did it reach everyone?'.</b> Explain the release process and how it changed.</li></ul>
+  <h3>What to measure</h3><ul><li>Time to detect and time to recover.</li><li>How many action items were completed.</li><li>Whether a similar problem was caught earlier later on.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> update = { broken: <span class="s">'checkout'</span>, who: <span class="s">'about 8% of customers'</span>, doing: <span class="s">'turning off the new address form'</span>, next: <span class="s">'10:40'</span> };
+console.<span class="f">log</span>(update.broken + <span class="s">' failing for '</span> + update.who + <span class="s">'. Now: '</span> + update.doing + <span class="s">'. Next update '</span> + update.next + <span class="s">'.'</span>);</code></pre></div><p><b>You should see:</b> <code>checkout failing for about 8% of customers. Now: turning off the new address form. Next update 10:40.</code></p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer gives impact and role first, shows mitigation before diagnosis, regular updates, a cause explained in layers, a review without blame, and improvements that were finished.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://sre.google/sre-book/managing-incidents/" target="_blank" rel="noopener noreferrer">Google SRE Book: Managing Incidents</a></li><li><a href="https://sre.google/sre-book/postmortem-culture/" target="_blank" rel="noopener noreferrer">Google SRE Book: Postmortem Culture</a></li><li><a href="https://www.atlassian.com/incident-management/handbook" target="_blank" rel="noopener noreferrer">Atlassian Incident Management Handbook</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Blame stops learning. Compare these two causes:</p><div class="block code"><div class="codebar"><span>Text</span><span class="what">1 of 2: Example incident story with each part labelled</span><button data-copy>Copy</button></div><pre tabindex="0"><code>EXAMPLE STORY (invented - replace every detail with your own true one)
+
+Headline   Checkout failed for about 8% of customers for 24 minutes.
+           I led the response, and part of the cause was my own change.
+
+Situation  At 10:06 an alert showed checkout errors rising.
+           We had turned on a new address form that morning.
+
+Task       I was on call, so I took the lead.
+
+Action     I confirmed it with one test order and called it a SEV2.
+           I turned off the new form straight away, before looking
+           for the bug. I asked one colleague to watch errors
+           and another to collect logs.
+           I posted an update every fifteen minutes: what is broken,
+           who is affected, what we are doing, when I write next.
+           When errors were normal, we found the cause. The form sent
+           an empty region for countries that do not use regions,
+           and the payment service refused it. I had written that code.
+
+Result     Customers could pay again after 24 minutes.
+           The corrected form went live two days later.
+
+Lesson     In the review we asked why nothing caught it.
+           We added tests with addresses from ten countries, and new
+           forms now start with 5% of customers. Two months later
+           that 5% step caught a similar bug before most people saw it.</code></pre></div>
+    
+    <div class="notes"><p>The headline includes the size, the length, the role and an honest admission.</p><p>The flag is turned off before the bug is understood.</p><p>Roles are divided, and updates follow a fixed rhythm.</p><p>The cause is simple enough for a non-engineer, with detail available.</p><p>The improvements are finished, and there is proof that one of them worked.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Blame and learning</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Blame:    'A developer forgot to test other countries.'
+Learning: 'Our tests only used addresses from one country, and new forms
+           went to every customer at once. We changed both.'</code></pre></div>
+    
+    <div class="notes"><p>The second version gives you two things to fix. The first gives you none.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/beh-production-incident">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Put it in order</h4><p><b>Task:</b> Find the cause, turn off the feature, post an update, confirm the problem. What order?</p>
+      <details><summary>Show a hint</summary><p>Customers first.</p></details><details><summary>Show the answer</summary><p>Confirm the problem, turn off the feature, post an update, then find the cause. Updates continue throughout.</p></details></div><div class="exercise"><h4>Exercise 2: Rewrite the cause</h4><p><b>Task:</b> 'Bob pushed bad code.' Rewrite it for a blameless review.</p>
+      <details><summary>Show a hint</summary><p>Why did the system allow it?</p></details><details><summary>Show the answer</summary><p>'The change passed review and tests because neither covered empty values, and it was released to everyone at once.'</p></details></div><div class="exercise"><h4>Exercise 3: Write an update</h4><p><b>Task:</b> Search is down for mobile users. Write a status update.</p>
+      <details><summary>Show a hint</summary><p>Four parts.</p></details><details><summary>Show the answer</summary><p>'Search is failing for mobile app users. Desktop is fine. We are rolling back this morning's release. Next update at 14:30.'</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You must be the one who fixed the bug.</p><p><b>Reality:</b> Coordinating, communicating and mitigating are just as valuable.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Find the cause first, then act.</p><p><b>Reality:</b> Stop the harm first. The cause can wait.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Admitting your own mistake will hurt you.</p><p><b>Reality:</b> Owning it calmly and showing what changed builds trust.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> There is always one root cause.</p><p><b>Reality:</b> Usually several small gaps lined up.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The story ends when the system is back.</p><p><b>Reality:</b> It ends when the improvement is finished.</p></div><h3>Mistakes to avoid</h3><ul><li>Starting with the technical cause instead of the impact.</li><li>Blaming a person or another team.</li><li>Saying 'we' everywhere, so your role is unclear.</li><li>Listing improvements that were never completed.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>Checkout failed for about eight percent of customers for twenty-four minutes. I led the response, and part of the cause was my own change. An alert showed errors rising at six minutes past ten, and we had turned on a new address form that morning. I confirmed it with one test order and turned the form off straight away, before looking for the bug. I asked one colleague to watch the errors and another to collect logs, and I posted an update every fifteen minutes saying what was broken, who was affected, what we were doing and when I would write next. Once customers could pay, we found the cause: the form sent an empty region for countries that do not use regions, and the payment service refused it. I had written that code. In the review we asked why nothing caught it. We added tests with addresses from ten countries, and new forms now start with five percent of customers. Two months later, that step caught a similar bug early.</p><p>That spoken answer is an invented example. Choose an incident you understand deeply, because the follow-ups will be detailed.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How did you decide the severity?</summary><p>By customer impact: how many people, how badly, and whether there was a workaround.</p></details><details><summary>What would you do differently?</summary><p>Choose something real, such as updating the support team sooner.</p></details><details><summary>How did you handle the pressure?</summary><p>Mention something practical: one channel, clear roles and a fixed time for updates.</p></details><details><summary>Did you complete all the action items?</summary><p>Be honest. Say which ones were done, and why the others were dropped.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What comes before finding the root cause?</summary><h4>Answer</h4><p>Mitigation: stopping the harm to customers.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What are the four parts of a status update?</summary><h4>Answer</h4><p>What is broken, who is affected, what we are doing, and when the next update will come.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does an incident lead do?</summary><h4>Answer</h4><p>Coordinates people and decisions. They do not need to fix the code.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is a blameless review?</summary><h4>Answer</h4><p>A review of how the system allowed the mistake, not of who made it.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is time to recover?</summary><h4>Answer</h4><p>How long until customers were fine again.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why save logs before rolling back?</summary><h4>Answer</h4><p>So you can still investigate the cause afterwards.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Open with impact, length and your role.</li><li>Stop the harm before you look for the cause.</li><li>Give short updates on a fixed rhythm.</li><li>Review without blame and finish the improvements.</li><li>Own your part calmly.</li><li>Show proof that the improvement helped.</li></ul><p><b>The one rule to remember:</b> Close the valve, tell the neighbours, fix the pipe, label the valve.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../behavioural/beh-incomplete-data-decision.html">Tell me about a decision you made with incomplete data</a> <span class="tag Hard">Hard</span></li><li><a href="../behavioural/beh-failed-missed-deadline.html">Tell me about a time you failed or missed a deadline</a> <span class="tag Medium">Medium</span></li><li><a href="../behavioural/star.html">How do you answer “tell me about a time…”?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/behavioural-and-leadership-interviews">Behavioural and leadership interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/beh-production-incident">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-incomplete-data-decision.html"><small>Previous</small>Tell me about a decision you made with incomplete data</a><a class="next" href="../redux/redux-flow.html"><small>Next</small>How does data flow in Redux?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

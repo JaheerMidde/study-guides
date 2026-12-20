@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Textarea with Character Counter · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/textarea-character-counter">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">textarea-character-counter</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">textarea-character-counter</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/unicode">unicode</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Textarea with Character Counter</h1>
+  <p class="lede">You will be able to build a textarea that shows 'characters remaining', warns as the limit gets close, announces the count politely to screen reader users without being noisy, counts emoji and accented letters correctly, and works with forms and validation.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a textarea with a 280-character counter.</li><li>Do you block typing at the limit or let users go over and show an error?</li><li>Why might <code>text.length</code> give the wrong count?</li><li>How do screen reader users learn the remaining count?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>It looks trivial, so interviewers use it to see attention to detail: controlled input, a clear warning state, accessible description and live region, the Unicode counting trap (<code>'👍'.length === 2</code>), and whether to block typing or allow going over the limit.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Controlled textarea</dt><dd>A textarea whose value comes from React state, updated in onChange.</dd></div><div><dt>maxLength</dt><dd>A native attribute that stops typing past a number of UTF-16 code units.</dd></div><div><dt>Character counter</dt><dd>Text like '42 characters left' or '238 / 280'.</dd></div><div><dt>UTF-16 code unit</dt><dd>What JavaScript's <code>.length</code> counts. Some characters, like many emoji, use two.</dd></div><div><dt>Grapheme</dt><dd>What a person sees as one character, such as '👍🏽' or 'é', even if it is several code points.</dd></div><div><dt>Intl.Segmenter</dt><dd>A built-in API that splits text into graphemes so you can count what users see.</dd></div><div><dt>aria-describedby</dt><dd>Links the textarea to the counter text, so screen readers read it as a description.</dd></div><div><dt>Live region</dt><dd>An element with <code>aria-live</code> whose changes are announced by screen readers.</dd></div><div><dt>aria-live=&quot;polite&quot;</dt><dd>Announces changes when the user pauses, rather than interrupting.</dd></div><div><dt>aria-invalid</dt><dd>Marks the field as having an error, for example when over the limit.</dd></div><div><dt>Warning threshold</dt><dd>The point (say 20 left) where the counter changes colour to warn the user.</dd></div><div><dt>Soft limit</dt><dd>Allowing users to exceed the limit while showing an error, so pasted text is not silently cut.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A tweet box with a fuel gauge</h4><p>A car's fuel gauge shows how much is left, turns orange when low and red when empty, and the car beeps only occasionally, not every second. A good counter is the same: always visible, warns near the end, and speaks up only when it matters.</p>
+    <ul><li><b>Counter text</b> The fuel gauge.</li><li><b>Warning colour</b> The low-fuel light.</li><li><b>Polite live region</b> An occasional beep, not a constant alarm.</li><li><b>Grapheme counting</b> Measuring litres, not counting molecules.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Controlled textarea with state<small>controlled</small></div><div><b>2</b> Count what users see (graphemes), not code units<small>count graphemes</small></div><div><b>3</b> Show remaining characters; warn near the limit<small>warn early</small></div><div><b>4</b> Choose hard limit or soft limit with an error<small>hard vs soft limit</small></div><div><b>5</b> Link the counter with aria-describedby; announce politely at key points<small>polite announcements</small></div></div>
+    <figcaption>Keep the text in state, count graphemes with Intl.Segmenter so emoji count as one, show the remaining count with a warning style near the limit, decide between blocking or allowing overflow with an error, and connect the counter to the textarea with aria-describedby plus a polite live region that only announces at thresholds.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The basic version is quick: store the text in state, render <code>{max - text.length} characters left</code> under the textarea, and add <code>maxLength</code>. But there are three details that separate a good answer. The first is counting. JavaScript's <code>.length</code> counts UTF-16 code units, so '👍' is 2 and '👍🏽' is 4, while users see one character. Use <code>Intl.Segmenter</code> with granularity 'grapheme' to count what people see. Native <code>maxLength</code> counts code units too, which is why many products enforce the limit themselves.</p><p>The second is the limit behaviour. A hard limit (maxLength) stops typing, but it also silently cuts off pasted text, which is confusing. Many products prefer a soft limit: let users go over, show '12 characters over' in red, set <code>aria-invalid</code>, and disable the submit button. Users can then edit their text down instead of losing it.</p><p>The third is accessibility. Link the counter to the textarea with <code>aria-describedby</code>, so it is read when the field is focused. Announcing every keystroke would be exhausting, so use a separate <code>aria-live=&quot;polite&quot;</code> region that only updates at key points: 20 left, 0 left and when going over. Keep visible feedback for everyone, with a colour change plus text, not colour alone.</p><h3>Step 1: Controlled textarea</h3>
+      <p><b>What:</b> <code>const [text, setText] = useState('');</code> and <code>&lt;textarea value={text} onChange={(e) =&gt; setText(e.target.value)} /&gt;</code> with a visible label. <b>Why:</b> State lets you compute the count on every render.</p>
+      
+  
+  
+  
+  <h3>Step 2: Count graphemes</h3>
+      <p><b>What:</b> <code>const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }); const count = [...seg.segment(text)].length;</code> <b>Why:</b> Emoji, flags and accented letters now count as one each.</p>
+      
+  
+  
+  
+  <h4>Counting the same text three ways</h4><div class="scroll" tabindex="0" role="region" aria-label="Counting the same text three ways"><table>
+  <thead><tr><th scope="col">Text</th><th scope="col">.length</th><th scope="col">Code points</th><th scope="col">Graphemes (what users see)</th></tr></thead>
+  <tbody><tr><th scope="row">'hello'</th><td>5</td><td>5</td><td>5</td></tr><tr><th scope="row">'👍'</th><td>2</td><td>1</td><td>1</td></tr><tr><th scope="row">'👍🏽'</th><td>4</td><td>2</td><td>1</td></tr><tr><th scope="row">'🇮🇳'</th><td>4</td><td>2</td><td>1</td></tr></tbody></table></div>
+  <p>Intl.Segmenter with granularity 'grapheme' gives the last column.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare .length with grapheme counting:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> seg = <span class="k">new</span> Intl.<span class="f">Segmenter</span>(<span class="s">'en'</span>, { granularity: <span class="s">'grapheme'</span> });
+<span class="k">const</span> graphemes = (s) =&gt; [...seg.<span class="f">segment</span>(s)].length;
+<span class="k">for</span> (<span class="k">const</span> s <span class="k">of</span> [<span class="s">'hello'</span>, <span class="s">'👍'</span>, <span class="s">'👍🏽'</span>, <span class="s">'🇮🇳'</span>]) {
+  console.<span class="f">log</span>(JSON.<span class="f">stringify</span>(s), <span class="s">'length'</span>, s.length, <span class="s">'| graphemes'</span>, <span class="f">graphemes</span>(s));
+}</code></pre>
+  <p class="muted">You should see:</p><pre class="result">&quot;hello&quot; length 5 | graphemes 5
+&quot;👍&quot; length 2 | graphemes 1
+&quot;👍🏽&quot; length 4 | graphemes 1
+&quot;🇮🇳&quot; length 4 | graphemes 1</pre><p>.length counts code units; graphemes match what users see.</p></div>
+  <h3>Step 3: Show remaining and warn</h3>
+      <p><b>What:</b> <code>const left = max - count;</code> Render <code>${left} characters left</code>, with a warning class when <code>left &lt;= 20</code> and an error class when <code>left &lt; 0</code>. <b>Why:</b> Add text as well as colour, such as 'over limit'.</p>
+      
+  
+  
+  
+  <h3>Step 4: Pick the limit behaviour</h3>
+      <p><b>What:</b> Soft limit: allow typing, set <code>aria-invalid={left &lt; 0}</code>, disable submit. Hard limit: prevent extra graphemes in onChange (truncate by graphemes) and tell the user when paste was cut. <b>Why:</b> Soft limits are friendlier for pasted text.</p>
+      
+  
+  
+  
+  <h4>Hard versus soft limit</h4><div class="scroll" tabindex="0" role="region" aria-label="Hard versus soft limit"><table>
+  <thead><tr><td></td><th scope="col">Hard (block)</th><th scope="col">Soft (allow over)</th></tr></thead>
+  <tbody><tr><th scope="row">Typing past limit</th><td>Blocked</td><td>Allowed, shown as error</td></tr><tr><th scope="row">Pasting long text</th><td>Silently cut</td><td>Kept; user edits down</td></tr><tr><th scope="row">Submit</th><td>Always valid length</td><td>Disabled while over</td></tr><tr><th scope="row">Feedback needed</th><td>Tell users when paste was cut</td><td>Clear error text and aria-invalid</td></tr></tbody></table></div>
+  <p>Social platforms often use soft limits for this reason.</p><h3>Step 5: Describe and announce</h3>
+      <p><b>What:</b> <code>aria-describedby={counterId}</code> on the textarea. A visually hidden <code>aria-live=&quot;polite&quot;</code> element updates only when crossing 20 left, 0 left or going over. <b>Why:</b> Screen reader users get the important information without constant interruptions.</p>
+      
+  
+  
+  
+  <h3>Step 6: Validate on the server too</h3>
+      <p><b>What:</b> Send the text and check its length on the server using the same counting rule. <b>Why:</b> Client limits can be bypassed.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A counter that is accurate for every language and emoji, friendly when users paste long text, and helpful for screen reader users without being noisy.</p><p><b>What it does not:</b> Grapheme counting in the browser does not guarantee the server counts the same way; agree on one rule for both.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>One counting rule on client and server</h3><p>Once you're comfortable with the component, share the counting function between client and server so limits agree exactly.</p><h3>Throttled announcements</h3><p>Throttle announcements: only thresholds, never every keystroke, and test with a screen reader.</p><h3>Auto-growing textareas</h3><p>Consider auto-growing textareas (field-sizing: content in modern browsers) so users see all their text.</p><h3>Plural-aware counter text</h3><p>Make the counter text translatable with plural rules (Intl.PluralRules), for example '1 character left' versus '2 characters left'.</p><h3>Edge-case checklist</h3><ul><li><b>Emoji.</b> '👍🏽' counts as 1.</li><li><b>Paste.</b> Long paste is kept (soft) or the user is told it was cut (hard).</li><li><b>Screen reader.</b> Hears count on focus and at thresholds only.</li></ul>
+  <h4>Counter bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Counter bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Emoji count as 2 or 4</th><td>.length counts code units</td><td>Intl.Segmenter graphemes</td></tr><tr><th scope="row">Pasted text silently cut</th><td>maxLength hard limit</td><td>Soft limit with error, or tell the user</td></tr><tr><th scope="row">Screen reader talks on every key</th><td>Live region updated every keystroke</td><td>Announce at thresholds only</td></tr><tr><th scope="row">Counter not read on focus</th><td>Not linked</td><td>aria-describedby</td></tr><tr><th scope="row">Server rejects valid-looking text</th><td>Different counting rules</td><td>Share one counting function</td></tr></tbody></table></div>
+  <p>Count what users see, and speak only when it matters.</p>
+  
+  <h3>Accessibility pieces</h3><ul><li><b>Description.</b> aria-describedby links the visible counter.</li><li><b>Announcements.</b> Separate polite live region at thresholds.</li></ul>
+  <h3>What to measure</h3><ul><li>Test with emoji, other scripts, paste and a screen reader.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> max = <span class="n">280</span>;
+<span class="k">const</span> count = <span class="n">295</span>;
+<span class="k">const</span> left = max - count;
+console.<span class="f">log</span>(left &gt;= <span class="n">0</span> ? left + <span class="s">' characters left'</span> : Math.<span class="f">abs</span>(left) + <span class="s">' characters over'</span>);</code></pre></div><p><b>You should see:</b> <code>15 characters over</code>. Soft limits show how far over the user is.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer controls the textarea, counts graphemes, warns near the limit with text and colour, chooses soft or hard limits deliberately, links the counter with aria-describedby, announces only at thresholds and validates on the server.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter" target="_blank" rel="noopener noreferrer">MDN: Intl.Segmenter</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions" target="_blank" rel="noopener noreferrer">MDN: ARIA live regions</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby" target="_blank" rel="noopener noreferrer">MDN: aria-describedby</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See why .length is the wrong count:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Grapheme-aware counter with soft limit and polite announcements</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useMemo, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> segmenter = <span class="k">new</span> Intl.<span class="f">Segmenter</span>(<span class="n">undefined</span>, { granularity: <span class="s">'grapheme'</span> });
+<span class="k">const</span> countGraphemes = (s) =&gt; [...segmenter.<span class="f">segment</span>(s)].length;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">LimitedTextarea</span>({ label = <span class="s">'Your review'</span>, max = <span class="n">280</span> }) {
+  <span class="k">const</span> [text, setText] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> id = <span class="f">useId</span>();
+  <span class="k">const</span> counterId = id + <span class="s">'-counter'</span>;
+  <span class="k">const</span> count = <span class="f">useMemo</span>(() =&gt; <span class="f">countGraphemes</span>(text), [text]);
+  <span class="k">const</span> left = max - count;
+  <span class="k">const</span> status = left &lt; <span class="n">0</span> ? <span class="s">'error'</span> : left &lt;= <span class="n">20</span> ? <span class="s">'warning'</span> : <span class="s">'ok'</span>;
+
+  <span class="c">// Announce only at thresholds, not on every key</span>
+  <span class="k">const</span> announcement =
+    left &lt; <span class="n">0</span> ? <span class="s">'Over the character limit'</span> :
+    left === <span class="n">0</span> ? <span class="s">'No characters left'</span> :
+    left === <span class="n">20</span> ? <span class="s">'20 characters left'</span> : <span class="s">''</span>;
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;label</span> <span class="a">htmlFor</span>={id}&gt;{label}<span class="t">&lt;/label</span>&gt;
+      <span class="t">&lt;textarea</span>
+        <span class="a">id</span>={id}
+        <span class="a">value</span>={text}
+        <span class="a">onChange</span>={(e) =&gt; <span class="f">setText</span>(e.target.value)}
+        <span class="a">aria-describedby</span>={counterId}
+        <span class="a">aria-invalid</span>={left &lt; <span class="n">0</span>}
+      /&gt;
+      <span class="t">&lt;p</span> <span class="a">id</span>={counterId} <span class="a">className</span>={<span class="s">`counter ${status}`</span>}&gt;
+        {left &gt;= <span class="n">0</span> ? <span class="s">`${left} characters left`</span> : <span class="s">`${-left} characters over the limit`</span>}
+      <span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;span</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{announcement}<span class="t">&lt;/span</span>&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;submit&quot;</span> <span class="a">disabled</span>={left &lt; <span class="n">0</span> || count === <span class="n">0</span>}&gt;Post&lt;/button&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>countGraphemes</code> uses Intl.Segmenter so emoji and accented letters count as one character each.</p><p>The textarea is controlled, linked to the counter with aria-describedby, and marked aria-invalid when over the limit.</p><p>The counter text shows characters left or how far over, with a status class for warning and error colours.</p><p>A visually hidden polite live region announces only at 20 left, 0 left and going over.</p><p>Submit is disabled while empty or over the limit (a soft limit).</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: .length versus graphemes</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> seg = <span class="k">new</span> Intl.<span class="f">Segmenter</span>(<span class="s">'en'</span>, { granularity: <span class="s">'grapheme'</span> });
+<span class="k">const</span> graphemes = (s) =&gt; [...seg.<span class="f">segment</span>(s)].length;
+<span class="k">for</span> (<span class="k">const</span> s <span class="k">of</span> [<span class="s">'hello'</span>, <span class="s">'👍'</span>, <span class="s">'👍🏽'</span>, <span class="s">'🇮🇳'</span>]) {
+  console.<span class="f">log</span>(JSON.<span class="f">stringify</span>(s), <span class="s">'length'</span>, s.length, <span class="s">'| graphemes'</span>, <span class="f">graphemes</span>(s));
+}</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>&quot;hello&quot; length 5 | graphemes 5
+&quot;👍&quot; length 2 | graphemes 1
+&quot;👍🏽&quot; length 4 | graphemes 1
+&quot;🇮🇳&quot; length 4 | graphemes 1</samp></pre>
+    <div class="notes"><p>maxLength also counts code units, so it would let fewer emoji through than you expect.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/textarea-character-counter">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Count it</h4><p><b>Task:</b> How many characters will users think '🇬🇧 ok' has, and what does .length say?</p>
+      <details><summary>Show a hint</summary><p>Flags are two code points of two code units each.</p></details><details><summary>Show the answer</summary><p>Users see 4 (flag, space, o, k); .length says 6.</p></details></div><div class="exercise"><h4>Exercise 2: Hard or soft?</h4><p><b>Task:</b> Users paste long product descriptions and complain that the end disappears. What do you change?</p>
+      <details><summary>Show a hint</summary><p>maxLength cuts silently.</p></details><details><summary>Show the answer</summary><p>Use a soft limit: keep the text, show how far over it is, mark aria-invalid and disable submit until it is shortened.</p></details></div><div class="exercise"><h4>Exercise 3: Too chatty</h4><p><b>Task:</b> A screen reader announces the count after every keystroke. How do you fix it?</p>
+      <details><summary>Show a hint</summary><p>When does the user need to know?</p></details><details><summary>Show the answer</summary><p>Link the counter with aria-describedby (read on focus) and use a polite live region that only updates at thresholds.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> text.length counts characters.</p><p><b>Reality:</b> It counts UTF-16 code units; emoji can be 2 or more.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> maxLength is always the best limit.</p><p><b>Reality:</b> It silently truncates pasted text and counts code units.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Live regions should update on every change.</p><p><b>Reality:</b> That overwhelms screen reader users; announce at thresholds.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Colour is enough to warn.</p><p><b>Reality:</b> Add text such as 'over the limit'.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Client limits are enough.</p><p><b>Reality:</b> Validate on the server too.</p></div><h3>Mistakes to avoid</h3><ul><li>Counting with .length.</li><li>Silent truncation of pasted text.</li><li>Unlinked counter text.</li><li>Announcing every keystroke.</li><li>No server-side check.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I keep the textarea controlled and compute the count from state, but I count graphemes with Intl.Segmenter, because .length counts UTF-16 code units, so a thumbs-up is 2 and a skin-toned one is 4 while users see one character; maxLength has the same problem. I show '42 characters left', with a warning style near the limit and an error past it, using text as well as colour. I usually prefer a soft limit, letting users go over so pasted text isn't silently cut, showing how far over they are, setting aria-invalid and disabling submit. For accessibility the counter is linked with aria-describedby so it's read on focus, and a polite live region only announces at thresholds like 20 left, zero left and over the limit. The server validates with the same counting rule.</p><p>Close with: count what users see, warn early, and speak only at thresholds.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does field-sizing: content do?</summary><p>Lets a textarea grow with its content in supporting browsers, without JavaScript.</p></details><details><summary>How do you truncate by graphemes for a hard limit?</summary><p>Segment the text and join the first max segments.</p></details><details><summary>How would you translate the counter?</summary><p>Use Intl.PluralRules or an i18n library for correct singular and plural forms.</p></details><details><summary>Why a separate live region instead of making the counter live?</summary><p>So you control when announcements happen; the visible counter can update constantly.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why can .length be wrong for emoji?</summary><h4>Answer</h4><p>It counts UTF-16 code units, and many emoji use two or more.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you link the counter to the textarea?</summary><h4>Answer</h4><p>aria-describedby on the textarea pointing at the counter's id.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which API counts what users see as characters?</summary><h4>Answer</h4><p>Intl.Segmenter with granularity 'grapheme'.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is a soft limit?</summary><h4>Answer</h4><p>Allowing input over the limit while showing an error and blocking submit.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which aria-live value avoids interrupting users?</summary><h4>Answer</h4><p>polite.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which attribute marks the field as invalid?</summary><h4>Answer</h4><p>aria-invalid.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Controlled textarea; count graphemes, not .length.</li><li>Warn near the limit with text and colour.</li><li>Prefer soft limits for pasted text.</li><li>aria-describedby plus polite threshold announcements; validate on the server.</li><li>maxLength counts code units.</li><li>Plural-aware, translatable counter text.</li></ul><p><b>The one rule to remember:</b> Count what users see, warn early, announce rarely.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/counter-quantity-stepper.html">Counter / Quantity Stepper (step, min, max)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/toggle-switch.html">Toggle Switch</a> <span class="tag Easy">Easy</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/textarea-character-counter">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/toggle-switch.html"><small>Previous</small>Toggle Switch</a><a class="next" href="../machine/progress-bar.html"><small>Next</small>Progress Bar (determinate and indeterminate)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

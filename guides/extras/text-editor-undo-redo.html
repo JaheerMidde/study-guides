@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Text editor with undo and redo: the command pattern · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/text-editor-undo-redo">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">text-editor-undo-redo</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">text-editor-undo-redo</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/patterns">patterns</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a><a class="tag chip concept-chip" href="../../index.html#/tag/ui">ui</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>Text editor with undo and redo: the command pattern</h1>
+  <p class="lede">You will be able to <b>architect Undo / Redo for a text editor</b> using the <b>Command Pattern (<code>execute()</code> / <code>undo()</code>)</b>, comparing <b>snapshots vs reversible commands</b>, handling <b>the #1 redo-branch invariant (<code>redoStack.length = 0</code> on new edit)</b>, <b>history memory caps</b>, <b>transaction coalescing/batching</b> (grouping keystrokes into words, not 1 char per Undo), and <b>restoring cursor/selection positions</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design Undo / Redo for a text editor using the <b>Command pattern</b>.</li><li>Compare <b>full-state snapshots</b> vs <b>reversible commands</b> (<code>execute</code> / <code>undo</code>).</li><li>What <b>must</b> happen to the <code>redo</code> stack when the user hits Undo twice and then types a new word?</li><li>How do you avoid making the user press <b><code>Cmd+Z</code> 12 times</b> just to undo typing <code>'hello world!'</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Hard LLD/UI-architecture question. Interviewers look past two naive arrays (<code>past.push(fullText)</code>!) and probe: <b>(1) Snapshot RAM vs Command memory</b>, <b>(2) clearing <code>redoStack</code> on any new edit</b>, <b>(3) coalescing rapid keystrokes</b> into word/pause chunks, <b>(4) bounded history stack</b>, and <b>(5) restoring exact caret selection</b> on Undo.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Command pattern</dt><dd>Encapsulating every edit as an object with <b><code>execute()</code></b> and <b><code>undo()</code></b> (plus metadata like timestamp and cursor before/after).</dd></div><div><dt><code>undoStack</code> (past) &amp; <code>redoStack</code> (future)</dt><dd>Two LIFO stacks: <b>Execute</b> pushes to <code>undo</code> (<b>clears <code>redo</code>!</b>); <b>Undo</b> pops <code>undo</code>, calls <code>.undo()</code>, pushes to <code>redo</code>; <b>Redo</b> pops <code>redo</code>, calls <code>.execute()</code>, pushes to <code>undo</code>!</dd></div><div><dt>Redo invalidation invariant</dt><dd>Whenever a brand-new edit occurs, <b><code>redoStack</code> MUST be cleared (<code>= []</code>)</b> — you just forked a new timeline.</dd></div><div><dt>Snapshot approach</dt><dd>Saving the entire document string on every edit (<code>past.push(text)</code>) — dead simple, <b>burns massive RAM</b> on large documents.</dd></div><div><dt>Reversible delta command</dt><dd><code>{ type: 'insert', pos, text }</code> — <code>undo()</code> simply deletes <code>text.length</code> chars at <code>pos</code> (<b>tiny memory</b>, even on a 1 MB doc).</dd></div><div><dt>Coalescing (batching / merging)</dt><dd>Merging consecutive rapid keystrokes (e.g. typed within <code>500 ms</code> at adjacent positions) into <b>one single Undo step</b> (stops 1-char-at-a-time Undo hell).</dd></div><div><dt>Transaction boundary</dt><dd>Explicit flush point breaking coalescing: whitespace/punctuation, cursor jump, paste, delete vs insert switch, or <code>&gt; 500 ms</code> pause.</dd></div><div><dt>Caret / selection restore</dt><dd>Storing <b><code>selBefore</code></b> and <b><code>selAfter</code></b> on every command so Undo puts the blinking cursor right back where you were.</dd></div><div><dt>History cap (<code>maxHistory</code>)</dt><dd>Dropping the <b>oldest</b> command when <code>undoStack.length &gt; maxHistory</code> (e.g. <code>200</code>) so long editing sessions never leak memory.</dd></div><div><dt>Invertibility requirement</dt><dd>Every <code>delete</code> command <b>must save <code>deletedText</code></b> before deleting — otherwise <code>undo()</code> cannot put the removed text back.</dd></div><div><dt>Composite / batch command</dt><dd>Grouping multiple atomic edits (e.g. <em>'Find &amp; Replace All — 42 matches'</em>) into <b>one single Undo/Redo click</b>.</dd></div><div><dt>Immutable editor model / React</dt><dd>Calling <code>editor.execute(cmd)</code> returns/publishes the new doc string + selection so React UI stays cleanly synchronized.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Two stacks of labeled index cards on your desk (Past &amp; Future)</h4><p>One desk picture explains Undo, Redo, branching, AND coalescing forever.</p>
+    <ul><li><b>Execute new edit</b> Do the edit, drop a card on <b><code>undoStack</code></b>, and <b>sweep <code>redoStack</code> into the bin</b> (new timeline).</li><li><b>Undo (<code>Cmd+Z</code>)</b> Flip top card from <code>undoStack</code>, reverse it, place it on <b><code>redoStack</code></b>.</li><li><b>Redo (<code>Cmd+Shift+Z</code>)</b> Flip top card from <code>redoStack</code>, re-apply it, move it back to <b><code>undoStack</code></b>.</li><li><b>Coalescing</b> Merging <code>'h'</code>, <code>'e'</code>, <code>'l'</code>, <code>'l'</code>, <code>'o'</code> into <b>one card</b> (<code>'hello'</code>) instead of 5 annoying cards.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Edit arrives (<code>Insert</code> / <code>Delete</code> / <code>Replace</code> / <code>Composite</code>)<small><code>execute</code> / <code>undo</code></small></div><div><b>2</b> Try <b>coalesce</b> with top of <code>undoStack</code> (adjacent + same kind + within 500 ms)?<small>clear <code>redo</code>!</small></div><div><b>3</b> Else execute -&gt; push to <b><code>undoStack</code></b> (cap at <code>maxHistory</code>) -&gt; <b>clear <code>redoStack = []</code>!</b><small>delta not full doc</small></div><div><b>4</b> <b>Undo:</b> pop <code>undoStack</code> -&gt; run <b><code>cmd.undo(doc)</code></b> + restore <code>selBefore</code> -&gt; push <code>redoStack</code><small>coalesce typing</small></div><div><b>5</b> <b>Redo:</b> pop <code>redoStack</code> -&gt; run <b><code>cmd.execute(doc)</code></b> + restore <code>selAfter</code> -&gt; push <code>undoStack</code><small>restore caret</small></div></div>
+    <figcaption>Model edits as <b>reversible delta commands (<code>execute</code>/<code>undo</code>)</b>, <b>clear <code>redoStack</code> on every new edit</b>, <b>coalesce adjacent typing</b>, <b>cap history</b>, and <b>restore caret selection</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The naive way to build Undo/Redo is saving a full copy of the document (<code>history.push(doc)</code>) on every change. On a 500 KB essay with 1,000 edits, that eats <b>500 MB of RAM</b>. The <b>Command pattern</b> stores only the <b>small reversible change</b> instead: e.g. <code>{ type: 'insert', pos: 12, text: 'hello' }</code> (where <code>undo</code> slices those 5 characters out) and <code>{ type: 'delete', pos: 12, deleted: 'world' }</code> (where <code>undo</code> inserts <code>'world'</code> back at index <code>12</code>!).</p><p>Two stacks power the entire timeline: <b>execute</b> runs <code>cmd.execute(state)</code>, pushes <code>cmd</code> onto <code>undoStack</code>, and <b>clears <code>redoStack</code></b> (branching history). <b>Undo</b> pops <code>undoStack</code>, runs <code>cmd.undo(state)</code>, and pushes onto <code>redoStack</code>. <b>Redo</b> pops <code>redoStack</code>, re-runs <code>cmd.execute(state)</code>, and pushes back onto <code>undoStack</code>.</p><p>Two polish details make it feel like VS Code or Notion instead of a toy: <b>(1) Coalescing</b> — adjacent character inserts typed within <code>~500 ms</code> (until space/cursor jump/delete switch) merge into <b>one command</b> so <code>Cmd+Z</code> undoes whole words/phrases instead of single letters; <b>(2) Composite commands &amp; caret restore</b> — <em>Find &amp; Replace All</em> wraps 42 edits in one undoable batch, and every command restores <b><code>selBefore</code>/<code>selAfter</code></b>.</p><h3>Step 1: Define the minimal reversible Command interface</h3>
+      <p><b>What:</b> Each command knows: <b><code>execute(doc)</code></b>, <b><code>undo(doc)</code></b>, <code>selBefore</code>, <code>selAfter</code>, <code>timestamp</code>, and optional <code>mergeWith(nextCmd)</code>! <b>Why:</b> Crucial invariant: <b><code>delete</code></b> MUST capture <code>deletedText</code> so <code>undo()</code> is 100% lossless.</p>
+      
+  
+  
+  
+  <h3>Step 2: Wire <code>undoStack</code> + <code>redoStack</code> (+ clear <code>redo</code> on new edit)</h3>
+      <p><b>What:</b> New edit -&gt; push to <code>undoStack</code>, <b><code>redoStack.length = 0</code></b> (If you forget clearing <code>redoStack</code>, hitting Redo after typing new text <b>corrupts</b> positions and garbles the document). <b>Why:</b> The redo steps were made for an older text, so their positions no longer fit.</p>
+      
+  
+  
+  
+  <h4>Snapshots vs Reversible Commands vs CRDT</h4><div class="scroll" tabindex="0" role="region" aria-label="Snapshots vs Reversible Commands vs CRDT"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Memory (1 MB doc, 1k edits)</th><th scope="col">Batching / <code>Replace All</code></th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Full snapshots</b></th><td><b>~1 GB</b> (terrible)</td><td>Trivial</td><td>Tiny state (&lt; 10 KB, simple canvas)</td></tr><tr><th scope="row"><b>Command deltas</b></th><td><b>~10–50 KB</b></td><td><b>Clean <code>CompositeCommand</code></b></td><td><b>Text editors, Figma local, IDEs</b></td></tr><tr><th scope="row"><b>OT / CRDT undo</b></th><td>Compact op log</td><td>Per-user undo safe</td><td>Google Docs / multiplayer</td></tr></tbody></table></div>
+  <p>For large documents, <b>deltas beat snapshots by 10,000× in RAM</b>.</p><h3>Step 3: Implement <code>InsertCommand</code>, <code>DeleteCommand</code>, and <code>CompositeCommand</code></h3>
+      <p><b>What:</b> <code>Insert(pos, text)</code>: <code>execute</code> inserts <code>text</code> at <code>pos</code>; <code>undo</code> removes <code>[pos, pos + text.length)</code>. <code>Delete(pos, deleted)</code>: reverse <code>Composite(cmds)</code>: <code>execute</code> runs <code>0..n-1</code>; <code>undo</code> runs <b><code>n-1..0</code> (reverse order)</b>. <b>Why:</b> Each command knows how to reverse itself, so undo needs no copy of the whole document.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify <code>CompositeCommand</code> <b>MUST undo in reverse order (<code>n-1 → 0</code>)</b>:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> apply = (s, c) =&gt; s.<span class="f">slice</span>(<span class="n">0</span>, c.pos) + c.text + s.<span class="f">slice</span>(c.pos);
+<span class="k">const</span> unapply = (s, c) =&gt; s.<span class="f">slice</span>(<span class="n">0</span>, c.pos) + s.<span class="f">slice</span>(c.pos + c.text.length);
+<span class="k">const</span> c1 = { pos: <span class="n">0</span>, text: <span class="s">'Hi '</span> };
+<span class="k">const</span> c2 = { pos: <span class="n">3</span>, text: <span class="s">'Ali'</span> };
+<span class="k">let</span> doc = <span class="s">''</span>;
+doc = <span class="f">apply</span>(<span class="f">apply</span>(doc, c1), c2); <span class="c">// 'Hi Ali'</span>
+<span class="k">const</span> reverted = <span class="f">unapply</span>(<span class="f">unapply</span>(doc, c2), c1); <span class="c">// reverse order c2 -&gt; c1!</span>
+console.<span class="f">log</span>(<span class="s">'after batch:'</span>, JSON.<span class="f">stringify</span>(doc), <span class="s">'| after reverse undo:'</span>, JSON.<span class="f">stringify</span>(reverted));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">after batch: &quot;Hi Ali&quot; | after reverse undo: &quot;&quot;</pre><p>Reversing order (<code>c2 → c1</code>) restores <b><code>&quot;&quot;</code></b> cleanly — undoing <code>c1</code> first would have sliced the wrong offset.</p></div>
+  <h3>Step 4: Add keystroke <b>coalescing</b> (word/pause grouping)</h3>
+      <p><b>What:</b> If previous command is <code>Insert</code>, new command is <code>Insert</code>, <code>next.pos === prev.pos + prev.text.length</code> (no cursor jump), <code>next.ts - prev.ts &lt; 500</code>, and no word boundary (<code>' '</code>/<code>'\n'</code>), <b>merge <code>prev.text += next.text</code></b> (and update <code>prev.selAfter</code>). <b>Why:</b> Also clear <code>redoStack</code> on merged edits too.</p>
+      
+  
+  
+  
+  <h3>Step 5: Bound history size (<code>maxHistory</code>) to prevent leaks</h3>
+      <p><b>What:</b> Drop the oldest command (<code>undoStack.shift()</code> or ring buffer) when <code>undoStack.length &gt; maxHistory</code> (e.g. <code>200–500</code>). <b>Why:</b> Memory stays strictly <code>O(maxHistory × avgDeltaSize)</code> — tiny even after hours of editing.</p>
+      
+  
+  
+  
+  <h3>Step 6: Save &amp; restore cursor selection + mention real-editor extensions</h3>
+      <p><b>What:</b> Restore <code>selectionStart = selectionEnd = cmd.selBefore</code> on Undo and <code>cmd.selAfter</code> on Redo (using <code>requestAnimationFrame</code> or <code>useLayoutEffect</code> after React updates <code>&lt;textarea value&gt;</code>!). <b>Why:</b> Bonus context: <b>collaborative multi-user undo</b> (Google Docs / Figma) requires <b>OT or CRDT</b> per-user history — plain linear stacks undo <em>someone else's</em> edits.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Tiny-memory, word-grouped Undo/Redo supporting <code>Composite</code> batch operations, exact caret restoration, and zero corrupted redo branches.</p><p><b>What it does not:</b> A single linear Command stack is <b>not</b> safe for real-time <b>multi-user collaborative</b> editing — use per-user <b>OT/CRDT</b> undo managers there.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>CompositeCommand</code> must execute forward &amp; undo in reverse</h3><p><b>Don't forget <code>CompositeCommand</code> reverse order:</b> executing <code>[c1, c2, c3]</code> requires undoing <b><code>[c3, c2, c1]</code></b> — otherwise index positions corrupt immediately.</p><h3>Coalescing adjacent keystrokes vs whitespace/pause boundaries</h3><p><b>IME composition events (Japanese/Chinese/Korean):</b> never push intermediate <code>compositionupdate</code> states onto <code>undoStack</code> — wait for <code>compositionend</code>!</p><h3>Undo/Redo invariants checklist</h3><ul><li><b>New edit clears <code>redoStack</code>.</b> Never leave stale future commands waiting to corrupt indices.</li><li><b><code>delete</code> saves <code>deletedText</code>.</b> Every command must be 100% lossless &amp; invertible.</li><li><b><code>Cmd+Z</code> / <code>Cmd+Shift+Z</code> (<code>Ctrl+Y</code>).</b> Support both macOS &amp; Windows shortcuts + restore exact caret.</li></ul><h3>Preventing cursor jumps on React controlled <code>&lt;textarea&gt;</code></h3><p><b>Controlled <code>&lt;textarea&gt;</code> cursor jump in React:</b> updating <code>value</code> programmatically jumps the cursor to the end unless you restore <code>textarea.setSelectionRange(pos, pos)</code> inside <code>useLayoutEffect</code> right after Undo/Redo.</p><h3>Handling IME <code>compositionstart</code> / <code>compositionend</code> cleanly</h3><p><b>Clear <code>redoStack</code> even when a new edit coalesces</b> (good defense-in-depth, though normally <code>redoStack</code> was already empty on edit).</p>
+  <h4>Text editor Undo/Redo architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Text editor Undo/Redo architecture"><table>
+  <thead><tr><th scope="col">Component</th><th scope="col">Responsibility</th></tr></thead>
+  <tbody><tr><th scope="row"><code>InsertCommand</code> / <code>DeleteCommand</code></th><td>Tiny invertible delta + <code>selBefore</code>/<code>selAfter</code> + <code>ts</code></td></tr><tr><th scope="row"><code>CompositeCommand</code></th><td>Executes <code>0..n-1</code>; undoes <b><code>n-1..0</code></b> (atomic <code>Replace All</code>!)</td></tr><tr><th scope="row"><code>HistoryManager</code></th><td><code>undoStack</code>, <code>redoStack</code> (cleared on new edit), <code>maxHistory</code> cap, coalescing</td></tr><tr><th scope="row">React binding</th><td>Restore caret via <code>setSelectionRange</code> in <b><code>useLayoutEffect</code></b></td></tr><tr><th scope="row">Collaborative note</th><td>Single stack breaks multiplayer — upgrade to per-user <b>OT/CRDT</b></td></tr></tbody></table></div>
+  <p>The #1 test interviewers run: <b>type <code>'abc'</code>, undo, type <code>'x'</code>, redo</b> → Redo <b>must do nothing</b> (not re-insert <code>'c'</code>!).</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Typing <code>'a'</code> then hitting Delete.</b> Different command types <b>never coalesce</b> — break coalescing on insert↔delete switch, whitespace, cursor jump, or <code>&gt; 500 ms</code> gap.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify:</b> type <code>'hi'</code> → coalesce 1 undo; Undo → Redo; Undo → type <code>'x'</code> → Redo is no-op; <code>Composite</code> undoes in exact reverse order.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> undo = [<span class="s">'c1'</span>, <span class="s">'c2'</span>], redo = [<span class="s">'c3'</span>];
+<span class="c">// New edit arrives:</span>
+undo.<span class="f">push</span>(<span class="s">'c4'</span>); redo.length = <span class="n">0</span>;
+console.<span class="f">log</span>(<span class="s">'undo:'</span>, undo, <span class="s">'| redo (MUST be empty):'</span>, redo);</code></pre></div><p><b>You should see:</b> <code>undo: [ 'c1', 'c2', 'c4' ] | redo (MUST be empty): []</code> — new timeline clears future!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers choose <b>reversible delta commands over full snapshots</b>, clear <b><code>redoStack</code> on every new edit</b>, <b>coalesce adjacent typing</b>, undo <b><code>CompositeCommand</code> in reverse</b>, <b>cap <code>maxHistory</code></b>, restore <b>caret selection in <code>useLayoutEffect</code></b>, handle <b>IME composition</b>, and note <b>OT/CRDT for multiplayer</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://refactoring.guru/design-patterns/command" target="_blank" rel="noopener noreferrer">Refactoring Guru: Command Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/setSelectionRange" target="_blank" rel="noopener noreferrer">MDN: <code>HTMLTextAreaElement.setSelectionRange()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/compositionend_event" target="_blank" rel="noopener noreferrer">MDN: <code>compositionend</code> (IME Input)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run one verified trace proving coalescing, undo, redo, <b>redo invalidation on new edit</b>, and delete undo:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Command-pattern Undo/Redo HistoryEditor</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> InsertCommand {
+  <span class="f">constructor</span>(pos, text, selBefore, selAfter, ts = Date.<span class="f">now</span>()) {
+    <span class="k">this</span>.pos = pos;
+    <span class="k">this</span>.text = text;
+    <span class="k">this</span>.selBefore = selBefore;
+    <span class="k">this</span>.selAfter = selAfter;
+    <span class="k">this</span>.ts = ts;
+  }
+  <span class="f">execute</span>(doc) {
+    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + <span class="k">this</span>.text + doc.<span class="f">slice</span>(<span class="k">this</span>.pos);
+  }
+  <span class="f">undo</span>(doc) {
+    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + doc.<span class="f">slice</span>(<span class="k">this</span>.pos + <span class="k">this</span>.text.length);
+  }
+  <span class="f">canMerge</span>(next, windowMs = <span class="n">500</span>) {
+    <span class="k">return</span> (
+      next <span class="k">instanceof</span> InsertCommand &amp;&amp;
+      next.ts - <span class="k">this</span>.ts &lt;= windowMs &amp;&amp;
+      next.pos === <span class="k">this</span>.pos + <span class="k">this</span>.text.length &amp;&amp; <span class="c">// adjacent (no cursor jump!)</span>
+      !<span class="s">/\s/</span>.<span class="f">test</span>(next.text)                       <span class="c">// break chunk on whitespace!</span>
+    );
+  }
+  <span class="f">merge</span>(next) {
+    <span class="k">this</span>.text += next.text;
+    <span class="k">this</span>.selAfter = next.selAfter;
+    <span class="k">this</span>.ts = next.ts;
+  }
+}
+
+<span class="k">class</span> DeleteCommand {
+  <span class="f">constructor</span>(pos, deleted, selBefore, selAfter) {
+    <span class="k">this</span>.pos = pos;
+    <span class="k">this</span>.deleted = deleted; <span class="c">// MUST save removed text for lossless undo!</span>
+    <span class="k">this</span>.selBefore = selBefore;
+    <span class="k">this</span>.selAfter = selAfter;
+  }
+  <span class="f">execute</span>(doc) {
+    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + doc.<span class="f">slice</span>(<span class="k">this</span>.pos + <span class="k">this</span>.deleted.length);
+  }
+  <span class="f">undo</span>(doc) {
+    <span class="k">return</span> doc.<span class="f">slice</span>(<span class="n">0</span>, <span class="k">this</span>.pos) + <span class="k">this</span>.deleted + doc.<span class="f">slice</span>(<span class="k">this</span>.pos);
+  }
+}
+
+<span class="k">class</span> CompositeCommand {
+  <span class="f">constructor</span>(commands) { <span class="k">this</span>.commands = commands; }
+  <span class="f">execute</span>(doc) { <span class="k">return</span> <span class="k">this</span>.commands.<span class="f">reduce</span>((d, c) =&gt; c.<span class="f">execute</span>(d), doc); }
+  <span class="f">undo</span>(doc) { <span class="k">return</span> [...<span class="k">this</span>.commands].<span class="f">reverse</span>().<span class="f">reduce</span>((d, c) =&gt; c.<span class="f">undo</span>(d), doc); }
+}
+
+<span class="k">class</span> HistoryEditor {
+  <span class="f">constructor</span>(initial = <span class="s">''</span>, { maxHistory = <span class="n">200</span> } = {}) {
+    <span class="k">this</span>.doc = initial;
+    <span class="k">this</span>.undoStack = [];
+    <span class="k">this</span>.redoStack = [];
+    <span class="k">this</span>.maxHistory = maxHistory;
+  }
+  <span class="f">execute</span>(cmd) {
+    <span class="k">this</span>.doc = cmd.<span class="f">execute</span>(<span class="k">this</span>.doc);
+    <span class="k">this</span>.redoStack.length = <span class="n">0</span>; <span class="c">// CRITICAL: fork clears redo future!</span>
+    <span class="k">const</span> top = <span class="k">this</span>.undoStack[<span class="k">this</span>.undoStack.length - <span class="n">1</span>];
+    <span class="k">if</span> (top?.canMerge?.(cmd)) {
+      top.<span class="f">merge</span>(cmd);
+    } <span class="k">else</span> {
+      <span class="k">this</span>.undoStack.<span class="f">push</span>(cmd);
+      <span class="k">if</span> (<span class="k">this</span>.undoStack.length &gt; <span class="k">this</span>.maxHistory) <span class="k">this</span>.undoStack.<span class="f">shift</span>();
+    }
+    <span class="k">return</span> <span class="k">this</span>.doc;
+  }
+  <span class="f">undo</span>() {
+    <span class="k">const</span> cmd = <span class="k">this</span>.undoStack.<span class="f">pop</span>();
+    <span class="k">if</span> (!cmd) <span class="k">return</span> <span class="k">this</span>.doc;
+    <span class="k">this</span>.doc = cmd.<span class="f">undo</span>(<span class="k">this</span>.doc);
+    <span class="k">this</span>.redoStack.<span class="f">push</span>(cmd);
+    <span class="k">return</span> <span class="k">this</span>.doc;
+  }
+  <span class="f">redo</span>() {
+    <span class="k">const</span> cmd = <span class="k">this</span>.redoStack.<span class="f">pop</span>();
+    <span class="k">if</span> (!cmd) <span class="k">return</span> <span class="k">this</span>.doc;
+    <span class="k">this</span>.doc = cmd.<span class="f">execute</span>(<span class="k">this</span>.doc);
+    <span class="k">this</span>.undoStack.<span class="f">push</span>(cmd);
+    <span class="k">return</span> <span class="k">this</span>.doc;
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>InsertCommand</code> merges adjacent non-whitespace keystrokes within <code>500 ms</code> into <b>one word-sized undo step</b> — no pressing <code>Cmd+Z</code> 10 times for <code>'JavaScript'</code>!</p><p><code>DeleteCommand</code> stores <code>deleted</code> text explicitly so <code>undo()</code> restores the exact deleted slice losslessly.</p><p><code>CompositeCommand</code> executes forward (<code>0..n-1</code>) and undoes in <b>reverse (<code>n-1..0</code>)</b>, keeping indices mathematically exact.</p><p><code>HistoryEditor.execute()</code> <b>clears <code>redoStack</code></b> on every new edit and caps <code>undoStack</code> at <code>maxHistory</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify coalescing, undo/redo &amp; redo-branch invalidation</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ed = <span class="k">new</span> <span class="f">HistoryEditor</span>(<span class="s">''</span>);
+ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">InsertCommand</span>(<span class="n">0</span>, <span class="s">'H'</span>, <span class="n">0</span>, <span class="n">1</span>, <span class="n">100</span>));
+ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">InsertCommand</span>(<span class="n">1</span>, <span class="s">'i'</span>, <span class="n">1</span>, <span class="n">2</span>, <span class="n">200</span>)); <span class="c">// coalesced with 'H'!</span>
+console.<span class="f">log</span>(<span class="s">'after typing:'</span>, ed.doc, <span class="s">'| undo steps:'</span>, ed.undoStack.length);
+ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">DeleteCommand</span>(<span class="n">1</span>, <span class="s">'i'</span>, <span class="n">2</span>, <span class="n">1</span>));
+console.<span class="f">log</span>(<span class="s">'after del:'</span>, ed.doc);
+ed.<span class="f">undo</span>();
+console.<span class="f">log</span>(<span class="s">'after undo del:'</span>, ed.doc);
+ed.<span class="f">undo</span>();
+console.<span class="f">log</span>(<span class="s">'after undo Hi:'</span>, JSON.<span class="f">stringify</span>(ed.doc));
+ed.<span class="f">redo</span>();
+console.<span class="f">log</span>(<span class="s">'after redo Hi:'</span>, ed.doc);
+ed.<span class="f">execute</span>(<span class="k">new</span> <span class="f">InsertCommand</span>(<span class="n">2</span>, <span class="s">'!'</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">900</span>));
+console.<span class="f">log</span>(<span class="s">'redo cleared?:'</span>, ed.redoStack.length === <span class="n">0</span>, <span class="s">'| final:'</span>, ed.doc);</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>after typing: Hi | undo steps: 1
+after del: H
+after undo del: Hi
+after undo Hi: &quot;&quot;
+after redo Hi: Hi
+redo cleared?: true | final: Hi!</samp></pre>
+    <div class="notes"><p>Typing <code>'H'</code> + <code>'i'</code> merged into <b>1</b> undo step; undo/redo restored exact states; typing <code>'!'</code> cleared <code>redoStack</code> cleanly.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/text-editor-undo-redo">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why clear <code>redoStack</code> on a new edit?</h4><p><b>Task:</b> Doc is <code>'abc'</code>. User undoes <code>'c'</code> (doc <code>'ab'</code>, redo holds <code>Insert(2, 'c')</code>). User types <code>'XYZ'</code> (doc <code>'abXYZ'</code>). What happens if <code>redoStack</code> is NOT cleared and user hits Redo?</p>
+      <details><summary>Show a hint</summary><p>Check index <code>2</code>!</p></details><details><summary>Show the answer</summary><p><code>Insert(2, 'c')</code> fires inside <code>'abXYZ'</code>, producing garbled <b><code>'abcXYZ'</code></b>. Clearing <code>redoStack = []</code> on every new edit guarantees timeline integrity.</p></details></div><div class="exercise"><h4>Exercise 2: Why must <code>CompositeCommand.undo()</code> run backwards?</h4><p><b>Task:</b> Batch executes <code>[Insert(0, 'A'), Insert(1, 'B')]</code> on <code>''</code> → <code>'AB'</code>. What happens if <code>undo()</code> runs <b>forward</b> (<code>0</code> then <code>1</code>)?</p>
+      <details><summary>Show a hint</summary><p>Trace index <code>0</code> then <code>1</code>!</p></details><details><summary>Show the answer</summary><p>Deleting index <code>0</code> leaves <code>'B'</code> (length 1). Deleting index <code>1</code> now deletes <b>nothing</b> → leaves corrupted <b><code>'B'</code></b> instead of <b><code>''</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: Why not push full <code>doc</code> strings to <code>undoStack</code>?</h4><p><b>Task:</b> Compare memory of 1,000 single-character edits on a <code>500 KB</code> document.</p>
+      <details><summary>Show a hint</summary><p>Snapshots vs deltas.</p></details><details><summary>Show the answer</summary><p>Snapshots: <code>1,000 × 500 KB =</code> <b><code>500 MB</code></b>. Delta commands: <code>1,000 × ~60 bytes =</code> <b><code>60 KB</code></b> (<b>8,000× smaller</b>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Saving full document strings in an array is best for text editors.</p><p><b>Reality:</b> Fine for tiny 2 KB forms; <b>disastrous RAM</b> on large documents — use <b>delta commands</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Undoing a batch (<code>CompositeCommand</code>) in forward order works identically.</p><p><b>Reality:</b> Index shifts corrupt the document — <b>always undo in reverse (<code>n-1..0</code>)</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should keep <code>redoStack</code> intact after a new edit so users never lose old text.</p><p><b>Reality:</b> Re-applying old index-based deltas onto a diverged document corrupts text — clear <code>redoStack</code> (or build a true History <em>Tree</em>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every single character typed should be its own Undo step.</p><p><b>Reality:</b> Terrible UX — <b>coalesce</b> adjacent keystrokes (within ~500 ms until space/cursor jump).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A single <code>undoStack</code> works seamlessly for multiplayer Google Docs editing.</p><p><b>Reality:</b> It would undo <em>other users'</em> edits. Collaborative apps need per-user <b>OT/CRDT</b> undo managers.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>this.redoStack.length = 0;</code> when executing a new command.</li><li>Forgetting to save <code>deletedText</code> inside <code>DeleteCommand</code>.</li><li>Undoing <code>CompositeCommand</code> forward instead of reverse.</li><li>Not restoring caret selection (<code>setSelectionRange</code>) after Undo/Redo in React.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I model Undo and Redo with the Command pattern: each edit is a small reversible delta object with execute() and undo(), saving selBefore, selAfter and a timestamp — so even on a 500 KB document, a thousand edits take kilobytes instead of 500 MB of full snapshots. Two LIFO stacks track history: execute runs the command, pushes to undoStack and strictly clears redoStack so new edits fork cleanly without corrupting future indices; undo pops undoStack, runs undo() and pushes to redoStack; redo reverses that. For real-editor polish, I coalesce adjacent non-whitespace inserts within 500 ms into one word-sized step, execute CompositeCommands forward and undo them in reverse, cap history at maxHistory, wait for IME compositionend, restore caret position in useLayoutEffect, and note that multiplayer editing requires per-user OT or CRDT undo.</p><p>One classic UI bug in React is that updating a controlled textarea's value on Undo snaps the blinking cursor to the end — storing selBefore and selAfter on each command and calling setSelectionRange inside useLayoutEffect keeps editing seamless.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>CompositeCommand.undo()</code> run in reverse order?</summary><p>Later commands depend on index positions produced by earlier commands — undoing forward shifts indices and leaves corrupted text.</p></details><details><summary>What must <code>DeleteCommand</code> store to stay invertible?</summary><p>The exact <b><code>deleted</code> substring</b> (plus <code>pos</code>) before removing it.</p></details><details><summary>When should keystroke coalescing stop merging?</summary><p>On whitespace/newline, cursor jump (<code>next.pos !== end</code>), pause <code>&gt; 500 ms</code>, or switching between insert and delete.</p></details><details><summary>Why do Google Docs / Figma not use one simple linear <code>undoStack</code>?</summary><p>Multiple users edit concurrently — a linear stack would undo another user's work; they use per-user <b>OT or CRDT</b> undo stacks.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What must happen to <code>redoStack</code> whenever a <b>new</b> command is executed?</summary><h4>Answer</h4><p>It <b>must be cleared (<code>redoStack.length = 0</code>)</b>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> In what order must <code>CompositeCommand.undo()</code> execute its inner commands?</summary><h4>Answer</h4><p><b>Reverse order (<code>n-1 → 0</code>)</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why do delta commands beat full-document snapshots on large files?</summary><h4>Answer</h4><p><b>Massive memory savings</b> (<code>~60 B/edit</code> vs <code>500 KB/edit</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What data must <code>DeleteCommand</code> save so <code>undo()</code> works losslessly?</summary><h4>Answer</h4><p>The exact <b><code>deleted</code> text</b> and <code>pos</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which IME browser event tells you a composed CJK word is finished and safe to push to Undo?</summary><h4>Answer</h4><p><code>compositionend</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you prevent <code>Cmd+Z</code> from jumping the cursor to the end in a React controlled <code>&lt;textarea&gt;</code>?</summary><h4>Answer</h4><p>Restore <b><code>setSelectionRange(selBefore, selBefore)</code></b> inside <b><code>useLayoutEffect</code></b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Store <b>tiny invertible delta commands</b> (<code>Insert</code>, <code>Delete</code>, <code>Composite</code>) — NOT full snapshots.</li><li>Invariant: new edit <b>clears <code>redoStack</code></b>; <code>Composite.undo()</code> runs in <b>reverse order</b>.</li><li><b>Coalesce</b> adjacent typing (<code>&lt; 500 ms</code>, no space/jump); cap with <b><code>maxHistory</code></b>.</li><li>Restore <b>caret (<code>setSelectionRange</code>)</b> in <code>useLayoutEffect</code>; wait for IME <b><code>compositionend</code></b>.</li><li>Always store <code>deleted</code> text inside <code>DeleteCommand</code>.</li><li>For real-time multiplayer undo, use per-user <b>OT / CRDT</b> undo stacks.</li></ul><p><b>The one rule to remember:</b> Store reversible deltas, clear redo on new edits, undo batches backwards, and always restore the caret.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/uselayouteffect-tooltip-flicker.html">useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/lru-cache.html">LRU cache: a Map-based and a linked-list version</a> <span class="tag Medium">Medium</span></li><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/text-editor-undo-redo">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/calendar-date-picker.html"><small>Previous</small>Calendar and date picker: month grid, keyboard and ranges</a><a class="next" href="../extras/resizable-split-pane.html"><small>Next</small>Resizable split pane: pointer and keyboard</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

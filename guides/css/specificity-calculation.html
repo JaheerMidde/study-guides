@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How CSS specificity is calculated · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/specificity-calculation">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">specificity-calculation</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">specificity-calculation</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/specificity">specificity</a><a class="tag chip concept-chip" href="../../index.html#/tag/selectors">selectors</a><a class="tag chip concept-chip" href="../../index.html#/tag/cascade">cascade</a></p>
+  <h1>How CSS specificity is calculated</h1>
+  <p class="lede">You will be able to calculate the specificity of any selector as three numbers (IDs, classes, elements), compare two selectors correctly, and handle the special cases: inline styles, <code>!important</code>, the universal selector, <code>:where()</code>, <code>:is()</code>, <code>:not()</code> and <code>:has()</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you calculate the specificity of <code>#nav .item a:hover</code>?</li><li>Can ten classes beat one ID?</li><li>What specificity do <code>:where()</code>, <code>:is()</code> and <code>:not()</code> have?</li><li>Where do inline styles and <code>!important</code> fit in?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers often give two or three selectors and ask which wins. Show the counting method out loud, compare the columns from left to right, and mention that specificity only matters after importance and cascade layers, and that ties go to the later rule.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Specificity</dt><dd>A score the browser gives each selector to decide which rule wins when two rules set the same property and are equally important and in the same layer.</dd></div><div><dt>A column (IDs)</dt><dd>The number of ID selectors, like <code>#cart</code>.</dd></div><div><dt>B column (classes)</dt><dd>The number of class selectors (<code>.item</code>), attribute selectors (<code>[type=&quot;text&quot;]</code>) and pseudo-classes (<code>:hover</code>, <code>:focus</code>).</dd></div><div><dt>C column (elements)</dt><dd>The number of element selectors (<code>a</code>, <code>div</code>) and pseudo-elements (<code>::before</code>, <code>::placeholder</code>).</dd></div><div><dt>Comparing</dt><dd>Compare column A first; only if equal, compare B; only if equal, compare C. A higher number in an earlier column always wins.</dd></div><div><dt>Universal selector</dt><dd><code>*</code> adds nothing to specificity.</dd></div><div><dt>Combinators</dt><dd>Spaces, <code>&gt;</code>, <code>+</code> and <code>~</code> between selectors add nothing to specificity.</dd></div><div><dt>:where()</dt><dd>A pseudo-class that matches its arguments but always has zero specificity. Great for easy-to-override base styles.</dd></div><div><dt>:is(), :not(), :has()</dt><dd>These take the specificity of their most specific argument.</dd></div><div><dt>Inline style</dt><dd>A <code>style</code> attribute. It beats any selector in a stylesheet (but not !important declarations).</dd></div><div><dt>!important</dt><dd>Not part of specificity; it moves a declaration into a higher-priority group checked before specificity.</dd></div><div><dt>Tie</dt><dd>Equal specificity: the rule that comes later in the CSS wins.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Comparing version numbers</h4><p>Specificity works like comparing software versions such as 1.0.0 and 0.10.5. The first number decides first: 1.0.0 is higher than 0.10.5 even though 10 is bigger than 0. In the same way, one ID (1,0,0) beats ten classes (0,10,0).</p>
+    <ul><li><b>IDs</b> The major version number.</li><li><b>Classes, attributes, pseudo-classes</b> The minor version number.</li><li><b>Elements, pseudo-elements</b> The patch number.</li><li><b>:where()</b> A label that does not count towards the version at all.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Count IDs (A)<small>IDs</small></div><div><b>2</b> Count classes, attributes and pseudo-classes (B)<small>classes</small></div><div><b>3</b> Count elements and pseudo-elements (C)<small>elements</small></div><div><b>4</b> Compare A, then B, then C<small>left to right</small></div><div><b>5</b> If all equal, the later rule wins<small>ties go later</small></div></div>
+    <figcaption>Write specificity as (IDs, classes/attributes/pseudo-classes, elements/pseudo-elements) and compare the columns from left to right. One ID beats any number of classes. <code>*</code>, combinators and <code>:where()</code> add nothing; <code>:is()</code>, <code>:not()</code> and <code>:has()</code> count as their most specific argument. Equal scores go to the later rule.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When two rules set the same property on the same element, and neither is more important or in a higher cascade layer, the browser compares their specificity. You calculate it by counting three kinds of things in the selector. Column A counts IDs. Column B counts classes, attribute selectors and pseudo-classes such as <code>:hover</code> or <code>:first-child</code>. Column C counts element names and pseudo-elements such as <code>::before</code>. For example <code>#nav .item a:hover</code> has 1 ID, 2 in B (<code>.item</code> and <code>:hover</code>) and 1 element (<code>a</code>), so its specificity is (1, 2, 1).</p><p>To compare, look at column A first. The higher number wins and you stop. Only if A is equal do you compare B, and only if B is equal do you compare C. This is why one ID beats any number of classes: (1, 0, 0) beats (0, 15, 0). It is not a single number where classes add up to an ID. If all three columns are equal, the rule that comes later in the stylesheet wins.</p><p>A few selectors have special rules. The universal selector <code>*</code> and combinators (space, <code>&gt;</code>, <code>+</code>, <code>~</code>) add nothing. <code>:where()</code> always has zero specificity, whatever is inside it, which makes it perfect for base styles you want to be easy to override. <code>:is()</code>, <code>:not()</code> and <code>:has()</code> count as their most specific argument, so <code>:is(#a, .b)</code> counts as an ID. Inline <code>style</code> attributes beat any stylesheet selector. And <code>!important</code> is not specificity at all: it is checked earlier, in the importance step of the cascade.</p><h3>Step 1: Count the three columns</h3>
+      <p><b>What:</b> For <code>.card .title</code>, A = 0, B = 2, C = 0, written (0, 2, 0). For <code>ul li a</code>, (0, 0, 3). For <code>#cart button.primary</code>, (1, 1, 1). <b>Why:</b> Say the counts out loud in interviews; it shows your method.</p>
+      
+  
+  
+  
+  <h4>Worked examples</h4><div class="scroll" tabindex="0" role="region" aria-label="Worked examples"><table>
+  <thead><tr><th scope="col">Selector</th><th scope="col">IDs</th><th scope="col">Classes / attrs / pseudo-classes</th><th scope="col">Elements / pseudo-elements</th><th scope="col">Score</th></tr></thead>
+  <tbody><tr><th scope="row"><code>p</code></th><td>0</td><td>0</td><td>1</td><td>(0, 0, 1)</td></tr><tr><th scope="row"><code>.card .title</code></th><td>0</td><td>2</td><td>0</td><td>(0, 2, 0)</td></tr><tr><th scope="row"><code>#nav .item a:hover</code></th><td>1</td><td>2</td><td>1</td><td>(1, 2, 1)</td></tr><tr><th scope="row"><code>input[type=&quot;email&quot;]:focus</code></th><td>0</td><td>2</td><td>1</td><td>(0, 2, 1)</td></tr><tr><th scope="row"><code>.btn::before</code></th><td>0</td><td>1</td><td>1</td><td>(0, 1, 1)</td></tr><tr><th scope="row"><code>:where(.card) .title</code></th><td>0</td><td>1</td><td>0</td><td>(0, 1, 0)</td></tr><tr><th scope="row"><code>:is(#promo, .card) h2</code></th><td>1</td><td>0</td><td>1</td><td>(1, 0, 1)</td></tr></tbody></table></div>
+  <p>Combinators and * add nothing.</p><h3>Step 2: Remember what goes in column B</h3>
+      <p><b>What:</b> Classes (<code>.x</code>), attributes (<code>[href]</code>, <code>[type=&quot;email&quot;]</code>) and pseudo-classes (<code>:hover</code>, <code>:focus-visible</code>, <code>:nth-child(2)</code>). Pseudo-elements with double colons (<code>::before</code>) go in C. <b>Why:</b> A common mistake is putting <code>:hover</code> in C or <code>::before</code> in B.</p>
+      
+  
+  
+  
+  <h3>Step 3: Compare left to right</h3>
+      <p><b>What:</b> (0, 2, 0) beats (0, 1, 5) because B is higher, even though C is lower. (1, 0, 0) beats (0, 9, 9). <b>Why:</b> Never add the columns together.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>A small calculator for simple selectors (it ignores the functional pseudo-classes):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">specificity</span>(sel) {
+  <span class="k">const</span> ids = (sel.<span class="f">match</span>(<span class="s">/#[\w-]+/g</span>) || []).length;
+  <span class="k">const</span> classes = (sel.<span class="f">match</span>(<span class="s">/\.[\w-]+|\[[^\]]+\]|(?&lt;!:):(?!:)[\w-]+/g</span>) || []).length;
+  <span class="k">const</span> elements = (sel.<span class="f">match</span>(<span class="s">/(^|[\s&gt;+~])[a-z]+|::[\w-]+/g</span>) || []).length;
+  <span class="k">return</span> [ids, classes, elements];
+}
+<span class="k">for</span> (<span class="k">const</span> s <span class="k">of</span> [<span class="s">'#nav .item a:hover'</span>, <span class="s">'.card .title'</span>, <span class="s">'ul li a'</span>, <span class="s">'.btn::before'</span>]) {
+  console.<span class="f">log</span>(s, <span class="s">'-&gt;'</span>, <span class="f">specificity</span>(s).<span class="f">join</span>(<span class="s">','</span>));
+}</code></pre>
+  <p class="muted">You should see:</p><pre class="result">#nav .item a:hover -&gt; 1,2,1
+.card .title -&gt; 0,2,0
+ul li a -&gt; 0,0,3
+.btn::before -&gt; 0,1,1</pre><p>Count IDs, then classes, attributes and pseudo-classes, then elements and pseudo-elements.</p></div>
+  <h3>Step 4: Handle the functional pseudo-classes</h3>
+      <p><b>What:</b> <code>:where(.card) .title</code> is (0, 1, 0): the <code>:where</code> part adds zero. <code>:is(.card, #promo) .title</code> is (1, 1, 0): <code>:is</code> takes its most specific argument, the ID. <code>a:not(.external)</code> is (0, 1, 1). <b>Why:</b> Use <code>:where()</code> deliberately when writing reusable base styles or libraries.</p>
+      
+  
+  
+  
+  <h4>Special selectors</h4><div class="scroll" tabindex="0" role="region" aria-label="Special selectors"><table>
+  <thead><tr><th scope="col">Selector</th><th scope="col">Specificity</th></tr></thead>
+  <tbody><tr><th scope="row"><code>*</code></th><td>Zero</td></tr><tr><th scope="row"><code>:where(...)</code></th><td>Zero, always</td></tr><tr><th scope="row"><code>:is(...)</code>, <code>:not(...)</code>, <code>:has(...)</code></th><td>Most specific argument</td></tr><tr><th scope="row">Inline style attribute</th><td>Beats any selector</td></tr><tr><th scope="row"><code>!important</code></th><td>Not specificity: higher cascade priority</td></tr></tbody></table></div>
+  <p><code>:where()</code> is the safest way to write base styles in shared CSS.</p><h3>Step 5: Place inline styles and !important correctly</h3>
+      <p><b>What:</b> <code>style=&quot;color: red&quot;</code> beats <code>#id .class</code> rules. An <code>!important</code> declaration in a stylesheet beats a normal inline style. Both are best avoided for everyday styling. <b>Why:</b> If you need either often, the stylesheet structure is the real problem.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use DevTools to confirm</h3>
+      <p><b>What:</b> In Chrome DevTools, hovering a selector in the Styles panel shows its specificity as (a, b, c). <b>Why:</b> Handy for checking your arithmetic on complex selectors.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> The ability to predict which of two conflicting rules wins, and to write selectors that are easy to override instead of starting specificity wars.</p><p><b>What it does not:</b> Specificity is not the first step of the cascade. Importance and cascade layers are compared before it, and source order breaks ties after it.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Flat, low specificity by design</h3><p>Once you're comfortable calculating it, design to keep specificity low and flat: single-class selectors for components, no IDs for styling, so any rule can be overridden by another single class placed later.</p><h3>:where() for library and reset styles</h3><p>Write library and reset styles inside <code>:where()</code> so consumers can override them without fighting.</p><h3>Layers instead of higher specificity</h3><p>Use cascade layers for big structural decisions (reset, vendor, components, utilities) instead of raising specificity.</p><h3>Linting maximum specificity</h3><p>Add a stylelint rule such as <code>selector-max-specificity</code> to stop high-specificity selectors entering the codebase.</p><h3>Score these selectors</h3><ul><li><b><code>nav ul li a</code>.</b> (0, 0, 4)</li><li><b><code>.menu &gt; .item.active</code>.</b> (0, 3, 0)</li><li><b><code>#app :where(.btn)</code>.</b> (1, 0, 0)</li></ul>
+  <h4>Specificity mistakes</h4><div class="scroll" tabindex="0" role="region" aria-label="Specificity mistakes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Cannot override a style without !important</th><td>Original uses an ID</td><td>Refactor to classes, or use layers</td></tr><tr><th scope="row">Library styles hard to override</th><td>Long, specific library selectors</td><td>Wrap in :where() or put in a lower layer</td></tr><tr><th scope="row">Wrong prediction of winner</th><td>Columns added together</td><td>Compare left to right</td></tr><tr><th scope="row">:is() rule unexpectedly strong</th><td>:is takes its most specific argument</td><td>Use :where() if zero is intended</td></tr><tr><th scope="row">Utility class loses</th><td>Component selector more specific</td><td>Utilities in a later layer</td></tr></tbody></table></div>
+  <p>The best specificity strategy is to need very little of it.</p>
+  
+  <h3>Column B includes</h3><ul><li><b>Classes and attributes.</b> .item, [type=&quot;text&quot;]</li><li><b>Pseudo-classes.</b> :hover, :focus-visible, :nth-child(2)</li></ul>
+  <h3>What to measure</h3><ul><li>Highest specificity selectors in the stylesheet (stylelint or a CSS stats tool).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = [<span class="n">1</span>, <span class="n">0</span>, <span class="n">0</span>];
+<span class="k">const</span> b = [<span class="n">0</span>, <span class="n">10</span>, <span class="n">0</span>];
+console.<span class="f">log</span>(a[<span class="n">0</span>] &gt; b[<span class="n">0</span>] ? <span class="s">'one ID wins'</span> : <span class="s">'classes win'</span>);</code></pre></div><p><b>You should see:</b> <code>one ID wins</code>. Columns are compared left to right, never added.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer counts IDs, classes/attributes/pseudo-classes and elements/pseudo-elements, compares columns left to right, knows the zero and most-specific-argument rules for :where, :is, :not and :has, places inline styles and !important correctly, and keeps specificity low by design.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Specificity" target="_blank" rel="noopener noreferrer">MDN: Specificity</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/:where" target="_blank" rel="noopener noreferrer">MDN: :where()</a></li><li><a href="https://www.w3.org/TR/selectors-4/#specificity-rules" target="_blank" rel="noopener noreferrer">W3C: Selectors Level 4, Calculating Specificity</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run a small calculator to practise counting:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Specificity scores for common selectors</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* (0, 0, 1) */</span>
+p { <span class="a">color</span>: <span class="n">#333</span>; }
+
+<span class="c">/* (0, 1, 1): class beats element */</span>
+<span class="t">.intro</span> p { <span class="a">color</span>: <span class="n">#111</span>; }
+
+<span class="c">/* (0, 2, 0): two classes */</span>
+<span class="t">.card</span> <span class="t">.title</span> { <span class="a">color</span>: crimson; }
+
+<span class="c">/* (1, 2, 1): one ID beats any number of classes */</span>
+<span class="t">#nav</span> <span class="t">.item</span> a:hover { <span class="a">color</span>: navy; }
+
+<span class="c">/* (0, 2, 1): attribute and pseudo-class both count as B */</span>
+input[type=<span class="s">&quot;email&quot;</span>]:focus { <span class="a">outline</span>: <span class="n">2px</span> solid blue; }
+
+<span class="c">/* (0, 1, 1): pseudo-element counts as C */</span>
+<span class="t">.btn</span>::before { <span class="a">content</span>: <span class="s">&quot;→ &quot;</span>; }
+
+<span class="c">/* (0, 0, 1): :where() adds zero, only h2 counts, so it is easy to override */</span>
+<span class="t">:where</span>(.prose) h<span class="n">2</span> { <span class="a">margin-top</span>: <span class="n">2rem</span>; }
+
+<span class="c">/* (1, 0, 1): :is() takes its most specific argument (#promo) */</span>
+<span class="t">:is</span>(#promo, <span class="t">.card</span>) h<span class="n">2</span> { <span class="a">font-size</span>: <span class="n">2rem</span>; }
+
+<span class="c">/* Tie: (0, 1, 0) vs (0, 1, 0) -&gt; the later rule wins */</span>
+<span class="t">.btn</span> { <span class="a">background</span>: grey; }
+<span class="t">.btn</span> { <span class="a">background</span>: green; }  <span class="c">/* wins */</span></code></pre></div>
+    
+    <div class="notes"><p><code>p</code> scores (0, 0, 1), and <code>.intro p</code> beats it with (0, 1, 1).</p><p><code>#nav .item a:hover</code> scores (1, 2, 1); the single ID puts it ahead of any class-only selector.</p><p>In <code>input[type=&quot;email&quot;]:focus</code>, both the attribute and the pseudo-class count in column B.</p><p><code>.btn::before</code> counts the pseudo-element in column C.</p><p><code>:where(.prose) h2</code> only counts the <code>h2</code>, so it is (0, 0, 1) and very easy to override.</p><p><code>:is(#promo, .card) h2</code> counts as its most specific argument, the ID.</p><p>The two <code>.btn</code> rules tie, so the later one wins.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Counting specificity</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">specificity</span>(sel) {
+  <span class="k">const</span> ids = (sel.<span class="f">match</span>(<span class="s">/#[\w-]+/g</span>) || []).length;
+  <span class="c">// classes, attribute selectors and single-colon pseudo-classes</span>
+  <span class="k">const</span> classes = (sel.<span class="f">match</span>(<span class="s">/\.[\w-]+|\[[^\]]+\]|(?&lt;!:):(?!:)[\w-]+/g</span>) || []).length;
+  <span class="c">// element names and double-colon pseudo-elements</span>
+  <span class="k">const</span> elements = (sel.<span class="f">match</span>(<span class="s">/(^|[\s&gt;+~])[a-z]+|::[\w-]+/g</span>) || []).length;
+  <span class="k">return</span> [ids, classes, elements];
+}
+<span class="k">for</span> (<span class="k">const</span> s <span class="k">of</span> [<span class="s">'#nav .item a:hover'</span>, <span class="s">'.card .title'</span>, <span class="s">'ul li a'</span>, <span class="s">'.btn::before'</span>]) {
+  console.<span class="f">log</span>(s, <span class="s">'-&gt;'</span>, <span class="f">specificity</span>(s).<span class="f">join</span>(<span class="s">','</span>));
+}</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>#nav .item a:hover -&gt; 1,2,1
+.card .title -&gt; 0,2,0
+ul li a -&gt; 0,0,3
+.btn::before -&gt; 0,1,1</samp></pre>
+    <div class="notes"><p>Real browsers also handle :where(), :is(), :not() and :has(); this toy does not.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/specificity-calculation">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Score it</h4><p><b>Task:</b> What is the specificity of <code>.sidebar ul li.active &gt; a:focus</code>?</p>
+      <details><summary>Show a hint</summary><p>Count IDs, then classes and pseudo-classes, then elements.</p></details><details><summary>Show the answer</summary><p>(0, 3, 3): classes .sidebar and .active plus :focus; elements ul, li and a.</p></details></div><div class="exercise"><h4>Exercise 2: Which wins?</h4><p><b>Task:</b> <code>#footer a</code> versus <code>.nav .links .item a.active</code>?</p>
+      <details><summary>Show a hint</summary><p>Compare column A first.</p></details><details><summary>Show the answer</summary><p><code>#footer a</code> (1, 0, 1) wins over (0, 4, 1), because it has one ID.</p></details></div><div class="exercise"><h4>Exercise 3: Make it overridable</h4><p><b>Task:</b> A shared base style <code>.prose h2 { margin: 2rem 0 }</code> keeps beating product teams' <code>.title</code> class. How do you lower its specificity without changing what it matches?</p>
+      <details><summary>Show a hint</summary><p>Which pseudo-class has zero specificity?</p></details><details><summary>Show the answer</summary><p>Write <code>:where(.prose) h2</code>, which is (0, 0, 1), so a single class overrides it.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Ten classes beat one ID.</p><p><b>Reality:</b> Columns are compared left to right; one ID always wins.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Specificity is one number like 100 + 10 + 1.</p><p><b>Reality:</b> It is three separate columns; they never overflow into each other.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> :hover counts like an element.</p><p><b>Reality:</b> Pseudo-classes count like classes (column B).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> !important increases specificity.</p><p><b>Reality:</b> It is a separate, earlier cascade step.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> :is() and :where() are the same.</p><p><b>Reality:</b> :is() takes its most specific argument; :where() is always zero.</p></div><h3>Mistakes to avoid</h3><ul><li>Adding the columns together.</li><li>Counting pseudo-elements as pseudo-classes.</li><li>Using IDs for styling.</li><li>Using :is() when zero specificity (:where) was intended.</li><li>Raising specificity to win instead of fixing order or layers.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Specificity is written as three columns: A counts IDs, B counts classes, attribute selectors and pseudo-classes, and C counts element names and pseudo-elements. So #nav .item a:hover is (1, 2, 1). To compare two selectors I compare A first, then B, then C, so one ID beats any number of classes; the columns are never added together, and if everything ties the later rule wins. The universal selector and combinators add nothing, :where() is always zero, and :is(), :not() and :has() take the specificity of their most specific argument. Inline styles beat any selector, and !important isn't specificity at all but an earlier step in the cascade, along with cascade layers. In practice I keep specificity low and flat, single classes, no IDs, :where() for shared base styles, and layers for structure.</p><p>Close with: count the three columns, compare left to right, and keep it low.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Does the order of selectors in a list matter?</summary><p>In <code>a, .b</code>, each selector in the list is scored separately for the elements it matches.</p></details><details><summary>What about :nth-child(2 of .item)?</summary><p>It counts as a pseudo-class plus the specificity of its selector argument.</p></details><details><summary>How do you see specificity in DevTools?</summary><p>Hover a selector in Chrome's Styles panel to see (a, b, c).</p></details><details><summary>Why are IDs discouraged for styling?</summary><p>Their high specificity makes later overrides hard and leads to !important.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the specificity of <code>.card .title</code>?</summary><h4>Answer</h4><p>(0, 2, 0).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you compare two specificity scores?</summary><h4>Answer</h4><p>Column by column from left to right; the first difference decides.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>:where(.a) .b</code> score?</summary><h4>Answer</h4><p>(0, 1, 0).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Where does <code>::before</code> count?</summary><h4>Answer</h4><p>Column C (with elements).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What decides a specificity tie?</summary><h4>Answer</h4><p>Source order: the later rule wins.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Does <code>*</code> add specificity?</summary><h4>Answer</h4><p>No.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>(IDs, classes/attributes/pseudo-classes, elements/pseudo-elements).</li><li>Compare left to right; one ID beats any number of classes.</li><li>:where() is zero; :is(), :not(), :has() take their most specific argument.</li><li>Inline styles beat selectors; !important and layers come earlier in the cascade.</li><li>Ties go to the later rule.</li><li>Keep specificity low and flat.</li></ul><p><b>The one rule to remember:</b> Count three columns, compare left to right, and need as little as possible.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../css/box-model.html">Box model: content-box vs border-box</a> <span class="tag Easy">Easy</span></li><li><a href="../css/flexbox-grid-centering.html">Flexbox vs Grid, and how to center anything</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/specificity-calculation">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/specificity.html"><small>Previous</small>Why is my CSS rule not applying?</a><a class="next" href="../css/flexbox-grid-centering.html"><small>Next</small>Flexbox vs Grid, and how to center anything</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

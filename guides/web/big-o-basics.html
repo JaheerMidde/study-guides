@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Big-O and the data structures every frontend engineer uses · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/big-o-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">big-o-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">big-o-basics</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/big-o">big-o</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Big-O and the data structures every frontend engineer uses</h1>
+  <p class="lede">You will be able to read Big-O growth rates without maths anxiety, turn accidental slow <code>O(n²)</code> loops into instant <code>O(n)</code> lookups with <code>Map</code>/<code>Set</code>, and know the 5 data structures frontend engineers actually use every day. The running example is filtering and checking duplicates across 10,000 products.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does Big-O notation measure in plain English?</li><li>What are <code>O(1)</code>, <code>O(log n)</code>, <code>O(n)</code>, <code>O(n log n)</code> and <code>O(n²)</code>?</li><li>How do you spot and fix accidental <code>O(n²)</code> code in JavaScript?</li><li>Which data structures matter most in day-to-day frontend work?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Frontend interviews don't ask for academic proofs. They want you to spot accidental <code>O(n²)</code> traps (like <code>arr.includes</code> inside <code>arr.filter</code>), know both <b>time and space</b> trade-offs, and pick the right built-in JS structure (array, <code>Map</code>/<code>Object</code>, <code>Set</code>, stack/queue, tree/DOM).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Big-O notation</dt><dd>A rough description of how work (time) or memory (space) <b>grows</b> as input size <code>n</code> gets huge.</dd></div><div><dt><code>O(1)</code> (constant)</dt><dd>Takes the same effort whether <code>n</code> is 10 or 10 million (e.g. <code>arr[5]</code>, <code>map.get(id)</code>).</dd></div><div><dt><code>O(log n)</code> (logarithmic)</dt><dd>Cuts the remaining search space in half each step (e.g. binary search, <code>git bisect</code>).</dd></div><div><dt><code>O(n)</code> (linear)</dt><dd>Work grows directly with input size — one pass over the list (e.g. <code>arr.filter</code>).</dd></div><div><dt><code>O(n log n)</code></dt><dd>Fast general sorting speed (e.g. <code>Array.prototype.sort</code>).</dd></div><div><dt><code>O(n²)</code> (quadratic)</dt><dd>A loop inside a loop — doubling <code>n</code> multiplies the work by <b>4×</b> (10,000 items = 100 million steps!).</dd></div><div><dt>Space complexity</dt><dd>How much <em>extra memory</em> an algorithm allocates as input grows.</dd></div><div><dt>Hash map (<code>Map</code> / object)</dt><dd>Stores key–value pairs for average <code>O(1)</code> lookups by key instead of scanning.</dd></div><div><dt><code>Set</code></dt><dd>Stores unique values with average <code>O(1)</code> membership checks (<code>set.has(id)</code>).</dd></div><div><dt>Stack (LIFO)</dt><dd>Last In, First Out — push/pop from the top (undo history, JS call stack, browser back button).</dd></div><div><dt>Queue (FIFO)</dt><dd>First In, First Out — add to back, remove from front (event-loop task queue, toast queue).</dd></div><div><dt>Tree</dt><dd>Parent–child hierarchy (the DOM tree, React component tree, file explorer).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Finding a friend's phone number</h4><p>Big-O simply asks: <em>how painful does this get when the list grows 10× bigger?</em></p>
+    <ul><li><b><code>O(1)</code> (<code>Map</code>/<code>Set</code>)</b> is tapping a saved favourite contact — instant whether you have 10 contacts or 10,000.</li><li><b><code>O(log n)</code> (binary search)</b> is opening a printed dictionary in the middle and discarding half every flip.</li><li><b><code>O(n)</code> (array scan)</b> is reading a contact list from top to bottom until you spot the name.</li><li><b><code>O(n²)</code> (nested loop)</b> is handing <em>every</em> guest at a party a list of <em>every</em> guest and asking them all to compare line by line.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Identify input size <code>n</code><small>10 vs 100,000</small></div><div><b>2</b> Spot hidden loops (<code>find</code>/<code>includes</code>)<small>often inside <code>.map</code></small></div><div><b>3</b> Pre-index with <code>Map</code> or <code>Set</code><small><code>O(n)</code> total</small></div><div><b>4</b> Check time vs memory trade-off<small>extra RAM</small></div><div><b>5</b> Benchmark if <code>n</code> is actually small<small>don't over-optimise</small></div></div>
+    <figcaption>Big-O drops constants (<code>O(2n)</code> → <code>O(n)</code>) because it measures the <em>shape of growth</em> as <code>n</code> gets large — not exact milliseconds.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Most frontend engineers never touch exotic textbook trees, yet <b>accidental <code>O(n²)</code> bugs</b> happen constantly — usually disguised as <code>items.map(item =&gt; other.find(x =&gt; x.id === item.id))</code> or <code>ids.includes(x)</code> inside a <code>.filter()</code>.</p><p>With 50 items, <code>50 × 50 = 2,500</code> steps feels instant. With 10,000 items, <code>10,000 × 10,000 = 100,000,000</code> steps freezes the main thread for seconds! Building one <code>Map</code> or <code>Set</code> upfront turns that nested scan into a smooth <code>O(n)</code> single pass.</p><p>Always balance <b>time vs space</b> <em>and</em> real input size. If a dropdown always has 6 items, a simple readable <code>.find()</code> beats allocating a <code>Map</code>. Big-O tells you where scale will hurt.</p><h3>Step 1: Ignore constants and focus on growth</h3>
+      <p><b>What:</b> <code>O(n)</code> + <code>O(n)</code> (two separate loops) is still <code>O(n)</code>. Only <em>nested</em> work over <code>n</code> multiplies into <code>O(n²)</code>. <b>Why:</b> Two back-to-back passes over 10,000 items = 20,000 steps. One nested loop = <b>100,000,000</b> steps.</p>
+      
+  
+  
+  
+  <h3>Step 2: Spot hidden loops inside array methods</h3>
+      <p><b>What:</b> Remember <code>.includes()</code>, <code>.indexOf()</code>, <code>.find()</code>, <code>.some()</code> and <code>.filter()</code> are all <code>O(n)</code> loops underneath. <b>Why:</b> Putting any of those inside another <code>.map()</code> / <code>.filter()</code> / <code>for</code> loop silently creates <code>O(n × m)</code> / <code>O(n²)</code> work.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare <code>O(n²)</code> <code>.includes</code> vs <code>O(n)</code> <code>Set.has</code> on 20,000 numbers in Console/Node.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = Array.<span class="k">from</span>({ length: <span class="n">20000</span> }, (_, i) =&gt; i);
+<span class="k">const</span> b = [...a].<span class="f">reverse</span>();
+console.<span class="f">time</span>(<span class="s">'O(n^2)'</span>); a.<span class="f">filter</span>(x =&gt; b.<span class="f">includes</span>(x)); console.<span class="f">timeEnd</span>(<span class="s">'O(n^2)'</span>);
+console.<span class="f">time</span>(<span class="s">'O(n)'</span>); <span class="k">const</span> s = <span class="k">new</span> <span class="f">Set</span>(b); a.<span class="f">filter</span>(x =&gt; s.<span class="f">has</span>(x)); console.<span class="f">timeEnd</span>(<span class="s">'O(n)'</span>);</code></pre>
+  <p><code>O(n^2)</code> takes dozens/hundreds of milliseconds; <code>O(n)</code> finishes in ~1–2 ms!</p></div>
+  <h3>Step 3: Trade memory for speed with <code>Map</code> and <code>Set</code></h3>
+      <p><b>What:</b> Index the second list once (<code>const blocked = new Set(blockedIds)</code> or <code>new Map(users.map(u =&gt; [u.id, u]))</code>), then look up in average <code>O(1)</code> inside your loop. <b>Why:</b> Costs <code>O(n)</code> extra memory and saves minutes of CPU on large datasets.</p>
+      
+  
+  
+  
+  <h4>Common Big-O classes at <code>n = 1,000</code> vs <code>n = 10,000</code></h4><div class="scroll" tabindex="0" role="region" aria-label="Common Big-O classes at n = 1,000 vs n = 10,000"><table>
+  <thead><tr><th scope="col">Notation</th><th scope="col"><code>n = 1,000</code></th><th scope="col"><code>n = 10,000</code></th><th scope="col">Frontend example</th></tr></thead>
+  <tbody><tr><th scope="row"><code>O(1)</code></th><td>1</td><td>1</td><td><code>map.get(id)</code>, <code>arr[i]</code></td></tr><tr><th scope="row"><code>O(log n)</code></th><td>~10</td><td>~13</td><td>Binary search, <code>git bisect</code></td></tr><tr><th scope="row"><code>O(n)</code></th><td>1,000</td><td>10,000</td><td><code>arr.filter</code>, <code>arr.map</code>, single pass</td></tr><tr><th scope="row"><code>O(n log n)</code></th><td>~10,000</td><td>~133,000</td><td><code>arr.toSorted()</code></td></tr><tr><th scope="row"><code>O(n²)</code></th><td>1,000,000</td><td><b>100,000,000</b></td><td><code>arr.filter(x =&gt; other.includes(x))</code></td></tr></tbody></table></div>
+  <p>Going from 1,000 to 10,000 items (10×) makes <code>O(n²)</code> <b>100×</b> slower.</p>
+  <p><b>Trade-off:</b> Trading <code>O(n)</code> extra memory for <code>O(1)</code> lookups is almost always worth it for lists that grow past a few hundred items.</p><h3>Step 4: Match the 5 everyday frontend structures</h3>
+      <p><b>What:</b> Use <b>Arrays</b> for ordered lists/rendering, <b><code>Map</code></b> for ID lookups &amp; caches, <b><code>Set</code></b> for deduping &amp; selection IDs, <b>Stacks</b> for undo/redo &amp; history, <b>Queues</b> for async jobs/toasts, and <b>Trees</b> for DOM/menus/comments. <b>Why:</b> Picking the right structure usually shrinks both complexity <em>and</em> lines of code.</p>
+      
+  
+  
+  
+  <h4>The 5 data structures frontend engineers actually use</h4><div class="scroll" tabindex="0" role="region" aria-label="The 5 data structures frontend engineers actually use"><table>
+  <thead><tr><th scope="col">Structure</th><th scope="col">Fast operation</th><th scope="col">Real UI use case</th></tr></thead>
+  <tbody><tr><th scope="row">Array</th><td>Index read <code>O(1)</code>, end <code>push</code>/<code>pop</code> <code>O(1)</code></td><td>Rendering lists, tables, search results</td></tr><tr><th scope="row"><code>Map</code> / Object</th><td><code>get</code> / <code>set</code> by key avg <code>O(1)</code></td><td>Entity lookup by ID, memo cache, LRU</td></tr><tr><th scope="row"><code>Set</code></th><td><code>has</code> / <code>add</code> / <code>delete</code> avg <code>O(1)</code></td><td>Selected row IDs, deduplicating tags</td></tr><tr><th scope="row">Stack (LIFO)</th><td><code>push</code> / <code>pop</code> <code>O(1)</code></td><td>Undo/redo history, modal stack, routing</td></tr><tr><th scope="row">Tree / Graph</th><td>Traversal <code>O(V + E)</code></td><td>DOM, React tree, nested comments, file explorer</td></tr></tbody></table></div>
+  <p>Using a <code>Set</code> for selected table row IDs makes checkbox toggles and checks instant even with 50,000 rows.</p><h3>Step 5: Mind <code>arr.shift()</code> / <code>unshift()</code> on big queues</h3>
+      <p><b>What:</b> <code>push</code>/<code>pop</code> at the <em>end</em> of an array are <code>O(1)</code>. <code>shift</code>/<code>unshift</code> at the <em>start</em> shift every element (<code>O(n)</code>). <b>Why:</b> For huge queues, use a head-index pointer instead of calling <code>shift()</code> 50,000 times.</p>
+      
+  
+  
+  
+  <h3>Step 6: Stay honest about small <code>n</code></h3>
+      <p><b>What:</b> For 12 items, clarity wins over cleverness every time. Optimise when <code>n</code> can grow big or a Performance trace proves it matters. <b>Why:</b> Big-O predicts scaling curves; profiling shows actual user time.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Clear, boring code wins when <code>n</code> is bounded and tiny (like 5 navigation tabs).</p><div class="card"><p><b>What this gives you:</b> Big-O intuition lets you spot accidental <code>O(n²)</code> freezes in code review, justify <code>Map</code>/<code>Set</code> upgrades and explain trade-offs clearly in interviews.</p><p><b>What it does not:</b> Big-O ignores constant factors and CPU cache effects — <code>O(n)</code> is not always faster than <code>O(n log n)</code> or <code>O(n²)</code> for tiny arrays of 10 items.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Big-O drives real INP latency</h3><p>In frontend systems, <b>Big-O connects directly to INP and main-thread freezes</b>: an <code>O(n²)</code> filter or join hidden inside a React render executes synchronously while the user types, pushing INP well past 500 ms.</p><figure class="card bars diagram"><b>Operations needed when <code>n = 10,000</code> (conceptual scale)</b><p>O(1) Map lookup: <b>1 ms</b></p>
+    <div class="bar-row" style="width:0.0007525756903000519%"><div class="lookup" style="flex:1">Lookup</div></div><p>O(n) Single pass + Set: <b>10000 ms</b></p>
+    <div class="bar-row" style="width:7.525756903000519%"><div class="pass" style="flex:10000">Pass</div></div><p>O(n log n) Sort: <b>132877 ms</b></p>
+    <div class="bar-row" style="width:100%"><div class="sort" style="flex:132877">Sort</div></div>
+    <figcaption>Compare those to <code>O(n²)</code> nested loops, which would need <b>100,000,000</b> operations — <b>750×</b> slower than sorting and <b>10,000×</b> slower than a single <code>Set</code> pass!</figcaption></figure><h3>Quick code-review checklist for complexity</h3><ul><li><b>Flag nested scans.</b> Look for <code>.includes</code>/<code>.find</code>/<code>.some</code> inside <code>.map</code>/<code>.filter</code>/<code>for</code>.</li><li><b>Flag spread in <code>reduce</code>.</b> <code>reduce((acc, x) =&gt; ({ ...acc, ... }), {})</code> copies the growing object every single iteration (<code>O(n²)</code>). Mutate the fresh local <code>acc</code> instead!</li><li><b>Use <code>Set</code> for selection state.</b> Store <code>selectedIds = new Set()</code> for tables and bulk actions.</li></ul><h3>Always state time + space + real <code>n</code></h3><p>Always state <b>both time and space</b> complexity when discussing trade-offs — and ask how big <code>n</code> actually gets in production (100 vs 100,000) before rewriting clean code.</p><h3>Normalise large client datasets</h3><p>Know <b>normalised client state</b>: storing <code>{ byId: Map/Object, ids: [] }</code> instead of scanning flat arrays repeatedly eliminates <code>O(n)</code> finds across large dashboards, Kanban boards and chat apps.</p><h3>Watch hidden <code>{ ...acc }</code> spread loops</h3><p>Watch subtle framework/JS traps too: <code>Object.keys</code> + spread inside a <code>.reduce()</code> (<code>reduce((acc, x) =&gt; ({ ...acc, [x.id]: x }), {})</code>) silently turns an <code>O(n)</code> grouping loop into <b><code>O(n²)</code></b> copying!</p>
+  <h4>Hidden <code>O(n²)</code> traps in JS/React</h4><div class="scroll" tabindex="0" role="region" aria-label="Hidden O(n²) traps in JS/React"><table>
+  <thead><tr><th scope="col">Code pattern</th><th scope="col">Real cost</th><th scope="col">Fix (<code>O(n)</code>)</th></tr></thead>
+  <tbody><tr><th scope="row"><code>list.filter(x =&gt; selected.includes(x.id))</code></th><td><code>O(n × m)</code></td><td>Build <code>new Set(selected)</code> once → <code>s.has(x.id)</code></td></tr><tr><th scope="row"><code>orders.map(o =&gt; ({ ...o, user: users.find(u =&gt; u.id === o.userId) }))</code></th><td><code>O(n × m)</code></td><td>Index <code>users</code> into a <code>Map</code> by <code>id</code> first</td></tr><tr><th scope="row"><code>arr.reduce((acc, x) =&gt; ({ ...acc, [x.id]: x }), {})</code></th><td><code>O(n²)</code> copies!</td><td>Assign <code>acc[x.id] = x; return acc;</code> on fresh <code>{}</code></td></tr><tr><th scope="row"><code>arr.shift()</code> inside loop on 50k queue</th><td><code>O(n²)</code> shifts</td><td>Track a <code>head</code> index pointer</td></tr><tr><th scope="row">Checking duplicates with <code>arr.indexOf(x) !== i</code></th><td><code>O(n²)</code></td><td>Use <code>new Set()</code> (<code>seen.has(x)</code>)</td></tr></tbody></table></div>
+  <p>The <code>{ ...acc }</code> spread inside <code>.reduce()</code> is one of the sneakiest <code>O(n²)</code> bugs in modern React codebases.</p>
+  
+  <h3>How to answer Big-O questions calmly</h3><ul><li><b>Brute force → optimise.</b> State the simple solution and its <code>O(n²)</code> cost first, then introduce <code>Map</code>/<code>Set</code> for <code>O(n)</code> time and <code>O(n)</code> space.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools Performance / <code>console.time</code>:</b> test slow filters with realistic worst-case <code>n</code> (e.g. 10,000 rows).</li><li><b>Allocation profile:</b> verify large loops aren't cloning objects on every iteration.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> hasDuplicate = arr =&gt; <span class="k">new</span> <span class="f">Set</span>(arr).size !== arr.length;
+console.<span class="f">log</span>(<span class="f">hasDuplicate</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>]), <span class="f">hasDuplicate</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">1</span>]));</code></pre></div><p><b>You should see:</b> <code>false true</code> — clean single-pass <code>O(n)</code> time and <code>O(n)</code> space.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers tie Big-O straight to real UI responsiveness: catching hidden <code>O(n²)</code> array methods and <code>{ ...acc }</code> spread-in-reduce traps, normalising large entities by ID, asking how large <code>n</code> really gets, and clearly stating time-vs-space trade-offs.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" target="_blank" rel="noopener noreferrer">MDN: <code>Map</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set" target="_blank" rel="noopener noreferrer">MDN: <code>Set</code></a></li><li><a href="https://www.bigocheatsheet.com/" target="_blank" rel="noopener noreferrer">Big-O Cheat Sheet</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study the <code>Map</code> join pattern first, then check the sneaky <code>reduce</code> spread trap and <code>Set</code> duplicate check.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: O(n + m) Map join replacing nested .find()</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Join orders with users: O(n * m) vs O(n + m)</span>
+<span class="k">const</span> users = [
+  { id: <span class="n">1</span>, name: <span class="s">'Sam'</span> },
+  { id: <span class="n">2</span>, name: <span class="s">'Ava'</span> },
+  { id: <span class="n">3</span>, name: <span class="s">'Bo'</span> }
+];
+<span class="k">const</span> orders = [
+  { id: <span class="n">101</span>, userId: <span class="n">2</span> },
+  { id: <span class="n">102</span>, userId: <span class="n">1</span> },
+  { id: <span class="n">103</span>, userId: <span class="n">2</span> }
+];
+
+<span class="c">// O(n + m): index once, then look up in average O(1)</span>
+<span class="k">const</span> userById = <span class="k">new</span> <span class="f">Map</span>(users.<span class="f">map</span>(u =&gt; [u.id, u]));
+<span class="k">const</span> enriched = orders.<span class="f">map</span>(o =&gt; ({ ...o, user: userById.<span class="k">get</span>(o.userId)?.name }));
+console.<span class="f">log</span>(enriched);</code></pre></div>
+    
+    <div class="notes"><p><code>new Map(users.map(u =&gt; [u.id, u]))</code> makes one pass over <code>users</code> (<code>O(m)</code> time, <code>O(m)</code> space).</p><p><code>userById.get(o.userId)</code> runs in average <code>O(1)</code> inside <code>orders.map(...)</code> (<code>O(n)</code>).</p><p>Total work drops from <code>O(n × m)</code> (<code>users.find</code> inside <code>orders.map</code>) down to <code>O(n + m)</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: fix the sneaky O(n^2) reduce-spread pattern</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD O(n^2): clones the entire growing object on every item!</span>
+<span class="c">// const byId = users.reduce((acc, u) =&gt; ({ ...acc, [u.id]: u }), {});</span>
+
+<span class="c">// GOOD O(n): mutate the fresh local accumulator object created right here</span>
+<span class="k">const</span> byId = {};
+<span class="k">for</span> (<span class="k">const</span> u <span class="k">of</span> users) byId[u.id] = u;
+console.<span class="f">log</span>(Object.<span class="f">keys</span>(byId));</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>[ '1', '2', '3' ]</samp></pre>
+    <div class="notes"><p>Immutability matters for <em>existing shared</em> state — mutating a brand-new local accumulator inside one function is both safe and <code>O(n)</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: one-line duplicate check with Set</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> hasDup = items =&gt; <span class="k">new</span> <span class="f">Set</span>(items).size !== items.length;
+console.<span class="f">log</span>(<span class="f">hasDup</span>([<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>]));
+console.<span class="f">log</span>(<span class="f">hasDup</span>([<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'a'</span>]));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>false
+true</samp></pre>
+    <div class="notes"><p>Trades <code>O(n)</code> space for clean <code>O(n)</code> time instead of nested comparisons.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/big-o-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix an <code>O(n²)</code> filter</h4><p><b>Task:</b> Rewrite <code>products.filter(p =&gt; blockedIds.includes(p.id))</code> so it runs in <code>O(n + m)</code> time.</p>
+      <details><summary>Show a hint</summary><p>Build a <code>Set</code> once outside <code>.filter()</code>.</p></details><details><summary>Show the answer</summary><p><code>const blocked = new Set(blockedIds); const visible = products.filter(p =&gt; !blocked.has(p.id));</code></p></details></div><div class="exercise"><h4>Exercise 2: Spot the hidden quadratic reduce</h4><p><b>Task:</b> Why is <code>items.reduce((acc, x) =&gt; ({ ...acc, [x.id]: x }), {})</code> slow when <code>items</code> has 10,000 entries?</p>
+      <details><summary>Show a hint</summary><p>Count how many keys <code>{ ...acc }</code> copies on iteration <code>i</code>.</p></details><details><summary>Show the answer</summary><p>It copies <code>0 + 1 + 2 + ... + 9,999</code> ≈ 50 million properties (<code>O(n²)</code>). Use <code>const acc = {}; for (const x of items) acc[x.id] = x;</code> (<code>O(n)</code>).</p></details></div><div class="exercise"><h4>Exercise 3: Pick the right data structure</h4><p><b>Task:</b> Match: (a) undo history, (b) selected row IDs, (c) fast lookup by user ID, (d) nested file tree.</p>
+      <details><summary>Show a hint</summary><p>LIFO, unique set, key-value map, hierarchy.</p></details><details><summary>Show the answer</summary><p>(a) Stack, (b) <code>Set</code>, (c) <code>Map</code>, (d) Tree.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Two separate loops over an array is <code>O(n²)</code>.</p><p><b>Reality:</b> Two sequential loops are <code>O(2n)</code>, which simplifies to <code>O(n)</code> — only <em>nested</em> loops multiply.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Big-O guarantees which algorithm is faster on 8 items.</p><p><b>Reality:</b> For tiny <code>n</code>, constant overhead matters more than growth rate.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>.includes()</code> and <code>.find()</code> are instant like <code>Set.has()</code>.</p><p><b>Reality:</b> Both scan arrays linearly (<code>O(n)</code>); <code>Set.has</code> / <code>Map.get</code> are average <code>O(1)</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>{ ...acc }</code> inside <code>.reduce()</code> is always good functional practice.</p><p><b>Reality:</b> On large arrays it silently turns an <code>O(n)</code> pass into <code>O(n²)</code> copying and heavy garbage collection.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>arr.shift()</code> is just as cheap as <code>arr.pop()</code>.</p><p><b>Reality:</b> <code>pop()</code> is <code>O(1)</code>; <code>shift()</code> moves every remaining item left (<code>O(n)</code>).</p></div><h3>Mistakes to avoid</h3><ul><li>Calling <code>.find()</code> or <code>.includes()</code> inside <code>.map()</code> / <code>.filter()</code> on large lists.</li><li>Cloning the accumulator <code>{ ...acc }</code> inside <code>.reduce()</code>.</li><li>Forgetting to mention space complexity alongside time complexity.</li><li>Over-engineering simple tiny arrays where readability matters more.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Big-O describes how time or memory grows as input size grows — dropping constants so we focus on scaling. Constant O(1) is a Map or Set lookup, O(log n) halves the search each step, O(n) is a single pass, O(n log n) is sorting, and O(n squared) is nested loops that quickly freeze the main thread. In frontend code, the most common win is spotting hidden loops like find or includes inside map or filter — or spreading inside reduce — and pre-indexing once with a Map or Set to drop from quadratic down to linear.</p><p>I always state both time and space complexity and check how big n can actually get before optimising. For large dashboards or tables I normalise entities by ID and keep selections in a Set so updates stay instant and INP stays low.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>const b = new Set(ids)</code> speed up filtering?</summary><p>Pre-building the <code>Set</code> costs one <code>O(m)</code> pass, turning every later <code>.has()</code> lookup from <code>O(m)</code> down to average <code>O(1)</code>.</p></details><details><summary>Why is <code>{ ...acc }</code> inside <code>.reduce()</code> dangerous on large arrays?</summary><p>Each iteration copies every previous key, doing <code>1 + 2 + ... + n</code> copies (<code>O(n²)</code>). Mutating a fresh local object inside one helper is safe and <code>O(n)</code>.</p></details><details><summary>Difference between a stack and a queue?</summary><p>Stack is LIFO (last in, first out — undo history); queue is FIFO (first in, first out — task/toast queue).</p></details><details><summary>Cost of <code>arr.shift()</code> vs <code>arr.pop()</code>?</summary><p><code>pop()</code> is <code>O(1)</code>; <code>shift()</code> re-indexes every remaining element (<code>O(n)</code>).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Two sequential <code>for</code> loops over <code>n</code> items: <code>O(n)</code> or <code>O(n²)</code>?</summary><h4>Answer</h4><p><code>O(n)</code> — separate loops add (<code>2n</code>), only nested loops multiply (<code>n²</code>).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you turn <code>list.filter(x =&gt; ids.includes(x))</code> into <code>O(n + m)</code>?</summary><h4>Answer</h4><p>Put <code>ids</code> into a <code>new Set(ids)</code> once first, then check <code>idSet.has(x)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which JS structure gives average <code>O(1)</code> membership tests for unique IDs?</summary><h4>Answer</h4><p><code>Set</code> (<code>set.has(id)</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is the Big-O of <code>arr.sort()</code> generally?</summary><h4>Answer</h4><p><code>O(n log n)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which order does a Stack follow?</summary><h4>Answer</h4><p>LIFO — Last In, First Out.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When doubling <code>n</code>, how much more work does <code>O(n²)</code> take?</summary><h4>Answer</h4><p>4× as much work (<code>2²</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Big-O tracks growth: <code>O(1)</code> &lt; <code>O(log n)</code> &lt; <code>O(n)</code> &lt; <code>O(n log n)</code> &lt; <code>O(n²)</code>.</li><li>Hidden loops (<code>.find</code>, <code>.includes</code>, <code>{ ...acc }</code> in <code>reduce</code>) create <code>O(n²)</code> freezes.</li><li>Index once with <code>Map</code> or <code>Set</code> to trade <code>O(n)</code> memory for <code>O(1)</code> lookups.</li><li>5 core structures: Array, <code>Map</code>, <code>Set</code>, Stack/Queue, Tree.</li><li>State time <em>and</em> space complexity, and check real input size <code>n</code>.</li><li><code>arr.pop()</code> is <code>O(1)</code>; <code>arr.shift()</code> is <code>O(n)</code>.</li></ul><p><b>The one rule to remember:</b> If you keep searching the same list inside a loop, index it once with a <code>Map</code> or <code>Set</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../extras/two-sum.html">Two Sum, and what a hash map buys you</a> <span class="tag Easy">Easy</span></li><li><a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> <span class="tag Easy">Easy</span></li><li><a href="../web/performance-basics.html">Web performance basics: what slow means and how to measure it</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/big-o-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/security-basics.html"><small>Previous</small>Web security basics: HTTPS, XSS, CSRF and never trusting the client</a><a class="next" href="../js/var-let-const.html"><small>Next</small>var, let and const: scope, hoisting and the temporal dead zone</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Accordion (single or multiple open) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/accordion">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">accordion</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">accordion</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/aria">aria</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Accordion (single or multiple open)</h1>
+  <p class="lede">You will be able to build an accordion where each header expands or collapses its panel, supporting both 'only one open at a time' and 'many open' modes, with buttons that expose aria-expanded and aria-controls, sensible keyboard behaviour, and a smooth but optional animation. You will also know when native <code>&lt;details&gt;</code> is enough.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build an FAQ accordion; first only one item open at a time, then allow many.</li><li>Which HTML and ARIA attributes does each header need?</li><li>How would you store which items are open?</li><li>When would you use native details and summary instead?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want clean state design (a Set of open ids, or a single id), correct heading and button semantics, ARIA attributes, keyboard support, and awareness of the native details/summary element including the newer <code>name</code> attribute for exclusive groups.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Accordion</dt><dd>A list of sections where each header shows or hides its content panel.</dd></div><div><dt>Header button</dt><dd>A <code>&lt;button&gt;</code> inside a heading that toggles the panel; buttons give keyboard support for free.</dd></div><div><dt>aria-expanded</dt><dd>On the header button: true when its panel is open, false when closed.</dd></div><div><dt>aria-controls</dt><dd>Points from the button to the panel's id.</dd></div><div><dt>Panel</dt><dd>The content area; can have role=&quot;region&quot; with aria-labelledby pointing to its header for important sections.</dd></div><div><dt>Single mode</dt><dd>Opening one item closes the others.</dd></div><div><dt>Multiple mode</dt><dd>Any number of items can be open.</dd></div><div><dt>Set</dt><dd>A JavaScript collection of unique values; handy for storing which ids are open.</dd></div><div><dt>&lt;details&gt; and &lt;summary&gt;</dt><dd>Native elements for a disclosure widget with built-in toggle, keyboard support and accessibility.</dd></div><div><dt>details name attribute</dt><dd>Giving several details elements the same <code>name</code> makes them exclusive: opening one closes the others (supported in modern browsers since 2024).</dd></div><div><dt>hidden attribute</dt><dd>Hides the closed panel from everyone, including screen readers.</dd></div><div><dt>Optional arrow keys</dt><dd>The ARIA pattern allows Up/Down/Home/End to move between headers; Tab and Enter/Space are required.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Drawers in a filing cabinet</h4><p>Each drawer has a label on the front (header). Pull it to see the files (panel). Some cabinets only let one drawer open at a time so it does not tip over (single mode); others let you open several (multiple mode).</p>
+    <ul><li><b>Header button</b> The drawer handle with its label.</li><li><b>aria-expanded</b> Whether the drawer is pulled out.</li><li><b>Single mode</b> A cabinet that locks other drawers when one is open.</li><li><b>details name</b> The same lock, built into the cabinet.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Headings containing buttons, panels with ids<small>button in heading</small></div><div><b>2</b> State: one open id (single) or a Set of ids (multiple)<small>aria-expanded</small></div><div><b>3</b> Toggle updates state; aria-expanded and hidden follow it<small>Set or single id</small></div><div><b>4</b> Keyboard: Tab, Enter and Space via buttons; optional arrows<small>hidden panels</small></div><div><b>5</b> Optional animation; consider native details for simple cases<small>details/summary</small></div></div>
+    <figcaption>Put a button inside each heading with aria-expanded and aria-controls, keep open items in state (a single id for single mode, a Set for multiple), hide closed panels, and let buttons provide keyboard support. For simple FAQs, native details and summary (with a shared name for exclusive mode) may be all you need.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>An accordion is a list of headers and panels. Each header must be a real button, placed inside a heading element (h3 for example) so the page outline still makes sense. The button has <code>aria-expanded</code> set to true or false and <code>aria-controls</code> pointing to its panel's id. Screen readers then announce 'Shipping, button, collapsed', and users know it can be opened. Closed panels get the <code>hidden</code> attribute so their content is not read or focusable.</p><p>State design is the interesting part. For multiple mode, keep a Set of open ids: toggling adds or removes the id. For single mode, you only need one value: the open id or null; toggling sets it to the clicked id, or null if it was already open. A neat way to support both is to always use a Set, and in single mode replace the whole Set with just the clicked id. Render from state: <code>const open = openIds.has(item.id)</code>.</p><p>Buttons give you Tab, Enter and Space for free. The ARIA Authoring Practices also suggest optional Up/Down/Home/End keys to move between headers in long accordions. For animation, avoid animating height in JavaScript; animate <code>grid-template-rows</code> from 0fr to 1fr or use the newer <code>interpolate-size: allow-keywords</code>, and respect reduced motion. Finally, consider the native <code>&lt;details&gt;&lt;summary&gt;</code> element: it is accessible out of the box, works without JavaScript, and <code>&lt;details name=&quot;faq&quot;&gt;</code> makes a group exclusive.</p><h3>Step 1: Markup per item</h3>
+      <p><b>What:</b> <code>&lt;h3&gt;&lt;button id={btnId} aria-expanded={open} aria-controls={panelId} onClick={() =&gt; toggle(item.id)}&gt;{item.title}&lt;/button&gt;&lt;/h3&gt;</code> and <code>&lt;div id={panelId} role=&quot;region&quot; aria-labelledby={btnId} hidden={!open}&gt;{item.body}&lt;/div&gt;</code>. <b>Why:</b> Button for behaviour, heading for structure, ids to connect them.</p>
+      
+  
+  
+  
+  <h3>Step 2: State for multiple mode</h3>
+      <p><b>What:</b> <code>const [openIds, setOpenIds] = useState(new Set());</code> toggle: <code>setOpenIds(prev =&gt; { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next; });</code> <b>Why:</b> Always create a new Set so React sees a change.</p>
+      
+  
+  
+  
+  <h4>State options</h4><div class="scroll" tabindex="0" role="region" aria-label="State options"><table>
+  <thead><tr><th scope="col">Mode</th><th scope="col">State</th><th scope="col">Toggle rule</th></tr></thead>
+  <tbody><tr><th scope="row">Multiple</th><td>Set of open ids</td><td>Add or remove the clicked id</td></tr><tr><th scope="row">Single</th><td>One id or null (or a Set of at most one)</td><td>Clicked id, or none if already open</td></tr><tr><th scope="row">Single, always one open</th><td>One id</td><td>Ignore clicks on the open item</td></tr></tbody></table></div>
+  <p>Using a Set for both modes keeps the rendering code identical.</p><h3>Step 3: Single mode</h3>
+      <p><b>What:</b> <code>setOpenIds(prev =&gt; prev.has(id) ? new Set() : new Set([id]));</code> <b>Why:</b> Same state shape, different rule; switch with an <code>allowMultiple</code> prop.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>The toggle rules for both modes, as pure functions:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">toggle</span>(openIds, id, allowMultiple) {
+  <span class="k">if</span> (!allowMultiple) <span class="k">return</span> openIds.<span class="f">has</span>(id) ? <span class="k">new</span> <span class="f">Set</span>() : <span class="k">new</span> <span class="f">Set</span>([id]);
+  <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(openIds);
+  next.<span class="f">has</span>(id) ? next.<span class="k">delete</span>(id) : next.<span class="f">add</span>(id);
+  <span class="k">return</span> next;
+}
+<span class="k">let</span> single = <span class="k">new</span> <span class="f">Set</span>();
+single = <span class="f">toggle</span>(single, <span class="s">'a'</span>, <span class="n">false</span>);
+single = <span class="f">toggle</span>(single, <span class="s">'b'</span>, <span class="n">false</span>);
+<span class="k">let</span> multi = <span class="k">new</span> <span class="f">Set</span>();
+multi = <span class="f">toggle</span>(multi, <span class="s">'a'</span>, <span class="n">true</span>);
+multi = <span class="f">toggle</span>(multi, <span class="s">'b'</span>, <span class="n">true</span>);
+console.<span class="f">log</span>(<span class="s">'single mode open:'</span>, [...single]);
+console.<span class="f">log</span>(<span class="s">'multiple mode open:'</span>, [...multi]);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">single mode open: [ 'b' ]
+multiple mode open: [ 'a', 'b' ]</pre><p>Same state shape, one rule difference.</p></div>
+  <h3>Step 4: Keyboard extras</h3>
+      <p><b>What:</b> Optionally handle ArrowDown/ArrowUp/Home/End on the header buttons to move focus between them. <b>Why:</b> Useful for long lists; Tab and Enter/Space already work.</p>
+      
+  
+  
+  
+  <h3>Step 5: Animate safely</h3>
+      <p><b>What:</b> Wrap panel content in a grid: <code>.panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms; } .panel.open { grid-template-rows: 1fr; }</code> with the inner element <code>overflow: hidden</code>. Disable for reduced motion. <b>Why:</b> If you animate, you cannot use the hidden attribute until the animation ends; use inert on closed content instead.</p>
+      
+  
+  
+  
+  <h3>Step 6: Consider native details</h3>
+      <p><b>What:</b> <code>&lt;details name=&quot;faq&quot;&gt;&lt;summary&gt;Shipping&lt;/summary&gt;&lt;p&gt;…&lt;/p&gt;&lt;/details&gt;</code> repeated with the same name gives an exclusive accordion with no JavaScript. <b>Why:</b> Great for simple FAQs; custom builds give more control over styling and behaviour.</p>
+      
+  
+  
+  
+  <h4>Custom accordion versus details/summary</h4><div class="scroll" tabindex="0" role="region" aria-label="Custom accordion versus details/summary"><table>
+  <thead><tr><td></td><th scope="col">Custom (button + ARIA)</th><th scope="col">Native details/summary</th></tr></thead>
+  <tbody><tr><th scope="row">JavaScript needed</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Exclusive mode</th><td>Your state logic</td><td>Same name attribute</td></tr><tr><th scope="row">Styling control</th><td>Full</td><td>Good, marker needs CSS</td></tr><tr><th scope="row">Heading structure</th><td>Button inside heading</td><td>Put a heading inside summary if needed</td></tr></tbody></table></div>
+  <p>Choose native for simple cases; custom when you need controlled state or special behaviour.</p><div class="card"><p><b>What this gives you:</b> An accordion that works with mouse, keyboard and screen readers, supports both modes from one component, and stays simple.</p><p><b>What it does not:</b> Accordions hide content; for content users need to compare, showing everything may be better.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Controlled accordions and deep links</h3><p>Once you're comfortable with the component, offer it controlled (openIds and onChange props) so pages can open a section from a URL hash or deep link.</p><h3>Lazy rendering of heavy panels</h3><p>Use content-visibility or lazy rendering for very large panels so closed content does not slow the page.</p><h3>Native details for content sites</h3><p>Prefer native details for content sites; it works before JavaScript loads and is searchable with find-in-page.</p><h3>Screen reader naming</h3><p>Test with screen readers: the button name should be the section title, not 'Expand'.</p><h3>Build both modes</h3><ul><li><b>Markup.</b> h3 &gt; button[aria-expanded][aria-controls], panel with hidden.</li><li><b>State.</b> Set of ids; single mode replaces it.</li><li><b>Check.</b> Tab, Enter, Space; screen reader says expanded/collapsed.</li></ul>
+  <h4>Accordion problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Accordion problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Header not reachable by keyboard</th><td>Div with onClick</td><td>Button inside a heading</td></tr><tr><th scope="row">Screen reader does not say expanded/collapsed</th><td>No aria-expanded</td><td>aria-expanded={open}</td></tr><tr><th scope="row">Closed content still read</th><td>Hidden only visually (height 0)</td><td>hidden or inert on closed panels</td></tr><tr><th scope="row">State update does not re-render</th><td>Mutating the same Set</td><td>Create a new Set</td></tr><tr><th scope="row">Janky open animation</th><td>JS height animation</td><td>grid-template-rows 0fr→1fr; reduced motion</td></tr></tbody></table></div>
+  <p>Button, aria-expanded, hidden panels, new Set: that is most of it.</p>
+  
+  <h3>Required versus optional keys</h3><ul><li><b>Required.</b> Tab to headers, Enter/Space to toggle.</li><li><b>Optional.</b> Up/Down/Home/End between headers.</li></ul>
+  <h3>What to measure</h3><ul><li>Keyboard and screen reader checks; axe for ARIA attribute errors.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> open = <span class="k">new</span> <span class="f">Set</span>([<span class="s">'shipping'</span>]);
+<span class="k">const</span> ids = [<span class="s">'shipping'</span>, <span class="s">'returns'</span>, <span class="s">'warranty'</span>];
+console.<span class="f">log</span>(ids.<span class="f">map</span>((id) =&gt; id + <span class="s">':'</span> + (open.<span class="f">has</span>(id) ? <span class="s">'expanded'</span> : <span class="s">'collapsed'</span>)).<span class="f">join</span>(<span class="s">' '</span>));</code></pre></div><p><b>You should see:</b> <code>shipping:expanded returns:collapsed warranty:collapsed</code>. aria-expanded comes straight from state.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer uses buttons inside headings with aria-expanded and aria-controls, hides closed panels, stores open ids in a Set with a single-mode rule, keeps keyboard support, animates safely and knows native details with name for exclusive groups.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/accordion/" target="_blank" rel="noopener noreferrer">W3C WAI: Accordion Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details" target="_blank" rel="noopener noreferrer">MDN: &lt;details&gt; (including name)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-expanded" target="_blank" rel="noopener noreferrer">MDN: aria-expanded</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The toggle rules as pure functions:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accordion supporting single and multiple modes with correct ARIA</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Accordion</span>({ items, allowMultiple = <span class="n">false</span>, defaultOpen = [] }) {
+  <span class="k">const</span> [openIds, setOpenIds] = <span class="f">useState</span>(() =&gt; <span class="k">new</span> <span class="f">Set</span>(defaultOpen));
+  <span class="k">const</span> baseId = <span class="f">useId</span>();
+
+  <span class="k">function</span> <span class="f">toggle</span>(id) {
+    <span class="f">setOpenIds</span>((prev) =&gt; {
+      <span class="k">if</span> (!allowMultiple) <span class="k">return</span> prev.<span class="f">has</span>(id) ? <span class="k">new</span> <span class="f">Set</span>() : <span class="k">new</span> <span class="f">Set</span>([id]);
+      <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(prev);            <span class="c">// never mutate the old Set</span>
+      next.<span class="f">has</span>(id) ? next.<span class="k">delete</span>(id) : next.<span class="f">add</span>(id);
+      <span class="k">return</span> next;
+    });
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;accordion&quot;</span>&gt;
+      {items.<span class="f">map</span>((item) =&gt; {
+        <span class="k">const</span> open = openIds.<span class="f">has</span>(item.id);
+        <span class="k">const</span> btnId = <span class="s">`${baseId}-btn-${item.id}`</span>;
+        <span class="k">const</span> panelId = <span class="s">`${baseId}-panel-${item.id}`</span>;
+        <span class="k">return</span> (
+          <span class="t">&lt;div</span> <span class="a">key</span>={item.id} <span class="a">className</span>=<span class="s">&quot;accordion-item&quot;</span>&gt;
+            <span class="t">&lt;h3</span>&gt;
+              <span class="t">&lt;button</span> <span class="a">id</span>={btnId} <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-expanded</span>={open} <span class="a">aria-controls</span>={panelId}
+                <span class="a">onClick</span>={() =&gt; <span class="f">toggle</span>(item.id)}&gt;
+                {item.title}
+                <span class="t">&lt;span</span> <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span>&gt;{open ? <span class="s">'−'</span> : <span class="s">'+'</span>}<span class="t">&lt;/span</span>&gt;
+              <span class="t">&lt;/button</span>&gt;
+            <span class="t">&lt;/h3</span>&gt;
+            <span class="t">&lt;div</span> <span class="a">id</span>={panelId} <span class="a">role</span>=<span class="s">&quot;region&quot;</span> <span class="a">aria-labelledby</span>={btnId} <span class="a">hidden</span>={!open}&gt;
+              {item.body}
+            <span class="t">&lt;/div</span>&gt;
+          <span class="t">&lt;/div</span>&gt;
+        );
+      })}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">// No-JavaScript alternative for simple FAQs (exclusive via shared name):</span>
+<span class="c">// &lt;details name=&quot;faq&quot;&gt;&lt;summary&gt;Shipping&lt;/summary&gt;&lt;p&gt;…&lt;/p&gt;&lt;/details&gt;</span>
+<span class="c">// &lt;details name=&quot;faq&quot;&gt;&lt;summary&gt;Returns&lt;/summary&gt;&lt;p&gt;…&lt;/p&gt;&lt;/details&gt;</span></code></pre></div>
+    
+    <div class="notes"><p>Open items live in a Set; single mode replaces it with at most one id, multiple mode adds or removes ids.</p><p>A new Set is created on every change so React re-renders.</p><p>Each header is a button inside an h3 with aria-expanded and aria-controls.</p><p>Each panel is a labelled region, hidden when closed so its content is not read or focusable.</p><p>The +/− icon is decorative and hidden from screen readers; the button name is the section title.</p><p>The comment shows the native details alternative with a shared name for exclusive behaviour.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Single versus multiple</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">toggle</span>(openIds, id, allowMultiple) {
+  <span class="k">if</span> (!allowMultiple) <span class="k">return</span> openIds.<span class="f">has</span>(id) ? <span class="k">new</span> <span class="f">Set</span>() : <span class="k">new</span> <span class="f">Set</span>([id]);
+  <span class="k">const</span> next = <span class="k">new</span> <span class="f">Set</span>(openIds);
+  next.<span class="f">has</span>(id) ? next.<span class="k">delete</span>(id) : next.<span class="f">add</span>(id);
+  <span class="k">return</span> next;
+}
+<span class="k">let</span> single = <span class="k">new</span> <span class="f">Set</span>();
+single = <span class="f">toggle</span>(single, <span class="s">'a'</span>, <span class="n">false</span>);
+single = <span class="f">toggle</span>(single, <span class="s">'b'</span>, <span class="n">false</span>);
+<span class="k">let</span> multi = <span class="k">new</span> <span class="f">Set</span>();
+multi = <span class="f">toggle</span>(multi, <span class="s">'a'</span>, <span class="n">true</span>);
+multi = <span class="f">toggle</span>(multi, <span class="s">'b'</span>, <span class="n">true</span>);
+console.<span class="f">log</span>(<span class="s">'single mode open:'</span>, [...single]);
+console.<span class="f">log</span>(<span class="s">'multiple mode open:'</span>, [...multi]);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>single mode open: [ 'b' ]
+multiple mode open: [ 'a', 'b' ]</samp></pre>
+    <div class="notes"><p>Opening b in single mode closed a automatically.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/accordion">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Attributes</h4><p><b>Task:</b> What attributes does each header button need?</p>
+      <details><summary>Show a hint</summary><p>State and relationship.</p></details><details><summary>Show the answer</summary><p>aria-expanded (true/false) and aria-controls pointing to the panel id; the button sits inside a heading.</p></details></div><div class="exercise"><h4>Exercise 2: No re-render</h4><p><b>Task:</b> <code>setOpenIds(prev =&gt; { prev.add(id); return prev; })</code> does not update the UI. Why?</p>
+      <details><summary>Show a hint</summary><p>Same reference.</p></details><details><summary>Show the answer</summary><p>The same Set is returned, so React sees no change. Create a new Set before adding.</p></details></div><div class="exercise"><h4>Exercise 3: No JavaScript</h4><p><b>Task:</b> How do you build an exclusive FAQ accordion without JavaScript?</p>
+      <details><summary>Show a hint</summary><p>Native element plus an attribute.</p></details><details><summary>Show the answer</summary><p>Several &lt;details&gt; elements sharing the same name attribute, each with a &lt;summary&gt;.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A clickable div header is fine.</p><p><b>Reality:</b> Use a button for focus and keyboard support.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Arrow keys are required.</p><p><b>Reality:</b> Tab and Enter/Space are required; arrows are optional.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Setting height: 0 hides content from screen readers.</p><p><b>Reality:</b> Use hidden or inert for closed panels.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> details cannot do exclusive groups.</p><p><b>Reality:</b> The name attribute makes them exclusive in modern browsers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mutating a Set in state is fine.</p><p><b>Reality:</b> Always create a new Set.</p></div><h3>Mistakes to avoid</h3><ul><li>Header without a button.</li><li>Missing aria-expanded.</li><li>Closed panels still focusable.</li><li>Mutating state Sets.</li><li>Animating height with JavaScript.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Each item is a heading containing a button with aria-expanded and aria-controls pointing to its panel, and the panel is a labelled region with the hidden attribute when closed, so screen readers announce 'Shipping, button, collapsed' and closed content isn't read. I keep open items in a Set: in multiple mode toggling adds or removes the id, in single mode I replace the Set with just the clicked id or an empty Set, always creating a new Set so React re-renders. Buttons give Tab, Enter and Space for free; arrow keys between headers are optional. For animation I use grid-template-rows from 0fr to 1fr with reduced-motion support. For simple FAQs, native details and summary work without JavaScript, and a shared name attribute makes them exclusive.</p><p>Close with: button in a heading, aria-expanded from state, hidden panels, Set of ids.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why put the button inside a heading?</summary><p>So the section titles appear in the page's heading outline for screen reader navigation.</p></details><details><summary>When should panels have role=&quot;region&quot;?</summary><p>For a few important panels; too many regions add landmark noise.</p></details><details><summary>How do you open a section from the URL?</summary><p>Make the accordion controllable and set openIds from location.hash.</p></details><details><summary>Does find-in-page work with closed panels?</summary><p>Not with hidden; hidden=&quot;until-found&quot; lets browsers reveal matches where supported.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which attribute tells screen readers a section is open?</summary><h4>Answer</h4><p>aria-expanded on the header button.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What state works for both modes?</summary><h4>Answer</h4><p>A Set of open ids.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How do you hide a closed panel from screen readers?</summary><h4>Answer</h4><p>The hidden attribute (or inert).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does aria-controls reference?</summary><h4>Answer</h4><p>The panel's id.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How does single mode toggle?</summary><h4>Answer</h4><p>Replace the Set with only the clicked id, or empty if it was open.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which native attribute makes details exclusive?</summary><h4>Answer</h4><p>name.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Button inside a heading with aria-expanded and aria-controls.</li><li>Panels hidden when closed.</li><li>Set of open ids; single mode replaces it.</li><li>Native details/summary (with name) for simple cases.</li><li>New Set on every update.</li><li>Animate grid rows, respect reduced motion.</li></ul><p><b>The one rule to remember:</b> Button, expanded state, hidden panel, one Set of truth.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/progress-bar.html">Progress Bar (determinate and indeterminate)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/toggle-switch.html">Toggle Switch</a> <span class="tag Easy">Easy</span></li><li><a href="../css/semantic-html-landmarks.html">Semantic HTML5 landmarks, and button vs clickable div</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/accordion">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/password-field.html"><small>Previous</small>Password Field (show/hide, rules, strength)</a><a class="next" href="../machine/tabs-widget.html"><small>Next</small>Tabs</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

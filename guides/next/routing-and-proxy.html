@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/routing-and-proxy">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">routing-and-proxy</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">routing-and-proxy</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/routing">routing</a><a class="tag chip concept-chip" href="../../index.html#/tag/proxy">proxy</a><a class="tag chip concept-chip" href="../../index.html#/tag/redirects">redirects</a><a class="tag chip concept-chip" href="../../index.html#/tag/parallel-routes">parallel routes</a><a class="tag chip concept-chip" href="../../index.html#/tag/intercepting-routes">intercepting routes</a></p>
+  <h1>Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do</h1>
+  <p class="lede">You will be able to explain the App Router's advanced routing features in plain words, dynamic and catch-all segments, parallel routes, intercepting routes, redirects and rewrites, and say what <code>proxy.ts</code> (formerly middleware) is good for and what it should never be trusted to do alone.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <code>[id]</code>, <code>[...slug]</code> and <code>[[...slug]]</code>?</li><li>How would you build a photo modal that has its own shareable URL?</li><li>What is the difference between a redirect and a rewrite?</li><li>What should <code>proxy.ts</code> do, and why is it not enough for authentication by itself?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see that you can pick the right routing tool for a product need (a modal with its own URL, a dashboard with independent panels, an old URL that moved) and that you understand the proxy runs before every matched request, so it must stay light and must not be the only security check.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Dynamic segment</dt><dd><code>[id]</code> matches exactly one part of the URL, such as <code>/laptops/p1</code>.</dd></div><div><dt>Catch-all segment</dt><dd><code>[...slug]</code> matches one or more parts, such as <code>/docs/a/b/c</code>, giving <code>slug = ['a', 'b', 'c']</code>.</dd></div><div><dt>Optional catch-all</dt><dd><code>[[...slug]]</code> also matches zero parts, so <code>/docs</code> works too.</dd></div><div><dt>Parallel routes</dt><dd>Folders starting with <code>@</code>, such as <code>@analytics</code>, render at the same time as separate slots in one layout, each with its own loading and error states.</dd></div><div><dt>default.js</dt><dd>The fallback a parallel slot shows when the current URL has no matching page for it, so a full page load does not 404.</dd></div><div><dt>Intercepting routes</dt><dd>Folders like <code>(.)photo</code> that show a route inside the current page (for example as a modal) during client navigation, while a direct visit shows the full page.</dd></div><div><dt>Redirect</dt><dd>Sending the browser to a different URL. The address bar changes. <code>redirect()</code> in code or <code>redirects</code> in next.config.</dd></div><div><dt>Rewrite</dt><dd>Serving content from a different path while the address bar stays the same, for example for A/B tests or proxying an old app.</dd></div><div><dt>Status code 307 / 308</dt><dd>Temporary and permanent redirects that keep the request method. Permanent redirects tell search engines the page moved for good.</dd></div><div><dt>proxy.ts</dt><dd>A file at the project root (called <code>middleware.ts</code> before Next.js 16) whose function runs before matching requests, to redirect, rewrite or set headers.</dd></div><div><dt>matcher</dt><dd>The <code>config.matcher</code> setting that limits which paths the proxy runs on, such as <code>['/account/:path*']</code>.</dd></div><div><dt>Defence in depth</dt><dd>Checking security in more than one place, so a single bypass does not expose data.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A large shopping centre</h4><p>Shop numbers like 'unit [id]' find one shop; 'floor [...slug]' finds anything on a floor. Parallel routes are a food court where several counters serve you at once. An intercepting route is a shop opening a small pop-up stand in the corridor you are already in. Redirects are signs saying 'this shop moved to unit 12'; rewrites are a shop quietly serving you from the stockroom next door. The proxy is the security desk at the entrance, which can point you around but is not the lock on each shop's safe.</p>
+    <ul><li><b>[id] and [...slug]</b> Finding one shop, or anything on a floor.</li><li><b>Parallel routes</b> Several food court counters serving you at the same time.</li><li><b>Intercepting route</b> A pop-up stand in your corridor instead of walking to the shop.</li><li><b>proxy.ts</b> The entrance desk: quick directions, not the safe's lock.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Choose the segment type: [id], [...slug] or [[...slug]]<small>segment types</small></div><div><b>2</b> Need independent panels? Parallel routes with @slots and default.js<small>parallel slots</small></div><div><b>3</b> Need a modal with its own URL? Intercepting route plus a full page fallback<small>intercepted modals</small></div><div><b>4</b> URL moved? redirect; same URL, different source? rewrite<small>redirect vs rewrite</small></div><div><b>5</b> Proxy for cheap, early decisions; real authorisation in the page, action or data layer<small>light proxy</small></div></div>
+    <figcaption>Use <code>[id]</code>, <code>[...slug]</code> and <code>[[...slug]]</code> for dynamic URLs, <code>@slot</code> folders for panels that load independently, intercepting routes for modals with real URLs, redirects when a URL moves and rewrites when the URL should stay the same. Keep <code>proxy.ts</code> light (redirects, rewrites, headers, quick cookie checks) and always verify access again where the data is read.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The App Router's basic idea is that folders become URL segments. Beyond <code>[id]</code> for one dynamic segment, <code>[...slug]</code> catches any number of segments, which is useful for documentation or CMS pages like <code>/docs/getting-started/install</code>, and <code>[[...slug]]</code> does the same but also matches the bare <code>/docs</code>. Your page receives the parts as an array in <code>params.slug</code>.</p><p>Two features solve common product needs. Parallel routes let one layout render several independent pages at once: a dashboard layout receives <code>@revenue</code> and <code>@orders</code> as props, and each slot can stream and fail on its own. Intercepting routes give you the Instagram-style modal: clicking a photo in a feed opens it in a modal and changes the URL to <code>/photo/42</code>, but if someone opens that link directly or refreshes, they get the full photo page. You build it by combining an <code>(.)photo/[id]</code> intercepting folder, usually inside a parallel <code>@modal</code> slot, with a normal <code>photo/[id]</code> page.</p><p>Redirects and rewrites change where requests go. A redirect tells the browser to go to another URL, and the address bar changes; use <code>permanentRedirect</code> or a <code>permanent: true</code> config redirect when a page has moved for good, so search engines update. A rewrite serves another path's content while the visitor's URL stays the same, which is handy for A/B tests or gradually migrating an old app. <code>proxy.ts</code> runs before matched requests and is the place for these early decisions plus headers and quick checks such as 'is there a session cookie at all?'. But it should stay fast, and it must not be your only security check: authorisation belongs where data is read, in Server Components, Server Actions and Route Handlers. A 2025 vulnerability that let attackers skip Next.js middleware entirely showed why.</p><h3>Step 1: Pick the right dynamic segment</h3>
+      <p><b>What:</b> <code>app/laptops/[id]/page.js</code> for one value; <code>app/docs/[...slug]/page.js</code> for nested docs paths; <code>app/shop/[[...filters]]/page.js</code> when the bare path should also work. <b>Why:</b> In the page, <code>const { slug } = await params</code> gives an array for catch-all segments.</p>
+      
+  
+  
+  
+  <h4>Dynamic segment types</h4><div class="scroll" tabindex="0" role="region" aria-label="Dynamic segment types"><table>
+  <thead><tr><th scope="col">Folder</th><th scope="col">Matches</th><th scope="col">params</th></tr></thead>
+  <tbody><tr><th scope="row"><code>[id]</code></th><td>/laptops/p1</td><td><code>{ id: 'p1' }</code></td></tr><tr><th scope="row"><code>[...slug]</code></th><td>/docs/a/b</td><td><code>{ slug: ['a', 'b'] }</code> (not /docs)</td></tr><tr><th scope="row"><code>[[...slug]]</code></th><td>/docs and /docs/a/b</td><td><code>{ slug: undefined }</code> or <code>{ slug: ['a', 'b'] }</code></td></tr></tbody></table></div>
+  <p>Use catch-alls for content trees whose depth you do not know in advance.</p><h3>Step 2: Build independent panels with parallel routes</h3>
+      <p><b>What:</b> Create <code>app/dashboard/@revenue/page.js</code> and <code>app/dashboard/@orders/page.js</code>. The dashboard layout receives <code>revenue</code> and <code>orders</code> props and places them. Every slot needs a <code>default.js</code>: since Next.js 16 the build fails without it. It is what the slot shows when the URL has no page for it. <b>Why:</b> Each slot can have its own <code>loading.js</code> and <code>error.js</code>, so a slow or broken panel does not block the others.</p>
+      
+  
+  
+  
+  <h3>Step 3: Build a modal with its own URL using an intercepting route</h3>
+      <p><b>What:</b> Keep the full page at <code>app/photo/[id]/page.js</code>. Add <code>app/@modal/(.)photo/[id]/page.js</code> that renders the same content inside a modal, and render <code>{modal}</code> in the root layout with <code>app/@modal/default.js</code> returning <code>null</code>. <b>Why:</b> Clicking a link from the feed shows the modal; refreshing or sharing the URL shows the full page. Close the modal with <code>router.back()</code>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Choose redirect or rewrite</h3>
+      <p><b>What:</b> Moved URL: <code>redirects()</code> in next.config with <code>permanent: true</code>, or <code>permanentRedirect('/new')</code> in code. Conditional redirect after a check: <code>redirect('/login')</code>. Same URL, different source: <code>rewrites()</code> in next.config or <code>NextResponse.rewrite()</code> in the proxy. <b>Why:</b> Redirects change the address bar; rewrites do not.</p>
+      
+  
+  
+  
+  <h4>Redirect versus rewrite</h4><div class="scroll" tabindex="0" role="region" aria-label="Redirect versus rewrite"><table>
+  <thead><tr><td></td><th scope="col">Redirect</th><th scope="col">Rewrite</th></tr></thead>
+  <tbody><tr><th scope="row">Address bar</th><td>Changes to the new URL</td><td>Stays the same</td></tr><tr><th scope="row">Browser makes a second request</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Search engines</th><td>Follow it (permanent updates the index)</td><td>See the original URL</td></tr><tr><th scope="row">Typical use</th><td>Moved pages, login required</td><td>A/B tests, migrating an old app, locales</td></tr></tbody></table></div>
+  <p>In Server Actions, redirect() uses 303 so the browser follows with a GET.</p><h3>Step 5: Keep proxy.ts small and fast</h3>
+      <p><b>What:</b> Export a <code>proxy(request)</code> function and a <code>matcher</code> so it runs only where needed. Good jobs: redirecting old paths, locale or A/B rewrites, adding security headers, and sending visitors without a session cookie to <code>/login</code>. <b>Why:</b> Avoid database calls and heavy work there; it runs before every matching request and adds latency to all of them.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>A simplified model of how a matcher decides whether the proxy runs:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> matchers = [<span class="s">'/account'</span>, <span class="s">'/checkout'</span>];
+<span class="k">const</span> runsProxy = (path) =&gt; matchers.<span class="f">some</span>((m) =&gt; path === m || path.<span class="f">startsWith</span>(m + <span class="s">'/'</span>));
+<span class="k">for</span> (<span class="k">const</span> p <span class="k">of</span> [<span class="s">'/'</span>, <span class="s">'/laptops/p1'</span>, <span class="s">'/account/orders'</span>, <span class="s">'/checkout'</span>]) {
+  console.<span class="f">log</span>(p, <span class="s">'-&gt;'</span>, <span class="f">runsProxy</span>(p) ? <span class="s">'proxy runs'</span> : <span class="s">'skipped'</span>);
+}</code></pre>
+  <p class="muted">You should see:</p><pre class="result">/ -&gt; skipped
+/laptops/p1 -&gt; skipped
+/account/orders -&gt; proxy runs
+/checkout -&gt; proxy runs</pre><p>Limiting the proxy to the paths that need it keeps every other page free of its latency.</p></div>
+  <h3>Step 6: Repeat real authorisation where data is read</h3>
+      <p><b>What:</b> In each Server Component, Server Action and Route Handler that returns or changes private data, verify the session and permissions (for example through a shared <code>verifySession()</code> in a data access layer). <b>Why:</b> If the proxy is ever bypassed or misconfigured, your data is still protected.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> URLs that match real product needs (shareable modals, independent panels, moved pages handled correctly) and a proxy that speeds up early decisions without becoming a single point of failure.</p><p><b>What it does not:</b> proxy.ts is not an authentication system. It can turn obvious anonymous visitors away early, but it cannot replace checks next to your data.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>One discoverable home for redirects</h3><p>Once you're comfortable with the features, keep routing decisions discoverable: redirects in one config file or a CMS-managed list, not scattered across proxy code and pages.</p><h3>The proxy as a latency hot path</h3><p>Treat the proxy like a hot path. Measure its added latency, keep matchers tight, and never call slow services there; cache any lookups it needs.</p><h3>Documenting the intercepted modal pattern</h3><p>Document the modal pattern (intercepting route plus parallel slot plus default.js) once in the codebase; it is powerful but easy to break when files are moved.</p><h3>Testing authorisation without the proxy</h3><p>Design authorisation as defence in depth: proxy for early, cheap rejection; a data access layer that checks every read and write; and tests that call actions and route handlers directly without going through the proxy.</p><h3>Match the need to the tool</h3><ul><li><b>Product moved to a new URL.</b> Permanent redirect.</li><li><b>Photo opens in a modal but has its own link.</b> Intercepting route + parallel @modal slot.</li><li><b>Dashboard panels load independently.</b> Parallel routes with default.js.</li></ul>
+  <h4>Routing and proxy pitfalls</h4><div class="scroll" tabindex="0" role="region" aria-label="Routing and proxy pitfalls"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Refreshing a dashboard sub-URL gives 404</th><td>Parallel slot has no match and no default.js</td><td>Add default.js to each slot</td></tr><tr><th scope="row">Shared modal link shows only a modal or nothing</th><td>No full-page route behind the intercepting route</td><td>Keep a normal photo/[id]/page.js</td></tr><tr><th scope="row">Old URLs lose search ranking</th><td>Temporary redirect used for a permanent move</td><td>permanent: true or permanentRedirect</td></tr><tr><th scope="row">Every page got slower</th><td>Proxy runs on all paths and calls a database</td><td>Tight matcher, no slow calls</td></tr><tr><th scope="row">Private data reachable despite proxy</th><td>Auth only checked in proxy</td><td>Verify session in the data layer, actions and handlers</td></tr></tbody></table></div>
+  <p>The proxy is for direction, not for locks.</p>
+  
+  <h3>Good proxy jobs</h3><ul><li><b>Direction.</b> Redirects, rewrites, locale and A/B routing.</li><li><b>Light checks.</b> Session cookie present? Add security headers.</li></ul>
+  <h3>What to measure</h3><ul><li>Latency added by the proxy on matched routes.</li><li>404 rate on old URLs after a migration.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> status = { temporary: <span class="n">307</span>, permanent: <span class="n">308</span>, afterServerAction: <span class="n">303</span> };
+console.<span class="f">log</span>(<span class="s">'moved for good -&gt;'</span>, status.permanent);</code></pre></div><p><b>You should see:</b> <code>moved for good -&gt; 308</code>. Use the permanent status so search engines update their index.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer picks the right segment and routing feature for each product need, distinguishes redirects from rewrites, keeps proxy.ts fast with tight matchers, and never relies on it as the only authorisation check.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes" target="_blank" rel="noopener noreferrer">Next.js Docs: Parallel Routes</a></li><li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/intercepting-routes" target="_blank" rel="noopener noreferrer">Next.js Docs: Intercepting Routes</a></li><li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/proxy" target="_blank" rel="noopener noreferrer">Next.js Docs: proxy.js</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See how a tight matcher keeps the proxy off most pages:</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 3: proxy.ts with a permanent redirect, light auth check, A/B rewrite and headers</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// proxy.ts (project root) — runs before matching requests</span>
+<span class="k">import</span> { NextResponse } <span class="k">from</span> <span class="s">'next/server'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">proxy</span>(request) {
+  <span class="k">const</span> { pathname } = request.nextUrl;
+
+  <span class="c">// Old URL moved for good: permanent redirect</span>
+  <span class="k">if</span> (pathname.<span class="f">startsWith</span>(<span class="s">'/products/'</span>)) {
+    <span class="k">const</span> url = request.nextUrl.<span class="f">clone</span>();
+    url.pathname = pathname.<span class="f">replace</span>(<span class="s">'/products/'</span>, <span class="s">'/laptops/'</span>);
+    <span class="k">return</span> NextResponse.<span class="f">redirect</span>(url, <span class="n">308</span>);
+  }
+
+  <span class="c">// Quick, cheap check: no session cookie at all? Send to login.</span>
+  <span class="c">// (Real authorisation still happens where data is read.)</span>
+  <span class="k">if</span> (pathname.<span class="f">startsWith</span>(<span class="s">'/account'</span>) &amp;&amp; !request.cookies.<span class="f">has</span>(<span class="s">'session'</span>)) {
+    <span class="k">return</span> NextResponse.<span class="f">redirect</span>(<span class="k">new</span> <span class="f">URL</span>(<span class="s">'/login'</span>, request.url));
+  }
+
+  <span class="c">// A/B test: same URL, different content</span>
+  <span class="k">if</span> (pathname === <span class="s">'/'</span> &amp;&amp; request.cookies.<span class="k">get</span>(<span class="s">'bucket'</span>)?.value === <span class="s">'b'</span>) {
+    <span class="k">return</span> NextResponse.<span class="f">rewrite</span>(<span class="k">new</span> <span class="f">URL</span>(<span class="s">'/home-b'</span>, request.url));
+  }
+
+  <span class="k">const</span> res = NextResponse.<span class="f">next</span>();
+  res.headers.<span class="k">set</span>(<span class="s">'X-Frame-Options'</span>, <span class="s">'DENY'</span>);   <span class="c">// security header</span>
+  <span class="k">return</span> res;
+}
+
+<span class="k">export</span> <span class="k">const</span> config = {
+  matcher: [<span class="s">'/'</span>, <span class="s">'/products/:path*'</span>, <span class="s">'/account/:path*'</span>],  <span class="c">// only where needed</span>
+};
+
+<span class="c">// Intercepted photo modal</span>
+<span class="c">// app/layout.js           -&gt; renders {children} and {modal}</span>
+<span class="c">// app/@modal/default.js   -&gt; export default function Default() { return null; }</span>
+<span class="c">// app/@modal/(.)photo/[id]/page.js -&gt; &lt;Modal&gt;&lt;Photo id={id} /&gt;&lt;/Modal&gt;</span>
+<span class="c">// app/photo/[id]/page.js  -&gt; full page for direct visits and refreshes</span></code></pre></div>
+    
+    <div class="notes"><p>The proxy permanently redirects old <code>/products/...</code> URLs to <code>/laptops/...</code> with status 308, so search engines update.</p><p>Visitors to <code>/account</code> without any session cookie are sent to <code>/login</code> early; pages and actions still verify the session properly.</p><p>Visitors in A/B bucket b see <code>/home-b</code> while their address bar still shows <code>/</code> (a rewrite).</p><p>A security header is added to every matched response.</p><p>The <code>matcher</code> limits the proxy to three path patterns, so other pages are not slowed down.</p><p>The comments show the intercepted modal files: a <code>@modal</code> slot with <code>default.js</code> returning null, the <code>(.)photo</code> modal route, and the normal full photo page.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Which requests run the proxy?</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> matchers = [<span class="s">'/account'</span>, <span class="s">'/checkout'</span>];
+<span class="k">const</span> runsProxy = (path) =&gt; matchers.<span class="f">some</span>((m) =&gt; path === m || path.<span class="f">startsWith</span>(m + <span class="s">'/'</span>));
+<span class="k">for</span> (<span class="k">const</span> p <span class="k">of</span> [<span class="s">'/'</span>, <span class="s">'/laptops/p1'</span>, <span class="s">'/account/orders'</span>, <span class="s">'/checkout'</span>]) {
+  console.<span class="f">log</span>(p, <span class="s">'-&gt;'</span>, <span class="f">runsProxy</span>(p) ? <span class="s">'proxy runs'</span> : <span class="s">'skipped'</span>);
+}</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>/ -&gt; skipped
+/laptops/p1 -&gt; skipped
+/account/orders -&gt; proxy runs
+/checkout -&gt; proxy runs</samp></pre>
+    <div class="notes"><p>Real matchers use path patterns like '/account/:path*', but the idea is the same.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: Check again where data is read</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/account/orders/page.js</span>
+<span class="k">import</span> { verifySession } <span class="k">from</span> <span class="s">'@/lib/dal'</span>;
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">Orders</span>() {
+  <span class="k">const</span> session = <span class="k">await</span> <span class="f">verifySession</span>(); <span class="c">// redirects to /login if invalid</span>
+  <span class="k">const</span> orders = <span class="k">await</span> <span class="f">getOrdersFor</span>(session.userId);
+  <span class="k">return</span> &lt;OrderList <span class="a">orders</span>={orders} /&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>This check protects the data even if the proxy is skipped or misconfigured.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/routing-and-proxy">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Segment choice</h4><p><b>Task:</b> Documentation pages live at /docs, /docs/intro and /docs/guides/install. Which folder do you create?</p>
+      <details><summary>Show a hint</summary><p>Should /docs itself match?</p></details><details><summary>Show the answer</summary><p><code>app/docs/[[...slug]]/page.js</code>, the optional catch-all, so /docs and any depth below it match.</p></details></div><div class="exercise"><h4>Exercise 2: Redirect or rewrite?</h4><p><b>Task:</b> Marketing wants half of visitors to see a new home page at the same URL. Which do you use?</p>
+      <details><summary>Show a hint</summary><p>Should the URL change?</p></details><details><summary>Show the answer</summary><p>A rewrite (for example in proxy.ts based on an A/B cookie), so the URL stays <code>/</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Is the proxy enough?</h4><p><b>Task:</b> A teammate protects /admin only in proxy.ts. What is the risk and what do you add?</p>
+      <details><summary>Show a hint</summary><p>What if the proxy is skipped?</p></details><details><summary>Show the answer</summary><p>If the proxy is bypassed or misconfigured, admin data is exposed. Verify the session and role in admin pages, Server Actions and Route Handlers too.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> The proxy is the right place for all authentication.</p><p><b>Reality:</b> It is good for quick redirects; real authorisation must happen where data is read.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Redirects and rewrites are the same thing.</p><p><b>Reality:</b> Redirects change the URL in the browser; rewrites keep it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Intercepting routes replace the full page.</p><p><b>Reality:</b> They only apply during client-side navigation; direct visits show the normal page.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Parallel route slots appear in the URL.</p><p><b>Reality:</b> @slot folders do not add URL segments.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> middleware.ts and proxy.ts are different features.</p><p><b>Reality:</b> proxy.ts is the Next.js 16 name for what was middleware.ts.</p></div><h3>Mistakes to avoid</h3><ul><li>Calling databases from the proxy on every request.</li><li>Running the proxy on all paths without a matcher.</li><li>Forgetting default.js in parallel route slots.</li><li>Using temporary redirects for permanent moves.</li><li>Relying only on the proxy to protect private data.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>For dynamic URLs I use [id] for one segment, [...slug] for any depth and [[...slug]] when the bare path should match too. Parallel routes, folders starting with @, let one layout render independent slots such as dashboard panels, each with its own loading and error states and a default.js for unmatched URLs. Intercepting routes give modals with real URLs: a (.)photo/[id] route in an @modal slot shows the modal during navigation, while direct visits use the normal photo page. Redirects change the address bar, permanent ones for moved pages; rewrites serve other content at the same URL, useful for A/B tests or migrations. proxy.ts, the Next.js 16 name for middleware, runs before matched requests, so I keep it light with a tight matcher: redirects, rewrites, headers and quick session-cookie checks. I never rely on it alone for security; every page, Server Action and Route Handler that touches private data verifies the session through a data access layer.</p><p>Close with: the proxy directs traffic; the data layer guards the data.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why was middleware renamed to proxy?</summary><p>To make its role clearer: it sits in front of the app like a network proxy, and is meant for routing decisions rather than general business logic.</p></details><details><summary>What does (..) mean in an intercepting route?</summary><p>Intercept a route one level up; (.) is the same level and (...) is from the app root.</p></details><details><summary>How do you close an intercepted modal?</summary><p>Usually router.back(), which returns to the previous page and URL.</p></details><details><summary>Where else can redirects be configured?</summary><p>In next.config redirects(), in proxy.ts, and in code with redirect() or permanentRedirect().</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does [[...slug]] match that [...slug] does not?</summary><h4>Answer</h4><p>The bare path with zero segments, such as /docs.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is the difference between a redirect and a rewrite?</summary><h4>Answer</h4><p>A redirect changes the browser's URL; a rewrite serves other content while the URL stays the same.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What file prevents a parallel slot from 404ing on a full page load?</summary><h4>Answer</h4><p>default.js.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which folder name intercepts a sibling photo route?</summary><h4>Answer</h4><p>(.)photo.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is proxy.ts called in Next.js 15 and earlier?</summary><h4>Answer</h4><p>middleware.ts.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why must authorisation be repeated in pages and actions?</summary><h4>Answer</h4><p>So data stays protected even if the proxy is bypassed or misconfigured.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>[id] one segment, [...slug] many, [[...slug]] zero or many.</li><li>Parallel @slots for independent panels; intercepting routes for modals with URLs.</li><li>Redirect changes the URL; rewrite keeps it.</li><li>proxy.ts: light, tight matcher; real auth checks where data is read.</li><li>Add default.js to every parallel slot.</li><li>Use permanent redirects for pages that moved for good.</li></ul><p><b>The one rule to remember:</b> Route with folders, direct with the proxy, guard at the data.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../next/nextjs-from-zero.html">Next.js from zero: what it adds to React, the App Router and its file conventions</a> <span class="tag Easy">Easy</span></li><li><a href="../next/app-router-rendering.html">Rendering in the App Router: static, dynamic and streaming, and what decides which</a> <span class="tag Medium">Medium</span></li><li><a href="../react/instant-back-forward.html">Make back/forward instant: router cache, prefetching and bfcache eligibility</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/next-js">Next.js</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/routing-and-proxy">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/app-router-rendering.html"><small>Previous</small>Rendering in the App Router: static, dynamic and streaming, and what decides which</a><a class="next" href="../next/server-actions-route-handlers.html"><small>Next</small>Server Actions and Route Handlers: mutations, forms, validation and when to use which</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

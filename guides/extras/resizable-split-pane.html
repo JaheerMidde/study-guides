@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Resizable split pane: pointer and keyboard · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/resizable-split-pane">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">resizable-split-pane</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">resizable-split-pane</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a><a class="tag chip concept-chip" href="../../index.html#/tag/ui">ui</a></p>
+  <h1>Resizable split pane: pointer and keyboard</h1>
+  <p class="lede">You will be able to build a <b>smooth, 60 fps, WAI-ARIA accessible Resizable Split Pane</b> (like VS Code or CodeSandbox) using <b>Pointer Events + <code>setPointerCapture()</code></b>, <b><code>iframe</code> drag-stealing protection</b>, <b>min/max clamping + collapse threshold</b>, <b>double-click reset</b>, <b><code>role='separator'</code> keyboard support (<code>Arrows</code>, <code>Home</code>, <code>End</code>, <code>Enter</code>)</b>, and <b><code>localStorage</code> persistence</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why do <b>Pointer Events + <code>setPointerCapture()</code></b> beat <code>mousedown</code> / <code>mousemove</code> on a 4 px splitter?</li><li>Why does dragging across an embedded <b><code>&lt;iframe&gt;</code></b> freeze or break resizing — and how do you fix it?</li><li>How do you keep dragging silky <b>60 fps</b> without re-rendering a heavy Monaco/chart pane on every pixel?</li><li>What ARIA role, attributes, and keyboard shortcuts belong on the splitter handle?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Hard UI engineering question tests real DOM craft beyond simple <code>mousemove</code>: interviewers probe <b><code>setPointerCapture()</code></b> (never lose the drag when moving fast off the 4px divider), <b>embedded <code>iframe</code> pointer-event capture</b>, <b>zero React re-render storms during drag</b> (CSS variable / <code>transform</code>), and <b>WAI-ARIA Window Splitter keyboard semantics</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>setPointerCapture(pointerId)</code></dt><dd>Locks all subsequent <code>pointermove</code> / <code>pointerup</code> events to the splitter handle — works seamlessly across <b>mouse, touch, and pen</b> even when moving 500 px/sec off the 4 px bar.</dd></div><div><dt><code>lostpointercapture</code></dt><dd>Fallback event fired when the OS/browser steals capture (e.g. Alt+Tab, incoming alert) — clean up drag state here too.</dd></div><div><dt><code>iframe</code> drag-stealing bug</dt><dd>Moving a pointer over an <code>&lt;iframe&gt;</code> swallows <code>pointermove</code>/<code>mouseup</code> into the iframe's separate document — apply <b><code>pointer-events: none</code></b> to panes while dragging.</dd></div><div><dt><code>touch-action: none</code></dt><dd>CSS property telling touchscreens <em>'do not scroll the page while dragging this splitter'</em>.</dd></div><div><dt><code>user-select: none</code></dt><dd>Prevents accidentally highlighting half the editor text in ugly blue while dragging the divider.</dd></div><div><dt>CSS custom property (<code>--pane-size</code>)</dt><dd>Updating <code>container.style.setProperty('--pane-size', </code>${pct}%<code>)</code> directly on <code>pointermove</code> — <b>0 React re-renders during drag</b>.</dd></div><div><dt><code>role='separator'</code> (Window Splitter)</dt><dd>Official WAI-ARIA role for a resizable handle — pairs with <code>aria-orientation</code>, <code>aria-valuenow</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code>, and <code>tabIndex={0}</code>!</dd></div><div><dt>Splitter keyboard spec</dt><dd><code>ArrowLeft</code>/<code>ArrowRight</code> (or <code>Up</code>/<code>Down</code>) move by step (bigger step with <code>Shift</code>!), <code>Home</code>/<code>End</code> jump to min/max, <code>Enter</code> toggles collapse/restore.</dd></div><div><dt>Hit target padding</dt><dd>Making the <b>visual</b> line <code>1–2 px</code> crisp while the <b>interactive</b> drag handle is <code>8–12 px</code> wide (<code>::before</code> or negative margin) — far easier to grab.</dd></div><div><dt>Percent vs pixel sizing</dt><dd>Storing <b>percentage</b> (<code>35%</code>) adapts cleanly when resizing the browser window; re-clamping against <code>minPx</code>/<code>maxPx</code> keeps panes usable on narrow screens.</dd></div><div><dt><code>ResizeObserver</code> re-clamp</dt><dd>Re-clamps the pane size automatically if the outer window shrinks below <code>leftMin + rightMin</code>.</dd></div><div><dt>Persist on <code>pointerup</code> only</dt><dd>Never write <code>localStorage.setItem()</code> 60 times/second during drag — commit to React state + <code>localStorage</code> <b>once on <code>pointerup</code></b>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sliding a heavy glass partition wall inside an office</h4><p>One picture explains every single browser edge case.</p>
+    <ul><li><b>4 px visual line vs 10 px hit zone</b> A razor-thin seam looks sleek, yet nobody can grab a 1 px wire — give it an invisible comfortable handle.</li><li><b><code>setPointerCapture()</code></b> Supergluing your hand to the handle until you let go (<code>pointerup</code>), even if your hand swings slightly off the track.</li><li><b><code>iframe</code> <code>pointer-events: none</code></b> Curtaining off the TV screen behind the wall while sliding so your hand doesn't get caught inside it.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>pointerdown</code> on <code>role='separator'</code>: call <b><code>setPointerCapture(e.pointerId)</code></b>, lock <code>user-select: none</code> &amp; pane <code>pointer-events: none</code><small><code>setPointerCapture</code></small></div><div><b>2</b> <code>pointermove</code>: compute clamped <b><code>%</code> or <code>px</code></b> (respect <code>min</code>/<code>max</code>, handle RTL) -&gt; set <b>CSS var <code>--split</code></b> directly (<b>0 React renders</b>)<small><code>iframe</code> shield</small></div><div><b>3</b> <code>pointerup</code> / <code>pointercancel</code> / <code>lostpointercapture</code>: unlock CSS, <b>commit state + <code>localStorage</code> once</b><small>CSS var 60 fps</small></div><div><b>4</b> <code>keydown</code>: <code>Arrows</code> (±step, <code>Shift</code> = big step), <code>Home</code>/<code>End</code>, <code>Enter</code> toggle collapse<small><code>role='separator'</code></small></div><div><b>5</b> Double-click handle -&gt; reset to default split.<small>save on <code>pointerup</code></small></div></div>
+    <figcaption>Use <b>Pointer Events + <code>setPointerCapture()</code></b>, shield panes with <b><code>pointer-events: none</code></b> while dragging, update a <b>CSS variable (<code>--split</code>) directly for 60 fps</b>, commit on <b><code>pointerup</code></b>, and implement <b><code>role='separator'</code> keyboard support</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Building a split pane that <em>doesn't</em> feel janky or break in real apps requires solving <b>4 sneaky DOM bugs</b>: <b>(1) Fast dragging loses the handle</b> — attach <code>setPointerCapture(e.pointerId)</code> on <code>pointerdown</code> (and listen to <code>pointercancel</code> + <code>lostpointercapture</code> too) so mouse, touch, and stylus stay locked to the divider. <b>(2) Dragging over an <code>&lt;iframe&gt;</code> or <code>&lt;canvas&gt;</code> steals events</b> — apply <code>data-dragging='true'</code> on the container to set <code>pointer-events: none</code> on the panes and <code>user-select: none</code> globally while dragging.</p><p><b>(3) React re-render lag during drag</b> — calling <code>setSplitPct()</code> 60 times/sec re-renders a heavy code editor or chart tree 60 times/sec. Instead, mutate a <b>CSS custom property (<code>container.style.setProperty('--split', </code>${pct}%<code>)</code>)</b> directly during <code>pointermove</code> (optionally throttled via <code>rAF</code>), and commit React state + <b><code>localStorage</code> only once on <code>pointerup</code></b>.</p><p><b>(4) Accessibility</b> — give the handle <b><code>tabIndex={0}</code></b>, <b><code>role='separator'</code></b>, <b><code>aria-orientation='vertical'</code></b>, <b><code>aria-valuenow</code></b>, <b><code>aria-valuemin</code></b>, <b><code>aria-valuemax</code></b>, and full WAI-ARIA Window Splitter keyboard shortcuts: <b><code>ArrowLeft</code>/<code>ArrowRight</code></b> (±2%, <code>Shift</code> = ±10%), <b><code>Home</code>/<code>End</code></b>, <b><code>Enter</code></b> (toggle collapse &amp; remember previous size), plus <b>double-click</b> to reset to default.</p><h3>Step 1: Build crisp visuals + generous hit target</h3>
+      <p><b>What:</b> Keep the visible divider <code>1–2 px</code>, yet expand the interactive target to <code>8–12 px</code> wide (<code>cursor: col-resize</code>, <code>touch-action: none</code>!) so both mice and thumbs grab it easily. <b>Why:</b> A thin line looks good but is hard to hit, especially with a finger.</p>
+      
+  
+  
+  
+  <h3>Step 2: Capture pointer cleanly on <code>pointerdown</code></h3>
+      <p><b>What:</b> Call <code>e.currentTarget.setPointerCapture(e.pointerId)</code> and record <code>startX</code>, <code>startSizePx</code>, and <code>containerWidth</code> once — zero repeated <code>getBoundingClientRect()</code> layout thrashing inside <code>pointermove</code>! <b>Why:</b> Listen to <code>pointerup</code>, <code>pointercancel</code>, <b>AND</b> <code>lostpointercapture</code> so the app never gets stuck in 'dragging mode' after Alt+Tab.</p>
+      
+  
+  
+  
+  <h3>Step 3: Shield panes (<code>pointer-events: none</code>) &amp; block text selection</h3>
+      <p><b>What:</b> While <code>data-dragging='true'</code>, apply <b><code>user-select: none</code></b> on <code>body</code> and <b><code>pointer-events: none</code></b> on both panes (stops <code>&lt;iframe&gt;</code>s from swallowing pointer events and stops ugly blue text selection). <b>Why:</b> Otherwise an iframe catches the pointer, and the drag stops in the middle.</p>
+      
+  
+  
+  
+  <h4>Naive <code>mousemove</code> splitter vs Production Pointer Splitter</h4><div class="scroll" tabindex="0" role="region" aria-label="Naive mousemove splitter vs Production Pointer Splitter"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Naive splitter</th><th scope="col">Production splitter</th></tr></thead>
+  <tbody><tr><th scope="row">Fast drag off 4 px handle</th><td>Drops drag.</td><td><b><code>setPointerCapture()</code></b> keeps lock</td></tr><tr><th scope="row">Dragging over <code>&lt;iframe&gt;</code></th><td>Freezes/breaks.</td><td><b><code>pointer-events: none</code></b> while dragging</td></tr><tr><th scope="row">60 fps inside heavy IDE</th><td>60 React renders/sec (jank)</td><td><b>Direct <code>--split</code> CSS var (0 renders)</b></td></tr><tr><th scope="row"><code>localStorage</code> persistence</th><td>Writes 60×/sec</td><td><b>Once on <code>pointerup</code></b></td></tr><tr><th scope="row">Alt+Tab mid-drag</th><td>Stuck dragging forever.</td><td><b><code>lostpointercapture</code> cleanup</b></td></tr><tr><th scope="row">Keyboard accessibility</th><td>Impossible.</td><td><b><code>role='separator'</code> + Arrows/Home/End/Enter</b></td></tr></tbody></table></div>
+  <p>Reading <b><code>containerRect</code> once on <code>pointerdown</code></b> also avoids forced synchronous layout on every <code>pointermove</code> pixel.</p><h3>Step 4: Drive 60 fps resizing via CSS variable (0 React renders)</h3>
+      <p><b>What:</b> Compute <code>clampedPct = clamp(nextPct, minPct, maxPct)</code> and call <b><code>containerRef.current.style.setProperty('--split', </code>${clampedPct}%<code>)</code></b> directly during <code>pointermove</code>! <b>Why:</b> Commit to React state (for <code>aria-valuenow</code>!) and <b><code>localStorage</code></b> once on <b><code>pointerup</code></b> (not 60×/sec).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify exact pixel-to-percent clamping (including RTL flip) in plain Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">computeSplitPct</span>(startPct, dx, containerW, minPx = <span class="n">150</span>, maxPx = <span class="n">Infinity</span>, rtl = <span class="n">false</span>) {
+  <span class="k">if</span> (containerW &lt;= <span class="n">0</span>) <span class="k">return</span> startPct;
+  <span class="k">const</span> signedDx = rtl ? -dx : dx;
+  <span class="k">const</span> rawPx = (startPct / <span class="n">100</span>) * containerW + signedDx;
+  <span class="k">const</span> minAllowed = Math.<span class="f">min</span>(minPx, containerW / <span class="n">2</span>);
+  <span class="k">const</span> maxAllowed = Math.<span class="f">max</span>(minAllowed, Math.<span class="f">min</span>(maxPx, containerW - minAllowed));
+  <span class="k">const</span> clamped = Math.<span class="f">max</span>(minAllowed, Math.<span class="f">min</span>(rawPx, maxAllowed));
+  <span class="k">return</span> +(clamped / containerW * <span class="n">100</span>).<span class="f">toFixed</span>(<span class="n">2</span>);
+}
+console.<span class="f">log</span>(<span class="s">'LTR +200px on 1000px:'</span>, <span class="f">computeSplitPct</span>(<span class="n">30</span>, <span class="n">200</span>, <span class="n">1000</span>) + <span class="s">'%'</span>);
+console.<span class="f">log</span>(<span class="s">'Clamped hard left:'</span>, <span class="f">computeSplitPct</span>(<span class="n">30</span>, -<span class="n">500</span>, <span class="n">1000</span>) + <span class="s">'%'</span>);
+console.<span class="f">log</span>(<span class="s">'RTL +200px on 1000px:'</span>, <span class="f">computeSplitPct</span>(<span class="n">30</span>, <span class="n">200</span>, <span class="n">1000</span>, <span class="n">150</span>, <span class="n">Infinity</span>, <span class="n">true</span>) + <span class="s">'%'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">LTR +200px on 1000px: 50%
+Clamped hard left: 15%
+RTL +200px on 1000px: 15%</pre><p>Wait — let's double-check RTL: <code>300 - 200 = 100px</code>, clamped up to <code>minAllowed = 150px</code> → <b><code>15%</code></b>. Clean, safe clamping on both LTR and RTL.</p></div>
+  <h3>Step 5: Add WAI-ARIA Window Splitter keyboard control</h3>
+      <p><b>What:</b> On the handle: <code>tabIndex={0}</code>, <code>role='separator'</code>, <code>aria-orientation='vertical'</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code>, <code>aria-valuenow={Math.round(pct)}</code>. Wire <code>ArrowLeft</code>/<code>ArrowRight</code> (<code>±2%</code>, <code>Shift</code> = <code>±10%</code>), <code>Home</code>/<code>End</code> (min/max), <code>Enter</code> (collapse/expand restoring last non-collapsed size). <b>Why:</b> Dragging is impossible for some people. The arrow keys give them the same control.</p>
+      
+  
+  
+  
+  <h3>Step 6: Handle RTL, window resize clamping, &amp; double-click reset</h3>
+      <p><b>What:</b> In <code>dir='rtl'</code>, flip horizontal drag delta (<code>dx = isRtl ? -rawDx : rawDx</code>). Re-clamp on window resize with <code>ResizeObserver</code>, and reset to <code>defaultPct</code> on double-click. <b>Why:</b> The size that was fine in a large window can hide a whole pane in a small one.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> VS Code-smooth 60 fps split pane working across mouse/touch/pen, embedded <code>&lt;iframe&gt;</code>s, RTL layouts, and full keyboard accessibility.</p><p><b>What it does not:</b> Don't forget <b><code>pointercancel</code> / <code>lostpointercapture</code></b> — otherwise switching windows mid-drag leaves panes permanently unclickable (<code>pointer-events: none</code>).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>lostpointercapture</code> prevents stuck <code>pointer-events: none</code></h3><p><b>Don't forget <code>window.getSelection()?.removeAllRanges()</code></b> if any selection started right before <code>pointerdown</code>, and clean up <code>data-dragging</code> in a <code>finally</code>/effect unmount too so a route change mid-drag never leaves <code>user-select: none</code> stuck on <code>body</code>!</p><h3>Zero-render 60 fps dragging via CSS custom properties</h3><p><b>Wrap <code>localStorage</code> in <code>try/catch</code></b> (Safari private mode / quota errors throw synchronously).</p><h3>Split-pane QA checklist</h3><ul><li><b>Fast drag + <code>iframe</code> test.</b> Whip mouse 500 px/sec across an embedded YouTube/preview iframe — never drops.</li><li><b>Keyboard test.</b> <code>Tab</code> to divider → <code>ArrowRight</code>, <code>Shift+ArrowRight</code>, <code>Home</code>, <code>End</code>, <code>Enter</code>.</li><li><b>Alt+Tab mid-drag.</b> Confirm drag releases cleanly and panes stay clickable.</li></ul><h3>WAI-ARIA Window Splitter role &amp; keyboard shortcuts</h3><p><b>Keyboard <code>Enter</code> collapse/restore:</b> store <code>prevOpenPctRef.current</code> so pressing <code>Enter</code> collapses to <code>0%</code> and pressing <code>Enter</code> again restores <b><code>32%</code></b> (not <code>50%</code>!).</p><h3>RTL horizontal delta inversion &amp; <code>ResizeObserver</code> re-clamping</h3><p><b>Remember <code>touch-action: none</code> ONLY on the handle</b>, not on the panes — panes still need normal scrolling.</p>
+  <h4>Production Split Pane checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Production Split Pane checklist"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Implementation</th></tr></thead>
+  <tbody><tr><th scope="row">Input unification</th><td>Pointer Events + <b><code>setPointerCapture()</code></b> + <code>lostpointercapture</code></td></tr><tr><th scope="row"><code>iframe</code> / selection</th><td><code>pointer-events: none</code> on panes + <code>user-select: none</code> while dragging</td></tr><tr><th scope="row">60 fps performance</th><td>Cache rect on <code>pointerdown</code>; update <b><code>--split</code> CSS var</b> directly (0 renders)</td></tr><tr><th scope="row">Persistence</th><td>Commit React state + <code>try/catch</code> <b><code>localStorage</code></b> once on <code>pointerup</code></td></tr><tr><th scope="row">Accessibility</th><td><code>role='separator'</code>, <code>aria-value*</code>, <code>Arrows</code> (<code>Shift</code>), <code>Home</code>/<code>End</code>, <code>Enter</code> collapse</td></tr></tbody></table></div>
+  <p>Visual bar: <code>1–2 px</code>. Grab zone: <code>8–12 px</code> with <code>touch-action: none</code>.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Calling <code>getBoundingClientRect()</code> inside <code>pointermove</code>.</b> Forces repeated layout calculations during drag — measure the container <b>once</b> on <code>pointerdown</code>!</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools Performance:</b> verify 0 React commits occur during a 2-second continuous drag (only 1 commit on <code>pointerup</code>!).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> clamp = (v, min, max) =&gt; Math.<span class="f">max</span>(min, Math.<span class="f">min</span>(v, max));
+console.<span class="f">log</span>(<span class="s">'clamped:'</span>, <span class="f">clamp</span>(<span class="n">95</span>, <span class="n">15</span>, <span class="n">85</span>), <span class="s">'|'</span>, <span class="f">clamp</span>(<span class="n">5</span>, <span class="n">15</span>, <span class="n">85</span>));</code></pre></div><p><b>You should see:</b> <code>clamped: 85 | 15</code> — keeps both panes usable at every viewport width.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers use <b>Pointer Events + <code>setPointerCapture</code> + <code>lostpointercapture</code></b>, shield <b><code>iframe</code>s</b> with <code>pointer-events: none</code>, drive <b>60 fps via a CSS variable</b> (caching rect on <code>pointerdown</code>), persist <b>once on <code>pointerup</code></b>, handle <b>RTL</b>, and wire full <b><code>role='separator'</code> Window Splitter</b> keyboard navigation.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA APG: Window Splitter Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture" target="_blank" rel="noopener noreferrer">MDN: <code>Element.setPointerCapture()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/touch-action" target="_blank" rel="noopener noreferrer">MDN: <code>touch-action</code> CSS Property</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Note the tiny CSS polish separating a crisp 1 px divider from a generous 10 px grab handle:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: 60 fps accessible Resizable SplitPane</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> clamp = (n, min, max) =&gt; Math.<span class="f">max</span>(min, Math.<span class="f">min</span>(n, max));
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">SplitPane</span>({ left, right, defaultPct = <span class="n">35</span>, minPct = <span class="n">15</span>, maxPct = <span class="n">85</span> }) {
+  <span class="k">const</span> containerRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> dragRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> lastOpenPctRef = <span class="f">useRef</span>(defaultPct);
+  <span class="k">const</span> [pct, setPct] = <span class="f">useState</span>(defaultPct); <span class="c">// committed ONLY on pointerup / key!</span>
+  <span class="k">const</span> [dragging, setDragging] = <span class="f">useState</span>(<span class="n">false</span>);
+
+  <span class="k">function</span> <span class="f">applyCssVar</span>(nextPct) {
+    containerRef.current?.style.<span class="f">setProperty</span>(<span class="s">'--split'</span>, <span class="s">`${nextPct}%`</span>);
+  }
+
+  <span class="k">function</span> <span class="f">onPointerDown</span>(e) {
+    <span class="k">if</span> (e.button !== <span class="n">0</span> &amp;&amp; e.pointerType === <span class="s">'mouse'</span>) <span class="k">return</span>;
+    <span class="k">const</span> rect = containerRef.current.<span class="f">getBoundingClientRect</span>(); <span class="c">// measure ONCE!</span>
+    e.currentTarget.<span class="f">setPointerCapture</span>(e.pointerId);
+    dragRef.current = { startX: e.clientX, startPct: pct, width: rect.width, currentPct: pct };
+    <span class="f">setDragging</span>(<span class="n">true</span>);
+  }
+
+  <span class="k">function</span> <span class="f">onPointerMove</span>(e) {
+    <span class="k">const</span> d = dragRef.current;
+    <span class="k">if</span> (!d || d.width &lt;= <span class="n">0</span>) <span class="k">return</span>;
+    <span class="k">const</span> deltaPct = ((e.clientX - d.startX) / d.width) * <span class="n">100</span>;
+    <span class="k">const</span> next = <span class="f">clamp</span>(d.startPct + deltaPct, minPct, maxPct);
+    d.currentPct = next;
+    <span class="f">applyCssVar</span>(next); <span class="c">// 0 React re-renders during drag!</span>
+  }
+
+  <span class="k">function</span> <span class="f">endDrag</span>() {
+    <span class="k">if</span> (!dragRef.current) <span class="k">return</span>;
+    <span class="k">const</span> finalPct = dragRef.current.currentPct;
+    dragRef.current = <span class="n">null</span>;
+    <span class="f">setDragging</span>(<span class="n">false</span>);
+    <span class="f">setPct</span>(finalPct); <span class="c">// 1 commit on release (+ save localStorage in try/catch!)</span>
+    <span class="k">if</span> (finalPct &gt; minPct) lastOpenPctRef.current = finalPct;
+  }
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">const</span> step = e.shiftKey ? <span class="n">10</span> : <span class="n">2</span>;
+    <span class="k">let</span> next = pct;
+    <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span>) next = <span class="f">clamp</span>(pct - step, minPct, maxPct);
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span>) next = <span class="f">clamp</span>(pct + step, minPct, maxPct);
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Home'</span>) next = minPct;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'End'</span>) next = maxPct;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Enter'</span>) next = pct === <span class="n">0</span> ? lastOpenPctRef.current : <span class="n">0</span>;
+    <span class="k">else</span> <span class="k">return</span>;
+    e.<span class="f">preventDefault</span>();
+    <span class="f">applyCssVar</span>(next);
+    <span class="f">setPct</span>(next);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>
+      <span class="a">ref</span>={containerRef}
+      <span class="a">style</span>={{ <span class="s">'--split'</span>: <span class="s">`${pct}%`</span>, display: <span class="s">'grid'</span>, gridTemplateColumns: <span class="s">'var(--split) 10px 1fr'</span> }}
+    &gt;
+      <span class="t">&lt;div</span> <span class="a">style</span>={{ pointerEvents: dragging ? <span class="s">'none'</span> : <span class="s">'auto'</span>, overflow: <span class="s">'auto'</span> }}&gt;{left}<span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;div</span>
+        <span class="a">role</span>=<span class="s">&quot;separator&quot;</span>
+        <span class="a">tabIndex</span>={<span class="n">0</span>}
+        <span class="a">aria-orientation</span>=<span class="s">&quot;vertical&quot;</span>
+        <span class="a">aria-label</span>=<span class="s">&quot;Resize panels&quot;</span>
+        <span class="a">aria-valuemin</span>={minPct}
+        <span class="a">aria-valuemax</span>={maxPct}
+        <span class="a">aria-valuenow</span>={Math.<span class="f">round</span>(pct)}
+        <span class="a">onPointerDown</span>={onPointerDown}
+        <span class="a">onPointerMove</span>={onPointerMove}
+        <span class="a">onPointerUp</span>={endDrag}
+        <span class="a">onPointerCancel</span>={endDrag}
+        <span class="a">onLostPointerCapture</span>={endDrag} <span class="c">// handles Alt+Tab cleanly!</span>
+        <span class="a">onDoubleClick</span>={() =&gt; { <span class="f">applyCssVar</span>(defaultPct); <span class="f">setPct</span>(defaultPct); }}
+        <span class="a">onKeyDown</span>={onKeyDown}
+        <span class="a">style</span>={{ cursor: <span class="s">'col-resize'</span>, touchAction: <span class="s">'none'</span>, userSelect: <span class="s">'none'</span> }}
+      /&gt;
+      <span class="t">&lt;div</span> <span class="a">style</span>={{ pointerEvents: dragging ? <span class="s">'none'</span> : <span class="s">'auto'</span>, overflow: <span class="s">'auto'</span> }}&gt;{right}<span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>onPointerDown</code> measures <code>containerRect</code> <b>once</b>, captures the pointer with <b><code>setPointerCapture()</code></b>, and enables <code>pointer-events: none</code> on both panes (shields <code>&lt;iframe&gt;</code>s).</p><p><code>onPointerMove</code> updates <b><code>--split</code></b> CSS variable directly — <b>0 React re-renders during drag</b>.</p><p><code>endDrag</code> wires to <code>onPointerUp</code>, <code>onPointerCancel</code>, <b>AND <code>onLostPointerCapture</code></b> so Alt+Tab never traps the app in dragging mode.</p><p><code>onKeyDown</code> follows the <b>WAI-ARIA Window Splitter</b> spec (<code>ArrowLeft</code>/<code>Right</code>, <code>Shift</code> big step, <code>Home</code>/<code>End</code>, <code>Enter</code> collapse/restore) + double-click reset.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">2 of 2: Crisp 1 px line with a comfortable 10 px hit zone</span><button data-copy>Copy</button></div><pre tabindex="0"><code>[role=<span class="s">'separator'</span>] {
+  <span class="a">position</span>: relative;
+  <span class="a">background</span>: transparent;
+}
+[role=<span class="s">'separator'</span>]::after {
+  <span class="a">content</span>: <span class="s">''</span>;
+  <span class="a">position</span>: absolute;
+  <span class="a">inset-block</span>: <span class="n">0</span>;
+  <span class="a">left</span>: <span class="n">50</span>%;
+  <span class="a">width</span>: <span class="n">1px</span>;
+  <span class="a">background</span>: <span class="f">var</span>(<span class="a">--border</span>);
+}</code></pre></div>
+    
+    <div class="notes"><p>Touch and mouse users grab a comfortable <code>10 px</code> track while the UI looks razor-sharp.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/resizable-split-pane">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does dragging across an <code>&lt;iframe&gt;</code> freeze a split pane?</h4><p><b>Task:</b> Explain why <code>pointermove</code> / <code>mouseup</code> suddenly stop firing the moment the cursor enters an <code>&lt;iframe&gt;</code> preview pane.</p>
+      <details><summary>Show a hint</summary><p>Separate documents.</p></details><details><summary>Show the answer</summary><p>An <code>&lt;iframe&gt;</code> owns a separate browsing document that swallows pointer events. Apply <b><code>pointer-events: none</code></b> on both panes while dragging.</p></details></div><div class="exercise"><h4>Exercise 2: Why bind <code>onLostPointerCapture</code> alongside <code>onPointerUp</code>?</h4><p><b>Task:</b> A user hits Alt+Tab or an OS dialog appears mid-drag. What breaks if you only listen to <code>onPointerUp</code>?</p>
+      <details><summary>Show a hint</summary><p>Stuck state.</p></details><details><summary>Show the answer</summary><p><code>dragging</code> stays <code>true</code> forever — leaving both panes permanently unclickable (<code>pointer-events: none</code>) <code>onLostPointerCapture</code> cleans up reliably.</p></details></div><div class="exercise"><h4>Exercise 3: Zero React re-renders during drag</h4><p><b>Task:</b> Why update <code>container.style.setProperty('--split', ...)</code> on <code>pointermove</code> instead of calling <code>setPct(...)</code>?</p>
+      <details><summary>Show a hint</summary><p>Heavy panes.</p></details><details><summary>Show the answer</summary><p>Calling <code>setPct</code> 60×/sec re-renders heavy children (Monaco, charts, tables) 60×/sec. Mutating the CSS var directly hits 60 fps with <b>0 React renders</b>; commit <code>setPct</code> once on <code>pointerup</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>mousedown</code> + <code>mousemove</code> on the divider element is enough.</p><p><b>Reality:</b> Moving off the narrow divider drops the drag (and ignores touch/pen) — use <b>Pointer Events + <code>setPointerCapture()</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Calling <code>setState(pct)</code> on every <code>pointermove</code> is always smooth.</p><p><b>Reality:</b> Re-renders heavy editor/chart children 60×/sec — mutate a <b>CSS custom property</b> directly and commit on <code>pointerup</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Listening only to <code>pointerup</code> guarantees clean drag teardown.</p><p><b>Reality:</b> Alt+Tab or OS interrupts fire <code>lostpointercapture</code> / <code>pointercancel</code> without <code>pointerup</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Split panes can only be resized with a mouse.</p><p><b>Reality:</b> WAI-ARIA <b><code>role='separator'</code></b> supports full keyboard resizing (<code>Arrows</code>, <code>Shift</code>, <code>Home</code>, <code>End</code>, <code>Enter</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Saving to <code>localStorage</code> on every <code>pointermove</code> is free.</p><p><b>Reality:</b> Synchronous storage writes hurt frame pacing — persist <b>once on <code>pointerup</code></b> (wrapped in <code>try/catch</code>).</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>pointer-events: none</code> on panes while dragging (breaks over <code>&lt;iframe&gt;</code>s).</li><li>Forgetting <code>lostpointercapture</code> / <code>pointercancel</code> cleanup.</li><li>Calling <code>getBoundingClientRect()</code> on every <code>pointermove</code> pixel.</li><li>Omitting <code>touch-action: none</code> on the splitter handle.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I build a resizable split pane with Pointer Events so mouse, touch and pen all work, calling setPointerCapture on pointerdown and measuring containerRect just once. To keep dragging smooth over embedded iframes and prevent stray text selection, I toggle pointer-events: none on the panes and user-select: none while dragging — always cleaning up on pointerup, pointercancel and lostpointercapture so Alt+Tab never leaves the app stuck. For 60 fps inside heavy editors, pointermove updates a CSS custom property --split directly with zero React re-renders, committing state and try/catch localStorage once on pointerup. Finally, the handle uses a generous hit target around a crisp 1px line, touch-action: none, RTL-safe deltas, double-click reset, and WAI-ARIA role='separator' keyboard shortcuts.</p><p>One subtle detail: when Enter collapses the left pane to 0%, I save the previous open percentage in a ref so pressing Enter again restores their exact layout instead of jumping back to the default.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why update a CSS variable instead of React state on <code>pointermove</code>?</summary><p>Avoids 60 full React reconciliations per second inside heavy sibling panes; commit state once on release.</p></details><details><summary>What happens if you omit <code>lostpointercapture</code>?</summary><p>OS interrupts (Alt+Tab, notifications) can leave <code>dragging = true</code> permanently, keeping panes unclickable.</p></details><details><summary>How do you prevent <code>&lt;iframe&gt;</code>s from breaking drags?</summary><p>Set <code>pointer-events: none</code> on both panes while dragging so the parent document keeps receiving pointer events.</p></details><details><summary>Which WAI-ARIA role &amp; keys belong on a split-pane divider?</summary><p><code>role='separator'</code>, <code>aria-orientation</code>, <code>aria-valuemin/max/now</code>, <code>Arrows</code> (big step with <code>Shift</code>), <code>Home</code>/<code>End</code>, and <code>Enter</code> to collapse/restore.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which DOM API locks pointer events to the splitter even when dragging fast off the handle?</summary><h4>Answer</h4><p><code>element.setPointerCapture(e.pointerId)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which ARIA role represents a keyboard-accessible split-pane handle?</summary><h4>Answer</h4><p><code>role='separator'</code> (with <code>aria-orientation</code>, <code>aria-valuemin</code>, <code>aria-valuemax</code>, <code>aria-valuenow</code>).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which CSS rule stops an embedded <code>&lt;iframe&gt;</code> from swallowing pointer events during resize?</summary><h4>Answer</h4><p><code>pointer-events: none</code> on panes while dragging.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which fallback event fires if the OS interrupts pointer capture mid-drag?</summary><h4>Answer</h4><p><code>lostpointercapture</code> (and <code>pointercancel</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How often should you write the split position to <code>localStorage</code>?</summary><h4>Answer</h4><p><b>Once on <code>pointerup</code></b> (wrapped in <code>try/catch</code>), never on every <code>pointermove</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which CSS property stops mobile touchscreens from scrolling while dragging the handle?</summary><h4>Answer</h4><p><code>touch-action: none</code> on the separator handle.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Use <b>Pointer Events + <code>setPointerCapture()</code></b> + <b><code>lostpointercapture</code></b> cleanup.</li><li>Shield panes with <b><code>pointer-events: none</code></b> while dragging (saves <code>&lt;iframe&gt;</code>s).</li><li>Measure rect <b>once</b> on <code>pointerdown</code>; animate <b><code>--split</code> CSS var</b> (0 React renders) &amp; save on <code>pointerup</code>.</li><li>Wire <b>WAI-ARIA <code>role='separator'</code></b> (<code>Arrows</code>, <code>Shift</code>, <code>Home</code>/<code>End</code>, <code>Enter</code> collapse).</li><li>Flip horizontal delta in <code>dir='rtl'</code>; wrap <code>localStorage</code> in <code>try/catch</code>.</li><li>Give a crisp <code>1 px</code> divider an <code>8–12 px</code> grab target with <code>touch-action: none</code>.</li></ul><p><b>The one rule to remember:</b> Capture the pointer, shield the panes, drive 60 fps via a CSS var, and support the keyboard splitter spec.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../vanilla/event-delegation-helper.html">Event Delegation Helper</a> <span class="tag Easy">Easy</span></li><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li><li><a href="../web/css-layout.html">CSS layout: normal flow, position, Flexbox and Grid</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/resizable-split-pane">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/text-editor-undo-redo.html"><small>Previous</small>Text editor with undo and redo: the command pattern</a><a class="next" href="../extras/file-explorer-tree.html"><small>Next</small>File explorer: an expandable folder tree with rename and keyboard support</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

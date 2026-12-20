@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Shadow DOM styling, slots and accessibility across the shadow boundary · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/shadow-dom-slots-a11y">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/wc">Web Components</a></li><li aria-current="page">shadow-dom-slots-a11y</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">shadow-dom-slots-a11y</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/web-components">web components</a><a class="tag chip concept-chip" href="../../index.html#/tag/shadow-dom">shadow dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>Shadow DOM styling, slots and accessibility across the shadow boundary</h1>
+  <p class="lede">You will be able to explain what the shadow boundary blocks and what passes through, offer safe ways to style a component from outside, use slots, and keep labels and focus working for everyone.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What can and cannot cross the shadow boundary?</li><li>How can users style your component?</li><li>How do slots work, and who styles slotted content?</li><li>What happens to <code>aria-labelledby</code> and <code>label for</code> with shadow DOM?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want a precise picture: selectors do not cross, inherited values and custom properties do. Then they ask about accessibility, because ids do not work across the boundary. That is where many components fail.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Shadow DOM</dt><dd>A separate tree inside an element, with its own styles.</dd></div><div><dt>Host</dt><dd>The element that carries the shadow tree. The page sees only this tag.</dd></div><div><dt>Light DOM</dt><dd>The normal children that the user writes between the tags.</dd></div><div><dt>Shadow boundary</dt><dd>The border between the page and the shadow tree.</dd></div><div><dt>Slot</dt><dd>A place in the shadow tree where the user's children appear.</dd></div><div><dt>:host</dt><dd>Selects the host from inside its shadow styles.</dd></div><div><dt>::slotted()</dt><dd>Selects the user's top-level children in a slot.</dd></div><div><dt>::part()</dt><dd>Lets the page style a piece that the component has named.</dd></div><div><dt>Inheritance</dt><dd>Values such as font and colour pass from parent to child, also into a shadow tree.</dd></div><div><dt>Accessibility tree</dt><dd>What screen readers see: roles, names and states.</dd></div><div><dt>IDREF</dt><dd>A connection by id, such as <code>aria-labelledby</code> or <code>for</code>.</dd></div><div><dt>delegatesFocus</dt><dd>An option that passes focus from the host to its first focusable part.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A flat in an apartment building</h4><p>Your neighbours cannot rearrange your furniture. But the heating of the building warms your flat too, and you may put a sign with your name on the door. If someone in the hall asks for 'room 12', they cannot find a room inside your flat, because room numbers count only inside.</p>
+    <ul><li><b>Neighbours can't move your furniture</b> Outside selectors do not reach in.</li><li><b>The building's heating</b> Inherited values and custom properties.</li><li><b>The sign on the door</b> <code>::part()</code>.</li><li><b>Guests you let in</b> Slots.</li><li><b>Room numbers inside the flat</b> Ids work only within their own tree.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> The user writes the tag with children<small>host</small></div><div><b>2</b> The component creates its shadow tree with slots<small>shadow tree</small></div><div><b>3</b> The browser shows the children in the slots<small>slots</small></div><div><b>4</b> Page styles reach the children, component styles reach the inside<small>two style worlds</small></div><div><b>5</b> Names for screen readers are connected within one tree<small>names</small></div></div>
+    <figcaption>Slotted children are only shown inside the component. They still belong to the page, so the page styles them.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Shadow DOM gives an element a private tree. A page rule such as <code>button { color: red }</code> does not reach the buttons inside, and the component's rules do not leak out. That is why a component looks the same on every page. The wall is not complete, though, and that is on purpose: inherited values such as <code>font-family</code> and <code>color</code> pass through, and so do custom properties.</p><p>This gives you four official ways to style from outside. Custom properties are for values such as colours and spaces. <code>::part(name)</code> opens one piece, and the page can style it freely. Slots let the user supply their own content, which the page styles. And attributes on the host, such as <code>variant='quiet'</code>, can be used inside with <code>:host([variant='quiet'])</code>. Everything else is private, so you can change the inside without breaking other teams.</p><p>Accessibility needs care, because ids count only within one tree. A <code>&lt;label for='email'&gt;</code> on the page cannot find an input inside your shadow tree, and <code>aria-labelledby</code> cannot point across the border. There are three good answers. Keep the label and the input in the same tree. Let the user put the real input in a slot. Or make the host itself the control, with <code>ElementInternals</code>, so a label on the page can point to the host. Test with the keyboard and a screen reader, because a component can look perfect and still have no name.</p><h3>Step 1: Decide if you need the wall</h3>
+      <p><b>What:</b> For components used on unknown pages, yes. For a simple wrapper, light DOM is easier. <b>Why:</b> Isolation has a price, so pay it only for a reason.</p>
+      
+  
+  
+  
+  <h3>Step 2: Style the host with care</h3>
+      <p><b>What:</b> Use <code>:host { display: block }</code> and <code>:host([hidden]) { display: none }</code>. <b>Why:</b> Custom elements are inline by default, and your <code>display</code> would otherwise cancel <code>hidden</code>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>How a value finds its way into the shadow tree. Selectors stop, inheritance continues:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> page = { <span class="s">'--accent'</span>: <span class="s">'green'</span>, color: <span class="s">'black'</span> };          <span class="c">// inherited from the page</span>
+<span class="k">const</span> component = { defaults: { <span class="s">'--accent'</span>: <span class="s">'blue'</span>, <span class="s">'--gap'</span>: <span class="s">'8px'</span> } };
+<span class="k">const</span> inside = (name) =&gt; page[name] ?? component.defaults[name];
+console.<span class="f">log</span>(<span class="s">'accent:'</span>, <span class="f">inside</span>(<span class="s">'--accent'</span>));
+console.<span class="f">log</span>(<span class="s">'gap:'</span>, <span class="f">inside</span>(<span class="s">'--gap'</span>));
+console.<span class="f">log</span>(<span class="s">'color:'</span>, <span class="f">inside</span>(<span class="s">'color'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">accent: green
+gap: 8px
+color: black</pre><p>This is <code>var(--accent, blue)</code>: the page's value if there is one, and the component's default otherwise.</p></div>
+  <h3>Step 3: Offer hooks for styling</h3>
+      <p><b>What:</b> Custom properties for values, <code>part</code> for a few pieces. <b>Why:</b> Users can adapt it without depending on your structure.</p>
+      
+  
+  
+  
+  <h4>What crosses the border?</h4><div class="scroll" tabindex="0" role="region" aria-label="What crosses the border?"><table>
+  <thead><tr><th scope="col">Thing</th><th scope="col">Crosses?</th><th scope="col">Remark</th></tr></thead>
+  <tbody><tr><th scope="row">Page selectors such as <code>button</code></th><td>No</td><td>The main benefit</td></tr><tr><th scope="row">Inherited values (<code>color</code>, <code>font</code>)</th><td>Yes</td><td>Stop them with <code>:host { all: initial }</code></td></tr><tr><th scope="row">Custom properties</th><td>Yes</td><td>The best way for themes</td></tr><tr><th scope="row"><code>::part()</code></th><td>Yes, for named parts</td><td>You choose which</td></tr><tr><th scope="row"><code>id</code>, <code>for</code>, <code>aria-labelledby</code></th><td>No</td><td>Plan labels early</td></tr><tr><th scope="row">Clicks and most user events</th><td>Yes</td><td><code>event.target</code> shows the host from outside</td></tr></tbody></table></div>
+  <p>From outside, the browser hides which inner element was clicked. <code>event.composedPath()</code> shows it for open trees.</p><h3>Step 4: Let users bring content</h3>
+      <p><b>What:</b> Named slots with a useful default. <b>Why:</b> Real headings and links stay in the page, where search engines and page styles see them.</p>
+      
+  
+  
+  
+  <h3>Step 5: Keep names in one tree</h3>
+      <p><b>What:</b> Put label and control together, or slot the input, or use the host as the control. <b>Why:</b> Ids do not cross the border.</p>
+      
+  
+  
+  
+  <h4>Three ways to label a field</h4><div class="scroll" tabindex="0" role="region" aria-label="Three ways to label a field"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">Example</th><th scope="col">Good when</th></tr></thead>
+  <tbody><tr><th scope="row">Everything inside</th><td><code>&lt;my-field label='Email'&gt;</code></td><td>You control the whole field</td></tr><tr><th scope="row">The input in a slot</th><td><code>&lt;my-field&gt;&lt;label for='e'&gt;…&lt;/label&gt;&lt;input id='e'&gt;&lt;/my-field&gt;</code></td><td>You want the native input and simple forms</td></tr><tr><th scope="row">The host is the control</th><td><code>&lt;label for='e'&gt;</code> with <code>&lt;my-input id='e'&gt;</code></td><td>It is form-associated and forwards focus</td></tr></tbody></table></div>
+  <p>The second way needs the least code and works everywhere.</p><h3>Step 6: Test focus and names</h3>
+      <p><b>What:</b> Tab through it, and check the name and role in the Accessibility panel. <b>Why:</b> Automatic tests find only part of these problems.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Components that keep their look on any page, with clear places for changes.</p><p><b>What it does not:</b> It is not a security wall, and it does not add accessibility. It can even make it harder.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Sharing one stylesheet</h3><p>Once you're comfortable with the basics, share one stylesheet between many instances with <code>adoptedStyleSheets</code>, so a thousand buttons do not parse the same CSS a thousand times.</p><h3>Style hooks as a contract</h3><p>Document custom properties, parts and slots like functions. Removing a part is a breaking change.</p><h3>Ids across the border</h3><p>Follow the work on reference target, a proposal to connect ids across the border. Until it is widely available, use one of the three label patterns.</p><h3>Focus and forced colours</h3><p>Give components visible focus and support for forced colours, because pages cannot repair this from outside.</p><h3>Style an info card from outside</h3><ul><li><b>Another accent colour.</b> Custom property: <code>info-card { --accent: teal }</code>.</li><li><b>A bigger title area.</b> <code>info-card::part(header) { padding: 2rem }</code>.</li><li><b>A link in the footer.</b> A named slot: <code>&lt;a slot='footer'&gt;</code>.</li></ul>
+  <h4>Problems across the border</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems across the border"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>width</code> on the tag has no effect</th><td>The host is inline</td><td><code>:host { display: block }</code></td></tr><tr><th scope="row"><code>hidden</code> does not hide it</th><td>Your <code>display</code> wins</td><td><code>:host([hidden]) { display: none }</code></td></tr><tr><th scope="row">A screen reader says only 'edit text'</th><td>The label is in another tree</td><td>One of the three label patterns</td></tr><tr><th scope="row"><code>::slotted(.card p)</code> does nothing</th><td>It reaches only direct children</td><td>Style them from the page</td></tr><tr><th scope="row">A click on the label does nothing</th><td>Focus is not forwarded</td><td><code>delegatesFocus</code> on a form-associated host</td></tr></tbody></table></div>
+  <p>When both exist, page styles for slotted children win over <code>::slotted()</code>, unless it uses <code>!important</code>.</p>
+  
+  <h3>Small facts that impress</h3><ul><li><b><code>document.querySelector</code>.</b> It does not look into shadow trees. Use <code>el.shadowRoot.querySelector</code> for open ones.</li><li><b><code>slotchange</code>.</b> An event that tells you when the content of a slot changes.</li><li><b>Closed mode.</b> It hides <code>shadowRoot</code>, but gives no real protection and makes testing harder.</li></ul>
+  <h3>What to measure</h3><ul><li>Name and role of every control in the Accessibility panel.</li><li>Number of style hooks people really use.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> trees = { page: <span class="k">new</span> <span class="f">Set</span>([<span class="s">'email-label'</span>]), shadow: <span class="k">new</span> <span class="f">Set</span>([<span class="s">'input'</span>]) };
+<span class="k">const</span> canReference = (<span class="k">from</span>, id) =&gt; trees[<span class="k">from</span>].<span class="f">has</span>(id);
+console.<span class="f">log</span>(<span class="s">'inside -&gt; page label:'</span>, <span class="f">canReference</span>(<span class="s">'shadow'</span>, <span class="s">'email-label'</span>));
+console.<span class="f">log</span>(<span class="s">'page -&gt; page label:'</span>, <span class="f">canReference</span>(<span class="s">'page'</span>, <span class="s">'email-label'</span>));</code></pre></div><p><b>You should see:</b> <code>inside -&gt; page label: false</code>. An id is looked up only in its own tree.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer lists what crosses and what does not, gives the four official style hooks, explains that slotted content belongs to the page, and solves labels with a concrete pattern.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM" target="_blank" rel="noopener noreferrer">MDN: Using shadow DOM</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_templates_and_slots" target="_blank" rel="noopener noreferrer">MDN: Using templates and slots</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/::part" target="_blank" rel="noopener noreferrer">MDN: ::part()</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>A field that keeps its label working, with the least code:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: An info card with slots, parts and custom properties</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> sheet = <span class="k">new</span> <span class="f">CSSStyleSheet</span>();                    <span class="c">// shared by all cards</span>
+sheet.<span class="f">replaceSync</span>(<span class="s">`
+  :host { display: block; }                          /* the tag itself */
+  :host([hidden]) { display: none; }
+  :host([variant=&quot;quiet&quot;]) .card { border-style: dashed; }
+
+  .card { border: 1px solid var(--info-card-accent, #2563eb);  /* a hook with a default */
+          border-radius: 8px; padding: 1rem; }
+  ::slotted(h2), ::slotted(h3) { margin: 0; }        /* only direct children in the slot */
+  .close:focus-visible { outline: 2px solid currentColor; }
+`</span>);
+
+<span class="k">class</span> InfoCard <span class="k">extends</span> HTMLElement {
+  <span class="f">constructor</span>() {
+    <span class="k">super</span>();
+    <span class="k">const</span> root = <span class="k">this</span>.<span class="f">attachShadow</span>({ mode: <span class="s">'open'</span> });
+    root.adoptedStyleSheets = [sheet];
+    root.innerHTML = <span class="s">`
+      &lt;section class=&quot;card&quot; part=&quot;card&quot;&gt;
+        &lt;header part=&quot;header&quot;&gt;&lt;slot name=&quot;title&quot;&gt;Information&lt;/slot&gt;&lt;/header&gt;
+        &lt;slot&gt;&lt;/slot&gt;
+        &lt;footer&gt;&lt;slot name=&quot;footer&quot;&gt;&lt;/slot&gt;&lt;/footer&gt;
+        &lt;button class=&quot;close&quot; part=&quot;close&quot; type=&quot;button&quot; aria-label=&quot;Close&quot;&gt;×&lt;/button&gt;
+      &lt;/section&gt;`</span>;
+    root.<span class="f">querySelector</span>(<span class="s">'.close'</span>).<span class="f">addEventListener</span>(<span class="s">'click'</span>, () =&gt; {
+      <span class="k">this</span>.hidden = <span class="n">true</span>;
+      <span class="k">this</span>.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CustomEvent</span>(<span class="s">'close'</span>, { bubbles: <span class="n">true</span>, composed: <span class="n">true</span> }));
+    });
+  }
+}
+customElements.<span class="f">define</span>(<span class="s">'info-card'</span>, InfoCard);
+
+<span class="c">/* In the page
+&lt;style&gt;
+  info-card { --info-card-accent: teal; }
+  info-card::part(close) { border: 0; }
+  info-card a { color: inherit; }                    // slotted content belongs to the page
+&lt;/style&gt;
+&lt;info-card&gt;
+  &lt;h2 slot=&quot;title&quot;&gt;Delivery&lt;/h2&gt;
+  &lt;p&gt;Arrives on Friday. &lt;a href=&quot;/track&quot;&gt;Track it&lt;/a&gt;&lt;/p&gt;
+&lt;/info-card&gt;
+*/</span></code></pre></div>
+    
+    <div class="notes"><p>One stylesheet object is shared by all cards on the page.</p><p><code>:host</code> gives the tag a sensible <code>display</code>, and the next line keeps <code>hidden</code> working.</p><p><code>--info-card-accent</code> is the public setting, with a default colour. Its long name avoids clashes.</p><p>Slots have names and a default text. The heading and the link stay in the page.</p><p><code>part</code> opens three pieces for styling. Everything else can change without warning.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 2: Let the user bring the label and the input</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">&lt;!-- Both are in the page, so for/id works, and the form sees the input --&gt;</span>
+<span class="t">&lt;form-field</span>&gt;
+  <span class="t">&lt;label</span> <span class="a">for</span>=<span class="s">&quot;email&quot;</span> <span class="a">slot</span>=<span class="s">&quot;label&quot;</span>&gt;Email<span class="t">&lt;/label</span>&gt;
+  <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">&quot;email&quot;</span> <span class="a">name</span>=<span class="s">&quot;email&quot;</span> <span class="a">type</span>=<span class="s">&quot;email&quot;</span> required <span class="a">aria-describedby</span>=<span class="s">&quot;email-hint&quot;</span> /&gt;
+  <span class="t">&lt;span</span> <span class="a">id</span>=<span class="s">&quot;email-hint&quot;</span> <span class="a">slot</span>=<span class="s">&quot;hint&quot;</span>&gt;We only use it for receipts.<span class="t">&lt;/span</span>&gt;
+<span class="t">&lt;/form-field</span>&gt;
+
+<span class="c">&lt;!-- Does NOT work: the input is inside another tree --&gt;</span>
+<span class="t">&lt;label</span> <span class="a">for</span>=<span class="s">&quot;phone-input&quot;</span>&gt;Phone<span class="t">&lt;/label</span>&gt;
+<span class="t">&lt;phone-field</span>&gt;<span class="t">&lt;/phone-field</span>&gt;   <span class="c">&lt;!-- contains #phone-input in its shadow tree --&gt;</span></code></pre></div>
+    
+    <div class="notes"><p>The component only arranges the parts and adds spacing.</p><p>Browser autofill and validation also work without extra code.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/shadow-dom-slots-a11y">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which hook?</h4><p><b>Task:</b> A team wants rounded corners on the inner button of your component. What do you offer?</p>
+      <details><summary>Show a hint</summary><p>One value, or free styling?</p></details><details><summary>Show the answer</summary><p>If it is one value, a custom property such as <code>--button-radius</code>. If they need more freedom, expose the button as a part.</p></details></div><div class="exercise"><h4>Exercise 2: Why no effect?</h4><p><b>Task:</b> <code>my-card p { color: red }</code> changes some paragraphs of the component, but not others. Why?</p>
+      <details><summary>Show a hint</summary><p>Which tree does each paragraph belong to?</p></details><details><summary>Show the answer</summary><p>Slotted paragraphs belong to the page and turn red. Those in the shadow tree are not reached.</p></details></div><div class="exercise"><h4>Exercise 3: Repair the name</h4><p><b>Task:</b> A <code>date-field</code> has an input in its shadow tree, and the label is on the page. Name two fixes.</p>
+      <details><summary>Show a hint</summary><p>Put them in one tree.</p></details><details><summary>Show the answer</summary><p>Accept a <code>label</code> attribute and create the label inside, or let users slot their own label and input.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Nothing from the page affects a shadow tree.</p><p><b>Reality:</b> Inherited values and custom properties pass through.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Slotted content moves into the shadow tree.</p><p><b>Reality:</b> It is only displayed there. It stays in the page.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>::slotted()</code> can style anything in the slot.</p><p><b>Reality:</b> Only the direct children.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Shadow DOM improves accessibility.</p><p><b>Reality:</b> It is neutral at best. Ids stop at the border.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Closed mode makes it secure.</p><p><b>Reality:</b> It makes access less convenient, but it is not a security feature.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>:host { display: block }</code>.</li><li>Exposing every element as a part.</li><li>Connecting a label to an input in another tree.</li><li>Removing the focus outline inside the component.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>Shadow DOM gives an element its own tree. Page selectors don't reach in, and its styles don't leak out. But inherited values like font and colour do pass through, and so do custom properties. So I offer clear hooks: custom properties for values, part for a few named pieces, attributes on the host for variants, and slots for content. Slotted content still belongs to the page. It's only displayed inside, the page styles it, and slotted reaches just the direct children. The part people forget is accessibility. Ids work only within one tree, so a label in the page can't find an input in my shadow tree, and aria-labelledby can't point across. I solve that by keeping label and input in the same tree, by letting users slot a native input, or by making the host a form-associated control that forwards focus. I also set display on the host, keep hidden working, show a visible focus, and check names and roles in the accessibility panel. And it isn't a security boundary.</p><p>Draw two boxes, page and shadow tree, and place the label and the input. The problem is then easy to see.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you theme many components at once?</summary><p>Set shared custom properties on <code>:root</code>. They are inherited into every shadow tree.</p></details><details><summary>How do you test inside shadow DOM?</summary><p>Playwright's locators go through open shadow trees. Find elements by role and name.</p></details><details><summary>What is <code>exportparts</code>?</summary><p>It passes the parts of an inner component on to the outside.</p></details><details><summary>When would you skip shadow DOM?</summary><p>When the page's styles should apply, or for a thin wrapper around native content.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Name two things that pass through the shadow boundary.</summary><h4>Answer</h4><p>Inherited values and custom properties.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Who styles slotted content?</summary><h4>Answer</h4><p>The page. The component can only give defaults to the direct children with <code>::slotted()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why can't a page label point to an inner input by id?</summary><h4>Answer</h4><p>Ids are looked up only within one tree.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does <code>::part()</code> do?</summary><h4>Answer</h4><p>It lets the page style a piece the component has named.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is the default <code>display</code> of a custom element?</summary><h4>Answer</h4><p><code>inline</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How does a component share one stylesheet between instances?</summary><h4>Answer</h4><p>With a <code>CSSStyleSheet</code> in <code>adoptedStyleSheets</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Selectors stop at the border. Inheritance and custom properties pass.</li><li>Style hooks: properties, parts, slots, host attributes.</li><li>Slotted content belongs to the page.</li><li>Keep label and control in one tree.</li><li>Set <code>display</code> on <code>:host</code>, and respect <code>hidden</code>.</li><li>Not a security boundary.</li></ul><p><b>The one rule to remember:</b> Build the wall for styles, and plan the doors for people.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../wc/custom-element-lifecycle.html">Custom element lifecycle, attributes vs properties, events and form-associated elements</a> <span class="tag Medium">Medium</span></li><li><a href="../wc/custom-element.html">What is a web component?</a> <span class="tag Medium">Medium</span></li><li><a href="../styling/custom-properties-tokens.html">CSS custom properties, @property and design tokens</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a><a class="tag" href="../../index.html#/concepts/web-components">Web Components</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/shadow-dom-slots-a11y">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../wc/custom-element-lifecycle.html"><small>Previous</small>Custom element lifecycle, attributes vs properties, events and form-associated elements</a><a class="next" href="../wc/web-components-production.html"><small>Next</small>Web Components in production: design systems, Lit, framework interop, SSR and when not to</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>HTML, CSS and browser rapid-fire: 15 quick questions · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/html-css-browser-rapid-fire">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire</a></li><li aria-current="page">html-css-browser-rapid-fire</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">html-css-browser-rapid-fire</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/html">html</a><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser">browser</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>HTML, CSS and browser rapid-fire: 15 quick questions</h1>
+  <p class="lede">You will be able to answer fifteen common HTML, CSS and browser questions in two or three sentences each, and know which small detail interviewers like to ask about next.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does the doctype do?</li><li>What is the difference between <code>display: none</code> and <code>visibility: hidden</code>?</li><li>What do <code>defer</code> and <code>async</code> do?</li><li>Cookies, localStorage or sessionStorage?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Short and correct answers. Say the main point first, add one reason or example, then stop. If you don't know something, say so and explain how you would find out.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Semantic HTML</dt><dd>Elements that say what the content is, such as <code>nav</code>, <code>button</code> and <code>article</code>.</dd></div><div><dt>Doctype</dt><dd>The first line, <code>&lt;!doctype html&gt;</code>. It tells the browser to use modern rules.</dd></div><div><dt>Box model</dt><dd>Every element is a box: content, padding, border and margin.</dd></div><div><dt>Specificity</dt><dd>The score that decides which CSS rule wins.</dd></div><div><dt>Containing block</dt><dd>The box that a positioned element measures from.</dd></div><div><dt>Stacking context</dt><dd>A group of layers. <code>z-index</code> only compares elements inside the same group.</dd></div><div><dt>DOM</dt><dd>The browser's live tree of the page.</dd></div><div><dt>Render-blocking</dt><dd>Something the browser must finish before it can show the page, such as a normal stylesheet.</dd></div><div><dt>Layout</dt><dd>Calculating sizes and positions.</dd></div><div><dt>Paint</dt><dd>Drawing the pixels.</dd></div><div><dt>Origin</dt><dd>Scheme, host and port together, such as <code>https://shop.com</code>.</dd></div><div><dt>Viewport</dt><dd>The visible area of the page in the browser.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A vocabulary test before a conversation</h4><p>A language teacher first asks a few quick words. They want to know whether you can move on to a real conversation. Nobody expects a speech for each word, but a clear meaning and a small example show that you really use it.</p>
+    <ul><li><b>The quick words</b> These fifteen questions.</li><li><b>A clear meaning</b> Your first sentence.</li><li><b>A small example</b> Your second sentence.</li><li><b>The real conversation</b> The deeper questions that follow.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Say the main point in one sentence<small>point</small></div><div><b>2</b> Add a reason or an example<small>reason</small></div><div><b>3</b> Mention one common trap, if you know one<small>trap</small></div><div><b>4</b> Stop and let them choose what to ask next<small>stop</small></div></div>
+    <figcaption>Use the same small shape for all fifteen answers. It keeps you calm, and it keeps you short.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Rapid-fire rounds check whether you know the basics without searching. You get many small questions, so a long answer to one costs you time for the others. Aim for about twenty seconds each.</p><p>The questions fall into three groups. HTML questions are about meaning: which element, and why it helps people and browsers. CSS questions are about who decides: which rule wins, what an element measures from, and what is on top. Browser questions are about order: what must be loaded first, what is stored where, and what happens between typing an address and seeing a page.</p><p>Don't learn the answers word for word. Understand one reason for each, and you can rebuild the answer even when the question is asked differently. All fifteen questions are in the quiz at the end of this guide, so cover the answers and try them aloud.</p><h3>Step 1: HTML: meaning (questions 1–4)</h3>
+      <p><b>What:</b> Doctype, semantic elements, <code>alt</code> text, and button or link. <b>Why:</b> The right element gives you keyboard support and screen reader support for free.</p>
+      
+  
+  
+  
+  <h3>Step 2: CSS: size and place (questions 5–7)</h3>
+      <p><b>What:</b> Box model, hiding elements, and <code>position</code>. <b>Why:</b> Most layout surprises come from not knowing what an element measures from.</p>
+      
+  
+  
+  
+  <h4>Three ways to hide something</h4><div class="scroll" tabindex="0" role="region" aria-label="Three ways to hide something"><table>
+  <thead><tr><td></td><th scope="col">Takes up space?</th><th scope="col">Can be focused?</th><th scope="col">Screen readers</th></tr></thead>
+  <tbody><tr><th scope="row"><code>display: none</code></th><td>No</td><td>No</td><td>Hidden</td></tr><tr><th scope="row"><code>visibility: hidden</code></th><td>Yes</td><td>No</td><td>Hidden</td></tr><tr><th scope="row"><code>opacity: 0</code></th><td>Yes</td><td>Yes</td><td>Still read</td></tr></tbody></table></div>
+  <p><code>opacity: 0</code> is the trap: an invisible button can still be clicked.</p><h3>Step 3: CSS: who wins (questions 8–10)</h3>
+      <p><b>What:</b> Specificity, <code>z-index</code>, and units such as <code>rem</code>. <b>Why:</b> These are behind the question 'why does my style not work?'</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Specificity is compared from left to right, not added up:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> wins = (a, b) =&gt; { <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">3</span>; i++) <span class="k">if</span> (a[i] !== b[i]) <span class="k">return</span> a[i] &gt; b[i] ? <span class="s">'first'</span> : <span class="s">'second'</span>; <span class="k">return</span> <span class="s">'the later rule'</span>; };
+console.<span class="f">log</span>(<span class="s">'#nav vs 11 classes:'</span>, <span class="f">wins</span>([<span class="n">1</span>, <span class="n">0</span>, <span class="n">0</span>], [<span class="n">0</span>, <span class="n">11</span>, <span class="n">0</span>]));
+console.<span class="f">log</span>(<span class="s">'.a.b vs .a p:'</span>, <span class="f">wins</span>([<span class="n">0</span>, <span class="n">2</span>, <span class="n">0</span>], [<span class="n">0</span>, <span class="n">1</span>, <span class="n">1</span>]));
+console.<span class="f">log</span>(<span class="s">'.a vs .b:'</span>, <span class="f">wins</span>([<span class="n">0</span>, <span class="n">1</span>, <span class="n">0</span>], [<span class="n">0</span>, <span class="n">1</span>, <span class="n">0</span>]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">#nav vs 11 classes: first
+.a.b vs .a p: first
+.a vs .b: the later rule</pre><p>One id beats any number of classes. When the scores are equal, the rule that comes later wins.</p></div>
+  <h3>Step 4: Browser: loading (questions 11–13)</h3>
+      <p><b>What:</b> Scripts with <code>defer</code> and <code>async</code>, what blocks rendering, and reflow and repaint. <b>Why:</b> They connect the basics with performance.</p>
+      
+  
+  
+  
+  <h4>Loading a script</h4><div class="scroll" tabindex="0" role="region" aria-label="Loading a script"><table>
+  <thead><tr><td></td><th scope="col">Blocks HTML parsing?</th><th scope="col">Runs when</th><th scope="col">Order kept?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>&lt;script&gt;</code></th><td>Yes</td><td>At once</td><td>Yes</td></tr><tr><th scope="row"><code>&lt;script async&gt;</code></th><td>Only while it runs</td><td>As soon as it is downloaded</td><td>No</td></tr><tr><th scope="row"><code>&lt;script defer&gt;</code></th><td>No</td><td>After the HTML is parsed</td><td>Yes</td></tr><tr><th scope="row"><code>&lt;script type='module'&gt;</code></th><td>No</td><td>After the HTML is parsed</td><td>Yes</td></tr></tbody></table></div>
+  <p>Use <code>defer</code> for your own code, and <code>async</code> for independent scripts such as analytics.</p><h3>Step 5: Browser: storage and safety (questions 14–15)</h3>
+      <p><b>What:</b> Cookies and web storage, and the same-origin policy. <b>Why:</b> Security is the usual follow-up.</p>
+      
+  
+  
+  
+  <h4>Where should I store it?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where should I store it?"><table>
+  <thead><tr><td></td><th scope="col">Sent to the server?</th><th scope="col">Lives until</th><th scope="col">Size</th></tr></thead>
+  <tbody><tr><th scope="row">Cookie</th><td>Yes, with matching requests</td><td>Its expiry date</td><td>About 4 KB</td></tr><tr><th scope="row"><code>localStorage</code></th><td>No</td><td>It is deleted</td><td>About 5 MB</td></tr><tr><th scope="row"><code>sessionStorage</code></th><td>No</td><td>The tab is closed</td><td>About 5 MB</td></tr></tbody></table></div>
+  <p>Keep login sessions in an <code>HttpOnly</code> cookie, which JavaScript cannot read.</p><h3>Step 6: Practise aloud</h3>
+      <p><b>What:</b> Use a timer and answer all fifteen in five minutes. <b>Why:</b> Reading feels like knowing. Speaking shows whether you do.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A fast check of the basics, and a calm way to answer small questions.</p><p><b>What it does not:</b> It does not replace the full guides. When an answer feels shaky, open the guide about that topic.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>From fact to effect</h3><p>Once you're comfortable with the short answers, connect each one to a real effect: <code>alt</code> text to search and accessibility, <code>defer</code> to a faster first view.</p><h3>Using rapid-fire as an interviewer</h3><p>When you interview others, use a rapid-fire round only to choose where to go deeper. Remembering facts is a weak sign of skill.</p><h3>Not knowing</h3><p>Saying 'I'm not sure, I would check MDN' is better than guessing. A confident wrong answer costs more trust.</p><h3>Five minutes, fifteen answers</h3><ul><li><b>Round 1.</b> Answer aloud with a timer. Mark the shaky ones.</li><li><b>Round 2.</b> Read the full guide for each marked topic.</li><li><b>Round 3.</b> Repeat the next day. Forgetting a little and remembering again is how it stays.</li></ul>
+  <h4>Short answers and the usual follow-up</h4><div class="scroll" tabindex="0" role="region" aria-label="Short answers and the usual follow-up"><table>
+  <thead><tr><th scope="col">Question</th><th scope="col">Core answer</th><th scope="col">They may ask next</th></tr></thead>
+  <tbody><tr><th scope="row">Button or link?</th><td>Button for actions, link for going somewhere</td><td>Why not a clickable div?</td></tr><tr><th scope="row"><code>rem</code> or <code>px</code>?</th><td><code>rem</code> follows the user's font size</td><td>What is <code>em</code>?</td></tr><tr><th scope="row">Why is CSS in the head?</th><td>So that the page is not shown without styles</td><td>What is critical CSS?</td></tr><tr><th scope="row"><code>z-index: 9999</code> does not work?</th><td>It is inside another stacking context</td><td>What creates one?</td></tr></tbody></table></div>
+  <p>Prepare the third column too. It is where the conversation goes.</p>
+  
+  <h3>Common slips</h3><ul><li><b>'async keeps the order'.</b> Only <code>defer</code> does.</li><li><b>'Margins always add up'.</b> Vertical margins between normal blocks collapse into the larger one.</li><li><b>'CORS protects my server'.</b> It controls what browsers let other sites read.</li></ul>
+  <h3>What to measure</h3><ul><li>How many of the fifteen you can answer aloud in five minutes.</li><li>Which ones needed a second try.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> box = ({ width, padding, border }, sizing) =&gt; sizing === <span class="s">'border-box'</span> ? width : width + <span class="n">2</span> * padding + <span class="n">2</span> * border;
+<span class="k">const</span> card = { width: <span class="n">300</span>, padding: <span class="n">20</span>, border: <span class="n">1</span> };
+console.<span class="f">log</span>(<span class="s">'content-box:'</span>, <span class="f">box</span>(card, <span class="s">'content-box'</span>), <span class="s">'| border-box:'</span>, <span class="f">box</span>(card, <span class="s">'border-box'</span>));</code></pre></div><p><b>You should see:</b> <code>content-box: 342 | border-box: 300</code>. With <code>border-box</code>, the width you write is the width you get.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong candidate answers in two sentences, gives the reason, and offers one practical detail without being asked.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements" target="_blank" rel="noopener noreferrer">MDN: HTML elements reference</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Box_model" target="_blank" rel="noopener noreferrer">MDN: The box model</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script" target="_blank" rel="noopener noreferrer">MDN: The script element</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Two CSS questions that people often get wrong:</p><div class="block code"><div class="codebar"><span>HTML</span><span class="what">1 of 2: One small page that answers nine of the questions</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;!doctype</span> html&gt;                                   <span class="c">&lt;!-- 1. modern rules --&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">&quot;en&quot;</span>&gt;                                  <span class="c">&lt;!-- helps screen readers and translation --&gt;</span>
+  <span class="t">&lt;head</span>&gt;
+    <span class="t">&lt;meta</span> <span class="a">charset</span>=<span class="s">&quot;utf-8&quot;</span> /&gt;
+    <span class="t">&lt;meta</span> <span class="a">name</span>=<span class="s">&quot;viewport&quot;</span> <span class="a">content</span>=<span class="s">&quot;width=device-width, initial-scale=1&quot;</span> /&gt;
+    <span class="t">&lt;title</span>&gt;Shop<span class="t">&lt;/title</span>&gt;
+    <span class="t">&lt;link</span> <span class="a">rel</span>=<span class="s">&quot;stylesheet&quot;</span> <span class="a">href</span>=<span class="s">&quot;/styles.css&quot;</span> /&gt;  <span class="c">&lt;!-- 12. blocks rendering --&gt;</span>
+    <span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">&quot;/app.js&quot;</span> defer&gt;<span class="t">&lt;/script</span>&gt;         <span class="c">&lt;!-- 11. runs after parsing, in order --&gt;</span>
+    <span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">&quot;https://stats.example/s.js&quot;</span> async&gt;<span class="t">&lt;/script</span>&gt;
+  <span class="t">&lt;/head</span>&gt;
+  <span class="t">&lt;body</span>&gt;
+    <span class="t">&lt;header</span>&gt;<span class="t">&lt;nav</span>&gt;<span class="t">&lt;a</span> <span class="a">href</span>=<span class="s">&quot;/sale&quot;</span>&gt;Sale<span class="t">&lt;/a</span>&gt;<span class="t">&lt;/nav</span>&gt;<span class="t">&lt;/header</span>&gt;   <span class="c">&lt;!-- 4. a link goes somewhere --&gt;</span>
+    <span class="t">&lt;main</span>&gt;                                                 <span class="c">&lt;!-- 2. meaning, not just divs --&gt;</span>
+      <span class="t">&lt;article</span> <span class="a">class</span>=<span class="s">&quot;card&quot;</span>&gt;
+        <span class="t">&lt;img</span> <span class="a">src</span>=<span class="s">&quot;/boots.jpg&quot;</span> <span class="a">alt</span>=<span class="s">&quot;Brown leather boots&quot;</span> <span class="a">width</span>=<span class="s">&quot;300&quot;</span> <span class="a">height</span>=<span class="s">&quot;200&quot;</span> /&gt;
+        <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">class</span>=<span class="s">&quot;buy&quot;</span>&gt;Add to cart<span class="t">&lt;/button</span>&gt;  <span class="c">&lt;!-- 4. a button does something --&gt;</span>
+      <span class="t">&lt;/article</span>&gt;
+    <span class="t">&lt;/main</span>&gt;
+  <span class="t">&lt;/body</span>&gt;
+<span class="t">&lt;/html</span>&gt;
+
+<span class="t">&lt;style</span>&gt;
+  *, *::before, *::after { box-sizing: border-box; }  <span class="c">/* 5. width includes padding and border */</span>
+  .card { position: relative; padding: 1.25rem; }     <span class="c">/* 7. the parent to measure from */</span>
+  .buy  { position: absolute; right: 1rem; bottom: 1rem; font-size: 1rem; } <span class="c">/* 10. rem */</span>
+<span class="t">&lt;/style</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>The doctype turns on modern rules. <code>lang</code> tells screen readers which pronunciation to use.</p><p>The stylesheet blocks rendering on purpose, so people never see an unstyled page.</p><p>Your own script uses <code>defer</code>. The independent analytics script uses <code>async</code>.</p><p>A link goes somewhere and a button does something. The image has a description and a size, so the page does not jump.</p><p><code>.buy</code> measures from <code>.card</code>, because the card is the nearest positioned parent.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">2 of 2: Why z-index does not work</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.header</span> { <span class="a">position</span>: relative; <span class="a">z-index</span>: <span class="n">1</span>; }   <span class="c">/* creates a group at level 1 */</span>
+<span class="t">.header</span> <span class="t">.menu</span> { <span class="a">position</span>: absolute; <span class="a">z-index</span>: <span class="n">9999</span>; }
+
+<span class="t">.banner</span> { <span class="a">position</span>: relative; <span class="a">z-index</span>: <span class="n">2</span>; }   <span class="c">/* level 2 is above the whole header group */</span>
+
+<span class="c">/* Fix: raise the group, not the menu */</span>
+<span class="t">.header</span> { <span class="a">z-index</span>: <span class="n">3</span>; }</code></pre></div>
+    
+    <div class="notes"><p>The menu's 9999 only counts inside the header's group.</p><p><code>opacity</code> below 1 and <code>transform</code> also create such a group.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/html-css-browser-rapid-fire">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Shorten it</h4><p><b>Task:</b> Someone answers 'What is semantic HTML?' with a three-minute speech. Write a two-sentence version.</p>
+      <details><summary>Show a hint</summary><p>Point first, then a reason.</p></details><details><summary>Show the answer</summary><p>Semantic HTML means choosing elements that describe the content, such as <code>nav</code> or <code>button</code>. Browsers, screen readers and search engines can then understand the page, and you get keyboard support for free.</p></details></div><div class="exercise"><h4>Exercise 2: Find the mistake</h4><p><b>Task:</b> <code>&lt;div class='btn' onclick='save()'&gt;Save&lt;/div&gt;</code>. What is wrong?</p>
+      <details><summary>Show a hint</summary><p>Try it with the keyboard.</p></details><details><summary>Show the answer</summary><p>It cannot be focused, Enter and Space do nothing, and screen readers do not announce a button. Use <code>&lt;button type='button'&gt;</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Choose the storage</h4><p><b>Task:</b> Where do you keep a login session, a colour theme, and a half-finished form in one tab?</p>
+      <details><summary>Show a hint</summary><p>Who needs to read each one?</p></details><details><summary>Show the answer</summary><p>The session in an <code>HttpOnly</code> cookie, the theme in <code>localStorage</code>, and the form in <code>sessionStorage</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> async and defer are the same.</p><p><b>Reality:</b> <code>defer</code> waits for the HTML and keeps the order. <code>async</code> runs as soon as it is downloaded.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A high z-index always wins.</p><p><b>Reality:</b> It is compared only inside its own stacking context.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every image needs a descriptive alt text.</p><p><b>Reality:</b> Decorative images should have an empty one: <code>alt=''</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> localStorage is a safe place for tokens.</p><p><b>Reality:</b> Any script on the page can read it, including an injected one.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>opacity: 0</code> removes an element.</p><p><b>Reality:</b> It is still there. It can be clicked, focused and read aloud.</p></div><h3>Mistakes to avoid</h3><ul><li>Talking for two minutes about one quick question.</li><li>Guessing with confidence.</li><li>Giving a definition without a reason.</li><li>Using a div where a button or link belongs.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>For quick questions I give the point first and then one reason. For example: the doctype tells the browser to use modern rules, and without it old layout behaviour can appear. Display none removes an element from the layout, visibility hidden keeps its space, and opacity zero only makes it invisible, so it can still be clicked. Defer downloads a script in the background and runs it after the HTML, in order, while async runs it as soon as it arrives. A cookie is sent to the server with requests, local storage stays in the browser until it's deleted, and session storage ends with the tab. I'd keep a session in an HttpOnly cookie, because scripts can't read it. If I don't know an answer, I say so and tell you where I'd check.</p><p>Stop after two or three sentences. Silence is fine: the interviewer is choosing the next question.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why is a clickable div a problem?</summary><p>No keyboard support, no focus and no role. You would have to rebuild what <code>button</code> already does.</p></details><details><summary>What creates a stacking context?</summary><p>For example a positioned element with a <code>z-index</code>, <code>opacity</code> below 1, <code>transform</code>, or <code>isolation: isolate</code>.</p></details><details><summary>What is the difference between reflow and repaint?</summary><p>Reflow calculates sizes and positions again. Repaint only draws again. Reflow usually costs more.</p></details><details><summary>What should you say when you don't know?</summary><p>'I'm not sure. My guess is X, and I'd check it on MDN.'</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><div class="card quiz-run" id="quiz-run"><h3>Quiz: 15 questions</h3><p>Choose an answer to see at once whether it is right, and why.</p><p><button data-quiz="start">Start the quiz</button></p></div><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is a good shape for a rapid-fire answer?</summary><h4>Answer</h4><p>The point, one reason or example, then stop.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which three groups do these questions fall into?</summary><h4>Answer</h4><p>HTML (meaning), CSS (who decides) and browser (loading and storage).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> 1. What does <code>&lt;!doctype html&gt;</code> do?</summary><h4>Answer</h4><p>It tells the browser to use modern standards mode. Without it, pages can fall back to old layout rules.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> 2. What is semantic HTML, and why use it?</summary><h4>Answer</h4><p>Elements that describe their content, such as <code>nav</code> and <code>main</code>. They help screen readers, search engines and other developers.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> 3. What is <code>alt</code> text for?</summary><h4>Answer</h4><p>It describes an image for people who cannot see it, and appears if the image fails to load. Decorative images use <code>alt=''</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> 4. Button or link?</summary><h4>Answer</h4><p>A link goes to another place. A button does something on this page.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> 5. What is the box model?</summary><h4>Answer</h4><p>Content, padding, border and margin. With <code>box-sizing: border-box</code>, the width includes padding and border.</p></details><details class="quiz"><summary><b class="q-num">Q8</b> 6. How are <code>display: none</code>, <code>visibility: hidden</code> and <code>opacity: 0</code> different?</summary><h4>Answer</h4><p>The first removes the element from the layout, the second keeps its space, and the third only makes it see-through, so it can still be clicked.</p></details><details class="quiz"><summary><b class="q-num">Q9</b> 7. What do the <code>position</code> values do?</summary><h4>Answer</h4><p><code>static</code> is normal. <code>relative</code> moves from its own place. <code>absolute</code> measures from the nearest positioned parent. <code>fixed</code> stays in the viewport. <code>sticky</code> scrolls, then sticks.</p></details><details class="quiz"><summary><b class="q-num">Q10</b> 8. How does specificity work?</summary><h4>Answer</h4><p>Ids beat classes, and classes beat elements. With the same score, the later rule wins. Inline styles and <code>!important</code> come above that.</p></details><details class="quiz"><summary><b class="q-num">Q11</b> 9. Why might <code>z-index: 9999</code> not work?</summary><h4>Answer</h4><p>The element is inside a stacking context that is itself below something else. Raise that parent instead.</p></details><details class="quiz"><summary><b class="q-num">Q12</b> 10. <code>px</code>, <code>em</code> or <code>rem</code>?</summary><h4>Answer</h4><p><code>px</code> is fixed, <code>em</code> depends on the element's own font size, and <code>rem</code> depends on the root font size. <code>rem</code> respects the user's setting.</p></details><details class="quiz"><summary><b class="q-num">Q13</b> 11. What do <code>defer</code> and <code>async</code> do?</summary><h4>Answer</h4><p>Both download without stopping the HTML. <code>defer</code> runs after parsing and in order. <code>async</code> runs as soon as it is ready.</p></details><details class="quiz"><summary><b class="q-num">Q14</b> 12. Why is CSS in the head and render-blocking?</summary><h4>Answer</h4><p>The browser waits for it, so people never see an unstyled page. Keep it small so the wait is short.</p></details><details class="quiz"><summary><b class="q-num">Q15</b> 13. What are reflow and repaint?</summary><h4>Answer</h4><p>Reflow recalculates sizes and positions, and repaint draws pixels. Animating <code>transform</code> and <code>opacity</code> can usually avoid both.</p></details><details class="quiz"><summary><b class="q-num">Q16</b> 14. Cookies, <code>localStorage</code> or <code>sessionStorage</code>?</summary><h4>Answer</h4><p>Cookies are sent to the server and are small. <code>localStorage</code> stays until it is deleted. <code>sessionStorage</code> ends with the tab.</p></details><details class="quiz"><summary><b class="q-num">Q17</b> 15. What is the same-origin policy?</summary><h4>Answer</h4><p>A page cannot freely read data from another origin (scheme, host and port). CORS lets a server allow it.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Point, reason, stop.</li><li>The right HTML element gives you accessibility for free.</li><li>Ask what an element measures from and which group it is in.</li><li><code>defer</code> for your code, <code>async</code> for independent scripts.</li><li>Say 'I'm not sure' when you aren't.</li><li>Practise aloud, not only by reading.</li></ul><p><b>The one rule to remember:</b> Two clear sentences beat two minutes.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/page-load.html">How does a browser load a page?</a> <span class="tag Easy">Easy</span></li><li><a href="../rapid/let-var.html">var, let and const in one minute</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision">Rapid-fire revision</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/html-css-browser-rapid-fire">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/let-var.html"><small>Previous</small>var, let and const in one minute</a><a class="next" href="../rapid/js-output-prediction.html"><small>Next</small>JS output prediction: 15 snippets (hoisting, this, closures, the event loop)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How Flexbox resolves sizes, intrinsic sizing, and subgrid · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/flex-sizing-intrinsic-subgrid">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">flex-sizing-intrinsic-subgrid</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">flex-sizing-intrinsic-subgrid</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/flexbox">flexbox</a><a class="tag chip concept-chip" href="../../index.html#/tag/flex-basis">flex-basis</a><a class="tag chip concept-chip" href="../../index.html#/tag/intrinsic-sizing">intrinsic sizing</a><a class="tag chip concept-chip" href="../../index.html#/tag/subgrid">subgrid</a><a class="tag chip concept-chip" href="../../index.html#/tag/layout-algorithms">layout algorithms</a></p>
+  <h1>How Flexbox resolves sizes, intrinsic sizing, and subgrid</h1>
+  <p class="lede">You will be able to explain step by step how Flexbox decides each item's final width (starting size, free space, growing or shrinking, then min and max limits), what <code>flex: 1</code>, <code>flex: auto</code> and <code>flex: none</code> really mean, what intrinsic sizes such as <code>min-content</code>, <code>max-content</code> and <code>fit-content</code> are, and how subgrid lines up the insides of cards across a row.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How does Flexbox calculate the final width of each item?</li><li>What is the difference between <code>flex: 1</code>, <code>flex: auto</code> and <code>flex: none</code>?</li><li>Why does <code>flex-shrink</code> remove more space from bigger items?</li><li>What problem does subgrid solve, and how do you use it?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is an advanced layout question. Interviewers want the flex algorithm in plain words with numbers, the difference between the common flex shorthands, correct use of intrinsic keywords, and a practical subgrid example such as aligning card titles, prices and buttons.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>flex-basis</dt><dd>An item's starting size before growing or shrinking. <code>auto</code> means 'use my width, or my content size if width is auto'.</dd></div><div><dt>Free space</dt><dd>Container size minus the sum of all items' flex-basis values (and gaps). Positive means room to grow; negative means items must shrink.</dd></div><div><dt>flex-grow</dt><dd>How many shares of positive free space an item receives. 0 means do not grow.</dd></div><div><dt>flex-shrink</dt><dd>How much an item gives up when space is short, weighted by its flex-basis, so larger items shrink more.</dd></div><div><dt>flex: 1</dt><dd>Shorthand for <code>1 1 0%</code>: start from zero and share all space equally, so items end up equal widths (if content allows).</dd></div><div><dt>flex: auto</dt><dd>Shorthand for <code>1 1 auto</code>: start from content size and share the remaining space, so larger content stays larger.</dd></div><div><dt>flex: none</dt><dd>Shorthand for <code>0 0 auto</code>: keep content size, never grow or shrink.</dd></div><div><dt>min-content</dt><dd>The smallest a box can be without overflowing: as narrow as its longest word or widest image.</dd></div><div><dt>max-content</dt><dd>The size a box would be with no wrapping at all: all text on one line.</dd></div><div><dt>fit-content</dt><dd>Like max-content, but never wider than the available space; <code>fit-content(300px)</code> also caps it.</dd></div><div><dt>Subgrid</dt><dd><code>grid-template-rows: subgrid</code> (or columns) lets a grid item use its parent grid's tracks, so content inside different items lines up.</dd></div><div><dt>Clamping</dt><dd>After growing or shrinking, items are kept within their min-width and max-width; any leftover space is redistributed.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sharing a pizza after everyone's own slice</h4><p>Each person brings a plate of a certain size (flex-basis). If there is pizza left over, it is shared out according to how hungry people said they are (flex-grow). If there is not enough room on the table, people with bigger plates give up more room (flex-shrink weighted by size). Nobody's plate can go below what their food needs (min-content) unless they agree to it (min-width: 0).</p>
+    <ul><li><b>flex-basis</b> The plate each person starts with.</li><li><b>flex-grow</b> Shares of leftover pizza.</li><li><b>flex-shrink</b> Giving up table space, more for bigger plates.</li><li><b>min-width: auto</b> No plate smaller than the food on it.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Find each item's flex-basis (starting size)<small>basis first</small></div><div><b>2</b> Free space = container − sum of bases − gaps<small>free space</small></div><div><b>3</b> Positive: share it by flex-grow; negative: take it by flex-shrink × basis<small>grow by ratio</small></div><div><b>4</b> Clamp each item to its min and max size; redistribute if needed<small>shrink by weight</small></div><div><b>5</b> For aligned internals across items, use Grid with subgrid<small>clamp, then subgrid</small></div></div>
+    <figcaption>Flexbox starts each item at its flex-basis, works out the free space, shares positive space by flex-grow ratios or removes negative space by flex-shrink weighted by size, then clamps items to their min and max sizes. <code>flex: 1</code> gives equal widths, <code>flex: auto</code> keeps content differences, <code>flex: none</code> stays fixed. Subgrid lets cards share their parent grid's rows so titles, prices and buttons align.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Flexbox sizes items in a few steps. First, each item gets a starting size, its flex-basis. With <code>flex-basis: auto</code>, that is the item's <code>width</code> if set, otherwise its content's natural size. Next, the browser adds up all the starting sizes (plus gaps) and compares with the container. If there is space left over, it is positive free space; if the items are too big, it is negative. Positive space is shared out in proportion to <code>flex-grow</code>: with grow values 1, 1 and 2, the third item gets half the extra space. Negative space is removed in proportion to <code>flex-shrink</code> multiplied by each item's basis, so a 300px item shrinks three times as much as a 100px item with the same shrink value. Finally, each item is clamped by its min and max sizes; remember flex items default to <code>min-width: auto</code>, so they will not shrink below their content unless you set <code>min-width: 0</code>.</p><p>This explains the common shorthands. <code>flex: 1</code> means grow 1, shrink 1, basis 0%: every item starts at zero and the whole container is shared equally, so columns come out equal (unless content forces a minimum). <code>flex: auto</code> means basis auto: items start at their content size and only the leftover is shared, so an item with more text stays wider. <code>flex: none</code> means do not grow or shrink at all, useful for icons and buttons. Intrinsic sizing keywords describe content-based sizes: <code>min-content</code> (as narrow as the longest word), <code>max-content</code> (no wrapping), and <code>fit-content</code> (max-content, but never more than the space available), and they work for widths and grid tracks.</p><p>Subgrid solves a different problem: aligning things inside separate items. In a gallery, each card is its own grid item, so a card with a two-line title pushes its price lower than its neighbours, and prices and buttons do not line up across the row. With subgrid, each card spans several rows of the parent grid (<code>grid-row: span 4</code>) and declares <code>grid-template-rows: subgrid</code>, so its image, title, price and button sit in the parent's shared row tracks. The tallest title in the row sets that row's height for every card. Subgrid is supported in all modern browsers since 2023.</p><h3>Step 1: Work out flex-basis</h3>
+      <p><b>What:</b> For each item: flex-basis if set; else width if set; else content size. <code>flex: 1</code> sets basis to 0%. <b>Why:</b> Write the numbers down; the rest of the algorithm is arithmetic.</p>
+      
+  
+  
+  
+  <h4>Common flex shorthands</h4><div class="scroll" tabindex="0" role="region" aria-label="Common flex shorthands"><table>
+  <thead><tr><th scope="col">Shorthand</th><th scope="col">grow shrink basis</th><th scope="col">Behaviour</th></tr></thead>
+  <tbody><tr><th scope="row">flex: initial (default)</th><td>0 1 auto</td><td>Content size, can shrink, does not grow</td></tr><tr><th scope="row">flex: 1</th><td>1 1 0%</td><td>Share all space equally</td></tr><tr><th scope="row">flex: auto</th><td>1 1 auto</td><td>Content size plus a share of leftover space</td></tr><tr><th scope="row">flex: none</th><td>0 0 auto</td><td>Fixed at content size</td></tr><tr><th scope="row">flex: 0 0 200px</th><td>0 0 200px</td><td>Exactly 200px (within min/max)</td></tr></tbody></table></div>
+  <p>flex: 1 versus flex: auto is the most common interview follow-up.</p><h3>Step 2: Calculate free space</h3>
+      <p><b>What:</b> Free space = container width − sum of bases − gaps. Example: 600px container, bases 100 + 200 + 100 = 400, no gaps, free space = +200px. <b>Why:</b> If it is negative, items will shrink instead.</p>
+      
+  
+  
+  
+  <h3>Step 3: Distribute positive space by flex-grow</h3>
+      <p><b>What:</b> Grow values 1, 1, 2 share 200px as 50, 50 and 100, giving widths 150, 250 and 200. <b>Why:</b> flex-grow is a ratio of extra space, not a ratio of final sizes.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Run the grow and shrink arithmetic:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">grow</span>(container, bases, grows) {
+  <span class="k">const</span> free = container - bases.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
+  <span class="k">const</span> total = grows.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
+  <span class="k">return</span> bases.<span class="f">map</span>((b, i) =&gt; b + (free * grows[i]) / total);
+}
+<span class="k">function</span> <span class="f">shrink</span>(container, bases, shrinks) {
+  <span class="k">const</span> overflow = bases.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>) - container;
+  <span class="k">const</span> weights = bases.<span class="f">map</span>((b, i) =&gt; b * shrinks[i]);
+  <span class="k">const</span> total = weights.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
+  <span class="k">return</span> bases.<span class="f">map</span>((b, i) =&gt; b - (overflow * weights[i]) / total);
+}
+console.<span class="f">log</span>(<span class="s">'grow:'</span>, <span class="f">grow</span>(<span class="n">600</span>, [<span class="n">100</span>, <span class="n">200</span>, <span class="n">100</span>], [<span class="n">1</span>, <span class="n">1</span>, <span class="n">2</span>]));
+console.<span class="f">log</span>(<span class="s">'shrink:'</span>, <span class="f">shrink</span>(<span class="n">300</span>, [<span class="n">300</span>, <span class="n">100</span>], [<span class="n">1</span>, <span class="n">1</span>]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">grow: [ 150, 250, 200 ]
+shrink: [ 225, 75 ]</pre><p>Growth follows the grow ratio of the extra space; shrinking is weighted by each item's basis.</p></div>
+  <h3>Step 4: Remove negative space by flex-shrink × basis</h3>
+      <p><b>What:</b> 300px container, bases 300 and 100, shrink 1 each: overflow 100px is shared 3:1, so the items become 225px and 75px. <b>Why:</b> That is why large items appear to shrink 'more'.</p>
+      
+  
+  
+  
+  <h3>Step 5: Clamp to min and max</h3>
+      <p><b>What:</b> If an item would go below its min-content (min-width: auto) or past max-width, it is clamped and the remaining space is redistributed among the others. <b>Why:</b> This is the step behind most 'flex: 1 is not equal' surprises; set min-width: 0 where needed.</p>
+      
+  
+  
+  
+  <h4>Intrinsic size keywords</h4><div class="scroll" tabindex="0" role="region" aria-label="Intrinsic size keywords"><table>
+  <thead><tr><th scope="col">Keyword</th><th scope="col">Meaning</th><th scope="col">Typical use</th></tr></thead>
+  <tbody><tr><th scope="row">min-content</th><td>Narrowest without overflow (longest word)</td><td>Captions sized to an image, tight table columns</td></tr><tr><th scope="row">max-content</th><td>Width with no wrapping</td><td>Tags, buttons that must not wrap</td></tr><tr><th scope="row">fit-content</th><td>max-content but never beyond available space</td><td>Shrink-wrapped boxes, chat bubbles</td></tr><tr><th scope="row">fit-content(300px)</th><td>As above, capped at 300px</td><td>Grid tracks that fit content up to a limit</td></tr></tbody></table></div>
+  <p>These work for width, height and grid track sizes.</p><h3>Step 6: Align card internals with subgrid</h3>
+      <p><b>What:</b> Parent: <code>display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); grid-template-rows: none;</code> Card: <code>display: grid; grid-row: span 4; grid-template-rows: subgrid;</code>. <b>Why:</b> Each card's image, title, price and button now share row heights with the other cards in the same row.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> The ability to predict and control flex item sizes, choose the right shorthand, use content-based sizing deliberately, and build galleries where card contents align perfectly.</p><p><b>What it does not:</b> Knowing the algorithm is not a reason to hand-tune everything. Most layouts need only flex: 1, flex: none, gap and min-width: 0.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Layout primitives that hide flex arithmetic</h3><p>Once you're comfortable with the algorithm, encode the common cases in layout primitives (Stack, Cluster, Sidebar, Switcher) so product code rarely writes raw flex values.</p><h3>Subgrid for galleries and forms</h3><p>Use subgrid in card galleries and forms to align content across items instead of fixed heights or JavaScript measuring.</p><h3>Intrinsic keywords instead of magic numbers</h3><p>Prefer intrinsic keywords (fit-content, min-content) over magic numbers so layouts adapt to translated text and user font sizes.</p><h3>Reading the DevTools flex overlay</h3><p>When debugging, use DevTools' flex overlay: it shows each item's basis, how much it grew or shrank, and whether it hit a minimum.</p><h3>Predict the widths</h3><ul><li><b>800px, bases 200/200, grow 1/3.</b> Free 400: widths 300 and 500.</li><li><b>300px, bases 200/200, shrink 1/1.</b> Overflow 100: widths 150 and 150.</li><li><b>flex: 1 on three items in 900px.</b> 300px each (if content allows).</li></ul>
+  <h4>Flex sizing surprises</h4><div class="scroll" tabindex="0" role="region" aria-label="Flex sizing surprises"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">flex: 1 items are not equal</th><td>Content minimum (min-width: auto) clamps one item</td><td>min-width: 0</td></tr><tr><th scope="row">Longer label gets a wider column with flex: auto</th><td>Basis is content size</td><td>Use flex: 1 for equal columns</td></tr><tr><th scope="row">Big image shrinks far more than text</th><td>Shrink weighted by basis</td><td>flex-shrink: 0 on the image or set its basis</td></tr><tr><th scope="row">Card prices not aligned across a row</th><td>Each card is an independent grid</td><td>Subgrid rows</td></tr><tr><th scope="row">Button text wraps awkwardly</th><td>Allowed to shrink to min-content</td><td>flex: none or width: max-content</td></tr></tbody></table></div>
+  <p>The DevTools flex overlay shows exactly which step produced each width.</p>
+  
+  <h3>The algorithm in one line</h3><ul><li><b>Steps.</b> Basis, free space, grow or shrink, clamp, redistribute.</li><li><b>Shrink weight.</b> flex-shrink × flex-basis.</li></ul>
+  <h3>What to measure</h3><ul><li>Use DevTools' flex overlay to compare predicted and actual sizes.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> container = <span class="n">900</span>;
+<span class="k">const</span> items = <span class="n">3</span>;
+console.<span class="f">log</span>(<span class="s">'flex: 1 width:'</span>, container / items + <span class="s">'px'</span>);</code></pre></div><p><b>You should see:</b> <code>flex: 1 width: 300px</code>. With basis 0%, the whole container is shared equally.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer walks through basis, free space, grow ratios, basis-weighted shrinking and clamping with numbers, contrasts flex: 1, auto and none, uses min-content, max-content and fit-content correctly, and applies subgrid to align card internals.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Controlling_ratios_of_flex_items_along_the_main_axis" target="_blank" rel="noopener noreferrer">MDN: Controlling ratios of flex items along the main axis</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Subgrid" target="_blank" rel="noopener noreferrer">MDN: Subgrid</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/fit-content" target="_blank" rel="noopener noreferrer">MDN: fit-content</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Do the flex arithmetic yourself:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Flex shorthands, intrinsic sizing and a subgrid gallery</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* Equal columns: start at 0 and share everything */</span>
+<span class="t">.equal</span> &gt; * { <span class="a">flex</span>: <span class="n">1</span>; <span class="a">min-width</span>: <span class="n">0</span>; }
+
+<span class="c">/* Content-aware: start at content size, share the rest */</span>
+<span class="t">.toolbar</span> &gt; <span class="t">.search</span> { <span class="a">flex</span>: auto; }
+<span class="t">.toolbar</span> &gt; <span class="t">.icon-button</span> { <span class="a">flex</span>: none; }          <span class="c">/* never grow or shrink */</span>
+
+<span class="c">/* Image that must not shrink in a media object */</span>
+<span class="t">.media</span> { <span class="a">display</span>: flex; <span class="a">gap</span>: <span class="n">12px</span>; }
+<span class="t">.media</span> &gt; img { <span class="a">flex</span>: <span class="n">0</span> <span class="n">0</span> <span class="n">96px</span>; }                 <span class="c">/* exactly 96px */</span>
+<span class="t">.media</span> &gt; <span class="t">.body</span> { <span class="a">flex</span>: <span class="n">1</span>; <span class="a">min-width</span>: <span class="n">0</span>; }
+
+<span class="c">/* Intrinsic sizing */</span>
+<span class="t">.tag</span> { <span class="a">width</span>: max-content; }                     <span class="c">/* never wraps */</span>
+<span class="t">.bubble</span> { <span class="a">width</span>: fit-content; <span class="a">max-width</span>: <span class="n">70</span>%; }  <span class="c">/* shrink-wraps the message */</span>
+figure { <span class="a">width</span>: min-content; }                   <span class="c">/* caption as wide as the image */</span>
+
+<span class="c">/* Subgrid: align image, title, price and button across a row of cards */</span>
+<span class="t">.gallery</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="f">repeat</span>(auto-fill, <span class="f">minmax</span>(<span class="n">240px</span>, <span class="n">1fr</span>));
+  <span class="a">gap</span>: <span class="n">16px</span>;
+}
+<span class="t">.card</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-row</span>: span <span class="n">4</span>;                <span class="c">/* image, title, price, button */</span>
+  <span class="a">grid-template-rows</span>: subgrid;     <span class="c">/* use the gallery's row tracks */</span>
+  <span class="a">gap</span>: <span class="n">8px</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>.equal &gt; *</code> uses <code>flex: 1</code> and <code>min-width: 0</code> for truly equal columns.</p><p>In the toolbar, the search grows from its content size while icon buttons stay fixed with <code>flex: none</code>.</p><p>The media object's image is exactly 96px with <code>flex: 0 0 96px</code>; the body takes the rest and may shrink.</p><p><code>max-content</code>, <code>fit-content</code> and <code>min-content</code> size tags, chat bubbles and figures from their content.</p><p>Each card spans four rows of the gallery and uses <code>grid-template-rows: subgrid</code>, so titles, prices and buttons align across each row.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Growing and shrinking</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">grow</span>(container, bases, grows) {
+  <span class="k">const</span> free = container - bases.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);   <span class="c">// positive free space</span>
+  <span class="k">const</span> total = grows.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
+  <span class="k">return</span> bases.<span class="f">map</span>((b, i) =&gt; b + (free * grows[i]) / total);    <span class="c">// shared by grow ratio</span>
+}
+<span class="k">function</span> <span class="f">shrink</span>(container, bases, shrinks) {
+  <span class="k">const</span> overflow = bases.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>) - container;
+  <span class="k">const</span> weights = bases.<span class="f">map</span>((b, i) =&gt; b * shrinks[i]);          <span class="c">// weighted by basis</span>
+  <span class="k">const</span> total = weights.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>);
+  <span class="k">return</span> bases.<span class="f">map</span>((b, i) =&gt; b - (overflow * weights[i]) / total);
+}
+console.<span class="f">log</span>(<span class="s">'grow:'</span>, <span class="f">grow</span>(<span class="n">600</span>, [<span class="n">100</span>, <span class="n">200</span>, <span class="n">100</span>], [<span class="n">1</span>, <span class="n">1</span>, <span class="n">2</span>]));
+console.<span class="f">log</span>(<span class="s">'shrink:'</span>, <span class="f">shrink</span>(<span class="n">300</span>, [<span class="n">300</span>, <span class="n">100</span>], [<span class="n">1</span>, <span class="n">1</span>]));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>grow: [ 150, 250, 200 ]
+shrink: [ 225, 75 ]</samp></pre>
+    <div class="notes"><p>Real browsers then clamp each result to min and max sizes and redistribute any difference.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/flex-sizing-intrinsic-subgrid">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Calculate</h4><p><b>Task:</b> A 1000px container has two items with basis 200px and 300px, grow 1 and 3. Final widths?</p>
+      <details><summary>Show a hint</summary><p>Free space = 1000 − 500.</p></details><details><summary>Show the answer</summary><p>Free 500 shared 1:3 → +125 and +375 → 325px and 675px.</p></details></div><div class="exercise"><h4>Exercise 2: flex: 1 or flex: auto?</h4><p><b>Task:</b> Three tabs should be equal width regardless of label length. Which shorthand?</p>
+      <details><summary>Show a hint</summary><p>Which starts from zero?</p></details><details><summary>Show the answer</summary><p>flex: 1 (basis 0%), plus min-width: 0 so long labels do not force a minimum.</p></details></div><div class="exercise"><h4>Exercise 3: Align the prices</h4><p><b>Task:</b> In a card gallery, titles are one or two lines, so prices sit at different heights. How does subgrid fix it?</p>
+      <details><summary>Show a hint</summary><p>Let cards share the parent's rows.</p></details><details><summary>Show the answer</summary><p>Make each card span the needed rows with grid-row: span N and set grid-template-rows: subgrid; the tallest title sets the row height for all cards.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> flex-grow sets the ratio of final sizes.</p><p><b>Reality:</b> It sets the ratio of extra space added to each basis.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> flex-shrink: 1 makes all items shrink equally.</p><p><b>Reality:</b> Shrinking is weighted by basis, so bigger items shrink more.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> flex: 1 and flex: auto are the same.</p><p><b>Reality:</b> flex: 1 starts at 0% (equal widths); flex: auto starts at content size.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> flex: 1 always gives equal columns.</p><p><b>Reality:</b> min-width: auto can stop an item shrinking below its content.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Subgrid is experimental.</p><p><b>Reality:</b> It is supported in all modern browsers since 2023.</p></div><h3>Mistakes to avoid</h3><ul><li>Using flex: auto when equal columns were wanted.</li><li>Forgetting min-width: 0 on flexible items with long content.</li><li>Letting images shrink in media objects (no flex-shrink: 0).</li><li>Fixed heights or JavaScript to align card internals instead of subgrid.</li><li>Magic pixel widths instead of intrinsic keywords.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>Flexbox starts each item at its flex-basis, which for auto is its width or content size, then computes free space as the container minus the bases and gaps. Positive space is shared in proportion to flex-grow; negative space is removed in proportion to flex-shrink multiplied by the basis, so bigger items shrink more. Then each item is clamped to its min and max sizes, and flex items default to min-width: auto, so they won't go below their content without min-width: 0. That is why flex: 1, which is 1 1 0%, gives equal columns, flex: auto, 1 1 auto, keeps content differences, and flex: none stays fixed. Intrinsic keywords describe content sizes: min-content is the longest word, max-content is no wrapping, fit-content is max-content capped by the available space. For galleries, subgrid lets each card span rows of the parent grid with grid-template-rows: subgrid, so titles, prices and buttons align across a row.</p><p>Close with: basis, free space, grow or shrink, clamp; and subgrid when separate items must line up.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does flex-basis: content mean?</summary><p>Use the content's size as the basis even if width is set.</p></details><details><summary>Does gap count in the free space?</summary><p>Yes, gaps are subtracted before free space is distributed.</p></details><details><summary>Can subgrid be used for columns?</summary><p>Yes, grid-template-columns: subgrid aligns nested columns with the parent, useful for forms.</p></details><details><summary>What is the difference between fit-content and width: auto on a block?</summary><p>auto fills the container; fit-content shrink-wraps the content up to the container width.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does flex: 1 expand to?</summary><h4>Answer</h4><p>flex-grow 1, flex-shrink 1, flex-basis 0%.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why do bigger items shrink more?</summary><h4>Answer</h4><p>Shrinking is weighted by flex-shrink multiplied by flex-basis.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> 600px container, bases 100/200/100, grow 1/1/2: widths?</summary><h4>Answer</h4><p>150, 250 and 200px.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does flex: none do?</summary><h4>Answer</h4><p>Keeps content size: no growing or shrinking.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does max-content mean?</summary><h4>Answer</h4><p>The width with no wrapping at all.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which property value makes a card use its parent's row tracks?</summary><h4>Answer</h4><p>grid-template-rows: subgrid.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Basis, free space, grow by ratio, shrink by weighted basis, clamp.</li><li>flex: 1 equal, flex: auto content-aware, flex: none fixed.</li><li>min-content, max-content, fit-content describe content-based sizes.</li><li>Subgrid aligns internals across grid items.</li><li>min-width: 0 to allow shrinking below content.</li><li>Use the DevTools flex overlay to debug.</li></ul><p><b>The one rule to remember:</b> Start from the basis, share or take the free space, then respect the limits.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/flex-grid-overflow-debugging.html">Debugging Flexbox overflow and responsive Grid tracks</a> <span class="tag Medium">Medium</span></li><li><a href="../css/flexbox-grid-centering.html">Flexbox vs Grid, and how to center anything</a> <span class="tag Easy">Easy</span></li><li><a href="../css/container-queries-product-card.html">Container queries for a reusable product card</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/flex-sizing-intrinsic-subgrid">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/cascade-layers-third-party.html"><small>Previous</small>Taming third-party CSS with cascade layers (@layer)</a><a class="next" href="../css/fluid-typography-clamp.html"><small>Next</small>Zoom-safe fluid typography with clamp()</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

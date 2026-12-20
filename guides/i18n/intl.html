@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How do you format numbers and dates for any language? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/intl">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/i18n">Internationalisation</a></li><li aria-current="page">intl</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">intl</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/internationalisation">internationalisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser APIs</a></p>
+  <h1>How do you format numbers and dates for any language?</h1>
+  <p class="lede">You will be able to show numbers, dates and prices correctly for any reader.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you format a price for different countries?</li><li>How do you handle plurals?</li><li>What breaks in right-to-left languages?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want you to reach for <code>Intl</code>, and to know that translation is only one part of the work.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Translation</dt><dd>Putting the words into another language.</dd></div><div><dt>Localisation</dt><dd>Adapting everything for a region: words, formats, images and layout.</dd></div><div><dt>UTC</dt><dd>The shared world clock that local times are measured from.</dd></div><div><dt>Plural rule</dt><dd>How a language changes words by number. Some have one form, others up to six.</dd></div><div><dt>Message catalogue</dt><dd>A file of texts, one set per language.</dd></div><div><dt>Locale</dt><dd>A language plus region, such as en-IN or de-DE.</dd></div><div><dt>Internationalisation</dt><dd>Preparing an app so it can be adapted to locales.</dd></div><div><dt>Intl</dt><dd>A tool built into browsers that writes numbers, dates and lists the way each locale expects.</dd></div><div><dt>Formatter</dt><dd>An <code>Intl</code> object you create once with a locale and options, and then use many times.</dd></div><div><dt>Raw value</dt><dd>The plain number or date before formatting, such as <code>1234.5</code>.</dd></div><div><dt>Currency code</dt><dd>Three letters for a currency: EUR, USD, INR.</dd></div><div><dt>Right-to-left (RTL)</dt><dd>Languages such as Arabic and Hebrew that are read from right to left.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Telling people the time</h4><p>Friends around the world ask when the call is.</p>
+    <ul><li><b>UTC</b> is the one true time written in your notebook.</li><li><b>The locale</b> is how each friend likes it written.</li><li><b><code>Intl</code></b> is the friend who knows everybody’s habits.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Store number or UTC time</div><div><b>2</b> Get the user’s locale</div><div><b>3</b> Format with Intl</div><div><b>4</b> Display</div></div>
+    <figcaption>Formatting happens only at the end. Everything before it works with plain values.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The number 1234.5 is the same everywhere, but people write it differently. In the US it is 1,234.5, and in Germany 1.234,5. So '1.234' means a little more than one to an American, and more than a thousand to a German. Never build dates or prices by gluing strings together. Order, separators and symbols differ.</p><p>Your browser already knows these habits. You create an <code>Intl</code> formatter with a locale, such as <code>de-DE</code>, and give it the plain number or date. It returns a text for people. You do not need a library or a list of rules.</p><p>The most important habit is to keep the plain value as long as possible. Calculate, store and send plain numbers and UTC times. Format only at the last moment, when you show them. And remember that the locale says how to write, not which currency: the currency belongs to the price.</p><h3>Step 1: Keep plain values</h3>
+      <p><b>What:</b> Save numbers, currency codes and UTC times. <b>Why:</b> You cannot safely calculate with “1.234,50 €”.</p>
+      
+  
+  
+  
+  <h3>Step 2: Find the locale</h3>
+      <p><b>What:</b> Use the person’s choice first, then the browser’s language. <b>Why:</b> Where someone is does not tell you what they read.</p>
+      
+  
+  
+  
+  <h3>Step 3: Format on display</h3>
+      <p><b>What:</b> Create an <code>Intl</code> formatter and reuse it. <b>Why:</b> Making a new one for every row is slow.</p>
+      
+  
+  
+  
+  <h4>Which formatter?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which formatter?"><table>
+  <thead><tr><th scope="col">You have</th><th scope="col">Use</th></tr></thead>
+  <tbody><tr><th scope="row">A number, price or percentage</th><td><code>Intl.NumberFormat</code></td></tr><tr><th scope="row">A date or time</th><td><code>Intl.DateTimeFormat</code></td></tr><tr><th scope="row">“3 days ago”</th><td><code>Intl.RelativeTimeFormat</code></td></tr><tr><th scope="row">“a, b and c”</th><td><code>Intl.ListFormat</code></td></tr><tr><th scope="row">One item or many</th><td><code>Intl.PluralRules</code></td></tr><tr><th scope="row">Names to sort</th><td><code>Intl.Collator</code></td></tr></tbody></table></div>
+  <p>Look here before adding a library.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Press F12 (or right-click and choose Inspect), open the Console tab, paste this and press Enter. If Chrome blocks the paste, type <code>allow pasting</code> first.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">for</span> (<span class="k">const</span> locale <span class="k">of</span> [<span class="s">'en-GB'</span>, <span class="s">'de-DE'</span>, <span class="s">'en-IN'</span>]) {
+  console.<span class="f">log</span>(locale, <span class="k">new</span> Intl.<span class="f">NumberFormat</span>(locale).<span class="f">format</span>(<span class="n">1234567.5</span>));
+}
+<span class="k">const</span> rule = <span class="k">new</span> Intl.<span class="f">PluralRules</span>(<span class="s">'en-GB'</span>, { <span class="k">type</span>: <span class="s">'ordinal'</span> });
+console.<span class="f">log</span>([<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>].<span class="f">map</span>(n =&gt; rule.<span class="f">select</span>(n)).<span class="f">join</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">en-GB 1,234,567.5
+de-DE 1.234.567,5
+en-IN 12,34,567.5
+one,two,few,other</pre><p>The same number is written three ways. Plural rules choose between 1st, 2nd, 3rd and 4th.</p></div>
+  <p><b>Trade-off:</b> Built-in formatting costs no download, but exact output can change a little between browser versions, so avoid testing it letter by letter.</p><h3>Step 4: Pass the currency and the time zone</h3>
+      <p><b>What:</b> Give them as options. Do not guess them from the locale. <b>Why:</b> A German reader can look at a price in dollars or at a meeting in Tokyo.</p>
+      
+  
+  
+  
+  <h3>Step 5: Choose plural forms with a tool</h3>
+      <p><b>What:</b> <code>Intl.PluralRules</code> tells you which form a number needs. Keep a whole sentence for each form. <b>Why:</b> Some languages have one form, and others up to six.</p>
+      
+  
+  
+  
+  <h3>Step 6: Test with other locales</h3>
+      <p><b>What:</b> Look at your page in German, Arabic and Hindi. <b>Why:</b> Longer texts, other digits and the other reading direction show problems early.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Correct numbers, dates, lists and plural rules, already in the browser.</p><p><b>What it does not:</b> It does not translate your text or convert between currencies.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Whole sentences</h3><p>Once you're comfortable with formatting, look at sentences. Never join translated pieces. Word order changes, so translate whole sentences with placeholders.</p><h3>Room for longer text</h3><p>Text can grow by a third or more in some languages. Test with fake long strings before paying for translation.</p><h3>Future times</h3><p>A future meeting needs a local time and a time zone, not only UTC, because clock rules change.</p><h3>How teams prepare</h3><ul><li><b>Reuse formatters.</b> Creating one costs more than using it. Make it once, outside the loop.</li><li><b>Use logical CSS.</b> <code>margin-inline-start</code> switches sides by itself in right-to-left languages.</li><li><b>Separate language from country.</b> Someone may read English and pay in euros. Do not guess one from the other.</li></ul>
+  <h4>Common problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Common problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">A calculation gives NaN</th><td>It used formatted text such as '1.234,50'</td><td>Calculate with the raw value</td></tr><tr><th scope="row">Prices in dollars appear with €</th><td>The currency was taken from the locale</td><td>Store the currency with the price</td></tr><tr><th scope="row">A long table is slow</th><td>A new formatter for every cell</td><td>Create it once and reuse it</td></tr><tr><th scope="row">A date is a day early in America</th><td>A day without a time was read as UTC</td><td>Format it with <code>timeZone: 'UTC'</code></td></tr></tbody></table></div>
+  <p>All four come from mixing the value with the way it is shown.</p>
+  
+  <h3>The same value, three readers</h3><ul><li><b>en-US.</b> €1,234.50 and Mar 4, 2026</li><li><b>de-DE.</b> 1.234,50 € and 04.03.2026</li><li><b>en-IN.</b> 12,34,567.5 for a larger number, with groups of two</li></ul>
+  <h3>What to measure</h3><ul><li>Missing translations in each release.</li><li>Screens checked with long text and from right to left.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> price = { amount: <span class="n">1234.5</span>, currency: <span class="s">'EUR'</span> };
+<span class="k">const</span> show = (locale) =&gt; <span class="k">new</span> Intl.<span class="f">NumberFormat</span>(locale, { style: <span class="s">'currency'</span>, currency: price.currency }).<span class="f">format</span>(price.amount);
+console.<span class="f">log</span>(<span class="f">show</span>(<span class="s">'en-US'</span>), <span class="s">'|'</span>, <span class="f">show</span>(<span class="s">'en-IN'</span>));</code></pre></div><p><b>You should see:</b> <code>€1,234.50 | €1,234.50</code>. The locale changes, but the currency stays, because it comes from the price.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>They plan for languages before the first sentence is written, because adding them later touches every screen.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl" target="_blank" rel="noopener noreferrer">MDN: Intl</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat" target="_blank" rel="noopener noreferrer">MDN: Intl.NumberFormat</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat" target="_blank" rel="noopener noreferrer">MDN: Intl.DateTimeFormat</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The first block formats a price and a date. The second writes a list and a relative day.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: money and dates</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">new</span> Intl.<span class="f">NumberFormat</span>(<span class="s">'en-IN'</span>,
+  { style: <span class="s">'currency'</span>, currency: <span class="s">'INR'</span> }).<span class="f">format</span>(<span class="n">1234567</span>);
+<span class="k">new</span> Intl.<span class="f">DateTimeFormat</span>(<span class="s">'de-DE'</span>,
+  { dateStyle: <span class="s">'long'</span> }).<span class="f">format</span>(<span class="k">new</span> <span class="f">Date</span>());</code></pre></div>
+    
+    <div class="notes"><p>The locale sets the format. The currency is passed separately, because it belongs to the price.</p><p><code>dateStyle: &quot;long&quot;</code> lets the locale choose the order of day, month and year.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: lists and days</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> list = <span class="k">new</span> Intl.<span class="f">ListFormat</span>(<span class="s">'en'</span>, { <span class="k">type</span>: <span class="s">'conjunction'</span> });
+console.<span class="f">log</span>(list.<span class="f">format</span>([<span class="s">'boots'</span>, <span class="s">'hats'</span>, <span class="s">'socks'</span>]));
+
+<span class="k">const</span> ago = <span class="k">new</span> Intl.<span class="f">RelativeTimeFormat</span>(<span class="s">'en'</span>, { numeric: <span class="s">'auto'</span> });
+console.<span class="f">log</span>(ago.<span class="f">format</span>(-<span class="n">1</span>, <span class="s">'day'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>boots, hats, and socks
+yesterday</samp></pre>
+    <div class="notes"><p>Change <code>en</code> to <code>de</code> or <code>hi</code> and the joining words change too.</p><p><code>numeric: &quot;auto&quot;</code> gives “yesterday” where the language has a word for it.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/intl">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Predict the price</h4><p><b>Task:</b> How does <code>new Intl.NumberFormat(&quot;de-DE&quot;, { style: &quot;currency&quot;, currency: &quot;EUR&quot; })</code> write 1234.5?</p>
+      <details><summary>Show a hint</summary><p>German swaps the point and the comma.</p></details><details><summary>Show the answer</summary><p><code>1.234,50 €</code></p></details></div><div class="exercise"><h4>Exercise 2: Fix the sentence</h4><p><b>Task:</b> What is wrong with <code>count + &quot; item&quot; + (count === 1 ? &quot;&quot; : &quot;s&quot;)</code>?</p>
+      <details><summary>Show a hint</summary><p>Does every language have exactly two forms?</p></details><details><summary>Show the answer</summary><p>It builds English grammar into the code. Some languages have more forms and another word order. Keep whole sentences for each form and choose with <code>Intl.PluralRules</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Translating the words is enough.</p><p><b>Reality:</b> Dates, numbers, plurals, sorting, text direction and length change too.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Each country has one language.</p><p><b>Reality:</b> Many have several, and people travel. Let them choose language and region separately.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Storing UTC solves every time problem.</p><p><b>Reality:</b> It suits things that have happened. Future plans also need the local time and the time zone.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The locale tells you the currency.</p><p><b>Reality:</b> It only tells you how to write it. The currency is part of the price.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need a library to format dates.</p><p><b>Reality:</b> <code>Intl.DateTimeFormat</code> is built in and covers most cases.</p></div><h3>Mistakes to avoid</h3><ul><li>Assuming the locale decides the currency. Currency is data.</li><li>Plurals handled with <code>count === 1</code> only.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>I keep raw values and format at display time with Intl, keep text in message catalogues with plural rules, use logical CSS properties for right-to-left, and store times in UTC.</p><p>The mistakes I watch for are joined sentences and guessed settings. Word order differs, so I translate whole sentences with placeholders. Language, region and currency are three separate choices, and I let people set them. I test early with long fake text and with right-to-left layout, because both break designs. For future events I also store the local time and the time zone, since clock rules can change.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you find the user’s language?</summary><p>Use their saved choice first, then the browser’s preference. Always offer a visible way to change it.</p></details><details><summary>How would you load translations?</summary><p>Only the language in use, split by page if it is large, and with a fallback for missing texts.</p></details><details><summary>What changes for right-to-left?</summary><p>The layout is mirrored. Logical properties such as <code>margin-inline-start</code> handle most of it. Arrows may need to flip, but logos and numbers do not.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which object handles plural forms?</summary><h4>Answer</h4><p><code>Intl.PluralRules</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What should you store for a moment in time?</summary><h4>Answer</h4><p>UTC, then format in the user’s time zone.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why not build “3 items” as number + space + word?</summary><h4>Answer</h4><p>Word order and plural forms differ by language. Use a whole sentence for each form.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When should you format a value?</summary><h4>Answer</h4><p>At the last moment, when you show it. Calculate and store the plain value.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Should the currency follow from the language?</summary><h4>Answer</h4><p>No. It belongs to the price. A German reader may be looking at a price in dollars.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Store plain values and format at the end.</li><li>Locale is not currency.</li><li>Whole sentences, never fragments.</li><li>Reuse formatters.</li><li>Pass the currency and the time zone yourself.</li></ul><p><b>The one rule to remember:</b> Keep the raw value, and format it as late as possible.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../i18n/intl-apis.html">The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a> <span class="tag Medium">Medium</span></li><li><a href="../i18n/dates-time-zones.html">How do you store dates and time zones?</a> <span class="tag Medium">Medium</span></li><li><a href="../i18n/i18n-basics.html">Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/internationalisation-and-localisation">Internationalisation and localisation</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/intl">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../i18n/i18n-basics.html"><small>Previous</small>Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</a><a class="next" href="../i18n/intl-apis.html"><small>Next</small>The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

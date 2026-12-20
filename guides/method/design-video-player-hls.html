@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a video player and streaming UI: HLS and DASH, buffering and controls · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-video-player-hls">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-video-player-hls</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">design-video-player-hls</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system-design</a><a class="tag chip concept-chip" href="../../index.html#/tag/media">media</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>Design a video player and streaming UI: HLS and DASH, buffering and controls</h1>
+  <p class="lede">You will be able to <b>design a YouTube/Netflix-grade streaming video player</b> — explaining <b>Adaptive Bitrate Streaming (HLS &amp; DASH)</b>, <b>manifests + segmented chunks + MSE</b>, <b>buffering / ABR switching / seek latency</b>, <b>accessible custom controls &amp; keyboard shortcuts</b>, <b>captions (WebVTT)</b>, <b>thumbnail scrub previews (sprite sheets)</b>, <b>autoplay policies</b>, and <b>playback QoE telemetry</b> (TTFF, rebuffer ratio).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why <b>can't</b> you just serve <code>&lt;video src='movie.mp4'&gt;</code> for long-form streaming on mobile?</li><li>How do <b>HLS (<code>.m3u8</code>)</b> and <b>DASH (<code>.mpd</code>)</b> enable <b>Adaptive Bitrate Streaming (ABR)</b> over plain HTTP/CDN?</li><li>Walk through <b>buffering, seeking, and quality switching</b> (startup speed vs rebuffer stalls).</li><li>What makes custom video player controls <b>accessible</b>, responsive, and measurable (<b>QoE metrics</b>)?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Hard/Staff multimedia frontend design question. Interviewers don't expect you to write an H.264 decoder — they want to hear <b>why a single 4 GB <code>&lt;video src='movie.mp4'&gt;</code> fails</b>, <b>how HLS/DASH + MSE swap bitrates mid-playback</b>, <b>how to tune buffer health vs memory</b>, <b>how controls/shortcuts/WebVTT work accessibly</b>, and <b>exact QoE metrics</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Adaptive Bitrate Streaming (ABR)</dt><dd>Splitting a video into <b>2–6 second segments</b> across multiple qualities (<code>360p → 720p → 1080p → 4K</code>) so the player seamlessly shifts quality as Wi-Fi fluctuates.</dd></div><div><dt><b>HLS</b> (<code>.m3u8</code>) vs <b>DASH</b> (<code>.mpd</code>)</dt><dd>Two HTTP segment-streaming standards: <b>HLS</b> (Apple, native on Safari/iOS; playlist <code>.m3u8</code>); <b>DASH</b> (open standard, XML manifest <code>.mpd</code>, used widely with <code>shaka-player</code>/<code>dash.js</code>).</dd></div><div><dt><b>MSE</b> (Media Source Extensions)</dt><dd>Browser JS API letting players like <b><code>hls.js</code></b> or <b><code>shaka-player</code></b> fetch binary segments via <code>fetch</code> and feed them cleanly into <code>&lt;video&gt;</code>'s buffer.</dd></div><div><dt>Master vs Variant manifest</dt><dd><b>Master</b> lists available qualities/codecs/audio/subtitles. <b>Variant</b> lists the ordered URLs of each <code>2–6 s</code> video/audio chunk.</dd></div><div><dt><b>CMAF</b> (fMP4)</dt><dd>Unified fragmented-MP4 segment format shared by <b>both</b> HLS and DASH — cuts CDN storage &amp; encoding cost in half.</dd></div><div><dt>Keyframe / GOP alignment</dt><dd>All quality renditions start each <code>2–6 s</code> chunk on an <b>I-frame (keyframe)</b> at identical timestamps so switching <code>720p → 1080p</code> is <b>visually seamless</b>.</dd></div><div><dt>Buffer window (forward / back)</dt><dd>Keeping e.g. <code>20–40 s</code> buffered ahead (survives subway blips) and pruning old behind-playhead buffer (stops mobile RAM OOM).</dd></div><div><dt><b>TTFF</b> (Time To First Frame)</dt><dd>Key QoE metric: ms from clicking <b>Play</b> until video frame #1 actually paints (start ABR <b>low</b> on frame 1, then ramp up).</dd></div><div><dt>Rebuffer ratio</dt><dd><code>totalStallTime / totalWatchTime</code> — the #1 metric driving viewer rage-quits (keep <code>&lt; 0.5%</code>!).</dd></div><div><dt><b>WebVTT</b> (<code>.vtt</code>) captions</dt><dd>Standard text-track subtitle format wired via <code>&lt;track kind='captions'&gt;</code> — supports styling, positioning, screen readers &amp; multilingual tracks.</dd></div><div><dt>Sprite sheet thumbnails</dt><dd>1 single image grid + VTT coordinates mapping timestamps (<code>00:01:20</code>) to <code>(x, y, w, h)</code> so scrubbing shows <b>instant preview frames</b> with 1 HTTP request.</dd></div><div><dt><b>DRM (EME)</b></dt><dd>Encrypted Media Extensions (<code>Widevine</code>, <code>FairPlay</code>, <code>PlayReady</code>) decrypting premium content inside secure browser CDMs — never plain JS.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Streaming water through switchable pipe widths instead of hauling one giant tank</h4><p>One picture nails HLS/DASH, ABR, keyframes, and buffering.</p>
+    <ul><li><b>Single 4 GB MP4</b> Slow start, wastes bandwidth when users leave after 20 seconds, and freezes hard when Wi-Fi dips.</li><li><b>HLS / DASH segments (<code>4 s</code> chunks)</b> Serving neat <b>4-second Lego blocks</b> from normal CDNs in <code>360p / 720p / 1080p</code> — switch block quality seamlessly on the very next 4-second seam.</li><li><b>Starting low, ramping high</b> Drop the first <code>360p</code> block in <b>immediately</b> (fast <b>TTFF</b>) then smoothly upgrade to <code>1080p</code> once bandwidth proves steady.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Fetch Master Manifest</b> (<code>.m3u8</code> / <code>.mpd</code>) -&gt; inspect qualities, audio, WebVTT subtitles<small>HLS/DASH + MSE</small></div><div><b>2</b> <b>Fast start (TTFF):</b> pick <b>conservative low rendition</b> for chunk #0 -&gt; feed via <b>MSE</b> (<code>hls.js</code> / native Safari)<small>CMAF aligned</small></div><div><b>3</b> <b>ABR loop:</b> measure <b>throughput (EWMA) + buffer health</b> -&gt; step quality up/down cleanly at chunk boundaries<small>low-start ABR</small></div><div><b>4</b> <b>Seek / Scrub:</b> preview from <b>sprite sheet</b>, abort pending chunks, fetch target chunk starting at keyframe.<small>sprite scrub</small></div><div><b>5</b> <b>Telemetry &amp; Controls:</b> accessible shortcuts (<code>Space</code>, <code>K</code>, <code>J</code>/<code>L</code>, <code>F</code>, <code>M</code>, <code>C</code>) + beacon <b>TTFF, rebuffer ratio, errors</b>.<small>TTFF &amp; rebuffer</small></div></div>
+    <figcaption>Stream <b>2–6 s CMAF segments</b> via <b>HLS/DASH + MSE</b> (<code>hls.js</code> / native Safari), <b>start low for fast TTFF</b>, buffer <code>20–40 s</code> ahead (prune behind), use <b>sprite sheets</b> for scrubbing, and track <b>TTFF + rebuffer ratio</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A raw <code>&lt;video src='movie.mp4'&gt;</code> fails badly for real streaming: browsers can't adapt quality when a shopper walks from Wi-Fi onto flaky 4G, seeking jumps slowly across byte-range guesses, and one resolution wastes huge mobile bandwidth (or stutters endlessly). Modern streaming uses <b>Adaptive Bitrate (ABR)</b> via <b>HLS</b> (<code>.m3u8</code>, native on Safari/iOS) or <b>DASH</b> (<code>.mpd</code>, via <code>shaka-player</code>/<code>dash.js</code>) — serving <b>plain HTTP <code>2–6 s</code> keyframe-aligned CMAF chunks</b> cached aggressively right on standard CDNs.</p><p>In browsers without native HLS, <b><code>hls.js</code></b> fetches chunks via <code>fetch</code> and appends them into <b><code>&lt;video&gt;</code> via Media Source Extensions (MSE)</b>. An <b>ABR controller</b> continuously balances <b>EWMA measured throughput</b> against <b>buffer health</b> (target <code>20–40 s</code> forward buffer; prune old behind-playhead bytes so mobile tabs never OOM). For snappy <b>TTFF</b>, start at a conservative low bitrate (say <code>480p</code>), then ramp upward smoothly once 1–2 segments succeed. On <b>seek</b>, abort obsolete segment fetches immediately, jump to the exact chunk containing the keyframe, and show <b>instant hover previews</b> from a single <b>VTT sprite sheet</b> (1 HTTP request, not 300 thumbnails).</p><p>For the <b>UI &amp; Accessibility</b>, build controls <b>on top of a single <code>&lt;video&gt;</code> element</b> using semantic <code>&lt;button&gt;</code>s, <b><code>&lt;input type='range'&gt;</code> scrub slider</b> with ARIA timestamps, <b>WebVTT <code>&lt;track&gt;</code> captions</b>, <b><code>aria-label</code>s</b>, standard keyboard shortcuts (<code>Space</code>/<code>K</code> play/pause, <code>←</code>/<code>→</code> or <code>J</code>/<code>L</code> seek, <code>M</code> mute, <code>F</code> fullscreen, <code>C</code> captions — disabled while typing in inputs), and respect browser <b>autoplay policy</b> (only autoplay when <b><code>muted</code></b>).</p><h3>Step 1: Clarify scope, devices, live vs VOD &amp; DRM</h3>
+      <p><b>What:</b> Key questions: <em>VOD or Live?</em>, <em>Safari/iOS support (needs HLS)?</em>, <em>DRM required (<code>Widevine</code>/<code>FairPlay</code> via EME)?</em>, <em>Offline downloads?</em>. <b>Why:</b> Live video, DRM and old devices each change the architecture, so they come first.</p>
+      
+  
+  
+  
+  <h3>Step 2: Architecture: CDN Segments + Manifests + Player Adapter</h3>
+      <p><b>What:</b> Encode once into <b>CMAF (fMP4)</b> keyframe-aligned <code>2–6 s</code> segments across <code>[360p, 480p, 720p, 1080p]</code> + separate audio &amp; <b>WebVTT</b> caption tracks. Serve from edge CDN; use <b>native HLS on Safari</b> and <b><code>hls.js</code> / <code>shaka-player</code> (MSE)</b> elsewhere — wrap behind one clean Player adapter. <b>Why:</b> Short pieces in several qualities let the player change quality in the middle of a film.</p>
+      
+  
+  
+  
+  <h4>HLS vs DASH vs Progressive MP4</h4><div class="scroll" tabindex="0" role="region" aria-label="HLS vs DASH vs Progressive MP4"><table>
+  <thead><tr><th scope="col">Format</th><th scope="col">ABR quality switching?</th><th scope="col">Safari / iOS native?</th><th scope="col">CDN cacheable?</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Progressive <code>.mp4</code></b></th><td><b>No</b></td><td>Yes</td><td>Partial (byte ranges)</td><td>Tiny <code>&lt; 10 s</code> clips / loops</td></tr><tr><th scope="row"><b>HLS (<code>.m3u8</code>)</b></th><td><b>Yes</b></td><td><b>Yes (built in)</b></td><td><b>Yes</b></td><td><b>Universal web + iOS.</b></td></tr><tr><th scope="row"><b>DASH (<code>.mpd</code>)</b></th><td><b>Yes</b></td><td>No (needs MSE)</td><td><b>Yes</b></td><td>Android / Web / Widevine</td></tr><tr><th scope="row"><b>CMAF (fMP4)</b></th><td>Shared segments.</td><td>HLS manifest + DASH</td><td><b>1× storage.</b></td><td><b>Modern dual-delivery standard</b></td></tr></tbody></table></div>
+  <p>With <b>CMAF</b>, you store the heavy video chunks <b>once</b> and serve tiny <code>.m3u8</code> + <code>.mpd</code> playlists pointing at the exact same segments.</p><h3>Step 3: ABR &amp; Buffer Management (TTFF vs Stalls vs RAM)</h3>
+      <p><b>What:</b> Start ABR <b>conservative</b> for fast <b>TTFF</b>. Maintain <b>forward buffer <code>~20–40 s</code></b> (longer on VOD, tiny <code>~2–6 s</code> for low-latency live). <b>Prune back-buffer</b> (<code>~30 s</code>) so 2-hour movies never crash mobile RAM. Pause auto-prefetch slightly on <code>saveData</code>! <b>Why:</b> A small buffer stops often, and a large one wastes data and memory. You choose the balance.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify <b>rebuffer ratio</b> &amp; simple <b>ABR rendition picker</b> (conservative safety factor <code>0.8</code>!) in Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> renditions = [
+  { label: <span class="s">'360p'</span>, kbps: <span class="n">800</span> },
+  { label: <span class="s">'720p'</span>, kbps: <span class="n">2500</span> },
+  { label: <span class="s">'1080p'</span>, kbps: <span class="n">5500</span> },
+];
+<span class="k">function</span> <span class="f">pickQuality</span>(measuredKbps, bufferSec, safety = <span class="n">0.8</span>) {
+  <span class="k">if</span> (bufferSec &lt; <span class="n">4</span>) <span class="k">return</span> renditions[<span class="n">0</span>]; <span class="c">// protect against imminent stall!</span>
+  <span class="k">const</span> budget = measuredKbps * safety;
+  <span class="k">return</span> [...renditions].<span class="f">reverse</span>().<span class="f">find</span>((r) =&gt; r.kbps &lt;= budget) ?? renditions[<span class="n">0</span>];
+}
+console.<span class="f">log</span>(<span class="s">'4000kbps, 20s buf:'</span>, <span class="f">pickQuality</span>(<span class="n">4000</span>, <span class="n">20</span>).label);
+console.<span class="f">log</span>(<span class="s">'4000kbps, 2s buf (STALL RISK!):'</span>, <span class="f">pickQuality</span>(<span class="n">4000</span>, <span class="n">2</span>).label);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">4000kbps, 20s buf: 720p
+4000kbps, 2s buf (STALL RISK!): 360p</pre><p>When buffer drops critically low (<code>2 s</code>), ABR <b>drops straight to <code>360p</code></b> to prevent a stall — even if bandwidth looks fine.</p></div>
+  <h3>Step 4: Fast Seeking &amp; Thumbnail Scrub Previews</h3>
+      <p><b>What:</b> On scrub drag: update visual preview <b>from a single cached sprite-sheet image</b> (zero network spam) and <b>debounce/commit the actual <code>video.currentTime</code> seek</b> cleanly (cancelling obsolete segment downloads via <code>AbortController</code>!). <b>Why:</b> People move the slider a lot before they decide, and each step would otherwise start a download.</p>
+      
+  
+  
+  
+  <h3>Step 5: Accessible Custom Controls, Captions &amp; Autoplay Rules</h3>
+      <p><b>What:</b> Semantic <code>&lt;button&gt;</code> controls + range slider (<code>aria-valuetext='2 minutes 14 seconds'</code>), <b>WebVTT captions</b> (<code>&lt;track&gt;</code>), focus rings, auto-hide controls <b>only on mouse idle while playing</b> (never hide while keyboard-focused or paused). <b>Why:</b> Respect <b>autoplay rules</b>: browsers block unmuted autoplay — start <b><code>muted</code></b> with a clear <em>'Unmute'</em> pill, or show a poster (<code>fetchpriority='high'</code>!) + Play button.</p>
+      
+  
+  
+  
+  <h3>Step 6: Playback Resilience, Fallbacks &amp; QoE Telemetry</h3>
+      <p><b>What:</b> Retry transient segment <code>5xx</code> with jittered backoff, <b>step down bitrate automatically</b> on stall/slow chunk, fall back gracefully if a codec fails. Instrument <b>QoE metrics</b> via batched beacon: <b>TTFF</b>, <b>rebuffer ratio</b>, <b>avg bitrate</b>, <b>error rate</b>, <b>abandon-before-start %</b>. <b>Why:</b> Viewers leave when the picture stops, so lower quality is better than waiting.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fast first frame, smooth zero-stall playback across changing mobile networks, CDN-friendly CMAF caching, accessible controls, and real QoE observability.</p><p><b>What it does not:</b> Don't hand-roll an HLS/DASH MSE parser from scratch in production — wrap <b><code>hls.js</code> / <code>shaka-player</code></b> behind your own clean state/UI layer.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <b>CMAF</b> halves CDN storage across HLS + DASH</h3><p><b>Auto-hiding controls accessibility trap:</b> never fade out or <code>display: none</code> video controls while a keyboard user has focus inside them, while paused, or while a screen-reader user is interacting.</p><h3>ABR safety factor (<code>0.8×</code>) &amp; panic-drop when buffer <code>&lt; 4 s</code></h3><p><b>Don't forget poster image LCP.</b> On a video landing page, the <b><code>poster='...'</code> image</b> (or hero cover) is your <b>LCP element</b> — keep it right-sized, explicit <code>aspect-ratio</code> (zero CLS), and <code>fetchpriority='high'</code>!</p><h3>Video player 5-point design check</h3><ul><li><b>Streaming format.</b> CMAF segments + HLS (Safari native) + <code>hls.js</code>/Shaka (MSE elsewhere).</li><li><b>Buffer &amp; ABR.</b> Start low (TTFF), target <code>20–40 s</code> ahead, prune back-buffer, step down <code>&lt; 4 s</code>.</li><li><b>UX &amp; QoE.</b> Sprite sheet scrub, WebVTT captions, keyboard shortcuts, <b>TTFF + rebuffer ratio</b>.</li></ul><h3>Sprite-sheet scrubbing (1 request vs 300 frame fetches)</h3><p><b>Separate video CDN memory from JS heap:</b> always call <b><code>hls.destroy()</code> / <code>player.unload()</code></b> in <code>useEffect</code> cleanup — forgotten MSE <code>SourceBuffer</code>s leak <b>hundreds of MB</b> instantly.</p><h3>Releasing MSE <code>SourceBuffer</code>s on unmount (huge leak prevention)</h3><p><b>Picture-in-Picture &amp; <code>MediaSession</code> API:</b> exposing <code>navigator.mediaSession.metadata</code> + play/pause handlers gives hardware media keys &amp; lock-screen controls free.</p>
+  <h4>Streaming video player architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Streaming video player architecture"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Design</th></tr></thead>
+  <tbody><tr><th scope="row">Format / CDN</th><td><b>CMAF</b> keyframe-aligned <code>2–6 s</code> chunks; HLS (<code>.m3u8</code>) + DASH (<code>.mpd</code>)</td></tr><tr><th scope="row">Playback engine</th><td>Native HLS on Safari/iOS; <b><code>hls.js</code> / <code>shaka-player</code></b> (MSE) elsewhere</td></tr><tr><th scope="row">ABR &amp; Buffer</th><td>Start low (TTFF), <code>0.8×</code> bandwidth safety, panic-drop <code>&lt; 4 s</code>, prune back-buffer</td></tr><tr><th scope="row">Scrub &amp; Captions</th><td><b>Sprite-sheet VTT</b> previews (1 image); <b>WebVTT <code>&lt;track&gt;</code></b> captions</td></tr><tr><th scope="row">Controls &amp; A11y</th><td>Semantic buttons, ARIA slider, shortcuts (<code>Space/K/J/L/M/F/C</code>), keep visible on focus</td></tr><tr><th scope="row">QoE metrics</th><td><b>TTFF</b>, <b>rebuffer ratio (<code>&lt; 0.5%</code>)</b>, avg bitrate, start failures, seek latency</td></tr></tbody></table></div>
+  <p>Always call <b><code>player.destroy()</code></b> on unmount to free gigabytes of buffered MSE video frames.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Safari MSE vs Native HLS.</b> On iOS Safari, <b>native <code>&lt;video&gt;</code> HLS</b> handles background audio, AirPlay &amp; battery way better — don't force <code>hls.js</code> when <code>video.canPlayType('application/vnd.apple.mpegurl')</code> is supported.</li></ul>
+  <h3>What to measure</h3><ul><li><b>QoE SLOs:</b> TTFF p75 <code>&lt; 1.5 s</code>, rebuffer ratio <code>&lt; 0.5%</code>, abandon-before-first-frame <code>&lt; 2%</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> totalWatchSec = <span class="n">600</span>, totalStallSec = <span class="n">2.4</span>;
+console.<span class="f">log</span>(<span class="s">'Rebuffer ratio:'</span>, ((totalStallSec / totalWatchSec) * <span class="n">100</span>).<span class="f">toFixed</span>(<span class="n">2</span>) + <span class="s">'%'</span>);</code></pre></div><p><b>You should see:</b> <code>Rebuffer ratio: 0.40%</code> — healthy streaming experience under the <code>0.5%</code> target!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior/Staff engineers explain <b>CMAF + keyframe alignment</b>, wrap <b><code>hls.js</code>/Shaka (native HLS on iOS)</b>, design <b>ABR safety factor + back-buffer pruning</b>, use <b>VTT sprite sheets + WebVTT captions</b>, handle <b>autoplay/focus-safe controls/shortcuts</b>, and track <b>TTFF + rebuffer ratio</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Media_Source_Extensions_API" target="_blank" rel="noopener noreferrer">MDN: Media Source Extensions (MSE) API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebVTT_API" target="_blank" rel="noopener noreferrer">MDN: WebVTT API (Captions &amp; Subtitles)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay" target="_blank" rel="noopener noreferrer">MDN: Autoplay Guide for Media</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Wire accessible WebVTT captions &amp; poster LCP/CLS protection directly onto <code>&lt;video&gt;</code>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: attachHlsStream adapter (native Safari HLS + lazy hls.js MSE)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Clean Player Adapter: native HLS on Safari/iOS, hls.js (MSE) elsewhere!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">attachHlsStream</span>(videoEl, manifestUrl, { onError } = {}) {
+  <span class="c">// 1. iOS/Safari native HLS -&gt; best battery, AirPlay &amp; OS integration!</span>
+  <span class="k">if</span> (videoEl.<span class="f">canPlayType</span>(<span class="s">'application/vnd.apple.mpegurl'</span>)) {
+    videoEl.src = manifestUrl;
+    <span class="k">return</span> () =&gt; {
+      videoEl.<span class="f">removeAttribute</span>(<span class="s">'src'</span>);
+      videoEl.<span class="f">load</span>(); <span class="c">// release buffered media memory!</span>
+    };
+  }
+
+  <span class="c">// 2. Dynamic import hls.js (only paid by browsers needing MSE!)</span>
+  <span class="k">let</span> hls = <span class="n">null</span>;
+  <span class="k">let</span> cancelled = <span class="n">false</span>;
+
+  <span class="k">import</span>(<span class="s">'hls.js'</span>).<span class="f">then</span>(({ <span class="k">default</span>: Hls }) =&gt; {
+    <span class="k">if</span> (cancelled || !Hls.<span class="f">isSupported</span>()) <span class="k">return</span>;
+    hls = <span class="k">new</span> <span class="f">Hls</span>({
+      startLevel: <span class="n">0</span>,              <span class="c">// conservative start -&gt; fast TTFF!</span>
+      maxBufferLength: <span class="n">30</span>,        <span class="c">// 30s forward buffer (survives blips!)</span>
+      backBufferLength: <span class="n">30</span>,       <span class="c">// prune old segments -&gt; prevent RAM OOM!</span>
+      abrEwmaDefaultEstimate: <span class="n">1_500_000</span>,
+    });
+    hls.<span class="f">loadSource</span>(manifestUrl);
+    hls.<span class="f">attachMedia</span>(videoEl);
+    hls.<span class="f">on</span>(Hls.Events.ERROR, (_, data) =&gt; {
+      <span class="k">if</span> (data.fatal) onError?.(data);
+    });
+  });
+
+  <span class="c">// 3. CRITICAL: destroy MSE SourceBuffers on unmount to free RAM!</span>
+  <span class="k">return</span> () =&gt; {
+    cancelled = <span class="n">true</span>;
+    hls?.<span class="f">destroy</span>();
+  };
+}</code></pre></div>
+    
+    <div class="notes"><p>Checks <code>videoEl.canPlayType('application/vnd.apple.mpegurl')</code> first so Safari/iOS uses <b>native HLS</b> (better battery, AirPlay &amp; Picture-in-Picture).</p><p>Dynamically imports <b><code>hls.js</code></b> so Safari/non-MSE users don't download a single extra KB.</p><p><code>startLevel: 0</code> optimizes <b>TTFF</b>; <code>maxBufferLength: 30</code> cushions network dips; <code>backBufferLength: 30</code> <b>prunes old chunks</b> preventing RAM bloat on long movies.</p><p>Cleanup calls <b><code>hls?.destroy()</code></b> (and clears native <code>src</code> + <code>.load()</code>) so buffered video memory releases immediately on unmount.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 2: Accessible &lt;video&gt; with poster (0 CLS) &amp; WebVTT captions</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;video</span>
+  <span class="a">poster</span>=<span class="s">&quot;/thumb.avif&quot;</span>
+  playsinline
+  <span class="a">preload</span>=<span class="s">&quot;metadata&quot;</span>
+  <span class="a">style</span>=<span class="s">&quot;width:100%;aspect-ratio:16/9&quot;</span>
+  <span class="a">crossorigin</span>=<span class="s">&quot;anonymous&quot;</span>
+&gt;
+  <span class="t">&lt;track</span> <span class="a">kind</span>=<span class="s">&quot;captions&quot;</span> <span class="a">src</span>=<span class="s">&quot;/subs-en.vtt&quot;</span> <span class="a">srclang</span>=<span class="s">&quot;en&quot;</span> <span class="a">label</span>=<span class="s">&quot;English&quot;</span> default /&gt;
+<span class="t">&lt;/video</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p><code>playsinline</code> keeps iOS Safari from forcing fullscreen automatically; explicit <code>aspect-ratio: 16/9</code> prevents CLS.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/design-video-player-hls">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why start ABR at a <b>low</b> rendition instead of <code>1080p</code>?</h4><p><b>Task:</b> User has fast Wi-Fi yet hits Play on mobile. Why still start chunk #0 at <code>360p</code>/<code>480p</code>?</p>
+      <details><summary>Show a hint</summary><p>TTFF metric.</p></details><details><summary>Show the answer</summary><p>Guarantees <b>fast Time To First Frame (TTFF)</b> even if bandwidth estimate is wrong. ABR smoothly ramps to <code>1080p</code> by chunk #2.</p></details></div><div class="exercise"><h4>Exercise 2: How do hover scrub previews avoid 300 HTTP requests?</h4><p><b>Task:</b> Dragging across a 60-minute video timeline shouldn't fire 300 image downloads. Solution?</p>
+      <details><summary>Show a hint</summary><p>CSS background / sprite coordinates.</p></details><details><summary>Show the answer</summary><p>Serve <b>1 single sprite-sheet image</b> (grid of tiny thumbnails) + a small <b>VTT cue map</b> mapping timestamp → <code>(x, y, w, h)</code>!</p></details></div><div class="exercise"><h4>Exercise 3: Why must <code>auto-hide</code> controls stay visible while keyboard-focused?</h4><p><b>Task:</b> A keyboard user tabs to the Captions button and pauses to read — 3 seconds later the controls vanish (<code>opacity: 0; pointer-events: none</code>). Fix?</p>
+      <details><summary>Show a hint</summary><p>Accessibility focus rule.</p></details><details><summary>Show the answer</summary><p>Suppress the auto-hide timer whenever <b>video is paused</b>, <b>any control has focus</b>, or a menu (quality/captions) is open.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A single <code>&lt;video src='movie.mp4'&gt;</code> works fine for long-form streaming.</p><p><b>Reality:</b> Wastes mobile data, slow seeking, and stalls hard when Wi-Fi dips — use <b>HLS/DASH ABR</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should force <code>hls.js</code> on iOS Safari for consistency.</p><p><b>Reality:</b> Safari's <b>native HLS</b> has better battery, AirPlay, hardware decode, and background audio.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Buffer the entire 2-hour movie ahead of time so it never stalls.</p><p><b>Reality:</b> Crashes mobile RAM and wastes CDN bill when users quit at minute 3 — cap forward (<code>~30s</code>) AND prune back buffer.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Unmuted <code>&lt;video autoPlay&gt;</code> works reliably across browsers.</p><p><b>Reality:</b> Blocked by Chrome/Safari autoplay policies — start <b><code>muted</code></b> (with an Unmute button) or show poster + Play.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Forgetting <code>hls.destroy()</code> on unmount is harmless.</p><p><b>Reality:</b> Leaves live <b>MSE <code>SourceBuffer</code>s</b> and fetches pinned in memory (massive RAM leak).</p></div><h3>Mistakes to avoid</h3><ul><li>Skipping <code>backBufferLength</code> pruning (OOMs long viewing sessions).</li><li>Forgetting <code>hls.destroy()</code> in <code>useEffect</code> cleanup.</li><li>Hiding video controls while keyboard focus or a captions menu is active.</li><li>Omitting <code>aspect-ratio: 16/9</code> on the player container (huge CLS).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>A single MP4 fails for real streaming because it can't adapt to fluctuating networks, wastes bandwidth and seeks poorly. I design streaming with CMAF keyframe-aligned 2 to 6 second segments served from edge CDNs using HLS and DASH manifests — native HLS on Safari/iOS for best battery and AirPlay, and lazy-loaded hls.js or shaka-player via MSE elsewhere. For fast TTFF, ABR starts conservatively low, keeps a 20 to 40 second forward buffer, uses a 0.8 bandwidth safety factor (dropping straight down if buffer dips under 4 seconds to avoid stalls), and prunes old back-buffer segments to bound RAM. Scrub previews come from a single sprite sheet plus VTT coordinates; controls stay accessible with semantic buttons, WebVTT captions, keyboard shortcuts, and focus-safe auto-hide; cleanup always calls hls.destroy(); and we track TTFF, rebuffer ratio under 0.5%, and fatal errors.</p><p>For protected premium content I layer Encrypted Media Extensions (Widevine, FairPlay, PlayReady) over the same CMAF pipeline, and expose MediaSession metadata so hardware media keys and lock-screen controls work automatically.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <b>CMAF</b> cut streaming costs roughly in half?</summary><p>HLS (<code>.m3u8</code>) and DASH (<code>.mpd</code>) playlists can both reference the <b>exact same fMP4 video segments</b>, avoiding storing duplicate encodings.</p></details><details><summary>What is the #1 QoE metric predicting viewer abandonment?</summary><p><b>Rebuffer ratio</b> (<code>totalStallTime / totalWatchTime</code>, target <code>&lt; 0.5%</code>), alongside <b>TTFF</b>.</p></details><details><summary>Why is <b>keyframe (GOP) alignment</b> required across <code>360p/720p/1080p</code>?</summary><p>So switching bitrates at any <code>2–6 s</code> segment seam decodes immediately without visual glitching or frozen frames.</p></details><details><summary>How does a browser's autoplay policy affect video players?</summary><p>Unmuted autoplay is blocked; autoplay only succeeds <b><code>muted</code></b> (pair with a visible Unmute control) or after explicit user click.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which two HTTP adaptive streaming standards dominate the web?</summary><h4>Answer</h4><p><b>HLS</b> (<code>.m3u8</code>, native Safari/iOS) and <b>DASH</b> (<code>.mpd</code>).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What browser API lets <code>hls.js</code> feed fetched video chunks into a <code>&lt;video&gt;</code> element?</summary><h4>Answer</h4><p><b>Media Source Extensions (MSE)</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which segment format lets HLS and DASH share the <b>exact same</b> CDN files?</summary><h4>Answer</h4><p><b>CMAF</b> (fragmented MP4 / fMP4).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Name the two core video QoE metrics.</summary><h4>Answer</h4><p><b>TTFF</b> (Time To First Frame) and <b>Rebuffer Ratio</b> (<code>stall / watch</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do timeline hover previews show frames without firing 300 image requests?</summary><h4>Answer</h4><p>A single <b>sprite-sheet image</b> + VTT timestamp-to-coordinate map.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which cleanup method frees MSE video buffers when unmounting <code>hls.js</code>?</summary><h4>Answer</h4><p><code>hls.destroy()</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>CMAF (<code>2–6 s</code>) keyframe-aligned</b> chunks + <b>HLS</b> (Safari native) + <b>DASH / <code>hls.js</code> (MSE)</b>.</li><li>ABR: <b>start low (TTFF)</b>, <code>0.8×</code> safety, panic-drop <b><code>&lt; 4 s</code> buffer</b>, prune <b>back buffer</b>.</li><li>UX: <b>sprite-sheet previews</b>, <b>WebVTT captions</b>, keyboard shortcuts, <b>muted autoplay</b>, <code>16/9</code> <b>0 CLS</b>.</li><li>Cleanup <b><code>hls.destroy()</code></b>; track <b>TTFF</b>, <b>rebuffer ratio (<code>&lt; 0.5%</code>)</b>, errors.</li><li>Keep auto-hide controls visible when paused, menu-open, or keyboard-focused.</li><li>Use <code>MediaSession</code> API for lock-screen &amp; hardware media keys.</li></ul><p><b>The one rule to remember:</b> Stream aligned chunks, start fast, protect the buffer, free MSE on unmount, and track stalls relentlessly.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../react/memory-leak-8hr-retail-session.html">Hunt down a memory leak that crashes an 8-hour retail-store session</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-video-player-hls">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-offline-first-app.html"><small>Previous</small>Design an offline-first app with sync and conflict resolution</a><a class="next" href="../method/design-system-component-library.html"><small>Next</small>Design a design system and component library: API, theming, versioning and adoption</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

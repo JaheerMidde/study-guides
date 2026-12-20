@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Enforce SonarQube quality gates and close open security findings on squad-owned surfaces · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/sonarqube-quality-gates-security">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">sonarqube-quality-gates-security</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">sonarqube-quality-gates-security</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a><a class="tag chip concept-chip" href="../../index.html#/tag/sonarqube">sonarqube</a><a class="tag chip concept-chip" href="../../index.html#/tag/ci">ci</a><a class="tag chip concept-chip" href="../../index.html#/tag/governance">governance</a></p>
+  <h1>Enforce SonarQube quality gates and close open security findings on squad-owned surfaces</h1>
+  <p class="lede">You will be able to <b>design, roll out and govern SonarQube Quality Gates</b> across squad-owned frontend repos/micro-frontends without breaking developer velocity — enforcing <b>Clean as You Code</b> (New Code conditions), triaging <b>Vulnerabilities vs Security Hotspots</b> properly, routing findings by <b>ownership (<code>CODEOWNERS</code>/tags)</b>, and auditing <b>false-positive/accepted-risk suppressions</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why should you enforce Quality Gates on <b>New Code</b> first instead of blocking PRs on 400 legacy findings?</li><li>What is the difference between a SonarQube <b>Vulnerability</b> and a <b>Security Hotspot</b>?</li><li>How do you map and track findings cleanly across multiple squad-owned micro-frontends?</li><li>How do you prevent engineers from bypassing gates with <code>// NOSONAR</code> or <code>Won't Fix</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Staff-adjacent governance question checks whether you can balance <em>real security enforcement</em> with <em>team adoption</em>. Interviewers want: phased rollout (observe → enforce on New Code), clean distinction between Vulnerability / Bug / Security Hotspot / Code Smell, squad ownership mapping, SLA-driven burn-down of open findings, and preventing lazy <code>// NOSONAR</code> abuse.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Quality Gate</dt><dd>Automated pass/fail policy evaluated on every MR/branch in SonarQube (e.g. <code>0</code> new vulnerabilities, <code>100%</code> hotspots reviewed, <code>≥80%</code> new coverage).</dd></div><div><dt>Clean as You Code (New Code)</dt><dd>Sonar philosophy focusing strict blocking rules on <b>lines added or changed in the current PR/release</b>, stopping new debt immediately without stalling delivery.</dd></div><div><dt>Vulnerability</dt><dd>Confirmed exploitable security flaw (e.g. unsanitised <code>dangerouslySetInnerHTML</code>, hardcoded API secret, prototype pollution) — must be fixed or formally accepted.</dd></div><div><dt>Security Hotspot</dt><dd>Security-sensitive code requiring <b>manual human review</b> (e.g. regex ReDoS risk, <code>postMessage</code>, <code>Math.random()</code>, <code>target='_blank'</code>) — flagged until reviewed as <em>Safe</em> or <em>Fix</em>.</dd></div><div><dt>Code Smell / Maintainability</dt><dd>Non-breaking readability/complexity issue (deep nesting, duplicated logic) — lower urgency than security vulnerabilities.</dd></div><div><dt><code>CODEOWNERS</code> / Squad ownership</dt><dd>Explicit repo/path mapping tying every surface (checkout, search, account) to the squad accountable for triaging and closing its findings.</dd></div><div><dt>Severity &amp; SLA</dt><dd>Risk-tiered remediation windows (e.g. <b>Blocker/Critical: 24–72h</b>, <b>High: 7 days</b>, <b>Medium: 30 days</b>, <b>Low: backlog</b>).</dd></div><div><dt><code>// NOSONAR</code> suppression</dt><dd>Inline comment hiding a finding from Sonar — risky when overused because it silently bypasses review and audit trails!</dd></div><div><dt>Accepted Risk / False Positive</dt><dd>Documented Sonar workflow status requiring <b>justification + reviewer sign-off</b> (and expiry/re-review) instead of deleting/ignoring warnings.</dd></div><div><dt>SAST (Static Application Security Testing)</dt><dd>Scanning source code without running it (what SonarQube does) — complements <b>SCA</b> (npm dependencies) and <b>DAST</b> (running app).</dd></div><div><dt>MR Decoration</dt><dd>Posting Quality Gate status and inline diff findings directly onto the GitLab Merge Request so devs fix issues before merging.</dd></div><div><dt>Baseline / Burn-down</dt><dd>Snapshot of pre-existing open findings worked down via sprint capacity (e.g. 10–15% per sprint) separate from blocking New Code gates.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Renovating a lived-in apartment building safely</h4><p>This explains why blocking on 400 old warnings immediately fails every single time.</p>
+    <ul><li><b>Clean as You Code (New Code gate)</b> Strict rule: <em>every new pipe or wire installed today must pass inspection immediately</em> — construction keeps moving!</li><li><b>Burn-down backlog</b> Scheduled weekly fixes for older rooms, prioritized by fire risk (Critical/Blocker first).</li><li><b>Vulnerability vs Hotspot</b> <b>Vulnerability</b> = an exposed live wire (definitely dangerous). <b>Hotspot</b> = a toaster next to the sink (human must check if it's GFCI-protected!).</li><li><b><code>NOSONAR</code> governance</b> No painting over smoke detectors — if an exception is truly needed, sign the inspection sheet with a reason and expiry date!</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Map squad ownership (<code>CODEOWNERS</code> / MFE project keys)<small>New Code gate</small></div><div><b>2</b> Baseline open findings &amp; start in warn-only mode (1–2 weeks)<small>Vuln vs Hotspot</small></div><div><b>3</b> Enable blocking <b>New Code</b> Quality Gate + GitLab MR decoration<small><code>CODEOWNERS</code></small></div><div><b>4</b> Triage open backlog by SLA (Vulnerabilities &amp; Hotspots first)<small>SLA burn-down</small></div><div><b>5</b> Audit suppressions (<code>NOSONAR</code> / Accepted Risk) regularly<small>suppression audit</small></div></div>
+    <figcaption>Stop new risk <b>today</b> with a blocking <b>New Code</b> Quality Gate, burn down legacy <b>Vulnerabilities &amp; Hotspots</b> by SLA and squad owner, and treat every <b><code>NOSONAR</code></b> like a signed exception — never a shortcut.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Flipping on a strict <em>overall-code</em> blocking gate against 400 pre-existing warnings triggers instant revolt: every unrelated 2-line bugfix gets blocked, engineers start slapping <code>// NOSONAR</code> everywhere, and leadership turns the gate off. Instead, roll out <b>Clean as You Code</b>: (1) map every micro-frontend / folder to a owning squad; (2) run in <b>observe/warn mode</b> for 1–2 weeks to tune noise (<code>coverage.exclusions</code>, generated files); (3) turn on <b>blocking New Code Quality Gate</b> (<code>0</code> new bugs/vulnerabilities, <code>100%</code> new Security Hotspots reviewed, <code>≥80%</code> new coverage, <code>≤3%</code> duplication) with GitLab MR decoration.</p><p>Distinguish <b>Vulnerabilities</b> (confirmed security flaws → fix immediately) from <b>Security Hotspots</b> (code patterns needing human judgment, e.g. <code>window.postMessage</code> origin checks, regex backtracking, <code>innerHTML</code> usage → review explicitly as <em>Safe</em> or <em>Fixed</em>). Remember Sonar is <b>SAST</b> — pair it with <b>SCA</b> (<code>npm audit</code>/Trivy/Snyk for dependency CVEs) and secret scanning (Gitleaks/GitLab Secret Detection).</p><p>Close existing open findings systematically via <b>risk-tiered SLAs</b> owned by the squad that owns the surface, tracking burn-down transparently in dashboards and reviewing <code>// NOSONAR</code> / <code>Won't Fix</code> suppressions with security/tech-lead sign-off.</p><h3>Step 1: Define explicit squad ownership &amp; project keys</h3>
+      <p><b>What:</b> Give each micro-frontend/surface its own Sonar project (or monorepo key + <code>CODEOWNERS</code> mapping) tagged with the owning squad (<code>squad-checkout</code>, <code>squad-catalog</code>). <b>Why:</b> Unowned findings never get closed — every open alert must map to one real backlog.</p>
+      
+  
+  
+  
+  <h3>Step 2: Roll out in observe mode first, clean up noise</h3>
+      <p><b>What:</b> Exclude generated code, mocks and vendor bundles (<code>sonar.coverage.exclusions</code> / narrow <code>cpd.exclusions</code>) before blocking any MR. <b>Why:</b> Noise kills trust faster than bugs — spend week 1 confirming findings are real and actionable.</p>
+      
+  
+  
+  
+  <h3>Step 3: Enforce blocking New Code Quality Gate + MR Decoration</h3>
+      <p><b>What:</b> Require Sonar gate green in GitLab merge checks (<code>0</code> new Blocker/Critical/High vulnerabilities &amp; bugs, <code>100%</code> new hotspots reviewed, <code>≥80%</code> new coverage). <b>Why:</b> Post findings directly on the MR diff so authors fix issues while context is fresh — not 3 weeks later.</p>
+      
+  
+  
+  
+  <h4>SonarQube finding types &amp; action</h4><div class="scroll" tabindex="0" role="region" aria-label="SonarQube finding types &amp; action"><table>
+  <thead><tr><th scope="col">Type</th><th scope="col">Meaning</th><th scope="col">Frontend example</th><th scope="col">Action</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Vulnerability</b></th><td>Confirmed exploitable flaw</td><td><code>dangerouslySetInnerHTML</code> with user HTML, hardcoded secret</td><td>Fix immediately (SLA)</td></tr><tr><th scope="row"><b>Security Hotspot</b></th><td>Needs human review</td><td><code>window.addEventListener('message')</code>, complex <code>RegExp</code></td><td>Review: <em>Safe</em> w/ note or <em>Fix</em></td></tr><tr><th scope="row"><b>Bug</b></th><td>Reliability defect</td><td>Unreachable branch, floating promise, NaN compare</td><td>Fix on New Code; triage legacy</td></tr><tr><th scope="row"><b>Code Smell</b></th><td>Maintainability issue</td><td>Overly complex function, duplicated block</td><td>Refactor opportunistically</td></tr></tbody></table></div>
+  <p>Zero-trust rule: Security Hotspots remain <b>blocking (<code>&lt;100% reviewed</code>)</b> until an engineer actively reviews each one!</p><h3>Step 4: Triage Vulnerabilities vs Security Hotspots properly</h3>
+      <p><b>What:</b> Fix confirmed <b>Vulnerabilities</b> first (XSS sinks, hardcoded tokens, unsafe redirects, weak crypto). Review <b>Security Hotspots</b> (<code>postMessage</code>, <code>RegExp</code>, <code>target='_blank'</code>) explicitly as <em>Safe</em> (with rationale) or <em>To Fix</em>. <b>Why:</b> Never bulk-click 'Safe' on hotspots to turn a gate green!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Example suppression guard check you can run in CI to catch unapproved <code>// NOSONAR</code> additions on a PR diff:</p>
+  <div class="codebar"><span>Shell</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">git</span> diff origin/main...HEAD <span class="a">-U0</span> | <span class="k">grep</span> <span class="a">-E</span> <span class="s">'^\+.*NOSONAR'</span> &amp;&amp; <span class="k">echo</span> <span class="s">'Blocked: explain or use audited Sonar workflow'</span> || <span class="k">echo</span> <span class="s">'Clean'</span></code></pre>
+  <p>Forces visibility in MR review whenever anyone tries to silence Sonar inline.</p></div>
+  <h3>Step 5: Burn down existing open findings with risk-tiered SLAs</h3>
+      <p><b>What:</b> Group pre-existing findings by severity and surface criticality (auth/checkout &gt; internal tools): Critical 72h, High 7–14d, Medium 30d. <b>Why:</b> Reserve explicit sprint capacity (e.g. 10%) until open Critical/High hit zero; pair with SCA dependency scanning &amp; secret scanning.</p>
+      
+  
+  
+  
+  <h3>Step 6: Govern suppressions &amp; prevent silent bypasses</h3>
+      <p><b>What:</b> Discourage/lint against inline <code>// NOSONAR</code> comments (or require security/lead approval in <code>CODEOWNERS</code> reviews). Prefer Sonar's audited <b>Accept / False Positive</b> workflow with written justification and expiration. <b>Why:</b> Monthly review of newly suppressed findings catches gate-gaming immediately.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Sustainable zero-new-debt delivery, faster MR triage and visibly shrinking security risk across every squad-owned surface.</p><p><b>What it does not:</b> SonarQube SAST alone does <b>not</b> catch vulnerable npm packages (use <b>SCA</b>), committed secrets across git history (use <b>secret scanning</b>), or runtime authz bugs (use <b>DAST/tests</b>).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Layered security: SAST + SCA + Secret Detection + DAST</h3><p>Treat <b>SonarQube Quality Gates</b> as part of a <b>layered defense</b>: <b>SAST</b> (Sonar) + <b>SCA</b> (npm CVEs / Trivy / Dependabot) + <b>Secret Scanning</b> (Gitleaks/GitLab) + <b>CSP/runtime protections</b>.</p><h3>Handling leaked frontend secrets (rotate first, purge second)</h3><p>Never let <b>one giant unowned repo project</b> dump 2,000 findings on everyone — split by squad-owned surface so each lead sees <em>only</em> their own clean dashboard.</p><h3>Rolling out a Quality Gate across 5 squads</h3><ul><li><b>Week 1–2: Observe + tune.</b> Map <code>CODEOWNERS</code>, tune noisy exclusions, fix obvious false positives.</li><li><b>Week 3: Enforce New Code.</b> Block MRs only on <em>new</em> vulnerabilities, hotspots, bugs and coverage.</li><li><b>Ongoing: SLA burn-down.</b> Close pre-existing Critical/High findings systematically &amp; audit suppressions.</li></ul><h3>Tuning <code>coverage.exclusions</code> vs <code>sonar.exclusions</code> for security</h3><p>Track <b>trend lines</b> in engineering reviews: <code>New Code gate pass rate</code>, <code>Mean Time to Remediate (MTTR)</code> for High/Critical, and <code>count of open suppressions</code>.</p><h3>Running weekly squad burn-down dashboards</h3><p>When rotating an exposed hardcoded secret found by Sonar, <b>deleting the line is NOT enough</b> — revoke/rotate the secret immediately because it lives in Git history!</p>
+  <h4>SonarQube governance model</h4><div class="scroll" tabindex="0" role="region" aria-label="SonarQube governance model"><table>
+  <thead><tr><th scope="col">Pillar</th><th scope="col">Standard</th></tr></thead>
+  <tbody><tr><th scope="row">Gate scope</th><td>Blocking on <b>New Code</b> (<code>0</code> new Vulns/Bugs, <code>100%</code> Hotspots reviewed, <code>≥80%</code> new coverage)</td></tr><tr><th scope="row">Ownership</th><td>Per-surface Sonar project / tags mapped 1:1 to <code>CODEOWNERS</code> squads</td></tr><tr><th scope="row">Triage SLA</th><td>Critical/Blocker 72h, High 7–14d, Medium 30d</td></tr><tr><th scope="row">Exceptions</th><td>Block casual <code>// NOSONAR</code>; audited <em>Accepted Risk</em> with justification &amp; review date</td></tr><tr><th scope="row">Coverage gap</th><td>Pair Sonar SAST with SCA (npm CVEs) &amp; secret scanning (rotate exposed keys!)</td></tr></tbody></table></div>
+  <p>High adoption comes from <b>high signal + low friction</b>: clean exclusions + MR inline comments + blocking only on New Code.</p>
+  
+  <h3>Non-negotiable secret rule</h3><ul><li><b>If Sonar catches a committed token.</b> 1. <b>Revoke &amp; rotate</b> immediately, 2. Move to env/vault, 3. Add secret scanning — deleting the line alone leaves it in Git history!</li></ul>
+  <h3>What to measure</h3><ul><li><b>KPIs:</b> <code>0</code> overdue Critical/High findings, <code>100%</code> New Code hotspot review rate, declining <code>NOSONAR</code> count.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> findings = [
+  { sev: <span class="s">'CRITICAL'</span>, ageDays: <span class="n">5</span>, sla: <span class="n">3</span> },
+  { sev: <span class="s">'HIGH'</span>, ageDays: <span class="n">4</span>, sla: <span class="n">14</span> },
+  { sev: <span class="s">'MEDIUM'</span>, ageDays: <span class="n">10</span>, sla: <span class="n">30</span> }
+];
+console.<span class="f">log</span>(<span class="s">'Breached SLA:'</span>, findings.<span class="f">filter</span>(f =&gt; f.ageDays &gt; f.sla).<span class="f">map</span>(f =&gt; f.sev));</code></pre></div><p><b>You should see:</b> <code>Breached SLA: [ 'CRITICAL' ]</code> — surface SLA breaches clearly per squad instead of arguing over raw counts!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers combine <b>Clean as You Code</b> (preventing team revolt), clear <b>Vulnerability vs Hotspot</b> triage, <b><code>CODEOWNERS</code> squad accountability</b>, <b>SLA burn-down</b>, <b>suppression audits</b>, and <b>SAST+SCA+secret-scanning</b> layering.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://docs.sonarsource.com/sonarqube-server/latest/user-guide/clean-as-you-code/" target="_blank" rel="noopener noreferrer">SonarQube Docs: Quality Gates &amp; Clean as You Code</a></li><li><a href="https://docs.sonarsource.com/sonarqube-server/latest/user-guide/security-hotspots/" target="_blank" rel="noopener noreferrer">SonarQube Docs: Security Hotspots vs Vulnerabilities</a></li><li><a href="https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/" target="_blank" rel="noopener noreferrer">GitLab Docs: Merge Request Pipelines &amp; External Status Checks</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Also configure a Clean-as-You-Code gate policy directly inside SonarQube:</p><div class="block code"><div class="codebar"><span>YAML</span><span class="what">1 of 2: Blocking SonarQube Quality Gate job in GitLab CI</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c"># .gitlab-ci.yml — SonarQube Quality Gate blocking MR merges</span>
+<span class="a">sonarqube-check</span>:
+  <span class="a">stage</span>: quality
+  <span class="a">image</span>: sonarsource/sonar-scanner-cli:<span class="n">11</span>
+  <span class="a">variables</span>:
+    <span class="a">GIT_DEPTH</span>: <span class="s">&quot;0&quot;</span> <span class="c"># full history needed for New Code blame &amp; leak detection!</span>
+  <span class="a">needs</span>:
+    - <span class="a">job</span>: unit-tests
+      <span class="a">artifacts</span>: <span class="n">true</span> <span class="c"># passes coverage/lcov.info</span>
+  <span class="a">script</span>:
+    - sonar-scanner
+      -Dsonar.projectKey=mfe-checkout
+      -Dsonar.qualitygate.wait=<span class="n">true</span>          <span class="c"># fail CI job if gate fails!</span>
+      -Dsonar.qualitygate.timeout=<span class="n">300</span>
+      -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+      -Dsonar.coverage.exclusions=<span class="s">&quot;**/*.test.*,**/*.stories.*,**/generated/**&quot;</span>
+  <span class="a">rules</span>:
+    - <span class="a">if</span>: $CI_PIPELINE_SOURCE == <span class="s">&quot;merge_request_event&quot;</span>
+    - <span class="a">if</span>: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH</code></pre></div>
+    
+    <div class="notes"><p><code>GIT_DEPTH: '0'</code> gives SonarQube full Git blame history — required for accurate <b>New Code</b> attribution!</p><p><code>-Dsonar.qualitygate.wait=true</code> pauses the CI job until Sonar finishes server-side analysis and exits non-zero if the Quality Gate fails.</p><p><code>needs: [{ job: unit-tests, artifacts: true }]</code> guarantees <code>coverage/lcov.info</code> is present before scanning.</p><p><code>sonar.coverage.exclusions</code> keeps security scanning active on test helpers/mocks while excluding them from coverage %.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Recommended New Code Quality Gate conditions</span><button data-copy>Copy</button></div><pre tabindex="0"><code>New Vulnerabilities / Issues (High/Blocker): = 0
+New Security Hotspots Reviewed:             = 100%
+New Code Coverage:                          &gt;= 80%
+New Duplicated Lines:                       &lt;= 3%</code></pre></div>
+    
+    <div class="notes"><p>Focuses enforcement strictly on <b>lines changed in the MR</b> while existing debt burns down via sprint SLAs.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/sonarqube-quality-gates-security">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix New Code detection returning wrong lines</h4><p><b>Task:</b> SonarQube fails to attribute New Code lines properly in GitLab CI (uses default shallow clone). What variable fixes it?</p>
+      <details><summary>Show a hint</summary><p>Git clone depth.</p></details><details><summary>Show the answer</summary><p><code>GIT_DEPTH: '0'</code> so Sonar has full Git blame history.</p></details></div><div class="exercise"><h4>Exercise 2: Vulnerability vs Security Hotspot</h4><p><b>Task:</b> Classify: (a) unsanitised <code>dangerouslySetInnerHTML={userBio}</code>, (b) <code>window.addEventListener('message', handler)</code>.</p>
+      <details><summary>Show a hint</summary><p>Confirmed exploit vs needs human check.</p></details><details><summary>Show the answer</summary><p>(a) <b>Vulnerability</b> (confirmed XSS sink — fix immediately). (b) <b>Security Hotspot</b> (review whether <code>event.origin</code> is validated strictly).</p></details></div><div class="exercise"><h4>Exercise 3: Why <code>sonar.qualitygate.wait=true</code> matters</h4><p><b>Task:</b> What happens if you run <code>sonar-scanner</code> <em>without</em> <code>qualitygate.wait=true</code>?</p>
+      <details><summary>Show a hint</summary><p>Does the CI job wait for the result?</p></details><details><summary>Show the answer</summary><p><code>sonar-scanner</code> exits <code>0</code> immediately after uploading — the MR stays green even when the Quality Gate <b>fails</b> on the server!</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Block MRs on all 400 legacy findings on day 1.</p><p><b>Reality:</b> Instantly kills trust and triggers <code>NOSONAR</code> abuse — enforce <b>New Code</b> first, burn down legacy via SLAs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>sonar-scanner</code> automatically fails CI when the Quality Gate fails.</p><p><b>Reality:</b> Only when <b><code>-Dsonar.qualitygate.wait=true</code></b> is set!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Security Hotspots are the same as Vulnerabilities.</p><p><b>Reality:</b> Vulnerabilities are confirmed flaws; Hotspots require <b>manual human review</b> (<em>Safe</em> vs <em>Fix</em>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Deleting a hardcoded API key caught by Sonar closes the risk.</p><p><b>Reality:</b> It lives forever in Git history — <b>revoke and rotate immediately</b>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> SonarQube replaces dependency scanning and secret scanning.</p><p><b>Reality:</b> Sonar is <b>SAST</b>; layer it with <b>SCA</b> (npm CVEs) and secret scanning.</p></div><h3>Mistakes to avoid</h3><ul><li>Leaving GitLab's default shallow clone (<code>GIT_DEPTH: 20</code>) instead of <code>GIT_DEPTH: '0'</code>.</li><li>Omitting <code>-Dsonar.qualitygate.wait=true</code>, turning the job into a toothless green badge.</li><li>Bulk-marking Security Hotspots as 'Safe' without reviewing origin checks/regexes.</li><li>Ignoring <code>// NOSONAR</code> additions creeping into PR diffs.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>To enforce SonarQube Quality Gates without stalling squads, I roll out Clean as You Code in two steps: first map every micro-frontend surface to a squad owner via CODEOWNERS and run one to two weeks in observe mode to clean up noisy exclusions. Then I enable a blocking New Code Quality Gate with GIT_DEPTH 0, MR decoration, and sonar.qualitygate.wait set to true — requiring zero new vulnerabilities, 100 percent of new Security Hotspots reviewed, and 80 percent new coverage. Pre-existing findings burn down under severity-tiered SLAs, casual NOSONAR comments require audit/approval, and I pair Sonar SAST with SCA dependency scanning and secret detection.</p><p>When Sonar catches a committed secret in frontend code, deleting the line is never enough — I revoke and rotate it immediately because it remains in Git history, then add pre-commit/CI secret scanning.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between a Vulnerability and a Security Hotspot?</summary><p>Vulnerability is a confirmed exploitable flaw (fix immediately); Hotspot is security-sensitive code requiring manual review to classify as Safe or Fix.</p></details><details><summary>Why set <code>GIT_DEPTH: '0'</code> in GitLab CI?</summary><p>SonarQube needs full Git blame history to calculate New Code attribution accurately.</p></details><details><summary>What if you omit <code>sonar.qualitygate.wait=true</code>?</summary><p>The scanner uploads and exits 0 before the server computes the gate — CI turns green even on a failed Quality Gate.</p></details><details><summary>How do you prevent <code>// NOSONAR</code> abuse?</summary><p>Flag new <code>NOSONAR</code> lines in CI/CODEOWNERS review and use Sonar's audited Accepted Risk workflow with justification and expiry.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which flag makes <code>sonar-scanner</code> actually fail the CI job on a failed gate?</summary><h4>Answer</h4><p><code>-Dsonar.qualitygate.wait=true</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why set <code>GIT_DEPTH: '0'</code> for SonarQube in GitLab CI?</summary><h4>Answer</h4><p>Full Git history is needed for accurate <b>New Code</b> blame attribution.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why enforce Quality Gates on New Code first instead of all legacy issues?</summary><h4>Answer</h4><p>Stops new debt immediately without stalling unrelated MRs or driving <code>NOSONAR</code> abuse.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does deleting a committed secret fix the finding?</summary><h4>Answer</h4><p>No — you must <b>revoke/rotate</b> it because it remains in Git history.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Name two security layers SonarQube SAST does <em>not</em> replace.</summary><h4>Answer</h4><p><b>SCA</b> (vulnerable npm packages) and <b>secret scanning</b> / <b>DAST</b>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Who should own remediation of findings in a multi-MFE repo?</summary><h4>Answer</h4><p>The explicit squad mapped to that surface (<code>CODEOWNERS</code> / per-surface project key).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Enforce <b>Clean as You Code (New Code)</b> first; burn down legacy findings by <b>SLA</b>.</li><li>Always pass <b><code>GIT_DEPTH: '0'</code></b> and <b><code>-Dsonar.qualitygate.wait=true</code></b> in GitLab CI.</li><li>Separate <b>Vulnerabilities</b> (fix now) from <b>Security Hotspots</b> (human review required).</li><li>Audit <b><code>NOSONAR</code></b>, map <b><code>CODEOWNERS</code></b>, and pair SAST with <b>SCA + secret scanning</b>.</li><li>Revoke/rotate any committed secret immediately — deleting the line isn't enough.</li><li>Tune noisy exclusions during week 1–2 observe mode before turning on blocking gates.</li></ul><p><b>The one rule to remember:</b> Block new risk on day one, burn down old risk by SLA, and make every exception signed and visible.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/security-basics.html">Web security basics: HTTPS, XSS, CSRF and never trusting the client</a> <span class="tag Easy">Easy</span></li><li><a href="../js/vitest-sonarqube-coverage.html">Vitest shows 86% coverage, SonarQube shows 0% (then 61%): make coverage numbers trustworthy</a> <span class="tag Hard">Hard</span></li><li><a href="../js/gitlab-ci-mfe-pipeline.html">Design a fast, trustworthy GitLab CI pipeline for a micro-frontend repository</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/testing-and-quality">Testing and quality</a><a class="tag" href="../../index.html#/concepts/staff-skills-and-leadership">Staff skills and leadership</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/sonarqube-quality-gates-security">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/playwright-gitlab-ci.html"><small>Previous</small>Playwright in GitLab CI: sharding, blob-report merging, browser images and trace artifacts</a><a class="next" href="../js/gitlab-ci-mfe-pipeline.html"><small>Next</small>Design a fast, trustworthy GitLab CI pipeline for a micro-frontend repository</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

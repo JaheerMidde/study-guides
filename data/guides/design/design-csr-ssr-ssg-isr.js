@@ -5,8 +5,9 @@ registerGuide("design-csr-ssr-ssg-isr", {
   level: "Easy",
   title: "CSR, SSR, SSG and ISR: what each one is and when to pick it",
   concepts: ["architecture", "rendering", "seo", "performance"],
-  goal: "You will be able to pick **CSR, SSR, SSG, or ISR** confidently for **any real product page** — comparing **where & when HTML is built**, **TTFB vs LCP vs SEO vs CDN caching vs server cost**, and **hybrid per-route mixing** (the modern reality in Next.js/Remix/Astro).",
-  expects: "Foundational Easy frontend system design question. Interviewers expect clear trade-offs — NOT *'SSR is always best'*. Know **when plain CSR wins** (internal dashboards behind login), **when SSG wins** (docs/blogs), **when ISR wins** (100k catalog pages), and **when SSR + Streaming wins** (personalized SEO / live stock+prices).",
+  goal: "You will be able to choose CSR, SSR, SSG, or ISR for any real product page — comparing where and when HTML is built, TTFB, LCP, SEO, CDN caching, server cost, and hybrid per-route mixing. The running example is a retail storefront at `store.example` with docs, 250k product pages, checkout, and an admin panel.",
+  verified: "2026-12-20",
+  expects: "This is a system-design trade-off filter. A weak answer assumes 'SSR is always best' or tries to force one mode across an entire site. A strong candidate picks the cheapest mode meeting freshness and SEO needs per route, catches SSG build-time explosion on huge catalogs, protects personalized SSR with `private, no-store`, and keeps live authoritative price checks at checkout.",
   ask: [
     "Compare **CSR, SSR, SSG, and ISR** in one clean table (when HTML is built, freshness, TTFB, SEO).",
     "When is plain **CSR** actually the *best* choice?",
@@ -16,16 +17,18 @@ registerGuide("design-csr-ssr-ssg-isr", {
   words: [
     ["**CSR** (Client-Side Rendering)", "Server sends an almost empty `<div id='root'></div>` + JS bundle; browser downloads JS, fetches data, and renders HTML on the client."],
     ["**SSR** (Server-Side Rendering)", "Server renders full HTML **fresh on every HTTP request**, then browser **hydrates** JS handlers on top."],
-    ["**SSG** (Static Site Generation)", "HTML is pre-built **once at build time** (`next build`) and served instantaneously from CDN edge (`Cache-Control`!)."],
+    ["**SSG** (Static Site Generation)", "HTML is pre-built **once at build time** (`next build`) and served instantaneously from CDN edge (`Cache-Control`)."],
     ["**ISR** (Incremental Static Regeneration)", "Static HTML served from CDN **plus** background regeneration **after a TTL or on-demand `revalidateTag`** — scales to millions of pages."],
     ["Hydration", "React attaching event listeners & internal state onto already-painted SSR/SSG HTML (note: mismatch causes warnings/re-render)."],
     ["**TTFB** (Time To First Byte)", "Fastest on **SSG/ISR** (edge CDN), slower on **SSR** (server computes HTML per request — improved via Streaming)."],
     ["Stale-while-revalidate", "ISR's secret sauce: serves cached HTML in `15 ms` immediately while rebuilding updated HTML quietly in the background."],
     ["On-demand revalidation", "Triggering `revalidatePath` / `revalidateTag` via webhook the instant a CMS editor publishes or a price changes."],
-    ["Streaming SSR", "Flushing the page shell & hero HTML immediately while slow sections (reviews/recommendations) stream in inside `<Suspense>`!"],
+    ["Streaming SSR", "Flushing the page shell & hero HTML immediately while slow sections (reviews/recommendations) stream in inside `<Suspense>`."],
     ["Per-route / hybrid rendering", "Using **SSG** for `/about`, **ISR** for `/products/[slug]`, **SSR** for `/checkout`, and **CSR** for `/admin` inside **one app**."],
-    ["Personalized cache leak risk", "Never cache **SSR personalized HTML** (user cart/email) at a public CDN — use `Cache-Control: private, no-store`!"],
-    ["Build-time explosion", "Pre-generating 500,000 SSG pages takes hours per deploy — ISR builds only hot/requested pages lazily."]
+    ["Personalized cache leak risk", "Never cache **SSR personalized HTML** (user cart/email) at a public CDN — use `Cache-Control: private, no-store`."],
+    ["Build-time explosion", "Pre-generating 500,000 SSG pages takes hours per deploy — ISR builds only hot/requested pages lazily."],
+    ["SEO (Search Engine Optimization)", "Making page content readable and fast to index for search engines and social link previews."],
+    ["LCP (Largest Contentful Paint)", "Core Web Vital measuring when the main above-the-fold hero content finishes rendering (Good: `≤ 2.5 s`)."]
   ],
   like: [
     "Four ways to run a restaurant kitchen",
@@ -150,10 +153,10 @@ registerGuide("design-csr-ssr-ssg-isr", {
     }
   },
   staff: [
-    "**Double-data cost in SSR:** when you SSR HTML *and* serialize the initial JSON payload inside `<script>` for hydration, large props **double the HTML size**. Only pass fields the client actually needs (or use RSC).",
-    "**Watch stale-price risk in ISR on checkout:** serve product descriptions/images via **ISR**, yet **always fetch authoritative live price & stock** dynamically on checkout/add-to-cart.",
-    "**Don't forget 'Hybrid Islands' (Astro / React Server Components):** keeping non-interactive chrome zero-JS slashes hydration cost dramatically on top of SSG/ISR/SSR.",
-    "**Never publicly cache SSR with cookies/auth.** Personalized routes require `Cache-Control: private, no-store`."
+    "**Trade-off: double-data cost in SSR hydration.** On `store.example`, rendering HTML and also serializing initial props inside `<script>` doubles payload size when oversized objects leak through — pass only fields the client needs or use Server Components.",
+    "**Failure mode: stale prices on ISR product pages.** Serve descriptions and images via ISR, trigger `revalidateTag` on CMS changes, and always validate authoritative live price and inventory server-side during checkout.",
+    "**Hybrid Islands and RSC:** keeping static chrome zero-JS cuts hydration cost on top of SSG, ISR, or SSR.",
+    "**Security boundary:** never publicly CDN-cache personalized SSR responses carrying cookies or auth — enforce `Cache-Control: private, no-store`."
   ],
   deeper: {
     titles: [
@@ -170,7 +173,7 @@ registerGuide("design-csr-ssr-ssg-isr", {
     points: [
       ["`/pricing` & `/docs`", "**SSG** (rarely changes, public, instant CDN)."],
       ["`/products/[slug]` (100k SKUs)", "**ISR** (on-demand `revalidateTag` + live stock slot)."],
-      ["`/checkout` & `/admin`", "**SSR** (`private, no-store`) for checkout; **CSR** for internal `/admin`!"]
+      ["`/checkout` & `/admin`", "**SSR** (`private, no-store`) for checkout; **CSR** for internal `/admin`."]
     ]
   },
   senior: {
@@ -194,12 +197,12 @@ registerGuide("design-csr-ssr-ssg-isr", {
       ]
     ],
     measure: [
-      "**Track per route:** TTFB, LCP, HTML size, CDN cache hit ratio (SSG/ISR should hit `> 95%`!), and server CPU cost."
+      "**Track per route:** TTFB, LCP, HTML size, CDN cache hit ratio (SSG/ISR should hit `> 95%`), and server CPU cost."
     ],
     code: {
       lang: "text",
       src: "/docs           -> SSG (CDN forever, rebuild on git push)\n/products/:slug -> ISR (s-maxage + revalidateTag on CMS update)\n/checkout       -> SSR (Cache-Control: private, no-store)\n/admin          -> CSR (static shell behind auth)",
-      see: "Hybrid per-route strategy inside one single platform!"
+      see: "Hybrid per-route strategy inside one single platform."
     },
     add: "Senior engineers **mix all 4 modes per route**, highlight **build-time explosion (`42 min` SSG vs `5s` ISR)**, protect **personalized SSR with `private, no-store`**, catch **hydration double-payload bloat**, and keep **live authoritative checks** on prices/inventory."
   },
@@ -239,16 +242,17 @@ export const ROUTE_STRATEGY = {
     ]
   },
   demo: {
+    read: "Before flipping the route flags for `store.example`, predict which rendering mode gives the fastest safe TTFB for a public 250k-product catalog vs logged-in checkout.",
     controls: [
       { id: "seo", label: "Needs SEO / link previews? (1=yes, 0=login-only)", min: 0, max: 1, value: 1 },
       { id: "personal", label: "Personalized per user? (1=yes, 0=same for all)", min: 0, max: 1, value: 0 },
       { id: "huge", label: "Huge catalog / frequent CMS edits? (1=yes, 0=small static)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.seo) return "Recommended: <b>CSR</b> (cheap static hosting, great interactivity, zero SSR hydration overhead!).";
-      if (v.personal) return "Recommended: <b>SSR (+ Streaming)</b> with <code>Cache-Control: private, no-store</code>!";
-      if (v.huge) return "Recommended: <b>ISR</b> (fast CDN edge + lazy/on-demand <code>revalidateTag</code> refresh!).";
-      return "Recommended: <b>SSG</b> (fastest TTFB, cheapest hosting, 100% CDN cached!).";
+      if (!v.seo) return "Recommended: <b>CSR</b> (cheap static hosting, great interactivity, zero SSR hydration overhead).";
+      if (v.personal) return "Recommended: <b>SSR (+ Streaming)</b> with <code>Cache-Control: private, no-store</code>.";
+      if (v.huge) return "Recommended: <b>ISR</b> (fast CDN edge + lazy/on-demand <code>revalidateTag</code> refresh).";
+      return "Recommended: <b>SSG</b> (fastest TTFB, cheapest hosting, 100% CDN cached).";
     }
   },
   exercises: [
@@ -284,7 +288,7 @@ export const ROUTE_STRATEGY = {
     "Passing huge unused JSON props into SSR hydration state (doubles HTML size).",
     "Using SSR for a simple internal admin SPA that needs zero SEO."
   ],
-  say: "CSR, SSR, SSG and ISR differ on when and where HTML is built. CSR renders in the browser — slower initial LCP and weaker SEO, yet cheap and ideal for logged-in apps like admin tools or IDEs. SSG builds HTML once at deploy time for the fastest, cheapest CDN TTFB — great for docs and marketing, though build times explode on 500k-page catalogs. ISR bridges both by serving static HTML from the CDN and regenerating lazily in the background on a TTL or on-demand revalidateTag webhook. SSR builds fresh HTML per request for live or personalized pages, trading server CPU and TTFB (softened with Suspense streaming) and requiring Cache-Control: private, no-store so CDNs never leak user data. In practice I mix all four per route inside one app.",
+  say: "On `store.example`, I pick rendering per route by when HTML is built. Docs use SSG (built once, fastest CDN TTFB). The 250k product catalog uses ISR — static CDN speed with lazy builds and `revalidateTag` webhooks, avoiding 40-minute SSG deploys. Checkout uses SSR with streaming and `Cache-Control: private, no-store` so CDNs never leak user HTML. The private admin panel uses plain CSR — zero SEO need, cheap hosting, and no hydration complexity.",
   follow: [
     "With modern React Server Components and Islands architectures, we also minimize the double-payload cost of SSR hydration by keeping static markup server-only so it never ships duplicate JS or JSON to the browser.",
     ["Why does **ISR** beat pure **SSG** for a 250k-product catalog?", "Pre-building all 250k pages makes deploys take 20–40 minutes; ISR generates pages lazily on demand or for hot SKUs only, refreshing via TTL or webhooks."],
@@ -293,14 +297,14 @@ export const ROUTE_STRATEGY = {
     ["When is **CSR** still the right choice?", "Logged-in, highly interactive internal apps or editors where SEO and link previews aren't needed."]
   ],
   check: [
-    ["Which rendering mode builds HTML **once at build time**?", "**SSG** (Static Site Generation)."],
-    ["Which rendering mode gives **CDN speed** for a 500,000-product catalog without 40-minute builds?", "**ISR** (Incremental Static Regeneration)."]
+    ["Why does choosing pure SSG fail for `store.example`'s 250,000 product pages, and how does ISR fix it?", "Pre-building all 250k pages turns every deploy into a 20–40 minute build; ISR builds lazily on demand and refreshes via TTL or `revalidateTag` webhooks."],
+    ["What breaks if you put `Cache-Control: public, s-maxage=300` on `store.example/checkout`?", "A shared CDN caches User A's personalized cart or PII HTML and serves it straight to User B; always use `private, no-store`."]
   ],
   quiz: [
-    ["Which `Cache-Control` value protects **personalized SSR** routes from CDN cross-user leaks?", "`private, no-store`."],
-    ["Which mode is ideal for an internal HR admin tool behind SSO login?", "**CSR**."],
-    ["How does an editor refresh an ISR page immediately after editing CMS copy?", "**On-demand revalidation** (`revalidateTag` / `revalidatePath` webhook)."],
-    ["What happens if you serialize huge unused objects during SSR hydration?", "Bloats initial HTML (and can double total page transfer size)."]
+    ["Why can SSR actually have worse TTFB than SSG on `store.example`?", "SSR executes server rendering and database queries on every single request instead of returning pre-built HTML from a nearby CDN edge."],
+    ["How do you prevent a stale-price checkout bug when product pages use ISR with a 1-hour TTL?", "Trigger on-demand `revalidateTag` when prices change and always fetch/validate the authoritative live price server-side inside checkout."],
+    ["When should you choose plain CSR over SSR for a route on `store.example`?", "For private, authenticated tools like `/admin` that need no SEO or link previews — CSR keeps hosting cheap and avoids hydration complexity."],
+    ["What goes wrong if an SSR page serializes oversized unused database records into its hydration script?", "HTML payload size balloons (sometimes doubling transfer cost) and slows parsing and hydration on phones."]
   ],
   keys: [
     "**SSG** = build once (docs); **ISR** = CDN + lazy/webhook refresh (huge catalogs).",

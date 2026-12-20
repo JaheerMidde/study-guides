@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tell me about a cross-team dependency that was blocking you · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/beh-cross-team-dependency">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/behavioural">Behavioural</a></li><li aria-current="page">beh-cross-team-dependency</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">beh-cross-team-dependency</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/behavioural">behavioural</a><a class="tag chip concept-chip" href="../../index.html#/tag/leadership">leadership</a><a class="tag chip concept-chip" href="../../index.html#/tag/planning">planning</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a></p>
+  <h1>Tell me about a cross-team dependency that was blocking you</h1>
+  <p class="lede">You will be able to show <b>proactive, low-friction cross-team execution</b> when blocked by another squad — <b>decoupling early with agreed API contracts + MSW mocks, pitching shared value (never just complaining), keeping lightweight weekly checkpoints, stepping in to unblock pragmatically, and escalating <em>priorities</em> only when needed.</b></p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Tell me about a time a <b>cross-team dependency</b> was <b>blocking your project</b>.</li><li>How do you <b>keep your frontend team moving</b> while waiting on a <b>backend / design / platform team</b>?</li><li>When and how do you <b>escalate</b> a stalled dependency?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Ownership &amp; collaboration test. Interviewers immediately penalize candidates who say <em>'We were blocked so we just waited 3 weeks.'</em> Strong answers show <b>bias for action</b> (contract-first mocking, vertical slice), <b>empathy for the other team's roadmap</b>, <b>willingness to contribute a PR</b>, and <b>transparent shared milestones</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Contract-first decoupling</dt><dd>Agreeing on the <b>OpenAPI/JSON schema early</b> so frontend builds against <b>typed MSW mocks</b> in parallel — zero idle waiting.</dd></div><div><dt>Unblock vs Wait mindset</dt><dd>Never sit passively in <code>'BLOCKED'</code> status — actively ship UI, tests, error states, and flags behind the agreed contract.</dd></div><div><dt>Offer to help / PR</dt><dd>Asking <em>'Can I write the tiny endpoint / doc / test PR if you review it?'</em> — fastest blocker-breaker in engineering.</dd></div><div><dt>Mutual incentive framing</dt><dd>Understanding the blocking team's OKRs so you align <b>shared win &amp; exact scope</b> (trimming your ask to the smallest endpoint).</dd></div><div><dt>Minimal ask (MVP contract)</dt><dd>Cutting a giant 10-field wishlist down to <b>1 tiny read-only endpoint</b> the other team can finish in 2 days instead of 2 weeks.</dd></div><div><dt>Shared milestone &amp; Slack sync</dt><dd>One short shared thread/checkpoint (with named DRIs on <b>both</b> teams) — zero surprise Week-5 surprises.</dd></div><div><dt>Integration buffer</dt><dd>Scheduling <b>real-endpoint swap early</b> (never the afternoon before launch) so contract mismatches surface with room to spare.</dd></div><div><dt>Feature-flag fallback</dt><dd>Keeping the dependent widget behind a <b>flag / graceful degraded UI</b> so the core launch still ships if Team B slips.</dd></div><div><dt>Escalate <em>priorities</em>, not <em>people</em></dt><dd>Bringing <b>both EMs/PMs</b> together calmly with exact impact + 2 options (<em>'Need X by Tue or we ship w/o Y'</em>).</dd></div><div><dt>DRI (Directly Responsible Individual)</dt><dd>Naming <b>1 exact owner</b> on each side (not <code>'Team Backend'</code>) so asks never bounce into a void.</dd></div><div><dt>Paper trail (written contract)</dt><dd>Confirming agreed schema, error codes, and target date in <b>1 short doc/ticket</b> — kills memory drift.</dd></div><div><dt>Respect their constraints</dt><dd>Remembering the other team isn't ignoring you for fun — they have their own deadlines &amp; on-call fires.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Building a house while waiting for the city to connect the water main</h4><p>Don't leave the carpenters sitting in the driveway for 3 weeks — <b>use a temporary tank and keep framing the walls.</b></p>
+    <ul><li><b>Contract + MSW mock</b> Agreeing on the <b>exact pipe diameter (<code>OpenAPI</code>)</b> so you finish plumbing &amp; testing <b>in parallel</b>.</li><li><b>Minimal ask / help PR</b> Asking only for the <b>1 main valve today</b> (not landscaping) — or helping dig the trench if they review.</li><li><b>Feature-flag fallback</b> Ready to <b>open the living room</b> on time even if the backyard fountain arrives a week later.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Understand their constraint (<code>1:1</code>):</b> chat w/ their DRI — <b>shrink your ask</b> to the smallest MVP contract.<small>Never sit idle.</small></div><div><b>2</b> <b>Lock contract &amp; decouple:</b> write <b>OpenAPI/JSON schema</b> + build UI, error states &amp; tests against <b>MSW mocks</b> in parallel (<b>never idle</b>)<small>Contract + MSW</small></div><div><b>3</b> <b>Offer pragmatic leverage:</b> <em>'Want me to draft the PR / test / config while you review?'</em> + <b>1 short weekly sync</b><small>Shrink the ask</small></div><div><b>4</b> <b>De-risk launch:</b> integrate real API <b>early</b> + put dependent slice behind a <b>feature flag</b> (graceful launch fallback)<small>Offer a helper PR</small></div><div><b>5</b> <b>Escalate <em>only</em> if stalled:</b> calm <b>EM/PM priority trade-off</b> (<em>both sides in the room</em>) → <b>shipped cleanly, strong relationship.</b><small>Flag fallback</small></div></div>
+    <figcaption><b>Never stay passively blocked</b> — <b>agree on the contract, mock in parallel, shrink the ask, offer to help directly, gate with a flag, and escalate <em>priorities</em> calmly only when stuck.</b></figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When a candidate answers <em>'Backend was behind, so our Jira ticket stayed Blocked for 3 weeks until they finished'</em>, interviewers quietly mark <b>low ownership</b>. Strong engineers <b>refuse passive waiting</b> — they treat cross-team dependencies as a <b>joint engineering &amp; planning problem</b>.</p><p><b>Do 4 smart moves immediately:</b> <b>(1) Shrink the ask</b> — walk over to the blocking team's DRI, ask about <em>their</em> constraints, and pare your wishlist down to the <b>smallest MVP endpoint</b> they can actually deliver. <b>(2) Agree on the contract first</b> (OpenAPI / JSON / error codes in writing) and build your entire UI, loading/empty/error states, and RTL tests in parallel with <b>typed MSW mocks</b>. <b>(3) Offer to cross the fence</b> — sometimes offering <em>'I can open the PR if you review it'</em> cuts a 3-week wait down to 2 days. <b>(4) Add a launch fallback</b> (feature flag / partial launch) and <b>swap off mocks early</b> before launch week.</p><p><b>When it still slips despite good-faith partnership</b>, <b>escalate priorities — never people.</b> Put both EMs/PMs together with the exact impact and 2 crisp options (<em>'If Endpoint X ships after May 10, Option A launches core flow behind a flag; Option B slips pilot 1 week'</em>). Close your story showing <b>both shipped results and healthy cross-team trust</b>.</p><h3>Step 1: Find <b>1 named DRI</b> on the blocking team (never <code>'Team X'</code>)</h3>
+      <p><b>What:</b> Ask warmly about their current sprint/on-call constraints so you understand <em>why</em> it's blocked — not just demanding dates. <b>Why:</b> Turns cold ticket-pinging into real human problem-solving.</p>
+      
+  
+  
+  
+  <h3>Step 2: <b>Shrink the ask</b> to the smallest MVP contract</h3>
+      <p><b>What:</b> Drop nice-to-have fields, batch filters, or V2 sorting — agree on <b>exact request, response, error codes &amp; target date</b> in writing (<code>OpenAPI</code> / doc). <b>Why:</b> A 2-day endpoint gets scheduled fast; a 3-week wishlist gets pushed to Q4.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare a <b>bloated blocking ask</b> vs a <b>shrunk MVP contract</b> teams actually approve fast:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> shrinkAsk = fields =&gt; ({ requested: fields.length, fastPath: fields.<span class="f">slice</span>(<span class="n">0</span>, <span class="n">3</span>) });
+console.<span class="f">log</span>(<span class="s">'shrunk:'</span>, <span class="f">shrinkAsk</span>([<span class="s">'id'</span>, <span class="s">'title'</span>, <span class="s">'price'</span>, <span class="s">'analytics'</span>, <span class="s">'recs'</span>, <span class="s">'history'</span>, <span class="s">'badges'</span>, <span class="s">'abScore'</span>]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">shrunk: { requested: 8, fastPath: [ 'id', 'title', 'price' ] }</pre><p>Trimming 8 wishlist fields down to the <b>3 launch-critical fields</b> turns a 3-week block into a <b>2-day endpoint</b>.</p></div>
+  <p><b>Trade-off:</b> Document the remaining 5 fields cleanly as a V2 Fast-Follow.</p><h3>Step 3: <b>Decouple &amp; build in parallel</b> (<code>MSW</code> mocks)</h3>
+      <p><b>What:</b> Build full UI, loading/empty/<code>500</code>/<code>401</code> states, a11y, and RTL tests against <b>typed MSW handlers</b> matching the agreed contract. <b>Why:</b> Keeps your team moving at 100% velocity instead of sitting idle.</p>
+      
+  
+  
+  
+  <h4>Passive blocking vs Proactive Staff unblocking</h4><div class="scroll" tabindex="0" role="region" aria-label="Passive blocking vs Proactive Staff unblocking"><table>
+  <thead><tr><th scope="col">Passive ('Blocked') ❌</th><th scope="col"><b>Proactive Unblocking ✅</b></th></tr></thead>
+  <tbody><tr><th scope="row">Leave ticket <code>'Blocked'</code> in Jira for 3 wks</th><td><b>Contract-first</b> + build UI against <b>typed MSW mocks</b></td></tr><tr><th scope="row">Send giant 10-feature API wishlist</th><td><b>Shrink ask</b> to smallest 2-day MVP endpoint</td></tr><tr><th scope="row">Ping <code>#backend</code> vaguely every Friday</th><td>Name <b>1 DRI</b>, 1 written contract, 1 short check-in</td></tr><tr><th scope="row">Complain to VP <em>'Team B is slow.'</em></th><td>Invite <b>both EMs/PMs</b> to align <b>priorities w/ 2 options</b></td></tr><tr><th scope="row">Swap off mocks on launch morning</th><td><b>Integrate early</b> + <b>feature-flag fallback</b></td></tr></tbody></table></div>
+  <p>Don't forget to <b>keep a contract check / early staging swap</b> so mocks never drift silently.</p><h3>Step 4: Offer <b>pragmatic help</b> across the boundary</h3>
+      <p><b>What:</b> Where appropriate, offer to <b>pair, write the endpoint/migration PR, or author docs</b> with the owning team reviewing. <b>Why:</b> Often unblocks weeks of queue time in 48 hours while building huge goodwill.</p>
+      
+  
+  
+  
+  <h3>Step 5: Integrate <b>early</b> + guard launch w/ a <b>feature flag</b></h3>
+      <p><b>What:</b> Swap from MSW to real staging API <b>at least 1 week before launch</b> to catch drift; gate the slice behind a flag so core flows still launch safely. <b>Why:</b> Kills Friday-night integration surprises.</p>
+      
+  
+  
+  
+  <h3>Step 6: Escalate <b>priorities transparently</b> (only if stalled)</h3>
+      <p><b>What:</b> Bring <b>both teams' EMs/PMs</b> together with clear impact + <b>Option A (flag fallback) vs Option B (trade roadmap slot)</b> — zero blaming. <b>Why:</b> Gets executive tie-breaking cleanly without burning peer relationships.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero idle waiting, fast parallel execution, calm launch-day safety, and stronger cross-team partnerships.</p><p><b>What it does not:</b> Offering to submit a PR into another team's repo works <b>only with their consent &amp; review</b> — never cowboy-merge someone else's service.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><b>Contract-first + typed MSW mocking</b> (zero idle time)</h3><p><b>Don't forget the other team's perspective.</b> Always ask <em>'What's competing with our ask in your sprint?'</em> — empathy unlocks compromises instantly.</p><h3><b>Shrinking the ask</b> to a 2-day MVP endpoint + written DRI contract</h3><p><b>Never cowboy-PR into another team's repo uninvited.</b> Ask politely: <em>'Would it save you time if I opened a draft PR following your conventions for you to review?'</em></p><h3>Cross-team blocker checklist</h3><ul><li><b>Shrink &amp; lock contract.</b> 1 named <b>DRI</b>, minimal MVP schema in writing, <b>empathy for their sprint</b>.</li><li><b>Keep building.</b> <b>Typed MSW mocks</b> in parallel + offer a <b>draft helper PR</b>.</li><li><b>De-risk &amp; escalate.</b> Early real-API swap + <b>flag fallback</b>; align <b>both EMs on priorities</b> if stuck.</li></ul><h3>Offering <b>consensual helper PRs</b> vs cowboy-merging</h3><p><b>Watch for hidden non-code dependencies too:</b> <b>legal copy review, security sign-off, design assets, translations, partner sandbox keys</b> — map ALL of them in Week 1.</p><h3>Escalating <b>priorities jointly</b> + <b>feature-flag fallback</b></h3><p><b>Close the loop afterward:</b> drop a quick thank-you shout-out in their team channel — makes your <em>next</em> dependency 3× faster.</p>
+  <h4>Dependency unblocking ladder (lowest → highest friction)</h4><div class="scroll" tabindex="0" role="region" aria-label="Dependency unblocking ladder (lowest → highest friction)"><table>
+  <thead><tr><th scope="col">Rung</th><th scope="col">Action</th><th scope="col">Result</th></tr></thead>
+  <tbody><tr><th scope="row"><b>1. Shrink ask</b></th><td>Cut to minimal MVP contract w/ DRI</td><td>Fits in their current sprint.</td></tr><tr><th scope="row"><b>2. Parallelize</b></th><td>Build UI + tests w/ <b>typed MSW mocks</b></td><td><b>0 idle frontend days</b></td></tr><tr><th scope="row"><b>3. Help directly</b></th><td>Offer consensual draft PR + tests</td><td>Cuts queue time drastically</td></tr><tr><th scope="row"><b>4. De-risk launch</b></th><td>Early real swap + <b>feature flag fallback</b></td><td>Core launch still ships.</td></tr><tr><th scope="row"><b>5. Align priorities</b></th><td>Joint EM/PM chat w/ <b>2 options</b></td><td>Zero blame, crisp decision</td></tr></tbody></table></div>
+  <p>Map <b>non-code</b> blockers too (Legal, Security, Design, i18n, Partner keys) in Week 1.</p>
+  
+  <h3>Non-obvious mistake</h3><ul><li><b>Integrating real API on launch week.</b> Mocks drift silently — always <b>swap to real staging API early</b> (at least 1 wk ahead).</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> frontend idle days avoided (via MSW), integration bugs caught early, and final on-time launch status.</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Blocked Playbook:
+  1. Chat 1:1 w/ DRI (constraints?) -&gt; shrink ask to MVP
+  2. Freeze OpenAPI schema -&gt; build in parallel via MSW
+  3. Offer draft helper PR (w/ their review!) if queued
+  4. Early staging swap + feature flag fallback
+  5. Joint EM priority trade-off only if still stalled!</code></pre></div><p><b>You should see:</b> Proactive, empathetic, low-ego execution!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>never sit passively blocked</b> — they <b>find 1 DRI, shrink the ask to MVP, lock a written contract, build in parallel w/ typed MSW mocks, offer consensual draft PRs, integrate early behind a flag fallback, and escalate <em>priorities jointly</em> (plus thank peers afterward)</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.atlassian.com/team-playbook" target="_blank" rel="noopener noreferrer">Atlassian Team Playbook: Managing Dependencies</a></li><li><a href="https://mswjs.io/docs/" target="_blank" rel="noopener noreferrer">MSW Docs: Contract-First Frontend Development</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember the <b>exact gracious message</b> offering to help <em>without</em> stepping on toes:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Cross-team dependency health check</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Simple dependency-risk tracker surfacing hidden blockers early!</span>
+<span class="k">function</span> <span class="f">depStatus</span>(deps) {
+  <span class="k">return</span> deps.<span class="f">map</span>(d =&gt; ({
+    name: d.name,
+    action: !d.hasContract ? <span class="s">&quot;Freeze schema FIRST&quot;</span>
+      : !d.hasMock ? <span class="s">&quot;Add MSW mock to parallelize&quot;</span>
+      : d.daysToDeadline &lt;= <span class="n">7</span> &amp;&amp; !d.integrated ? <span class="s">&quot;INTEGRATE REAL API NOW!&quot;</span>
+      : <span class="s">&quot;On track&quot;</span>,
+  }));
+}
+
+console.<span class="f">log</span>(<span class="f">depStatus</span>([
+  { name: <span class="s">&quot;Pricing API&quot;</span>, hasContract: <span class="n">true</span>, hasMock: <span class="n">true</span>, daysToDeadline: <span class="n">5</span>, integrated: <span class="n">false</span> },
+  { name: <span class="s">&quot;Legal copy&quot;</span>, hasContract: <span class="n">false</span>, hasMock: <span class="n">false</span>, daysToDeadline: <span class="n">20</span>, integrated: <span class="n">false</span> },
+]));</code></pre></div>
+    
+    <div class="notes"><p>Flags <b>missing contracts</b> (<code>Legal copy</code>) immediately — non-code blockers bite just as hard as APIs.</p><p>Triggers <b><code>INTEGRATE REAL API NOW!</code></b> when launch is <code>&lt;= 7</code> days out and still running on mocks.</p><p>Pair with a <b>feature-flag fallback</b> so core value still ships if one secondary dependency slips.</p><p>Remember to give credit publicly once the blocking team unblocks you.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Respectful offer to unblock a busy peer team</span><button data-copy>Copy</button></div><pre tabindex="0"><code>'I know your sprint is packed with the billing migration — would it save you
+time if I drafted the tiny 3-field GET endpoint PR following your repo's
+conventions so you only need to review it?'</code></pre></div>
+    
+    <div class="notes"><p>Respects ownership while saving weeks of queue wait.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/beh-cross-team-dependency">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is telling an interviewer <em>'Backend was busy so our sprint stayed Blocked for 3 weeks'</em> a <b>weak answer</b>?</h4><p><b>Task:</b> What did <em>you</em> fail to do?</p>
+      <details><summary>Show a hint</summary><p>Decouple &amp; act.</p></details><details><summary>Show the answer</summary><p>Shows passive ownership. Freeze a <b>contract</b>, build UI/error states/tests against <b>typed MSW mocks</b>, <b>shrink the ask</b>, or offer a <b>draft PR</b>.</p></details></div><div class="exercise"><h4>Exercise 2: Why shouldn't you silently open and push changes into another team's repo with zero warning?</h4><p><b>Task:</b> Respect their ownership.</p>
+      <details><summary>Show a hint</summary><p>Ask first.</p></details><details><summary>Show the answer</summary><p>Always <b>ask their DRI first</b> (<em>'Would a draft PR save you time?'</em>) and follow <em>their</em> conventions &amp; review — zero cowboy merges.</p></details></div><div class="exercise"><h4>Exercise 3: When you <em>do</em> have to escalate a stalled dependency, who should be in the room?</h4><p><b>Task:</b> Behind their back or together?</p>
+      <details><summary>Show a hint</summary><p>Jointly.</p></details><details><summary>Show the answer</summary><p><b>Both teams' EMs/PMs together</b> — calmly aligning <b>priorities &amp; 2 options</b> (ship w/ flag fallback vs trade roadmap slot), zero blaming.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> If another team is late, wait politely until their PR merges.</p><p><b>Reality:</b> False — <b>contract-first + MSW mocks</b> keep you shipping at full speed.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Send every team your full V1+V2 wishlist so they build it once.</p><p><b>Reality:</b> False — <b>shrink to the smallest MVP</b> so it actually fits inside their sprint.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Ping <code>#backend-help</code> broadly every few days.</p><p><b>Reality:</b> False — assign <b>1 named DRI</b> on each side and confirm the contract in writing.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Escalate straight to your VP behind the blocking team's back.</p><p><b>Reality:</b> False — <b>escalate priorities jointly</b> with both teams aligned — never burn trust.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only track <em>code</em> dependencies (APIs).</p><p><b>Reality:</b> False — <b>Legal, Security, Design, i18n &amp; Partner keys</b> often block launches longest.</p></div><h3>Mistakes to avoid</h3><ul><li>Sitting on <code>'Blocked'</code> without MSW mocks or a written contract.</li><li>Swapping from mocks to real backend API on launch morning.</li><li>No feature-flag fallback for secondary cross-team pieces.</li><li>Forgetting to thank the partner team publicly once unblocked.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 90 seconds at a calm pace. Use your own words, not these.</p><p>When a cross-team dependency blocks my project, I refuse to just leave the ticket sitting in Blocked — I treat it as a joint unblocking problem. First, I find one named DRI on the other team and learn their real constraints, shrinking my ask from a full wishlist down to the smallest MVP contract they can realistically fit. We lock that request, response, and error schema in writing so my frontend team immediately builds the full UI, loading and error states, and RTL tests in parallel using typed MSW mocks — zero idle waiting. If their queue is still tight, I politely offer to open a draft helper PR following their conventions for them to review, and we keep one concise weekly checkpoint. I make sure we swap off mocks to the real staging API at least a week before launch and gate the slice behind a feature flag so the core product can still ship if needed. If it genuinely stalls, I escalate priorities jointly with both EMs and PMs offering two concrete options — never blaming people — and always thank the partner team publicly afterward.</p><p>I also map non-code dependencies like Legal copy, Security review, Design assets, and third-party sandbox keys in week one — because those quietly slip launches just as often as backend APIs.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why <b>swap off MSW mocks at least 1 week early</b>?</summary><p>Gives safe time to catch subtle <b>auth, CORS, field-name, or pagination drift</b> before launch day.</p></details><details><summary>How do you phrase a <b>helper PR offer</b> respectfully?</summary><p>Validate their busy sprint and ask <em>'Would it save time if I drafted this small PR following your conventions for you to review?'</em>.</p></details><details><summary>Why <b>put the dependent slice behind a feature flag</b>?</summary><p>Guarantees the <b>rest of the launch ships on time</b> even if the external dependency slips a week.</p></details><details><summary>Difference between <b>blaming escalation</b> and <b>priority alignment</b>?</summary><p>Blaming attacks <em>people</em>; priority alignment brings <b>both EMs together</b> around <b>exact impact + Option A/B</b>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How do you keep a frontend team <b>100% productive</b> while waiting on a backend API?</summary><h4>Answer</h4><p>Freeze the <b>schema contract in writing</b> and build full UI + tests against <b>typed MSW mocks</b> in parallel.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you <b>escalate</b> a genuinely stalled dependency without burning trust?</summary><h4>Answer</h4><p>Bring <b>both teams' EMs/PMs together</b> framing <b>priority trade-offs + 2 concrete options</b> (never blame people).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What's the <b>fastest way</b> to get a huge blocking API ask scheduled sooner?</summary><h4>Answer</h4><p><b>Shrink the ask</b> to the <b>smallest MVP contract</b> they can deliver in days instead of weeks.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why name <b>1 exact DRI</b> instead of tagging <code>'Team Backend'</code>?</summary><h4>Answer</h4><p>Eliminates bystander effect — <b>one clear owner</b> keeps commitments crisp.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When should you <b>swap off MSW mocks</b> onto the real staging API?</summary><h4>Answer</h4><p><b>Early</b> (at least <b>1 week before launch</b>) — never launch morning.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name <b>2 non-code dependencies</b> that frequently block frontend launches.</summary><h4>Answer</h4><p><b>Legal copy, Security review, Design assets, i18n translations, or Partner sandbox keys</b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Never sit idle:</b> find <b>1 DRI</b>, <b>shrink ask to MVP</b>, freeze <b>written contract</b>, build w/ <b>MSW mocks</b>.</li><li><b>Offer pragmatic help:</b> consensual <b>draft PR</b> + short shared checkpoint.</li><li><b>De-risk launch:</b> swap off mocks <b>early</b> + <b>feature-flag fallback</b>.</li><li><b>Escalate priorities jointly</b> (never blame) + <b>thank peers publicly</b> afterward.</li><li>Track non-code blockers (Legal, Security, Design, i18n, keys) from Week 1.</li><li>Document deferred wishlist fields cleanly as V2 Fast-Follow.</li></ul><p><b>The one rule to remember:</b> Freeze the contract, mock in parallel, shrink the ask, offer a hand, and escalate priorities — never people.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../behavioural/beh-disagree-and-commit.html">Tell me about a time you disagreed with a decision and then committed to it</a> <span class="tag Medium">Medium</span></li><li><a href="../staff/staff-estimating-roadmapping.html">Estimating, scoping and roadmapping ambiguous frontend projects</a> <span class="tag Hard">Hard</span></li><li><a href="../testing/mock-network-msw.html">Mock the network with MSW instead of mocking fetch</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/behavioural-and-leadership-interviews">Behavioural and leadership interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/beh-cross-team-dependency">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-disagree-and-commit.html"><small>Previous</small>Tell me about a time you disagreed with a decision and then committed to it</a><a class="next" href="../behavioural/beh-mentoring-junior.html"><small>Next</small>Tell me about mentoring a struggling or junior teammate</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

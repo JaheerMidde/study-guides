@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Web Components in production: design systems, Lit, framework interop, SSR and when not to · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/web-components-production">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/wc">Web Components</a></li><li aria-current="page">web-components-production</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">web-components-production</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/web-components">web components</a><a class="tag chip concept-chip" href="../../index.html#/tag/design-systems">design systems</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/server-rendering">server rendering</a></p>
+  <h1>Web Components in production: design systems, Lit, framework interop, SSR and when not to</h1>
+  <p class="lede">You will be able to decide whether Web Components are right for a company, explain how they work with React and other frameworks, plan for server rendering and versions, and say clearly when you would not use them.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Would you build a design system with Web Components?</li><li>How do they work with React?</li><li>What about server-side rendering?</li><li>When would you advise against them?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a judgement question. They want to hear the situation where Web Components pay off, the real costs (server rendering, forms, accessibility, wrappers), and a plan to introduce them step by step.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Design system</dt><dd>Shared components, styles and rules for many products.</dd></div><div><dt>Framework-agnostic</dt><dd>Not tied to React, Vue or another framework.</dd></div><div><dt>Lit</dt><dd>A small library for writing Web Components with templates and automatic updates.</dd></div><div><dt>Interop</dt><dd>Short for interoperability: how well two technologies work together.</dd></div><div><dt>Wrapper</dt><dd>A thin component in a framework that passes props and events to a custom element.</dd></div><div><dt>Declarative Shadow DOM</dt><dd>Shadow DOM written in HTML with <code>&lt;template shadowrootmode='open'&gt;</code>, so a server can send it.</dd></div><div><dt>Hydration</dt><dd>Connecting JavaScript to HTML that came from the server.</dd></div><div><dt>FOUC</dt><dd>A flash of unstyled content, before the component is ready.</dd></div><div><dt>Custom elements registry</dt><dd>The browser's global list of tag names. A name can be registered once.</dd></div><div><dt>Custom elements manifest</dt><dd>A JSON file describing the tags, attributes, events and slots.</dd></div><div><dt>Micro frontend</dt><dd>One part of a page that a separate team builds and deploys.</dd></div><div><dt>Breaking change</dt><dd>A change that stops existing code from working.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Power sockets in a shopping centre</h4><p>The centre has many shops, each with its own furniture. They all use the same wall socket, because a standard makes sense there. Inside one shop, nobody would connect the shelves with wall sockets. They simply use screws.</p>
+    <ul><li><b>Many shops</b> Teams with different frameworks.</li><li><b>The standard socket</b> Web Components.</li><li><b>Furniture inside one shop</b> Normal React components.</li><li><b>An adapter</b> A wrapper for a framework.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Ask who needs to share: one framework or several?<small>who shares</small></div><div><b>2</b> Start with small leaf components, such as buttons and badges<small>small parts first</small></div><div><b>3</b> Publish them with types, docs and wrappers<small>package</small></div><div><b>4</b> Plan the first paint: server HTML or a sensible placeholder<small>first paint</small></div><div><b>5</b> Version them and measure how they are used<small>version</small></div></div>
+    <figcaption>The first box is the real decision. If everyone uses one framework, stop there and write normal components.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Web Components are a browser standard, so a <code>&lt;shop-button&gt;</code> works in React, Vue, Angular, a CMS page or plain HTML. Their best use is sharing between worlds: a company with several frameworks, pages that live for ten years, or widgets on other people's websites. If your company uses only React, a React library is simpler, better supported by tools, and easier to render on a server.</p><p>Writing them by hand is a lot of work, because you update the page yourself. Lit solves this with a few kilobytes: templates, reactive properties and scoped styles. The result is still a normal custom element. For React users, version 19 sets properties and listens to custom events on custom elements. For older versions, offer a thin wrapper. Types and editor help come from a custom elements manifest.</p><p>The hard part is the first paint. A custom element without its JavaScript is an empty, unknown tag. With Declarative Shadow DOM, a server can send the finished inside as HTML, and the script connects to it later. Lit offers this, but the setup for each framework takes work, and some tools mark it as experimental. Often a simpler way is enough: put the important content in the light DOM, so text and links are visible immediately, and let the component add the extras. Also remember that tag names are global. Two versions of the library on one page want the same name, and only the first one wins.</p><h3>Step 1: Check the reason</h3>
+      <p><b>What:</b> Count the frameworks and the kinds of pages that need the same component. <b>Why:</b> Sharing is the benefit. Without it you only pay the cost.</p>
+      
+  
+  
+  
+  <h4>Good fit or not?</h4><div class="scroll" tabindex="0" role="region" aria-label="Good fit or not?"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Web Components?</th><th scope="col">Reason</th></tr></thead>
+  <tbody><tr><th scope="row">Design system for React, Angular and a CMS</th><td>Yes</td><td>One implementation for all</td></tr><tr><th scope="row">Widget on customers' websites</th><td>Yes</td><td>Styles are isolated, no framework needed</td></tr><tr><th scope="row">Shared header for micro frontends</th><td>Often</td><td>Independent of each team's version</td></tr><tr><th scope="row">One React or Next.js app</th><td>No</td><td>Framework components are simpler and render on the server</td></tr><tr><th scope="row">Content that must work without JavaScript</th><td>With care</td><td>Use the light DOM or Declarative Shadow DOM</td></tr></tbody></table></div>
+  <p>Say 'it depends on who shares it', and then use this table.</p><h3>Step 2: Start with leaf components</h3>
+      <p><b>What:</b> Button, badge, icon, card. Leave the data table for later. <b>Why:</b> Small parts show problems with styles, forms and tools early.</p>
+      
+  
+  
+  
+  <h3>Step 3: Use a small library</h3>
+      <p><b>What:</b> Write them with Lit, with tokens as custom properties. <b>Why:</b> You avoid writing your own update system.</p>
+      
+  
+  
+  
+  <h3>Step 4: Make them pleasant to use</h3>
+      <p><b>What:</b> Publish types, a manifest, React wrappers if needed, and live examples. <b>Why:</b> Teams compare them with the components of their own framework.</p>
+      
+  
+  
+  
+  <h3>Step 5: Plan the first paint</h3>
+      <p><b>What:</b> Content in the light DOM, Declarative Shadow DOM where needed, and styles for <code>:not(:defined)</code>. <b>Why:</b> Users see text and no jumping layout, even before JavaScript arrives.</p>
+      
+  
+  
+  
+  <h4>Ways to handle the first paint</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways to handle the first paint"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">Visible before JavaScript?</th><th scope="col">Effort</th></tr></thead>
+  <tbody><tr><th scope="row">Empty tag, drawn by the script</th><td>Nothing</td><td>Low, but poor for users</td></tr><tr><th scope="row">Light DOM content, enhanced later</th><td>Yes, the content</td><td>Low</td></tr><tr><th scope="row">Placeholder with a fixed size</th><td>A box, without jumping</td><td>Low</td></tr><tr><th scope="row">Declarative Shadow DOM from the server</th><td>Yes, everything</td><td>Higher</td></tr></tbody></table></div>
+  <p>The second row is the best start for most components.</p><h3>Step 6: Plan versions</h3>
+      <p><b>What:</b> Use semantic versions, protect registration, and agree on one version for each page. <b>Why:</b> Names are global, so two versions can conflict.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Why two versions on one page are a problem. The registry accepts a name only once:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> registry = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">function</span> <span class="f">define</span>(name, version) {
+  <span class="k">if</span> (registry.<span class="f">has</span>(name)) { <span class="k">return</span> <span class="s">'kept '</span> + registry.<span class="k">get</span>(name) + <span class="s">', ignored '</span> + version; }
+  registry.<span class="k">set</span>(name, version);
+  <span class="k">return</span> <span class="s">'registered '</span> + version;
+}
+console.<span class="f">log</span>(<span class="f">define</span>(<span class="s">'shop-button'</span>, <span class="s">'2.1'</span>));
+console.<span class="f">log</span>(<span class="f">define</span>(<span class="s">'shop-button'</span>, <span class="s">'3.0'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">registered 2.1
+kept 2.1, ignored 3.0</pre><p>The team that expects version 3 silently gets version 2. In the real registry, the second call even throws an error if you don't check first.</p></div>
+  <div class="card"><p><b>What this gives you:</b> One implementation of important components for many technologies, with a long life.</p><p><b>What it does not:</b> It is not a replacement for an application framework. You still need routing, data and state, and it will not make a React-only company faster.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Ownership and funding</h3><p>Once you're comfortable with the technology, look at the organisation: who maintains the library, who answers questions, and who pays for it? Most design systems fail here.</p><h3>A way out for special cases</h3><p>Offer a way out: make headless logic and design tokens available too, so teams with special needs do not copy everything.</p><h3>Advise three companies</h3><ul><li><b>A bank with Angular, React and old server pages.</b> Web Components for shared basics, with wrappers.</li><li><b>A start-up with one Next.js app.</b> No. A normal React component library.</li><li><b>A chat widget for customers' websites.</b> Yes. Shadow DOM protects it from unknown styles.</li></ul><h3>Scoped registries</h3><p>Follow scoped custom element registries, which allow different definitions for the same name in different shadow trees. Check support before planning with them.</p><h3>Budgets and lazy loading</h3><p>Set a size budget for each component and load rare ones only when their tag appears on the page.</p>
+  <h4>What hurts in production</h4><div class="scroll" tabindex="0" role="region" aria-label="What hurts in production"><table>
+  <thead><tr><th scope="col">Problem</th><th scope="col">Why</th><th scope="col">What to do</th></tr></thead>
+  <tbody><tr><th scope="row">Empty boxes on slow phones</th><td>Content appears only with JavaScript</td><td>Light DOM content, or Declarative Shadow DOM</td></tr><tr><th scope="row">Hydration warnings in React</th><td>The element changes its own attributes before React connects</td><td>Change them after connecting, or keep state out of observed HTML</td></tr><tr><th scope="row">'Name has already been used'</th><td>Two copies of the library</td><td>Check before defining, and share one version</td></tr><tr><th scope="row">Labels do not work</th><td>Ids do not cross the shadow border</td><td>Slot the native input, or a form-associated host</td></tr><tr><th scope="row">Teams build their own buttons again</th><td>Missing types or docs, or slow releases</td><td>Treat it as a product with support</td></tr></tbody></table></div>
+  <p>The last row is the most common reason why a design system fails.</p>
+  
+  <h3>Lit in four sentences</h3><ul><li><b>Templates.</b> <code>html</code> template strings. Only the changed parts are updated.</li><li><b>Reactive properties.</b> Changing one schedules one update, however many change.</li><li><b>Styles.</b> <code>static styles</code> are shared between all instances.</li><li><b>Result.</b> A normal custom element. Users do not need to know about Lit.</li></ul>
+  <h3>What to measure</h3><ul><li>How many products use each component, and in which version.</li><li>Time until the component is visible on a slow phone.</li><li>Size of each component.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> advise = ({ frameworks, thirdParty }) =&gt; (thirdParty || frameworks &gt; <span class="n">1</span> ? <span class="s">'web components'</span> : <span class="s">'framework components'</span>);
+console.<span class="f">log</span>(<span class="f">advise</span>({ frameworks: <span class="n">3</span> }), <span class="s">'|'</span>, <span class="f">advise</span>({ frameworks: <span class="n">1</span> }), <span class="s">'|'</span>, <span class="f">advise</span>({ frameworks: <span class="n">1</span>, thirdParty: <span class="n">true</span> }));</code></pre></div><p><b>You should see:</b> <code>web components | framework components | web components</code>. The number of technologies decides, not fashion.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer gives a clear recommendation for a concrete company, names the first paint and global names as risks, describes wrappers and types, starts small, and says when not to use them.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://lit.dev/docs/" target="_blank" rel="noopener noreferrer">Lit: What is Lit?</a></li><li><a href="https://custom-elements-everywhere.com/" target="_blank" rel="noopener noreferrer">Custom Elements Everywhere</a></li><li><a href="https://web.dev/articles/declarative-shadow-dom" target="_blank" rel="noopener noreferrer">web.dev: Declarative Shadow DOM</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Server HTML and older React versions:</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 3: A design-system button with Lit</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// shop-button.ts: written once with Lit</span>
+<span class="k">import</span> { LitElement, html, css } <span class="k">from</span> <span class="s">'lit'</span>;
+<span class="k">import</span> { property } <span class="k">from</span> <span class="s">'lit/decorators.js'</span>;
+
+<span class="k">export</span> <span class="k">class</span> ShopButton <span class="k">extends</span> LitElement {
+  <span class="k">static</span> styles = css<span class="s">`
+    :host { display: inline-block; }
+    :host([hidden]) { display: none; }
+    button {
+      font: inherit;
+      padding: var(--space-2, 0.5rem) var(--space-4, 1rem);
+      background: var(--color-action, #2563eb);      /* tokens pass the shadow border */
+      color: var(--color-on-action, white);
+      border: 0;
+      border-radius: var(--radius, 8px);
+    }
+    :host([variant='quiet']) button { background: transparent; color: inherit; }
+    button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  `</span>;
+
+  @<span class="f">property</span>({ reflect: <span class="n">true</span> }) accessor variant: <span class="s">'solid'</span> | <span class="s">'quiet'</span> = <span class="s">'solid'</span>;
+  @<span class="f">property</span>({ <span class="k">type</span>: Boolean }) accessor busy = <span class="n">false</span>;
+
+  <span class="f">render</span>() {
+    <span class="k">return</span> html<span class="s">`
+      &lt;button part=&quot;button&quot; ?disabled=${this.busy} aria-busy=${this.busy}&gt;
+        &lt;slot&gt;&lt;/slot&gt;                                 &lt;!-- the text stays in the page --&gt;
+      &lt;/button&gt;`</span>;
+  }
+}
+
+<span class="c">// Names are global: never define twice</span>
+<span class="k">if</span> (!customElements.<span class="k">get</span>(<span class="s">'shop-button'</span>)) customElements.<span class="f">define</span>(<span class="s">'shop-button'</span>, ShopButton);
+
+<span class="c">// TypeScript and editors know the tag</span>
+declare global { <span class="k">interface</span> HTMLElementTagNameMap { <span class="s">'shop-button'</span>: ShopButton } }
+
+<span class="c">/* Plain HTML or a CMS:  &lt;shop-button variant=&quot;quiet&quot;&gt;Cancel&lt;/shop-button&gt;
+   React 19:             &lt;shop-button busy={saving} onClick={save}&gt;Save&lt;/shop-button&gt;
+   Before the script:    shop-button:not(:defined) { display: inline-block; min-height: 2.5rem; } */</span></code></pre></div>
+    
+    <div class="notes"><p>Lit provides the template and updates. The class is still a normal <code>HTMLElement</code>.</p><p>Colours and spaces are tokens with defaults, so each brand can set its own values on the page.</p><p><code>reflect: true</code> writes <code>variant</code> to the attribute, so <code>:host([variant='quiet'])</code> works.</p><p>The button text is slotted, so it is in the HTML and visible before the script arrives.</p><p>The check before <code>define</code> prevents an error when the library is loaded twice. It does not solve the version conflict.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 3: Declarative Shadow DOM: the server sends the inside</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;shop-card</span>&gt;
+  <span class="t">&lt;template</span> <span class="a">shadowrootmode</span>=<span class="s">&quot;open&quot;</span>&gt;
+    <span class="t">&lt;style</span>&gt;:host { display: block; } .box { padding: 1rem; border: 1px solid #ccc; }<span class="t">&lt;/style</span>&gt;
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="s">&quot;box&quot;</span>&gt;<span class="t">&lt;slot</span>&gt;<span class="t">&lt;/slot</span>&gt;<span class="t">&lt;/div</span>&gt;
+  <span class="t">&lt;/template</span>&gt;
+  <span class="t">&lt;h2</span>&gt;Leather boots<span class="t">&lt;/h2</span>&gt;      <span class="c">&lt;!-- visible and styled without JavaScript --&gt;</span>
+<span class="t">&lt;/shop-card</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>The browser creates the shadow tree while reading the HTML. In the constructor, use <code>this.shadowRoot</code> if it already exists.</p></div><div class="block code"><div class="codebar"><span>TSX</span><span class="what">3 of 3: A wrapper for React 18 and older</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createComponent } <span class="k">from</span> <span class="s">'@lit/react'</span>;
+<span class="k">import</span> * <span class="k">as</span> React <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { ShopDatePicker <span class="k">as</span> Element } <span class="k">from</span> <span class="s">'./shop-date-picker.js'</span>;
+
+<span class="k">export</span> <span class="k">const</span> ShopDatePicker = <span class="f">createComponent</span>({
+  react: React,
+  tagName: <span class="s">'shop-date-picker'</span>,
+  elementClass: Element,
+  events: { onDateChange: <span class="s">'date-change'</span> },   <span class="c">// custom event -&gt; prop</span>
+});</code></pre></div>
+    
+    <div class="notes"><p>Older React versions pass everything as text attributes and do not listen to custom events. The wrapper fixes both.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/web-components-production">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Give advice</h4><p><b>Task:</b> A company has one Next.js app and wants a 'future-proof' design system with Web Components. What do you say?</p>
+      <details><summary>Show a hint</summary><p>Who would they share with?</p></details><details><summary>Show the answer</summary><p>I would advise React components with design tokens as custom properties. The tokens are portable, and nothing is lost for server rendering. I'd think again when a second framework appears.</p></details></div><div class="exercise"><h4>Exercise 2: Version conflict</h4><p><b>Task:</b> Two micro frontends load version 2 and 3 of <code>&lt;shop-button&gt;</code>. What happens, and what do you do?</p>
+      <details><summary>Show a hint</summary><p>How many times can a name be registered?</p></details><details><summary>Show the answer</summary><p>The first version wins, or the second throws an error. Agree on one shared version, keep changes compatible, and use a new tag name or prefix for a large change.</p></details></div><div class="exercise"><h4>Exercise 3: Visible earlier</h4><p><b>Task:</b> An article card shows nothing until 200 KB of JavaScript has loaded. What is the simplest improvement?</p>
+      <details><summary>Show a hint</summary><p>Where is the content?</p></details><details><summary>Show the answer</summary><p>Put the heading, text and link between the tags as light DOM. They are visible at once, and the component adds the styling and extras.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Web Components replace React.</p><p><b>Reality:</b> They are a way to package elements. Apps still need data, routing and state.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> They can't be rendered on a server.</p><p><b>Reality:</b> Declarative Shadow DOM makes it possible, with extra setup.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> They don't work with React.</p><p><b>Reality:</b> React 19 supports properties and custom events. Older versions need wrappers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A standard needs no maintenance.</p><p><b>Reality:</b> The browser part is stable. Your components still need versions, docs and support.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Shadow DOM is required.</p><p><b>Reality:</b> It is optional. Light DOM components are simpler for text and forms.</p></div><h3>Mistakes to avoid</h3><ul><li>Choosing them because they sound future-proof.</li><li>Starting with the most complex component.</li><li>Publishing without types and documentation.</li><li>Ignoring the moment before JavaScript has loaded.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>It depends on who needs to share. If a company has React, Angular and a CMS, or ships a widget to other websites, Web Components are a good fit: one implementation, isolated styles and a long life. If there's one React or Next.js app, I'd use React components, because tools and server rendering are simpler. If we go for it, I'd write them with Lit, use design tokens as custom properties, and start with small parts like buttons and badges. They need types, a manifest and good docs, and wrappers for older React versions. React 19 handles properties and events itself. The hard part is the first paint, because a custom element without its script is empty. So I keep content in the light DOM, and use Declarative Shadow DOM where the inside matters. Names are global, so two versions on one page conflict, and I plan for one shared version. And I'd treat the library as a product with owners, because that's where design systems usually fail.</p><p>Give a recommendation for their company, not a general lecture. Ask how many frameworks they have.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you move a React library to Web Components?</summary><p>Rarely all at once. Share the tokens first, then move leaf components when another framework needs them.</p></details><details><summary>How do you test them?</summary><p>In real browsers with Playwright or Web Test Runner, plus one small test app for each supported framework.</p></details><details><summary>How do you theme them?</summary><p>Custom properties on the page. They pass into every shadow tree.</p></details><details><summary>How do you load only what a page needs?</summary><p>A small loader looks for undefined tags and imports their files.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> When are Web Components worth it?</summary><h4>Answer</h4><p>When several technologies must share the same component, or when it runs on other people's pages.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does Declarative Shadow DOM solve?</summary><h4>Answer</h4><p>The server can send the inside of the component as HTML, before any JavaScript.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does Lit add to custom elements?</summary><h4>Answer</h4><p>Templates, reactive properties and shared styles.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What happens if a tag name is defined twice?</summary><h4>Answer</h4><p>The browser throws an error, so check <code>customElements.get</code> first.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why might older React versions need a wrapper?</summary><h4>Answer</h4><p>They pass only text attributes and don't listen to custom events.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should you share even if you don't use Web Components?</summary><h4>Answer</h4><p>Design tokens.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>The number of technologies decides.</li><li>Start small, with Lit and tokens.</li><li>Plan the moment before JavaScript.</li><li>Names are global, so agree on one version.</li><li>React 19 works with them directly.</li><li>A design system is a product with owners.</li></ul><p><b>The one rule to remember:</b> Use a standard socket between buildings, and simple screws inside one room.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../wc/custom-element-lifecycle.html">Custom element lifecycle, attributes vs properties, events and form-associated elements</a> <span class="tag Medium">Medium</span></li><li><a href="../wc/shadow-dom-slots-a11y.html">Shadow DOM styling, slots and accessibility across the shadow boundary</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/component-api-design.html">Design a reusable component API: controlled and uncontrolled, compound and headless</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a><a class="tag" href="../../index.html#/concepts/web-components">Web Components</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/web-components-production">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../wc/shadow-dom-slots-a11y.html"><small>Previous</small>Shadow DOM styling, slots and accessibility across the shadow boundary</a><a class="next" href="../i18n/i18n-basics.html"><small>Next</small>Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

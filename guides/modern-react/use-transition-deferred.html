@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>useTransition and useDeferredValue: keeping typing responsive · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/use-transition-deferred">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/modern-react">Modern React</a></li><li aria-current="page">use-transition-deferred</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">use-transition-deferred</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/concurrent-rendering">concurrent rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/usetransition">useTransition</a><a class="tag chip concept-chip" href="../../index.html#/tag/usedeferredvalue">useDeferredValue</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>useTransition and useDeferredValue: keeping typing responsive</h1>
+  <p class="lede">You will be able to explain why typing into a search box can feel laggy when a big list re-renders on every key, what 'urgent' and 'non-urgent' updates mean in React, and how <code>useTransition</code> and <code>useDeferredValue</code> keep the input smooth while the slow part catches up.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does typing lag when each key press filters a 20,000-item list?</li><li>What does <code>startTransition</code> change about an update?</li><li>When would you use <code>useDeferredValue</code> instead of <code>useTransition</code>?</li><li>How are these different from debouncing the input?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants a clear mental model, not just the hook names. Explain urgent versus non-urgent updates, show which hook to use when you own the setter and which when you only receive a value, and say how they differ from debouncing.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Urgent update</dt><dd>An update the user expects to see immediately, such as the letter they just typed appearing in the input.</dd></div><div><dt>Non-urgent update (transition)</dt><dd>An update that can wait a moment, such as the filtered results list. React can pause or restart it to stay responsive.</dd></div><div><dt>useTransition</dt><dd>A hook that returns <code>[isPending, startTransition]</code>. State updates made inside <code>startTransition</code> are treated as non-urgent.</dd></div><div><dt>startTransition</dt><dd>The function that marks the updates inside it as a transition, for example <code>startTransition(() =&gt; setQuery(text))</code>.</dd></div><div><dt>isPending</dt><dd>True while a transition is still rendering in the background. Useful for showing a subtle loading hint.</dd></div><div><dt>useDeferredValue</dt><dd>A hook that gives you a copy of a value that lags behind during busy moments: <code>const deferredQuery = useDeferredValue(query)</code>.</dd></div><div><dt>Interruptible rendering</dt><dd>React can stop working on a transition render if a more urgent update arrives, then start again with the newest value.</dd></div><div><dt>Debounce</dt><dd>Waiting a fixed time (for example 300 ms) after the last key press before doing work. Simple, but always adds that delay.</dd></div><div><dt>React.memo</dt><dd>Wrapping a component so it skips re-rendering when its props have not changed. Needed for useDeferredValue to save work.</dd></div><div><dt>Main thread</dt><dd>The single browser thread that runs JavaScript and handles input. If it is busy rendering, key presses wait.</dd></div><div><dt>Concurrent rendering</dt><dd>React's ability to prepare more than one version of the UI and choose which to finish first.</dd></div><div><dt>Stale content</dt><dd>Showing the previous results for a moment while new ones render, often dimmed to signal they are updating.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A restaurant with a fast counter and a slow kitchen</h4><p>When you order, the cashier repeats your order immediately (urgent). The kitchen then cooks it (non-urgent). If you change your order halfway, the kitchen throws away the old dish and starts the new one; the cashier never makes you wait.</p>
+    <ul><li><b>Typing in the input</b> The cashier repeating your order straight away.</li><li><b>Filtering the big list in a transition</b> The kitchen cooking, which can be restarted.</li><li><b>isPending</b> A little 'your order is being prepared' light.</li><li><b>Debounce</b> A kitchen that waits 300 ms after you stop talking before starting, even when it is not busy.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Keep the input's own state urgent so each letter appears immediately<small>urgent vs not</small></div><div><b>2</b> Mark the expensive update as non-urgent (transition or deferred value)<small>startTransition</small></div><div><b>3</b> React renders the input first, then works on the list in the background<small>useDeferredValue</small></div><div><b>4</b> If another key arrives, React drops the old list render and starts again<small>memo the slow part</small></div><div><b>5</b> Show the old results dimmed while <code>isPending</code> or the deferred value lags<small>not debounce</small></div></div>
+    <figcaption>Keep the input's state urgent and mark the expensive result as non-urgent. Use <code>useTransition</code> when you own the state update, and <code>useDeferredValue</code> when you only receive the value. React then keeps typing smooth and can restart the slow render when new keys arrive.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Picture a search box above a list of 20,000 products. Every key press updates <code>query</code>, and the list filters and re-renders. If that render takes 150 ms, the browser cannot show the next letter until it finishes, so typing feels sticky. The problem is not the filtering itself, it is that React treats the input update and the list update as equally urgent and does them together.</p><p>React 18 introduced a way to say 'this part can wait'. With <code>useTransition</code> you get <code>startTransition</code>, and any state update inside it becomes a transition: low priority and interruptible. You keep two pieces of state, the text in the input (updated normally, so it is instant) and the query used for filtering (updated inside <code>startTransition</code>). React shows the new letter immediately, then renders the filtered list in the background. If you type another letter before it finishes, React throws that half-done render away and starts again with the newest query. <code>isPending</code> tells you a transition is in progress, so you can dim the old results.</p><p><code>useDeferredValue</code> solves the same problem from the other side. Sometimes you do not own the state update, for example a list component receives <code>query</code> as a prop. Then you write <code>const deferredQuery = useDeferredValue(query)</code> and render the slow list with <code>deferredQuery</code>. During busy moments it lags behind the real value, so the input stays responsive. For this to save work, the slow list should be wrapped in <code>React.memo</code>, so it only re-renders when the deferred value actually changes. Unlike debouncing, there is no fixed delay: on a fast laptop the list updates almost instantly, and on a slow phone React simply waits until it has time.</p><h3>Step 1: Confirm the lag and find the slow render</h3>
+      <p><b>What:</b> Type quickly in the search box with DevTools CPU throttling at 4x, and record a React Profiler session. If the list component takes more than about 50 ms per render, it is blocking typing. <b>Why:</b> Measure first: if the list is cheap, you do not need these hooks at all.</p>
+      
+  
+  
+  
+  <h3>Step 2: Split urgent and non-urgent state</h3>
+      <p><b>What:</b> Keep <code>text</code> for the input (<code>value={text}</code>, updated normally on change) and a separate <code>query</code> used for filtering. The input must stay urgent, because a controlled input that updates late feels broken. <b>Why:</b> Why: React can only prioritise updates that are separate. One piece of state cannot be both instant and deferred.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>See how much work one key press triggers when the list is filtered on every change:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> products = Array.<span class="k">from</span>({ length: <span class="n">20000</span> }, (_, i) =&gt; ({ name: i % <span class="n">2</span> ? <span class="s">'laptop '</span> + i : <span class="s">'phone '</span> + i }));
+<span class="k">const</span> query = <span class="s">'laptop 1999'</span>;
+<span class="k">const</span> matches = products.<span class="f">filter</span>((p) =&gt; p.name.<span class="f">includes</span>(query));
+console.<span class="f">log</span>(<span class="s">'items checked per keystroke:'</span>, products.length);
+console.<span class="f">log</span>(<span class="s">'matches:'</span>, matches.length);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">items checked per keystroke: 20000
+matches: 6</pre><p>Filtering is quick, but rendering thousands of result rows is what blocks typing. That render is what you mark as non-urgent.</p></div>
+  <h3>Step 3: Wrap the expensive update in startTransition</h3>
+      <p><b>What:</b> <code>const [isPending, startTransition] = useTransition();</code> then in <code>onChange</code>: <code>setText(e.target.value); startTransition(() =&gt; setQuery(e.target.value));</code>. <b>Why:</b> React now renders the input immediately and prepares the filtered list in the background, restarting if more keys arrive.</p>
+      
+  
+  
+  
+  <h4>Which tool for which problem</h4><div class="scroll" tabindex="0" role="region" aria-label="Which tool for which problem"><table>
+  <thead><tr><th scope="col">Tool</th><th scope="col">Use when</th><th scope="col">Does not help with</th></tr></thead>
+  <tbody><tr><th scope="row">useTransition</th><td>You own the state setter for the slow update</td><td>Number of network requests</td></tr><tr><th scope="row">useDeferredValue</th><td>You receive the value as a prop or from a hook</td><td>Renders not wrapped in memo</td></tr><tr><th scope="row">Debounce</th><td>Each change triggers a network request</td><td>Adds a delay even on fast devices</td></tr><tr><th scope="row">Virtualisation</th><td>The list itself is huge</td><td>Slow per-item calculations</td></tr></tbody></table></div>
+  <p>They combine well: deferred rendering for the list, debounced requests for the server.</p><h3>Step 4: Show that results are updating</h3>
+      <p><b>What:</b> Use <code>isPending</code> to dim the list slightly or show a small spinner: <code>&lt;div style={{ opacity: isPending ? 0.6 : 1 }}&gt;</code>. Users see the old results while new ones are prepared, which feels much better than a frozen input. <b>Why:</b> Avoid replacing the whole list with a big spinner; that causes flicker on fast devices.</p>
+      
+  
+  
+  
+  <h3>Step 5: Use useDeferredValue when you only have the value</h3>
+      <p><b>What:</b> In a component that receives <code>query</code> as a prop: <code>const deferredQuery = useDeferredValue(query); const isStale = query !== deferredQuery;</code> and render <code>&lt;ResultsList query={deferredQuery} /&gt;</code>, where <code>ResultsList</code> is wrapped in <code>memo</code>. <b>Why:</b> Without <code>memo</code>, the list re-renders anyway whenever the parent renders, and you save nothing.</p>
+      
+  
+  
+  
+  <h3>Step 6: Choose between transition, deferred value and debounce</h3>
+      <p><b>What:</b> Use transitions or deferred values for expensive rendering. Use debouncing (or both) when the cost is network requests, because transitions do not reduce how many requests you send. For huge lists, virtualisation reduces the render cost itself. <b>Why:</b> In React 19, <code>startTransition</code> also accepts async functions (Actions), which is how forms show pending states.</p>
+      
+  
+  
+  
+  <h4>Transition versus debounce</h4><div class="scroll" tabindex="0" role="region" aria-label="Transition versus debounce"><table>
+  <thead><tr><th scope="col">Property</th><th scope="col">startTransition / useDeferredValue</th><th scope="col">Debounce 300 ms</th></tr></thead>
+  <tbody><tr><th scope="row">Delay on a fast device</th><td>Almost none</td><td>Always 300 ms</td></tr><tr><th scope="row">On a slow device</th><td>Waits until React has time</td><td>Still 300 ms, then may block</td></tr><tr><th scope="row">Interruptible</th><td>Yes, restarts with newest value</td><td>No, the render runs to completion</td></tr><tr><th scope="row">Reduces network calls</th><td>No</td><td>Yes</td></tr></tbody></table></div>
+  <p>Say this table out loud in an interview; it is the most common follow-up.</p><div class="card"><p><b>What this gives you:</b> An input that responds to every key immediately, with results that catch up as fast as the device allows, and no fixed artificial delay.</p><p><b>What it does not:</b> These hooks do not make slow rendering faster. They schedule it better. If a single render takes 2 seconds, fix the render (memoisation, virtualisation) as well.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Transitions do not fix long synchronous JavaScript</h3><p>Once you're comfortable with the hooks, explain the limits: transitions help rendering cost, not long synchronous JavaScript. A 500 ms loop inside an event handler still blocks; move it to a Web Worker or split it up.</p><h3>Combining deferred rendering, debounced fetching and virtualisation</h3><p>Combine strategies deliberately: deferred rendering for the visible list, debounced fetching for server search, and virtualisation when the list is long, measured with INP in the field.</p><h3>Async transitions and Actions in React 19</h3><p>In React 19, transitions power Actions: <code>startTransition(async () =&gt; { await save(); })</code> gives you <code>isPending</code> for async work and integrates with <code>useOptimistic</code>.</p><h3>Updates that must never be transitions</h3><p>Watch for misuse: wrapping a controlled input's own value in a transition makes typing lag, and using transitions for state that drives a modal opening makes the UI feel unresponsive.</p><h3>Fix a laggy search in three moves</h3><ul><li><b>Split state.</b> <code>text</code> for the input, <code>query</code> for the list.</li><li><b>Transition.</b> <code>startTransition(() =&gt; setQuery(value))</code>.</li><li><b>Feedback.</b> Dim results while <code>isPending</code>.</li></ul>
+  <h4>Laggy input diagnosis</h4><div class="scroll" tabindex="0" role="region" aria-label="Laggy input diagnosis"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Letters appear late</th><td>List renders with every key, same priority as input</td><td>Transition or deferred value for the list</td></tr><tr><th scope="row">useDeferredValue changed nothing</th><td>Slow child not memoised</td><td>Wrap it in <code>React.memo</code></td></tr><tr><th scope="row">Typing lags even with a transition</th><td>Input value itself set inside the transition</td><td>Keep the input's state urgent</td></tr><tr><th scope="row">Too many API calls</th><td>Transitions do not reduce requests</td><td>Debounce the fetch</td></tr><tr><th scope="row">Still slow on phones</th><td>Each render is very expensive</td><td>Virtualise or optimise the list</td></tr></tbody></table></div>
+  <p>Transitions change when work happens, not how much work there is.</p>
+  
+  <h3>Picking the hook</h3><ul><li><b>I call the setter.</b> useTransition.</li><li><b>I receive the value.</b> useDeferredValue plus memo on the slow child.</li></ul>
+  <h3>What to measure</h3><ul><li>INP on the search page, before and after.</li><li>React Profiler: input renders should stay short while list renders happen separately.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> query = <span class="s">'lapt'</span>;
+<span class="k">const</span> deferredQuery = <span class="s">'lap'</span>;
+console.<span class="f">log</span>(query !== deferredQuery ? <span class="s">'showing stale results (dimmed)'</span> : <span class="s">'results up to date'</span>);</code></pre></div><p><b>You should see:</b> <code>showing stale results (dimmed)</code>. Comparing the value with its deferred copy tells you the list is catching up.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates urgent and non-urgent state, picks useTransition or useDeferredValue depending on who owns the update, memoises the slow part, shows pending feedback, and explains how this differs from debouncing and when to combine them.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/react/useTransition" target="_blank" rel="noopener noreferrer">React Docs: useTransition</a></li><li><a href="https://react.dev/reference/react/useDeferredValue" target="_blank" rel="noopener noreferrer">React Docs: useDeferredValue</a></li><li><a href="https://web.dev/articles/inp" target="_blank" rel="noopener noreferrer">web.dev: Interaction to Next Paint (INP)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The most common mistake, shown side by side with the fix:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: useTransition when you own the state, useDeferredValue when you receive it</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { memo, useDeferredValue, useState, useTransition } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// Option A: you own the state, so use useTransition</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">ProductSearch</span>({ products }) {
+  <span class="k">const</span> [text, setText] = <span class="f">useState</span>(<span class="s">''</span>);    <span class="c">// urgent: what the input shows</span>
+  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);  <span class="c">// non-urgent: what the list uses</span>
+  <span class="k">const</span> [isPending, startTransition] = <span class="f">useTransition</span>();
+
+  <span class="k">function</span> <span class="f">handleChange</span>(e) {
+    <span class="f">setText</span>(e.target.value);                         <span class="c">// shows the letter now</span>
+    <span class="f">startTransition</span>(() =&gt; <span class="f">setQuery</span>(e.target.value)); <span class="c">// list can wait</span>
+  }
+
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;input</span> <span class="a">value</span>={text} <span class="a">onChange</span>={handleChange} <span class="a">placeholder</span>=<span class="s">&quot;Search&quot;</span> /&gt;
+      <span class="t">&lt;div</span> <span class="a">style</span>={{ opacity: isPending ? <span class="n">0.6</span> : <span class="n">1</span> }}&gt;
+        <span class="t">&lt;ResultsList</span> <span class="a">products</span>={products} <span class="a">query</span>={query} /&gt;
+      <span class="t">&lt;/div</span>&gt;
+    &lt;/&gt;
+  );
+}
+
+<span class="c">// Option B: you only receive the value, so use useDeferredValue</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">Results</span>({ products, query }) {
+  <span class="k">const</span> deferredQuery = <span class="f">useDeferredValue</span>(query);
+  <span class="k">const</span> isStale = query !== deferredQuery;
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">style</span>={{ opacity: isStale ? <span class="n">0.6</span> : <span class="n">1</span> }}&gt;
+      <span class="t">&lt;ResultsList</span> <span class="a">products</span>={products} <span class="a">query</span>={deferredQuery} /&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">// memo is what lets the deferred value skip work</span>
+<span class="k">const</span> ResultsList = <span class="f">memo</span>(<span class="k">function</span> <span class="f">ResultsList</span>({ products, query }) {
+  <span class="k">const</span> q = query.<span class="f">toLowerCase</span>();
+  <span class="k">const</span> visible = products.<span class="f">filter</span>((p) =&gt; p.name.<span class="f">toLowerCase</span>().<span class="f">includes</span>(q));
+  <span class="k">return</span> &lt;ul&gt;{visible.<span class="f">map</span>((p) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={p.id}&gt;{p.name}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+});</code></pre></div>
+    
+    <div class="notes"><p>In Option A, <code>text</code> updates normally so the input never lags, and <code>query</code> updates inside <code>startTransition</code> so the list render is low priority.</p><p><code>isPending</code> dims the results while React prepares the new list, which tells the user something is happening without hiding the old results.</p><p>In Option B, the component receives <code>query</code> and creates <code>deferredQuery</code>, which lags behind during busy moments.</p><p>Comparing <code>query</code> with <code>deferredQuery</code> shows whether the list is stale, so it can be dimmed in the same way.</p><p><code>ResultsList</code> is wrapped in <code>memo</code>, so it only re-renders when its props change. Without it, deferring the value would save nothing.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 3: Do not put the input's own value in a transition</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// WRONG: the input itself now updates late, typing feels broken</span>
+<span class="k">const</span> onChange = (e) =&gt; <span class="f">startTransition</span>(() =&gt; <span class="f">setText</span>(e.target.value));
+<span class="t">&lt;input</span> <span class="a">value</span>={text} <span class="a">onChange</span>={onChange} /&gt;
+
+<span class="c">// RIGHT: input urgent, list non-urgent</span>
+<span class="k">const</span> onChange = (e) =&gt; {
+  <span class="f">setText</span>(e.target.value);
+  <span class="f">startTransition</span>(() =&gt; <span class="f">setQuery</span>(e.target.value));
+};</code></pre></div>
+    
+    <div class="notes"><p>Two pieces of state let React give them different priorities.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: How much work one key press can trigger</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> products = Array.<span class="k">from</span>({ length: <span class="n">20000</span> }, (_, i) =&gt; ({ name: i % <span class="n">2</span> ? <span class="s">'laptop '</span> + i : <span class="s">'phone '</span> + i }));
+<span class="k">const</span> query = <span class="s">'laptop 1999'</span>;
+<span class="k">const</span> matches = products.<span class="f">filter</span>((p) =&gt; p.name.<span class="f">includes</span>(query));
+console.<span class="f">log</span>(<span class="s">'items checked per keystroke:'</span>, products.length);
+console.<span class="f">log</span>(<span class="s">'matches:'</span>, matches.length);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>items checked per keystroke: 20000
+matches: 6</samp></pre>
+    <div class="notes"><p>With an empty or short query, thousands of rows match and must render, which is the slow part.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/use-transition-deferred">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which hook?</h4><p><b>Task:</b> A <code>ResultsChart</code> component receives <code>filters</code> as a prop from a parent you cannot change, and renders slowly. Which hook do you use?</p>
+      <details><summary>Show a hint</summary><p>Do you own the setter?</p></details><details><summary>Show the answer</summary><p>useDeferredValue: <code>const deferredFilters = useDeferredValue(filters)</code>, render the chart with it, and wrap the chart in memo.</p></details></div><div class="exercise"><h4>Exercise 2: Why is it still laggy?</h4><p><b>Task:</b> A developer wrapped <code>setText</code> (the input's value) in startTransition and typing got worse. Why?</p>
+      <details><summary>Show a hint</summary><p>Which update must be urgent?</p></details><details><summary>Show the answer</summary><p>The input's own value must be urgent. Keep <code>setText</code> outside the transition and put only the list's query inside.</p></details></div><div class="exercise"><h4>Exercise 3: Transition or debounce?</h4><p><b>Task:</b> Every key press sends a search request to the server. Will startTransition reduce the number of requests?</p>
+      <details><summary>Show a hint</summary><p>What does a transition change?</p></details><details><summary>Show the answer</summary><p>No. Transitions change render priority, not how often code runs. Debounce the request, and optionally defer the rendering of results.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> useTransition makes rendering faster.</p><p><b>Reality:</b> It makes rendering interruptible and lower priority. The total work is the same.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> useDeferredValue is just a debounce.</p><p><b>Reality:</b> It has no fixed delay and adapts to the device; it also lets React drop outdated renders.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can put the input's value in a transition.</p><p><b>Reality:</b> Controlled input values must stay urgent, or typing lags.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> useDeferredValue works without memo.</p><p><b>Reality:</b> If the slow child re-renders with the parent anyway, deferring the value saves nothing.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Transitions reduce network requests.</p><p><b>Reality:</b> They do not. Debounce or cancel requests for that.</p></div><h3>Mistakes to avoid</h3><ul><li>Using one piece of state for both the input and the list.</li><li>Forgetting <code>memo</code> on the component that uses the deferred value.</li><li>Replacing results with a full-page spinner while pending.</li><li>Expecting transitions to fix a slow synchronous loop in an event handler.</li><li>Reaching for these hooks before measuring whether the render is actually slow.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Typing lags when a big list re-renders on every key, because React treats the input update and the list update as equally urgent. useTransition and useDeferredValue let me mark the list as non-urgent. With useTransition I keep two pieces of state: the input text, updated normally so letters appear immediately, and the query, updated inside startTransition. React renders the input first, prepares the list in the background, and throws away half-done renders when more keys arrive; isPending lets me dim the old results. When I only receive the value, I use useDeferredValue and render the slow child, wrapped in memo, with the deferred copy. Unlike debouncing there is no fixed delay, so fast devices update almost instantly, but these hooks do not reduce network requests, so I still debounce fetching and virtualise very long lists.</p><p>End with the principle: urgent updates first, expensive updates when React has time.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Can you use useTransition outside a component?</summary><p>Yes, React exports a standalone <code>startTransition</code> function, but it does not give you <code>isPending</code>.</p></details><details><summary>What happens to a transition when an urgent update arrives?</summary><p>React pauses or discards the in-progress transition render, handles the urgent update, then restarts the transition with the latest state.</p></details><details><summary>Can startTransition take an async function?</summary><p>In React 19, yes. Those are Actions, and isPending stays true until the async work finishes.</p></details><details><summary>Does useDeferredValue take an initial value?</summary><p>In React 19 it accepts an optional second argument used for the first render, so the slow part can render in the background immediately.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does startTransition do to the updates inside it?</summary><h4>Answer</h4><p>Marks them as non-urgent and interruptible.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> When should you use useDeferredValue instead of useTransition?</summary><h4>Answer</h4><p>When you receive the value (prop or hook result) and do not control its setter.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does useTransition return?</summary><h4>Answer</h4><p><code>[isPending, startTransition]</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why wrap the slow child in memo when using useDeferredValue?</summary><h4>Answer</h4><p>So it skips re-rendering until the deferred value actually changes.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Do transitions reduce the number of API calls?</summary><h4>Answer</h4><p>No; use debouncing for that.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which update must stay urgent in a search box?</summary><h4>Answer</h4><p>The input's own value.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Keep the input urgent; mark the expensive list update as non-urgent.</li><li>useTransition when you own the setter; useDeferredValue when you receive the value.</li><li>Memoise the slow component so deferring actually saves work.</li><li>These schedule work better; they do not reduce it or cut network calls.</li><li>Show stale results dimmed while pending.</li><li>Combine with debounced fetching and virtualisation when needed.</li></ul><p><b>The one rule to remember:</b> Type now, render the heavy part when React has time.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/inp-5000-filter-optimization.html">Bring INP on a 5,000-product filter from 620 ms to under 200 ms</a> <span class="tag Hard">Hard</span></li><li><a href="../react/memo-usememo-usecallback.html">React.memo, useMemo and useCallback: what each one does and when it helps</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/use-transition-deferred">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/state.html"><small>Previous</small>Why did my state not update immediately?</a><a class="next" href="../modern-react/use-hook-suspense.html"><small>Next</small>The use() hook, Suspense data fetching and streaming</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

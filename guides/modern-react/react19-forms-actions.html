@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>React 19 forms: Actions, useActionState, useFormStatus and useOptimistic · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/react19-forms-actions">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/modern-react">Modern React</a></li><li aria-current="page">react19-forms-actions</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">react19-forms-actions</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/actions">actions</a><a class="tag chip concept-chip" href="../../index.html#/tag/useactionstate">useActionState</a><a class="tag chip concept-chip" href="../../index.html#/tag/useformstatus">useFormStatus</a><a class="tag chip concept-chip" href="../../index.html#/tag/useoptimistic">useOptimistic</a></p>
+  <h1>React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</h1>
+  <p class="lede">You will be able to build a form the React 19 way: pass a function to <code>&lt;form action&gt;</code>, keep its result and pending state with <code>useActionState</code>, let a submit button know the form is busy with <code>useFormStatus</code>, and show an instant preview with <code>useOptimistic</code>, explaining each piece in plain words.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is an Action in React 19, and what does <code>&lt;form action={fn}&gt;</code> do?</li><li>What does <code>useActionState</code> return, and why does the action receive the previous state?</li><li>Why must <code>useFormStatus</code> be called in a child component of the form?</li><li>When would you add <code>useOptimistic</code> to a form?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see that you know what problem these hooks remove: hand-written <code>isLoading</code>, <code>error</code> and <code>onSubmit</code> boilerplate. Explain each hook's job in one sentence, show how they fit together, and mention that forms using actions can work before JavaScript loads.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Action</dt><dd>A function, often async, that React runs inside a transition when you submit a form or call it with startTransition. React tracks its pending state for you.</dd></div><div><dt>form action prop</dt><dd><code>&lt;form action={saveComment}&gt;</code>: instead of a URL, you pass a function. React calls it with the form's data when the form is submitted.</dd></div><div><dt>FormData</dt><dd>A built-in browser object holding the form's fields. Read a field with <code>formData.get('email')</code>.</dd></div><div><dt>useActionState</dt><dd>A hook: <code>const [state, formAction, isPending] = useActionState(action, initialState)</code>. It runs your action, stores what it returns, and tells you if it is running.</dd></div><div><dt>Previous state</dt><dd>The value your action returned last time. React passes it as the action's first argument, which is handy for counters or keeping earlier errors.</dd></div><div><dt>useFormStatus</dt><dd>A hook from <code>react-dom</code> that tells a component inside a form whether that form is submitting: <code>const { pending } = useFormStatus()</code>.</dd></div><div><dt>useOptimistic</dt><dd>A hook that shows a temporary value while an action runs, such as a new comment appearing instantly. React drops it when the action finishes.</dd></div><div><dt>Pending state</dt><dd>The time between submitting and getting a result. Used to disable buttons and show 'Saving…'.</dd></div><div><dt>Progressive enhancement</dt><dd>The page works in a basic way before JavaScript loads. With Server Actions, a form can submit even before hydration.</dd></div><div><dt>Server Action</dt><dd>An action marked with <code>'use server'</code> that runs on the server. In frameworks like Next.js you can pass it directly to a form.</dd></div><div><dt>Form reset</dt><dd>After a successful action submitted through <code>&lt;form action&gt;</code>, React automatically resets uncontrolled fields.</dd></div><div><dt>Validation result</dt><dd>Data your action returns, such as <code>{ error: 'Email is required' }</code>, which you then display.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Posting a letter at a post office counter</h4><p>You hand over a letter (submit the form). The clerk takes it (the action runs), a light above the counter says 'busy' (pending), and you get a receipt or a note saying what was wrong (the returned state). A friend waiting with you already pretends it has been delivered (optimistic UI).</p>
+    <ul><li><b>form action</b> Handing the letter to the clerk instead of explaining the address of the sorting office.</li><li><b>useActionState</b> The receipt or the 'missing stamp' note you get back.</li><li><b>useFormStatus</b> The 'busy' light that anyone near the counter can see.</li><li><b>useOptimistic</b> Telling everyone 'it has been sent' before the clerk confirms.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Write an action that receives the previous state and FormData, and returns a result<small>form action</small></div><div><b>2</b> Connect it with <code>useActionState</code> and pass <code>formAction</code> to <code>&lt;form action&gt;</code><small>useActionState</small></div><div><b>3</b> Show errors and success from the returned <code>state</code><small>useFormStatus</small></div><div><b>4</b> Disable the submit button with <code>useFormStatus</code> (or <code>isPending</code>)<small>useOptimistic</small></div><div><b>5</b> Optionally show an instant preview with <code>useOptimistic</code><small>works before JS</small></div></div>
+    <figcaption>Pass an action to <code>&lt;form action&gt;</code>. <code>useActionState</code> runs it and keeps its returned result and pending flag, <code>useFormStatus</code> lets a child button see that its form is submitting, and <code>useOptimistic</code> shows a temporary preview that React removes when the action ends.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Before React 19, a form usually needed an <code>onSubmit</code> handler that called <code>event.preventDefault()</code>, a <code>useState</code> for loading, another for errors, a try/catch, and code to reset fields. Every form repeated that. React 19 adds Actions: you give the form a function, <code>&lt;form action={myAction}&gt;</code>, and React calls it with the form's data. Because React runs it inside a transition, it already knows when the action is in progress.</p><p><code>useActionState</code> is the main helper. You give it your action and a starting state; it gives back the latest state, a wrapped action to pass to the form, and an <code>isPending</code> flag. Your action receives two arguments: the previous state and the FormData, and whatever it returns becomes the new state. So validation becomes 'return <code>{ error: 'Please enter an email' }</code>', and the component shows <code>state.error</code>. No separate error or loading state needed.</p><p>Two smaller hooks fill the gaps. <code>useFormStatus</code> lets a component inside the form, typically a reusable SubmitButton, read whether that form is submitting, without passing props down. It must be called in a child of the <code>&lt;form&gt;</code>, because it reads the nearest parent form. <code>useOptimistic</code> is for actions where you want an instant result, such as posting a comment: it shows the new comment straight away, and when the action finishes React shows the real list again. Used with Server Actions in a framework such as Next.js, these forms can even submit before JavaScript has loaded.</p><h3>Step 1: Write the action</h3>
+      <p><b>What:</b> <code>async function subscribe(prevState, formData) { const email = formData.get('email'); if (!email.includes('@')) return { error: 'Please enter a valid email.' }; await save(email); return { error: null, done: true }; }</code> <b>Why:</b> Return results for expected problems instead of throwing, so the form can show them.</p>
+      
+  
+  
+  
+  <h4>Before and after React 19</h4><div class="scroll" tabindex="0" role="region" aria-label="Before and after React 19"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Before</th><th scope="col">React 19</th></tr></thead>
+  <tbody><tr><th scope="row">Submitting</th><td><code>onSubmit</code> + <code>preventDefault()</code></td><td><code>&lt;form action={fn}&gt;</code></td></tr><tr><th scope="row">Loading state</th><td><code>useState(false)</code> and manual toggling</td><td><code>isPending</code> or <code>useFormStatus</code></td></tr><tr><th scope="row">Errors</th><td><code>useState(null)</code> and try/catch</td><td>Returned from the action into <code>state</code></td></tr><tr><th scope="row">Reset after success</th><td>Manual</td><td>Automatic for uncontrolled fields</td></tr></tbody></table></div>
+  <p>You can still use <code>onSubmit</code> when you need it; Actions are an option, not a requirement.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>This models how useActionState feeds each result back in as the previous state:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">signup</span>(prev, data) {
+  <span class="k">if</span> (!data.email.<span class="f">includes</span>(<span class="s">'@'</span>)) <span class="k">return</span> { error: <span class="s">'Please enter a valid email.'</span>, attempts: prev.attempts + <span class="n">1</span> };
+  <span class="k">return</span> { error: <span class="n">null</span>, attempts: prev.attempts + <span class="n">1</span> };
+}
+<span class="k">let</span> state = { error: <span class="n">null</span>, attempts: <span class="n">0</span> };
+state = <span class="f">signup</span>(state, { email: <span class="s">'ana'</span> });
+console.<span class="f">log</span>(state.error, <span class="s">'| attempts:'</span>, state.attempts);
+state = <span class="f">signup</span>(state, { email: <span class="s">'ana@example.com'</span> });
+console.<span class="f">log</span>(state.error, <span class="s">'| attempts:'</span>, state.attempts);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Please enter a valid email. | attempts: 1
+null | attempts: 2</pre><p>Each call receives what the previous call returned, so the action can count attempts or keep earlier information.</p></div>
+  <h3>Step 2: Connect it with useActionState</h3>
+      <p><b>What:</b> <code>const [state, formAction, isPending] = useActionState(subscribe, { error: null });</code> then <code>&lt;form action={formAction}&gt;</code>. <b>Why:</b> React now runs the action on submit, stores its return value in <code>state</code>, and sets <code>isPending</code> while it runs.</p>
+      
+  
+  
+  
+  <h4>What each piece does</h4><div class="scroll" tabindex="0" role="region" aria-label="What each piece does"><table>
+  <thead><tr><th scope="col">API</th><th scope="col">Job</th><th scope="col">Where to call it</th></tr></thead>
+  <tbody><tr><th scope="row"><code>&lt;form action={fn}&gt;</code></th><td>Runs the action with FormData on submit</td><td>On the form element</td></tr><tr><th scope="row">useActionState</th><td>Keeps the action's last result and pending flag</td><td>In the component that renders the form</td></tr><tr><th scope="row">useFormStatus</th><td>Tells children that the parent form is submitting</td><td>In a component inside the form</td></tr><tr><th scope="row">useOptimistic</th><td>Shows a temporary value while the action runs</td><td>In the component that shows the list or value</td></tr></tbody></table></div>
+  <p>useFormStatus comes from <code>react-dom</code>; the others come from <code>react</code>.</p><h3>Step 3: Show the result</h3>
+      <p><b>What:</b> Render <code>{state.error &amp;&amp; &lt;p role=&quot;alert&quot;&gt;{state.error}&lt;/p&gt;}</code> and <code>{state.done &amp;&amp; &lt;p&gt;Thanks for subscribing!&lt;/p&gt;}</code>. Give inputs a <code>name</code> attribute, because FormData reads fields by name. <b>Why:</b> <code>role=&quot;alert&quot;</code> makes screen readers announce the error.</p>
+      
+  
+  
+  
+  <h3>Step 4: Make a reusable SubmitButton with useFormStatus</h3>
+      <p><b>What:</b> <code>function SubmitButton() { const { pending } = useFormStatus(); return &lt;button disabled={pending}&gt;{pending ? 'Saving…' : 'Save'}&lt;/button&gt;; }</code> and place it inside the form. <b>Why:</b> It must be a separate component inside the form. Calling <code>useFormStatus</code> in the same component that renders the <code>&lt;form&gt;</code> does not see that form.</p>
+      
+  
+  
+  
+  <h3>Step 5: Add useOptimistic where instant feedback matters</h3>
+      <p><b>What:</b> For a comment list: <code>const [optimistic, addOptimistic] = useOptimistic(comments, (list, newText) =&gt; [...list, { text: newText, sending: true }]);</code>. Inside the same action that saves, call <code>addOptimistic(text)</code> before awaiting the save, so the preview lasts exactly as long as the save. <b>Why:</b> Show sending items in a lighter style. If saving fails, they disappear automatically when the action ends, so show a message.</p>
+      
+  
+  
+  
+  <h3>Step 6: Keep it working without JavaScript where possible</h3>
+      <p><b>What:</b> With a framework that supports Server Actions, pass a server action to <code>useActionState</code>, and optionally a permalink (third argument) so the form still posts before hydration. <b>Why:</b> Test by disabling JavaScript once: a progressive form still submits.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Forms with less code: no manual loading or error state, automatic pending tracking, reusable submit buttons, automatic reset after success, and optional instant previews.</p><p><b>What it does not:</b> These hooks do not validate for you or replace a form library for very complex forms with many dynamic fields; they remove the plumbing around submitting.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>One result shape for every action</h3><p>Once you're comfortable with the hooks, standardise a result shape for every action, such as <code>{ ok, fieldErrors, message }</code>, so all forms display errors the same way.</p><h3>Validating in the browser and in the action</h3><p>Validate on both sides: quick checks in the browser for feedback, and the real validation (for example with a schema library) inside the action, because Server Actions are public endpoints.</p><h3>Where optimistic UI is not appropriate</h3><p>Use useOptimistic only where failure is rare and cheap; for payments or bookings, show an honest pending state.</p><h3>Focus and announcements after submit</h3><p>Keep accessibility in mind: move focus to the error summary after a failed submit, and announce success, since the page does not reload.</p><h3>Convert an old form</h3><ul><li><b>Remove.</b> onSubmit, preventDefault, isLoading and error useState.</li><li><b>Add.</b> An action that returns a result, plus useActionState.</li><li><b>Extract.</b> A SubmitButton using useFormStatus.</li></ul>
+  <h4>React 19 form pitfalls</h4><div class="scroll" tabindex="0" role="region" aria-label="React 19 form pitfalls"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">useFormStatus always says not pending</th><td>Called in the component that renders the form</td><td>Move it into a child inside the form</td></tr><tr><th scope="row">Field values are null</th><td>Inputs have no <code>name</code> attribute</td><td>Add <code>name</code> to every input</td></tr><tr><th scope="row">Error shows as a crash page</th><td>Action throws for validation</td><td>Return an error result instead</td></tr><tr><th scope="row">Optimistic item stays after failure</th><td>Real state updated anyway</td><td>Only update real state on success</td></tr><tr><th scope="row">Form does not reset</th><td>Inputs are controlled with useState</td><td>Use uncontrolled inputs or reset state yourself</td></tr></tbody></table></div>
+  <p>Most bugs come from where a hook is called or how fields are named.</p>
+  
+  <h3>Action signature</h3><ul><li><b>With useActionState.</b> <code>(previousState, formData) =&gt; newState</code>.</li><li><b>Plain form action.</b> <code>(formData) =&gt; void</code>.</li></ul>
+  <h3>What to measure</h3><ul><li>Time from submit to visible feedback (pending state should appear immediately).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> fields = { email: <span class="s">'ana@example.com'</span>, name: <span class="s">''</span> };
+<span class="k">const</span> missing = Object.<span class="f">entries</span>(fields).<span class="f">filter</span>(([, v]) =&gt; !v).<span class="f">map</span>(([k]) =&gt; k);
+console.<span class="f">log</span>(missing.length ? <span class="s">'missing: '</span> + missing.<span class="f">join</span>(<span class="s">', '</span>) : <span class="s">'valid'</span>);</code></pre></div><p><b>You should see:</b> <code>missing: name</code>. Return a result like this from the action and show it next to the field.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains each hook's single job, the action signature with previous state, why useFormStatus lives in a child, returning errors instead of throwing, validating on the server, and progressive enhancement.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/react/useActionState" target="_blank" rel="noopener noreferrer">React Docs: useActionState</a></li><li><a href="https://react.dev/reference/react-dom/hooks/useFormStatus" target="_blank" rel="noopener noreferrer">React Docs: useFormStatus</a></li><li><a href="https://react.dev/reference/react-dom/components/form" target="_blank" rel="noopener noreferrer">React Docs: &lt;form&gt; (action prop)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Here is the previous-state idea in a small model, and the most common useFormStatus mistake:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Comments form with useActionState, useFormStatus and useOptimistic</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useActionState, useOptimistic } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { useFormStatus } <span class="k">from</span> <span class="s">'react-dom'</span>;
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">postComment</span>(prevState, formData) {
+  <span class="k">const</span> text = <span class="f">String</span>(formData.<span class="k">get</span>(<span class="s">'text'</span>) || <span class="s">''</span>).<span class="f">trim</span>();
+  <span class="k">if</span> (!text) <span class="k">return</span> { ...prevState, error: <span class="s">'Please write something first.'</span> };
+  <span class="k">try</span> {
+    <span class="k">const</span> saved = <span class="k">await</span> <span class="f">saveComment</span>(text);           <span class="c">// your API or Server Action</span>
+    <span class="k">return</span> { comments: [...prevState.comments, saved], error: <span class="n">null</span> };
+  } <span class="k">catch</span> {
+    <span class="k">return</span> { ...prevState, error: <span class="s">'Could not post. Please try again.'</span> };
+  }
+}
+
+<span class="k">function</span> <span class="f">SubmitButton</span>() {
+  <span class="k">const</span> { pending } = <span class="f">useFormStatus</span>();                <span class="c">// reads the parent &lt;form&gt;</span>
+  <span class="k">return</span> &lt;button <span class="a">disabled</span>={pending}&gt;{pending ? <span class="s">'Posting…'</span> : <span class="s">'Post'</span>}<span class="t">&lt;/button</span>&gt;;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Comments</span>({ initial }) {
+  <span class="k">const</span> [state, formAction] = <span class="f">useActionState</span>(<span class="k">async</span> (prevState, formData) =&gt; {
+    <span class="c">// Runs on submit (after this render), so addOptimistic below is ready by then</span>
+    <span class="f">addOptimistic</span>(<span class="f">String</span>(formData.<span class="k">get</span>(<span class="s">'text'</span>) || <span class="s">''</span>));  <span class="c">// appears instantly</span>
+    <span class="k">return</span> <span class="f">postComment</span>(prevState, formData);            <span class="c">// pending until saved</span>
+  }, { comments: initial, error: <span class="n">null</span> });
+
+  <span class="k">const</span> [optimistic, addOptimistic] = <span class="f">useOptimistic</span>(
+    state.comments,
+    (list, text) =&gt; [...list, { id: <span class="s">'temp'</span>, text, sending: <span class="n">true</span> }]
+  );
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;ul</span>&gt;
+        {optimistic.<span class="f">map</span>((c) =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={c.id} <span class="a">style</span>={{ opacity: c.sending ? <span class="n">0.5</span> : <span class="n">1</span> }}&gt;{c.text}<span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ul</span>&gt;
+      <span class="t">&lt;form</span> <span class="a">action</span>={formAction}&gt;
+        <span class="t">&lt;textarea</span> <span class="a">name</span>=<span class="s">&quot;text&quot;</span> /&gt;
+        <span class="t">&lt;SubmitButton</span> /&gt;
+        {state.error &amp;&amp; <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{state.error}<span class="t">&lt;/p</span>&gt;}
+      <span class="t">&lt;/form</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>postComment</code> receives the previous state and the FormData. It returns a new state with either the saved comment added or an error message.</p><p><code>useActionState</code> keeps that returned state and gives back <code>formAction</code>, which runs the action and tracks pending.</p><p><code>SubmitButton</code> is a separate component inside the form, so <code>useFormStatus</code> can see that this form is submitting.</p><p>Inside the action, <code>addOptimistic</code> adds the new comment to the visible list immediately, shown faded while sending. Because it is called inside the same action that saves, the preview stays until saving finishes.</p><p>When the action finishes, React shows <code>state.comments</code> again: with the saved comment on success, or without it on failure, plus the error message.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Each result becomes the next previous state</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">signup</span>(prev, data) {
+  <span class="k">if</span> (!data.email.<span class="f">includes</span>(<span class="s">'@'</span>)) <span class="k">return</span> { error: <span class="s">'Please enter a valid email.'</span>, attempts: prev.attempts + <span class="n">1</span> };
+  <span class="k">return</span> { error: <span class="n">null</span>, attempts: prev.attempts + <span class="n">1</span> };
+}
+<span class="k">let</span> state = { error: <span class="n">null</span>, attempts: <span class="n">0</span> }; <span class="c">// initial state</span>
+state = <span class="f">signup</span>(state, { email: <span class="s">'ana'</span> });
+console.<span class="f">log</span>(state.error, <span class="s">'| attempts:'</span>, state.attempts);
+state = <span class="f">signup</span>(state, { email: <span class="s">'ana@example.com'</span> });
+console.<span class="f">log</span>(state.error, <span class="s">'| attempts:'</span>, state.attempts);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>Please enter a valid email. | attempts: 1
+null | attempts: 2</samp></pre>
+    <div class="notes"><p>React does this for you: each submit calls your action with the last returned state.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: useFormStatus in the wrong place</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">Signup</span>() {
+  <span class="k">const</span> { pending } = <span class="f">useFormStatus</span>(); <span class="c">// WRONG: this component renders the form itself</span>
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">action</span>={signup}&gt;
+      <span class="t">&lt;button</span> <span class="a">disabled</span>={pending}&gt;Sign up&lt;/button&gt;
+    <span class="t">&lt;/form</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Move the button into its own component inside the form, and call useFormStatus there.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/react19-forms-actions">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is pending always false?</h4><p><b>Task:</b> A component calls <code>useFormStatus()</code> and renders <code>&lt;form&gt;</code> in the same JSX. The button never disables. Why?</p>
+      <details><summary>Show a hint</summary><p>Which form does useFormStatus read?</p></details><details><summary>Show the answer</summary><p>It reads the nearest parent form of the component calling it. Move the button and the hook into a child component inside the form.</p></details></div><div class="exercise"><h4>Exercise 2: Show a validation error</h4><p><b>Task:</b> How should an action report 'email is required' so the form can display it?</p>
+      <details><summary>Show a hint</summary><p>Throw or return?</p></details><details><summary>Show the answer</summary><p>Return a result such as <code>{ error: 'Email is required' }</code>; useActionState stores it in <code>state</code>, and the component renders <code>state.error</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Where does the optimistic comment go on failure?</h4><p><b>Task:</b> With useOptimistic, the server rejects the comment. Do you need code to remove it?</p>
+      <details><summary>Show a hint</summary><p>What does React show when the action ends?</p></details><details><summary>Show the answer</summary><p>No. When the action ends React shows the real state again, which does not include the comment. You only show an error message.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Actions only work with Server Actions.</p><p><b>Reality:</b> Any function can be an action, including a client-side async function.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> useFormStatus can be called anywhere.</p><p><b>Reality:</b> It only reports on the parent form of the component that calls it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You must still call preventDefault.</p><p><b>Reality:</b> With <code>&lt;form action={fn}&gt;</code>, React handles submission for you.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> useActionState's action only receives FormData.</p><p><b>Reality:</b> It receives the previous state first, then the FormData.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Optimistic updates need manual rollback code.</p><p><b>Reality:</b> React drops the optimistic value automatically when the action finishes.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>name</code> attributes on inputs.</li><li>Calling useFormStatus in the component that renders the form.</li><li>Throwing errors for expected validation problems.</li><li>Mixing controlled inputs and expecting automatic reset.</li><li>Trusting browser validation alone for Server Actions.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>React 19 Actions let me pass a function to a form's action prop; React calls it with the FormData inside a transition, so it tracks pending state for me. useActionState wraps that action: it gives me the latest returned state, a form action to pass to the form, and isPending. My action receives the previous state and the FormData and returns the new state, so validation errors are just returned objects that I render. useFormStatus, from react-dom, lets a reusable SubmitButton inside the form read whether its parent form is submitting; it must be called in a child of the form. useOptimistic shows an instant preview, like a new comment, and React removes it automatically when the action finishes, so on failure I only show a message. With Server Actions these forms can even submit before JavaScript loads, and I still validate inside the action because it is a public endpoint.</p><p>Finish with: action does the work, useActionState keeps the result, useFormStatus shows busy, useOptimistic shows the guess.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the third argument to useActionState?</summary><p>An optional permalink URL, used so the form can submit to the right page before JavaScript loads.</p></details><details><summary>Do uncontrolled fields reset after a successful action?</summary><p>Yes, React resets the form automatically after a successful action submitted via the action prop.</p></details><details><summary>Can you call an action without a form?</summary><p>Yes, call it inside <code>startTransition</code>, for example from a button's onClick.</p></details><details><summary>What extra information does useFormStatus provide?</summary><p>Besides <code>pending</code>, it gives <code>data</code> (the FormData being submitted), <code>method</code> and <code>action</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does useActionState return?</summary><h4>Answer</h4><p><code>[state, formAction, isPending]</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why must useFormStatus be in a child component of the form?</summary><h4>Answer</h4><p>It reads the status of the nearest parent form, not a form rendered by the same component.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which package exports useFormStatus?</summary><h4>Answer</h4><p><code>react-dom</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What arguments does a useActionState action receive?</summary><h4>Answer</h4><p>The previous state and the FormData.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How should an action report a validation error?</summary><h4>Answer</h4><p>By returning it as part of the new state.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens to an optimistic value when the action finishes?</summary><h4>Answer</h4><p>React stops showing it and displays the real state.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>&lt;form action={fn}&gt;</code> runs your action with FormData; React tracks pending.</li><li>useActionState keeps the returned result and isPending; actions get previous state first.</li><li>useFormStatus belongs in a child of the form, such as a SubmitButton.</li><li>useOptimistic shows a temporary preview that React removes when the action ends.</li><li>Return errors instead of throwing for expected problems.</li><li>Validate inside the action too; Server Actions are public.</li></ul><p><b>The one rule to remember:</b> Action works, state remembers, status shows busy, optimistic shows the guess.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/use-transition-deferred.html">useTransition and useDeferredValue: keeping typing responsive</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/react19-forms-actions">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/use-hook-suspense.html"><small>Previous</small>The use() hook, Suspense data fetching and streaming</a><a class="next" href="../modern-react/server-vs-client-components.html"><small>Next</small>Server Components vs Client Components: the mental model</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

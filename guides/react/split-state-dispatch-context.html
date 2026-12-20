@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Split state and dispatch contexts so action-only components stop re-rendering · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/split-state-dispatch-context">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">split-state-dispatch-context</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">split-state-dispatch-context</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/context">context</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a></p>
+  <h1>Split state and dispatch contexts so action-only components stop re-rendering</h1>
+  <p class="lede">You will be able to <b>split a combined <code>{ state, dispatch }</code> Context into two separate contexts</b> (<code>StateContext</code> and <code>DispatchContext</code>), proving <b>why action-only buttons (<code>&lt;AddToCartButton /&gt;</code>, <code>&lt;ResetButton /&gt;</code>) stop re-rendering completely</b>, <b>why <code>React.memo</code> isn't even broken when <code>{children}</code> is passed</b>, and <b>when this clean zero-library pattern stops scaling (selectors / Zustand / RTK)</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does <code>&lt;AddToCartButton /&gt;</code> re-render on every cart change when using a single <code>CartContext = { state, dispatch }</code>?</li><li>How does splitting <code>CartStateContext</code> and <code>CartDispatchContext</code> stop action-only components from re-rendering?</li><li>Why do you still need <code>{children}</code> (or <code>React.memo</code>) on the button component if the Provider itself re-renders?</li><li>When should you move past split contexts to Zustand or Redux Toolkit?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>A super practical Medium React performance pattern. Interviewers want to see <b>exact mechanics</b>: <code>useReducer</code>'s <b><code>dispatch</code> is guaranteed referentially stable forever</b>, so putting it in its own <code>DispatchContext</code> means <b><code>Object.is(prevDispatch, nextDispatch)</code> is ALWAYS <code>true</code></b> — and they'll check whether you remember the <b><code>{children}</code> trap</b> inside the Provider.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Combined Context (<code>{ state, dispatch }</code>) </dt><dd>Single Context holding both changing <code>state</code> and stable <code>dispatch</code> — forces a brand-new object reference on <b>every</b> state update.</dd></div><div><dt><code>StateContext</code></dt><dd>Dedicated read-only Context supplying <code>state</code> — <b>only</b> components that actually display cart data subscribe here.</dd></div><div><dt><code>DispatchContext</code></dt><dd>Dedicated write-only Context supplying <code>dispatch</code> — guaranteed <b>identical reference forever</b>, so subscribers <b>never</b> re-render on state changes.</dd></div><div><dt>Action-only component</dt><dd>A component that only <em>triggers</em> updates (<code>&lt;AddButton /&gt;</code>, <code>&lt;ClearCart /&gt;</code>, <code>&lt;DeleteRow /&gt;</code>) without displaying the current state.</dd></div><div><dt><code>dispatch</code> identity guarantee</dt><dd>React guarantees the <code>dispatch</code> returned by <code>useReducer</code> keeps the <b>exact same memory reference</b> across the component's entire lifetime.</dd></div><div><dt>Provider <code>children</code> bailout</dt><dd>When <code>&lt;CartProvider&gt;{children}&lt;/CartProvider&gt;</code> updates <code>state</code>, JSX elements passed from <code>&lt;App /&gt;</code> as <code>children</code> keep their exact references — so non-reading buttons stay skipped.</dd></div><div><dt>Custom guard hooks</dt><dd><code>useCartState()</code> and <code>useCartDispatch()</code> wrapping <code>useContext</code> and throwing loud errors if called outside <code>&lt;CartProvider&gt;</code>.</dd></div><div><dt>Parent cascade trap</dt><dd>If <code>&lt;AddButton /&gt;</code> is rendered <em>directly inside</em> a component that calls <code>useCartState()</code>, it still re-renders via <b>parent cascade</b> unless moved outside or memoized.</dd></div><div><dt>Action-creator trap</dt><dd>Putting <code>const add = (id) =&gt; dispatch({ type: 'ADD', id })</code> <b>un-memoized</b> into <code>DispatchContext</code> breaks the stability — pass raw <code>dispatch</code> directly (or wrap helpers in <code>useCallback</code>).</dd></div><div><dt>Selector gap</dt><dd>Split contexts stop <em>write-only</em> re-renders, <b>not</b> <em>partial-read</em> re-renders (<code>items</code> changing still re-renders a component reading only <code>couponCode</code>!).</dd></div><div><dt>Zero-dependency pattern</dt><dd>Built with only <code>createContext</code>, <code>useContext</code>, and <code>useReducer</code> — zero extra bundle KB.</dd></div><div><dt>React 19 <code>&lt;Ctx value={...}&gt;</code></dt><dd>Cleaner syntax omitting <code>.Provider</code> while keeping exact same subscription mechanics.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Separating the 'Order Bell' from the 'Live Order Screen'</h4><p>One picture explains split contexts forever.</p>
+    <ul><li><b>Single <code>{ state, dispatch }</code> Context</b> Putting the <b>Order Bell</b> button right onto the glowing TV screen — every time the order count ticks <code>1 → 2 → 3</code>, the button gets refreshed too.</li><li><b>Split <code>StateContext</code> + <code>DispatchContext</code></b> The waiter's <b>Order Bell</b> (<code>dispatch</code>) sits separately on a stable wire that never changes; <b>only the TV screen</b> (<code>state</code>) refreshes when orders change.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Create <b>2 contexts</b>: <code>CartStateContext</code> + <code>CartDispatchContext</code><small>2 contexts</small></div><div><b>2</b> Provider runs <code>const [state, dispatch] = useReducer(reducer, init)</code><small>stable <code>dispatch</code></small></div><div><b>3</b> Nest <code>&lt;CartStateContext value={state}&gt;&lt;CartDispatchContext value={dispatch}&gt;{children}&lt;/CartDispatchContext&gt;&lt;/CartStateContext&gt;</code><small><code>{children}</code> safe</small></div><div><b>4</b> TV screens call <b><code>useCartState()</code></b> (re-render when state changes)<small>no inline helpers</small></div><div><b>5</b> Action buttons call <b><code>useCartDispatch()</code></b> (<b>0 re-renders</b> on state changes)<small>0 KB library</small></div></div>
+    <figcaption>Put <b><code>state</code></b> and <b><code>dispatch</code></b> in <b>two separate contexts</b> — because <code>useReducer</code>'s <code>dispatch</code> never changes identity, <b>write-only buttons never re-render</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When you combine <code>{ state, dispatch }</code> into a single <code>CartContext</code>, every time a user adds an item, <code>state</code> changes → <code>{ state, dispatch }</code> becomes a <b>brand-new object</b> → <b>every single consumer re-renders</b>, including <code>&lt;AddToCartButton /&gt;</code> on 50 product cards even though the button <b>never displays</b> the cart.</p><p>Splitting into <b><code>CartStateContext</code></b> and <b><code>CartDispatchContext</code></b> fixes that with <b>zero extra libraries</b>: <code>useReducer</code>'s <b><code>dispatch</code></b> is guaranteed by React to keep the <b>exact same reference forever</b>. <code>&lt;CartDispatchContext value={dispatch}&gt;</code> never triggers a Context notification when <code>state</code> changes — so all 50 <code>&lt;AddToCartButton /&gt;</code> components stay completely idle.</p><p>Watch <b>two sneaky traps</b> that break this optimization: (1) wrapping <code>dispatch</code> in an <b>un-memoized helper object</b> (<code>value={{ add, remove }}</code> creates a new ref every render — pass <code>dispatch</code> directly or <code>useMemo</code> + <code>useCallback</code>!); (2) forgetting to pass <b><code>{children}</code></b> into <code>&lt;CartProvider&gt;</code> (so <code>&lt;ProductCard /&gt;</code> gets recreated by the Provider's own re-render cascade).</p><h3>Step 1: Create two separate Contexts (<code>State</code> &amp; <code>Dispatch</code>)</h3>
+      <p><b>What:</b> <code>const CartStateContext = createContext(null);</code> and <code>const CartDispatchContext = createContext(null);</code>. <b>Why:</b> Keep both unexported — expose only the guarded hooks <code>useCartState()</code> and <code>useCartDispatch()</code>!</p>
+      
+  
+  
+  
+  <h3>Step 2: Expose raw <code>dispatch</code> directly inside <code>DispatchContext</code></h3>
+      <p><b>What:</b> <code>useReducer</code> guarantees <code>dispatch</code> keeps identical reference forever (<code>Object.is(d1, d2) === true</code>). <b>Why:</b> If you prefer nice action helpers (<code>addItem</code>, <code>clear</code>), wrap <b>every</b> helper in <code>useCallback(..., [])</code> AND wrap the object in <code>useMemo(..., [])</code> — otherwise you re-introduce the exact re-render bug.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify why passing raw <code>dispatch</code> works while passing an inline <code>{ add }</code> object breaks everything:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> dispatch = () =&gt; {}; <span class="c">// stable forever!</span>
+<span class="k">const</span> helper1 = { add: (id) =&gt; <span class="f">dispatch</span>(id) };
+<span class="k">const</span> helper2 = { add: (id) =&gt; <span class="f">dispatch</span>(id) };
+console.<span class="f">log</span>(<span class="s">'Raw dispatch stable?'</span>, Object.<span class="f">is</span>(dispatch, dispatch));
+console.<span class="f">log</span>(<span class="s">'Inline helper obj stable?'</span>, Object.<span class="f">is</span>(helper1, helper2));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Raw dispatch stable? true
+Inline helper obj stable? false</pre><p>One un-memoized <code>{ add }</code> wrapper instantly turns <b><code>true</code> → <code>false</code></b> and wakes up all 50 buttons.</p></div>
+  <h3>Step 3: Accept <code>{children}</code> in <code>&lt;CartProvider&gt;{children}&lt;/CartProvider&gt;</code></h3>
+      <p><b>What:</b> When <code>state</code> updates inside <code>CartProvider</code>, JSX passed from <code>&lt;App /&gt;</code> as <code>children</code> keeps the <b>exact same element reference</b>. <b>Why:</b> Without <code>{children}</code>, the button would still re-render via <b>parent cascade</b>, defeating the split.</p>
+      
+  
+  
+  
+  <h3>Step 4: Switch action-only components to <code>useCartDispatch()</code></h3>
+      <p><b>What:</b> <code>&lt;AddToCartButton productId={p.id} /&gt;</code> calls <code>const dispatch = useCartDispatch();</code> — never touches <code>useCartState()</code>! <b>Why:</b> Clicking <code>Add</code> updates <code>&lt;CartBadge /&gt;</code> while all 50 other <code>&lt;AddToCartButton /&gt;</code> cards stay <b>100% skipped</b>.</p>
+      
+  
+  
+  
+  <h4>Which components re-render when an item is added?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which components re-render when an item is added?"><table>
+  <thead><tr><th scope="col">Component</th><th scope="col">Single <code>{ state, dispatch }</code></th><th scope="col">Split <code>State</code> + <code>Dispatch</code></th></tr></thead>
+  <tbody><tr><th scope="row"><code>&lt;CartBadge /&gt;</code> (reads <code>items.length</code>)</th><td>Re-renders</td><td>Re-renders (needed)</td></tr><tr><th scope="row"><code>&lt;CartTotal /&gt;</code> (reads <code>total</code>)</th><td>Re-renders</td><td>Re-renders (needed)</td></tr><tr><th scope="row">50× <code>&lt;AddToCartButton /&gt;</code> (dispatch only)</th><td><b>All 50 re-render.</b></td><td><b>0 re-render.</b></td></tr><tr><th scope="row"><code>&lt;ClearCartButton /&gt;</code> (dispatch only)</th><td><b>Re-renders.</b></td><td><b>0 re-render.</b></td></tr></tbody></table></div>
+  <p>Huge real-world win on product grids, Kanban boards, and spreadsheet rows.</p><h3>Step 5: Watch the nested-inside-consumer trap</h3>
+      <p><b>What:</b> If <code>&lt;CartDrawer /&gt;</code> calls <code>useCartState()</code> and renders <code>&lt;ClearCartButton /&gt;</code> directly inside it, <code>&lt;ClearCartButton /&gt;</code> still re-renders because its <b>parent</b> (<code>&lt;CartDrawer /&gt;</code>) re-rendered (unless memoized or passed as <code>children</code>). <b>Why:</b> Keep action-only controls cleanly separated from read-heavy shells.</p>
+      
+  
+  
+  
+  <h3>Step 6: Know when to graduate to Zustand / Redux Toolkit</h3>
+      <p><b>What:</b> Split contexts solve <em>read vs write</em>, <b>not</b> <em>field A vs field B</em> inside <code>state</code>. Once components need fine-grained selectors (<code>useStore(s =&gt; s.coupon)</code> vs <code>useStore(s =&gt; s.items)</code>), reach for <b>Zustand</b> or <b>Redux Toolkit</b>. <b>Why:</b> Everyone who reads a context renders when its value changes, even if their own field stayed the same.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero-dependency elimination of wasted re-renders on every action-only button/control inside a feature.</p><p><b>What it does not:</b> Split contexts do <b>not</b> prevent re-renders between <em>two readers</em> reading different fields of the <b>same</b> <code>StateContext</code> — use more split contexts or Zustand/RTK selectors for that.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Ergonomic memoized action helpers (<code>useMemo(..., [])</code>)</h3><p><b><code>DispatchContext</code> with <code>null</code> vs throwing hook:</b> initializing <code>createContext(null)</code> and throwing inside <code>useCartDispatch()</code> prevents silent no-op bugs when someone renders a button outside <code>&lt;CartProvider&gt;</code> in a test or Storybook story.</p><h3>Parent-cascade trap when a button sits inside a state reader</h3><p><b>Action helper alternative:</b> wrapping <code>{ add: (id) =&gt; dispatch({ type: 'ADD', id }) }</code> inside <b><code>useMemo(() =&gt; ({ add: ... }), [])</code></b> keeps the helper API ergonomic <em>and</em> referentially frozen forever (<code>dispatch</code> is stable so deps are <code>[]</code>!).</p><h3>3-minute split-context checklist</h3><ul><li><b>Split into 2 contexts.</b> <code>StateContext</code> + <code>DispatchContext</code> (never <code>{ state, dispatch }</code>).</li><li><b>Keep <code>DispatchContext</code> value stable.</b> Raw <code>dispatch</code> directly — or <code>useMemo(..., [])</code> around action creators.</li><li><b>Pass <code>{children}</code> into Provider.</b> Keep non-consuming subtrees skipped on state updates.</li></ul><h3>Adding a 3rd context vs migrating to Zustand selectors</h3><p><b>Even in Zustand:</b> the exact same insight applies — selecting actions (<code>useCartStore(s =&gt; s.addItem)</code>) never re-renders action-only buttons because store action functions are created once.</p><h3>Guarded custom hooks (<code>useCartState</code> / <code>useCartDispatch</code>) in TypeScript</h3><p><b>Don't forget React DevTools Profiler verification</b> — always prove with <em>'Record why each component rendered'</em> that those 50 buttons actually stayed silent.</p>
+  <h4>Split State + Dispatch architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Split State + Dispatch architecture"><table>
+  <thead><tr><th scope="col">Piece</th><th scope="col">Stability</th><th scope="col">Subscribers</th></tr></thead>
+  <tbody><tr><th scope="row"><code>CartStateContext</code></th><td>Changes on every reducer transition</td><td>Display components (<code>CartBadge</code>, <code>Summary</code>)</td></tr><tr><th scope="row"><code>CartDispatchContext</code></th><td><b>Frozen forever</b> (<code>useReducer</code> guarantee)</td><td>Action buttons (<code>AddToCart</code>, <code>Reset</code>) -&gt; <b>0 wasted renders.</b></td></tr><tr><th scope="row"><code>&lt;CartProvider&gt;{children}&lt;/CartProvider&gt;</code></th><td>Passes unchanged <code>children</code> refs</td><td>All unrelated siblings -&gt; <b>skipped.</b></td></tr></tbody></table></div>
+  <p>Zero external libraries needed — pure built-in React.</p>
+  
+  <h3>Two sneaky bugs that break it</h3><ul><li><b>Inline helper object.</b> Passing <code>value={{ add: (id) =&gt; dispatch(...) }}</code> without <code>useMemo</code> breaks <code>DispatchContext</code> stability completely.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Profiler check:</b> add an item to cart on a 50-card grid — verify all 50 <code>&lt;AddToCartButton /&gt;</code> instances stay grey (did <b>not</b> render).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> stateA = { items: [<span class="n">1</span>] }, stateB = { items: [<span class="n">1</span>, <span class="n">2</span>] };
+<span class="k">const</span> dispatch = () =&gt; {};
+console.<span class="f">log</span>(<span class="s">'State changed:'</span>, !Object.<span class="f">is</span>(stateA, stateB), <span class="s">'| Dispatch changed:'</span>, !Object.<span class="f">is</span>(dispatch, dispatch));</code></pre></div><p><b>You should see:</b> <code>State changed: true | Dispatch changed: false</code> — only state readers wake up!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain <b>why <code>dispatch</code> is stable forever</b>, catch the <b>inline action-helper bug</b> AND the <b>missing <code>{children}</code> / parent-cascade trap</b>, export <b>guarded hooks</b>, and state clearly when <b>partial-state reads</b> justify switching to <b>Zustand/RTK</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/scaling-up-with-reducer-and-context" target="_blank" rel="noopener noreferrer">React Docs: Scaling Up with Reducer and Context</a></li><li><a href="https://react.dev/reference/react/useReducer" target="_blank" rel="noopener noreferrer">React Docs: <code>useReducer</code> (Stable <code>dispatch</code> Identity)</a></li><li><a href="https://react.dev/reference/react/useContext#optimizing-re-renders-when-passing-objects-and-functions" target="_blank" rel="noopener noreferrer">React Docs: <code>useContext</code> Optimizing Re-renders</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Want nice named methods (<code>addItem</code>, <code>clear</code>) without breaking stability? Memoize them once:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Split CartStateContext + CartDispatchContext</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createContext, useContext, useReducer } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. Two separate contexts (never combine { state, dispatch }!)</span>
+<span class="k">const</span> CartStateContext = <span class="f">createContext</span>(<span class="n">null</span>);
+<span class="k">const</span> CartDispatchContext = <span class="f">createContext</span>(<span class="n">null</span>);
+
+<span class="k">function</span> <span class="f">cartReducer</span>(state, action) {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'ADD'</span>:
+      <span class="k">return</span> { ...state, items: [...state.items, action.id] };
+    <span class="k">case</span> <span class="s">'CLEAR'</span>:
+      <span class="k">return</span> { ...state, items: [] };
+    <span class="k">default</span>:
+      <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`Unknown action: ${action.type}`</span>);
+  }
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CartProvider</span>({ children }) {
+  <span class="k">const</span> [state, dispatch] = <span class="f">useReducer</span>(cartReducer, { items: [] });
+
+  <span class="c">// dispatch identity NEVER changes -&gt; DispatchContext consumers NEVER re-render!</span>
+  <span class="k">return</span> (
+    <span class="t">&lt;CartStateContext.Provider</span> <span class="a">value</span>={state}&gt;
+      <span class="t">&lt;CartDispatchContext.Provider</span> <span class="a">value</span>={dispatch}&gt;
+        {children}
+      <span class="t">&lt;/CartDispatchContext.Provider</span>&gt;
+    <span class="t">&lt;/CartStateContext.Provider</span>&gt;
+  );
+}
+
+<span class="c">// 2. Guarded hooks: fail loudly if rendered outside &lt;CartProvider&gt;!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">useCartState</span>() {
+  <span class="k">const</span> ctx = <span class="f">useContext</span>(CartStateContext);
+  <span class="k">if</span> (ctx === <span class="n">null</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'useCartState must be inside &lt;CartProvider&gt;'</span>);
+  <span class="k">return</span> ctx;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">useCartDispatch</span>() {
+  <span class="k">const</span> ctx = <span class="f">useContext</span>(CartDispatchContext);
+  <span class="k">if</span> (ctx === <span class="n">null</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'useCartDispatch must be inside &lt;CartProvider&gt;'</span>);
+  <span class="k">return</span> ctx;
+}
+
+<span class="c">// 3. Action-only button: 0 re-renders when cart items change!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">AddToCartButton</span>({ productId }) {
+  <span class="k">const</span> dispatch = <span class="f">useCartDispatch</span>();
+  <span class="k">return</span> (
+    <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'ADD'</span>, id: productId })}&gt;
+      Add to cart
+    <span class="t">&lt;/button</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Separates <code>CartStateContext</code> (updates every cart change) from <code>CartDispatchContext</code> (<b>unchanged forever</b>).</p><p><code>CartProvider</code> accepts <code>{children}</code> so unchanged JSX trees passed from above skip re-rendering automatically.</p><p>Exported hooks (<code>useCartState</code>, <code>useCartDispatch</code>) guard against missing Providers loudly with clear errors.</p><p>All 50 <code>&lt;AddToCartButton /&gt;</code> cards call <b>only <code>useCartDispatch()</code></b> — adding an item updates <code>&lt;CartBadge /&gt;</code> while buttons stay 100% idle.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Bonus: ergonomic memoized action creators (still 0 extra renders)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> actions = <span class="f">useMemo</span>(
+  () =&gt; ({
+    addItem: (id) =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'ADD'</span>, id }),
+    clear: () =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'CLEAR'</span> }),
+  }),
+  [] <span class="c">// safe because dispatch identity is guaranteed stable forever!</span>
+);</code></pre></div>
+    
+    <div class="notes"><p>Without <code>useMemo(..., [])</code>, passing <code>{ addItem, clear }</code> allocates a new object on every render and destroys the split-context optimization.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/split-state-dispatch-context">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why didn't splitting contexts stop <code>&lt;ClearBtn /&gt;</code> from re-rendering?</h4><p><b>Task:</b> <code>&lt;ClearBtn /&gt;</code> uses only <code>useCartDispatch()</code>, yet Profiler shows it re-rendering on every add. It's rendered directly inside <code>&lt;CartDrawer /&gt;</code> (which calls <code>useCartState()</code>). Why?</p>
+      <details><summary>Show a hint</summary><p>4 re-render triggers.</p></details><details><summary>Show the answer</summary><p><b>Parent cascade</b> <code>&lt;CartDrawer /&gt;</code> re-rendered because it consumed <code>CartStateContext</code>, cascading down into <code>&lt;ClearBtn /&gt;</code>. Pass it as <code>children</code> or wrap in <code>React.memo</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the broken <code>DispatchContext</code></h4><p><b>Task:</b> <code>&lt;CartDispatchCtx.Provider value={{ add: (id) =&gt; dispatch({ type: 'ADD', id }) }}&gt;</code> — what happens to 50 <code>&lt;AddButton /&gt;</code> cards?</p>
+      <details><summary>Show a hint</summary><p>Reference stability of <code>{ add: ... }</code>.</p></details><details><summary>Show the answer</summary><p>Every state update creates a <b>new object ref</b> for <code>DispatchContext</code>, forcing <b>all 50 buttons to re-render</b>. Wrap in <code>useMemo(..., [])</code> or pass <code>dispatch</code> directly.</p></details></div><div class="exercise"><h4>Exercise 3: Will split contexts help if <code>&lt;CouponBox /&gt;</code> reads only <code>state.coupon</code>?</h4><p><b>Task:</b> <code>state</code> holds <code>{ items, coupon }</code>. An item is added (<code>items</code> changed, <code>coupon</code> untouched). Does <code>&lt;CouponBox /&gt;</code> re-render?</p>
+      <details><summary>Show a hint</summary><p>Partial-read selectors.</p></details><details><summary>Show the answer</summary><p><b>Yes.</b> Split <code>State</code>/<code>Dispatch</code> only separates writes from reads — for per-field subscriptions, split <code>CouponContext</code> separately or use <b>Zustand selectors</b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Combined <code>{ state, dispatch }</code> Context is fine because <code>dispatch</code> doesn't change.</p><p><b>Reality:</b> Wrapping <code>dispatch</code> inside a fresh <code>{ state, dispatch }</code> object gives a <b>new reference every render</b>, defeating stability.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Passing <code>{ add: () =&gt; dispatch(...) }</code> directly to <code>DispatchContext</code> is just as stable.</p><p><b>Reality:</b> No — inline objects break <code>Object.is</code> unless wrapped in <b><code>useMemo(..., [])</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Splitting <code>State</code> and <code>Dispatch</code> replaces Zustand/Redux selectors.</p><p><b>Reality:</b> It stops <em>write-only</em> re-renders, NOT <em>partial-state</em> reads within <code>StateContext</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> If <code>&lt;AddBtn /&gt;</code> uses <code>useCartDispatch()</code>, it can never re-render.</p><p><b>Reality:</b> It can still re-render if a <b>parent component</b> above it re-renders (parent cascade).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>createContext({})</code> with no guard hook is safer.</p><p><b>Reality:</b> Throwing inside <code>useCartDispatch()</code> when <code>ctx === null</code> catches missing Providers loudly instead of silently doing nothing.</p></div><h3>Mistakes to avoid</h3><ul><li>Passing an un-memoized <code>{ add, remove }</code> wrapper object into <code>DispatchContext</code>.</li><li>Rendering <code>&lt;CartProvider&gt;</code> without <code>{children}</code> (causing internal tree recreation).</li><li>Forgetting that a button rendered <em>inside</em> a <code>useCartState()</code> component still re-renders via parent cascade.</li><li>Using one giant <code>StateContext</code> for unrelated fields expecting partial-read bailouts.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Combining state and dispatch into one Context object forces every consumer to re-render on every state change — even action-only buttons like AddToCartButton that never read state. By splitting into CartStateContext and CartDispatchContext, React's guaranteed-stable dispatch reference never changes identity, so write-only components stop re-rendering completely with zero extra libraries. I make sure to pass children into the Provider so unrelated subtrees stay skipped, pass raw dispatch (or wrap action creators in useMemo with empty deps), export guarded hooks that throw if rendered outside the Provider, and note that parent cascades still apply — switching to Zustand or Redux Toolkit once components need fine-grained field selectors.</p><p>Note that splitting state and dispatch mirrors the official React docs pattern for Scaling Up with Reducer and Context, and we verify the savings in React DevTools Profiler by checking that the 50 action buttons stay grey on state updates.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why must action creators inside <code>DispatchContext</code> be wrapped in <code>useMemo(..., [])</code>?</summary><p>Without <code>useMemo</code>, the wrapper object gets a brand-new reference on every render, re-rendering every <code>DispatchContext</code> consumer.</p></details><details><summary>Can an action-only component using <code>useCartDispatch()</code> still re-render?</summary><p>Yes — if its <em>parent</em> component consumes <code>StateContext</code> and cascades down (fix with <code>children</code> or <code>React.memo</code>).</p></details><details><summary>Does splitting <code>State</code> and <code>Dispatch</code> solve per-field subscriptions inside <code>State</code>?</summary><p>No — updating <code>state.items</code> still re-renders a component that only reads <code>state.coupon</code>; split another context or use Zustand selectors.</p></details><details><summary>Why initialize Context with <code>null</code> and throw inside custom hooks?</summary><p>Surfaces missing Providers immediately with a clear error and gives clean TypeScript narrowing.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does <code>CartDispatchContext</code> stop action-only components from re-rendering?</summary><h4>Answer</h4><p><code>useReducer</code>'s <b><code>dispatch</code></b> keeps the exact same memory reference forever (<code>Object.is</code> is always <code>true</code>).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What must you pass into <code>CartProvider</code> so non-consuming siblings skip re-renders?</summary><h4>Answer</h4><p><b><code>{children}</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What breaks <code>DispatchContext</code> if you pass <code>value={{ add: (id) =&gt; dispatch({ type: 'ADD', id }) }}</code>?</summary><h4>Answer</h4><p>Inline object literal creates a new ref every render — wrap in <b><code>useMemo(..., [])</code></b> or pass <code>dispatch</code> directly.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does splitting <code>State</code> and <code>Dispatch</code> stop a <code>state.coupon</code> reader from re-rendering when <code>state.items</code> changes?</summary><h4>Answer</h4><p><b>No</b> — use another Context or <b>Zustand/RTK selectors</b>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why might <code>&lt;ClearBtn /&gt;</code> (using only <code>useCartDispatch</code>) still re-render inside <code>&lt;CartDrawer /&gt;</code>?</summary><h4>Answer</h4><p>If <code>&lt;CartDrawer /&gt;</code> calls <code>useCartState()</code>, it cascades down to its children.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which library feature replaces multiple split contexts for high-frequency multi-slice state?</summary><h4>Answer</h4><p>External store <b>selectors</b> (e.g. Zustand <code>useStore(s =&gt; s.slice)</code> / Redux Toolkit).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Split <b><code>StateContext</code></b> + <b><code>DispatchContext</code></b> so write-only buttons never re-render.</li><li><code>useReducer</code>'s <b><code>dispatch</code></b> is stable forever — <b>never</b> wrap it in an un-memoized <code>{}</code>!</li><li>Pass <b><code>{children}</code></b> into Provider; export guarded <b><code>useXState()</code> / <code>useXDispatch()</code></b> hooks.</li><li>Solves write-vs-read, <b>not</b> field selectors — use <b>Zustand/RTK</b> for partial slices.</li><li>Watch out for parent cascade if an action button sits inside a <code>useCartState()</code> component.</li><li>Verify buttons stay idle using React DevTools Profiler.</li></ul><p><b>The one rule to remember:</b> Separate what changes (<code>state</code>) from what never changes (<code>dispatch</code>) — and never wrap <code>dispatch</code> inline.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/react-context-rerenders.html">React Context: what it is for, and why every consumer re-renders</a> <span class="tag Easy">Easy</span></li><li><a href="../react/refactor-form-usereducer.html">Refactor a form with 9 useState calls into a useReducer</a> <span class="tag Medium">Medium</span></li><li><a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/split-state-dispatch-context">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/refactor-form-usereducer.html"><small>Previous</small>Refactor a form with 9 useState calls into a useReducer</a><a class="next" href="../react/tabs-compound-components.html"><small>Next</small>Design a Tabs component with the compound components pattern</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

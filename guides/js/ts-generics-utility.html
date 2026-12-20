@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>TypeScript generics and utility types for everyday frontend code · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ts-generics-utility">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">ts-generics-utility</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">ts-generics-utility</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/generics">generics</a><a class="tag chip concept-chip" href="../../index.html#/tag/utility-types">utility-types</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a></p>
+  <h1>TypeScript generics and utility types for everyday frontend code</h1>
+  <p class="lede">You will be able to write practical constrained generics (<code>&lt;T, K extends keyof T&gt;</code>), pick the right built-in utility type (<code>Partial</code>, <code>Required</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>, <code>ReturnType</code>, <code>Parameters</code>, <code>Awaited</code>, <code>Exclude</code>, <code>Extract</code>), and keep types crisp and readable in real React/API code. The running example is a typed form-update helper and <code>ApiResponse&lt;T&gt;</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>When should you use a generic constraint (<code>&lt;T extends ...&gt;</code>)?</li><li>Compare <code>Partial</code>, <code>Required</code>, <code>Pick</code>, <code>Omit</code> and <code>Record</code> with real frontend examples.</li><li>How do you derive types from an existing function (<code>ReturnType</code>, <code>Parameters</code>, <code>Awaited</code>)?</li><li>Why is <code>Omit</code> slightly riskier than <code>Pick</code> on unions or large types?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers don't want obscure type-level golf. They want to see you write a <b>real constrained generic</b> (like <code>pluck</code> or <code>getProperty</code>), explain <b>the everyday utility types</b> fluently (<code>Pick</code> vs <code>Omit</code>, <code>Partial</code>, <code>Record</code>), extract types from functions (<code>ReturnType</code> + <code>Awaited</code>), and know when <b>not</b> to make a type generic.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Generic (<code>&lt;T&gt;</code>)</dt><dd>A type parameter acting like a variable for types, preserving relationships between inputs and outputs.</dd></div><div><dt>Constraint (<code>extends</code>)</dt><dd>Restricting a generic so callers must pass a compatible shape (e.g. <code>K extends keyof T</code>).</dd></div><div><dt><code>keyof T</code></dt><dd>Produces a union of all valid property key names on object type <code>T</code>.</dd></div><div><dt>Indexed access (<code>T[K]</code>)</dt><dd>Looks up the exact type of property <code>K</code> on object type <code>T</code>.</dd></div><div><dt><code>Partial&lt;T&gt;</code> / <code>Required&lt;T&gt;</code></dt><dd>Makes every top-level field optional (patch payloads) or required.</dd></div><div><dt><code>Readonly&lt;T&gt;</code></dt><dd>Marks top-level fields non-assignable (immutable props/config).</dd></div><div><dt><code>Pick&lt;T, K&gt;</code> / <code>Omit&lt;T, K&gt;</code></dt><dd>Keeps only keys <code>K</code>, or removes keys <code>K</code>, from object type <code>T</code>.</dd></div><div><dt><code>Record&lt;K, V&gt;</code></dt><dd>Object mapping every key in union <code>K</code> to value type <code>V</code> (catches missing cases!).</dd></div><div><dt><code>Exclude</code> / <code>Extract</code></dt><dd>Filters members out of (or into) a <b>union</b> type (<code>Exclude&lt;Status, 'idle'&gt;</code>).</dd></div><div><dt><code>ReturnType&lt;F&gt;</code> / <code>Parameters&lt;F&gt;</code></dt><dd>Extracts a function's return type or argument tuple from <code>typeof fn</code>.</dd></div><div><dt><code>Awaited&lt;T&gt;</code></dt><dd>Unwraps nested <code>Promise&lt;T&gt;</code> types to get the resolved value type.</dd></div><div><dt><code>NonNullable&lt;T&gt;</code></dt><dd>Strips <code>null</code> and <code>undefined</code> from a type (<code>NonNullable&lt;string | null&gt;</code> → <code>string</code>).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Cookie cutters &amp; stencils for shapes you already own</h4><p>Never re-type the same <code>User</code> interface five slightly different ways.</p>
+    <ul><li><b>Generic (<code>&lt;T&gt;</code>)</b> is an adjustable label holder — put in <code>User[]</code>, it remembers <code>User</code> on the way out.</li><li><b>Constraint (<code>K extends keyof T</code>)</b> is telling the helper 'pick a key <em>that actually exists</em> on this object'.</li><li><b><code>Pick</code> / <code>Omit</code> / <code>Partial</code></b> are stencils cutting a PATCH form or Preview card straight from the real <code>User</code> blueprint — when <code>User</code> updates, every form updates automatically!</li><li><b><code>Record&lt;Status, string&gt;</code></b> is a checklist guaranteeing you didn't forget a badge label for <code>'failed'</code>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Start with one source type (<code>User</code>)<small>single source</small></div><div><b>2</b> Derive variants with <code>Pick</code> / <code>Partial</code> / <code>Omit</code><small>no copy-paste drift</small></div><div><b>3</b> Link input → output with <code>&lt;T&gt;</code> + <code>extends</code><small>safe helpers</small></div><div><b>4</b> Map enums/unions with <code>Record&lt;K, V&gt;</code><small>exhaustive maps</small></div><div><b>5</b> Unwrap funcs/promises with <code>ReturnType</code> + <code>Awaited</code><small>zero duplication</small></div></div>
+    <figcaption>Think of utility types as <b>keeping types derived from one source of truth</b> so updating <code>User.email</code> automatically updates <code>UpdateUserInput</code>, <code>UserPreview</code> and form state.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every time you copy-paste an interface and tweak two fields, the copy drifts out of date within a sprint. Built-in utility types (<code>Partial</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code>, <code>ReturnType</code>, <code>Awaited</code>) let you <b>derive</b> every variant directly from the canonical type.</p><p><b>Generics</b> link inputs to outputs when writing reusable helpers or React components (<code>&lt;Select&lt;T&gt;&gt;</code>, <code>getProp&lt;T, K extends keyof T&gt;</code>). Remember the <b>golden rule</b>: if a type parameter <code>&lt;T&gt;</code> is used only <em>once</em> in a function signature, you almost certainly don't need a generic!</p><p>One subtle trap interviewers love: <b><code>Omit&lt;MyUnion, 'id'&gt;</code> collapses discriminated unions!</b> Because <code>Omit</code> picks from <code>keyof MyUnion</code> (only <em>shared</em> keys!), it quietly destroys branch-specific properties. Use a distributive helper or <code>Pick</code> carefully.</p><h3>Step 1: Use <code>K extends keyof T</code> for safe property helpers</h3>
+      <p><b>What:</b> <code>function getProp&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K] { return obj[key]; }</code> catches typos like <code>getProp(user, 'emial')</code> and returns the exact field type. <b>Why:</b> The textbook pattern behind typed form fields, sorting tables and API wrappers.</p>
+      
+  
+  
+  
+  <h3>Step 2: Use <code>Partial</code>, <code>Required</code>, <code>Readonly</code>, <code>Pick</code> and <code>Omit</code></h3>
+      <p><b>What:</b> PATCH payload → <code>Partial&lt;User&gt;</code>. Card preview → <code>Pick&lt;User, 'id' | 'name'&gt;</code>. Create form (no server ID yet) → <code>Omit&lt;User, 'id'&gt;</code>. <b>Why:</b> All of these are <b>shallow</b> (top level only) — nested objects stay as-is.</p>
+      
+  
+  
+  
+  <h4>Everyday TypeScript utility types</h4><div class="scroll" tabindex="0" role="region" aria-label="Everyday TypeScript utility types"><table>
+  <thead><tr><th scope="col">Utility</th><th scope="col">What it produces</th><th scope="col">Frontend example</th></tr></thead>
+  <tbody><tr><th scope="row"><code>Partial&lt;T&gt;</code></th><td>All top-level fields optional</td><td><code>updateUser(id, patch: Partial&lt;User&gt;)</code></td></tr><tr><th scope="row"><code>Required&lt;T&gt;</code></th><td>All top-level fields required</td><td>Validated form after defaults applied</td></tr><tr><th scope="row"><code>Readonly&lt;T&gt;</code></th><td>Top-level fields immutable</td><td>Component config / state snapshots</td></tr><tr><th scope="row"><code>Pick&lt;T, K&gt;</code></th><td>Only listed keys</td><td><code>UserCardProps = Pick&lt;User, 'name' | 'avatar'&gt;</code></td></tr><tr><th scope="row"><code>Omit&lt;T, K&gt;</code></th><td>All keys except listed</td><td><code>CreateUser = Omit&lt;User, 'id'&gt;</code></td></tr><tr><th scope="row"><code>Record&lt;K, V&gt;</code></th><td>Object map from keys <code>K</code> → <code>V</code></td><td>Exhaustive status-to-label/colour map</td></tr><tr><th scope="row"><code>ReturnType&lt;typeof fn&gt;</code></th><td>Function return type</td><td>Hook or helper output type</td></tr><tr><th scope="row"><code>Awaited&lt;T&gt;</code></th><td>Unwraps <code>Promise&lt;T&gt;</code></td><td><code>Awaited&lt;ReturnType&lt;typeof fetchUser&gt;&gt;</code></td></tr></tbody></table></div>
+  <p>All object utilities (<code>Partial</code>, <code>Readonly</code>, <code>Required</code>) apply <b>one level deep</b> only.</p>
+  <p><b>Trade-off:</b> <code>Pick&lt;User, 'name'&gt;</code> is explicit and safe when a field gets added to <code>User</code> later; <code>Omit&lt;User, 'secret'&gt;</code> accidentally includes newly added private fields unless you watch closely!</p><h3>Step 3: Use <code>Record&lt;Union, Value&gt;</code> for exhaustive lookup tables</h3>
+      <p><b>What:</b> <code>const LABEL: Record&lt;Status, string&gt; = { idle: 'Ready', loading: 'Working…', failed: 'Retry' };</code> <b>Why:</b> Adding a new status to <code>Status</code> immediately highlights every lookup map missing a label.</p>
+      
+  
+  
+  
+  <h3>Step 4: Use <code>Exclude</code> / <code>Extract</code> for unions (not <code>Omit</code> / <code>Pick</code>!)</h3>
+      <p><b>What:</b> <code>type Active = Exclude&lt;'idle' | 'loading' | 'done', 'idle'&gt;;</code> → <code>'loading' | 'done'</code>. <b>Why:</b> <code>Pick</code>/<code>Omit</code> operate on <b>object keys</b>; <code>Exclude</code>/<code>Extract</code> operate on <b>union members</b>.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Pick / Omit</b><br><strong>Object keys</strong><small><code>Pick&lt;User, 'id' | 'name'&gt;</code></small></div><div><b>Exclude / Extract</b><br><strong>Union members</strong><small><code>Exclude&lt;Status, 'idle'&gt;</code></small></div><div><b>Record&lt;K, V&gt;</b><br><strong>Lookup map</strong><small>Forces every key in <code>K</code> to exist!</small></div></div><figcaption>Mixing up <code>Omit</code> vs <code>Exclude</code> is one of the top everyday TypeScript mistakes.</figcaption></figure>
+  <h3>Step 5: Derive types straight from runtime functions</h3>
+      <p><b>What:</b> <code>type User = Awaited&lt;ReturnType&lt;typeof fetchUser&gt;&gt;;</code> keeps frontend code matched to the actual fetcher return type. <b>Why:</b> Pairs effortlessly with <code>satisfies</code> and Zod <code>z.infer</code>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Remember: TypeScript <b>values</b> require <code>typeof</code> before <code>ReturnType</code>.</p>
+  <div class="codebar"><span>TypeScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">async</span> <span class="k">function</span> <span class="f">fetchUser</span>() { <span class="k">return</span> { id: <span class="n">1</span>, name: <span class="s">'Sam'</span> }; }
+<span class="k">type</span> User = Awaited&lt;ReturnType&lt;<span class="k">typeof</span> fetchUser&gt;&gt;; <span class="c">// { id: number; name: string }</span></code></pre>
+  <p>Zero duplicated <code>interface User</code> — change <code>fetchUser()</code> and <code>User</code> updates automatically.</p></div>
+  <h3>Step 6: Know when NOT to add a generic</h3>
+      <p><b>What:</b> Skip <code>&lt;T&gt;</code> if it appears only once, or if a simple union (<code>string | number</code>) is clearer. Add defaults (<code>&lt;T = unknown&gt;</code>) when helpful for React components. <b>Why:</b> Simple types compile faster and remain readable during on-call incidents.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Constrained generics and built-in utility types keep one source of truth across APIs, forms, tables and lookup maps with full autocomplete.</p><p><b>What it does not:</b> <code>Partial&lt;T&gt;</code> and <code>Readonly&lt;T&gt;</code> are <b>shallow</b> only — and <code>Omit&lt;Union, 'id'&gt;</code> silently flattens discriminated unions.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The <code>Omit</code> trap on discriminated unions</h3><p>Watch the <b><code>Omit</code> on discriminated unions</b> trap: <code>Omit&lt;{ kind: 'a'; x: number } | { kind: 'b'; y: string }, 'id'&gt;</code> drops <code>x</code> and <code>y</code> completely! When transforming unions, use a distributive helper <code>type DistributiveOmit&lt;T, K extends PropertyKey&gt; = T extends unknown ? Omit&lt;T, K&gt; : never;</code>.</p><h3>Prefer <code>Pick</code> allowlists over <code>Omit</code> denylists</h3><p>Remember <b>security with <code>Omit</code> vs <code>Pick</code></b>: when shaping public API responses from database rows, prefer <b><code>Pick</code></b> (allowlist) over <b><code>Omit</code></b> (denylist) so a newly added sensitive field like <code>passwordHash</code> or <code>ssn</code> never leaks accidentally.</p><h3>Using utility types cleanly</h3><ul><li><b>Derive DTOs, don't duplicate.</b> Build <code>CreateUser</code> and <code>UserPreview</code> directly from <code>User</code>.</li><li><b>Use <code>satisfies</code> for literal maps.</b> <code>const ROUTES = { home: '/' } satisfies Record&lt;string, string&gt;</code> preserves narrow autocomplete.</li><li><b>Keep generic lists small.</b> 1–2 type parameters max; name them clearly if non-obvious (<code>TItem</code>, <code>TValue</code>).</li></ul><h3>Spot unnecessary single-use generics</h3><p>Check the <b>unused generic smell</b>: if <code>&lt;T&gt;</code> appears in only one parameter position, it adds complexity without creating any relationship — just use the constraint type directly (<code>function logLen(x: { length: number })</code>).</p><h3><code>noUncheckedIndexedAccess</code> + <code>Record</code></h3><p>Notice <code>Record&lt;string, V&gt;</code> under <code>noUncheckedIndexedAccess</code> (great strict flag!) types lookups as <code>V | undefined</code>, catching missing-key crashes that plain <code>Record&lt;string, V&gt;</code> hides!</p>
+  <h4>Everyday TS generic &amp; utility traps</h4><div class="scroll" tabindex="0" role="region" aria-label="Everyday TS generic &amp; utility traps"><table>
+  <thead><tr><th scope="col">Trap</th><th scope="col">Effect</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>Omit&lt;DiscriminatedUnion, 'id'&gt;</code></th><td>Flattens away branch-specific fields</td><td>Use <code>DistributiveOmit</code> helper</td></tr><tr><th scope="row"><code>Omit&lt;DbUser, 'password'&gt;</code> for public DTO</th><td>New sensitive column leaks automatically</td><td>Use explicit <code>Pick</code> allowlist</td></tr><tr><th scope="row"><code>Omit&lt;Status, 'idle'&gt;</code> on string union</th><td>Does not filter union members</td><td>Use <code>Exclude&lt;Status, 'idle'&gt;</code></td></tr><tr><th scope="row">Assuming <code>Partial&lt;User&gt;</code> is deep</th><td>Nested objects still require all keys</td><td>Use explicit nested partial or <code>DeepPartial</code></td></tr><tr><th scope="row"><code>ReturnType&lt;fetchUser&gt;</code> (missing <code>typeof</code>)</th><td>Compile error: value used as type</td><td>Write <code>ReturnType&lt;typeof fetchUser&gt;</code></td></tr></tbody></table></div>
+  <p>The <code>Pick</code> allowlist vs <code>Omit</code> denylist insight is practical, memorable and immediately shows senior ownership.</p>
+  
+  <h3>Typing <code>getProp</code> with <code>keyof</code></h3><ul><li><b>Indexed access return.</b> <code>function getProp&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K]</code> returns the exact type for each key.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Run <code>npx tsc --noEmit</code>:</b> verify zero errors with <code>strict: true</code> (and consider <code>noUncheckedIndexedAccess: true</code>).</li></ul>
+  <div class="block code"><div class="codebar"><span>TypeScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> pluck&lt;T, K <span class="k">extends</span> <span class="k">keyof</span> T&gt;(items: <span class="k">readonly</span> T[], key: K): T[K][] {
+  <span class="k">return</span> items.<span class="f">map</span>(item =&gt; item[key]);
+}
+<span class="c">// pluck([{ id: 1, name: 'Sam' }], 'id') -&gt; number[]</span></code></pre></div><p><b>You should see:</b> Returns <code>number[]</code> for <code>'id'</code>, <code>string[]</code> for <code>'name'</code>, and compile-errors on <code>'typo'</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers use utility types to keep a single source of truth, catch <code>Omit</code> flattening unions and <code>Omit</code> leaking future sensitive columns, spot unnecessary single-use generics, and know <code>noUncheckedIndexedAccess</code> hardens <code>Record</code> lookups.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript Docs: Utility Types</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Docs: Generics</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/keyof-types.html" target="_blank" rel="noopener noreferrer">TypeScript Docs: <code>keyof</code> and Indexed Access Types</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Review the main types above, then see why <code>Omit</code> breaks discriminated unions and how <code>DistributiveOmit</code> fixes it.</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 2: everyday utility types + constrained generic</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">type</span> Status = <span class="s">'idle'</span> | <span class="s">'loading'</span> | <span class="s">'ready'</span> | <span class="s">'failed'</span>;
+
+<span class="k">interface</span> User {
+  id: number;
+  name: string;
+  email: string;
+  prefs: { theme: <span class="s">'light'</span> | <span class="s">'dark'</span> };
+}
+
+<span class="c">// Derived object types (single source of truth!)</span>
+<span class="k">type</span> CreateUser = Omit&lt;User, <span class="s">'id'</span>&gt;;
+<span class="k">type</span> PatchUser = Partial&lt;Pick&lt;User, <span class="s">'name'</span> | <span class="s">'email'</span>&gt;&gt;;
+<span class="k">type</span> StatusLabel = Record&lt;Exclude&lt;Status, <span class="s">'idle'</span>&gt;, string&gt;;
+
+<span class="c">// Constrained generic preserving exact property type</span>
+<span class="k">function</span> getProp&lt;T, K <span class="k">extends</span> <span class="k">keyof</span> T&gt;(obj: T, key: K): T[K] {
+  <span class="k">return</span> obj[key];
+}
+
+<span class="c">// Runtime function -&gt; derived resolved type</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">fetchUser</span>(): Promise&lt;User&gt; {
+  <span class="k">return</span> { id: <span class="n">1</span>, name: <span class="s">'Sam'</span>, email: <span class="s">'s@example.com'</span>, prefs: { theme: <span class="s">'dark'</span> } };
+}
+<span class="k">type</span> FetchedUser = Awaited&lt;ReturnType&lt;<span class="k">typeof</span> fetchUser&gt;&gt;;
+
+<span class="k">const</span> labels: StatusLabel = { loading: <span class="s">'Working…'</span>, ready: <span class="s">'Done'</span>, failed: <span class="s">'Retry'</span> };
+console.<span class="f">log</span>(labels.ready);</code></pre></div>
+    
+    <div class="notes"><p><code>CreateUser</code> and <code>PatchUser</code> derive directly from <code>User</code> so renaming <code>email</code> updates all three immediately.</p><p><code>Record&lt;Exclude&lt;Status, 'idle'&gt;, string&gt;</code> combines union filtering (<code>Exclude</code>) with exhaustive map checking (<code>Record</code>).</p><p><code>getProp&lt;T, K extends keyof T&gt;</code> catches misspelled keys at compile time and infers exact <code>T[K]</code> return types.</p><p><code>Awaited&lt;ReturnType&lt;typeof fetchUser&gt;&gt;</code> extracts the unwrapped object type directly from the runtime function.</p></div><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">2 of 2: fixing Omit on discriminated unions</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">type</span> Shape =
+  | { id: string; kind: <span class="s">'circle'</span>; r: number }
+  | { id: string; kind: <span class="s">'square'</span>; side: number };
+
+<span class="c">// BAD: Omit collapses to just { kind: 'circle' | 'square' } — r and side VANISH!</span>
+<span class="k">type</span> Broken = Omit&lt;Shape, <span class="s">'id'</span>&gt;;
+
+<span class="c">// GOOD: distributes Omit across each union branch separately</span>
+<span class="k">type</span> DistributiveOmit&lt;T, K <span class="k">extends</span> PropertyKey&gt; = T <span class="k">extends</span> unknown ? Omit&lt;T, K&gt; : never;
+<span class="k">type</span> Fixed = DistributiveOmit&lt;Shape, <span class="s">'id'</span>&gt;;</code></pre></div>
+    
+    <div class="notes"><p>Wrapping in <code>T extends unknown ? ... : never</code> distributes <code>Omit</code> over every member of the union individually.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ts-generics-utility">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Pick <code>Exclude</code> vs <code>Omit</code></h4><p><b>Task:</b> Given <code>type Role = 'admin' | 'editor' | 'viewer'</code>, derive <code>'editor' | 'viewer'</code>.</p>
+      <details><summary>Show a hint</summary><p>Is <code>Role</code> an object or a union?</p></details><details><summary>Show the answer</summary><p><code>type NonAdmin = Exclude&lt;Role, 'admin'&gt;;</code> (<code>Omit</code> is only for object keys).</p></details></div><div class="exercise"><h4>Exercise 2: Spot the missing <code>typeof</code></h4><p><b>Task:</b> Fix <code>type Data = ReturnType&lt;loadOrders&gt;;</code> where <code>loadOrders</code> is an <code>async function</code>.</p>
+      <details><summary>Show a hint</summary><p>Need both <code>typeof</code> and unwrapping <code>Promise</code>.</p></details><details><summary>Show the answer</summary><p><code>type Data = Awaited&lt;ReturnType&lt;typeof loadOrders&gt;&gt;;</code></p></details></div><div class="exercise"><h4>Exercise 3: Spot the single-use generic</h4><p><b>Task:</b> Simplify <code>function firstLen&lt;T extends { length: number }&gt;(x: T): number { return x.length; }</code>.</p>
+      <details><summary>Show a hint</summary><p><code>T</code> is never returned or linked to a second param.</p></details><details><summary>Show the answer</summary><p><code>function firstLen(x: { length: number }): number { return x.length; }</code></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Partial&lt;T&gt;</code> makes nested objects optional too.</p><p><b>Reality:</b> It is shallow (top level only).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Omit&lt;T, K&gt;</code> preserves discriminated unions safely.</p><p><b>Reality:</b> Plain <code>Omit</code> collapses branch-specific fields; use a distributive conditional type.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Omit</code> and <code>Exclude</code> do the same thing.</p><p><b>Reality:</b> <code>Omit</code> removes keys from an <em>object</em>; <code>Exclude</code> removes members from a <em>union</em>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Pick</code> and <code>Omit</code> are equally safe for public API DTOs.</p><p><b>Reality:</b> <code>Pick</code> (allowlist) stops newly added secret fields from leaking automatically.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every reusable helper function needs a <code>&lt;T&gt;</code> generic.</p><p><b>Reality:</b> If <code>&lt;T&gt;</code> appears only once and doesn't link input to output, skip it.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>typeof</code> in <code>ReturnType&lt;typeof fn&gt;</code>.</li><li>Forgetting <code>Awaited&lt;...&gt;</code> on async function return types.</li><li>Using <code>Omit</code> on a discriminated union.</li><li>Copy-pasting duplicated interfaces instead of deriving with utility types.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Generics link input types to output types without falling back to any, especially with constraints like K extends keyof T returning T[K] so property typos fail at compile time. For everyday code I derive variants from one source of truth using Partial, Required, Readonly, Pick, Omit and Record for object shapes, Exclude and Extract for unions, and Awaited with ReturnType of typeof fn for async functions. I also remember Partial is shallow, Pick allowlists are safer than Omit for public payloads, plain Omit flattens discriminated unions, and single-use generics should be skipped.</p><p>Two subtle production habits I rely on: turning on noUncheckedIndexedAccess so Record lookups return T | undefined instead of lying about missing keys, and writing a DistributiveOmit helper whenever transforming discriminated unions.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>Omit</code> and <code>Exclude</code>?</summary><p><code>Omit</code> strips keys from an object type; <code>Exclude</code> strips members from a union type.</p></details><details><summary>Why does <code>Omit</code> break a discriminated union?</summary><p>Because <code>keyof (A | B)</code> only includes keys shared by <em>both</em> branches, dropping branch-specific fields.</p></details><details><summary>When is a generic <code>&lt;T&gt;</code> unnecessary?</summary><p>When it appears only once in the signature and doesn't connect an input type to another input or the return type.</p></details><details><summary>Why prefer <code>Pick</code> over <code>Omit</code> for public DTOs?</summary><p>Allowlisting with <code>Pick</code> prevents future sensitive fields (like tokens/hashes) from leaking automatically.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How do you extract the resolved return type of an <code>async</code> function <code>getUser</code>?</summary><h4>Answer</h4><p><code>Awaited&lt;ReturnType&lt;typeof getUser&gt;&gt;</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Is <code>Partial&lt;T&gt;</code> shallow or deep?</summary><h4>Answer</h4><p>Shallow (top-level fields only).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which utility enforces every member of a union exists as a key in a lookup object?</summary><h4>Answer</h4><p><code>Record&lt;Union, Value&gt;</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which utility removes a member from a union: <code>Omit</code> or <code>Exclude</code>?</summary><h4>Answer</h4><p><code>Exclude</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does <code>function get&lt;T, K extends keyof T&gt;(o: T, k: K): T[K]</code> return?</summary><h4>Answer</h4><p>The exact type of property <code>k</code> on object <code>o</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which strict tsconfig flag makes <code>Record&lt;string, T&gt;</code> lookups include <code>| undefined</code>?</summary><h4>Answer</h4><p><code>noUncheckedIndexedAccess</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Constrained generic: <code>&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K]</code>.</li><li>Objects: <code>Partial</code>, <code>Required</code>, <code>Readonly</code>, <code>Pick</code>, <code>Omit</code>, <code>Record</code> (shallow!).</li><li>Unions: <code>Exclude</code>, <code>Extract</code>. Functions: <code>Awaited&lt;ReturnType&lt;typeof fn&gt;&gt;</code>.</li><li>Skip single-use generics; prefer <code>Pick</code> allowlists over <code>Omit</code> for public DTOs.</li><li>Use <code>DistributiveOmit</code> when stripping keys from discriminated unions.</li><li><code>noUncheckedIndexedAccess</code> catches missing-key lookups on <code>Record</code>.</li></ul><p><b>The one rule to remember:</b> Derive variants from one source of truth — and only add <code>&lt;T&gt;</code> when it links two positions together.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/ts-basics.html">TypeScript basics: types, interfaces, unions and generics</a> <span class="tag Easy">Easy</span></li><li><a href="../ts/unknown.html">What is the difference between any, unknown and never?</a> <span class="tag Easy">Easy</span></li><li><a href="../js/typed-event-emitter.html">Implement a typed EventEmitter with on, off, once and safe emit</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/typescript">TypeScript</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ts-generics-utility">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/typed-event-emitter.html"><small>Previous</small>Implement a typed EventEmitter with on, off, once and safe emit</a><a class="next" href="../js/find-memory-leak.html"><small>Next</small>Find and fix a memory leak: listeners, detached DOM nodes and caches</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

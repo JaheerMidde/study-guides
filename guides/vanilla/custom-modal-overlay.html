@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Custom Modal Overlay (native DOM, accessible) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/custom-modal-overlay">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">custom-modal-overlay</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">custom-modal-overlay</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/focus">focus</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a></p>
+  <h1>Custom Modal Overlay (native DOM, accessible)</h1>
+  <p class="lede">You will be able to build a <b>production-grade accessible modal overlay</b> in vanilla DOM — mastering <b><code>&lt;dialog&gt;</code> + <code>showModal()</code></b> (and how to build it manually with <code>role='dialog'</code>, <code>aria-modal='true'</code>), <b>focus trapping (<code>Tab</code>/<code>Shift+Tab</code>)</b>, <b>focus restoration on close</b>, <b><code>Escape</code> key &amp; backdrop click</b>, <b>scroll locking</b>, and <b><code>inert</code></b> on background content.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build an accessible modal overlay using native DOM APIs.</li><li>Why is native <code>&lt;dialog&gt;</code> + <code>showModal()</code> usually better than a custom <code>&lt;div&gt;</code> overlay?</li><li>How do you trap focus (<code>Tab</code> / <code>Shift+Tab</code>) and restore focus back to the trigger button on close?</li><li>How do you close on backdrop click <b>without</b> closing when users drag-select text inside the modal?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This Medium UI engineering question tests real-world craft: anyone can show a centered <code>&lt;div&gt;</code>. Senior interviewers check <b>keyboard accessibility</b> (focus moves inside on open, traps inside, restores to trigger on close), <b>screen reader isolation</b> (<code>inert</code> / <code>aria-modal</code> / <code>aria-labelledby</code>), <b>backdrop click without accidental child-click close</b>, and <b>clean teardown</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>&lt;dialog&gt;</code> + <code>showModal()</code></dt><dd>Native HTML element that opens in the <b>top layer</b>, renders <code>::backdrop</code>, handles <code>Escape</code>, traps focus and marks the background <b><code>inert</code></b> automatically.</dd></div><div><dt>Top layer</dt><dd>Special browser rendering plane <b>above every <code>z-index</code> on the page</b> (solves stacking-context / <code>overflow: hidden</code> modal bugs forever).</dd></div><div><dt>Focus trap</dt><dd>Keeping <code>Tab</code> and <code>Shift+Tab</code> cycling strictly inside the modal while it is open (never tabbing into hidden buttons behind it).</dd></div><div><dt>Focus restoration</dt><dd>Saving <code>const opener = document.activeElement</code> before opening and calling <code>opener?.focus()</code> when closing.</dd></div><div><dt><code>inert</code> attribute</dt><dd>Native HTML attribute making background siblings unclickable, untabbable and hidden from screen readers simultaneously.</dd></div><div><dt><code>aria-modal='true'</code></dt><dd>Tells assistive technology that content behind <code>role='dialog'</code> is inactive while the modal is open.</dd></div><div><dt><code>aria-labelledby</code></dt><dd>Connects the dialog to its visible <code>&lt;h2&gt;</code> title so screen readers announce <em>'Delete account, dialog'</em> immediately on open.</dd></div><div><dt>Backdrop click trap</dt><dd>If a user presses mouse down inside the modal, drags out to highlight text, and releases on the backdrop, <code>click</code> fires on the backdrop — check <code>mousedown</code> target OR <code>e.target === backdrop</code> carefully.</dd></div><div><dt>Scroll lock</dt><dd>Preventing the background page from scrolling while the modal is open (e.g. <code>document.body.style.overflow = 'hidden'</code> with scrollbar-shift care, or CSS <code>:has(dialog[open])</code>).</dd></div><div><dt><code>overscroll-behavior: contain</code></dt><dd>CSS property preventing scroll gestures inside a tall modal from chaining to the background page.</dd></div><div><dt><code>Escape</code> / <code>cancel</code> event</dt><dd>Keyboard dismiss shortcut — native <code>&lt;dialog&gt;</code> fires a cancellable <code>cancel</code> event before closing.</dd></div><div><dt>Stacked / nested modals</dt><dd>Opening a confirm modal on top of a settings modal — only the <b>topmost</b> modal should respond to <code>Escape</code> and trap focus.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A soundproof private meeting room</h4><p>This makes all 6 accessibility rules instantly intuitive.</p>
+    <ul><li><b>Opening (<code>inert</code> + focus in)</b> You walk inside and close the door — you can't accidentally poke buttons in the hallway (<code>Tab</code> trap), and the conversation starts inside the room.</li><li><b><code>Escape</code> / Cancel / Backdrop</b> Three clean exits everyone knows how to find.</li><li><b>Focus restoration</b> When you step out, you return right back to the <b>exact chair you came from</b> (<code>opener.focus()</code>) — never teleported to the front door (<code>&lt;body&gt;</code>).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Save <code>opener = document.activeElement</code><small><code>&lt;dialog&gt;</code> top layer</small></div><div><b>2</b> Render modal in top layer (<code>&lt;dialog&gt;.showModal()</code> or portal + <code>inert</code>)<small>focus trap</small></div><div><b>3</b> Label with <code>role='dialog'</code>, <code>aria-modal='true'</code>, <code>aria-labelledby</code><small>restore focus</small></div><div><b>4</b> Trap <code>Tab</code>/<code>Shift+Tab</code>, listen <code>Escape</code> &amp; safe backdrop click<small><code>inert</code> bg</small></div><div><b>5</b> On close: unlock scroll, remove listeners, <b><code>opener?.focus()</code></b><small>safe backdrop</small></div></div>
+    <figcaption>Prefer native <b><code>&lt;dialog&gt;</code> + <code>showModal()</code></b> first; if building manually, handle <b><code>inert</code>, <code>aria-labelledby</code>, focus trap, safe backdrop close, <code>Escape</code>, scroll lock, and focus restoration</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In modern browsers, <b><code>&lt;dialog&gt;</code> opened with <code>.showModal()</code></b> gives you <b>almost everything free</b>: it mounts in the <b>top layer</b> (bypassing every <code>z-index</code> / <code>overflow: hidden</code> trap), paints <code>::backdrop</code>, handles <code>Escape</code>, traps focus, marks background content <b><code>inert</code></b>, and even <b>restores focus</b> automatically when <code>.close()</code> is called.</p><p>Interviewers still ask how to build one manually so they know you understand the mechanics underneath: (1) save <b><code>const lastFocused = document.activeElement</code></b> before opening; (2) give the dialog <b><code>role='dialog'</code></b>, <b><code>aria-modal='true'</code></b>, and <b><code>aria-labelledby</code></b> pointing at its heading; (3) trap <b><code>Tab</code> / <code>Shift+Tab</code></b> between the first and last focusable elements inside the modal; (4) mark sibling page content <b><code>inert</code></b> (so screen readers can't arrow-navigate behind it); (5) close on <code>Escape</code> and safe backdrop click (<b>only when both <code>pointerdown</code> and <code>click</code> started on the backdrop</b> so text-drag selection doesn't accidentally dismiss a form); (6) restore <code>lastFocused?.focus()</code> and unlock scroll on close.</p><h3>Step 1: Check native <code>&lt;dialog&gt;</code> first (and know its edge cases)</h3>
+      <p><b>What:</b> <code>dialog.showModal()</code> gives top layer + <code>::backdrop</code> + focus trap + <code>Escape</code> + <code>inert</code> out of the box. <b>Why:</b> Note: you still wire <b>backdrop click</b> manually on <code>&lt;dialog&gt;</code> and add <code>overscroll-behavior: contain</code> / scroll lock if needed.</p>
+      
+  
+  
+  
+  <h3>Step 2: Save opener &amp; wire ARIA semantics</h3>
+      <p><b>What:</b> Store <code>const opener = document.activeElement;</code> <em>before</em> opening. Set <code>role='dialog'</code>, <code>aria-modal='true'</code>, and <code>aria-labelledby='modal-title-id'</code> on the dialog box. <b>Why:</b> Move initial focus inside (e.g. <code>autofocus</code>, close button, or dialog container with <code>tabindex='-1'</code> — for destructive dialogs, focus <b>Cancel</b>, NOT Delete).</p>
+      
+  
+  
+  
+  <h4>Native <code>&lt;dialog&gt;.showModal()</code> vs Custom <code>&lt;div&gt;</code> Modal</h4><div class="scroll" tabindex="0" role="region" aria-label="Native &lt;dialog&gt;.showModal() vs Custom &lt;div&gt; Modal"><table>
+  <thead><tr><th scope="col">Requirement</th><th scope="col">Native <code>&lt;dialog&gt;</code></th><th scope="col">Custom <code>&lt;div&gt;</code> overlay</th></tr></thead>
+  <tbody><tr><th scope="row">Escape <code>z-index</code> / <code>overflow: hidden</code></th><td><b>Top layer (free)</b></td><td>Needs portal + <code>z-index</code> discipline</td></tr><tr><th scope="row">Background <code>inert</code> + <code>::backdrop</code></th><td><b>Free.</b></td><td>Manual <code>inert</code> + backdrop div</td></tr><tr><th scope="row"><code>Escape</code> key close</th><td><b>Free (<code>cancel</code> event)</b></td><td>Manual <code>keydown</code> listener</td></tr><tr><th scope="row">Focus trap &amp; restore</th><td><b>Built in</b></td><td>Manual <code>Tab</code>/<code>Shift+Tab</code> + <code>opener.focus()</code></td></tr><tr><th scope="row">Backdrop click-to-close</th><td>Manual (~4 lines)</td><td>Manual (~4 lines, guard drag-select)</td></tr><tr><th scope="row">Scroll lock</th><td>CSS <code>:has(dialog[open])</code> / JS</td><td>Manual <code>overflow: hidden</code></td></tr></tbody></table></div>
+  <p>Always start with <b>native <code>&lt;dialog&gt;</code></b> in interviews, then walk through the manual focus trap &amp; <code>inert</code> mechanics to show deep mastery.</p><h3>Step 3: Build the keyboard focus trap (<code>Tab</code> / <code>Shift+Tab</code>)</h3>
+      <p><b>What:</b> Query focusable descendants dynamically on each <code>Tab</code> press (<code>a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex='-1'])</code>, filtering hidden elements). <b>Why:</b> If <code>Shift+Tab</code> on first → wrap to last; if <code>Tab</code> on last → wrap to first (calling <code>e.preventDefault()</code>).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test the circular focus-wrap index math cleanly in Node:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">nextFocusIndex</span>(current, total, shiftKey) {
+  <span class="k">if</span> (total === <span class="n">0</span>) <span class="k">return</span> -<span class="n">1</span>;
+  <span class="k">if</span> (shiftKey) <span class="k">return</span> current &lt;= <span class="n">0</span> ? total - <span class="n">1</span> : current - <span class="n">1</span>;
+  <span class="k">return</span> current &gt;= total - <span class="n">1</span> ? <span class="n">0</span> : current + <span class="n">1</span>;
+}
+console.<span class="f">log</span>(<span class="s">'Tab from last (2 of 3):'</span>, <span class="f">nextFocusIndex</span>(<span class="n">2</span>, <span class="n">3</span>, <span class="n">false</span>));
+console.<span class="f">log</span>(<span class="s">'Shift+Tab from first (0 of 3):'</span>, <span class="f">nextFocusIndex</span>(<span class="n">0</span>, <span class="n">3</span>, <span class="n">true</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Tab from last (2 of 3): 0
+Shift+Tab from first (0 of 3): 2</pre><p>Wrapping <code>2 → 0</code> and <code>0 → 2</code> keeps keyboard navigation locked cleanly inside the modal.</p></div>
+  <h3>Step 4: Close safely on <code>Escape</code> &amp; backdrop click</h3>
+      <p><b>What:</b> For backdrop clicks, check <code>pointerDownOnBackdrop</code> (set on <code>pointerdown</code> when <code>e.target === backdrop</code>, cleared otherwise) so dragging text <em>out</em> of an input onto the backdrop never closes the modal unexpectedly. <b>Why:</b> Always support <code>Escape</code> — unless a dirty-form confirmation intercepts it explicitly.</p>
+      
+  
+  
+  
+  <h3>Step 5: Lock background scroll cleanly &amp; mark background <code>inert</code></h3>
+      <p><b>What:</b> Add <code>overflow: hidden</code> (optionally compensating <code>padding-right</code> for scrollbar width — or CSS <code>scrollbar-gutter: stable</code>!) plus <code>overscroll-behavior: contain</code> inside the modal body. <b>Why:</b> Mark background root sibling <code>inert</code> so virtual cursors in VoiceOver/NVDA stay inside the dialog.</p>
+      
+  
+  
+  
+  <h3>Step 6: Restore focus &amp; clean up all listeners on close</h3>
+      <p><b>What:</b> Remove <code>keydown</code>/<code>pointerdown</code> listeners (via <code>AbortController.abort()</code>!), restore prior <code>overflow</code> &amp; <code>inert</code> state, and call <code>opener?.focus()</code> if <code>opener?.isConnected</code>! <b>Why:</b> Also handle <b>nested modals</b> cleanly by only letting the topmost open modal react to <code>Escape</code>.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Keyboard-complete, screen-reader-safe, drag-proof modal overlay immune to <code>z-index</code> wars and lost focus.</p><p><b>What it does not:</b> A modal with <code>z-index: 9999</code> alone is <b>not</b> accessible — keyboard users tab straight behind it and screen readers read the hidden page.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Top-layer <code>&lt;dialog&gt;</code> vs CSS stacking contexts &amp; portals</h3><p><b>Destructive action focus safety:</b> on a <em>'Delete 500 records?'</em> modal, put initial focus on <b>Cancel</b> (or the dialog title), <b>never</b> on the red <b>Delete</b> button (prevents accidental <code>Enter</code>/<code>Space</code> wipes).</p><h3>Preventing accidental backdrop close during drag-selection</h3><p><b>Watch the drag-select backdrop bug:</b> users frequently click inside a modal <code>&lt;input&gt;</code>, drag to highlight text, and release the mouse on the dimmed backdrop. Checking <code>e.target === backdrop</code> on <code>click</code> <em>alone</em> closes the modal and loses their form. Record <code>pointerdown</code> target too.</p><h3>Modal QA in 30 seconds (no screen reader needed)</h3><ul><li><b>Keyboard only.</b> Press <code>Enter</code> on trigger → hit <code>Tab</code> 10× (stays inside) → hit <code>Shift+Tab</code> (wraps) → press <code>Escape</code> (focus lands right back on trigger).</li><li><b>Drag test.</b> Highlight text from inside the modal out onto the backdrop and release — modal must <b>stay open</b>.</li><li><b>Scroll test.</b> Wheel-scroll inside modal — background page stays locked.</li></ul><h3>Focus placement on destructive confirmation modals</h3><p><b>Always re-query focusables on every <code>Tab</code></b>, not once on open — dynamic modals (expanding accordions, loaded buttons, toggled disabled states) change the focusable list while open.</p><h3>Handling stacked/nested modals via an open-modal stack</h3><p>Use <b><code>scrollbar-gutter: stable</code></b> (or restore exact prior <code>body.style.overflow</code>) to prevent jarring horizontal layout shift when hiding the vertical scrollbar.</p>
+  <h4>Accessible modal architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Accessible modal architecture"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Implementation</th></tr></thead>
+  <tbody><tr><th scope="row">Semantics</th><td><code>&lt;dialog&gt;</code> (or <code>role='dialog'</code>, <code>aria-modal='true'</code>, <code>aria-labelledby</code>)</td></tr><tr><th scope="row">Stacking</th><td>Browser <b>top layer</b> via <code>showModal()</code> (never <code>z-index: 99999</code>!)</td></tr><tr><th scope="row">Focus</th><td>Save <code>opener</code>, focus safe target inside, wrap <code>Tab</code>/<code>Shift+Tab</code>, restore <code>opener.focus()</code></td></tr><tr><th scope="row">Isolation</th><td>Native <code>showModal()</code> or <code>inert</code> attribute on background siblings</td></tr><tr><th scope="row">Dismiss</th><td><code>Escape</code> + drag-safe backdrop (<code>pointerdown</code> + <code>click</code> both on backdrop)</td></tr><tr><th scope="row">Cleanup</th><td><code>AbortController.abort()</code> removes all listeners, restores <code>overflow</code>/<code>inert</code></td></tr></tbody></table></div>
+  <p>Check <code>opener?.isConnected</code> before calling <code>.focus()</code> in case the trigger button disappeared while the modal was open.</p>
+  
+  <h3>Avoid stale focusable cache</h3><ul><li><b>Dynamic content.</b> Re-query focusable elements inside the <code>Tab</code> handler so newly enabled/rendered inputs are immediately reachable.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Audit:</b> verify Tab trap, Shift+Tab wrap, focus restoration, <code>Escape</code>, drag-select backdrop safety, and background scroll lock.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isBackdropClose = (downTarget, clickTarget, backdrop) =&gt; downTarget === backdrop &amp;&amp; clickTarget === backdrop;
+console.<span class="f">log</span>(<span class="s">'drag-out:'</span>, <span class="f">isBackdropClose</span>(<span class="s">'input'</span>, <span class="s">'backdrop'</span>, <span class="s">'backdrop'</span>), <span class="s">'| real click:'</span>, <span class="f">isBackdropClose</span>(<span class="s">'backdrop'</span>, <span class="s">'backdrop'</span>, <span class="s">'backdrop'</span>));</code></pre></div><p><b>You should see:</b> <code>drag-out: false | real click: true</code> — drag-selecting text never dismisses the modal!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers default to <b>native <code>&lt;dialog&gt;.showModal()</code></b>, explain <b>top layer + <code>inert</code></b>, guard the <b>drag-select backdrop bug</b>, focus <b>Cancel</b> on destructive modals, re-query focusables dynamically, and restore focus only if <b><code>opener.isConnected</code></b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog" target="_blank" rel="noopener noreferrer">MDN: <code>&lt;dialog&gt;</code> HTML Element (<code>showModal()</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert" target="_blank" rel="noopener noreferrer">MDN: <code>inert</code> Global Attribute</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA APG: Dialog (Modal) Pattern</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare that with the concise <b>native <code>&lt;dialog&gt;.showModal()</code></b> approach for modern apps:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Accessible custom modal overlay (vanilla DOM)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createModal</span>({ title, content, onClose } = {}) {
+  <span class="k">const</span> FOCUSABLE =
+    <span class="s">'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=&quot;-1&quot;])'</span>;
+
+  <span class="k">let</span> opener = <span class="n">null</span>;
+  <span class="k">let</span> ac = <span class="n">null</span>;
+  <span class="k">let</span> pointerDownOnBackdrop = <span class="n">false</span>;
+
+  <span class="k">const</span> backdrop = document.<span class="f">createElement</span>(<span class="s">'div'</span>);
+  backdrop.className = <span class="s">'modal-backdrop'</span>;
+
+  <span class="k">const</span> dialog = document.<span class="f">createElement</span>(<span class="s">'div'</span>);
+  <span class="k">const</span> titleId = <span class="s">'modal-title-'</span> + Math.<span class="f">random</span>().<span class="f">toString</span>(<span class="n">36</span>).<span class="f">slice</span>(<span class="n">2</span>, <span class="n">8</span>);
+  dialog.<span class="f">setAttribute</span>(<span class="s">'role'</span>, <span class="s">'dialog'</span>);
+  dialog.<span class="f">setAttribute</span>(<span class="s">'aria-modal'</span>, <span class="s">'true'</span>);
+  dialog.<span class="f">setAttribute</span>(<span class="s">'aria-labelledby'</span>, titleId);
+  dialog.<span class="f">setAttribute</span>(<span class="s">'tabindex'</span>, <span class="s">'-1'</span>);
+
+  dialog.innerHTML = <span class="s">`&lt;h2 id=&quot;${titleId}&quot;&gt;&lt;/h2&gt;&lt;div class=&quot;modal-body&quot;&gt;&lt;/div&gt;&lt;button type=&quot;button&quot; data-close&gt;Close&lt;/button&gt;`</span>;
+  dialog.<span class="f">querySelector</span>(<span class="s">'h2'</span>).textContent = title ?? <span class="s">'Dialog'</span>; <span class="c">// safe: textContent, not innerHTML!</span>
+  <span class="k">if</span> (<span class="k">typeof</span> content === <span class="s">'string'</span>) dialog.<span class="f">querySelector</span>(<span class="s">'.modal-body'</span>).textContent = content;
+  <span class="k">else</span> <span class="k">if</span> (content <span class="k">instanceof</span> Node) dialog.<span class="f">querySelector</span>(<span class="s">'.modal-body'</span>).<span class="f">append</span>(content);
+  backdrop.<span class="f">append</span>(dialog);
+
+  <span class="k">const</span> getFocusables = () =&gt;
+    [...dialog.<span class="f">querySelectorAll</span>(FOCUSABLE)].<span class="f">filter</span>((el) =&gt; el.offsetParent !== <span class="n">null</span>);
+
+  <span class="k">function</span> <span class="f">close</span>() {
+    <span class="k">if</span> (!backdrop.isConnected) <span class="k">return</span>;
+    ac?.<span class="f">abort</span>();
+    backdrop.<span class="f">remove</span>();
+    document.body.style.overflow = <span class="s">''</span>;
+    <span class="k">if</span> (opener &amp;&amp; opener.isConnected) opener.<span class="f">focus</span>(); <span class="c">// restore focus!</span>
+    onClose?.();
+  }
+
+  <span class="k">function</span> <span class="f">open</span>() {
+    opener = document.activeElement;
+    ac = <span class="k">new</span> <span class="f">AbortController</span>();
+    <span class="k">const</span> { signal } = ac;
+
+    document.body.<span class="f">append</span>(backdrop);
+    document.body.style.overflow = <span class="s">'hidden'</span>;
+
+    <span class="c">// Focus first focusable element (or dialog container as fallback)</span>
+    (<span class="f">getFocusables</span>()[<span class="n">0</span>] ?? dialog).<span class="f">focus</span>();
+
+    backdrop.<span class="f">addEventListener</span>(<span class="s">'pointerdown'</span>, (e) =&gt; {
+      pointerDownOnBackdrop = e.target === backdrop;
+    }, { signal });
+
+    backdrop.<span class="f">addEventListener</span>(<span class="s">'click'</span>, (e) =&gt; {
+      <span class="k">if</span> (pointerDownOnBackdrop &amp;&amp; e.target === backdrop) <span class="f">close</span>();
+      pointerDownOnBackdrop = <span class="n">false</span>;
+    }, { signal });
+
+    document.<span class="f">addEventListener</span>(<span class="s">'keydown'</span>, (e) =&gt; {
+      <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) {
+        e.<span class="f">preventDefault</span>();
+        <span class="k">return</span> <span class="f">close</span>();
+      }
+      <span class="k">if</span> (e.key !== <span class="s">'Tab'</span>) <span class="k">return</span>;
+      <span class="k">const</span> list = <span class="f">getFocusables</span>();
+      <span class="k">if</span> (list.length === <span class="n">0</span>) { e.<span class="f">preventDefault</span>(); <span class="k">return</span> dialog.<span class="f">focus</span>(); }
+      <span class="k">const</span> first = list[<span class="n">0</span>];
+      <span class="k">const</span> last = list[list.length - <span class="n">1</span>];
+      <span class="k">if</span> (e.shiftKey &amp;&amp; document.activeElement === first) {
+        e.<span class="f">preventDefault</span>(); last.<span class="f">focus</span>();
+      } <span class="k">else</span> <span class="k">if</span> (!e.shiftKey &amp;&amp; document.activeElement === last) {
+        e.<span class="f">preventDefault</span>(); first.<span class="f">focus</span>();
+      }
+    }, { signal });
+  }
+
+  dialog.<span class="f">querySelector</span>(<span class="s">'[data-close]'</span>).<span class="f">addEventListener</span>(<span class="s">'click'</span>, close);
+  <span class="k">return</span> { open, close, el: dialog };
+}</code></pre></div>
+    
+    <div class="notes"><p>Sets <code>role='dialog'</code>, <code>aria-modal='true'</code>, <code>aria-labelledby</code>, and uses <b><code>textContent</code></b> (never raw <code>innerHTML</code> for untrusted title/content — XSS safe).</p><p><code>pointerDownOnBackdrop</code> guards against closing when a user drag-selects text out of an input onto the backdrop.</p><p>Re-queries <code>getFocusables()</code> dynamically on every <code>Tab</code> press so changing form fields stay inside the trap.</p><p><code>AbortController.abort()</code> removes <b>all</b> listeners cleanly on close, then restores focus to <b><code>opener</code></b> (checking <code>isConnected</code>).</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Modern alternative: native &lt;dialog&gt; + showModal()</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> dlg = document.<span class="f">querySelector</span>(<span class="s">'dialog'</span>);
+dlg.<span class="f">showModal</span>(); <span class="c">// top layer, ::backdrop, Escape, inert bg &amp; focus trap FREE!</span>
+
+<span class="c">// Add drag-safe backdrop close:</span>
+<span class="k">let</span> downOnDlg = <span class="n">false</span>;
+dlg.<span class="f">addEventListener</span>(<span class="s">'pointerdown'</span>, (e) =&gt; { downOnDlg = e.target === dlg; });
+dlg.<span class="f">addEventListener</span>(<span class="s">'click'</span>, (e) =&gt; { <span class="k">if</span> (downOnDlg &amp;&amp; e.target === dlg) dlg.<span class="f">close</span>(); });</code></pre></div>
+    
+    <div class="notes"><p>Pair with CSS <code>body:has(dialog[open]) { overflow: hidden; }</code> and <code>dialog { overscroll-behavior: contain; }</code> for zero-JS scroll locking.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/custom-modal-overlay">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is <code>e.target === backdrop</code> on <code>click</code> alone buggy?</h4><p><b>Task:</b> A user highlights an email inside a modal input, accidentally drags 5px outside the modal border, and releases the mouse. What happens?</p>
+      <details><summary>Show a hint</summary><p>Where does <code>click</code> fire?</p></details><details><summary>Show the answer</summary><p><code>click</code> fires on the common ancestor (<code>backdrop</code>). Checking <code>pointerdown</code> started on <code>backdrop</code> too stops accidental dismissal.</p></details></div><div class="exercise"><h4>Exercise 2: Initial focus on a destructive modal</h4><p><b>Task:</b> A confirmation modal asks <em>'Delete production database?'</em> with <code>[Cancel]</code> and <code>[Delete]</code>. Which button should receive initial focus?</p>
+      <details><summary>Show a hint</summary><p>What if the user hits <code>Enter</code> by reflex?</p></details><details><summary>Show the answer</summary><p><b>Cancel</b> (or the dialog container/heading) — <b>never</b> Delete.</p></details></div><div class="exercise"><h4>Exercise 3: Why add <code>inert</code> on background siblings?</h4><p><b>Task:</b> What can screen reader users still do behind a custom <code>&lt;div&gt;</code> modal if you only trap <code>Tab</code>?</p>
+      <details><summary>Show a hint</summary><p>Screen readers navigate without <code>Tab</code> too.</p></details><details><summary>Show the answer</summary><p>They use arrow-key virtual cursor navigation and can still read/interact with hidden background content unless background siblings are <b><code>inert</code></b> (or opened via <code>&lt;dialog&gt;.showModal()</code>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>z-index: 9999</code> guarantees a modal always sits on top.</p><p><b>Reality:</b> Parent stacking contexts (<code>transform</code>, <code>opacity &lt; 1</code>, <code>isolation</code>) trap even <code>z-index: 999999</code> — use the <b>top layer</b> (<code>&lt;dialog&gt;.showModal()</code>) or a body portal.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Trapping <code>Tab</code> alone makes a modal accessible.</p><p><b>Reality:</b> You also need <b><code>aria-modal</code>/<code>inert</code></b>, <b><code>aria-labelledby</code></b>, <b><code>Escape</code></b>, and <b>focus restoration</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Caching the focusable elements once on <code>open()</code> is fine.</p><p><b>Reality:</b> Dynamic modals enable/render buttons while open — re-query on each <code>Tab</code> press.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>backdrop.addEventListener('click', close)</code> is safe.</p><p><b>Reality:</b> Drag-selecting text from inside to outside accidentally triggers <code>click</code> on the backdrop — check <code>pointerdown</code> too.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Inserting modal <code>title</code> with <code>innerHTML</code> is harmless.</p><p><b>Reality:</b> If <code>title</code> comes from dynamic data, use <b><code>textContent</code></b> to prevent XSS.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting to restore focus back to <code>opener</code> when closing.</li><li>Not guarding <code>opener.isConnected</code> before calling <code>opener.focus()</code>.</li><li>Forgetting <code>pointerdown</code> check on backdrop click (loses user form input on drag-select).</li><li>Not preventing background scroll or omitting <code>overscroll-behavior: contain</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>In modern browsers I start with native dialog and showModal(), which gives the top layer, backdrop, Escape handling, focus trapping, inert background and focus restoration out of the box. When building a custom overlay manually, I save document.activeElement before opening, mark the dialog with role dialog, aria-modal true and aria-labelledby, use textContent for safety, and mark background siblings inert so screen readers stay inside. I trap Tab and Shift+Tab by re-querying focusables dynamically, guard backdrop clicks by verifying both pointerdown and click happened on the backdrop so drag-selecting text never closes it, lock scroll, clean up all listeners with AbortController, and restore focus to the opener if it is still connected.</p><p>Note that in production you also want a small stack of open modals so pressing Escape only dismisses the topmost dialog, and on destructive confirmation modals initial focus should go to Cancel rather than the destructive action.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>z-index: 9999</code> sometimes still render behind a header?</summary><p>A parent element created a new stacking context (via <code>transform</code>, <code>opacity</code>, <code>filter</code>, or <code>z-index</code>). Native <code>&lt;dialog&gt;.showModal()</code> escapes into the top layer.</p></details><details><summary>How do you prevent drag-selecting text from closing the modal?</summary><p>Track whether <code>pointerdown</code> started on the backdrop and only close on <code>click</code> when both targets equal the backdrop.</p></details><details><summary>What does <code>inert</code> do on background content?</summary><p>Prevents mouse clicks, keyboard focus AND hides the background subtree from screen readers in one attribute.</p></details><details><summary>Why check <code>opener.isConnected</code> when closing?</summary><p>The button that opened the modal may have been deleted/unmounted while the modal was open.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which native HTML method opens a modal in the browser's top layer?</summary><h4>Answer</h4><p><code>dialog.showModal()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why must you save <code>document.activeElement</code> before opening a modal?</summary><h4>Answer</h4><p>To <b>restore focus</b> back to the exact trigger button when the modal closes.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How do you stop drag-selecting text inside an input from closing on backdrop click?</summary><h4>Answer</h4><p>Verify <b>both <code>pointerdown</code> and <code>click</code></b> happened on the backdrop element.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which HTML attribute disables clicks, focus and screen-reader reading on background content?</summary><h4>Answer</h4><p><code>inert</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why re-query focusables on each <code>Tab</code> press instead of caching on open?</summary><h4>Answer</h4><p>Dynamic modals can add, remove or enable/disable elements while open.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which button gets initial focus on a destructive confirmation dialog?</summary><h4>Answer</h4><p><b>Cancel</b> (or the dialog heading/container) — never Delete.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Prefer native <b><code>&lt;dialog&gt;.showModal()</code></b> (top layer, <code>inert</code>, <code>Escape</code>, focus trap free).</li><li>Custom modal needs: <b><code>role='dialog'</code></b>, <b><code>aria-modal</code></b>, <b><code>aria-labelledby</code></b>, <b><code>inert</code></b> bg.</li><li>Guard backdrop dismiss with <b><code>pointerdown</code> + <code>click</code> both on backdrop</b>.</li><li>Re-query focusables on <b><code>Tab</code></b>, clean up via <b><code>AbortController</code></b>, restore <b><code>opener?.focus()</code></b>.</li><li>Always use <code>textContent</code> (never untrusted <code>innerHTML</code>) for modal titles/messages.</li><li>Use <code>overscroll-behavior: contain</code> and <code>scrollbar-gutter: stable</code> to prevent jank.</li></ul><p><b>The one rule to remember:</b> Trap focus inside, keep the background <code>inert</code>, guard drag-clicks, and always return focus where it started.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/accessibility-basics.html">Accessibility: pages everyone can use</a> <span class="tag Easy">Easy</span></li><li><a href="../vanilla/event-delegation-helper.html">Event Delegation Helper</a> <span class="tag Easy">Easy</span></li><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/custom-modal-overlay">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/promise-all-allsettled-polyfills.html"><small>Previous</small>Promise.all and Promise.allSettled polyfills</a><a class="next" href="../vanilla/deep-clone-full.html"><small>Next</small>Deep Clone (circular refs, Date, RegExp, Map, Set, typed arrays)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

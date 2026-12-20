@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Authentication and security in Next.js: where to check, sessions, server-only code and secrets · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/auth-security-nextjs">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">auth-security-nextjs</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">auth-security-nextjs</span><span class="tag chip">About 19 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/authentication">authentication</a><a class="tag chip concept-chip" href="../../index.html#/tag/authorisation">authorisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/sessions">sessions</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a><a class="tag chip concept-chip" href="../../index.html#/tag/server-only">server-only</a></p>
+  <h1>Authentication and security in Next.js: where to check, sessions, server-only code and secrets</h1>
+  <p class="lede">You will be able to explain the difference between authentication and authorisation, store a session safely in a cookie, and place access checks where they cannot be skipped: in a data access layer used by pages, Server Actions and Route Handlers, with the proxy and layouts only as helpful extras. You will also keep secrets and private fields out of the browser.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between authentication and authorisation?</li><li>Where should you check that a user may see or change data, and why not only in the proxy or a layout?</li><li>How do you store a session securely?</li><li>How do you make sure secrets and private fields never reach the browser?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer is checking whether you know where security really lives in a Next.js app. Strong answers say 'close to the data', explain why layouts and the proxy are not enough on their own, treat Server Actions as public endpoints, and mention cookie flags, environment variables and returning only the fields the UI needs.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Authentication</dt><dd>Finding out who the user is, for example by checking a password or a login with Google.</dd></div><div><dt>Authorisation</dt><dd>Deciding what that user is allowed to do, for example 'only the owner can see this order'.</dd></div><div><dt>Session</dt><dd>The server's memory that a user is logged in, usually linked by a cookie the browser sends with each request.</dd></div><div><dt>Stateless session</dt><dd>The session data is stored in an encrypted, signed cookie (often a JWT). The server can check it without a database lookup.</dd></div><div><dt>Database session</dt><dd>The cookie holds only a random session id; the session details live in a database, so they can be revoked instantly.</dd></div><div><dt>httpOnly cookie</dt><dd>A cookie that JavaScript in the page cannot read, which protects it from being stolen by injected scripts (XSS).</dd></div><div><dt>Secure and SameSite</dt><dd><code>Secure</code> sends the cookie only over HTTPS; <code>SameSite=Lax</code> stops most cross-site requests from carrying it, which helps against CSRF.</dd></div><div><dt>Data access layer (DAL)</dt><dd>A small set of server functions that every data read and write goes through, which check the session and permissions first.</dd></div><div><dt>DTO (data transfer object)</dt><dd>A plain object with only the fields the UI needs, such as name and avatar, instead of the full database row with password hashes and emails.</dd></div><div><dt>server-only</dt><dd>A package; importing it in a module makes the build fail if that module is ever bundled for the browser.</dd></div><div><dt>NEXT_PUBLIC_ prefix</dt><dd>Only environment variables starting with <code>NEXT_PUBLIC_</code> are exposed to browser code. All others stay on the server.</dd></div><div><dt>CSRF</dt><dd>Cross-site request forgery: another site tricking a logged-in user's browser into sending a request. Server Actions only accept POST and check the request's origin.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A hotel with a front desk and room locks</h4><p>The front desk checks your ID when you arrive (authentication) and gives you a key card. Each room door checks whether your card opens that particular room (authorisation). A friendly guard at the entrance (the proxy) can turn away people with no card at all, but if the room doors had no locks, anyone who slipped past the guard could enter any room.</p>
+    <ul><li><b>Authentication</b> The front desk checking your ID.</li><li><b>Session cookie</b> Your key card, which you show again and again.</li><li><b>Data access layer checks</b> The lock on every room door.</li><li><b>Proxy check</b> The entrance guard: helpful, but not the lock.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Authenticate (login) and create a session cookie: httpOnly, Secure, SameSite<small>authn vs authz</small></div><div><b>2</b> Every data read and write goes through a data access layer that verifies the session<small>secure cookie</small></div><div><b>3</b> Check authorisation for the specific resource (owner, role)<small>check at the data</small></div><div><b>4</b> Return DTOs with only the fields the UI needs<small>DTOs</small></div><div><b>5</b> Proxy and layouts only for quick redirects and UX; secrets stay server-side<small>secrets server-side</small></div></div>
+    <figcaption>Authenticate users and keep the session in an httpOnly, Secure, SameSite cookie. Check access in a data access layer that every page, Server Action and Route Handler uses, return only needed fields, keep secrets in server-only modules and non-public environment variables, and treat the proxy and layouts as convenience, not protection.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Two words are often mixed up. Authentication answers 'who are you?' (login). Authorisation answers 'are you allowed to do this?' (can this user see order 123?). After login, you create a session, usually stored in a cookie that the browser sends with every request. Make that cookie <code>httpOnly</code> so page scripts cannot read it, <code>Secure</code> so it only travels over HTTPS, and <code>SameSite=Lax</code> to block most cross-site misuse. You can keep the session data in an encrypted cookie (stateless, fast) or keep only an id in the cookie and the details in a database (easy to revoke). Libraries such as Auth.js, Clerk or Better Auth handle much of this for you.</p><p>The most important decision is where to check access. In the App Router, it is tempting to check once in <code>proxy.ts</code> or in a layout. Neither is enough on its own. The proxy can be misconfigured or bypassed (a 2025 vulnerability let attackers skip Next.js middleware entirely), and layouts do not re-run on every navigation, so a check there might not happen when you expect. Server Actions and Route Handlers can also be called directly, without your pages. The reliable pattern is a data access layer: functions like <code>getOrder(id)</code> that verify the session and check that this user may see this order before returning anything. Every page, action and handler uses them, so the check happens next to the data every time.</p><p>Finally, keep secrets and private data on the server. Put database clients and API keys in modules that import <code>server-only</code>, so the build fails if one is ever pulled into a Client Component. Only environment variables prefixed with <code>NEXT_PUBLIC_</code> are bundled for the browser, so never give a secret that prefix. And do not pass full database rows to Client Components: anything passed as props ends up in the page. Return small DTOs with only the fields the UI shows.</p><h3>Step 1: Create sessions safely</h3>
+      <p><b>What:</b> After verifying credentials (ideally with an auth library), set a cookie: <code>cookies().set('session', token, { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 7 })</code>. Sign or encrypt the token, or store only a random id and keep the session in a database. <b>Why:</b> Why: an httpOnly cookie cannot be read by injected scripts, which is the most common way sessions are stolen.</p>
+      
+  
+  
+  
+  <h4>Session cookie settings</h4><div class="scroll" tabindex="0" role="region" aria-label="Session cookie settings"><table>
+  <thead><tr><th scope="col">Setting</th><th scope="col">Value</th><th scope="col">Protects against</th></tr></thead>
+  <tbody><tr><th scope="row">httpOnly</th><td>true</td><td>Scripts reading the cookie (XSS theft)</td></tr><tr><th scope="row">secure</th><td>true</td><td>Cookie sent over plain HTTP</td></tr><tr><th scope="row">sameSite</th><td>'lax'</td><td>Most cross-site request forgery</td></tr><tr><th scope="row">maxAge</th><td>Limited, for example 7 days</td><td>Old sessions living forever</td></tr></tbody></table></div>
+  <p>Rotate the session id after login to prevent session fixation.</p><h3>Step 2: Build a data access layer</h3>
+      <p><b>What:</b> Create <code>lib/dal.js</code> with <code>import 'server-only'</code> and a <code>verifySession = cache(async () =&gt; { ... })</code> that reads and checks the cookie, redirecting to <code>/login</code> if invalid. Wrapping it in React <code>cache()</code> means it runs once per request even if many components call it. <b>Why:</b> This becomes the single place where 'who is this?' is answered.</p>
+      
+  
+  
+  
+  <h3>Step 3: Authorise every read and write for the specific resource</h3>
+      <p><b>What:</b> <code>export async function getOrder(id) { const s = await verifySession(); const order = await db.order.find(id); if (order.userId !== s.userId) throw new Error('Not found'); return toOrderDTO(order); }</code>. Do the same in Server Actions and Route Handlers. <b>Why:</b> Checking 'is logged in' is not enough; check 'may this user access this item'.</p>
+      
+  
+  
+  
+  <h4>Where to check, and how reliable it is</h4><div class="scroll" tabindex="0" role="region" aria-label="Where to check, and how reliable it is"><table>
+  <thead><tr><th scope="col">Place</th><th scope="col">Good for</th><th scope="col">Enough on its own?</th></tr></thead>
+  <tbody><tr><th scope="row">proxy.ts</th><td>Fast redirect when there is no session cookie</td><td>No: can be misconfigured or bypassed</td></tr><tr><th scope="row">Layout</th><td>Showing user info, UX redirects</td><td>No: layouts do not re-run on every navigation</td></tr><tr><th scope="row">Page (Server Component)</th><td>Rendering private data</td><td>Only if it uses the DAL</td></tr><tr><th scope="row">Server Action / Route Handler</th><td>Changes and API access</td><td>Only if it checks inside (they are public endpoints)</td></tr><tr><th scope="row">Data access layer</th><td>Every read and write</td><td>Yes: the check sits next to the data</td></tr></tbody></table></div>
+  <p>Put the real check where it cannot be skipped: the function that touches the data.</p><h3>Step 4: Return DTOs, not database rows</h3>
+      <p><b>What:</b> <code>toOrderDTO</code> returns <code>{ id, total, status, items }</code>, never internal notes, payment tokens or other users' data. Pass only these to Client Components. <b>Why:</b> Anything given to a Client Component can be read in the browser.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>See the difference between returning a database row and a DTO:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> row = { id: <span class="s">'u1'</span>, name: <span class="s">'Ana'</span>, email: <span class="s">'ana@example.com'</span>, passwordHash: <span class="s">'x9$...'</span>, isAdmin: <span class="n">false</span> };
+<span class="k">const</span> toUserDTO = (u) =&gt; ({ id: u.id, name: u.name });
+console.<span class="f">log</span>(<span class="s">'row fields:'</span>, Object.<span class="f">keys</span>(row).length);
+console.<span class="f">log</span>(<span class="s">'DTO sent to the page:'</span>, <span class="f">toUserDTO</span>(row));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">row fields: 5
+DTO sent to the page: { id: 'u1', name: 'Ana' }</pre><p>Only the fields the UI shows leave the server; the password hash and email never reach the browser.</p></div>
+  <h3>Step 5: Keep secrets on the server</h3>
+      <p><b>What:</b> Store keys in environment variables without the <code>NEXT_PUBLIC_</code> prefix, read them only in server modules, and import <code>server-only</code> in those modules. <b>Why:</b> If someone imports the module from a Client Component, the build fails instead of leaking the key.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use the proxy and layouts for UX only</h3>
+      <p><b>What:</b> In <code>proxy.ts</code>, redirect visitors with no session cookie away from <code>/account</code> to save a round trip. In layouts, show the user's name. But never rely on either as the only check; pages, actions and handlers call the DAL. <b>Why:</b> Test by calling a Server Action or Route Handler directly with another user's id; it must be refused.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> An app where private data is protected wherever it is read or changed, sessions are hard to steal, and secrets cannot leak into the browser by accident.</p><p><b>What it does not:</b> No single check makes an app secure. Security comes from layers: safe sessions, checks at the data, minimal data sent to the browser, and dependencies kept up to date.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Making the DAL the only path to data</h3><p>Once you're comfortable with the pattern, make the DAL the only path to the database: lint rules or code review that reject direct database imports in pages and actions.</p><h3>Authorisation tests that bypass the UI</h3><p>Write authorisation tests that call Server Actions and Route Handlers directly with another user's session and ids; these catch the most common real-world bugs.</p><h3>Watching advisories and updating dependencies</h3><p>Keep framework and auth dependencies updated and watch security advisories; the 2025 middleware bypass showed that a single dependency update can be the fix.</p><h3>Choosing stateless or database sessions</h3><p>Prefer database sessions when you need instant revocation (stolen device, admin removal); stateless sessions are fast but cannot be revoked before they expire without extra machinery.</p><h3>Three-question security review</h3><ul><li><b>Where is the check?.</b> Inside the function that reads or writes the data.</li><li><b>Is it per resource?.</b> Owner or role checked for this exact item.</li><li><b>What leaves the server?.</b> A DTO with only the needed fields.</li></ul>
+  <h4>Security mistakes and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Security mistakes and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Logged-in users can view others' orders</th><td>Only 'is logged in' checked</td><td>Check ownership in the DAL</td></tr><tr><th scope="row">Private page reachable after proxy misconfig</th><td>Proxy was the only check</td><td>DAL checks in pages, actions and handlers</td></tr><tr><th scope="row">Email and hashes visible in page source</th><td>Full rows passed to Client Components</td><td>Return DTOs</td></tr><tr><th scope="row">API key in the JavaScript bundle</th><td>Secret used in client code or NEXT_PUBLIC_ prefix</td><td>server-only modules, non-public env vars</td></tr><tr><th scope="row">Session stolen via injected script</th><td>Cookie readable by JavaScript</td><td>httpOnly, Secure, SameSite cookie</td></tr></tbody></table></div>
+  <p>Most incidents are authorisation bugs, not broken encryption.</p>
+  
+  <h3>Built-in protections to mention</h3><ul><li><b>Server Actions.</b> POST only, origin checked against the host to reduce CSRF.</li><li><b>React rendering.</b> Escapes text by default, reducing XSS, unless you use dangerouslySetInnerHTML.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of data access paths that bypass the DAL (aim for zero).</li><li>Authorisation test coverage for actions and route handlers.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> session = { userId: <span class="s">'u1'</span> };
+<span class="k">const</span> order = { id: <span class="s">'o9'</span>, userId: <span class="s">'u2'</span> };
+console.<span class="f">log</span>(order.userId === session.userId ? <span class="s">'allowed'</span> : <span class="s">'refused: not your order'</span>);</code></pre></div><p><b>You should see:</b> <code>refused: not your order</code>. Being logged in is not the same as being allowed.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates authentication from authorisation, uses secure cookies, puts checks in a data access layer used by pages, actions and handlers, returns DTOs, keeps secrets in server-only code and non-public env vars, and treats the proxy and layouts as convenience.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nextjs.org/docs/app/guides/authentication" target="_blank" rel="noopener noreferrer">Next.js Docs: Authentication</a></li><li><a href="https://nextjs.org/blog/security-nextjs-server-components-actions" target="_blank" rel="noopener noreferrer">Next.js Blog: How to Think About Security in Next.js</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP: Session Management Cheat Sheet</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See what a DTO keeps out of the browser:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Data access layer, secure session cookie, and checks in a page and an action</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// lib/dal.js — every data access goes through here</span>
+<span class="k">import</span> <span class="s">'server-only'</span>;
+<span class="k">import</span> { cache } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { cookies } <span class="k">from</span> <span class="s">'next/headers'</span>;
+<span class="k">import</span> { redirect } <span class="k">from</span> <span class="s">'next/navigation'</span>;
+<span class="k">import</span> { decrypt } <span class="k">from</span> <span class="s">'./session'</span>;
+<span class="k">import</span> { db } <span class="k">from</span> <span class="s">'./db'</span>;
+
+<span class="k">export</span> <span class="k">const</span> verifySession = <span class="f">cache</span>(<span class="k">async</span> () =&gt; {
+  <span class="k">const</span> token = (<span class="k">await</span> <span class="f">cookies</span>()).<span class="k">get</span>(<span class="s">'session'</span>)?.value;
+  <span class="k">const</span> session = token ? <span class="k">await</span> <span class="f">decrypt</span>(token) : <span class="n">null</span>;
+  <span class="k">if</span> (!session?.userId) <span class="f">redirect</span>(<span class="s">'/login'</span>);
+  <span class="k">return</span> { userId: session.userId, role: session.role };
+});
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">getOrder</span>(id) {
+  <span class="k">const</span> session = <span class="k">await</span> <span class="f">verifySession</span>();
+  <span class="k">const</span> order = <span class="k">await</span> db.order.<span class="f">find</span>(id);
+  <span class="k">if</span> (!order || order.userId !== session.userId) <span class="k">return</span> <span class="n">null</span>; <span class="c">// not yours: treat as not found</span>
+  <span class="k">return</span> { id: order.id, total: order.total, status: order.status }; <span class="c">// DTO</span>
+}
+
+<span class="c">// lib/session.js — creating the cookie after login</span>
+<span class="k">import</span> <span class="s">'server-only'</span>;
+<span class="k">import</span> { cookies } <span class="k">from</span> <span class="s">'next/headers'</span>;
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">createSession</span>(userId, role) {
+  <span class="k">const</span> token = <span class="k">await</span> <span class="f">encrypt</span>({ userId, role, expiresAt: Date.<span class="f">now</span>() + <span class="n">7</span> * <span class="n">864e5</span> });
+  (<span class="k">await</span> <span class="f">cookies</span>()).<span class="k">set</span>(<span class="s">'session'</span>, token, {
+    httpOnly: <span class="n">true</span>,     <span class="c">// page scripts cannot read it</span>
+    secure: <span class="n">true</span>,       <span class="c">// HTTPS only</span>
+    sameSite: <span class="s">'lax'</span>,    <span class="c">// blocks most cross-site use</span>
+    path: <span class="s">'/'</span>,
+    maxAge: <span class="n">60</span> * <span class="n">60</span> * <span class="n">24</span> * <span class="n">7</span>,
+  });
+}
+
+<span class="c">// app/orders/[id]/page.js — uses the DAL</span>
+<span class="k">import</span> { notFound } <span class="k">from</span> <span class="s">'next/navigation'</span>;
+<span class="k">import</span> { getOrder } <span class="k">from</span> <span class="s">'@/lib/dal'</span>;
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">OrderPage</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="k">const</span> order = <span class="k">await</span> <span class="f">getOrder</span>(id);
+  <span class="k">if</span> (!order) <span class="f">notFound</span>();
+  <span class="k">return</span> &lt;h1&gt;Order {order.id}: {order.status}<span class="t">&lt;/h1</span>&gt;;
+}
+
+<span class="c">// app/orders/actions.js — Server Actions check too</span>
+<span class="s">'use server'</span>;
+<span class="k">import</span> { verifySession } <span class="k">from</span> <span class="s">'@/lib/dal'</span>;
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">cancelOrder</span>(id) {
+  <span class="k">const</span> session = <span class="k">await</span> <span class="f">verifySession</span>();
+  <span class="k">const</span> order = <span class="k">await</span> db.order.<span class="f">find</span>(id);
+  <span class="k">if</span> (order?.userId !== session.userId) <span class="k">return</span> { error: <span class="s">'Not allowed'</span> };
+  <span class="k">await</span> db.order.<span class="f">cancel</span>(id);
+  <span class="k">return</span> { ok: <span class="n">true</span> };
+}</code></pre></div>
+    
+    <div class="notes"><p><code>verifySession</code> reads and decrypts the session cookie, redirects to login if it is missing, and is wrapped in <code>cache()</code> so it runs once per request.</p><p><code>getOrder</code> checks that the order belongs to the current user before returning it, and returns a DTO with only three fields.</p><p><code>createSession</code> sets the cookie with httpOnly, Secure and SameSite=Lax, and a limited lifetime.</p><p>The order page uses the DAL, and shows a 404 for orders that do not exist or belong to someone else, so attackers cannot even confirm an id exists.</p><p>The Server Action checks the session and ownership itself, because it can be called directly without the page.</p><p>Both lib files import <code>server-only</code>, so they can never end up in browser code.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Row versus DTO</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> row = { id: <span class="s">'u1'</span>, name: <span class="s">'Ana'</span>, email: <span class="s">'ana@example.com'</span>, passwordHash: <span class="s">'x9$...'</span>, isAdmin: <span class="n">false</span> };
+<span class="c">// Only what the UI needs leaves the server</span>
+<span class="k">const</span> toUserDTO = (u) =&gt; ({ id: u.id, name: u.name });
+console.<span class="f">log</span>(<span class="s">'row fields:'</span>, Object.<span class="f">keys</span>(row).length);
+console.<span class="f">log</span>(<span class="s">'DTO sent to the page:'</span>, <span class="f">toUserDTO</span>(row));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>row fields: 5
+DTO sent to the page: { id: 'u1', name: 'Ana' }</samp></pre>
+    <div class="notes"><p>Props passed to Client Components are written into the page, so DTOs are a security boundary.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: The layout-only check mistake</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/account/layout.js</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">AccountLayout</span>({ children }) {
+  <span class="k">await</span> <span class="f">verifySession</span>(); <span class="c">// helpful, but NOT enough on its own:</span>
+  <span class="k">return</span> children;      <span class="c">// layouts may not re-run on navigation, and actions skip them</span>
+}</code></pre></div>
+    
+    <div class="notes"><p>Keep checks in the DAL functions that pages, actions and handlers call.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/auth-security-nextjs">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Authentication or authorisation?</h4><p><b>Task:</b> A logged-in customer changes the URL from /orders/101 to /orders/102 and sees someone else's order. Which kind of check is missing?</p>
+      <details><summary>Show a hint</summary><p>They are logged in.</p></details><details><summary>Show the answer</summary><p>Authorisation: the code checked that a user was logged in, not that order 102 belongs to them. Check ownership in the DAL.</p></details></div><div class="exercise"><h4>Exercise 2: Leaking a secret</h4><p><b>Task:</b> A developer renames <code>STRIPE_SECRET_KEY</code> to <code>NEXT_PUBLIC_STRIPE_SECRET_KEY</code> to fix an undefined value in a Client Component. What happened?</p>
+      <details><summary>Show a hint</summary><p>Which variables are bundled for the browser?</p></details><details><summary>Show the answer</summary><p>The secret is now in the public JavaScript bundle. Revoke and rotate it, keep secret calls on the server, and use only publishable keys in the client.</p></details></div><div class="exercise"><h4>Exercise 3: Is the proxy enough?</h4><p><b>Task:</b> All /admin routes are protected in proxy.ts. Admin Server Actions do no checks. What is the risk?</p>
+      <details><summary>Show a hint</summary><p>How else can an action be called?</p></details><details><summary>Show the answer</summary><p>Actions are public endpoints reachable directly; anyone could call them. Each admin action must verify the session and role.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Checking auth in proxy.ts protects everything.</p><p><b>Reality:</b> The proxy can be bypassed or misconfigured; checks belong next to the data.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A layout check protects all pages under it.</p><p><b>Reality:</b> Layouts do not re-run on every navigation, and actions and handlers do not go through them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Being logged in means being allowed.</p><p><b>Reality:</b> Authorisation must check the specific resource and role.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Environment variables are always secret.</p><p><b>Reality:</b> Variables prefixed with NEXT_PUBLIC_ are bundled for the browser.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Passing a full user object to a Client Component is harmless if you only display the name.</p><p><b>Reality:</b> All props are visible in the page source.</p></div><h3>Mistakes to avoid</h3><ul><li>Taking the user id from form data or URL instead of the session.</li><li>Only checking authentication, not ownership or role.</li><li>Storing sessions in localStorage or non-httpOnly cookies.</li><li>Passing database rows to Client Components.</li><li>Relying on the proxy or layouts as the only protection.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>Authentication is who you are; authorisation is what you may do. After login I keep the session in an httpOnly, Secure, SameSite=Lax cookie, either as an encrypted token or an id pointing to a database session if I need instant revocation, ideally via an auth library. The key decision is where to check: close to the data. I build a data access layer with a cached verifySession and functions like getOrder that check the session and that this user may access this specific item, then return a DTO with only the fields the UI needs. Pages, Server Actions and Route Handlers all go through it, because actions and handlers are public endpoints and can be called directly. proxy.ts and layouts are only for UX, quick redirects and showing the user's name; the proxy can be bypassed, as a 2025 advisory showed, and layouts don't re-run on every navigation. Secrets live in server-only modules and non-public environment variables, never with the NEXT_PUBLIC_ prefix.</p><p>Close with: check at the data, send the minimum, keep secrets on the server.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why return notFound instead of 403 for someone else's item?</summary><p>It avoids revealing that the item exists, which makes guessing ids less useful.</p></details><details><summary>How do Server Actions defend against CSRF?</summary><p>They only accept POST and compare the Origin header with the host; SameSite cookies add another layer.</p></details><details><summary>Stateless or database sessions?</summary><p>Stateless is fast and simple; database sessions allow instant revocation and server-side session listing.</p></details><details><summary>What does React cache() add to verifySession?</summary><p>It runs once per request even if many components call it, avoiding repeated decryption or database lookups.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the difference between authentication and authorisation?</summary><h4>Answer</h4><p>Authentication identifies the user; authorisation decides what they may do.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where should the real access check live?</summary><h4>Answer</h4><p>In a data access layer next to the data, used by pages, actions and handlers.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which cookie flag stops page scripts reading the session?</summary><h4>Answer</h4><p>httpOnly.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which environment variables reach the browser in Next.js?</summary><h4>Answer</h4><p>Only those prefixed with NEXT_PUBLIC_.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does importing server-only do?</summary><h4>Answer</h4><p>Fails the build if the module is bundled for the client.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why are layout checks not enough?</summary><h4>Answer</h4><p>Layouts do not re-run on every navigation, and actions and handlers bypass them.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Authentication is who; authorisation is what they may do, per resource.</li><li>Sessions in httpOnly, Secure, SameSite cookies.</li><li>Checks in a data access layer used by pages, actions and handlers.</li><li>Return DTOs; keep secrets in server-only code and non-public env vars.</li><li>Proxy and layouts for UX only.</li><li>Test by calling actions directly with another user's ids.</li></ul><p><b>The one rule to remember:</b> Check at the data, send the minimum, keep secrets server-side.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../next/routing-and-proxy.html">Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do</a> <span class="tag Medium">Medium</span></li><li><a href="../next/server-actions-route-handlers.html">Server Actions and Route Handlers: mutations, forms, validation and when to use which</a> <span class="tag Medium">Medium</span></li><li><a href="../react/zustand-cross-user-ssr-leak.html">A Zustand store showed one customer another customer's cart</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/next-js">Next.js</a><a class="tag" href="../../index.html#/concepts/security-and-authentication">Security and authentication</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/auth-security-nextjs">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/caching-revalidation-next16.html"><small>Previous</small>Caching and revalidation in Next.js 16: what is cached, where, for how long and how to invalidate</a><a class="next" href="../next/nextjs-production.html"><small>Next</small>Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

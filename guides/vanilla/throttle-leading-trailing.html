@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Throttle (leading / trailing, cancel) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/throttle-leading-trailing">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">throttle-leading-trailing</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">throttle-leading-trailing</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a></p>
+  <h1>Throttle (leading / trailing, cancel)</h1>
+  <p class="lede">You will be able to write a <b>correct, Lodash-style <code>throttle(fn, wait, { leading, trailing })</code></b> with <b><code>cancel()</code></b>, comparing the <b>timestamp approach</b> vs the <b>timer approach</b> vs the <b>hybrid approach</b> — and never losing the final scroll position.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement <code>throttle(fn, wait)</code> with <code>leading</code>, <code>trailing</code>, and <code>cancel</code> options.</li><li>Compare timestamp-only throttle vs timer-only throttle.</li><li>Why is losing the final trailing event bad for a scroll or mousemove UI?</li><li>How does <code>requestAnimationFrame</code> throttling differ from millisecond <code>throttle</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers love <code>throttle</code> because naive implementations have two classic bugs: (1) timestamp-only drops the <b>final trailing update</b> (e.g. scroll settles at 100% yet UI stuck at 82%), and (2) timer-only delays the <b>first call</b>. Explaining and coding the clean hybrid wins immediately.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Throttle</dt><dd>Guarantees a function runs at most <b>once every <code>wait</code> ms</b> while events keep firing nonstop.</dd></div><div><dt>Timestamp approach</dt><dd>Compares <code>Date.now() - lastCall &gt;= wait</code> — instant leading call, zero timer, <b>drops</b> the last trailing call.</dd></div><div><dt>Timer approach</dt><dd>Sets a <code>setTimeout</code> only when no timer is active — captures trailing call, <b>delays</b> the first leading call.</dd></div><div><dt>Hybrid throttle</dt><dd>Combines <code>lastInvoke</code> timestamp + <code>remaining = wait - elapsed</code> timer — gets <b>instant leading AND guaranteed trailing</b>.</dd></div><div><dt><code>remaining</code> time</dt><dd><code>wait - (now - lastInvoke)</code> — exact ms left until the next allowed window opens.</dd></div><div><dt><code>leading: true/false</code></dt><dd>Controls whether the very first call in a burst fires immediately (<code>true</code> by default).</dd></div><div><dt><code>trailing: true/false</code></dt><dd>Controls whether one final call fires with the latest arguments after the burst ends (<code>true</code> by default).</dd></div><div><dt><code>cancel()</code></dt><dd>Clears any pending trailing timer and resets <code>lastInvoke = 0</code> so the next burst starts fresh.</dd></div><div><dt>Clock jump (<code>remaining &gt; wait</code>)</dt><dd>Edge case when system clock moves backward; treat it as <code>remaining &lt;= 0</code> so throttling never locks up.</dd></div><div><dt><code>requestAnimationFrame</code> (rAF)</dt><dd>Browser-synced throttle (~16.6 ms at 60 Hz) ideal for visual animations/scroll transforms.</dd></div><div><dt><code>Date.now()</code> vs <code>performance.now()</code></dt><dd><code>performance.now()</code> is monotonic (immune to system clock jumps) and sub-millisecond precise.</dd></div><div><dt>Debounce vs throttle</dt><dd>Debounce resets its wait forever on activity; throttle enforces a steady <b>ceiling</b> (<code>&lt;= 1</code> call per <code>wait</code> ms).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A metronome vs an elevator door</h4><p>Never confuse throttle and debounce again.</p>
+    <ul><li><b>Debounce (elevator door)</b> Keeps restarting its timer — if people keep entering, the lift never moves.</li><li><b>Throttle (metronome / turnstile)</b> Lets <b>1 person through every <code>wait</code> ms</b> steadily, no matter how huge the crowd gets.</li><li><b>Trailing edge</b> Making sure the <b>very last person</b> in line (final scroll coordinate) still gets processed when the window finishes.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Call arrives — compute <code>elapsed = now - lastInvoke</code><small><code>remaining</code> math</small></div><div><b>2</b> Calculate <code>remaining = wait - elapsed</code><small>leading + trailing</small></div><div><b>3</b> Window ready (<code>remaining &lt;= 0</code>)? Fire immediately.<small>no lost final</small></div><div><b>4</b> Else if <code>trailing</code> and no timer? Schedule timer for <code>remaining</code> ms<small><code>cancel()</code></small></div><div><b>5</b> On <code>cancel()</code>: clear timer, reset <code>lastInvoke</code> &amp; saved args<small>rAF for visuals</small></div></div>
+    <figcaption>Compute <b><code>remaining = wait - (now - lastInvoke)</code></b>: fire immediately if the window is open, otherwise schedule <b>one</b> trailing timer for the exact <code>remaining</code> ms.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A <b>timestamp-only</b> throttle (<code>if (now - last &gt;= wait) fn()</code>) is 4 lines long and fires immediately on call 1 — <b>but it drops the final trailing event.</b> If a user scrolls quickly from <code>0px</code> to <code>2000px</code>, the last call at <code>2000px</code> lands inside the cooldown window and your sticky header stays stuck at <code>1650px</code> forever.</p><p>A <b>timer-only</b> throttle (<code>if (!timer) timer = setTimeout(...)</code>) delivers the trailing call, <b>but delays the very first call</b> by <code>wait</code> ms (sluggish feel on first interaction).</p><p>The <b>production hybrid throttle</b> tracks <code>lastInvoke</code> (initialize <code>0</code>, or <code>now</code> if <code>leading: false</code>), computes <code>remaining = wait - (now - lastInvoke)</code>, fires immediately when <code>remaining &lt;= 0 || remaining &gt; wait</code> (guards clock jumps), and otherwise schedules a single trailing timer for the <b>exact <code>remaining</code> milliseconds</b>.</p><h3>Step 1: Compare the 3 implementations mentally first</h3>
+      <p><b>What:</b> State out loud: timestamp = leading only (drops final scroll), timer = trailing only (delayed start), <b>hybrid = both</b>. <b>Why:</b> Shows you understand <em>why</em> the extra 6 lines matter.</p>
+      
+  
+  
+  
+  <h3>Step 2: Initialize closure state cleanly</h3>
+      <p><b>What:</b> Store <code>timer = null</code>, <code>lastInvoke = 0</code>, <code>lastArgs = null</code>, <code>lastThis = null</code>. <b>Why:</b> Note: if <code>leading === false</code> and <code>lastInvoke === 0</code>, initialize <code>lastInvoke = now</code> on the first call so it waits a full <code>wait</code> ms before firing.</p>
+      
+  
+  
+  
+  <h4>The 3 ways to write throttle</h4><div class="scroll" tabindex="0" role="region" aria-label="The 3 ways to write throttle"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">First call (leading)</th><th scope="col">Final call (trailing)</th><th scope="col">Verdict</th></tr></thead>
+  <tbody><tr><th scope="row">Timestamp only</th><td>Immediate</td><td><b>Dropped.</b></td><td>Bad for final scroll/drag position</td></tr><tr><th scope="row">Timer only</th><td>Delayed by <code>wait</code></td><td>Guaranteed</td><td>Slightly sluggish on burst start</td></tr><tr><th scope="row"><b>Hybrid (<code>remaining</code>)</b></th><td>Immediate (configurable)</td><td>Guaranteed (configurable)</td><td><b>Production standard (Lodash/Underscore)</b></td></tr></tbody></table></div>
+  <p>Don't forget <code>{ leading: false, trailing: false }</code> — it should safely never run.</p><h3>Step 3: Compute <code>remaining = wait - (now - lastInvoke)</code></h3>
+      <p><b>What:</b> Read <code>const now = Date.now();</code> (or <code>performance.now()</code> in browser code). <b>Why:</b> Check <code>remaining &lt;= 0 || remaining &gt; wait</code> — the <code>&gt; wait</code> guard handles NTP/system clock moving backward so your app never freezes.</p>
+      
+  
+  
+  
+  <h3>Step 4: Execute immediately when the window is open</h3>
+      <p><b>What:</b> Clear any stale trailing timer, set <code>lastInvoke = now</code>, and call <code>fn.apply(this, args)</code>. <b>Why:</b> Returns the function's return value (nice bonus detail).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify timestamp-only drops the trailing call while hybrid math keeps the timing exact:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> now = <span class="n">0</span>;
+<span class="k">const</span> mockThrottle = (wait) =&gt; {
+  <span class="k">let</span> last = <span class="n">0</span>;
+  <span class="k">const</span> calls = [];
+  <span class="k">return</span> (val) =&gt; {
+    <span class="k">if</span> (now - last &gt;= wait) { last = now; calls.<span class="f">push</span>([now, val]); }
+    <span class="k">return</span> calls;
+  };
+};
+<span class="k">const</span> run = <span class="f">mockThrottle</span>(<span class="n">100</span>);
+now = <span class="n">100</span>; <span class="f">run</span>(<span class="s">'start'</span>);
+now = <span class="n">120</span>; <span class="f">run</span>(<span class="s">'mid'</span>);
+now = <span class="n">180</span>; <span class="k">const</span> res = <span class="f">run</span>(<span class="s">'final-2000px'</span>);
+console.<span class="f">log</span>(<span class="s">'Timestamp-only recorded:'</span>, res);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Timestamp-only recorded: [ [ 100, 'start' ] ]</pre><p><code>'final-2000px'</code> at <code>180 ms</code> was completely dropped. That's why the hybrid trailing timer exists.</p></div>
+  <h3>Step 5: Schedule one trailing timer for <code>remaining</code> ms</h3>
+      <p><b>What:</b> If <code>!timer &amp;&amp; trailing</code>, call <code>timer = setTimeout(() =&gt; { lastInvoke = leading ? Date.now() : 0; timer = null; const a = lastArgs, c = lastThis; lastArgs = lastThis = null; fn.apply(c, a); }, remaining)</code>. <b>Why:</b> Wait: when <code>leading: false</code>, resetting <code>lastInvoke = 0</code> ensures the <em>next</em> burst waits a full <code>wait</code> ms again too.</p>
+      
+  
+  
+  
+  <h3>Step 6: Implement <code>cancel()</code> and clean up references</h3>
+      <p><b>What:</b> <code>clearTimeout(timer); timer = null; lastInvoke = 0; lastArgs = lastThis = null;</code>. <b>Why:</b> Essential when unmounting scroll/resize listeners in SPAs.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Smooth, bounded execution rate (at most 1 call per <code>wait</code> ms) with instant first response AND accurate final state.</p><p><b>What it does not:</b> Millisecond <code>throttle(fn, 16)</code> is <b>not</b> strictly frame-synced — for visual CSS/canvas scroll updates, prefer <b><code>requestAnimationFrame</code></b> (or CSS <code>scroll-driven animations</code>).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Monotonic clocks (<code>performance.now()</code>) vs <code>Date.now()</code></h3><p>For <b>scroll/mousemove visual updates</b>, prefer a <b><code>requestAnimationFrame</code> gate</b> (one callback per vsync, ~60/120 Hz) paired with <b><code>{ passive: true }</code></b> listeners so scrolling never stalls the compositor.</p><h3>Frame-synced throttling with <code>requestAnimationFrame</code></h3><p>Use <b><code>performance.now()</code></b> over <code>Date.now()</code> where available — monotonic clock guarantees NTP adjustments never skew <code>remaining</code>.</p><h3>Choosing throttle options</h3><ul><li><b>Scroll progress indicator.</b> <code>{ leading: true, trailing: true }</code> (instant response + exact final 100%).</li><li><b>Button rate-limiting.</b> <code>{ leading: true, trailing: false }</code> (act now, ignore frantic extra clicks).</li><li><b>Analytics drag sampling.</b> <code>{ leading: false, trailing: true }</code> (batch first tick too).</li></ul><h3>Passive scroll listeners &amp; compositor performance</h3><p>Clear <code>lastArgs</code>/<code>lastThis</code> after trailing invoke and inside <code>cancel()</code> to prevent retaining large event objects or detached DOM elements.</p><h3>Double-fire guard when 1 call arrives with <code>leading: true, trailing: true</code></h3><p>Mention <b>single-call double-fire</b>: if <code>leading: true</code> fires immediately at <code>t = 0</code>, we do <b>not</b> also schedule a trailing call unless a <em>second</em> call arrives during the window.</p>
+  <h4>Hybrid throttle checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Hybrid throttle checklist"><table>
+  <thead><tr><th scope="col">Edge case</th><th scope="col">How our code handles it</th></tr></thead>
+  <tbody><tr><th scope="row">First burst call</th><td>Fires immediately when <code>leading: true</code> (or sets <code>lastInvoke = now</code> if <code>leading: false</code>)</td></tr><tr><th scope="row">Final burst call</th><td>Single <code>setTimeout(..., remaining)</code> runs with <b>latest</b> <code>lastArgs</code></td></tr><tr><th scope="row">Single call only</th><td>Does NOT schedule a trailing timer when <code>remaining &lt;= 0</code> fired</td></tr><tr><th scope="row">System clock jump back</th><td><code>remaining &gt; wait</code> triggers safe reset</td></tr><tr><th scope="row">Unmount / reset</th><td><code>cancel()</code> clears timer, zeroes <code>lastInvoke</code>, nulls saved args/this</td></tr></tbody></table></div>
+  <p>This mirrors Underscore's classic <code>_.throttle</code> contract in ~30 clean, readable lines.</p>
+  
+  <h3>rAF alternative for visual updates</h3><ul><li><b>60/120 Hz sync.</b> <code>let ticking = false; el.addEventListener('scroll', () =&gt; { if (ticking) return; ticking = true; requestAnimationFrame(() =&gt; { update(); ticking = false; }); }, { passive: true });</code></li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools check:</b> record a 3-second scroll in Performance panel — verify callback runs ≤ 1× per <code>wait</code> ms and final scroll offset matches.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> wait = <span class="n">100</span>, elapsed = <span class="n">35</span>;
+console.<span class="f">log</span>(<span class="s">'remaining ms for trailing timer:'</span>, wait - elapsed);</code></pre></div><p><b>You should see:</b> <code>remaining ms for trailing timer: 65</code> — trailing call fires precisely on the 100 ms boundary.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers contrast <b>timestamp-only, timer-only and hybrid</b> implementations cleanly, protect against <b>clock jumps (<code>remaining &gt; wait</code>)</b>, prevent <b>double-firing on 1 call</b>, and choose <b><code>requestAnimationFrame</code> + <code>{ passive: true }</code></b> for scroll animations.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" target="_blank" rel="noopener noreferrer">MDN: <code>window.requestAnimationFrame()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now" target="_blank" rel="noopener noreferrer">MDN: <code>performance.now()</code> (monotonic clock)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener#passive" target="_blank" rel="noopener noreferrer">MDN: Passive Event Listeners</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Trace how <code>remaining</code> behaves with <code>leading: true, trailing: true</code> vs <code>cancel()</code>.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Hybrid throttle (leading, trailing, cancel)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">throttle</span>(fn, wait, { leading = <span class="n">true</span>, trailing = <span class="n">true</span> } = {}) {
+  <span class="k">let</span> timer = <span class="n">null</span>;
+  <span class="k">let</span> lastInvoke = <span class="n">0</span>;
+  <span class="k">let</span> lastArgs = <span class="n">null</span>;
+  <span class="k">let</span> lastThis = <span class="n">null</span>;
+  <span class="k">let</span> result;
+
+  <span class="k">const</span> later = () =&gt; {
+    lastInvoke = leading === <span class="n">false</span> ? <span class="n">0</span> : Date.<span class="f">now</span>();
+    timer = <span class="n">null</span>;
+    <span class="k">const</span> args = lastArgs;
+    <span class="k">const</span> ctx = lastThis;
+    lastArgs = lastThis = <span class="n">null</span>;
+    result = fn.<span class="f">apply</span>(ctx, args);
+  };
+
+  <span class="k">function</span> <span class="f">throttled</span>(...args) {
+    <span class="k">const</span> now = Date.<span class="f">now</span>();
+    <span class="k">if</span> (!lastInvoke &amp;&amp; leading === <span class="n">false</span>) lastInvoke = now;
+    <span class="k">const</span> remaining = wait - (now - lastInvoke);
+
+    lastArgs = args;
+    lastThis = <span class="k">this</span>;
+
+    <span class="k">if</span> (remaining &lt;= <span class="n">0</span> || remaining &gt; wait) {
+      <span class="k">if</span> (timer) {
+        <span class="f">clearTimeout</span>(timer);
+        timer = <span class="n">null</span>;
+      }
+      lastInvoke = now;
+      lastArgs = lastThis = <span class="n">null</span>;
+      result = fn.<span class="f">apply</span>(<span class="k">this</span>, args);
+    } <span class="k">else</span> <span class="k">if</span> (!timer &amp;&amp; trailing) {
+      timer = <span class="f">setTimeout</span>(later, remaining);
+    }
+    <span class="k">return</span> result;
+  }
+
+  throttled.cancel = () =&gt; {
+    <span class="f">clearTimeout</span>(timer);
+    timer = <span class="n">null</span>;
+    lastInvoke = <span class="n">0</span>;
+    lastArgs = lastThis = <span class="n">null</span>;
+  };
+
+  <span class="k">return</span> throttled;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>if (!lastInvoke &amp;&amp; leading === false) lastInvoke = now;</code> suppresses the immediate first call cleanly.</p><p><code>remaining = wait - (now - lastInvoke)</code> handles both immediate execution (<code>&lt;= 0</code>) and backward clock jumps (<code>&gt; wait</code>).</p><p>When immediate execution happens, <code>lastArgs</code>/<code>lastThis</code> are cleared right away so no duplicate trailing call is scheduled.</p><p>Otherwise, <code>!timer &amp;&amp; trailing</code> creates <b>one</b> trailing timer waiting the exact <code>remaining</code> milliseconds — never dropping the final value.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify immediate leading + single trailing timer</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> log = [];
+<span class="k">const</span> t = <span class="f">throttle</span>(v =&gt; log.<span class="f">push</span>(v), <span class="n">5000</span>, { leading: <span class="n">true</span>, trailing: <span class="n">true</span> });
+<span class="f">t</span>(<span class="s">'first'</span>);  <span class="c">// fires immediately!</span>
+<span class="f">t</span>(<span class="s">'second'</span>); <span class="c">// queued for trailing</span>
+<span class="f">t</span>(<span class="s">'third'</span>);  <span class="c">// overwrites lastArgs -&gt; only 'third' runs later</span>
+console.<span class="f">log</span>(<span class="s">'Immediate:'</span>, log);
+t.<span class="f">cancel</span>();  <span class="c">// clears pending 'third'</span></code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>Immediate: [ 'first' ]</samp></pre>
+    <div class="notes"><p>Only <code>'first'</code> runs synchronously; <code>'second'</code> is overwritten by <code>'third'</code> for the trailing call; <code>cancel()</code> drops <code>'third'</code> cleanly.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/throttle-leading-trailing">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does timestamp-only throttle feel buggy on scroll?</h4><p><b>Task:</b> User scrolls from <code>0 → 1000px</code> in 80 ms (<code>wait = 100 ms</code>). Timestamp-only fired at <code>0 ms</code> (<code>0px</code>). What happens to <code>1000px</code>?</p>
+      <details><summary>Show a hint</summary><p>Is there any timer scheduled?</p></details><details><summary>Show the answer</summary><p><code>1000px</code> arrives inside the 100 ms window and is <b>dropped forever</b> — UI freezes at <code>0px</code>! Hybrid throttle schedules a trailing timer for the remaining 20 ms.</p></details></div><div class="exercise"><h4>Exercise 2: What does <code>remaining &gt; wait</code> protect against?</h4><p><b>Task:</b> When can <code>wait - (Date.now() - lastInvoke)</code> be <b>greater than</b> <code>wait</code>?</p>
+      <details><summary>Show a hint</summary><p>Think about system time.</p></details><details><summary>Show the answer</summary><p>If the user's system clock jumps <b>backward</b> (NTP sync / manual change), <code>now &lt; lastInvoke</code>! Guarding <code>remaining &gt; wait</code> prevents locking the function forever.</p></details></div><div class="exercise"><h4>Exercise 3: Resetting on <code>leading: false</code></h4><p><b>Task:</b> Why does <code>later()</code> set <code>lastInvoke = leading === false ? 0 : Date.now()</code>?</p>
+      <details><summary>Show a hint</summary><p>Think about the <em>next</em> burst 10 seconds later.</p></details><details><summary>Show the answer</summary><p>If <code>leading: false</code>, resetting <code>lastInvoke = 0</code> ensures the next burst also skips its immediate call and waits a full <code>wait</code> ms again.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Timestamp-only throttle is enough for scroll handlers.</p><p><b>Reality:</b> It drops the <b>final trailing scroll position</b> — use the hybrid approach.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Throttle cancels previous timers on every call.</p><p><b>Reality:</b> No — that's <b>debounce</b>. Throttle leaves the active trailing timer running and simply updates <code>lastArgs</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>throttle(fn, 16)</code> equals <code>requestAnimationFrame(fn)</code>.</p><p><b>Reality:</b> <code>setTimeout</code> isn't synced to the display refresh/vsync — prefer <code>rAF</code> for visual updates.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Date.now()</code> can never go backward.</p><p><b>Reality:</b> NTP/system clock adjustments can move it backward — use <code>performance.now()</code> or guard <code>remaining &gt; wait</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> With <code>leading: true, trailing: true</code>, 1 call should fire twice.</p><p><b>Reality:</b> No — it fires immediately once and schedules trailing <em>only</em> if another call arrives in the cooldown window.</p></div><h3>Mistakes to avoid</h3><ul><li>Calling <code>clearTimeout</code> on every burst call (accidentally writing debounce instead of throttle).</li><li>Forgetting to save the latest <code>lastArgs</code>/<code>lastThis</code> while a trailing timer is waiting.</li><li>Not resetting <code>lastInvoke = 0</code> inside <code>cancel()</code>.</li><li>Forgetting <code>{ passive: true }</code> when attaching throttled <code>scroll</code>/<code>touchmove</code> listeners.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>Throttle caps a function to at most once every wait milliseconds while events keep firing. Timestamp-only throttle runs immediately but drops the final trailing update, while timer-only throttle delays the first call. So I write the hybrid version: track lastInvoke in a closure, compute remaining = wait minus elapsed time, invoke immediately when remaining is zero or less (also guarding remaining &gt; wait for backward clock jumps), and otherwise schedule one trailing timer for the exact remaining ms holding the latest args and this. I attach cancel() to clear pending timers and reset lastInvoke, and for visual scroll work I reach for requestAnimationFrame with passive listeners.</p><p>When leading is false, I reset lastInvoke back to zero inside the trailing callback so the next burst after an idle gap also waits a full interval instead of firing immediately.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between throttle and <code>requestAnimationFrame</code>?</summary><p>Throttle limits by elapsed milliseconds; <code>rAF</code> syncs to the browser's display repaint cycle (~16.6 ms at 60 Hz).</p></details><details><summary>Why guard <code>remaining &gt; wait</code>?</summary><p>Protects against system clocks jumping backward when using <code>Date.now()</code>.</p></details><details><summary>What if a single call arrives with <code>{ leading: true, trailing: true }</code>?</summary><p>It fires immediately on the leading edge and clears <code>lastArgs</code>, avoiding a redundant trailing call.</p></details><details><summary>How does <code>cancel()</code> prevent stale UI updates?</summary><p>Clears the pending trailing timer, nulls saved args/this, and zeroes <code>lastInvoke</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What bug does timestamp-only throttle have on scroll handlers?</summary><h4>Answer</h4><p>It drops the <b>final trailing event</b> inside the cooldown window.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Does throttle cancel and restart its timer on every call?</summary><h4>Answer</h4><p>No — it keeps the active timer running and updates <code>lastArgs</code> (restarting is <b>debounce</b>).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What formula gives the exact delay for the trailing timer?</summary><h4>Answer</h4><p><code>remaining = wait - (now - lastInvoke)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which clock API is monotonic and immune to system clock jumps?</summary><h4>Answer</h4><p><code>performance.now()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What extra check protects <code>Date.now()</code> from backward clock jumps?</summary><h4>Answer</h4><p><code>remaining &gt; wait</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which browser API beats <code>throttle(fn, 16)</code> for smooth scroll animations?</summary><h4>Answer</h4><p><code>requestAnimationFrame</code> (with <code>{ passive: true }</code> listeners).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Timestamp-only drops <b>trailing</b>; timer-only delays <b>leading</b>; <b>hybrid</b> nails both.</li><li>Core math: <b><code>remaining = wait - (now - lastInvoke)</code></b> (+ <code>remaining &gt; wait</code> clock guard).</li><li>Update <code>lastArgs</code>/<code>lastThis</code> while waiting — <b>never</b> clear/restart the active timer.</li><li>Attach <b><code>cancel()</code></b>; use <b><code>requestAnimationFrame</code> + <code>{ passive: true }</code></b> for visuals.</li><li>Reset <code>lastInvoke = 0</code> inside <code>later()</code> when <code>leading === false</code>.</li><li>Always null <code>lastArgs</code>/<code>lastThis</code> after invoking or cancelling.</li></ul><p><b>The one rule to remember:</b> Throttle keeps a steady beat — compute <code>remaining</code>, fire on time, and never drop the final update.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../vanilla/debounce.html">Implement debounce</a> <span class="tag Easy">Easy</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../platform/intersection.html">How do you know when something scrolls into view?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/throttle-leading-trailing">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/debounce.html"><small>Previous</small>Implement debounce</a><a class="next" href="../vanilla/array-flat-polyfill.html"><small>Next</small>Array.prototype.flat polyfill</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

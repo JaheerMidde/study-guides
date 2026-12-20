@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Flexbox vs Grid, and how to center anything · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/flexbox-grid-centering">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">flexbox-grid-centering</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">flexbox-grid-centering</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/flexbox">flexbox</a><a class="tag chip concept-chip" href="../../index.html#/tag/grid">grid</a><a class="tag chip concept-chip" href="../../index.html#/tag/layout">layout</a><a class="tag chip concept-chip" href="../../index.html#/tag/centering">centering</a></p>
+  <h1>Flexbox vs Grid, and how to center anything</h1>
+  <p class="lede">You will be able to explain the difference between Flexbox (one direction at a time) and Grid (rows and columns together), choose the right one for a layout, and center any element horizontally, vertically or both with a few lines of CSS.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the main difference between Flexbox and Grid?</li><li>Which would you use for a navigation bar, and which for a product gallery?</li><li>How do you center a box both horizontally and vertically?</li><li>What do justify-content and align-items do?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a very common beginner question. The interviewer wants a clear rule for choosing between Flexbox and Grid with real examples (a navbar versus a page layout or card gallery) and confident, modern centering techniques rather than old hacks.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Flexbox</dt><dd>A layout mode (<code>display: flex</code>) that arranges children in one direction, a row or a column, and distributes space between them.</dd></div><div><dt>Grid</dt><dd>A layout mode (<code>display: grid</code>) that arranges children in rows and columns at the same time.</dd></div><div><dt>Main axis</dt><dd>In Flexbox, the direction items flow: left to right for <code>flex-direction: row</code>, top to bottom for <code>column</code>.</dd></div><div><dt>Cross axis</dt><dd>The direction at right angles to the main axis.</dd></div><div><dt>justify-content</dt><dd>Aligns items along the main axis (Flexbox) or the inline axis (Grid): start, center, end, space-between.</dd></div><div><dt>align-items</dt><dd>Aligns items along the cross axis (Flexbox) or the block axis (Grid).</dd></div><div><dt>place-items</dt><dd>Grid shorthand for align-items and justify-items together: <code>place-items: center</code> centers in both directions.</dd></div><div><dt>gap</dt><dd>Space between flex or grid items, without adding space at the edges.</dd></div><div><dt>flex: 1</dt><dd>Lets an item grow to fill the remaining space, sharing it with other flex: 1 items.</dd></div><div><dt>grid-template-columns</dt><dd>Defines the columns of a grid, for example <code>repeat(3, 1fr)</code> for three equal columns.</dd></div><div><dt>fr unit</dt><dd>A fraction of the free space in a grid. <code>1fr 2fr</code> gives the second column twice the space of the first.</dd></div><div><dt>margin: auto</dt><dd>In a flex or grid item, automatic margins absorb free space, which can center or push items.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A bookshelf versus a chessboard</h4><p>Flexbox is a single bookshelf: books line up in one row (or one stack), and you decide how to space them along the shelf. Grid is a chessboard: you define rows and columns and place pieces in squares, even across several squares at once.</p>
+    <ul><li><b>Flexbox</b> One shelf of books in a line.</li><li><b>Grid</b> A chessboard with rows and columns.</li><li><b>justify-content</b> Spacing books along the shelf.</li><li><b>place-items: center</b> Putting each piece in the middle of its square.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> One direction (a row of buttons, a stack)? Flexbox<small>flex = one direction</small></div><div><b>2</b> Rows and columns together (page layout, gallery)? Grid<small>grid = two directions</small></div><div><b>3</b> Space items with gap<small>gap</small></div><div><b>4</b> Align with justify-content and align-items (or place-items in Grid)<small>justify vs align</small></div><div><b>5</b> Center anything: display: grid; place-items: center<small>place-items center</small></div></div>
+    <figcaption>Use Flexbox when items flow in one direction and their size drives the layout (navbars, toolbars, button groups). Use Grid when you need rows and columns together (page layouts, galleries, forms). To center anything, <code>display: grid; place-items: center</code> on the parent is the shortest reliable way.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Both Flexbox and Grid are ways to lay out the children of an element, and both are fully supported in modern browsers. Flexbox works in one direction at a time. You make a container <code>display: flex</code>, and its children line up in a row (or a column with <code>flex-direction: column</code>). It is great when the content's size should decide the layout: a navbar where the logo sits left and the links sit right, a row of buttons, a card whose footer is pushed to the bottom. You control spacing along the line with <code>justify-content</code> and alignment across it with <code>align-items</code>.</p><p>Grid works in two directions at once. You define columns (and optionally rows) on the container, for example <code>grid-template-columns: repeat(3, 1fr)</code> for three equal columns, and children fill the cells. It is great when the layout should decide the content's position: a page with header, sidebar, main area and footer, a gallery where cards line up in neat rows and columns, or a form with labels and inputs aligned. With <code>repeat(auto-fill, minmax(220px, 1fr))</code> a gallery becomes responsive without any media queries.</p><p>Centering used to be a famous CSS headache, but now it is simple. To center a child in both directions, give the parent <code>display: grid; place-items: center;</code> (with a height if it should fill the screen). With Flexbox, <code>display: flex; justify-content: center; align-items: center;</code> does the same. To center a block horizontally on the page, <code>margin-inline: auto</code> with a <code>max-width</code> works. For text, <code>text-align: center</code>. Many real layouts mix both: Grid for the page structure, Flexbox inside each card or header.</p><h3>Step 1: Pick by direction</h3>
+      <p><b>What:</b> Ask: are the items in one line (Flexbox), or do they need to line up in both rows and columns (Grid)? <b>Why:</b> Navbar, toolbar, tags: Flexbox. Page layout, product gallery, dashboard: Grid.</p>
+      
+  
+  
+  
+  <h4>Flexbox or Grid?</h4><div class="scroll" tabindex="0" role="region" aria-label="Flexbox or Grid?"><table>
+  <thead><tr><th scope="col">Layout</th><th scope="col">Choose</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Navbar, toolbar, button group</th><td>Flexbox</td><td>One row, content-sized items</td></tr><tr><th scope="row">Tags or chips that wrap</th><td>Flexbox with flex-wrap</td><td>Items flow and wrap naturally</td></tr><tr><th scope="row">Page: header, sidebar, main, footer</th><td>Grid</td><td>Two-dimensional areas</td></tr><tr><th scope="row">Product gallery</th><td>Grid</td><td>Cards line up in rows and columns</td></tr><tr><th scope="row">Card internals (image, text, footer)</th><td>Flexbox column</td><td>Push the footer down with margin-top: auto</td></tr><tr><th scope="row">Form with aligned labels</th><td>Grid</td><td>Columns align across rows</td></tr></tbody></table></div>
+  <p>Rule of thumb: content first is Flexbox; layout first is Grid.</p><h3>Step 2: Build a navbar with Flexbox</h3>
+      <p><b>What:</b> <code>.nav { display: flex; align-items: center; gap: 16px; }</code> and push the links to the right with <code>.nav .links { margin-left: auto; }</code>. <b>Why:</b> margin-left: auto on a flex item takes all the free space before it.</p>
+      
+  
+  
+  
+  <h3>Step 3: Build a responsive gallery with Grid</h3>
+      <p><b>What:</b> <code>.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }</code>. <b>Why:</b> Cards are at least 220px wide, as many columns fit as possible, and they stretch to fill the row.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>How many gallery columns fit with repeat(auto-fill, minmax(220px, 1fr)) and a 24px gap:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">columns</span>(containerWidth, minCard = <span class="n">220</span>, gap = <span class="n">24</span>) {
+  <span class="k">return</span> Math.<span class="f">max</span>(<span class="n">1</span>, Math.<span class="f">floor</span>((containerWidth + gap) / (minCard + gap)));
+}
+<span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> [<span class="n">360</span>, <span class="n">768</span>, <span class="n">1280</span>]) console.<span class="f">log</span>(w + <span class="s">'px wide -&gt;'</span>, <span class="f">columns</span>(w), <span class="s">'columns'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">360px wide -&gt; 1 columns
+768px wide -&gt; 3 columns
+1280px wide -&gt; 5 columns</pre><p>The grid picks the column count by itself, so the gallery is responsive without media queries.</p></div>
+  <h3>Step 4: Center anything</h3>
+      <p><b>What:</b> <code>.center { display: grid; place-items: center; min-height: 100vh; }</code> centers the child horizontally and vertically. Flexbox alternative: <code>display: flex; justify-content: center; align-items: center;</code>. <b>Why:</b> The parent needs a height larger than the child for vertical centering to be visible.</p>
+      
+  
+  
+  
+  <h4>Ways to center</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways to center"><table>
+  <thead><tr><th scope="col">Goal</th><th scope="col">CSS</th></tr></thead>
+  <tbody><tr><th scope="row">Both directions (shortest)</th><td><code>display: grid; place-items: center;</code> on the parent</td></tr><tr><th scope="row">Both directions with Flexbox</th><td><code>display: flex; justify-content: center; align-items: center;</code></td></tr><tr><th scope="row">A block horizontally</th><td><code>max-width: 60ch; margin-inline: auto;</code></td></tr><tr><th scope="row">Text</th><td><code>text-align: center;</code></td></tr><tr><th scope="row">One flex or grid item</th><td><code>margin: auto;</code> on the item</td></tr></tbody></table></div>
+  <p>Vertical centering needs the parent to be taller than the child.</p><h3>Step 5: Push a card footer to the bottom</h3>
+      <p><b>What:</b> <code>.card { display: flex; flex-direction: column; } .card .footer { margin-top: auto; }</code>. Cards of different content lengths now have buttons aligned at the bottom. <b>Why:</b> In a grid gallery, each card stretches to the row height, so this aligns all card buttons.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use gap for spacing</h3>
+      <p><b>What:</b> Use <code>gap</code> on flex and grid containers instead of margins on children. It only adds space between items, never at the edges. <b>Why:</b> No more <code>:last-child { margin-right: 0 }</code> hacks.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Layouts built quickly and predictably, the right tool for each job, and centering that works the first time.</p><p><b>What it does not:</b> Neither is 'better'. Flexbox and Grid solve different problems and are often used together in the same page.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Grid template areas for page layouts</h3><p>Once you're comfortable with both, define page-level layouts with Grid template areas so the structure is readable in CSS and easy to change at breakpoints.</p><h3>Subgrid for aligned card internals</h3><p>Use subgrid where cards in a row should share aligned internal rows (titles, prices, buttons) across the whole row.</p><h3>Pick and build</h3><ul><li><b>Header with logo left, menu right.</b> Flexbox + margin-left: auto.</li><li><b>Gallery of product cards.</b> Grid with auto-fill and minmax.</li><li><b>Loading spinner in the middle of the screen.</b> Grid place-items: center.</li></ul><h3>gap and logical properties</h3><p>Prefer gap and logical properties (<code>margin-inline</code>, <code>padding-block</code>) for spacing so layouts work in right-to-left languages.</p><h3>Visual order versus DOM order</h3><p>Remember accessibility: visual reordering with <code>order</code> or grid placement does not change keyboard and screen reader order, so keep the DOM order logical.</p>
+  <h4>Layout problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Layout problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Box is not vertically centered</th><td>Parent has no extra height</td><td>Give the parent a height or min-height</td></tr><tr><th scope="row">Gallery cards have uneven widths</th><td>Flexbox with wrapping and content sizes</td><td>Use Grid with repeat(auto-fill, minmax(...))</td></tr><tr><th scope="row">Card buttons not aligned</th><td>Footers follow content length</td><td>Flex column + margin-top: auto on footer</td></tr><tr><th scope="row">Extra space at the end of a row</th><td>Margins on items</td><td>Use gap</td></tr><tr><th scope="row">Keyboard order differs from visual order</th><td>Items reordered with order or placement</td><td>Keep DOM order logical</td></tr></tbody></table></div>
+  <p>Most layout bugs disappear when the right layout mode is chosen.</p>
+  
+  <h3>Alignment words</h3><ul><li><b>justify-*.</b> Main axis (Flexbox) or inline axis (Grid).</li><li><b>align-*.</b> Cross axis (Flexbox) or block axis (Grid).</li></ul>
+  <h3>What to measure</h3><ul><li>Use DevTools' flex and grid overlays to see tracks, gaps and alignment.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> layout = { direction: <span class="s">'one'</span>, contentDrivesSize: <span class="n">true</span> };
+console.<span class="f">log</span>(layout.direction === <span class="s">'one'</span> ? <span class="s">'Flexbox'</span> : <span class="s">'Grid'</span>);</code></pre></div><p><b>You should see:</b> <code>Flexbox</code>. One direction with content-sized items; two directions would mean Grid.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains one-dimensional Flexbox versus two-dimensional Grid with examples, uses gap, aligns with justify and align, builds a responsive gallery with auto-fill and minmax, centers with place-items, and keeps DOM order logical.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Basic_concepts_of_flexbox" target="_blank" rel="noopener noreferrer">MDN: Basic concepts of flexbox</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout" target="_blank" rel="noopener noreferrer">MDN: Basic concepts of grid layout</a></li><li><a href="https://web.dev/learn/css/layout" target="_blank" rel="noopener noreferrer">web.dev: Learn CSS, Layout</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See how auto-fill decides the number of gallery columns:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Flexbox navbar, Grid gallery, card footer, page areas and centering</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* Flexbox: navbar with logo left, links right */</span>
+<span class="t">.nav</span> {
+  <span class="a">display</span>: flex;
+  <span class="a">align-items</span>: center;   <span class="c">/* vertical alignment in the row */</span>
+  <span class="a">gap</span>: <span class="n">16px</span>;
+}
+<span class="t">.nav</span> <span class="t">.links</span> {
+  <span class="a">margin-left</span>: auto;     <span class="c">/* takes all free space, pushing links right */</span>
+  <span class="a">display</span>: flex;
+  <span class="a">gap</span>: <span class="n">12px</span>;
+}
+
+<span class="c">/* Grid: responsive product gallery, no media queries */</span>
+<span class="t">.gallery</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="f">repeat</span>(auto-fill, <span class="f">minmax</span>(<span class="n">220px</span>, <span class="n">1fr</span>));
+  <span class="a">gap</span>: <span class="n">24px</span>;
+}
+
+<span class="c">/* Flexbox inside each card: footer at the bottom */</span>
+<span class="t">.card</span> {
+  <span class="a">display</span>: flex;
+  <span class="a">flex-direction</span>: column;
+}
+<span class="t">.card</span> <span class="t">.footer</span> {
+  <span class="a">margin-top</span>: auto;      <span class="c">/* buttons line up across cards */</span>
+}
+
+<span class="c">/* Grid: page layout with named areas */</span>
+<span class="t">.page</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="n">240px</span> <span class="n">1fr</span>;
+  <span class="a">grid-template-areas</span>:
+    <span class="s">&quot;header header&quot;</span>
+    <span class="s">&quot;sidebar main&quot;</span>
+    <span class="s">&quot;footer footer&quot;</span>;
+  <span class="a">min-height</span>: <span class="n">100vh</span>;
+}
+<span class="t">.page</span> &gt; header { <span class="a">grid-area</span>: header; }
+<span class="t">.page</span> &gt; aside  { <span class="a">grid-area</span>: sidebar; }
+<span class="t">.page</span> &gt; main   { <span class="a">grid-area</span>: main; }
+<span class="t">.page</span> &gt; footer { <span class="a">grid-area</span>: footer; }
+
+<span class="c">/* Center anything */</span>
+<span class="t">.center</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">place-items</span>: center;
+  <span class="a">min-height</span>: <span class="n">100vh</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p>The navbar is a flex row; <code>margin-left: auto</code> on the links pushes them to the right.</p><p>The gallery is a grid with <code>auto-fill</code> and <code>minmax(220px, 1fr)</code>, so the number of columns adapts to the width.</p><p>Each card is a flex column, and <code>margin-top: auto</code> pushes its footer down so buttons align.</p><p>The page uses Grid template areas, which make the two-dimensional layout readable.</p><p><code>.center</code> centers its child in both directions with two lines.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Columns from container width</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">columns</span>(containerWidth, minCard = <span class="n">220</span>, gap = <span class="n">24</span>) {
+  <span class="c">// how many (card + gap) slots fit, counting one extra gap at the end</span>
+  <span class="k">return</span> Math.<span class="f">max</span>(<span class="n">1</span>, Math.<span class="f">floor</span>((containerWidth + gap) / (minCard + gap)));
+}
+<span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> [<span class="n">360</span>, <span class="n">768</span>, <span class="n">1280</span>]) console.<span class="f">log</span>(w + <span class="s">'px wide -&gt;'</span>, <span class="f">columns</span>(w), <span class="s">'columns'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>360px wide -&gt; 1 columns
+768px wide -&gt; 3 columns
+1280px wide -&gt; 5 columns</samp></pre>
+    <div class="notes"><p>The 1fr part then stretches the columns to fill any leftover space.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/flexbox-grid-centering">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Choose the tool</h4><p><b>Task:</b> A row of filter chips that should wrap onto new lines. Flexbox or Grid?</p>
+      <details><summary>Show a hint</summary><p>One direction, content-sized items.</p></details><details><summary>Show the answer</summary><p>Flexbox with flex-wrap: wrap and gap.</p></details></div><div class="exercise"><h4>Exercise 2: Why is it not centered vertically?</h4><p><b>Task:</b> A parent has <code>display: flex; align-items: center;</code> but the child sits at the top. Why?</p>
+      <details><summary>Show a hint</summary><p>How tall is the parent?</p></details><details><summary>Show the answer</summary><p>The parent is only as tall as the child, so there is no space to center in. Give it a height or min-height.</p></details></div><div class="exercise"><h4>Exercise 3: Align the buttons</h4><p><b>Task:</b> Product cards in a grid have different description lengths, so their buttons are at different heights. Fix it.</p>
+      <details><summary>Show a hint</summary><p>Push the footer down.</p></details><details><summary>Show the answer</summary><p>Make each card a flex column and give the footer margin-top: auto.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Grid replaces Flexbox.</p><p><b>Reality:</b> They solve different problems and work well together.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Flexbox is only for small components.</p><p><b>Reality:</b> It is ideal for any one-directional layout.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Vertical centering needs hacks.</p><p><b>Reality:</b> place-items: center or align-items: center handles it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need media queries for a responsive gallery.</p><p><b>Reality:</b> repeat(auto-fill, minmax(...)) adapts automatically.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Visual reordering changes reading order.</p><p><b>Reality:</b> Keyboard and screen readers follow DOM order.</p></div><h3>Mistakes to avoid</h3><ul><li>Using Flexbox with wrapping for strict galleries, giving uneven widths.</li><li>Forgetting the parent needs height for vertical centering.</li><li>Using margins between items instead of gap.</li><li>Absolute positioning and transforms for simple centering.</li><li>Reordering visually and breaking keyboard order.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Flexbox lays out items in one direction, a row or a column, and is best when content size drives the layout: navbars, toolbars, chips, and the inside of a card where margin-top: auto pushes the footer down. Grid lays out rows and columns together and is best when the layout drives placement: page shells with template areas, product galleries with repeat(auto-fill, minmax(220px, 1fr)) that are responsive without media queries, and forms with aligned columns. In both, gap spaces items without edge margins, justify aligns along the main or inline axis and align along the cross or block axis. To center anything, display: grid with place-items: center on the parent is the shortest, or flex with justify-content and align-items center, remembering the parent needs height for vertical centering. I usually combine both and keep DOM order logical for accessibility.</p><p>Close with: content-first is Flexbox, layout-first is Grid, and place-items: center centers anything.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the difference between auto-fill and auto-fit?</summary><p>auto-fill keeps empty column tracks; auto-fit collapses them so items stretch to fill the row.</p></details><details><summary>What does flex: 1 mean?</summary><p>flex-grow 1, flex-shrink 1, flex-basis 0: items share free space equally.</p></details><details><summary>What is subgrid?</summary><p>A grid item can use its parent's tracks, so nested content aligns with the outer grid.</p></details><details><summary>How do you center absolutely positioned elements?</summary><p>inset: 0 plus margin: auto with a fixed size, or place them inside a grid parent.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Flexbox or Grid for a product gallery?</summary><h4>Answer</h4><p>Grid.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What centers a child in both directions on a grid parent?</summary><h4>Answer</h4><p>place-items: center.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does justify-content control in a flex row?</summary><h4>Answer</h4><p>Alignment and spacing along the main (horizontal) axis.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does margin-left: auto do on a flex item?</summary><h4>Answer</h4><p>Takes all free space before it, pushing it to the end.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What creates a responsive gallery without media queries?</summary><h4>Answer</h4><p>grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why use gap instead of margins?</summary><h4>Answer</h4><p>It only adds space between items, never at the edges.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Flexbox: one direction, content-driven.</li><li>Grid: rows and columns, layout-driven.</li><li>gap for spacing; justify and align for alignment.</li><li>Center anything with display: grid; place-items: center.</li><li>auto-fill + minmax for responsive galleries.</li><li>Keep DOM order logical when reordering visually.</li></ul><p><b>The one rule to remember:</b> One direction, flex; two directions, grid; center with place-items.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/box-model.html">Box model: content-box vs border-box</a> <span class="tag Easy">Easy</span></li><li><a href="../web/css-layout.html">CSS layout: normal flow, position, Flexbox and Grid</a> <span class="tag Easy">Easy</span></li><li><a href="../css/mobile-first-media-queries.html">Mobile-first media queries and the viewport meta tag</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/flexbox-grid-centering">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/specificity-calculation.html"><small>Previous</small>How CSS specificity is calculated</a><a class="next" href="../css/mobile-first-media-queries.html"><small>Next</small>Mobile-first media queries and the viewport meta tag</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

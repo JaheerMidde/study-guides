@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Make back/forward instant: router cache, prefetching and bfcache eligibility · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/instant-back-forward">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">instant-back-forward</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">instant-back-forward</span><span class="tag chip">About 21 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/navigation">navigation</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Make back/forward instant: router cache, prefetching and bfcache eligibility</h1>
+  <p class="lede">You will be able to explain the three separate things that make navigation feel instant: the Next.js client router cache for moves inside your app, link prefetching for the next page, and the browser's back/forward cache (bfcache) for full-page moves. You will also know what silently breaks each one.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="block scene callout callout-warn"><h4>The situation: users hit Back from a product page and wait 2 seconds on a blank screen</h4><p>Shoppers browse a long search list, click item #42, and press the browser's Back button. Instead of appearing instantly, the page refetches data, flickers a loading spinner, and resets scroll back to the top.</p><p>Chrome DevTools -&gt; Application -&gt; Back/forward cache reports two blockers: <code>Cache-Control: no-store</code> on the HTML response and an active <code>unload</code> event listener injected by an older analytics snippet.</p>
+  </div><div class="block code"><div class="codebar"><span>HTTP</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">HTTP/1.1 200 OK</span>
+<span class="a">Cache-Control</span>: no-store    # blocks browser bfcache completely on Back/Forward!</code></pre></div><div class="block scene callout callout-warn"><p><b>You are asked:</b></p><ol><li>What is the difference between Next.js's in-app router cache and the browser's bfcache?</li><li>Which HTTP header, event listener or open handle silently disqualifies a page from bfcache?</li><li>How do you refresh stale data (like cart count or price) when a page wakes up from bfcache?</li></ol></div><div class="card question-box"><ol class="steps"><li>A user goes from a product list to a product and presses Back. What makes that instant in the App Router?</li><li>What does <code>&lt;Link&gt;</code> prefetch, and when?</li><li>What is the bfcache, and when does it apply instead of the router cache?</li><li>Name things that make a page ineligible for the bfcache, and how you would check.</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants you to separate the layers. Many candidates say 'add caching' without knowing which cache. Explain that in-app back and forward use the router cache, the first visit to a new page benefits from prefetching, and leaving the site and coming back depends on bfcache, which an <code>unload</code> handler or <code>Cache-Control: no-store</code> can block.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul><li><a href="../next/app-router-rendering.html">Rendering in the App Router: static, dynamic and streaming, and what decides which</a> <span class="tag Medium">Medium</span></li><li><a href="../next/rendering-modes.html">CSR, SSR, SSG and ISR: which and when?</a> <span class="tag Medium">Medium</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li></ul></div><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Client-side navigation</dt><dd>Moving between pages inside a single-page app without reloading the whole document. JavaScript swaps the content.</dd></div><div><dt>Router cache</dt><dd>An in-memory cache in the Next.js App Router that keeps the rendered result (RSC payload) of pages you visited, so going back can reuse it.</dd></div><div><dt>RSC payload</dt><dd>A compact description of the rendered Server Component tree for a page. The router fetches it when you navigate.</dd></div><div><dt>Prefetching</dt><dd>Fetching a page's data before the user clicks, so the click feels instant. <code>&lt;Link&gt;</code> does this automatically in production when the link is in view.</dd></div><div><dt>loading.js</dt><dd>A file that defines the instant loading screen for a route. For dynamic pages, prefetching loads up to this point.</dd></div><div><dt>bfcache</dt><dd>Back/forward cache: the browser keeps a full snapshot of a page in memory (including its JavaScript state) so Back or Forward can restore it instantly.</dd></div><div><dt>Full-page navigation</dt><dd>Loading a new document, for example leaving your site for a payment page, or a plain <code>&lt;a&gt;</code> link. This is where bfcache helps.</dd></div><div><dt>unload event</dt><dd>An old event that fires when a page is being thrown away. A listener for it often makes the page ineligible for bfcache.</dd></div><div><dt>pagehide and pageshow</dt><dd>Modern events that fire when a page is hidden or shown. <code>pageshow</code> has <code>event.persisted === true</code> when the page came from the bfcache.</dd></div><div><dt>Cache-Control: no-store</dt><dd>A header telling browsers not to store a response. On the main document it commonly blocks the bfcache.</dd></div><div><dt>notRestoredReasons</dt><dd>A Chrome API (<code>performance.getEntriesByType('navigation')[0].notRestoredReasons</code>) that lists why a page was not restored from bfcache.</dd></div><div><dt>Scroll restoration</dt><dd>Putting the user back at the same scroll position after Back. Both the router cache and bfcache can do this when they work.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Bookmarks, a waiter who reads your mind, and pausing a film</h4><p>Three different tricks make going back fast, and each works in a different situation.</p>
+    <ul><li><b>Router cache</b> Keeping your place in a book with a bookmark: going back inside the same book is instant.</li><li><b>Prefetching</b> A waiter who brings the menu for the next course before you ask.</li><li><b>bfcache</b> Pausing a film and coming back to it exactly where you were, instead of restarting the cinema.</li><li><b>An unload handler</b> Asking the cinema to throw away your seat when you leave, so pause is impossible.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Decide which kind of move is slow: inside the app, or leaving and coming back<small>router cache</small></div><div><b>2</b> Inside the app: check the router cache and that you use <code>&lt;Link&gt;</code> or <code>router.push</code><small>Link prefetch</small></div><div><b>3</b> First visits: check prefetching is on and happening (production build only)<small>bfcache</small></div><div><b>4</b> Leaving and coming back: test bfcache eligibility in DevTools<small>unload blocks it</small></div><div><b>5</b> Remove blockers: unload handlers, no-store on HTML, open connections<small>measure it</small></div></div>
+    <figcaption>Inside the app, Back is instant because the router cache keeps visited pages and <code>&lt;Link&gt;</code> prefetches new ones. When users leave the site and return, the browser's bfcache restores the page, unless an unload handler, <code>no-store</code> HTML or open connections block it.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>There are two kinds of moving between pages. In a Next.js App Router app, clicking a <code>&lt;Link&gt;</code> does a client-side navigation: the document stays, and the router fetches the new page's RSC payload and swaps the content. The router keeps what it fetched in an in-memory router cache. When the user presses Back inside the app, the router reuses that cached result and restores the scroll position, so it is instant and makes no server request.</p><p>The first visit to a page cannot come from that cache, which is where prefetching helps. In production, <code>&lt;Link&gt;</code> prefetches a route when the link scrolls into view. For static routes it fetches the whole page; for dynamic routes it fetches up to the nearest <code>loading.js</code>, so at least the loading screen appears immediately. Prefetching does not run in <code>next dev</code>, which surprises people testing locally.</p><p>The second kind of move is a full-page navigation, such as going to a payment provider and pressing Back, or arriving from a search result and pressing Forward. The router cache is gone then, because the whole document was replaced. Here the browser's bfcache can restore a frozen snapshot of the entire page instantly, but only if the page is eligible. An <code>unload</code> event listener (often added by an old analytics or chat script), <code>Cache-Control: no-store</code> on the HTML, or some open connections can make it ineligible. Chrome DevTools has a test button for this, and <code>pageshow</code> with <code>event.persisted</code> tells you in the field whether it worked.</p><h3>Step 1: Name the slow move</h3>
+      <p><b>What:</b> Ask: is Back slow inside the app, on the first click to a new page, or after leaving the site? Each answer points to a different layer: router cache, prefetching or bfcache. <b>Why:</b> Record a performance trace of the slow case so you can compare after the fix.</p>
+      
+  
+  
+  
+  <h4>Which layer handles which move</h4><div class="scroll" tabindex="0" role="region" aria-label="Which layer handles which move"><table>
+  <thead><tr><th scope="col">Move</th><th scope="col">Layer that makes it fast</th><th scope="col">What breaks it</th></tr></thead>
+  <tbody><tr><th scope="row">Back inside the app</th><td>Next.js router cache</td><td>Plain <code>&lt;a&gt;</code> links, <code>router.refresh()</code> everywhere</td></tr><tr><th scope="row">First click to a new page</th><td><code>&lt;Link&gt;</code> prefetching</td><td>Testing in dev mode, <code>prefetch={false}</code>, no loading.js</td></tr><tr><th scope="row">Back after leaving the site</th><td>Browser bfcache</td><td><code>unload</code> listeners, <code>no-store</code> HTML, open connections</td></tr><tr><th scope="row">Reload</th><td>HTTP and CDN caching</td><td>Not covered by these layers</td></tr></tbody></table></div>
+  <p>Say which row you are fixing before suggesting a fix. That alone impresses interviewers.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>See how a router cache turns repeat visits into instant restores. This is a simplified model:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">let</span> serverHits = <span class="n">0</span>;
+<span class="k">function</span> <span class="f">go</span>(url, backOrForward) {
+  <span class="k">if</span> (backOrForward &amp;&amp; cache.<span class="f">has</span>(url)) <span class="k">return</span> <span class="s">'instant from cache'</span>;
+  serverHits++;
+  cache.<span class="k">set</span>(url, <span class="s">'payload for '</span> + url);
+  <span class="k">return</span> <span class="s">'from server'</span>;
+}
+console.<span class="f">log</span>(<span class="f">go</span>(<span class="s">'/laptops'</span>, <span class="n">false</span>));
+console.<span class="f">log</span>(<span class="f">go</span>(<span class="s">'/laptops/p1'</span>, <span class="n">false</span>));
+console.<span class="f">log</span>(<span class="f">go</span>(<span class="s">'/laptops'</span>, <span class="n">true</span>));
+console.<span class="f">log</span>(<span class="s">'server hits:'</span>, serverHits);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">from server
+from server
+instant from cache
+server hits: 2</pre><p>The Back move reuses what was fetched earlier, so it costs no server request.</p></div>
+  <h3>Step 2: Make in-app navigation use the router</h3>
+      <p><b>What:</b> Use <code>&lt;Link&gt;</code> or <code>router.push</code> for internal links. A plain <code>&lt;a href&gt;</code> to an internal page causes a full document load, which skips the router cache entirely. Also avoid calling <code>router.refresh()</code> on every mount, which throws the cached result away. <b>Why:</b> Why: the router cache only helps navigations that go through the router.</p>
+      
+  
+  
+  
+  <h3>Step 3: Check prefetching in a production build</h3>
+      <p><b>What:</b> Run <code>next build &amp;&amp; next start</code>, open the Network tab and scroll links into view. You should see prefetch requests. For dynamic routes, add a <code>loading.js</code> so the prefetch includes an instant loading state. For a link users almost always click next, call <code>router.prefetch(href)</code> early. <b>Why:</b> Keep <code>prefetch={false}</code> for long lists of links that are rarely clicked, so you do not waste bandwidth.</p>
+      
+  
+  
+  
+  <h3>Step 4: Test bfcache eligibility</h3>
+      <p><b>What:</b> In Chrome DevTools open Application, then Back/forward cache, and click Test. It navigates away and back and lists any blockers. In the field, listen for <code>pageshow</code> and record whether <code>event.persisted</code> is true, and read <code>notRestoredReasons</code> in Chrome. <b>Why:</b> This turns 'Back feels slow after payment' into a specific list of reasons.</p>
+      
+  
+  
+  
+  <figure class="card stepper"><b>Two paths for Back/Forward navigation</b>
+  <div class="frame"><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-0" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="33" marker-end="url(#tip-0)"/><line x1="356" y1="33" x2="604" y2="33" marker-end="url(#tip-0)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">User presses Back</text></g><g class="box on"><rect x="206" y="4" width="150" height="58" rx="9"/><text x="281" y="38">In-app router cache</text></g><g class="box on"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="30">Instant paint +</text><text x="685" y="46">scroll</text></g></svg></div><p><b>1 of 4.</b> When a user navigates Back inside a Next.js SPA, the in-app router cache restores the previous route if still fresh.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-1" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="229" marker-end="url(#tip-1)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">User presses Back</text></g><g class="box on"><rect x="206" y="200" width="150" height="58" rx="9"/><text x="281" y="226">Browser bfcache</text><text x="281" y="242">snapshot</text></g></svg></div><p><b>2 of 4.</b> When leaving to another site or doing a full document navigation and coming back, the browser checks <b>bfcache</b> (back/forward cache).</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-2" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="229" marker-end="url(#tip-2)"/><line x1="356" y1="229" x2="402" y2="229" marker-end="url(#tip-2)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">User presses Back</text></g><g class="box on"><rect x="206" y="200" width="150" height="58" rx="9"/><text x="281" y="226">Browser bfcache</text><text x="281" y="242">snapshot</text></g><g class="box on"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="226">pageshow</text><text x="483" y="242">(persisted=true)</text></g></svg></div><p><b>3 of 4.</b> If eligible (no <code>unload</code> listener, no open WebSocket/lock, and no blocking <code>Cache-Control: no-store</code>), the frozen page snapshot restores instantly with JS heap and scroll intact.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-3" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="33" marker-end="url(#tip-3)"/><line x1="154" y1="131" x2="200" y2="229" marker-end="url(#tip-3)"/><line x1="356" y1="33" x2="604" y2="33" marker-end="url(#tip-3)"/><line x1="356" y1="229" x2="402" y2="229" marker-end="url(#tip-3)"/><line x1="558" y1="229" x2="604" y2="229" marker-end="url(#tip-3)"/><line x1="685" y1="200" x2="685" y2="68" marker-end="url(#tip-3)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">User presses Back</text></g><g class="box"><rect x="206" y="4" width="150" height="58" rx="9"/><text x="281" y="38">In-app router cache</text></g><g class="box"><rect x="206" y="200" width="150" height="58" rx="9"/><text x="281" y="226">Browser bfcache</text><text x="281" y="242">snapshot</text></g><g class="box on"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="226">pageshow</text><text x="483" y="242">(persisted=true)</text></g><g class="box on"><rect x="610" y="200" width="150" height="58" rx="9"/><text x="685" y="226">Refresh price /</text><text x="685" y="242">cart</text></g><g class="box on"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="30">Instant paint +</text><text x="685" y="46">scroll</text></g></svg></div><p><b>4 of 4.</b> Listen for <code>pageshow</code> and check <code>event.persisted</code>. Re-fetch volatile data (cart badge, auth state, live price) so cached snapshots never lie.</p></div>
+  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
+  <p class="sr" aria-live="polite"></p></figure><h3>Step 5: Remove bfcache blockers</h3>
+      <p><b>What:</b> Replace <code>unload</code> listeners with <code>pagehide</code> or <code>visibilitychange</code> (including inside third-party scripts you control). Do not send <code>Cache-Control: no-store</code> on HTML pages unless they really contain private data. Close WebSocket connections on <code>pagehide</code> and reopen them on <code>pageshow</code>. <b>Why:</b> When a page is restored from bfcache, refresh things that may be out of date, such as cart count, in a <code>pageshow</code> handler when <code>event.persisted</code> is true.</p>
+      
+  
+  
+  
+  <h4>Common bfcache blockers</h4><div class="scroll" tabindex="0" role="region" aria-label="Common bfcache blockers"><table>
+  <thead><tr><th scope="col">Blocker</th><th scope="col">Why</th><th scope="col">Replacement</th></tr></thead>
+  <tbody><tr><th scope="row"><code>unload</code> listener</th><td>The browser cannot run it and keep the page</td><td><code>pagehide</code> or <code>visibilitychange</code></td></tr><tr><th scope="row"><code>Cache-Control: no-store</code> on HTML</th><td>Treated as 'do not keep this page'</td><td>Use it only for truly private pages</td></tr><tr><th scope="row">Open WebSocket or WebRTC</th><td>Live connection cannot be frozen in some browsers</td><td>Close on <code>pagehide</code>, reopen on <code>pageshow</code></td></tr><tr><th scope="row"><code>window.opener</code> reference</th><td>Another tab can still script this page</td><td>Use <code>rel=&quot;noopener&quot;</code> on links that open new tabs</td></tr></tbody></table></div>
+  <p>Browsers keep relaxing some rules, so always confirm with the DevTools test instead of relying on a list.</p><h3>Step 6: Measure the result</h3>
+      <p><b>What:</b> Track the share of back/forward navigations restored from bfcache, and the time of in-app back navigations. Chrome's field data (CrUX) also reports bfcache usage, and Lighthouse has a bfcache audit. <b>Why:</b> A good target is that most back navigations are instant either from the router cache or from bfcache.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Back and Forward that feel instant, keep scroll position and form state, and do not hit the server, whether users stay in the app or leave and return.</p><p><b>What it does not:</b> These caches can show slightly old data. Prices and stock may need a quick refresh after restore, which you do deliberately rather than by disabling the cache.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Tracking bfcache restore rate as a performance metric</h3><p>Once you're comfortable with the layers, add bfcache to your performance budget. Track the restore rate from <code>pageshow</code> events, because one new third-party script with an <code>unload</code> handler can quietly drop it to zero.</p><h3>Blocking unload with Permissions-Policy</h3><p>Audit third-party scripts for <code>unload</code> usage. Chrome is phasing out <code>unload</code>, and a Permissions-Policy header (<code>unload=()</code>) can stop scripts from adding it at all.</p><h3>Refreshing only volatile data after a restore</h3><p>Decide how fresh restored pages must be. Instead of disabling caches, refresh only volatile pieces, such as price and stock, on <code>pageshow</code> with <code>persisted</code> or with a short <code>staleTimes</code> setting in Next.js.</p><h3>Prefetching only likely next steps on large pages</h3><p>Keep prefetching proportional. On pages with hundreds of links, prefetch only likely next steps, so mobile users on metered data are not charged for pages they never open.</p><h3>Two-minute navigation check</h3><ul><li><b>Production build.</b> Prefetch requests appear when links scroll into view.</li><li><b>Back inside the app.</b> No new document request in the Network tab.</li><li><b>DevTools bfcache test.</b> Shows 'Successfully served from back/forward cache'.</li></ul>
+  <h4>Making every back and forward move instant</h4><div class="scroll" tabindex="0" role="region" aria-label="Making every back and forward move instant"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Back inside the app reloads data</th><td>Internal plain <code>&lt;a&gt;</code> links or <code>router.refresh()</code></td><td>Use <code>&lt;Link&gt;</code>, refresh only when needed</td></tr><tr><th scope="row">First click shows a blank wait</th><td>No prefetch, or no loading.js on a dynamic route</td><td>Add loading.js, <code>router.prefetch</code> likely targets</td></tr><tr><th scope="row">Back after payment is slow</th><td>Page not eligible for bfcache</td><td>Remove unload, avoid no-store on HTML</td></tr><tr><th scope="row">Restored page shows old cart</th><td>Snapshot from before the change</td><td>Refresh cart on <code>pageshow</code> when persisted</td></tr><tr><th scope="row">Works locally, not in production</th><td>Prefetching is off in dev mode</td><td>Test with a production build</td></tr></tbody></table></div>
+  <p>Each row is a different layer. Fixing the wrong layer changes nothing.</p>
+  <h3>Edge cases you may be asked about</h3><details class="edge"><summary>Why shouldn't you use the <code>unload</code> event anymore?</summary><p><code>unload</code> is unreliable on mobile AND blocks bfcache in browsers. Use <code>pagehide</code> or <code>visibilitychange</code> (with <code>navigator.sendBeacon</code>) to flush analytics when a page goes hidden.</p></details><details class="edge"><summary>A page uses <code>Cache-Control: no-store</code> because it's a signed-in dashboard. Does that hurt Back/Forward?</summary><p>Yes — it disqualifies bfcache. For sensitive pages that truly must never linger after logout, keep <code>no-store</code> intentionally. For public catalog/marketing pages, prefer <code>Cache-Control: no-cache</code> or short <code>max-age</code> so browsers can revalidate on fresh visits while keeping bfcache fast.</p></details><details class="edge"><summary>What happens to open WebSockets or IndexedDB transactions when leaving a page?</summary><p>Open locks or active connections can prevent bfcache eligibility. Close them inside <code>pagehide</code> and reopen on <code>pageshow</code> when <code>event.persisted</code> is true.</p></details><details class="edge"><summary>Does <code>next dev</code> accurately reflect <code>&lt;Link&gt;</code> prefetching and router cache behavior?</summary><p>No. Always measure prefetching and Back/Forward speed on a real production build (<code>npm run build &amp;&amp; npm start</code>).</p></details><details class="edge"><summary>How do you inspect why a page was NOT restored from bfcache?</summary><p>Open Chrome DevTools -&gt; Application -&gt; Back/forward cache and click 'Test back/forward cache'. Chrome lists every blocker (exact reason, script URL, or header) as well as the <code>notRestoredReasons</code> API for field RUM.</p></details>
+  <h3>Field measurement</h3><ul><li><b>bfcache restore rate.</b> Share of back/forward navigations where <code>pageshow</code> reports <code>persisted: true</code>.</li><li><b>Why it was not restored.</b> Collect <code>notRestoredReasons</code> in Chrome and group by reason.</li></ul>
+  <h3>What to measure</h3><ul><li>bfcache restore rate from <code>pageshow</code> events.</li><li>Time to content on in-app back navigations, from a performance trace.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> navigations = [<span class="n">true</span>, <span class="n">true</span>, <span class="n">false</span>, <span class="n">true</span>, <span class="n">false</span>, <span class="n">true</span>, <span class="n">true</span>, <span class="n">true</span>];
+<span class="k">const</span> restored = navigations.<span class="f">filter</span>(Boolean).length;
+console.<span class="f">log</span>(<span class="s">'bfcache restore rate:'</span>, Math.<span class="f">round</span>((restored / navigations.length) * <span class="n">100</span>) + <span class="s">'%'</span>);</code></pre></div><p><b>You should see:</b> <code>bfcache restore rate: 75%</code>. Counting <code>pageshow</code> events with persisted true gives you this number in the field.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A senior answer separates router cache, prefetching and bfcache, checks each one with the right tool, removes blockers like unload and no-store, refreshes only volatile data after restores, and tracks the restore rate as a metric.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://web.dev/articles/bfcache" target="_blank" rel="noopener noreferrer">web.dev: Back/forward cache</a></li><li><a href="https://nextjs.org/docs/app/getting-started/linking-and-navigating" target="_blank" rel="noopener noreferrer">Next.js Docs: Linking and Navigating (prefetching, router cache)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event" target="_blank" rel="noopener noreferrer">MDN: pageshow event (persisted)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Here is the router cache idea in a tiny model you can run:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 4: Router-friendly links, early prefetch and bfcache-friendly events</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="s">'use client'</span>;
+<span class="k">import</span> Link <span class="k">from</span> <span class="s">'next/link'</span>;
+<span class="k">import</span> { useEffect } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { useRouter } <span class="k">from</span> <span class="s">'next/navigation'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">ProductCard</span>({ product }) {
+  <span class="c">// &lt;Link&gt; uses the router: Back reuses the router cache, and the</span>
+  <span class="c">// target is prefetched when this card scrolls into view (production)</span>
+  <span class="k">return</span> &lt;Link <span class="a">href</span>={<span class="s">`/laptops/${product.id}`</span>}&gt;{product.title}<span class="t">&lt;/Link</span>&gt;;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CheckoutButton</span>() {
+  <span class="k">const</span> router = <span class="f">useRouter</span>();
+  <span class="c">// Users almost always go here next, so prefetch early</span>
+  <span class="f">useEffect</span>(() =&gt; { router.<span class="f">prefetch</span>(<span class="s">'/checkout'</span>); }, [router]);
+  <span class="k">return</span> &lt;button <span class="a">onClick</span>={() =&gt; router.<span class="f">push</span>(<span class="s">'/checkout'</span>)}&gt;Checkout&lt;/button&gt;;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">BfcacheFriendly</span>({ refreshCart }) {
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="c">// Use pagehide, never unload: unload makes the page ineligible for bfcache</span>
+    <span class="k">const</span> onHide = () =&gt; navigator.sendBeacon?.(<span class="s">'/analytics'</span>, <span class="s">'left'</span>);
+    <span class="c">// Page restored from bfcache: refresh only data that may be stale</span>
+    <span class="k">const</span> onShow = (event) =&gt; { <span class="k">if</span> (event.persisted) <span class="f">refreshCart</span>(); };
+    window.<span class="f">addEventListener</span>(<span class="s">'pagehide'</span>, onHide);
+    window.<span class="f">addEventListener</span>(<span class="s">'pageshow'</span>, onShow);
+    <span class="k">return</span> () =&gt; {
+      window.<span class="f">removeEventListener</span>(<span class="s">'pagehide'</span>, onHide);
+      window.<span class="f">removeEventListener</span>(<span class="s">'pageshow'</span>, onShow);
+    };
+  }, [refreshCart]);
+  <span class="k">return</span> <span class="n">null</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>ProductCard</code> uses <code>&lt;Link&gt;</code>, so going to a product and pressing Back stays inside the router and reuses its cache.</p><p>In production, <code>&lt;Link&gt;</code> prefetches the product page when the card scrolls into view, so the first click is fast too.</p><p><code>CheckoutButton</code> calls <code>router.prefetch('/checkout')</code> early because almost everyone clicks it next.</p><p><code>BfcacheFriendly</code> sends analytics on <code>pagehide</code> instead of <code>unload</code>, so the page stays eligible for bfcache.</p><p>On <code>pageshow</code> with <code>event.persisted</code>, the page was restored from bfcache, so it refreshes only the cart, which may have changed.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 4: Back reuses what was already fetched</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">let</span> serverHits = <span class="n">0</span>;
+<span class="c">// A simplified router: new visits fetch, back/forward reuse the cache</span>
+<span class="k">function</span> <span class="f">navigate</span>(url, isBackForward) {
+  <span class="k">if</span> (isBackForward &amp;&amp; cache.<span class="f">has</span>(url)) <span class="k">return</span> <span class="s">'from cache'</span>;
+  serverHits++;
+  cache.<span class="k">set</span>(url, <span class="s">'payload for '</span> + url);
+  <span class="k">return</span> <span class="s">'from server'</span>;
+}
+console.<span class="f">log</span>(<span class="f">navigate</span>(<span class="s">'/laptops'</span>, <span class="n">false</span>));
+console.<span class="f">log</span>(<span class="f">navigate</span>(<span class="s">'/laptops/p1'</span>, <span class="n">false</span>));
+console.<span class="f">log</span>(<span class="f">navigate</span>(<span class="s">'/laptops'</span>, <span class="n">true</span>));
+console.<span class="f">log</span>(<span class="s">'server hits:'</span>, serverHits);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>from server
+from server
+from cache
+server hits: 2</samp></pre>
+    <div class="notes"><p>The real Next.js router also restores the scroll position when it reuses a cached page.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 4: The bfcache blocker to search for</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Old analytics code: this listener can make the whole page ineligible for bfcache</span>
+window.<span class="f">addEventListener</span>(<span class="s">'unload'</span>, sendAnalytics);
+
+<span class="c">// Replacement that keeps bfcache working</span>
+window.<span class="f">addEventListener</span>(<span class="s">'pagehide'</span>, sendAnalytics);</code></pre></div>
+    
+    <div class="notes"><p>Search your code and your third-party scripts for 'unload'.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">4 of 4: bfcache lifecycle helper: close on pagehide, refresh on persisted pageshow</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">wireBfcache</span>({ onSuspend, onRestore }) {
+  <span class="k">const</span> handleHide = () =&gt; {
+    <span class="c">// Release sockets / locks so the browser can snapshot this page</span>
+    <span class="f">onSuspend</span>();
+  };
+  <span class="k">const</span> handleShow = (event) =&gt; {
+    <span class="k">if</span> (event.persisted) {
+      <span class="c">// Page came straight from bfcache -&gt; refresh volatile data (cart, auth, price)</span>
+      <span class="f">onRestore</span>();
+    }
+  };
+  window.<span class="f">addEventListener</span>(<span class="s">'pagehide'</span>, handleHide);
+  window.<span class="f">addEventListener</span>(<span class="s">'pageshow'</span>, handleShow);
+  <span class="k">return</span> () =&gt; {
+    window.<span class="f">removeEventListener</span>(<span class="s">'pagehide'</span>, handleHide);
+    window.<span class="f">removeEventListener</span>(<span class="s">'pageshow'</span>, handleShow);
+  };
+}</code></pre></div>
+    
+    <div class="notes"><p><code>event.persisted === true</code> distinguishes a bfcache restore from a normal initial page load.</p><p>Check <code>performance.getEntriesByType('navigation')[0]?.notRestoredReasons</code> in Chrome RUM to track which pages lose bfcache in production.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/instant-back-forward">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which layer?</h4><p><b>Task:</b> Users say Back is slow after they return from the payment provider, but fine when moving between product pages. Which layer is involved?</p>
+      <details><summary>Show a hint</summary><p>Was the document replaced?</p></details><details><summary>Show the answer</summary><p>The bfcache. Leaving for the payment site replaced the document, so the router cache is gone. Test bfcache eligibility and remove blockers such as unload listeners.</p></details></div><div class="exercise"><h4>Exercise 2: Prefetching does nothing</h4><p><b>Task:</b> A developer says <code>&lt;Link&gt;</code> prefetching is broken because no prefetch requests appear on their laptop. What do you check first?</p>
+      <details><summary>Show a hint</summary><p>Which mode are they running?</p></details><details><summary>Show the answer</summary><p>Prefetching only runs in production. Test with <code>next build &amp;&amp; next start</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Keep the cache, refresh the cart</h4><p><b>Task:</b> After restoring from bfcache, the header shows an old cart count. How do you fix it without disabling bfcache?</p>
+      <details><summary>Show a hint</summary><p>Which event tells you a page was restored?</p></details><details><summary>Show the answer</summary><p>Listen for <code>pageshow</code> and, when <code>event.persisted</code> is true, refetch the cart count.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> The router cache and the bfcache are the same thing.</p><p><b>Reality:</b> The router cache is Next.js memory for in-app moves; the bfcache is a browser feature for full-page moves.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Prefetching works the same in development.</p><p><b>Reality:</b> Prefetching only runs in production builds.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An unload handler is the safest way to send analytics.</p><p><b>Reality:</b> It is unreliable on mobile and can block the bfcache. Use pagehide or visibilitychange with sendBeacon.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> To show fresh data you must disable caching.</p><p><b>Reality:</b> Keep the cache and refresh only volatile data after a restore.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Plain <code>&lt;a&gt;</code> and <code>&lt;Link&gt;</code> behave the same for internal pages.</p><p><b>Reality:</b> A plain <code>&lt;a&gt;</code> reloads the document and skips the router cache and prefetching.</p></div><h3>Mistakes to avoid</h3><ul><li>Using plain <code>&lt;a&gt;</code> tags for internal links.</li><li>Calling <code>router.refresh()</code> on every mount.</li><li>Testing prefetching in dev mode.</li><li>Adding <code>unload</code> listeners, directly or through third-party scripts.</li><li>Sending <code>Cache-Control: no-store</code> on ordinary HTML pages.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I separate three layers. Inside a Next.js App Router app, Back is instant because client-side navigations go through the router, which keeps visited pages' RSC payloads in a router cache and restores scroll, so I make sure internal links use Link and we do not call router.refresh everywhere. First visits benefit from prefetching: in production, Link prefetches routes in the viewport, fully for static routes and up to loading.js for dynamic ones, and I prefetch likely next steps with router.prefetch. When users leave the site and come back, the document was replaced, so it is the browser's bfcache that can restore the page instantly. I test eligibility in DevTools, remove blockers like unload listeners and no-store on HTML, close live connections on pagehide, and refresh volatile data like the cart on pageshow when persisted is true. I track the bfcache restore rate in the field so regressions are visible.</p><p>Finish with the main point: say which layer you are fixing before you fix it.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does an unload listener block bfcache?</summary><p>The browser would have to run it as if the page were being destroyed, but bfcache keeps the page alive, so browsers often refuse to cache pages that rely on it.</p></details><details><summary>How do you know a page came from bfcache?</summary><p>The <code>pageshow</code> event fires with <code>event.persisted === true</code>.</p></details><details><summary>What does a dynamic route prefetch?</summary><p>Up to the nearest loading.js boundary, so the loading screen appears instantly and the rest streams in.</p></details><details><summary>How can you stop third-party scripts adding unload handlers?</summary><p>Send a <code>Permissions-Policy: unload=()</code> header, supported in Chrome.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which layer makes Back instant inside a Next.js App Router app?</summary><h4>Answer</h4><p>The client router cache.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which layer makes Back instant after leaving the site and returning?</summary><h4>Answer</h4><p>The browser's bfcache (back/forward cache).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Does <code>&lt;Link&gt;</code> prefetch in <code>next dev</code>?</summary><h4>Answer</h4><p>No, only in production builds.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which event should replace <code>unload</code>?</summary><h4>Answer</h4><p><code>pagehide</code> (or <code>visibilitychange</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What property on the <code>pageshow</code> event shows a bfcache restore?</summary><h4>Answer</h4><p><code>event.persisted</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where in Chrome DevTools can you test bfcache eligibility?</summary><h4>Answer</h4><p>Application panel, Back/forward cache section, Test button.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Three layers: router cache for in-app moves, prefetching for first visits, bfcache for full-page moves.</li><li>Use <code>&lt;Link&gt;</code> for internal links so the router cache and prefetching work.</li><li>Prefetching only runs in production; add loading.js for dynamic routes.</li><li>Keep pages bfcache-eligible: no unload, no no-store on HTML, close connections on pagehide.</li><li>Refresh volatile data on pageshow when persisted is true.</li><li>Track the bfcache restore rate in the field.</li></ul><p><b>The one rule to remember:</b> Name the layer first: router cache, prefetch or bfcache.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/react-lazy-code-splitting.html">Route-level code splitting with React.lazy: loading states, prefetch and chunk errors</a> <span class="tag Medium">Medium</span></li><li><a href="../react/tame-third-party-scripts.html">Third-party scripts own 60% of main-thread time: tame them without losing the business</a> <span class="tag Hard">Hard</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/instant-back-forward">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/use-client-bundle-bloat.html"><small>Previous</small>A misplaced &quot;use client&quot; tripled the JS bundle and doubled the HTML size</a><a class="next" href="../react/gssp-to-app-router.html"><small>Next</small>Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

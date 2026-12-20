@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design cross-micro-frontend communication that survives independent deploys · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mfe-cross-communication">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">mfe-cross-communication</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">mfe-cross-communication</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/microfrontends">microfrontends</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a></p>
+  <h1>Design cross-micro-frontend communication that survives independent deploys</h1>
+  <p class="lede">You will be able to design <b>loosely coupled cross-MFE communication</b> that <b>never breaks when one remote deploys independently</b> — choosing the right channel (<b>URL state → Server/DB refetch → Typed CustomEvent bus → Shell props</b>), <b>banning shared mutable Redux stores</b>, versioning event payloads (<code>v1</code>→<code>v2</code>), and handling <b>missed events (late mount)</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How should <b>6 independently deployed micro-frontends</b> communicate (e.g., <em>'Add to Cart'</em> updating the <b>Header Cart Badge</b>)?</li><li>Why is a <b>shared global Redux store</b> usually an anti-pattern across MFEs?</li><li>What happens when <b>Remote B mounts <em>after</em> Remote A already fired an event</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Staff-level decoupling question. Interviewers immediately spot juniors who suggest <b>'just share one global Redux store'</b> (instant tight coupling). Strong answers prioritize <b>zero-coupling channels first (URL, backend source of truth)</b>, then <b>versioned, namespaced <code>CustomEvent</code>s with runtime guards</b>, <b>late-subscriber state hydration</b>, and <b>no cross-MFE import cycles</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Tight coupling trap</dt><dd>Sharing a global Redux/Zustand store or importing Remote A's internals directly — breaks <b>independent deploys</b>.</dd></div><div><dt>Communication hierarchy</dt><dd>Use the <b>loosest</b> channel possible: <b>(1) URL</b> → <b>(2) Backend/API</b> → <b>(3) Typed Event Bus (<code>CustomEvent</code>)</b> → <b>(4) Host Props</b>.</dd></div><div><dt><code>CustomEvent</code> (window bus)</dt><dd>Native zero-dependency browser event (<code>window.dispatchEvent(new CustomEvent('mfe:cart:added', ...))</code>) — framework-agnostic.</dd></div><div><dt>Event namespace + version</dt><dd>Naming events <code>mfe:&lt;domain&gt;:&lt;action&gt;:v1</code> (<code>mfe:cart:updated:v1</code>) so payloads evolve without breaking old remotes.</dd></div><div><dt>Semantic event (fact, not command)</dt><dd>Emit <b><code>cart:item-added</code></b> (<em>what happened</em>), NOT <b><code>header:increment-badge</code></b> (<em>telling another team's UI what to do</em>).</dd></div><div><dt>Thin payload (IDs, not fat blobs)</dt><dd>Send <code>{ itemId, count }</code> — let consumers fetch extra fields if needed so schemas stay small &amp; stable.</dd></div><div><dt>Late-subscriber problem</dt><dd>Pure pub/sub events vanish in air. If Remote B mounts 2s late, it misses the event unless backed by <b>authoritative query/snapshot</b>.</dd></div><div><dt>Expand-and-contract events</dt><dd>Adding optional fields freely; for breaking changes publish <b>both <code>:v1</code> and <code>:v2</code></b> until 0 listeners remain.</dd></div><div><dt>Runtime payload validation</dt><dd>Validating incoming <code>event.detail</code> defensively (ignore malformed/unknown versions cleanly — never crash host).</dd></div><div><dt><code>BroadcastChannel</code> (cross-tab)</dt><dd>Extends the exact same domain event (<code>cart:updated</code>) to <b>sibling open browser tabs</b>.</dd></div><div><dt>No shared mutable objects</dt><dd>Pass <b>immutable JSON-serializable snapshots</b> (never live class instances or mutable refs across MFE boundaries).</dd></div><div><dt>Event catalog / registry</dt><dd>Tiny shared TypeScript types doc listing every domain event, its owner, version, schema, and active subscribers.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sending short public postcards instead of handing strangers your diary keys</h4><p>If you rewrite your diary tomorrow, nobody else's desk breaks.</p>
+    <ul><li><b>Shared global Redux</b> Six chefs grabbing ingredients straight out of <b>one unmarked pot</b> — one typo ruins dinner for everyone.</li><li><b>URL + Server API</b> The <b>order ticket rail</b> — any station reads the truth anytime, even if they just clocked in (<b>late mount</b>).</li><li><b>Versioned <code>CustomEvent</code></b> Ringing the bell and announcing a <b>fact</b> (<em><code>'Order #42 ready (v1)'</code></em>), <b>not</b> barking orders at another chef's stove.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Can it live in the URL?</b> (<code>?q=</code>, <code>?step=</code>, <code>?currency=</code>) → <b>Use URL</b> (refresh-safe, shareable, 0 JS coupling)<small>No global Redux.</small></div><div><b>2</b> <b>Is it durable business state?</b> (cart items, auth user, wishlist) → <b>Server API is source of truth</b> (emit tiny invalidation event)<small>URL → API → Event</small></div><div><b>3</b> <b>Live UI coordination needed?</b> (badge count, open drawer) → <b>Namespaced, versioned <code>CustomEvent</code></b> (<code>mfe:cart:updated:v1</code>)<small>Facts, not commands</small></div><div><b>4</b> <b>Always handle late mounts:</b> query authoritative count/snapshot on mount (don't rely solely on catching past events)<small><code>:v1</code> namespaced</small></div><div><b>5</b> <b>Evolve safely:</b> <b>immutable thin JSON</b>, <b>expand-and-contract</b> (<code>v1</code> + <code>v2</code>), <b>defensive validation</b> + <code>BroadcastChannel</code>!<small>Late-mount snapshot</small></div></div>
+    <figcaption><b>Never share a global mutable store across MFEs</b> — prefer <b>URL → Server source of truth → thin, versioned, semantic <code>CustomEvent</code>s</b> backed by a fresh snapshot on mount.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The #1 MFE mistake is creating a <b>single giant shared Redux / Zustand store</b> across 6 repos. The moment Team A tweaks a slice shape, Team B's deployed bundle crashes at runtime — turning your micro-frontends straight back into a <b>distributed monolith</b>. Instead, pick the <b>loosest channel that works</b>: <b>(1) URL</b> for shareable navigation/filter state, <b>(2) Server API</b> for durable truth (cart, profile, wishlist), <b>(3) Thin, namespaced <code>CustomEvent</code>s</b> for real-time cross-remote signals, and <b>(4) Minimal Host props</b> for session/locale context.</p><p>Design events like <b>public microservices</b>, not internal callbacks: <b>(a)</b> emit <b>domain facts</b> (<code>mfe:cart:updated:v1</code> with <code>{ count }</code>), <b>never imperative commands</b> (<code>header:flashRed()</code>); <b>(b)</b> keep payloads <b>tiny, immutable, JSON-serializable</b>; <b>(c)</b> <b>namespace &amp; version</b> every event so breaking changes use <b>Expand-and-Contract</b> (emit <code>v1</code> + <code>v2</code> simultaneously until telemetry shows zero <code>v1</code> listeners).</p><p>Finally, solve the <b>late-mount trap</b>: pure events vanish. If the Header Cart remote lazy-loads 2 seconds <em>after</em> an event fired, it missed the update. Always treat events as <b>invalidation / live hints</b> backed by a <b>current authoritative read</b> (server <code>GET /cart/summary</code> or tiny last-value cache) on mount — and relay the same domain event over <b><code>BroadcastChannel</code></b> so sibling tabs stay in sync too.</p><h3>Step 1: Ban <b>shared mutable global stores</b> across MFE repos</h3>
+      <p><b>What:</b> Each MFE owns its <b>own private internal state</b> (React Query/Zustand/Redux). Never expose internal store hooks across repos. <b>Why:</b> Preserves true independent deploys and stops silent cross-repo runtime crashes.</p>
+      
+  
+  
+  
+  <h3>Step 2: Reach for <b>URL</b> and <b>Server state</b> <em>before</em> creating an event</h3>
+      <p><b>What:</b> Search query/filters → <b>URL</b>. Cart contents/user profile → <b>Server API</b>. Only emit a live hint to refresh instantly. <b>Why:</b> Zero coupling, automatically survives page refreshes, Back/Forward, and multi-tab opens.</p>
+      
+  
+  
+  
+  <h4>Cross-MFE communication channels (loosest → tightest)</h4><div class="scroll" tabindex="0" role="region" aria-label="Cross-MFE communication channels (loosest → tightest)"><table>
+  <thead><tr><th scope="col">Channel</th><th scope="col">Coupling</th><th scope="col">Survives refresh?</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row"><b>1. URL params / path</b></th><td><b>Lowest</b></td><td><b>Yes.</b></td><td>Filters, search, tab, locale, step</td></tr><tr><th scope="row"><b>2. Backend API (source of truth)</b></th><td><b>Lowest</b></td><td><b>Yes.</b></td><td>Cart items, orders, user profile</td></tr><tr><th scope="row"><b>3. Versioned <code>CustomEvent</code> (+ <code>BroadcastChannel</code>)</b></th><td>Low</td><td>No (hint only)</td><td><code>cart:updated</code>, <code>auth:logout</code>, <code>toast:show</code></td></tr><tr><th scope="row"><b>4. Host props / context</b></th><td>Medium</td><td>In-memory</td><td>Read-only <code>userId</code>, <code>locale</code>, <code>theme</code></td></tr><tr><th scope="row"><b>5. Shared global Redux store</b></th><td><b>VERY HIGH (avoid)</b></td><td>No</td><td><b>Anti-pattern across independent repos.</b></td></tr></tbody></table></div>
+  <p>Always start at row <b>1</b> and only move down when the simpler channel cannot solve the UX need.</p><h3>Step 3: Standardize <b>namespaced, versioned semantic <code>CustomEvent</code>s</b></h3>
+      <p><b>What:</b> Format: <code>mfe:&lt;domain&gt;:&lt;past-tense-fact&gt;:v1</code> (e.g. <code>mfe:cart:updated:v1</code>) carrying <b>thin immutable JSON</b> (<code>{ count, version }</code>). <b>Why:</b> Framework-agnostic, easy to filter in DevTools, and clearly owned by <b>one producer domain</b>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Always pair events with <b>late-mount snapshot hydration</b></h3>
+      <p><b>What:</b> On mount, each subscriber fetches/reads the <b>authoritative summary</b> (e.g. <code>GET /cart/count</code>) <em>and</em> starts listening for live events. <b>Why:</b> Works reliably whether Remote B mounts <b>before or 5 seconds after</b> Remote A fired.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test <b>versioned <code>CustomEvent</code> + defensive validator</b> so malformed or unexpected payloads never crash a remote:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createBus</span>(target) {
+  <span class="k">return</span> {
+    <span class="f">emit</span>(name, detail) {
+      <span class="c">// Always clone JSON-serializable immutable snapshot!</span>
+      target.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CustomEvent</span>(name, { detail: <span class="f">structuredClone</span>(detail) }));
+    },
+    <span class="f">on</span>(name, validate, handler) {
+      <span class="k">const</span> listener = e =&gt; { <span class="k">if</span> (<span class="f">validate</span>(e.detail)) <span class="f">handler</span>(e.detail); };
+      target.<span class="f">addEventListener</span>(name, listener);
+      <span class="k">return</span> () =&gt; target.<span class="f">removeEventListener</span>(name, listener);
+    }
+  };
+}
+<span class="k">const</span> bus = <span class="f">createBus</span>(<span class="k">new</span> <span class="f">EventTarget</span>());
+<span class="k">const</span> isCartV1 = d =&gt; d &amp;&amp; <span class="k">typeof</span> d.count === <span class="s">'number'</span> &amp;&amp; d.count &gt;= <span class="n">0</span>;
+bus.<span class="f">on</span>(<span class="s">'mfe:cart:updated:v1'</span>, isCartV1, d =&gt; console.<span class="f">log</span>(<span class="s">'badge:'</span>, d.count));
+bus.<span class="f">emit</span>(<span class="s">'mfe:cart:updated:v1'</span>, { count: <span class="n">3</span> });
+bus.<span class="f">emit</span>(<span class="s">'mfe:cart:updated:v1'</span>, { count: -<span class="n">99</span> }); <span class="c">// ignored safely!</span></code></pre>
+  <p class="muted">You should see:</p><pre class="result">badge: 3</pre><p><code>structuredClone</code> blocks shared-object mutation, and <code>isCartV1</code> silently drops corrupt payloads instead of crashing the Header.</p></div>
+  <p><b>Trade-off:</b> Requires a tiny schema validator per event — well worth it across 6 autonomous teams.</p><h3>Step 5: Validate defensively &amp; evolve with <b>Expand-and-Contract</b></h3>
+      <p><b>What:</b> Ignore malformed <code>detail</code> payloads cleanly (never crash the listener); for breaking changes emit <b>both <code>:v1</code> and <code>:v2</code></b> until 0 listeners remain. <b>Why:</b> Lets producers ship new features while older cached remotes keep running smoothly.</p>
+      
+  
+  
+  
+  <h3>Step 6: Mirror critical events across tabs &amp; document a <b>tiny Event Catalog</b></h3>
+      <p><b>What:</b> Relay <code>cart:updated</code> / <code>auth:logout</code> via <b><code>BroadcastChannel</code></b>; keep one typed schema registry listing owner, version, and consumers (no giant event soup). <b>Why:</b> Prevents mystery undocumented events and keeps all open browser tabs consistent.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero cross-repo runtime crashes, true independent deploys, clean late-mount correctness, and effortless DevTools tracing.</p><p><b>What it does not:</b> Don't turn a <code>CustomEvent</code> bus into an <b>untyped event soup</b> of 200 ping-pong events — keep the cross-MFE surface <b>tiny (&lt; 15 domain events)</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <b>shared global Redux stores</b> create distributed monoliths</h3><p><b>Don't forget listener cleanup on unmount:</b> stale remote listeners cause double-handling and memory leaks when users navigate back and forth — always return an unsubscribe function.</p><h3>Solving the <b>late-subscriber / lazy-mount</b> event gap</h3><p><b>Guard against infinite event ping-pong:</b> never let MFE A listen to <code>x</code> and emit <code>y</code> while MFE B listens to <code>y</code> and emits <code>x</code>! One domain <b>owns</b> each state fact.</p><h3>Decoupled communication checklist</h3><ul><li><b>Loosest first.</b> <b>URL</b> → <b>Backend API</b> → <b>Versioned <code>CustomEvent</code></b> → <b>Host Props</b> (ban global Redux).</li><li><b>Facts + thin JSON.</b> <code>mfe:cart:updated:v1</code> (<code>{ count, version }</code>), immutable, validated.</li><li><b>Late mounts + tabs.</b> Hydrate summary on mount + mirror via <b><code>BroadcastChannel</code></b>.</li></ul><h3>Security warning: any script on <code>window</code> can eavesdrop on <code>CustomEvent</code>!</h3><p><b>Handle stale out-of-order events:</b> include a monotonic <b><code>version</code> or <code>seq</code></b> in <code>{ count: 4, version: 12 }</code> so a delayed <code>version: 11</code> event never overwrites <code>12</code>!</p><h3>Expand-and-contract event versioning (<code>:v1</code> + <code>:v2</code> dual emit)</h3><p><b>Never put secrets or giant data blobs inside <code>window</code> events:</b> any third-party script on the page can attach <code>window.addEventListener(...)</code> and eavesdrop on <code>CustomEvent</code> payloads.</p>
+  <h4>Cross-MFE event contract rules</h4><div class="scroll" tabindex="0" role="region" aria-label="Cross-MFE event contract rules"><table>
+  <thead><tr><th scope="col">Rule</th><th scope="col">Example</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Fact, not command</th><td><code>mfe:cart:updated:v1</code></td><td>Decouples producer from consumers</td></tr><tr><th scope="row">Thin immutable JSON</th><td><code>structuredClone({ count, seq })</code></td><td>Prevents accidental mutation leaks</td></tr><tr><th scope="row">Defensive validation</th><td>Drop invalid <code>event.detail</code></td><td>One buggy remote can't crash Host</td></tr><tr><th scope="row">Late-mount safety</th><td>Fetch summary on mount + listen</td><td>Immune to lazy-load timing</td></tr><tr><th scope="row">Multi-tab sync</th><td>Mirror via <code>BroadcastChannel</code></td><td>Tab 2 cart badge updates too</td></tr></tbody></table></div>
+  <p><b>Security:</b> never broadcast tokens, emails, or PII on <code>window</code> <code>CustomEvent</code>s — third-party scripts can listen.</p>
+  
+  <h3>Non-obvious security gap</h3><ul><li><b>Third-party analytics / chat widgets.</b> Any script sharing the page origin can call <b><code>window.addEventListener('mfe:auth:login:v1', ...)</code></b> — <b>never emit tokens or PII on <code>window</code>!</b></li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> cross-MFE event schema violations, undocumented event count, event fan-out latency, and stale-version drops.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Producer emits a fact (NO tokens/PII, NO imperative commands!):</span>
+window.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CustomEvent</span>(<span class="s">'mfe:cart:updated:v1'</span>, {
+  detail: { count: <span class="n">4</span>, seq: <span class="n">12</span> }
+}));</code></pre></div><p><b>You should see:</b> Header validates <code>{ count, seq }</code>, ignores older <code>seq</code>, and works in <b>any framework</b>!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>ban shared mutable global stores</b>, rank <b>URL → API → Versioned <code>CustomEvent</code> → Host props</b>, emit <b>domain facts (not commands)</b> with <b>thin immutable JSON</b>, solve <b>late mounts via authoritative hydration</b>, enforce <b>Expand-and-Contract versioning</b>, flag <b>window eavesdropping by 3rd-party scripts</b>, and mirror across tabs with <b><code>BroadcastChannel</code></b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/CustomEvent" target="_blank" rel="noopener noreferrer">MDN: <code>CustomEvent</code> API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone" target="_blank" rel="noopener noreferrer">MDN: <code>structuredClone()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API" target="_blank" rel="noopener noreferrer">MDN: Broadcast Channel API</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare <b>good semantic fact</b> vs <b>bad imperative command</b>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Immutable, validated, seq-guarded MFE event bus</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Safe, decoupled MFE event helper: immutable clone + seq guard + cleanup</span>
+<span class="k">function</span> <span class="f">createMfeEventBus</span>(target = <span class="k">new</span> <span class="f">EventTarget</span>()) {
+  <span class="k">const</span> latestSeq = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">return</span> {
+    <span class="f">publish</span>(<span class="k">type</span>, payload) {
+      <span class="k">const</span> copy = <span class="f">structuredClone</span>(payload);
+      target.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CustomEvent</span>(<span class="k">type</span>, { detail: copy }));
+    },
+    <span class="f">subscribe</span>(<span class="k">type</span>, isValid, onEvent) {
+      <span class="k">const</span> fn = e =&gt; {
+        <span class="k">const</span> d = e.detail;
+        <span class="k">if</span> (!<span class="f">isValid</span>(d)) <span class="k">return</span>; <span class="c">// never crash on bad remote payload!</span>
+        <span class="k">if</span> (<span class="k">typeof</span> d.seq === <span class="s">&quot;number&quot;</span>) {
+          <span class="k">const</span> prev = latestSeq.<span class="k">get</span>(<span class="k">type</span>) ?? -<span class="n">1</span>;
+          <span class="k">if</span> (d.seq &lt;= prev) <span class="k">return</span>; <span class="c">// ignore stale out-of-order event!</span>
+          latestSeq.<span class="k">set</span>(<span class="k">type</span>, d.seq);
+        }
+        <span class="f">onEvent</span>(d);
+      };
+      target.<span class="f">addEventListener</span>(<span class="k">type</span>, fn);
+      <span class="k">return</span> () =&gt; target.<span class="f">removeEventListener</span>(<span class="k">type</span>, fn);
+    },
+  };
+}
+
+<span class="k">const</span> bus = <span class="f">createMfeEventBus</span>();
+<span class="k">const</span> off = bus.<span class="f">subscribe</span>(<span class="s">&quot;mfe:cart:updated:v1&quot;</span>, d =&gt; d &amp;&amp; <span class="k">typeof</span> d.count === <span class="s">&quot;number&quot;</span>, d =&gt; console.<span class="f">log</span>(<span class="s">&quot;cart:&quot;</span>, d.count));
+bus.<span class="f">publish</span>(<span class="s">&quot;mfe:cart:updated:v1&quot;</span>, { count: <span class="n">2</span>, seq: <span class="n">10</span> });
+bus.<span class="f">publish</span>(<span class="s">&quot;mfe:cart:updated:v1&quot;</span>, { count: <span class="n">1</span>, seq: <span class="n">9</span> }); <span class="c">// stale -&gt; ignored!</span>
+<span class="f">off</span>();</code></pre></div>
+    
+    <div class="notes"><p><code>structuredClone(payload)</code> guarantees immutable snapshots — no accidental shared-object mutations across repos.</p><p><code>isValid(d)</code> guards against schema drift or buggy remote deploys.</p><p><code>latestSeq</code> drops stale out-of-order events (<code>seq: 9</code> after <code>seq: 10</code>) cleanly.</p><p>Always invoke <b><code>off()</code></b> on remote unmount to prevent duplicate listeners and memory leaks.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Event naming that survives independent deploys</span><button data-copy>Copy</button></div><pre tabindex="0"><code>BAD (command):  'header:setCartBadgeRedAndSpin'
+BAD (PII):      'user:loggedIn' { email, accessToken }
+GOOD (fact v1): 'mfe:cart:updated:v1' { count: 3, seq: 12 }</code></pre></div>
+    
+    <div class="notes"><p>The producer only announces <b>what happened</b>; each remote decides independently how to react.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/mfe-cross-communication">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is a <b>shared global Redux store</b> an anti-pattern across 6 independently deployed MFEs?</h4><p><b>Task:</b> What happens when Team A changes one reducer field?</p>
+      <details><summary>Show a hint</summary><p>Tight runtime coupling.</p></details><details><summary>Show the answer</summary><p>Every other remote reading that shape <b>breaks at runtime</b>, forcing lockstep coordinated deploys (<b>distributed monolith</b>). Keep stores private per MFE.</p></details></div><div class="exercise"><h4>Exercise 2: Header Cart remote lazy-loads 2 seconds <b>after</b> the user clicked Add to Cart. How does it show the right count?</h4><p><b>Task:</b> What happens to a <code>CustomEvent</code> dispatched before the listener attached?</p>
+      <details><summary>Show a hint</summary><p>Lost event.</p></details><details><summary>Show the answer</summary><p>Events aren't durable — Header <b>fetches the authoritative summary on mount</b> (<code>GET /cart/count</code>) <em>and</em> listens for future live events.</p></details></div><div class="exercise"><h4>Exercise 3: Why must you <b>never</b> emit <code>accessToken</code> or user emails inside a <code>window</code> <code>CustomEvent</code>?</h4><p><b>Task:</b> Who else can listen to <code>window.addEventListener(...)</code>?</p>
+      <details><summary>Show a hint</summary><p>Third-party scripts.</p></details><details><summary>Show the answer</summary><p><b>Any third-party analytics, chat, or ad script</b> on the same origin can eavesdrop on <code>window</code> events. Use <b><code>HttpOnly</code> cookies</b> / private scoped channels.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Share one global Redux store across all micro-frontends for simplicity.</p><p><b>Reality:</b> False — <b>#1 fastest way to build a distributed monolith</b>. Keep state private inside each MFE.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Pure <code>CustomEvent</code> pub/sub is enough — no initial fetch needed.</p><p><b>Reality:</b> False — <b>late-mounting lazy remotes miss past events</b>. Always pair with authoritative hydration on mount.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Dispatch imperative commands like <code>header:openModal()</code>.</p><p><b>Reality:</b> False — emit <b>domain facts</b> (<code>mfe:cart:item-added:v1</code>) so producers don't couple to consumer UIs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Passing live JS class instances in <code>event.detail</code> is convenient.</p><p><b>Reality:</b> False — pass <b>immutable JSON-serializable snapshots</b> (<code>structuredClone</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>window</code> <code>CustomEvent</code>s are private between your micro-frontends.</p><p><b>Reality:</b> False — <b>every script on the origin</b> can listen. Never put tokens or PII there.</p></div><h3>Mistakes to avoid</h3><ul><li>Sharing mutable store hooks/imports across MFE repo boundaries.</li><li>Forgetting <code>removeEventListener</code> cleanup on unmount (double handlers).</li><li>Omitting version suffix (<code>:v1</code>) and sequence guard (<code>seq</code>) on payloads.</li><li>Creating undocumented ping-pong event loops (<code>A → B → A</code>).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>Across independently deployed micro-frontends I ban shared mutable global stores like a single Redux tree, because any slice change breaks other teams at runtime and turns MFEs back into a distributed monolith. Instead I follow a strict hierarchy from loosest to tightest: URL state for anything shareable or refresh-safe, the backend API as the durable source of truth, thin namespaced versioned CustomEvents for live coordination, and minimal read-only host props for context like locale. Events announce semantic facts like mfe:cart:updated:v1 rather than imperative commands, carry immutable JSON-serializable payloads cloned with structuredClone, include a sequence number to drop stale events, and are validated defensively so one buggy remote can't crash consumers. To solve the late-mount problem, every subscriber hydrates authoritative state on mount before listening, breaking changes use Expand-and-Contract dual-emitting v1 and v2, and critical events mirror across tabs via BroadcastChannel. Crucially, I never emit tokens or PII on window because third-party scripts can listen.</p><p>I also keep one tiny event catalog documenting each domain event's owner, schema, and subscribers, and enforce listener cleanup on unmount so remounting remotes never double-fire.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use <b><code>structuredClone</code></b> on outgoing event details?</summary><p>Prevents a consumer mutating <code>event.detail</code> and silently corrupting the producer's internal state.</p></details><details><summary>How do you roll out a <b>breaking event payload change</b>?</summary><p><b>Expand-and-Contract:</b> dual-emit both <code>:v1</code> and <code>:v2</code> until telemetry confirms zero <code>:v1</code> listeners remain.</p></details><details><summary>How do you avoid <b>event soup</b>?</summary><p>Cap cross-MFE events strictly to real cross-domain facts (<code>&lt; 15</code> total) with a single owner per event in a shared catalog.</p></details><details><summary>What if Remote A and Remote B are in <b>different open tabs</b>?</summary><p>Relay the same domain fact over <b><code>BroadcastChannel</code></b> (same-origin tab pub/sub).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Should 6 independently deployed MFEs share <b>one global Redux store</b>?</summary><h4>Answer</h4><p><b>NO</b> — creates tight runtime coupling (<b>distributed monolith</b>).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How does a <b>late-mounting remote</b> avoid missing earlier <code>CustomEvent</code>s?</summary><h4>Answer</h4><p>Hydrate <b>authoritative state on mount</b> (URL/API/snapshot), using events only for live updates.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Name the <b>loosest</b> communication channel for shareable filter state.</summary><h4>Answer</h4><p><b>The URL</b> (<code>URLSearchParams</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Should event names describe <b>facts</b> (<code>cart:updated</code>) or <b>commands</b> (<code>header:spin</code>)?</summary><h4>Answer</h4><p><b>Facts</b> (past-tense domain events).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why must you <b>never</b> put auth tokens inside <code>window</code> <code>CustomEvent</code>s?</summary><h4>Answer</h4><p><b>Any third-party script</b> on the origin can call <code>window.addEventListener</code> and steal them.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What field stops a <b>delayed older event</b> from overwriting newer state?</summary><h4>Answer</h4><p>A monotonic <b><code>seq</code> / <code>version</code></b> number.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Ban shared mutable global stores</b> — keep state private per MFE.</li><li><b>Channel hierarchy:</b> <b>URL</b> → <b>Backend API</b> → <b>Versioned <code>CustomEvent</code> (<code>:v1</code>)</b> → <b>Host props</b>.</li><li><b>Safe payloads:</b> domain <b>facts</b> (not commands), <b><code>structuredClone</code></b>, schema check, <b><code>seq</code> guard</b>, <b>NO PII/tokens</b>.</li><li><b>Resilience:</b> hydrate on mount (late mounts), <b>Expand-and-Contract</b>, unmount cleanup, <b><code>BroadcastChannel</code></b>.</li><li>Maintain a tiny typed Event Catalog to prevent undocumented event soup.</li><li>Guard against <code>A → B → A</code> infinite event ping-pong loops.</li></ul><p><b>The one rule to remember:</b> Communicate via the URL and server first, thin versioned facts second, and never share a mutable store across deploy boundaries.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/mfe-remote-entry-contracts.html">Orchestrate remote-entry contracts across 6 independently deployed repos</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-fault-isolation-degradation.html">Keep the page usable when a remote is down, slow, or half-deployed</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-federated-nextjs-routing.html">Who owns the URL? Routing in a federated Next.js platform</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/micro-frontends">Micro-frontends</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mfe-cross-communication">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/mfe-federated-nextjs-routing.html"><small>Previous</small>Who owns the URL? Routing in a federated Next.js platform</a><a class="next" href="../design/mfe-fault-isolation-degradation.html"><small>Next</small>Keep the page usable when a remote is down, slow, or half-deployed</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

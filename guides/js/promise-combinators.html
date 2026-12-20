@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Promise.all, allSettled, race and any: pick the right one, then implement promiseAll · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/promise-combinators">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">promise-combinators</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">promise-combinators</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/promises">promises</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/polyfills">polyfills</a></p>
+  <h1>Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</h1>
+  <p class="lede">You will be able to pick the exact right combinator among <code>all</code>, <code>allSettled</code>, <code>race</code> and <code>any</code> in seconds, and write a spec-accurate <code>promiseAll</code> handling empty arrays, non-promise values, input order preservation and fail-fast rejection. The running example is loading dashboard widgets in parallel.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Compare <code>Promise.all</code>, <code>Promise.allSettled</code>, <code>Promise.race</code> and <code>Promise.any</code>.</li><li>Implement <code>promiseAll(iterable)</code> from scratch.</li><li>What happens if you pass <code>[]</code> or plain numbers <code>[1, 2, Promise.resolve(3)]</code> to <code>Promise.all</code>?</li><li>Does <code>Promise.all</code> cancel remaining promises when one rejects?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers ask <em>both</em> halves: first choosing the right combinator for a scenario (especially <code>all</code> vs <code>allSettled</code> and <code>race</code> vs <code>any</code>), then coding <code>promiseAll</code> live — checking the 4 classic edge cases: <b>order preservation</b>, <b>empty input <code>[]</code></b>, <b>non-promise values</b>, and <b>rejecting once on first failure</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Combinator</dt><dd>A helper accepting an iterable of promises/values and returning one combined Promise.</dd></div><div><dt>Fulfilled</dt><dd>Promise succeeded with a value.</dd></div><div><dt>Rejected</dt><dd>Promise failed with a reason (error).</dd></div><div><dt>Settled</dt><dd>Either fulfilled or rejected — final state, can never change again.</dd></div><div><dt>Fail-fast</dt><dd>Rejecting immediately as soon as the <em>first</em> input rejects (<code>Promise.all</code>).</dd></div><div><dt><code>AggregateError</code></dt><dd>Special error holding <code>.errors</code> array, thrown by <code>Promise.any</code> when <em>every</em> input rejects.</dd></div><div><dt>Order preservation</dt><dd>Results array matches the <b>input order</b>, NOT the order in which promises finished.</dd></div><div><dt><code>Promise.resolve(x)</code></dt><dd>Safely wraps plain non-promise values (like <code>42</code> or <code>'hi'</code>) into a resolved promise.</dd></div><div><dt>Iterable</dt><dd>Any collection workable with <code>for...of</code> — Arrays, Sets, generators, etc. (not just Arrays!).</dd></div><div><dt>Short-circuit</dt><dd>Returning/rejecting as soon as the outcome is decided, ignoring later settlements.</dd></div><div><dt><code>AbortSignal</code></dt><dd>Cancellation token needed if you actually want to stop sibling HTTP requests when <code>Promise.all</code> fails.</dd></div><div><dt>Unhandled rejection</dt><dd>A rejected promise nobody attached a <code>.catch()</code> handler to — crashes Node or logs warnings.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Ordering four courses for a dinner table</h4><p>Imagine four friends ordering dishes from different stalls.</p>
+    <ul><li><b><code>Promise.all</code></b> is refusing to eat until <b>all 4</b> arrive — and calling the dinner off the instant <em>one</em> stall runs out.</li><li><b><code>Promise.allSettled</code></b> is waiting patiently for all 4 stalls and writing down 'got it' or 'sold out' for every friend.</li><li><b><code>Promise.race</code></b> is taking the <b>very first</b> stall response — whether it's food or 'we're closed'.</li><li><b><code>Promise.any</code></b> is taking the <b>very first edible dish</b> — ignoring 'we're closed' unless <em>all 4</em> stalls are closed!</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Convert iterable items with <code>Promise.resolve</code><small>handles plain values</small></div><div><b>2</b> Handle empty input <code>[]</code> → resolve <code>[]</code><small>no hang!</small></div><div><b>3</b> Store value at original index <code>i</code><small>keeps input order</small></div><div><b>4</b> Track <code>remaining</code> count down to <code>0</code><small>not <code>results.length</code>!</small></div><div><b>5</b> Reject immediately on first error<small>fail-fast</small></div></div>
+    <figcaption>Never check <code>results.length === items.length</code>! Setting <code>results[5] = 'x'</code> makes <code>results.length</code> equal <code>6</code> immediately with empty holes at <code>0..4</code>. Always count with a dedicated <code>remaining</code> counter.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>All four built-in Promise combinators run their inputs <b>concurrently</b> (they don't start promises — the promises are already running by the time you pass them in!) and differ purely in <b>when they settle</b> and <b>how they handle failures</b>.</p><p>When implementing <code>promiseAll</code>, four edge cases decide whether you pass the coding round: (1) wrapping every item in <code>Promise.resolve(item)</code> so plain values like <code>42</code> work, (2) resolving <code>[]</code> immediately when empty, (3) storing results by <b>index</b> (<code>results[i] = val</code>) with a separate <code>remaining</code> counter so fast item #2 doesn't finish early or scramble order, and (4) calling <code>reject</code> on the very first failure.</p><p>One subtle production caveat: when <code>Promise.all</code> rejects early, <b>it does NOT cancel the other in-flight <code>fetch</code> calls</b>. Pass a shared <code>AbortController</code> signal if you want wasted network work aborted.</p><h3>Step 1: Pick <code>all</code> vs <code>allSettled</code></h3>
+      <p><b>What:</b> Use <code>Promise.all</code> when every result is strictly required (missing one means the page cannot render). Use <code>Promise.allSettled</code> when partial results are useful (independent dashboard widgets). <b>Why:</b> With <code>allSettled</code>, the returned promise <b>never rejects</b> — inspect <code>{ status: 'fulfilled', value }</code> vs <code>{ status: 'rejected', reason }</code>.</p>
+      
+  
+  
+  
+  <h3>Step 2: Pick <code>race</code> vs <code>any</code></h3>
+      <p><b>What:</b> Use <code>Promise.race</code> when you care about the very first settlement (win <em>or</em> fail — e.g. racing a request against a timeout rejection). Use <code>Promise.any</code> when you want the first <em>success</em> (fastest mirror/CDN), throwing <code>AggregateError</code> only if <em>all</em> reject. <b>Why:</b> Note what each does on an empty array <code>[]</code>: <code>race([])</code> stays <b>pending forever</b>, <code>any([])</code> rejects with <code>AggregateError</code>, <code>all([])</code> &amp; <code>allSettled([])</code> resolve to <code>[]</code>!</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Promise.all([])</b><br><strong>Resolves <code>[]</code></strong><small>Vacuously all succeeded.</small></div><div><b>Promise.allSettled([])</b><br><strong>Resolves <code>[]</code></strong><small>All zero finished.</small></div><div><b>Promise.race([])</b><br><strong>Pending forever!</strong><small>No competitor ever finishes.</small></div><div><b>Promise.any([])</b><br><strong>Rejects AggregateError</strong><small>Zero fulfilled promises.</small></div></div><figcaption>Knowing the empty-array behaviour of all 4 combinators is a favourite senior interview bonus!</figcaption></figure>
+  <h4>All 4 combinators at a glance</h4><div class="scroll" tabindex="0" role="region" aria-label="All 4 combinators at a glance"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">Resolves when</th><th scope="col">Rejects when</th><th scope="col">Empty <code>[]</code></th></tr></thead>
+  <tbody><tr><th scope="row"><code>Promise.all</code></th><td>All fulfill → array of values</td><td>First rejects (fail-fast)</td><td>Resolves <code>[]</code></td></tr><tr><th scope="row"><code>Promise.allSettled</code></th><td>All settle → <code>{status, value|reason}[]</code></td><td>Never</td><td>Resolves <code>[]</code></td></tr><tr><th scope="row"><code>Promise.race</code></th><td>First settles fulfilled</td><td>First settles rejected</td><td><b>Pending forever</b></td></tr><tr><th scope="row"><code>Promise.any</code></th><td>First fulfills → single value</td><td>All reject → <code>AggregateError</code></td><td>Rejects <code>AggregateError</code></td></tr></tbody></table></div>
+  <p>Memory hook: <b><code>all</code></b> = AND, <b><code>any</code></b> = OR, <b><code>race</code></b> = first to finish either way, <b><code>allSettled</code></b> = full report card.</p><h3>Step 3: Accept any iterable &amp; handle <code>[]</code></h3>
+      <p><b>What:</b> Convert input via <code>const list = Array.from(iterable);</code> and immediately <code>if (list.length === 0) return resolve([]);</code>. <b>Why:</b> Forgetting the empty-input check leaves <code>promiseAll([])</code> hanging pending forever.</p>
+      
+  
+  
+  
+  <h3>Step 4: Wrap each entry in <code>Promise.resolve()</code></h3>
+      <p><b>What:</b> Inside the loop, call <code>Promise.resolve(list[i]).then(...)</code> instead of <code>list[i].then(...)</code>. <b>Why:</b> Allows mixing plain primitives like <code>promiseAll([1, Promise.resolve(2), 3])</code> seamlessly.</p>
+      
+  
+  
+  
+  <h3>Step 5: Preserve input order with <code>results[i]</code> + <code>remaining</code></h3>
+      <p><b>What:</b> Write <code>results[i] = value; if (--remaining === 0) resolve(results);</code>. <b>Why:</b> Prevents sparse-array length bugs when index <code>2</code> resolves before index <code>0</code>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Prove why <code>results.length === list.length</code> is a bug!</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> results = [];
+results[<span class="n">2</span>] = <span class="s">'fast last item'</span>;
+console.<span class="f">log</span>(<span class="s">'length:'</span>, results.length, <span class="s">'has index 0?'</span>, <span class="n">0</span> <span class="k">in</span> results);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">length: 3 has index 0? false</pre><p><code>length</code> jumped to <code>3</code> even though items <code>0</code> and <code>1</code> never resolved — always use a <code>remaining</code> counter!</p></div>
+  <h3>Step 6: Reject fail-fast (and remember settle-once)</h3>
+      <p><b>What:</b> Pass <code>reject</code> as the rejection handler on every <code>.then(..., reject)</code>. Because a Promise can settle <b>only once</b>, the first rejection wins and later settlements are ignored automatically. <b>Why:</b> Watch out: if you catch rejections inside <code>Promise.all</code>, none of the others are cancelled unless you call <code>controller.abort()</code>.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> If your <code>promiseAll</code> wraps 5 <code>fetch</code> calls and #1 fails with <code>401</code>, abort the other 4 with an <code>AbortController</code> to save bandwidth and server load.</p><div class="card"><p><b>What this gives you:</b> Exact combinator selection prevents lost partial UI, hanging empty arrays and silent unhandled rejections.</p><p><b>What it does not:</b> <code>Promise.all</code> and <code>Promise.race</code> do <b>not</b> abort losing/remaining network requests when they settle.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Abort sibling requests on fail-fast</h3><p>Always attach a shared <b><code>AbortController</code></b> when cancelling sibling calls matters — native <code>Promise.all</code> and <code>Promise.race</code> reject early without stopping the losing requests.</p><h3>Bound concurrency instead of firing 500</h3><p>Remember <b>creating promises already starts the work</b>. Calling <code>const p1 = fetch('/a'); const p2 = fetch('/b');</code> starts both in parallel <em>even before</em> <code>Promise.all([p1, p2])</code> is invoked. For large lists (500 IDs), use a bounded concurrency pool (<code>mapLimit</code>) instead of firing all 500 at once!</p><h3>Interview checklist for coding <code>promiseAll</code></h3><ul><li><b>Handle <code>[]</code> immediately.</b> Prevents hanging forever.</li><li><b>Wrap items with <code>Promise.resolve(item)</code>.</b> Handles plain numbers/strings/objects.</li><li><b>Use <code>results[i] = val</code> + <code>remaining</code> counter.</b> Preserves order and avoids sparse-array length bug.</li><li><b>Support any iterable safely.</b> Loop with <code>for...of</code> inside <code>try/catch</code> (calling <code>reject(err)</code> if iterator throws).</li></ul><h3>Avoid detached-rejection timing</h3><p>In Node/browsers, if a promise rejects <em>before</em> you pass it into <code>Promise.all</code> (for example after an unrelated <code>await</code>), it can trigger a temporary <b>unhandledRejection</b> event. Pass promises into <code>Promise.all</code> immediately in the same synchronous turn.</p><h3>Handle throwing iterables safely</h3><p>When implementing <code>promiseAll</code> on an interview whiteboard, mention <b>iterable input</b> (<code>Array.from</code> or <code>for...of</code> with <code>try/catch</code> around iteration so a throwing generator rejects the returned promise instead of throwing synchronously!).</p>
+  <h4>Bugs in hand-rolled <code>promiseAll</code> implementations</h4><div class="scroll" tabindex="0" role="region" aria-label="Bugs in hand-rolled promiseAll implementations"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Test case that fails</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Forgot empty check</th><td><code>promiseAll([])</code> hangs forever</td><td><code>if (list.length === 0) return resolve([]);</code></td></tr><tr><th scope="row">Used <code>results.push(v)</code></th><td>Slow item 0 comes <em>after</em> fast item 1</td><td>Assign <code>results[i] = v</code></td></tr><tr><th scope="row">Checked <code>results.length === n</code></th><td>Fast last item resolves early with holes</td><td>Track separate <code>remaining = list.length</code></td></tr><tr><th scope="row">Called <code>item.then(...)</code> directly</th><td><code>promiseAll([1, 2])</code> throws TypeError</td><td>Wrap with <code>Promise.resolve(item)</code></td></tr><tr><th scope="row">Assumed Array input only</th><td><code>promiseAll(new Set([1, 2]))</code> fails</td><td>Use <code>for...of</code> / <code>Array.from</code> inside <code>try/catch</code></td></tr></tbody></table></div>
+  <p>Testing all 5 rows above takes 20 seconds in your head and guarantees an interview-proof implementation.</p>
+  
+  <h3>Implementing <code>promiseAllSettled</code> in 5 lines</h3><ul><li><b>Map into fulfilled/rejected objects.</b> Run <code>promiseAll</code> over <code>list.map(x =&gt; Promise.resolve(x).then(value =&gt; ({ status: 'fulfilled', value }), reason =&gt; ({ status: 'rejected', reason })))</code>!</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify with 5 tests:</b> normal order preservation, out-of-order resolution (slow index 0, fast index 1), fail-fast rejection, plain values, empty array <code>[]</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">promiseAll</span>(iterable) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">let</span> list;
+    <span class="k">try</span> { list = Array.<span class="k">from</span>(iterable); } <span class="k">catch</span> (e) { <span class="k">return</span> <span class="f">reject</span>(e); }
+    <span class="k">if</span> (!list.length) <span class="k">return</span> <span class="f">resolve</span>([]);
+    <span class="k">const</span> out = <span class="k">new</span> <span class="f">Array</span>(list.length);
+    <span class="k">let</span> left = list.length;
+    list.<span class="f">forEach</span>((item, i) =&gt; {
+      Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(v =&gt; {
+        out[i] = v;
+        <span class="k">if</span> (--left === <span class="n">0</span>) <span class="f">resolve</span>(out);
+      }, reject);
+    });
+  });
+}
+<span class="f">promiseAll</span>([<span class="n">1</span>, Promise.<span class="f">resolve</span>(<span class="n">2</span>), <span class="n">3</span>]).<span class="f">then</span>(console.log);</code></pre></div><p><b>You should see:</b> <code>[ 1, 2, 3 ]</code> — handles iterables, empty arrays, plain values, order preservation and fail-fast.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers pick the right combinator instantly (including empty-array quirks), avoid the sparse-array length bug in <code>promiseAll</code>, wrap throwing iterables cleanly, remember <code>Promise.all</code> doesn't cancel sibling requests, and avoid detached unhandled rejections.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all" target="_blank" rel="noopener noreferrer">MDN: <code>Promise.all()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled" target="_blank" rel="noopener noreferrer">MDN: <code>Promise.allSettled()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any" target="_blank" rel="noopener noreferrer">MDN: <code>Promise.any()</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study <code>promiseAll</code> first, then see how <code>promiseAllSettled</code> reuses it cleanly.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: spec-friendly promiseAll implementation</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">promiseAll</span>(iterable) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">let</span> items;
+    <span class="k">try</span> {
+      items = Array.<span class="k">from</span>(iterable);
+    } <span class="k">catch</span> (err) {
+      <span class="k">return</span> <span class="f">reject</span>(err);
+    }
+    <span class="k">if</span> (items.length === <span class="n">0</span>) <span class="k">return</span> <span class="f">resolve</span>([]);
+
+    <span class="k">const</span> results = <span class="k">new</span> <span class="f">Array</span>(items.length);
+    <span class="k">let</span> remaining = items.length;
+
+    items.<span class="f">forEach</span>((item, index) =&gt; {
+      Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(
+        value =&gt; {
+          results[index] = value;
+          <span class="k">if</span> (--remaining === <span class="n">0</span>) <span class="f">resolve</span>(results);
+        },
+        reject <span class="c">// fail-fast on very first rejection</span>
+      );
+    });
+  });
+}
+
+<span class="c">// Self-check: out-of-order resolution + mixed plain value</span>
+<span class="k">const</span> delay = (ms, val) =&gt; <span class="k">new</span> <span class="f">Promise</span>(r =&gt; <span class="f">setTimeout</span>(() =&gt; <span class="f">r</span>(val), ms));
+<span class="f">promiseAll</span>([<span class="f">delay</span>(<span class="n">30</span>, <span class="s">'first'</span>), <span class="s">'sync-second'</span>, <span class="f">delay</span>(<span class="n">5</span>, <span class="s">'third'</span>)]).<span class="f">then</span>(console.log);
+<span class="f">promiseAll</span>([]).<span class="f">then</span>(r =&gt; console.<span class="f">log</span>(<span class="s">'empty:'</span>, r));</code></pre></div>
+    
+    <div class="notes"><p><code>Array.from(iterable)</code> inside <code>try/catch</code> supports Sets/generators and rejects cleanly if iteration throws.</p><p>Empty input resolves <code>[]</code> right away instead of hanging forever.</p><p><code>Promise.resolve(item)</code> handles plain values like <code>'sync-second'</code> alongside promises.</p><p><code>results[index] = value</code> keeps input order even though <code>'third'</code> finishes before <code>'first'</code>.</p><p>Passing <code>reject</code> directly implements fail-fast rejection (and promises settle strictly once).</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: reuse promiseAll to implement promiseAllSettled</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">promiseAllSettled</span>(iterable) {
+  <span class="k">const</span> wrapped = Array.<span class="k">from</span>(iterable, item =&gt;
+    Promise.<span class="f">resolve</span>(item).<span class="f">then</span>(
+      value =&gt; ({ status: <span class="s">'fulfilled'</span>, value }),
+      reason =&gt; ({ status: <span class="s">'rejected'</span>, reason })
+    )
+  );
+  <span class="k">return</span> <span class="f">promiseAll</span>(wrapped);
+}</code></pre></div>
+    <p class="muted">This block needs the one above it.</p>
+    <div class="notes"><p>Every wrapped promise always fulfills with <code>{ status, value | reason }</code>, so <code>promiseAll</code> never fails fast and preserves exact order.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/promise-combinators">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix the sparse-array bug</h4><p><b>Task:</b> In <code>promiseAll</code>, why does <code>results[i] = val; if (results.length === items.length) resolve(results);</code> fail?</p>
+      <details><summary>Show a hint</summary><p>What is <code>[undefined, undefined, 'x'].length</code>?</p></details><details><summary>Show the answer</summary><p>If the last item finishes first, <code>results.length</code> immediately jumps to <code>items.length</code> with empty holes! Track a separate <code>remaining</code> counter.</p></details></div><div class="exercise"><h4>Exercise 2: Predict empty array results</h4><p><b>Task:</b> What do <code>Promise.all([])</code>, <code>Promise.race([])</code> and <code>Promise.any([])</code> each do?</p>
+      <details><summary>Show a hint</summary><p>One resolves, one hangs, one rejects.</p></details><details><summary>Show the answer</summary><p><code>all([])</code> resolves <code>[]</code>; <code>race([])</code> stays <b>pending forever</b>; <code>any([])</code> rejects with <code>AggregateError</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Pick the fastest working mirror</h4><p><b>Task:</b> You fetch a config from 3 CDN mirrors and want the <em>first one that succeeds</em> (ignoring 1 failed mirror). Which combinator?</p>
+      <details><summary>Show a hint</summary><p>First <em>fulfilled</em>, not first settled.</p></details><details><summary>Show the answer</summary><p><code>Promise.any</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.all</code> returns results in completion order.</p><p><b>Reality:</b> It always returns results in the exact <b>input order</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.all</code> cancels the remaining HTTP requests when one rejects.</p><p><b>Reality:</b> It only rejects early; sibling requests keep running unless aborted via <code>AbortController</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.race([])</code> resolves to <code>undefined</code>.</p><p><b>Reality:</b> It stays <b>pending forever</b> because nothing ever settles.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.all</code> only accepts arrays of Promises.</p><p><b>Reality:</b> It accepts any <em>iterable</em>, including Sets, and mixes plain non-promise values cleanly.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Promise.race</code> returns the first <em>fulfilled</em> promise.</p><p><b>Reality:</b> It returns the first <em>settled</em> (win or fail). <code>Promise.any</code> waits for the first success.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>results.push(v)</code> inside <code>promiseAll</code>, scrambling output order.</li><li>Checking <code>results.length === items.length</code> instead of a <code>remaining</code> counter.</li><li>Forgetting to wrap items with <code>Promise.resolve(item)</code>.</li><li>Using <code>Promise.all</code> on 500 unthrottled requests instead of batching/limiting concurrency.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>All four combinators run concurrently and differ in how they settle. Promise.all resolves with results in input order when all succeed, and rejects fast on the first error. Promise.allSettled waits for everything and never rejects, returning status objects for each item. Promise.race settles with whichever finishes first win or lose, while Promise.any resolves with the first success and throws AggregateError only if all fail. When implementing promiseAll I handle any iterable inside try/catch, resolve empty input immediately, wrap items in Promise.resolve, store by index with a separate remaining counter, and pass reject for fail-fast.</p><p>I also call out two production subtleties: empty arrays hang forever in Promise.race and reject in Promise.any, and failing fast in Promise.all does not cancel sibling network requests — you need a shared AbortController signal for true cancellation, plus concurrency limits on large batches.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why can't <code>promiseAll</code> check <code>results.length === items.length</code>?</summary><p>Assigning <code>results[lastIndex] = val</code> jumps <code>.length</code> to <code>items.length</code> immediately, resolving early with sparse empty holes.</p></details><details><summary>What does <code>Promise.any([Promise.reject(1), Promise.reject(2)])</code> reject with?</summary><p>An <code>AggregateError</code> whose <code>.errors</code> array is <code>[1, 2]</code>.</p></details><details><summary>What happens to other fetches when <code>Promise.all</code> rejects?</summary><p>They keep running in the background unless cancelled with an <code>AbortController</code> signal.</p></details><details><summary>How do you write <code>promiseAllSettled</code> cleanly?</summary><p>Map each item to <code>Promise.resolve(item).then(v =&gt; ({status:'fulfilled', value:v}), r =&gt; ({status:'rejected', reason:r}))</code> and pass to <code>promiseAll</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> In what order does <code>Promise.all</code> return its results?</summary><h4>Answer</h4><p>Always in the <b>input order</b>, regardless of which finished first.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which combinator stays pending forever on an empty array <code>[]</code>?</summary><h4>Answer</h4><p><code>Promise.race([])</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which combinator resolves with the first <em>fulfilled</em> promise?</summary><h4>Answer</h4><p><code>Promise.any</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why wrap items with <code>Promise.resolve(item)</code> in <code>promiseAll</code>?</summary><h4>Answer</h4><p>So plain non-promise values like <code>42</code> or <code>'hi'</code> work without throwing.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What error type does <code>Promise.any</code> throw when all promises reject?</summary><h4>Answer</h4><p><code>AggregateError</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Does <code>Promise.allSettled</code> ever reject?</summary><h4>Answer</h4><p>No (unless the iterable itself throws during iteration).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>all</code> = all fulfill (fail-fast); <code>allSettled</code> = wait all (report); <code>race</code> = first settled; <code>any</code> = first success.</li><li><code>promiseAll</code>: handle iterables, <code>[]</code> → <code>[]</code>, <code>Promise.resolve</code>, <code>out[i]</code>, separate <code>remaining</code> counter.</li><li>Empty <code>[]</code>: <code>race</code> hangs forever; <code>any</code> throws <code>AggregateError</code>; <code>all</code>/<code>allSettled</code> resolve <code>[]</code>.</li><li><code>Promise.all</code> does <b>not</b> abort sibling requests — pass a shared <code>AbortSignal</code>.</li><li>Results always keep input order, never completion order.</li><li>Pass promises into combinators immediately to avoid temporary unhandled-rejection warnings.</li></ul><p><b>The one rule to remember:</b> Pick the combinator that matches your failure policy — and never check <code>results.length</code> when writing <code>promiseAll</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../js/async-await-waterfalls.html">async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/promise-combinators">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/event-loop.html"><small>Previous</small>What is the event loop?</a><a class="next" href="../js/async-await-waterfalls.html"><small>Next</small>async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

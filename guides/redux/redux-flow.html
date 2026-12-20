@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How does data flow in Redux? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/redux-flow">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/redux">Redux &amp; React Router</a></li><li aria-current="page">redux-flow</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">redux-flow</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/reducers">reducers</a><a class="tag chip concept-chip" href="../../index.html#/tag/immutability">immutability</a></p>
+  <h1>How does data flow in Redux?</h1>
+  <p class="lede">You will be able to follow one button click all the way through Redux, name each part it passes through, explain why reducers must be pure, and say when Redux is worth using.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Walk me through what happens when a user clicks 'Add to cart'.</li><li>What is a reducer, and why must it be pure?</li><li>Why can't a component change the store directly?</li><li>When would you not use Redux?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants the loop in the right order, the reason it goes in only one direction, and proof that you would not use Redux for everything.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>State</dt><dd>The data your app remembers, such as the items in the cart.</dd></div><div><dt>Store</dt><dd>The single object that holds the Redux state.</dd></div><div><dt>Action</dt><dd>A plain object describing what happened, such as <code>{ type: 'cart/added', payload: 'p1' }</code>.</dd></div><div><dt>Dispatch</dt><dd>Sending an action to the store.</dd></div><div><dt>Reducer</dt><dd>A function that takes the current state and an action, and returns the next state.</dd></div><div><dt>Pure function</dt><dd>A function that gives the same output for the same input and changes nothing outside itself.</dd></div><div><dt>Immutable update</dt><dd>Making a new object with the change instead of editing the old one.</dd></div><div><dt>Selector</dt><dd>A function that reads a piece of state, such as <code>state =&gt; state.cart.items</code>.</dd></div><div><dt>Subscribe</dt><dd>Asking the store to tell you when the state changes.</dd></div><div><dt>One-way data flow</dt><dd>Data moves in one loop: screen, action, reducer, store, screen.</dd></div><div><dt>Payload</dt><dd>The extra data an action carries, such as the product id.</dd></div><div><dt>Provider</dt><dd>The React component that makes the store available to every component inside it.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A bank counter</h4><p>You cannot walk into the vault and move money yourself. You fill in a slip, the clerk follows fixed rules, writes a new balance, and everyone who looks at the account sees the new number.</p>
+    <ul><li><b>The slip</b> An action: what you want, written down.</li><li><b>Handing it over</b> Dispatch.</li><li><b>The clerk with fixed rules</b> The reducer.</li><li><b>The account book</b> The store.</li><li><b>Reading your balance</b> A selector.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> The user clicks, and the component dispatches an action<small>click</small></div><div><b>2</b> The store passes the current state and the action to the reducer<small>action</small></div><div><b>3</b> The reducer returns a new state<small>reducer</small></div><div><b>4</b> The store saves it and tells subscribers<small>store</small></div><div><b>5</b> Components whose selected data changed render again<small>selector</small></div></div>
+    <figcaption>The screen never edits the state. It sends a message (action), one function (reducer) works out the next state, the store keeps it, and the screen reads it again.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Redux is a small library that keeps shared state in one place, called the store. The idea is that the state can only change in one way: you send the store an action, a plain object that says what happened. 'An item was added' is an action. 'Set the number to 3' is usually a weaker one, because it does not tell you why.</p><p>The store gives the action and the current state to a reducer. The reducer returns the next state. It must be pure: no network calls, no random numbers, no editing of the old state. That rule is what makes Redux predictable. If you know the starting state and the list of actions, you can always work out the final state. Tools such as Redux DevTools use this to show each step and even go back in time.</p><p>React components read state with a selector through <code>useSelector</code>, and send actions with <code>useDispatch</code>. When the store changes, each component's selector runs again, and only components whose selected value changed will render. Redux is useful when many distant parts of the app share state that changes in many ways. For a form or an open menu, <code>useState</code> is enough. For data from a server, a data-fetching tool is usually a better fit.</p><h3>Step 1: Describe the state</h3>
+      <p><b>What:</b> Write the starting state as a plain object: <code>{ items: {} }</code>. <b>Why:</b> Deciding the shape first makes the rest simple.</p>
+      
+  
+  
+  
+  <h3>Step 2: Name what can happen</h3>
+      <p><b>What:</b> List events such as <code>cart/added</code> and <code>cart/removed</code>. <b>Why:</b> Actions named after events are easier to understand in a log.</p>
+      
+  
+  
+  
+  <h3>Step 3: Write the reducer</h3>
+      <p><b>What:</b> For each action return a new state. For an unknown action, return the state you were given. <b>Why:</b> Returning the same object tells Redux that nothing changed.</p>
+      
+  
+  
+  
+  <figure class="card seq diagram" style="--lanes:3">
+  <div class="row lanes"><b>Component</b><b>Store</b><b>Reducer</b></div>
+  <div class="group">Change</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Component to Store:</span> dispatch: item added</div></div>
+    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Store to Reducer:</span> Old state + action</div></div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Reducer to Store:</span> New state</div></div><div class="group">Update</div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Store to Component:</span> Your value changed</div></div><figcaption>The component never talks to the reducer. Everything goes through the store, which is why one log can show every change.</figcaption></figure><div class="block try code callout callout-tip"><h4>Try it now</h4><p>A reducer must return a new object. Editing the old one hides the change:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> bad = (state) =&gt; { state.count++; <span class="k">return</span> state; };
+<span class="k">const</span> good = (state) =&gt; ({ ...state, count: state.count + <span class="n">1</span> });
+<span class="k">const</span> a = { count: <span class="n">0</span> };
+console.<span class="f">log</span>(<span class="s">'edited, looks changed?'</span>, <span class="f">bad</span>(a) !== a);
+<span class="k">const</span> b = { count: <span class="n">0</span> };
+console.<span class="f">log</span>(<span class="s">'copied, looks changed?'</span>, <span class="f">good</span>(b) !== b);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">edited, looks changed? false
+copied, looks changed? true</pre><p>Redux and React compare object identity. An edited object is still the same object, so the screen may not update.</p></div>
+  <h3>Step 4: Create the store</h3>
+      <p><b>What:</b> Pass the reducer to the store and wrap the app in <code>Provider</code>. <b>Why:</b> There is one store, so there is one source of truth.</p>
+      
+  
+  
+  
+  <h3>Step 5: Read with selectors</h3>
+      <p><b>What:</b> Use <code>useSelector(state =&gt; state.cart.items)</code> and select only what the component needs. <b>Why:</b> Selecting less means rendering less.</p>
+      
+  
+  
+  
+  <h3>Step 6: Send actions</h3>
+      <p><b>What:</b> Use <code>dispatch(added('p1'))</code> in event handlers. <b>Why:</b> The component says what happened. It does not decide how the state changes.</p>
+      
+  
+  
+  
+  <h4>Where should this state live?</h4><div class="scroll" tabindex="0" role="region" aria-label="Where should this state live?"><table>
+  <thead><tr><th scope="col">State</th><th scope="col">Good home</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Is this menu open?</th><td><code>useState</code></td><td>Only one component cares</td></tr><tr><th scope="row">Products from an API</th><td>RTK Query or TanStack Query</td><td>It needs caching and refetching</td></tr><tr><th scope="row">Filters in a product list</th><td>The URL</td><td>People can share or bookmark it</td></tr><tr><th scope="row">A cart or editor used across the app</th><td>Redux</td><td>Many distant parts change it in many ways</td></tr></tbody></table></div>
+  <p>Start with the simplest home. Move state only when you feel a real problem.</p><div class="card"><p><b>What this gives you:</b> Every change is visible as a named action, so bugs are easier to repeat and explain.</p><p><b>What it does not:</b> Redux does not fetch data, and it does not make an app faster by itself. It also adds extra steps to every change.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Actions as events</h3><p>Once you're comfortable with the loop, design actions as events ('order/submitted'), so several slices of state can react to the same action.</p><h3>Keeping server data elsewhere</h3><p>Keep server data out of hand-written reducers. A cache tool already solves loading, errors and refetching.</p><h3>Team rules for shared state</h3><p>Agree on team rules: which state belongs in Redux, how files are arranged by feature, and that selectors are the only way to read state.</p><h3>One store per request on the server</h3><p>With server rendering, create a new store for each request, so one user's state never reaches another user.</p><h3>Say the loop out loud</h3><ul><li><b>Out.</b> Click, action, dispatch.</li><li><b>Work.</b> Reducer returns the next state.</li><li><b>Back.</b> Store notifies, selector reads, screen updates.</li></ul>
+  <h4>Common Redux problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Common Redux problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The screen does not update</th><td>The reducer edited the old state</td><td>Return a new object, or use Redux Toolkit</td></tr><tr><th scope="row">Everything renders on every action</th><td>A selector returns a new object each time</td><td>Select smaller values or memoise the selector</td></tr><tr><th scope="row">A reducer gives different results</th><td>It uses the current time or random ids</td><td>Create those before dispatching</td></tr><tr><th scope="row">Too much code for small features</th><td>Local state was put in Redux</td><td>Move it back to <code>useState</code></td></tr></tbody></table></div>
+  <p>Most Redux bugs come from breaking the 'pure function' rule.</p>
+  
+  <h3>Rules to remember</h3><ul><li><b>One store.</b> One place to look for shared state.</li><li><b>Read-only state.</b> Only actions can lead to a change.</li><li><b>Pure reducers.</b> Same input, same output, no side effects.</li></ul>
+  <h3>What to measure</h3><ul><li>Use Redux DevTools to see each action and what it changed.</li><li>Use React Profiler to see which components rendered.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> actions = [{ <span class="k">type</span>: <span class="s">'add'</span> }, { <span class="k">type</span>: <span class="s">'add'</span> }, { <span class="k">type</span>: <span class="s">'remove'</span> }];
+<span class="k">const</span> reducer = (n, a) =&gt; (a.<span class="k">type</span> === <span class="s">'add'</span> ? n + <span class="n">1</span> : a.<span class="k">type</span> === <span class="s">'remove'</span> ? n - <span class="n">1</span> : n);
+console.<span class="f">log</span>(<span class="s">'replayed state:'</span>, actions.<span class="f">reduce</span>(reducer, <span class="n">0</span>));</code></pre></div><p><b>You should see:</b> <code>replayed state: 1</code>. Replaying the same actions always gives the same state. This is how time travel works.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer follows one click through action, reducer, store and selector, explains purity and immutable updates, and gives examples of state that should not be in Redux.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://redux.js.org/tutorials/essentials/part-1-overview-concepts" target="_blank" rel="noopener noreferrer">Redux: Application Data Flow</a></li><li><a href="https://redux.js.org/understanding/thinking-in-redux/three-principles" target="_blank" rel="noopener noreferrer">Redux: Three Principles</a></li><li><a href="https://redux.js.org/faq/general" target="_blank" rel="noopener noreferrer">Redux FAQ: When should I use Redux?</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Follow three actions through the loop:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: A 12-line Redux store and a cart reducer</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// A tiny Redux, to show that there is no magic</span>
+<span class="k">function</span> <span class="f">createStore</span>(reducer, state) {
+  <span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">return</span> {
+    getState: () =&gt; state,
+    <span class="f">subscribe</span>(fn) { listeners.<span class="f">add</span>(fn); <span class="k">return</span> () =&gt; listeners.<span class="k">delete</span>(fn); },
+    <span class="f">dispatch</span>(action) {
+      state = <span class="f">reducer</span>(state, action);   <span class="c">// the only line that changes the state</span>
+      listeners.<span class="f">forEach</span>((fn) =&gt; <span class="f">fn</span>());  <span class="c">// tell everyone who is listening</span>
+      <span class="k">return</span> action;
+    },
+  };
+}
+
+<span class="c">// The reducer: current state + what happened = next state</span>
+<span class="k">function</span> <span class="f">cart</span>(state = { items: {} }, action) {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'cart/added'</span>: {
+      <span class="k">const</span> id = action.payload;
+      <span class="k">return</span> { ...state, items: { ...state.items, [id]: (state.items[id] ?? <span class="n">0</span>) + <span class="n">1</span> } };
+    }
+    <span class="k">case</span> <span class="s">'cart/removed'</span>: {
+      <span class="k">const</span> { [action.payload]: gone, ...rest } = state.items;
+      <span class="k">return</span> { ...state, items: rest };
+    }
+    <span class="k">default</span>:
+      <span class="k">return</span> state;                     <span class="c">// unknown action: nothing changed</span>
+  }
+}
+
+<span class="k">const</span> store = <span class="f">createStore</span>(cart, { items: {} });
+store.<span class="f">subscribe</span>(() =&gt; console.<span class="f">log</span>(store.<span class="f">getState</span>().items));
+store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/added'</span>, payload: <span class="s">'laptop'</span> });
+store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/added'</span>, payload: <span class="s">'laptop'</span> });
+store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/removed'</span>, payload: <span class="s">'laptop'</span> });</code></pre></div>
+    
+    <div class="notes"><p><code>createStore</code> keeps the state in a closure, so nobody outside can edit it directly.</p><p><code>dispatch</code> is the only way in. It asks the reducer for the next state and then notifies listeners.</p><p>The reducer copies the objects it changes and returns the original state for unknown actions.</p><p><code>subscribe</code> returns a function that stops listening, which is what React needs for cleanup.</p><p>The three dispatches log one laptop, two laptops, and then an empty cart.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: State after each action</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cart = (state, action) =&gt;
+  action.<span class="k">type</span> === <span class="s">'added'</span> ? { ...state, count: state.count + <span class="n">1</span> }
+  : action.<span class="k">type</span> === <span class="s">'cleared'</span> ? { ...state, count: <span class="n">0</span> }
+  : state;
+<span class="k">let</span> state = { count: <span class="n">0</span> };
+<span class="k">for</span> (<span class="k">const</span> <span class="k">type</span> <span class="k">of</span> [<span class="s">'added'</span>, <span class="s">'added'</span>, <span class="s">'cleared'</span>, <span class="s">'unknown'</span>]) {
+  <span class="k">const</span> next = <span class="f">cart</span>(state, { <span class="k">type</span> });
+  console.<span class="f">log</span>(<span class="k">type</span> + <span class="s">':'</span>, next.count, next === state ? <span class="s">'(same object)'</span> : <span class="s">'(new object)'</span>);
+  state = next;
+}</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>added: 1 (new object)
+added: 2 (new object)
+cleared: 0 (new object)
+unknown: 0 (same object)</samp></pre>
+    <div class="notes"><p>For the unknown action the same object comes back, so nothing needs to render.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: The same loop in a React component</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useDispatch, useSelector } <span class="k">from</span> <span class="s">'react-redux'</span>;
+
+<span class="k">function</span> <span class="f">AddButton</span>({ id }) {
+  <span class="k">const</span> count = <span class="f">useSelector</span>((state) =&gt; state.cart.items[id] ?? <span class="n">0</span>); <span class="c">// read</span>
+  <span class="k">const</span> dispatch = <span class="f">useDispatch</span>();
+  <span class="k">return</span> (
+    <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'cart/added'</span>, payload: id })}&gt;
+      Add to <span class="f">cart</span> ({count})
+    <span class="t">&lt;/button</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>The component says what happened and reads the result. It never edits the state.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/redux-flow">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Put it in order</h4><p><b>Task:</b> Order these: reducer runs, button clicked, component renders, action dispatched, store saves state.</p>
+      <details><summary>Show a hint</summary><p>Start with the user.</p></details><details><summary>Show the answer</summary><p>Button clicked, action dispatched, reducer runs, store saves state, component renders.</p></details></div><div class="exercise"><h4>Exercise 2: Find the bug</h4><p><b>Task:</b> <code>case 'added': state.items.push(action.payload); return state;</code> Why does the screen not update?</p>
+      <details><summary>Show a hint</summary><p>Is it a new object?</p></details><details><summary>Show the answer</summary><p>The reducer edits the old array and returns the same object. Return <code>{ ...state, items: [...state.items, action.payload] }</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Redux or not?</h4><p><b>Task:</b> A search box value used by one page. Should it be in Redux?</p>
+      <details><summary>Show a hint</summary><p>Who else needs it?</p></details><details><summary>Show the answer</summary><p>No. Use <code>useState</code>, or the URL if people should be able to share the search.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Every React app needs Redux.</p><p><b>Reality:</b> Many apps are fine with local state and a data-fetching library.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Dispatch changes the state by itself.</p><p><b>Reality:</b> Dispatch sends the action. The reducer works out the next state.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Reducers can call an API.</p><p><b>Reality:</b> Reducers must be pure. API calls belong in middleware or a data tool.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Changing the store renders every component.</p><p><b>Reality:</b> Only components whose selected value changed will render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Redux means a lot of boilerplate.</p><p><b>Reality:</b> Redux Toolkit, the recommended way today, removes most of it.</p></div><h3>Mistakes to avoid</h3><ul><li>Editing state inside a reducer.</li><li>Putting every piece of state in Redux.</li><li>Calling <code>Date.now()</code> or <code>Math.random()</code> in a reducer.</li><li>Selecting the whole state in a component.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Redux keeps shared state in a single store, and data moves in one direction. When a user clicks 'Add to cart', the component dispatches an action, a plain object such as cart/added with the product id. The store passes the current state and that action to a reducer, a pure function that returns the next state without editing the old one. The store saves it and notifies subscribers. Each component reads what it needs through a selector, and only those whose selected value changed render again. Because reducers are pure, the same actions always give the same state, which makes bugs easy to repeat and allows time travel in the DevTools. I use Redux when many distant parts of an app share state that changes in many ways. For a menu I use local state, for filters the URL, and for server data a caching tool.</p><p>If you have time, mention that you would write it with Redux Toolkit today.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why must reducers be pure?</summary><p>So the same state and action always give the same result. This makes testing, debugging and replaying possible.</p></details><details><summary>How does React know when to render?</summary><p><code>useSelector</code> subscribes to the store, runs the selector after each action, and renders if the result is a different reference.</p></details><details><summary>How is this different from Context?</summary><p>Context passes a value down the tree, and every consumer renders when it changes. Redux adds selectors, middleware and DevTools.</p></details><details><summary>Where do side effects go?</summary><p>In middleware such as thunks or listeners, or in RTK Query. Never in reducers.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does a reducer receive, and what does it return?</summary><h4>Answer</h4><p>The current state and an action. It returns the next state.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What should a reducer return for an unknown action?</summary><h4>Answer</h4><p>The same state object it received.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is an action?</summary><h4>Answer</h4><p>A plain object that describes what happened, with a <code>type</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why are updates immutable?</summary><h4>Answer</h4><p>A new object lets Redux and React detect the change by comparing references.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which hook reads state from the store?</summary><h4>Answer</h4><p><code>useSelector</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Name one kind of state that usually does not belong in Redux.</summary><h4>Answer</h4><p>A menu being open, form input, or data from a server.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>One loop: action, reducer, store, selector, screen.</li><li>Reducers are pure and return new objects.</li><li>Only components whose selected value changed render.</li><li>Use Redux for shared state with complex changes, not for everything.</li><li>Name actions after events.</li><li>Write it with Redux Toolkit today.</li></ul><p><b>The one rule to remember:</b> Say what happened, let one pure function work out what is next, then read it back.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../redux/redux-toolkit.html">Redux Toolkit: createSlice, Immer and createAsyncThunk</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/redux-selectors.html">Selectors and reselect: memoisation and avoiding needless re-renders</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/redux-flow">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../behavioural/beh-production-incident.html"><small>Previous</small>Tell me about a production incident you led or handled</a><a class="next" href="../redux/redux-toolkit.html"><small>Next</small>Redux Toolkit: createSlice, Immer and createAsyncThunk</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

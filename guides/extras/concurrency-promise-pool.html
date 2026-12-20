@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>A concurrency-limited promise pool (mapLimit) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/concurrency-promise-pool">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">concurrency-promise-pool</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">concurrency-promise-pool</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/promises">promises</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a></p>
+  <h1>A concurrency-limited promise pool (mapLimit)</h1>
+  <p class="lede">You will be able to write a <b>clean, battle-tested <code>mapLimit(items, limit, worker)</code> concurrency pool</b> (same core pattern as <code>p-limit</code> / <code>p-map</code>!) that keeps <b>at most <code>limit</code> tasks running simultaneously</b>, <b>preserves exact input order</b>, <b>handles empty arrays &amp; <code>limit &gt; items.length</code></b>, <b>fails fast on error (stop spawning new work)</b>, and supports <b><code>AbortSignal</code></b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement <code>mapLimit(items, limit, fn)</code> running at most <code>limit</code> async tasks at once and returning results in <b>input order</b>.</li><li>Why is a <b>worker pool</b> dramatically faster than chunking into batches of size <code>limit</code> with <code>Promise.all</code>?</li><li>What happens when <b>one task throws</b> — how do you stop launching the remaining unstarted items?</li><li>How do you handle <code>limit &lt;= 0</code>, <code>items = []</code>, and <code>limit &gt; items.length</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>One of the highest-signal Medium async JS questions. Interviewers watch for <b>one huge trap</b>: <b>batching with <code>Promise.all</code> chunks</b> (wastes capacity waiting on the slowest item in each chunk) versus a <b>true sliding worker pool</b> (the instant any worker finishes, it immediately pulls the next index — <b>saturating <code>limit</code> 100%</b>).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Concurrency pool (<code>mapLimit</code>)</dt><dd>Runs at most <b><code>limit</code></b> async tasks <b>in flight simultaneously</b>, starting the next item the exact instant a slot frees up.</dd></div><div><dt>Naive batch chunking</dt><dd>Splitting 10 items into chunks <code>[0..2]</code>, <code>[3..5]</code> and awaiting each chunk with <code>Promise.all</code> — <b>strands idle workers</b> waiting on one slow item.</dd></div><div><dt>Worker coroutine pattern</dt><dd>Spawning <code>Math.min(limit, items.length)</code> lightweight async loops that all pull from one shared <code>nextIndex++</code> cursor.</dd></div><div><dt>Atomic JS cursor (<code>nextIndex++</code>)</dt><dd>Completely <b>race-free</b> in single-threaded JS. Reading <code>const i = nextIndex++;</code> before <code>await</code> guarantees zero duplicate work.</dd></div><div><dt>Input-order preservation</dt><dd>Storing results at <b><code>results[i] = await fn(items[i], i)</code></b> (never <code>results.push()</code>) so fast items never scramble the output order.</dd></div><div><dt>Fail-fast stop flag</dt><dd>Setting <code>stopped = true</code> inside <code>catch</code> so sibling workers <b>immediately exit their <code>while</code> loop</b> instead of launching remaining unstarted jobs.</dd></div><div><dt>In-flight tasks on error</dt><dd>Passing an internal <b><code>AbortController</code> signal</b> lets a failure abort sibling in-flight fetches too (just like <code>Promise.all</code>, with real cancellation).</dd></div><div><dt><code>Math.min(limit, items.length)</code></dt><dd>Prevents spawning 50 idle workers for a 3-item array.</dd></div><div><dt>Empty input (<code>[]</code>)</dt><dd>Immediately resolves to <code>[]</code> without hanging.</dd></div><div><dt>Invalid <code>limit</code> guard</dt><dd>Throws <code>RangeError</code> if <code>limit &lt; 1</code> or <code>!Number.isInteger(limit)</code> (prevents infinite loops).</dd></div><div><dt><code>mapLimitSettled</code> variant</dt><dd>Never rejects on individual task errors — records <code>{ status: 'fulfilled', value } | { status: 'rejected', reason }</code> at <code>results[i]</code> (great for file uploaders).</dd></div><div><dt>Backpressure</dt><dd>Throttling how much work enters flight simultaneously so browsers (6 conn/host), servers (<code>429</code>), and memory stay healthy.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: 3 bank teller windows serving a line of 20 customers</h4><p>One picture instantly proves why <b>worker pool</b> beats <b>batch chunking</b>.</p>
+    <ul><li><b>Batch chunking (<code>Promise.all</code> chunks)</b> Let 3 people in. 2 finish in 10 s, the 3rd takes 5 min — <b>the other 2 tellers sit idle doing nothing for 4m 50s.</b></li><li><b>Worker pool (<code>mapLimit</code>)</b> The <b>exact second</b> any teller finishes, they call <b><code>Next!</code></b> (<code>nextIndex++</code>) — all 3 windows stay busy nonstop until the whole line is done.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Validate <code>limit &gt;= 1</code>; if <code>items.length === 0</code>, return <code>[]</code><small>sliding pool</small></div><div><b>2</b> Initialize <code>results = new Array(len)</code>, <code>nextIndex = 0</code>, <code>stopped = false</code><small>not batch chunks.</small></div><div><b>3</b> Spawn <b><code>Math.min(limit, items.length)</code></b> async worker loops<small><code>nextIndex++</code> safe</small></div><div><b>4</b> Each loop: <code>while (!stopped &amp;&amp; nextIndex &lt; len)</code>: grab <code>i = nextIndex++</code>, <b><code>results[i] = await fn(items[i], i)</code></b><small><code>results[i]</code> order</small></div><div><b>5</b> <code>Promise.all(workers)</code> -&gt; return <code>results</code> (input order)<small><code>stopped</code> on fail</small></div></div>
+    <figcaption>Spawn <b><code>Math.min(limit, items.length)</code></b> async workers sharing one <b><code>nextIndex++</code></b> cursor, write to <b><code>results[i]</code></b>, and flip <b><code>stopped = true</code></b> on failure — <b>never batch-chunk with sequential <code>Promise.all</code>!</b></figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Firing <code>Promise.all(urls.map(fetch))</code> on 500 URLs slams the server with 500 concurrent requests (causing <code>429</code> rate limits, timeouts, and browser memory spikes). The naive fix — splitting into batches of 5 and awaiting each batch — <b>wastes huge time</b>: one 4-second outlier holds all 4 other idle workers hostage until the entire chunk completes.</p><p>The <b>true sliding concurrency pool (<code>mapLimit</code>)</b> is surprisingly short (~20 lines) and keeps all <code>limit</code> slots <b>100% saturated</b>: spawn <code>Math.min(limit, items.length)</code> async <code>worker()</code> functions. Each worker loops <code>while (!stopped &amp;&amp; nextIndex &lt; items.length)</code>, atomically grabs <b><code>const i = nextIndex++;</code></b> (safe because JS is single-threaded between <code>await</code>s), awaits <code>fn(items[i], i)</code>, and stores <b><code>results[i]</code></b> to preserve input order.</p><p>Always handle failure cleanly: if one worker throws, flip <b><code>stopped = true</code></b> (and optionally abort a shared internal <code>AbortController</code>!) so remaining workers stop pulling <em>new</em> unstarted items immediately. For partial-failure UX (like uploading 20 photos where 1 fails), offer the <b><code>allSettled</code> variant</b> so the other 19 still finish cleanly.</p><h3>Step 1: Validate <code>limit</code> and handle <code>[]</code> immediately</h3>
+      <p><b>What:</b> If <code>limit &lt; 1 || !Number.isFinite(limit)</code> throw <code>RangeError</code>. If <code>items.length === 0</code> return <code>[]</code> right away. <b>Why:</b> Prevents accidental infinite loops (<code>0</code> workers spawned = hanging promise).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare batch chunking vs sliding worker pool on <code>[1000, 100, 100, 100]</code> ms with <code>limit = 2</code>:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Batch chunking: [1000, 100] then [100, 100]</span>
+<span class="k">const</span> chunkTotal = Math.<span class="f">max</span>(<span class="n">1000</span>, <span class="n">100</span>) + Math.<span class="f">max</span>(<span class="n">100</span>, <span class="n">100</span>);
+<span class="c">// Sliding pool: W1 gets 1000; W2 gets 100 -&gt; 100 -&gt; 100 (all done at 300ms!)</span>
+<span class="k">const</span> poolTotal = Math.<span class="f">max</span>(<span class="n">1000</span>, <span class="n">100</span> + <span class="n">100</span> + <span class="n">100</span>);
+console.<span class="f">log</span>(<span class="s">`Chunking: ${chunkTotal}ms | Pool: ${poolTotal}ms (no head-of-line stall!)`</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Chunking: 1100ms | Pool: 1000ms (no head-of-line stall!)</pre><p>On real skewed workloads, the sliding worker pool keeps <b>every teller busy</b> until the entire queue finishes.</p></div>
+  <h3>Step 2: Share <code>nextIndex = 0</code> + pre-sized <code>results = new Array(items.length)</code></h3>
+      <p><b>What:</b> Because JavaScript is <b>single-threaded</b>, <code>const i = nextIndex++;</code> before <code>await</code> runs atomically — no two workers can ever grab the same index. <b>Why:</b> Assigning <code>results[i]</code> preserves exact <b>input order</b> regardless of task speed.</p>
+      
+  
+  
+  
+  <h3>Step 3: Spawn <code>Math.min(limit, items.length)</code> async workers</h3>
+      <p><b>What:</b> Don't spawn 20 workers when there are only 3 items. Calling <code>Array.from({ length: workerCount }, worker)</code> starts all workers synchronously up to their first <code>await</code>. <b>Why:</b> The number of workers is the limit. Extra workers would have nothing to do.</p>
+      
+  
+  
+  
+  <h4>Unbounded <code>Promise.all</code> vs Batch Chunking vs <code>mapLimit</code> Pool</h4><div class="scroll" tabindex="0" role="region" aria-label="Unbounded Promise.all vs Batch Chunking vs mapLimit Pool"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Max in-flight</th><th scope="col">Idle slot waste?</th><th scope="col">Order kept?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>Promise.all(items.map(fn))</code></th><td><code>items.length</code> (<b>500</b>)</td><td>No</td><td>Yes</td></tr><tr><th scope="row">Sequential <code>Promise.all</code> chunks</th><td><code>limit</code></td><td><b>YES (head-of-line blocking)</b></td><td>Yes</td></tr><tr><th scope="row"><b>Sliding worker pool (<code>mapLimit</code>)</b></th><td><b>Exactly <code>limit</code></b></td><td><b>Zero waste.</b></td><td><b>Yes (<code>results[i]</code>)</b></td></tr></tbody></table></div>
+  <p>The exact same sliding-worker loop powers <b><code>file-uploader</code></b> queues, API crawlers, and batch migration scripts.</p><h3>Step 4: Fail fast cleanly with <code>stopped = true</code> (+ optional <code>AbortController</code>)</h3>
+      <p><b>What:</b> Wrap each worker call in <code>try/catch</code>: on error, set <code>stopped = true</code>, call <code>abortController.abort(err)</code>, and rethrow so <b><code>Promise.all(workers)</code> rejects immediately</b> without spawning remaining unstarted tasks. <b>Why:</b> Watch: check <code>signal?.aborted</code> inside the <code>while</code> condition too.</p>
+      
+  
+  
+  
+  <h3>Step 5: Know when to use <code>mapLimitSettled</code> instead</h3>
+      <p><b>What:</b> For batch uploads or independent analytics jobs, failing item #3 shouldn't abort items #4–20. Catch each task into <code>{ status: 'fulfilled', value } | { status: 'rejected', reason }</code>. <b>Why:</b> One bad file should not throw away the work of all the others.</p>
+      
+  
+  
+  
+  <h3>Step 6: Double-check the batch-chunking speedup math</h3>
+      <p><b>What:</b> Say out loud why a sliding pool beats sequential chunks: when 1 task takes <code>10 s</code> and 5 tasks take <code>1 s</code>, chunks take <code>10 + 1 = 11 s</code>; a sliding pool finishes in <b><code>10 s</code></b> (or even better with 2 slow tasks). <b>Why:</b> The numbers show that fixed batches waste time waiting for their slowest task.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Exact <code>&lt;= limit</code> concurrency cap, 100% worker utilization (no head-of-line chunk blocking), guaranteed input order, and fail-fast cancellation.</p><p><b>What it does not:</b> A plain <code>mapLimit</code> does <b>not</b> add rate-limiting per <em>second</em> (token bucket) — it caps <em>in-flight concurrency</em> (e.g. 5 simultaneous uploads).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>nextIndex++</code> is race-free in JS (no mutex needed)</h3><p><b>Don't confuse concurrency limit with QPS rate limit</b> <code>limit = 5</code> with fast <code>20 ms</code> API calls still fires <b>250 requests/second</b> (<code>5 × 50</code>) — if an API enforces <em>'10 req/sec'</em>, pair with a <b>token bucket</b> or delay.</p><h3>Concurrency limit (<code>in-flight</code>) vs QPS rate limit (token bucket)</h3><p><b>Don't forget synchronous throws inside <code>fn</code>:</b> calling <code>await fn(...)</code> inside an <code>async</code> worker automatically catches sync throws inside the <code>try/catch</code> and rejects cleanly instead of crashing out of the loop.</p><h3>Quick <code>mapLimit</code> verification tests</h3><ul><li><b>Peak concurrency check.</b> Track <code>active++; maxActive = Math.max(maxActive, active);</code> — assert <code>maxActive &lt;= limit</code>!</li><li><b>Order preservation.</b> Pass slow-first <code>[300, 50, 10]</code> — assert results equal <code>[300, 50, 10]</code>!</li><li><b>Fail-fast check.</b> Fail item 1 of 10 with <code>limit = 2</code> — assert items 4.10 <b>never even start</b>.</li></ul><h3>Fail-fast <code>stopped = true</code> + internal <code>AbortController</code></h3><p><b>Wait — watch unhandled rejections on <code>Promise.all(workers)</code>:</b> when Worker 1 rejects and <code>abortController.abort()</code> triggers Worker 2 to reject too, <code>Promise.all</code> attaches handlers to <b>all</b> worker promises so Node never warns about <code>UnhandledPromiseRejection</code>!</p><h3><code>mapLimitSettled</code> for resilient multi-file uploads</h3><p><b>Link external <code>signal</code>:</b> using <code>AbortSignal.any([userSignal, ac.signal])</code> (when supported) handles both caller abort AND fail-fast abort seamlessly.</p>
+  <h4><code>mapLimit</code> engineering invariants</h4><div class="scroll" tabindex="0" role="region" aria-label="mapLimit engineering invariants"><table>
+  <thead><tr><th scope="col">Invariant</th><th scope="col">How guaranteed</th></tr></thead>
+  <tbody><tr><th scope="row">Peak in-flight <code>&lt;= limit</code></th><td>Spawns exactly <code>Math.min(limit, items.length)</code> worker loops</td></tr><tr><th scope="row">Zero head-of-line blocking</th><td>Shared <code>nextIndex++</code> cursor (not sequential chunk batches)</td></tr><tr><th scope="row">Exact input order</th><td><code>results[i] = await fn(...)</code> (never <code>push</code>!)</td></tr><tr><th scope="row">Stop new work on error</th><td><code>stopped = true</code> + <code>AbortController.abort(err)</code></td></tr><tr><th scope="row">Safe edge inputs</th><td>Validates <code>limit &gt;= 1</code>, handles <code>[]</code> and <code>limit &gt; items.length</code></td></tr></tbody></table></div>
+  <p>Always distinguish <b>concurrency cap</b> (simultaneous in-flight) from <b>rate limit</b> (requests per second).</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Sync error inside <code>fn(items[i])</code>.</b> Because <code>worker</code> is <code>async</code> and wraps <code>fn</code> inside <code>try/catch</code>, sync throws reject cleanly through <code>Promise.all(workers)</code>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Test:</b> assert <code>maxActive === Math.min(limit, items.length)</code>, exact input order, <code>[] → []</code>, and unstarted items skipped on fail-fast.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = [<span class="n">10</span>, <span class="n">20</span>, <span class="n">30</span>]; <span class="k">let</span> next = <span class="n">0</span>;
+console.<span class="f">log</span>(<span class="s">'Atomic grabs:'</span>, [next++, next++, next++]);</code></pre></div><p><b>You should see:</b> <code>Atomic grabs: [ 0, 1, 2 ]</code> — single-threaded JS guarantees no two workers grab the same index!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>reject batch chunking</b> (head-of-line blocking), explain <b>why <code>nextIndex++</code> is atomic in JS</b>, preserve <b>input order (<code>results[i]</code>)</b>, stop unstarted work on error (<b><code>stopped = true</code> + <code>AbortController</code></b>), offer <b><code>mapLimitSettled</code></b>, and distinguish <b>concurrency vs QPS rate limits</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all" target="_blank" rel="noopener noreferrer">MDN: <code>Promise.all()</code></a></li><li><a href="https://github.com/sindresorhus/p-map" target="_blank" rel="noopener noreferrer">GitHub: <code>p-limit</code> / <code>p-map</code> (industry-standard reference)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController" target="_blank" rel="noopener noreferrer">MDN: <code>AbortController</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Need partial-success semantics (like uploading 20 photos where 1 fails)? Use the <code>Settled</code> sibling:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Production mapLimit concurrency pool</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">mapLimit</span>(items, limit, worker, { signal } = {}) {
+  <span class="k">if</span> (!Number.<span class="f">isInteger</span>(limit) || limit &lt; <span class="n">1</span>) {
+    <span class="k">throw</span> <span class="k">new</span> <span class="f">RangeError</span>(<span class="s">'limit must be a positive integer'</span>);
+  }
+  <span class="k">if</span> (items.length === <span class="n">0</span>) <span class="k">return</span> [];
+  <span class="k">if</span> (signal?.aborted) <span class="k">throw</span> signal.reason ?? <span class="k">new</span> <span class="f">DOMException</span>(<span class="s">'Aborted'</span>, <span class="s">'AbortError'</span>);
+
+  <span class="k">const</span> results = <span class="k">new</span> <span class="f">Array</span>(items.length);
+  <span class="k">let</span> nextIndex = <span class="n">0</span>;
+  <span class="k">let</span> stopped = <span class="n">false</span>;
+
+  <span class="k">const</span> internalAc = <span class="k">new</span> <span class="f">AbortController</span>();
+  <span class="k">const</span> onExternalAbort = () =&gt; {
+    stopped = <span class="n">true</span>;
+    internalAc.<span class="f">abort</span>(signal.reason);
+  };
+  signal?.<span class="f">addEventListener</span>(<span class="s">'abort'</span>, onExternalAbort, { once: <span class="n">true</span> });
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">runWorker</span>() {
+    <span class="k">while</span> (!stopped &amp;&amp; nextIndex &lt; items.length) {
+      <span class="k">const</span> i = nextIndex++; <span class="c">// atomic in single-threaded JS!</span>
+      <span class="k">try</span> {
+        results[i] = <span class="k">await</span> <span class="f">worker</span>(items[i], i, internalAc.signal);
+      } <span class="k">catch</span> (err) {
+        <span class="k">if</span> (!stopped) {
+          stopped = <span class="n">true</span>;
+          internalAc.<span class="f">abort</span>(err); <span class="c">// stop unstarted &amp; signal siblings!</span>
+        }
+        <span class="k">throw</span> err;
+      }
+    }
+  }
+
+  <span class="k">try</span> {
+    <span class="k">const</span> count = Math.<span class="f">min</span>(limit, items.length);
+    <span class="k">await</span> Promise.<span class="f">all</span>(Array.<span class="k">from</span>({ length: count }, runWorker));
+    <span class="k">return</span> results;
+  } <span class="k">finally</span> {
+    signal?.<span class="f">removeEventListener</span>(<span class="s">'abort'</span>, onExternalAbort); <span class="c">// zero listener leak!</span>
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p>Validates <code>limit</code> is a positive integer, returns <code>[]</code> immediately for empty arrays, and respects an already-aborted <code>signal</code>.</p><p>Spawns <b><code>Math.min(limit, items.length)</code></b> workers sharing one <code>nextIndex++</code> cursor — zero head-of-line blocking and strictly <code>&lt;= limit</code> concurrent tasks.</p><p><code>results[i] = await worker(...)</code> preserves exact <b>input order</b> regardless of which task finishes first.</p><p><code>finally</code> removes the external <code>'abort'</code> listener so long-lived <code>AbortSignal</code>s never leak closures.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Bonus: mapLimitSettled (never stops on 1 bad upload)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">mapLimitSettled</span>(items, limit, worker, opts) {
+  <span class="k">return</span> <span class="f">mapLimit</span>(items, limit, <span class="k">async</span> (item, i, sig) =&gt; {
+    <span class="k">try</span> {
+      <span class="k">return</span> { status: <span class="s">'fulfilled'</span>, value: <span class="k">await</span> <span class="f">worker</span>(item, i, sig) };
+    } <span class="k">catch</span> (reason) {
+      <span class="k">return</span> { status: <span class="s">'rejected'</span>, reason };
+    }
+  }, opts);
+}</code></pre></div>
+    
+    <div class="notes"><p>Reuses <code>mapLimit</code> in 8 lines — every item runs to completion and returns exact <code>Promise.allSettled</code> outcome shapes.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/concurrency-promise-pool">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why is <code>const i = nextIndex++;</code> safe without a lock?</h4><p><b>Task:</b> Two async workers run concurrently in JS. Why can't both grab index <code>3</code>?</p>
+      <details><summary>Show a hint</summary><p>JavaScript execution model.</p></details><details><summary>Show the answer</summary><p>JavaScript is <b>single-threaded</b> — code runs to completion synchronously between <code>await</code> points, so <code>const i = nextIndex++;</code> executes atomically.</p></details></div><div class="exercise"><h4>Exercise 2: Batch chunking vs worker pool</h4><p><b>Task:</b> Tasks take <code>[900, 100, 100, 100]</code> ms with <code>limit = 2</code>. Compute total time for sequential chunks vs <code>mapLimit</code>.</p>
+      <details><summary>Show a hint</summary><p>When does task #2 start?</p></details><details><summary>Show the answer</summary><p>Chunks: <code>max(900, 100) + max(100, 100) =</code> <b><code>1000 ms</code></b>. Pool: W1 runs <code>900 ms</code>, W2 runs <code>100 + 100 + 100 = 300 ms</code> → <b><code>900 ms</code></b> (Even bigger gap on many skewed jobs)</p></details></div><div class="exercise"><h4>Exercise 3: Spot the infinite hang</h4><p><b>Task:</b> Caller calls <code>mapLimit(urls, 0, fetch)</code>. What happens if you omit <code>if (limit &lt; 1) throw new RangeError(...)</code>?</p>
+      <details><summary>Show a hint</summary><p>How many workers spawn?</p></details><details><summary>Show the answer</summary><p><code>Math.min(0, urls.length) = 0</code> workers spawn — <code>Promise.all([])</code> silently resolves <code>[empty, empty, ...]</code> <b>without running a single task.</b></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Batching with a <code>for</code> loop + <code>Promise.all(chunk)</code> is optimal concurrency.</p><p><b>Reality:</b> One slow task in a chunk leaves all other workers <b>sitting idle</b> (head-of-line blocking).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need a mutex/lock around <code>nextIndex++</code> in JS async workers.</p><p><b>Reality:</b> Single-threaded JS executes <code>nextIndex++</code> atomically before hitting <code>await</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>mapLimit(items, 5, fn)</code> guarantees ≤ 5 requests per second.</p><p><b>Reality:</b> No — concurrency limit ≠ <b>QPS rate limit</b>. Fast 20 ms calls still hit ~250 req/sec.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Spawning <code>limit</code> workers always creates <code>limit</code> OS threads.</p><p><b>Reality:</b> They are lightweight <b>JS async coroutines</b> sharing the single event loop.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>mapLimit</code> automatically cancels sibling in-flight fetches on failure.</p><p><b>Reality:</b> Only if you pass and honor an <b><code>AbortSignal</code></b> inside <code>worker</code>!</p></div><h3>Mistakes to avoid</h3><ul><li>Writing sequential <code>Promise.all</code> chunks instead of a sliding worker pool.</li><li>Using <code>results.push()</code> instead of <code>results[i]</code> (scrambles order).</li><li>Forgetting to set <code>stopped = true</code> when a worker throws (keeps launching remaining items).</li><li>Forgetting <code>signal.removeEventListener('abort', ...)</code> inside <code>finally</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Instead of chunking into sequential Promise.all batches — which strands idle workers whenever one item in a batch is slow — I write mapLimit as a sliding worker pool. I validate limit is a positive integer, return [] immediately for empty inputs, and spawn Math.min(limit, items.length) async worker coroutines sharing a single nextIndex cursor. Because JavaScript runs single-threaded between awaits, nextIndex++ is atomic without locks. Each worker assigns results[i] to preserve input order. On error I set stopped = true and trigger an internal AbortController so unstarted tasks never launch and cooperative in-flight tasks cancel, while finally removes any external abort listener. I also distinguish concurrency cap from QPS rate limiting and offer a mapLimitSettled wrapper when partial failures should not abort the batch.</p><p>Note how clean mapLimitSettled is: it wraps the worker to return fulfilled/rejected outcome objects so all 20 uploads finish even if photo #3 fails.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does a sliding worker pool beat sequential <code>Promise.all</code> chunks?</summary><p>When one task in a chunk is slow, chunking leaves all other slots idle until it finishes; a pool pulls the next item immediately when any slot frees up.</p></details><details><summary>Is <code>mapLimit(items, 5, fn)</code> a rate limiter (5 req/sec)?</summary><p>No — it caps <b>in-flight concurrency</b> (5 active at once). Fast 20 ms tasks can still fire 250 req/sec; use a token bucket for QPS limits.</p></details><details><summary>Why isn't a lock needed for <code>const i = nextIndex++</code>?</summary><p>JS executes synchronously on one thread between <code>await</code> points, so grabbing and incrementing <code>nextIndex</code> is atomic.</p></details><details><summary>What if <code>limit</code> exceeds <code>items.length</code>?</summary><p>Spawn only <code>Math.min(limit, items.length)</code> workers so no useless idle coroutines are created.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does a sliding worker pool beat chunking with <code>Promise.all</code>?</summary><h4>Answer</h4><p>Eliminates <b>head-of-line blocking</b> — the instant any worker finishes, it immediately pulls the next item.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why assign <code>results[i]</code> instead of <code>results.push()</code>?</summary><h4>Answer</h4><p>Preserves exact <b>input order</b> even when tasks finish out of order.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How many workers should <code>mapLimit(3Items, 10, fn)</code> spawn?</summary><h4>Answer</h4><p><b><code>3</code></b> (<code>Math.min(limit, items.length)</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> If <code>mapLimit</code> limits concurrency to <code>5</code> and each request takes <code>100 ms</code>, roughly how many req/sec fire?</summary><h4>Answer</h4><p><b>~50 req/sec</b> (concurrency ≠ QPS rate limit).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens inside <code>mapLimit</code> when one worker throws (fail-fast)?</summary><h4>Answer</h4><p>Sets <b><code>stopped = true</code></b> + aborts internal <code>AbortController</code> so unstarted items don't launch.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you prevent leaking an external <code>AbortSignal</code> listener?</summary><h4>Answer</h4><p>Call <code>signal.removeEventListener('abort', onExternalAbort)</code> in <b><code>finally</code></b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Spawn <b><code>Math.min(limit, items.length)</code></b> async workers sharing <b><code>nextIndex++</code></b> (zero chunk waste).</li><li>Store <b><code>results[i]</code></b> for exact input order; validate <code>limit &gt;= 1</code> &amp; handle <code>[]</code>.</li><li>Fail fast with <b><code>stopped = true</code> + <code>AbortController</code></b>; remove external listener in <b><code>finally</code></b>.</li><li>Concurrency cap ≠ <b>QPS rate limit</b>; wrap in <b><code>mapLimitSettled</code></b> for partial-success batches.</li><li><code>const i = nextIndex++;</code> before <code>await</code> is atomic in single-threaded JS.</li><li>Powers file uploaders, image processors, and rate-friendly API batch jobs.</li></ul><p><b>The one rule to remember:</b> Pull the next task the instant one finishes, store by index, stop on error, and know concurrency ≠ QPS.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../extras/retry-backoff-jitter.html">retry with exponential backoff, jitter and abort</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/promise-all-allsettled-polyfills.html">Promise.all and Promise.allSettled polyfills</a> <span class="tag Medium">Medium</span></li><li><a href="../js/cancellation-abort-backpressure.html">Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a><a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/concurrency-promise-pool">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/retry-backoff-jitter.html"><small>Previous</small>retry with exponential backoff, jitter and abort</a><a class="next" href="../extras/calendar-date-picker.html"><small>Next</small>Calendar and date picker: month grid, keyboard and ranges</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

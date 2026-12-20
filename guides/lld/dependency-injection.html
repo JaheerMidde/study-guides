@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>What is dependency injection? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/dependency-injection">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/lld">LLD &amp; Patterns</a></li><li aria-current="page">dependency-injection</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">dependency-injection</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/low-level-design">low-level design</a><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a><a class="tag chip concept-chip" href="../../index.html#/tag/coupling">coupling</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>What is dependency injection?</h1>
+  <p class="lede">You will be able to explain dependency injection in one simple sentence, use it in plain functions, classes and React, show how it makes testing easy, and say when it is more than you need.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is dependency injection?</li><li>How does it make code easier to test?</li><li>How would you do it in React?</li><li>When is it too much?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants a clear definition without a framework. They want to see a 'before and after', a test that becomes easy, and honesty: passing a parameter is already dependency injection, and a large container is often unnecessary in frontend code.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Dependency</dt><dd>Anything your code needs to do its work, such as an API client, a clock or a logger.</dd></div><div><dt>Injection</dt><dd>Giving the dependency from outside, instead of letting the code create it or import it.</dd></div><div><dt>Hard-coded dependency</dt><dd>One that is created or imported inside, so it cannot be replaced easily.</dd></div><div><dt>Coupling</dt><dd>How strongly one part depends on the details of another.</dd></div><div><dt>Interface</dt><dd>The agreed shape: which functions exist and what they accept. The caller depends on this, not on the details.</dd></div><div><dt>Constructor injection</dt><dd>Passing dependencies when an object is created.</dd></div><div><dt>Parameter injection</dt><dd>Passing a dependency as a function argument.</dd></div><div><dt>Composition root</dt><dd>The one place, usually at the start of the app, where real dependencies are created and connected.</dd></div><div><dt>Fake</dt><dd>A simple replacement used in tests, such as an API client that returns fixed data.</dd></div><div><dt>Mocking</dt><dd>Replacing something during a test, sometimes by changing how modules are loaded.</dd></div><div><dt>DI container</dt><dd>A tool that creates objects and their dependencies automatically, as in Angular.</dd></div><div><dt>Dependency inversion</dt><dd>The principle that important code should depend on an interface, not on low-level details.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A lamp and a wall socket</h4><p>A lamp with a plug works in any room with a socket, and you can test it in the shop. A lamp whose wires are built into one wall works only there. If you want to move it or test it, you have to break the wall.</p>
+    <ul><li><b>The plug shape</b> The interface.</li><li><b>The electricity</b> The dependency.</li><li><b>Plugging it in</b> Injection.</li><li><b>Wires built into the wall</b> A hard-coded import.</li><li><b>The shop's test socket</b> A fake in a test.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Find what your code creates or imports for itself<small>what do I need</small></div><div><b>2</b> Describe the small shape it really needs<small>small shape</small></div><div><b>3</b> Accept it as a parameter<small>passed in</small></div><div><b>4</b> Create the real one in one place, at the start of the app<small>connected once</small></div><div><b>5</b> Pass a simple fake in tests<small>fake in tests</small></div></div>
+    <figcaption>The code says 'I need something that can do this'. Someone outside decides which one it gets: the real one in the app, a fake one in a test.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Dependency injection sounds complicated, but the idea is small: instead of creating the things it needs, a piece of code receives them. <code>function getUser(id) { return fetch(...) }</code> decides for itself how to reach the network. <code>function getUser(http, id) { return http.get(...) }</code> accepts anything that has a <code>get</code> function. That is dependency injection.</p><p>Testing shows the benefit. Suppose a function says 'Good morning' before noon. If it reads the clock itself, your test passes only in the morning. If the current time is passed in, you can test 9 o'clock and 6 o'clock in the same second. The same is true for networks, random numbers and storage. You replace the slow or unpredictable part with a simple fake, and you do not need tricks that change how modules load.</p><p>It also gives you freedom to change. If twenty files import an analytics library directly, replacing it means editing twenty files. If they receive a small <code>track(event)</code> function, you change one line where the app starts. In React, props are already dependency injection, and Context does it for deep trees. Large containers, as in Angular, help when there are many services with their own dependencies. In a small React app, they usually add more to learn than they give back.</p><h3>Step 1: Spot the hidden dependency</h3>
+      <p><b>What:</b> Look for <code>new</code>, <code>fetch</code>, <code>Date.now()</code>, <code>Math.random()</code>, <code>localStorage</code> or a library import in the middle of business logic. <b>Why:</b> These are the parts that make a test slow or unpredictable.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>The hidden clock makes this impossible to test properly. Passing it in fixes that:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> greeting = (now = <span class="k">new</span> <span class="f">Date</span>()) =&gt; (now.<span class="f">getHours</span>() &lt; <span class="n">12</span> ? <span class="s">'Good morning'</span> : <span class="s">'Good afternoon'</span>);
+console.<span class="f">log</span>(<span class="f">greeting</span>(<span class="k">new</span> <span class="f">Date</span>(<span class="n">2026</span>, <span class="n">0</span>, <span class="n">1</span>, <span class="n">9</span>)));
+console.<span class="f">log</span>(<span class="f">greeting</span>(<span class="k">new</span> <span class="f">Date</span>(<span class="n">2026</span>, <span class="n">0</span>, <span class="n">1</span>, <span class="n">18</span>)));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Good morning
+Good afternoon</pre><p>Both cases are tested at any time of day, and normal callers can still write <code>greeting()</code>.</p></div>
+  <h3>Step 2: Name the shape you need</h3>
+      <p><b>What:</b> Write the smallest interface, such as <code>{ get(path) }</code>, not the whole library. <b>Why:</b> A small shape is easy to fake and easy to replace.</p>
+      
+  
+  
+  
+  <h3>Step 3: Accept it from outside</h3>
+      <p><b>What:</b> Use a parameter, a constructor argument or a factory function. <b>Why:</b> The code no longer knows which version it uses.</p>
+      
+  
+  
+  
+  <h4>Ways to inject in frontend code</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways to inject in frontend code"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">Looks like</th><th scope="col">Good for</th></tr></thead>
+  <tbody><tr><th scope="row">Parameter</th><td><code>greeting(now)</code></td><td>A single function</td></tr><tr><th scope="row">Factory</th><td><code>createUserApi({ http })</code></td><td>A group of functions sharing a dependency</td></tr><tr><th scope="row">Props</th><td><code>&lt;List renderRow={...} /&gt;</code></td><td>One component</td></tr><tr><th scope="row">Context</th><td><code>const api = useApi()</code></td><td>Many components, deep in the tree</td></tr><tr><th scope="row">Container</th><td><code>inject(UserService)</code> in Angular</td><td>Many services that depend on each other</td></tr></tbody></table></div>
+  <p>Start at the top and move down only when you need to.</p><h3>Step 4: Give a sensible default</h3>
+      <p><b>What:</b> <code>function greeting(now = new Date())</code> is often enough. <b>Why:</b> Callers stay simple, and tests can still replace it.</p>
+      
+  
+  
+  
+  <h3>Step 5: Connect everything in one place</h3>
+      <p><b>What:</b> Create the real client, logger and storage in <code>main</code>, and pass them on. <b>Why:</b> There is one file to look at when you want to know what is used.</p>
+      
+  
+  
+  
+  <h3>Step 6: Test with fakes</h3>
+      <p><b>What:</b> Pass a plain object that returns fixed data. <b>Why:</b> Tests are fast and read like a description.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Code that can be tested without a network and changed without touching every file.</p><p><b>What it does not:</b> It does not remove dependencies. The code still needs them, but it does not choose them. If you inject everything, simple code becomes hard to follow.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Where an interface is worth it</h3><p>Once you're comfortable with the idea, put interfaces around things you may replace or cannot control, such as payments, analytics and feature flags. Do not wrap every small helper.</p><h3>Interfaces in your own words</h3><p>Keep interfaces in your own words: <code>charge(amount)</code>, not <code>stripeCreatePaymentIntent(...)</code>. Otherwise the library's details still leak in.</p><h3>Find three hidden dependencies</h3><ul><li><b>Time.</b> <code>Date.now()</code> in the middle of logic.</li><li><b>Network.</b> <code>fetch</code> inside a calculation.</li><li><b>Storage.</b> <code>localStorage</code> inside a helper.</li></ul><h3>Dependencies per request</h3><p>With server rendering, create dependencies for each request. A shared client that holds a user's token can mix up users.</p><h3>A stable value in Context</h3><p>In React, keep the Context value stable (create it once), or every consumer will render again.</p>
+  <h4>Problems with and without injection</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems with and without injection"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Tests need a real server</th><td><code>fetch</code> is hard-coded</td><td>Pass in an API client</td></tr><tr><th scope="row">A test passes only before noon</th><td>Hidden clock</td><td>Pass in the time</td></tr><tr><th scope="row">Replacing a library touches 20 files</th><td>Imported directly everywhere</td><td>One small interface, connected once</td></tr><tr><th scope="row">Nobody can find which class is used</th><td>Too much injection or a complex container</td><td>Simplify: pass values directly</td></tr></tbody></table></div>
+  <p>The last row matters as much as the first three.</p>
+  
+  <h3>Compared with mocking modules</h3><ul><li><b>Injection.</b> The test passes a different argument. It is visible and simple.</li><li><b>Module mocking.</b> The test tool replaces an import. It is useful for old code, but tied to file paths.</li></ul>
+  <h3>What to measure</h3><ul><li>How many tests need a network or special setup?</li><li>How many files change when you replace a library?</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> createLogger = (send) =&gt; ({ error: (msg) =&gt; <span class="f">send</span>({ level: <span class="s">'error'</span>, msg }) });
+<span class="k">const</span> sent = [];
+<span class="f">createLogger</span>((entry) =&gt; sent.<span class="f">push</span>(entry)).<span class="f">error</span>(<span class="s">'Payment failed'</span>);
+console.<span class="f">log</span>(sent);</code></pre></div><p><b>You should see:</b> <code>[ { level: 'error', msg: 'Payment failed' } ]</code>. The fake <code>send</code> is one short function, and nothing left the computer.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer defines it as 'receive instead of create', shows a small before and after with a test, connects it to props and Context, names one place where everything is connected, and says when not to do it.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://martinfowler.com/articles/injection.html" target="_blank" rel="noopener noreferrer">Martin Fowler: Inversion of Control Containers and the Dependency Injection pattern</a></li><li><a href="https://angular.dev/guide/di" target="_blank" rel="noopener noreferrer">Angular: Dependency injection</a></li><li><a href="https://react.dev/learn/passing-data-deeply-with-context" target="_blank" rel="noopener noreferrer">React: Passing Data Deeply with Context</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The same idea in React, using Context:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: A checkout before and after injection, with a test</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BEFORE: creates everything itself, so it is hard to test</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">placeOrderBefore</span>(cart) {
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/api/orders'</span>, { method: <span class="s">'POST'</span>, body: JSON.<span class="f">stringify</span>(cart) });
+  window.analytics.<span class="f">track</span>(<span class="s">'order'</span>, { at: Date.<span class="f">now</span>() });
+  <span class="k">return</span> res.<span class="f">json</span>();
+}
+
+<span class="c">// AFTER: receives what it needs</span>
+<span class="k">function</span> <span class="f">createCheckout</span>({ http, track, now = Date.now }) {
+  <span class="k">return</span> {
+    <span class="k">async</span> <span class="f">placeOrder</span>(cart) {
+      <span class="k">const</span> order = <span class="k">await</span> http.<span class="f">post</span>(<span class="s">'/orders'</span>, cart);
+      <span class="f">track</span>(<span class="s">'order'</span>, { id: order.id, at: <span class="f">now</span>() });
+      <span class="k">return</span> order;
+    },
+  };
+}
+
+<span class="c">// Composition root: the only place that knows the real versions</span>
+<span class="k">const</span> http = {
+  post: (path, body) =&gt;
+    <span class="f">fetch</span>(<span class="s">'/api'</span> + path, {
+      method: <span class="s">'POST'</span>,
+      headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+      body: JSON.<span class="f">stringify</span>(body),
+    }).<span class="f">then</span>((r) =&gt; r.<span class="f">json</span>()),
+};
+<span class="k">const</span> checkout = <span class="f">createCheckout</span>({ http, track: (n, d) =&gt; window.analytics.<span class="f">track</span>(n, d) });
+
+<span class="c">// Test: no network, no analytics, no real clock</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">testPlaceOrder</span>() {
+  <span class="k">const</span> events = [];
+  <span class="k">const</span> subject = <span class="f">createCheckout</span>({
+    http: { post: <span class="k">async</span> () =&gt; ({ id: <span class="s">'A1'</span> }) },
+    track: (name, data) =&gt; events.<span class="f">push</span>([name, data]),
+    now: () =&gt; <span class="n">1000</span>,
+  });
+  <span class="k">const</span> order = <span class="k">await</span> subject.<span class="f">placeOrder</span>({ items: [<span class="s">'laptop'</span>] });
+  console.<span class="f">assert</span>(order.id === <span class="s">'A1'</span>);
+  console.<span class="f">assert</span>(events[<span class="n">0</span>][<span class="n">1</span>].at === <span class="n">1000</span>);
+}</code></pre></div>
+    
+    <div class="notes"><p>The first version reaches for <code>fetch</code>, a global analytics object and the clock. A test would need all three.</p><p><code>createCheckout</code> lists its needs in one line. Reading the signature tells you everything it depends on.</p><p><code>now</code> has a default, so normal code does not need to pass it.</p><p>The composition root is the only place that mentions real tools.</p><p>The test passes three tiny fakes and checks an exact time.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 3: Inject an API client into components</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ApiContext = <span class="f">createContext</span>(<span class="n">null</span>);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">useApi</span>() {
+  <span class="k">const</span> api = <span class="f">useContext</span>(ApiContext);
+  <span class="k">if</span> (!api) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Wrap the app in ApiContext.Provider'</span>);
+  <span class="k">return</span> api;
+}
+
+<span class="c">// The real app</span>
+&lt;ApiContext.Provider <span class="a">value</span>={realApi}&gt;<span class="t">&lt;App</span> /&gt;<span class="t">&lt;/ApiContext.Provider</span>&gt;
+
+<span class="c">// A test</span>
+<span class="f">render</span>(
+  <span class="t">&lt;ApiContext.Provider</span> <span class="a">value</span>={{ getUser: <span class="k">async</span> () =&gt; ({ name: <span class="s">'Ana'</span> }) }}&gt;
+    <span class="t">&lt;Profile</span> <span class="a">id</span>=<span class="s">&quot;1&quot;</span> /&gt;
+  <span class="t">&lt;/ApiContext.Provider</span>&gt;
+);</code></pre></div>
+    
+    <div class="notes"><p>Create <code>realApi</code> outside the component, so the value stays the same between renders.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: Swap the storage without changing the logic</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> createVisits = (storage) =&gt; () =&gt; {
+  <span class="k">const</span> n = <span class="f">Number</span>(storage.<span class="k">get</span>(<span class="s">'visits'</span>) ?? <span class="n">0</span>) + <span class="n">1</span>;
+  storage.<span class="k">set</span>(<span class="s">'visits'</span>, n);
+  <span class="k">return</span> n;
+};
+<span class="k">const</span> visit = <span class="f">createVisits</span>(<span class="k">new</span> <span class="f">Map</span>());   <span class="c">// a Map is a perfectly good fake</span>
+<span class="f">visit</span>(); <span class="f">visit</span>();
+console.<span class="f">log</span>(<span class="s">'visits:'</span>, <span class="f">visit</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>visits: 3</samp></pre>
+    <div class="notes"><p>In the app, pass a small wrapper around <code>localStorage</code> with the same <code>get</code> and <code>set</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/dependency-injection">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Make it testable</h4><p><b>Task:</b> <code>const isExpired = (token) =&gt; token.exp &lt; Date.now();</code> How would you change it?</p>
+      <details><summary>Show a hint</summary><p>What is hidden inside?</p></details><details><summary>Show the answer</summary><p><code>const isExpired = (token, now = Date.now()) =&gt; token.exp &lt; now;</code>. Tests pass a fixed number.</p></details></div><div class="exercise"><h4>Exercise 2: Is this injection?</h4><p><b>Task:</b> A <code>&lt;Button onClick={save}&gt;</code> receives its click handler as a prop. Is that dependency injection?</p>
+      <details><summary>Show a hint</summary><p>Who decides what happens?</p></details><details><summary>Show the answer</summary><p>Yes. The button receives its behaviour from outside and does not know what <code>save</code> does.</p></details></div><div class="exercise"><h4>Exercise 3: Too much?</h4><p><b>Task:</b> A teammate wants to inject the function that adds two numbers. Agree?</p>
+      <details><summary>Show a hint</summary><p>Would you ever replace it?</p></details><details><summary>Show the answer</summary><p>No. It is pure, fast and predictable, so just import it. Inject what is slow, unpredictable or likely to be replaced.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You need a framework for dependency injection.</p><p><b>Reality:</b> Passing an argument is enough.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> It is only useful for tests.</p><p><b>Reality:</b> It also makes it easier to replace a library or run in another environment.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> It is the same as dependency inversion.</p><p><b>Reality:</b> Inversion is the principle of depending on an interface. Injection is one way to do it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Everything should be injected.</p><p><b>Reality:</b> Pure helpers and stable code can be imported directly.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> React has no dependency injection.</p><p><b>Reality:</b> Props and Context are both forms of it.</p></div><h3>Mistakes to avoid</h3><ul><li>Passing a huge object when the code needs one function.</li><li>Interfaces that copy one library's names and shapes.</li><li>Creating the Context value again on every render.</li><li>Adding a container to a small app.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>Dependency injection means that code receives the things it needs instead of creating them. If a function calls fetch and reads the clock by itself, I can only test it with a network and at the right time of day. If I pass in an API client and the current time, the test passes two small fakes and is fast and reliable. It also helps with change: if twenty-five files receive a small track function, I can replace the analytics library in one place. I connect the real versions in one spot where the app starts, often called the composition root. In React this is already familiar: props are injection, and Context does the same for deep trees. Angular has a container that does it automatically. I keep it simple, though. I inject things that are slow, unpredictable or likely to be replaced, such as the network, time, storage and third-party services, and I import pure helpers directly.</p><p>A good one-line definition: 'don't create what you need, receive it'.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How is it different from a global singleton?</summary><p>A global is reachable from everywhere and hidden. An injected dependency is visible in the signature and can be replaced.</p></details><details><summary>What are the downsides?</summary><p>More parameters, and one more step to find which version is used.</p></details><details><summary>How do you avoid passing it through ten layers?</summary><p>Use a factory that keeps it in a closure, or Context in React.</p></details><details><summary>How does it relate to SOLID?</summary><p>It supports the D: high-level code depends on a small interface, not on details.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is dependency injection in one sentence?</summary><h4>Answer</h4><p>Code receives what it needs from outside instead of creating it.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is a composition root?</summary><h4>Answer</h4><p>The one place where the real dependencies are created and connected.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Name three dependencies worth injecting.</summary><h4>Answer</h4><p>For example the network, the clock and storage. Random numbers also count.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which two React features are forms of injection?</summary><h4>Answer</h4><p>Props and Context.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is a fake?</summary><h4>Answer</h4><p>A simple replacement used in a test.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When should you not inject something?</summary><h4>Answer</h4><p>When it is pure, fast, predictable and unlikely to be replaced.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Receive what you need. Do not create it.</li><li>Depend on a small shape, in your own words.</li><li>Connect the real versions in one place.</li><li>Inject slow, unpredictable or replaceable things only.</li><li>Defaults keep callers simple.</li><li>Props and Context are injection.</li></ul><p><b>The one rule to remember:</b> Ask for a socket, do not build the power station.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../lld/solid-patterns.html">SOLID and the factory, strategy and adapter patterns in frontend code</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/state-store-design.html">Design a small state store: observer, singleton and testability</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/component-api-design.html">Design a reusable component API: controlled and uncontrolled, compound and headless</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/low-level-design-and-patterns">Low-level design and patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/dependency-injection">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../lld/event-emitter.html"><small>Previous</small>Design an event emitter</a><a class="next" href="../lld/solid-patterns.html"><small>Next</small>SOLID and the factory, strategy and adapter patterns in frontend code</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

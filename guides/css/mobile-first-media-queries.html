@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Mobile-first media queries and the viewport meta tag · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mobile-first-media-queries">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">mobile-first-media-queries</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">mobile-first-media-queries</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/responsive-design">responsive design</a><a class="tag chip concept-chip" href="../../index.html#/tag/media-queries">media queries</a><a class="tag chip concept-chip" href="../../index.html#/tag/viewport">viewport</a><a class="tag chip concept-chip" href="../../index.html#/tag/mobile-first">mobile first</a></p>
+  <h1>Mobile-first media queries and the viewport meta tag</h1>
+  <p class="lede">You will be able to explain why every responsive page needs the viewport meta tag, write CSS mobile-first (base styles for small screens, then <code>min-width</code> media queries that add layout for bigger screens), choose breakpoints based on content, and use modern tools such as fluid units and feature queries.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does <code>&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;</code> do, and what happens without it?</li><li>What does 'mobile-first' mean in CSS?</li><li>Why use min-width queries rather than max-width?</li><li>How do you choose breakpoints?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want to hear what the viewport tag fixes, why mobile-first with min-width queries is simpler than desktop-first, how you pick breakpoints, and awareness of preference queries like reduced motion and dark mode.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Responsive design</dt><dd>One page that adapts its layout to any screen size, instead of separate mobile and desktop sites.</dd></div><div><dt>Viewport</dt><dd>The visible area of the page in the browser window or phone screen.</dd></div><div><dt>Viewport meta tag</dt><dd>A tag in the HTML head telling mobile browsers to use the device's real width, instead of pretending to be a 980px-wide desktop screen.</dd></div><div><dt>CSS pixel</dt><dd>The unit CSS uses. On high-density screens one CSS pixel is several physical pixels, which keeps sizes readable.</dd></div><div><dt>Media query</dt><dd>A CSS block that applies only when a condition is true, such as <code>@media (min-width: 768px) { ... }</code>.</dd></div><div><dt>Breakpoint</dt><dd>A width at which the layout changes, such as moving from one column to two.</dd></div><div><dt>Mobile-first</dt><dd>Writing base styles for small screens, then adding enhancements for larger screens with min-width queries.</dd></div><div><dt>min-width query</dt><dd>Applies when the viewport is at least that wide: 'from here up'.</dd></div><div><dt>Fluid units</dt><dd>Units that scale with the viewport or container, such as %, vw, fr and clamp(), so layouts adapt between breakpoints.</dd></div><div><dt>Preference media features</dt><dd>Queries for user settings, such as <code>prefers-reduced-motion</code> and <code>prefers-color-scheme: dark</code>.</dd></div><div><dt>Pointer and hover queries</dt><dd><code>@media (hover: hover)</code> and <code>(pointer: coarse)</code> detect mouse versus touch, which width alone cannot.</dd></div><div><dt>Content-based breakpoint</dt><dd>Changing layout where the content starts to look wrong (lines too long, cards too squashed), not at specific device widths.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Packing for a trip: carry-on first</h4><p>Mobile-first is packing a small carry-on bag with everything essential, then adding a bigger suitcase only if the trip allows. Desktop-first is packing a huge suitcase and then trying to squeeze it into a carry-on, removing things one by one. The viewport tag is telling the airline the real size of your bag, instead of letting them assume it is a giant one.</p>
+    <ul><li><b>Base CSS</b> The carry-on: what everyone needs, small screens included.</li><li><b>min-width queries</b> Adding more luggage when there is room.</li><li><b>Desktop-first with max-width</b> Squeezing a big suitcase down, undoing styles.</li><li><b>Viewport meta tag</b> Declaring the real size of the bag.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Add the viewport meta tag<small>viewport tag</small></div><div><b>2</b> Write base styles for the smallest screens (single column)<small>small screen first</small></div><div><b>3</b> Add min-width queries where the content needs more room<small>min-width up</small></div><div><b>4</b> Use fluid units and Grid so layouts adapt between breakpoints<small>content breakpoints</small></div><div><b>5</b> Respect preferences: reduced motion, dark mode, hover and pointer<small>user preferences</small></div></div>
+    <figcaption>Always include <code>&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;</code>. Write base CSS for small screens, then use <code>min-width</code> media queries to add layout as space grows, choosing breakpoints where your content needs them, and respect user preferences like reduced motion.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When smartphones arrived, most websites were designed for desktops. To show them, mobile browsers pretended the screen was about 980px wide and zoomed out, so pages looked tiny. The viewport meta tag, <code>&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;</code>, tells the browser: this page is responsive, use the device's real width. Without it, your media queries never trigger on phones, because the browser reports 980px, and text is unreadably small. Every responsive page needs this one line.</p><p>Mobile-first means your default CSS, outside any media query, is for small screens: a single column, full-width buttons, comfortable tap targets. Then you add <code>@media (min-width: 768px) { ... }</code> blocks that enhance the layout when there is room: two columns, a sidebar, a horizontal menu. This is simpler than desktop-first, where you write the complex desktop layout and then use <code>max-width</code> queries to undo it piece by piece for smaller screens. Mobile-first also means phones download and apply less override CSS, and it forces you to decide what is essential.</p><p>Choose breakpoints where your content needs them, not for specific devices, because there are thousands of screen sizes. Resize the browser slowly and add a breakpoint where lines get too long or cards get squashed. Between breakpoints, let fluid tools do the work: percentages, <code>fr</code> units, <code>clamp()</code> for font sizes, and Grid's <code>auto-fill</code> with <code>minmax()</code>. Modern CSS also lets components respond to their own container with container queries. Finally, some media queries are about the user, not the screen: <code>prefers-reduced-motion</code> to tone down animations, <code>prefers-color-scheme</code> for dark mode, and <code>hover</code> and <code>pointer</code> to tell touch screens from mice.</p><h3>Step 1: Add the viewport meta tag</h3>
+      <p><b>What:</b> In the HTML head: <code>&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;</code>. Next.js and most frameworks add it for you; check it is there. <b>Why:</b> Never add <code>maximum-scale=1</code> or <code>user-scalable=no</code>; blocking zoom harms users with low vision.</p>
+      
+  
+  
+  
+  <h3>Step 2: Write base styles for small screens</h3>
+      <p><b>What:</b> Outside any media query: single column, full-width images (<code>max-width: 100%</code>), readable font size (at least 16px for inputs to avoid iOS zoom), tap targets around 44px. <b>Why:</b> Test at 320–375px wide in DevTools device mode.</p>
+      
+  
+  
+  
+  <h3>Step 3: Add min-width enhancements</h3>
+      <p><b>What:</b> <code>@media (min-width: 48rem) { .layout { grid-template-columns: 240px 1fr; } }</code> adds a sidebar from tablet width up. Use em or rem breakpoints so they respect the user's font size. <b>Why:</b> Each query only adds or changes what is needed for more space.</p>
+      
+  
+  
+  
+  <h4>Mobile-first versus desktop-first</h4><div class="scroll" tabindex="0" role="region" aria-label="Mobile-first versus desktop-first"><table>
+  <thead><tr><td></td><th scope="col">Mobile-first (min-width)</th><th scope="col">Desktop-first (max-width)</th></tr></thead>
+  <tbody><tr><th scope="row">Base styles target</th><td>Small screens</td><td>Large screens</td></tr><tr><th scope="row">Queries do</th><td>Add layout as space grows</td><td>Undo layout as space shrinks</td></tr><tr><th scope="row">Phones parse</th><td>Base styles only</td><td>Desktop styles plus overrides</td></tr><tr><th scope="row">Typical result</th><td>Simpler, fewer overrides</td><td>More overrides, easier to break</td></tr></tbody></table></div>
+  <p>Both work; mobile-first usually leads to cleaner CSS.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model which min-width rules apply at different screen widths (later matching rules override earlier ones):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> rules = [
+  { minWidth: <span class="n">0</span>, columns: <span class="n">1</span> },
+  { minWidth: <span class="n">768</span>, columns: <span class="n">2</span> },
+  { minWidth: <span class="n">1200</span>, columns: <span class="n">3</span> },
+];
+<span class="k">const</span> columnsAt = (w) =&gt; rules.<span class="f">filter</span>((r) =&gt; w &gt;= r.minWidth).<span class="f">at</span>(-<span class="n">1</span>).columns;
+<span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> [<span class="n">375</span>, <span class="n">800</span>, <span class="n">1440</span>]) console.<span class="f">log</span>(w + <span class="s">'px -&gt;'</span>, <span class="f">columnsAt</span>(w), <span class="s">'column(s)'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">375px -&gt; 1 column(s)
+800px -&gt; 2 column(s)
+1440px -&gt; 3 column(s)</pre><p>Each min-width query adds layout from its width upwards; the base rule covers the smallest screens.</p></div>
+  <h3>Step 4: Pick breakpoints from the content</h3>
+      <p><b>What:</b> Slowly widen the browser. Where text lines exceed about 75 characters or cards look stretched, add a breakpoint. Two or three breakpoints are usually enough. <b>Why:</b> Device-specific breakpoints go out of date as new devices appear.</p>
+      
+  
+  
+  
+  <h3>Step 5: Let fluid units handle the in-between</h3>
+      <p><b>What:</b> Use <code>grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))</code> for galleries, <code>font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem)</code> for text, and <code>max-width</code> with <code>margin-inline: auto</code> for readable line lengths. <b>Why:</b> Fewer breakpoints, smoother layouts.</p>
+      
+  
+  
+  
+  <h3>Step 6: Respect user preferences and input types</h3>
+      <p><b>What:</b> <code>@media (prefers-reduced-motion: reduce) { * { animation: none; transition: none; } }</code>, <code>@media (prefers-color-scheme: dark) { ... }</code>, and <code>@media (hover: hover) { .card:hover { ... } }</code> so hover effects do not stick on touch screens. <b>Why:</b> These are part of responsive design: adapting to the person, not just the screen.</p>
+      
+  
+  
+  
+  <h4>Useful media features beyond width</h4><div class="scroll" tabindex="0" role="region" aria-label="Useful media features beyond width"><table>
+  <thead><tr><th scope="col">Query</th><th scope="col">Use</th></tr></thead>
+  <tbody><tr><th scope="row"><code>(prefers-reduced-motion: reduce)</code></th><td>Remove or soften animations</td></tr><tr><th scope="row"><code>(prefers-color-scheme: dark)</code></th><td>Dark theme</td></tr><tr><th scope="row"><code>(hover: hover)</code></th><td>Only apply hover effects with a real hover device</td></tr><tr><th scope="row"><code>(pointer: coarse)</code></th><td>Larger tap targets on touch</td></tr><tr><th scope="row"><code>(orientation: landscape)</code></th><td>Adjust for landscape phones</td></tr></tbody></table></div>
+  <p>Width does not tell you whether the user has a mouse or a finger.</p><div class="card"><p><b>What this gives you:</b> Pages that look right and are easy to use on phones, tablets and desktops, with simpler CSS and respect for users' settings.</p><p><b>What it does not:</b> Media queries respond to the viewport, not to where a component is placed. For reusable components that live in narrow and wide containers, container queries are the better tool.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Breakpoints as shared design tokens</h3><p>Once you're comfortable with media queries, define breakpoints as design tokens shared by CSS and JavaScript, and keep them few.</p><h3>Container queries for components, media queries for pages</h3><p>Use container queries for components that appear in different column widths, and media queries for page-level layout.</p><h3>Testing on real devices and field data</h3><p>Test on real devices and in field data: check that tap targets, font sizes and layouts work at common widths, and watch CLS on mobile, where layout shifts are most common.</p><h3>Preferences as accessibility requirements</h3><p>Treat preference queries as requirements: reduced motion and zoom support are accessibility obligations, not extras.</p><h3>Make a page responsive</h3><ul><li><b>Head.</b> Viewport meta tag present.</li><li><b>Base.</b> Single column, readable at 375px.</li><li><b>Up.</b> min-width queries add the sidebar and wider grid.</li></ul>
+  <h4>Responsive problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Responsive problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Phone shows a tiny desktop page</th><td>Missing viewport meta tag</td><td>Add width=device-width, initial-scale=1</td></tr><tr><th scope="row">Media queries never apply on phones</th><td>Same: browser reports about 980px</td><td>Add the viewport tag</td></tr><tr><th scope="row">Lots of overrides, small-screen bugs</th><td>Desktop-first max-width queries</td><td>Rewrite mobile-first with min-width</td></tr><tr><th scope="row">Hover menus stick open on touch</th><td>Hover effects for all devices</td><td>Wrap in @media (hover: hover)</td></tr><tr><th scope="row">Users cannot zoom</th><td>user-scalable=no or maximum-scale=1</td><td>Remove those values</td></tr></tbody></table></div>
+  <p>The viewport tag is the first thing to check on any 'mobile looks wrong' bug.</p>
+  
+  <h3>Breakpoint advice</h3><ul><li><b>Content-based.</b> Add one where the layout starts to break as you resize.</li><li><b>em/rem units.</b> Breakpoints in rem respect the user's default font size.</li></ul>
+  <h3>What to measure</h3><ul><li>Lighthouse mobile audits for tap targets and font sizes; field CLS on mobile.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> reportedWidth = <span class="n">980</span>;
+<span class="k">const</span> breakpoint = <span class="n">768</span>;
+console.<span class="f">log</span>(<span class="s">'without viewport tag, mobile layout applies?'</span>, reportedWidth &lt; breakpoint);</code></pre></div><p><b>You should see:</b> <code>without viewport tag, mobile layout applies? false</code>. Without the tag the phone reports about 980px, so mobile styles never kick in.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains the viewport tag and what breaks without it, writes base styles for small screens with min-width enhancements, chooses content-based breakpoints in rem, relies on fluid units between them, and adapts to preferences and input types.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag" target="_blank" rel="noopener noreferrer">MDN: Viewport meta tag</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries" target="_blank" rel="noopener noreferrer">MDN: Using media queries</a></li><li><a href="https://web.dev/learn/design/media-queries" target="_blank" rel="noopener noreferrer">web.dev: Learn Responsive Design, Media queries</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See which min-width rules apply at different widths:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Viewport tag, mobile-first base styles, min-width enhancements and preference queries</span><button data-copy>Copy</button></div><pre tabindex="0"><code>&lt;!-- In the HTML <span class="a">head</span>: required for responsive pages --&gt;
+&lt;meta name=<span class="s">&quot;viewport&quot;</span> content=<span class="s">&quot;width=device-width, initial-scale=1&quot;</span>&gt;
+
+<span class="c">/* Base styles: small screens first (no media query) */</span>
+<span class="t">.layout</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">gap</span>: <span class="n">16px</span>;
+  <span class="a">padding</span>: <span class="n">16px</span>;
+}
+<span class="t">.nav-links</span> { <span class="a">display</span>: none; }        <span class="c">/* hidden behind a menu button on phones */</span>
+img { <span class="a">max-width</span>: <span class="n">100</span>%; <span class="a">height</span>: auto; }
+input, select, textarea { <span class="a">font-size</span>: <span class="n">1rem</span>; }  <span class="c">/* 16px avoids iOS zoom on focus */</span>
+
+<span class="c">/* From 48rem (768px at default font size) up: sidebar layout */</span>
+<span class="k">@media</span> (<span class="a">min-width</span>: <span class="n">48rem</span>) {
+  <span class="t">.layout</span> { <span class="a">grid-template-columns</span>: <span class="n">240px</span> <span class="n">1fr</span>; }
+  <span class="t">.nav-links</span> { <span class="a">display</span>: flex; <span class="a">gap</span>: <span class="n">16px</span>; }
+  <span class="t">.menu-button</span> { <span class="a">display</span>: none; }
+}
+
+<span class="c">/* From 75rem (1200px) up: wider content area */</span>
+<span class="k">@media</span> (<span class="a">min-width</span>: <span class="n">75rem</span>) {
+  <span class="t">.layout</span> { <span class="a">grid-template-columns</span>: <span class="n">280px</span> <span class="n">1fr</span> <span class="n">300px</span>; }
+}
+
+<span class="c">/* Only real hover devices get hover effects */</span>
+<span class="k">@media</span> (<span class="a">hover</span>: hover) {
+  <span class="t">.card</span>:hover { <span class="a">transform</span>: <span class="f">translateY</span>(<span class="n">-2px</span>); }
+}
+
+<span class="c">/* Respect reduced motion */</span>
+<span class="k">@media</span> (<span class="a">prefers-reduced-motion</span>: reduce) {
+  *, *::before, *::after {
+    <span class="a">animation-duration</span>: <span class="n">0.01ms</span> <span class="k">!important</span>;
+    <span class="a">transition-duration</span>: <span class="n">0.01ms</span> <span class="k">!important</span>;
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p>The viewport meta tag makes phones use their real width, so media queries work.</p><p>Base styles outside any query are for small screens: a single-column grid, a hidden link list, flexible images, and 16px inputs.</p><p>The 48rem query adds a sidebar and shows the links from tablet width up; using rem respects the user's font size.</p><p>The 75rem query adds a third column on large screens.</p><p>Hover effects only apply on devices that can really hover.</p><p>Users who ask for reduced motion get almost no animation. This is one of the few good uses of !important: a deliberate global override.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Mobile-first rules, from small to large</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> rules = [
+  { minWidth: <span class="n">0</span>, columns: <span class="n">1</span> },     <span class="c">// base styles</span>
+  { minWidth: <span class="n">768</span>, columns: <span class="n">2</span> },   <span class="c">// @media (min-width: 768px)</span>
+  { minWidth: <span class="n">1200</span>, columns: <span class="n">3</span> },  <span class="c">// @media (min-width: 1200px)</span>
+];
+<span class="c">// all matching rules apply; the last (largest) one wins</span>
+<span class="k">const</span> columnsAt = (w) =&gt; rules.<span class="f">filter</span>((r) =&gt; w &gt;= r.minWidth).<span class="f">at</span>(-<span class="n">1</span>).columns;
+<span class="k">for</span> (<span class="k">const</span> w <span class="k">of</span> [<span class="n">375</span>, <span class="n">800</span>, <span class="n">1440</span>]) console.<span class="f">log</span>(w + <span class="s">'px -&gt;'</span>, <span class="f">columnsAt</span>(w), <span class="s">'column(s)'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>375px -&gt; 1 column(s)
+800px -&gt; 2 column(s)
+1440px -&gt; 3 column(s)</samp></pre>
+    <div class="notes"><p>Desktop-first would start at 3 columns and undo them with max-width queries.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/mobile-first-media-queries">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does mobile look tiny?</h4><p><b>Task:</b> A responsive site looks like a zoomed-out desktop page on phones, and the mobile media queries never apply. What is missing?</p>
+      <details><summary>Show a hint</summary><p>What width does the phone report?</p></details><details><summary>Show the answer</summary><p>The viewport meta tag. Without it the phone reports about 980px, so min-width/max-width mobile rules do not match.</p></details></div><div class="exercise"><h4>Exercise 2: Rewrite mobile-first</h4><p><b>Task:</b> <code>.grid { grid-template-columns: repeat(3, 1fr); } @media (max-width: 767px) { .grid { grid-template-columns: 1fr; } }</code> Rewrite it mobile-first.</p>
+      <details><summary>Show a hint</summary><p>Base for small, enhance upwards.</p></details><details><summary>Show the answer</summary><p><code>.grid { grid-template-columns: 1fr; } @media (min-width: 768px) { .grid { grid-template-columns: repeat(3, 1fr); } }</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Sticky hover on touch</h4><p><b>Task:</b> On phones, tapping a card leaves its hover style stuck. How do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Not every device can hover.</p></details><details><summary>Show the answer</summary><p>Wrap hover styles in <code>@media (hover: hover) { ... }</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Media queries work on phones without any extra setup.</p><p><b>Reality:</b> Without the viewport meta tag, phones report about 980px.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Breakpoints should match popular phones.</p><p><b>Reality:</b> Choose them where your content needs them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mobile-first means designing only for phones.</p><p><b>Reality:</b> It means starting from small screens and enhancing for larger ones.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Disabling zoom makes the site feel more like an app.</p><p><b>Reality:</b> It harms people who need to zoom; never disable it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Width tells you if the user has a touch screen.</p><p><b>Reality:</b> Use hover and pointer media features for input type.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting the viewport meta tag.</li><li>Adding user-scalable=no.</li><li>Writing desktop-first and overriding everything for mobile.</li><li>Too many device-specific breakpoints.</li><li>Hover-only interactions without touch alternatives.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Every responsive page needs the viewport meta tag, width=device-width and initial-scale=1; without it mobile browsers pretend to be about 980px wide, zoom out, and never trigger mobile media queries. I write CSS mobile-first: base styles outside any query are for small screens, a single column, flexible images, 16px inputs and good tap targets, and min-width queries add layout as space grows, such as a sidebar from 48rem up. That avoids the override tangle of desktop-first max-width queries. I choose a few breakpoints where the content breaks, in rem so they respect font size, and let fluid tools like fr, auto-fill with minmax and clamp() handle the in-between, with container queries for reusable components. I also respond to the user: prefers-reduced-motion, prefers-color-scheme, and hover and pointer queries so hover effects do not stick on touch screens, and I never disable zoom.</p><p>Close with: viewport tag first, small screens by default, enhance upwards, respect preferences.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use rem in breakpoints?</summary><p>They scale with the user's default font size, so layouts adapt when people enlarge text.</p></details><details><summary>What does initial-scale=1 do?</summary><p>Sets the starting zoom level to 100% so the page is not zoomed in or out on load.</p></details><details><summary>When would you use max-width queries?</summary><p>For styles that only make sense on small screens, sparingly, or ranges with both min and max.</p></details><details><summary>What is the new range syntax?</summary><p><code>@media (width &gt;= 768px)</code> is a modern, readable alternative to min-width.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What happens on phones without the viewport meta tag?</summary><h4>Answer</h4><p>The browser uses a wide virtual viewport (about 980px) and zooms out; mobile media queries do not match.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does mobile-first mean in CSS?</summary><h4>Answer</h4><p>Base styles for small screens, with min-width queries adding layout for larger screens.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which query type suits mobile-first?</summary><h4>Answer</h4><p>min-width.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How should breakpoints be chosen?</summary><h4>Answer</h4><p>Where the content starts to look wrong, not by device.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which media feature detects a real hover device?</summary><h4>Answer</h4><p>(hover: hover).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why should inputs be at least 16px on iOS?</summary><h4>Answer</h4><p>Smaller inputs make Safari zoom in on focus.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Always include the viewport meta tag; never disable zoom.</li><li>Base styles for small screens, min-width queries to enhance.</li><li>Content-based breakpoints in rem, fluid units in between.</li><li>Respect reduced motion, colour scheme, hover and pointer.</li><li>Container queries for reusable components.</li><li>Test at 320 to 375px and on real devices.</li></ul><p><b>The one rule to remember:</b> Tell the browser the real width, start small, and grow with min-width.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/flexbox-grid-centering.html">Flexbox vs Grid, and how to center anything</a> <span class="tag Easy">Easy</span></li><li><a href="../styling/container-queries.html">Media queries or container queries?</a> <span class="tag Medium">Medium</span></li><li><a href="../css/flex-grid-overflow-debugging.html">Debugging Flexbox overflow and responsive Grid tracks</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mobile-first-media-queries">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/flexbox-grid-centering.html"><small>Previous</small>Flexbox vs Grid, and how to center anything</a><a class="next" href="../css/flex-grid-overflow-debugging.html"><small>Next</small>Debugging Flexbox overflow and responsive Grid tracks</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

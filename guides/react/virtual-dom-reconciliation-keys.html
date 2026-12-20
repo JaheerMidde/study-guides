@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Virtual DOM, reconciliation and why list keys matter · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/virtual-dom-reconciliation-keys">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">virtual-dom-reconciliation-keys</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">virtual-dom-reconciliation-keys</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/reconciliation">reconciliation</a><a class="tag chip concept-chip" href="../../index.html#/tag/keys">keys</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Virtual DOM, reconciliation and why list keys matter</h1>
+  <p class="lede">You will understand <b>what React's Virtual DOM &amp; reconciliation actually do</b>, the <b>3 rules of React's O(N) diffing heuristic</b>, <b>exact failure modes of <code>key={index}</code></b> (corrupted inputs, stale effects, broken animations), and <b>when changing a <code>key</code> on purpose is a superpower</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the Virtual DOM and how does React's reconciliation algorithm work?</li><li>Why shouldn't you use the array <code>index</code> as a <code>key</code> in a dynamic list?</li><li>What happens if you use <code>key={Math.random()}</code>?</li><li>When is changing a component's <code>key</code> intentionally useful?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>One of the most frequently asked React Easy/Medium questions. Interviewers expect more than 'keys give elements an ID' — they want: <b>same type → update in place</b>, <b>different type → unmount &amp; rebuild</b>, <b>why index keys break reorder/prepend/filter</b>, and <b>why <code>key={Math.random()}</code> destroys performance</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Virtual DOM (React element)</dt><dd>Lightweight plain JS description returned by JSX (<code>{ type: 'li', props: ..., key: ... }</code>), much cheaper to create than real DOM nodes.</dd></div><div><dt>Reconciliation</dt><dd>React's process comparing the <b>previous</b> element tree with the <b>next</b> tree to calculate minimal real DOM updates.</dd></div><div><dt>Commit phase</dt><dd>The step where React actually mutates the real browser DOM (after diffing in the render phase).</dd></div><div><dt>Heuristic <code>O(N)</code> diff</dt><dd>General tree diffing is <code>O(N³)</code>. React achieves <code>O(N)</code> using two assumptions: <b>different element types produce different trees</b>, and <b><code>key</code> identifies stable siblings</b>.</dd></div><div><dt>Element type mismatch</dt><dd>Switching <code>&lt;div&gt;</code> → <code>&lt;section&gt;</code> (or <code>&lt;CardA /&gt;</code> → <code>&lt;CardB /&gt;</code>) <b>destroys the whole subtree</b> and mounts fresh — wiping all state &amp; effects inside.</dd></div><div><dt><code>key</code> prop</dt><dd>Special React identity hint (NOT passed inside <code>props</code>!) matching sibling elements across renders. Only needs to be unique <b>among siblings</b>.</dd></div><div><dt>Index-key bug</dt><dd>When you prepend/sort/delete items keyed by <code>index</code>, React binds DOM/component state to <b>slot <code>0, 1, 2</code></b> instead of the actual item.</dd></div><div><dt><code>key={Math.random()}</code></dt><dd>Generates a brand-new key every single render — forces React to <b>unmount and remount every row</b> every render (destroys inputs, focus, performance).</dd></div><div><dt>Uncontrolled state leak</dt><dd>Classic symptom of <code>key={index}</code>: user types <code>'Alice note'</code> in row 0, prepends <code>'Bob'</code>, and <code>'Alice note'</code> now appears inside <b>Bob's</b> input.</dd></div><div><dt>Intentional key reset</dt><dd>Passing <code>&lt;Form key={user.id} /&gt;</code> to deliberately discard stale local state and mount fresh when switching records.</dd></div><div><dt>React Fiber</dt><dd>React's internal linked-list tree representation enabling interruptible rendering, prioritization, and smooth reconciliation.</dd></div><div><dt>Duplicate key warning</dt><dd>If two siblings share <code>key='foo'</code>, React logs a warning and may duplicate, skip, or mis-update DOM nodes.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Students sitting in numbered desks vs wearing name tags</h4><p>This makes <code>key={index}</code> vs <code>key={item.id}</code> unforgettable.</p>
+    <ul><li><b><code>key={index}</code> (desk numbers)</b> The teacher tracks homework by <em>'Desk 0, Desk 1, Desk 2'</em>. A new student sits at Desk 0 and everyone shifts right — now <b>Bob gets handed Alice's notebook.</b></li><li><b><code>key={item.id}</code> (name tags)</b> The teacher matches <b>Alice</b> to Alice's notebook no matter which desk she moves to.</li><li><b><code>key={Math.random()}</code> (amnesia)</b> Every morning the teacher burns every notebook and hands out blank ones.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> State/prop changes -&gt; React calls component -&gt; returns new element tree<small><code>O(N)</code> diff</small></div><div><b>2</b> Same <code>type</code> &amp; <code>key</code>? <b>Reuse</b> instance + update changed props<small>same <code>type</code>+<code>key</code></small></div><div><b>3</b> Different <code>type</code> or <code>key</code>? <b>Unmount</b> old subtree + mount brand-new<small>never random key</small></div><div><b>4</b> For lists: match siblings by <b><code>key</code></b> to preserve DOM/state<small>index bug on prepend</small></div><div><b>5</b> Commit minimal DOM changes to browser<small>reset via <code>key</code></small></div></div>
+    <figcaption>React pairs elements by <b><code>(type, key)</code></b>: matching pairs <b>keep their state and DOM</b>; changing either <b>destroys and rebuilds</b> that subtree cleanly.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every time state updates, React runs your component function to build a fresh lightweight JS description of the UI (the <b>Virtual DOM</b> / element tree). Computing the mathematically smallest edit between two arbitrary trees takes <b><code>O(N³)</code></b> — far too slow for 60 fps UIs. React achieves <b><code>O(N)</code></b> with two smart rules: (1) if two elements have <b>different types</b> (<code>&lt;div&gt;</code> vs <code>&lt;span&gt;</code>, or <code>&lt;CounterA /&gt;</code> vs <code>&lt;CounterB /&gt;</code>), tear down the old subtree completely and mount fresh; (2) for sibling lists, use the <b><code>key</code> prop</b> to match each old child to its new position.</p><p>Using <b><code>key={index}</code></b> tells React that item #0 is always the <em>same</em> item. That only works for <b>purely static lists</b> (never reordered, prepended, filtered, or deleted) with zero stateful inputs/animations. The moment you prepend a row, row 0 gets reused for the <b>new</b> item — leaving the <b>old</b> row's <code>&lt;input&gt;</code> value, checkbox state, or local <code>useState</code> stranded on the wrong record.</p><p>Never use <b><code>key={Math.random()}</code></b> or <code>crypto.randomUUID()</code> inline during render — a new key every render forces React to destroy and recreate <b>every single row</b> (killing focus, CSS transitions, images and performance). Instead, use stable backend/domain IDs (<code>user.id</code>, <code>sku</code>), and remember keys only need to be unique <b>among siblings</b> (not globally across the whole page).</p><h3>Step 1: Remember the two <code>O(N)</code> reconciliation rules</h3>
+      <p><b>What:</b> Rule 1: Different <code>type</code> → unmount old tree (destroys state + runs effect cleanups), mount new tree. Same <code>type</code> → keep instance, update props, re-render. <b>Why:</b> Rule 2: Siblings matched by <b><code>key</code></b> (unique among siblings only).</p>
+      
+  
+  
+  
+  <h3>Step 2: Spot why <code>key</code> is NOT a regular prop</h3>
+      <p><b>What:</b> React consumes <code>key</code> internally during reconciliation — reading <code>props.key</code> inside the child returns <b><code>undefined</code></b>. Pass <code>id={item.id}</code> separately if the child needs it. <b>Why:</b> Same rule applies to <code>key</code> on fragments (<code>&lt;Fragment key={id}&gt;</code>, NOT shorthand <code>&lt;&gt;</code>).</p>
+      
+  
+  
+  
+  <h3>Step 3: Trace the <code>key={index}</code> corruption bug on prepend</h3>
+      <p><b>What:</b> List <code>[Alice, Bob]</code> with <code>key={0}</code> (<code>Alice</code>) and <code>key={1}</code> (<code>Bob</code>). Alice types <code>'hi'</code> in her uncontrolled input. Prepend <code>Zara</code> → <code>[Zara, Alice, Bob]</code>. <b>Why:</b> React sees <code>key={0}</code> still exists — updates its label to <code>'Zara'</code> while <b>keeping Alice's <code>'hi'</code> typed inside Zara's <code>&lt;input&gt;</code>!</b></p>
+      
+  
+  
+  
+  <h4>Choosing list <code>key</code> values safely</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing list key values safely"><table>
+  <thead><tr><th scope="col">Key choice</th><th scope="col">Prepend / sort / filter</th><th scope="col">Performance</th><th scope="col">Verdict</th></tr></thead>
+  <tbody><tr><th scope="row"><code>key={item.id}</code> (stable DB/creation ID)</th><td><b>State stays with item</b></td><td><b>Optimal reuse</b></td><td><b>Always prefer</b></td></tr><tr><th scope="row"><code>key={index}</code></th><td><b>Corrupts inputs/state.</b></td><td>Re-renders wrong rows</td><td>Only static, stateless lists</td></tr><tr><th scope="row"><code>key={Math.random()}</code> / <code>uuid()</code> inline</th><td>Wipes all inputs/focus.</td><td><b>Terrible (remounts all)</b></td><td><b>Never do this</b></td></tr><tr><th scope="row">Duplicate keys</th><td>Skipped / ghost DOM rows</td><td>Buggy reconciliation</td><td><b>Fix immediately</b></td></tr></tbody></table></div>
+  <p>Generate client IDs <b>when adding the item to state</b> (once), never inside <code>.map(...)</code> during render.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate why <code>key={index}</code> attaches Alice's typed note to Zara after a prepend:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> domStateByKey = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'0'</span>, { label: <span class="s">'Alice'</span>, note: <span class="s">'Alice secret!'</span> }], [<span class="s">'1'</span>, { label: <span class="s">'Bob'</span>, note: <span class="s">''</span> }]]);
+<span class="k">const</span> nextItems = [<span class="s">'Zara'</span>, <span class="s">'Alice'</span>, <span class="s">'Bob'</span>];
+nextItems.<span class="f">forEach</span>((name, idx) =&gt; {
+  <span class="k">const</span> existing = domStateByKey.<span class="k">get</span>(<span class="f">String</span>(idx));
+  <span class="k">if</span> (existing) existing.label = name; <span class="c">// reused key=0 -&gt; Zara inherits Alice's note!</span>
+  <span class="k">else</span> domStateByKey.<span class="k">set</span>(<span class="f">String</span>(idx), { label: name, note: <span class="s">''</span> });
+});
+console.<span class="f">log</span>([...domStateByKey.<span class="f">values</span>()]);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[ { label: 'Zara', note: 'Alice secret!' }, { label: 'Alice', note: '' }, { label: 'Bob', note: '' } ]</pre><p><b>Zara got Alice's note.</b> Using <code>item.id</code> as the key keeps <code>'Alice secret!'</code> pinned to Alice forever.</p></div>
+  <h3>Step 4: Know the ONLY safe case for <code>key={index}</code></h3>
+      <p><b>What:</b> Acceptable <b>only</b> when all 3 hold: (1) static order (never sorted/filtered/prepended), (2) no IDs exist, and (3) rows hold no local state/inputs/animations (e.g. static skeleton placeholders or footnote text). <b>Why:</b> In all dynamic lists, always use a <b>stable ID</b> (<code>item.id</code>).</p>
+      
+  
+  
+  
+  <h3>Step 5: Never generate random keys during render</h3>
+      <p><b>What:</b> <code>key={Math.random()}</code> or <code>key={uuid()}</code> inline breaks React's entire caching identity — every parent state change unmounts &amp; remounts every child from scratch. <b>Why:</b> If creating client-only items (e.g. 'Add Todo'), generate <code>crypto.randomUUID()</code> <b>once when creating the item</b>, store it on the item object, and render <code>key={item.id}</code>.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use intentional <code>key</code> changes as a clean state reset</h3>
+      <p><b>What:</b> <code>&lt;ChatWindow key={activeRoomId} roomId={activeRoomId} /&gt;</code> deliberately tells React to wipe draft text, scroll state, and old effects cleanly when switching rooms — zero messy <code>useEffect</code> resets. <b>Why:</b> Also works for restarting CSS entrance animations cleanly.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fast <code>O(N)</code> UI updates, accurate DOM/state identity across sorts/filters/prepends, and effortless state resets with <code>key={entity.id}</code>.</p><p><b>What it does not:</b> The Virtual DOM is <b>not</b> magically faster than hand-tuned vanilla DOM — React uses it so you can write <b>declarative UIs</b> while staying fast enough for 60 fps.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why defining components inside components causes full remounts</h3><p><b>Never define a component <em>inside</em> another component</b> (<code>function Outer() { function Inner() {} return &lt;Inner /&gt;; }</code>) — every render creates a <b>new function reference (<code>type</code>)</b>, forcing React to <b>unmount &amp; remount <code>&lt;Inner /&gt;</code></b> every single render (same bug as <code>key={Math.random()}</code>!).</p><h3>Using <code>&lt;Fragment key={id}&gt;</code> for multi-element list rows</h3><p><b>Keyed <code>Fragment</code> for grouped rows:</b> in tables/definition lists returning two sibling <code>&lt;tr&gt;</code> or <code>&lt;dt&gt;/&lt;dd&gt;</code> per item, use <code>&lt;Fragment key={item.id}&gt;</code> (not <code>&lt;&gt;</code>, which cannot accept a <code>key</code>).</p><h3>3-second key audit in code review</h3><ul><li><b>Flag <code>key={i}</code> / <code>key={index}</code>.</b> Ask: can this list ever be sorted, filtered, prepended, or deleted?</li><li><b>Flag <code>key={Math.random()}</code> or <code>key={uuid()}</code>.</b> Must move ID creation out of render into item-creation time.</li><li><b>Flag nested <code>function Child()</code> inside <code>Parent()</code>.</b> Same remount disaster as random keys — move to module scope.</li></ul><h3>React Fiber vs stack reconciler (interruptible rendering)</h3><p><b>Intentional remount trade-off:</b> <code>&lt;Profile key={user.id} /&gt;</code> is wonderfully clean — just don't put it on a massive subtree with expensive fetches/caches unless you actually <em>want</em> a full reset.</p><h3>Comparing React's forward <code>lastPlacedIndex</code> vs Vue's LIS</h3><p><b>Keys must NOT be globally unique</b> — React only compares keys among <b>direct siblings</b> inside the same array/level.</p>
+  <h4>React reconciliation rules</h4><div class="scroll" tabindex="0" role="region" aria-label="React reconciliation rules"><table>
+  <thead><tr><th scope="col">Comparison</th><th scope="col">React action</th></tr></thead>
+  <tbody><tr><th scope="row">Same <code>type</code>, same <code>key</code></th><td>Reuse component/DOM node, update changed props, preserve state</td></tr><tr><th scope="row">Different <code>type</code> (e.g. <code>div</code> vs <code>span</code>)</th><td>Unmount old subtree (cleanup effects), mount fresh subtree</td></tr><tr><th scope="row">Same <code>type</code>, different <code>key</code></th><td>Unmount old instance, mount fresh instance (useful reset trick)</td></tr><tr><th scope="row">Nested component defined in render</th><td>New function identity === <b>different <code>type</code></b> -&gt; remounts every render.</td></tr><tr><th scope="row">Keys scope</th><td>Only unique among <b>direct siblings</b> (NOT globally)</td></tr></tbody></table></div>
+  <p>These two simple rules turn <code>O(N³)</code> general tree diffing into fast <b><code>O(N)</code></b> reconciliation.</p>
+  
+  <h3>Non-obvious trap</h3><ul><li><b>Passing <code>key</code> &amp; reading <code>props.key</code>.</b> React strips <code>key</code> before calling your component — pass <code>id={item.id}</code> separately if needed inside the child.</li></ul>
+  <h3>What to measure</h3><ul><li><b>React DevTools:</b> check Console for duplicate/missing key warnings; watch Profiler for unexpected full mounts on simple state updates.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = [{ id: <span class="s">'u1'</span>, name: <span class="s">'Alice'</span> }, { id: <span class="s">'u2'</span>, name: <span class="s">'Bob'</span> }];
+console.<span class="f">log</span>(<span class="s">'Stable keys:'</span>, items.<span class="f">map</span>(u =&gt; u.id));</code></pre></div><p><b>You should see:</b> <code>Stable keys: [ 'u1', 'u2' ]</code> — tied to domain identity, never array position.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain React's <b><code>O(N)</code> heuristic</b> (<code>type</code> + <code>key</code>), trace the <b><code>key={index}</code> prepend corruption</b>, catch <b>components defined inside render</b> (new <code>type</code> identity = full remount), explain <b><code>&lt;Fragment key&gt;</code></b>, and leverage <b>intentional <code>key</code> resets</b> cleanly.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/rendering-lists" target="_blank" rel="noopener noreferrer">React Docs: Rendering Lists &amp; Keys</a></li><li><a href="https://react.dev/learn/preserving-and-resetting-state" target="_blank" rel="noopener noreferrer">React Docs: Preserving and Resetting State</a></li><li><a href="https://react.dev/learn/rendering-lists#rules-of-keys" target="_blank" rel="noopener noreferrer">React Docs: Choosing the Right Key Rules</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the two notorious remount disasters to spot instantly in code reviews:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Stable domain keys + Fragment key pattern</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { Fragment, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">TodoList</span>() {
+  <span class="k">const</span> [items, setItems] = <span class="f">useState</span>([
+    { id: <span class="s">'t-1'</span>, text: <span class="s">'Buy milk'</span> },
+    { id: <span class="s">'t-2'</span>, text: <span class="s">'Write tests'</span> }
+  ]);
+
+  <span class="k">function</span> <span class="f">prependItem</span>() {
+    <span class="c">// Generate the stable ID ONCE when creating the item — NEVER during render!</span>
+    <span class="k">const</span> next = { id: crypto.<span class="f">randomUUID</span>(), text: <span class="s">'Urgent task'</span> };
+    <span class="f">setItems</span>((prev) =&gt; [next, ...prev]);
+  }
+
+  <span class="k">return</span> (
+    &lt;&gt;
+      <span class="t">&lt;button</span> <span class="a">onClick</span>={prependItem}&gt;Add at top&lt;/button&gt;
+      <span class="t">&lt;ul</span>&gt;
+        {items.<span class="f">map</span>((item) =&gt; (
+          <span class="c">// Stable domain key: each row's &lt;input&gt; stays bound to THAT todo!</span>
+          <span class="t">&lt;li</span> <span class="a">key</span>={item.id}&gt;
+            <span class="t">&lt;label</span>&gt;
+              {item.text}: <span class="t">&lt;input</span> <span class="a">placeholder</span>=<span class="s">&quot;Add note...&quot;</span> /&gt;
+            <span class="t">&lt;/label</span>&gt;
+          <span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ul</span>&gt;
+    &lt;/&gt;
+  );
+}
+
+<span class="c">// Multi-element list row? Use &lt;Fragment key={id}&gt; (NOT &lt;&gt;)</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">Glossary</span>({ terms }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;dl</span>&gt;
+      {terms.<span class="f">map</span>((t) =&gt; (
+        <span class="t">&lt;Fragment</span> <span class="a">key</span>={t.id}&gt;
+          <span class="t">&lt;dt</span>&gt;{t.word}<span class="t">&lt;/dt</span>&gt;
+          <span class="t">&lt;dd</span>&gt;{t.meaning}<span class="t">&lt;/dd</span>&gt;
+        <span class="t">&lt;/Fragment</span>&gt;
+      ))}
+    <span class="t">&lt;/dl</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>crypto.randomUUID()</code> runs <b>once inside <code>prependItem()</code></b> (on creation), never inside <code>.map()</code> during render.</p><p><code>key={item.id}</code> keeps each row's uncontrolled <code>&lt;input&gt;</code> note attached to the exact right todo even after prepending at index <code>0</code>!</p><p><code>&lt;Fragment key={t.id}&gt;</code> lets a list item return two sibling elements (<code>&lt;dt&gt;</code> and <code>&lt;dd&gt;</code>) with a valid key.</p><p>Remember: <code>key</code> is consumed by React internally — children can't read <code>props.key</code>.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Two classic bugs that force full remounts every render</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BUG 1: random key inside render -&gt; unmounts every row on every state change!</span>
+items.<span class="f">map</span>(item =&gt; <span class="t">&lt;Row</span> <span class="a">key</span>={Math.<span class="f">random</span>()} <span class="a">item</span>={item} /&gt;);
+
+<span class="c">// BUG 2: component defined inside component -&gt; new type ref every render!</span>
+<span class="k">function</span> <span class="f">Parent</span>() {
+  <span class="k">const</span> [count, setCount] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">function</span> <span class="f">Child</span>() { <span class="k">return</span> &lt;input /&gt;; } <span class="c">// move OUTSIDE Parent!</span>
+  <span class="k">return</span> &lt;Child /&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Both destroy input focus, wipe child state, restart effects and tank performance.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/virtual-dom-reconciliation-keys">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does <code>key={crypto.randomUUID()}</code> break an <code>&lt;input&gt;</code>?</h4><p><b>Task:</b> Every time a user types one character into a list item's input, the input loses focus. Why?</p>
+      <details><summary>Show a hint</summary><p>Check the key value on the next render.</p></details><details><summary>Show the answer</summary><p>The inline UUID changes on <b>every render</b>, so React thinks it's a brand-new element — unmounting the old <code>&lt;input&gt;</code> and mounting a new unfocused one.</p></details></div><div class="exercise"><h4>Exercise 2: Reading <code>props.key</code> inside a child</h4><p><b>Task:</b> A dev writes <code>function Card({ key }) { return &lt;div&gt;{key}&lt;/div&gt;; }</code>. What prints?</p>
+      <details><summary>Show a hint</summary><p>Who owns <code>key</code>?</p></details><details><summary>Show the answer</summary><p><code>undefined</code> (plus a React warning) <code>key</code> is reserved for reconciliation — pass <code>id={item.id}</code> separately.</p></details></div><div class="exercise"><h4>Exercise 3: Do keys need to be globally unique?</h4><p><b>Task:</b> You have two separate <code>&lt;ul&gt;</code> lists on the same page, both containing items with <code>id: 1, 2, 3</code>. Is that allowed?</p>
+      <details><summary>Show a hint</summary><p>Scope of uniqueness.</p></details><details><summary>Show the answer</summary><p><b>Yes.</b> Keys only need to be unique among <b>direct siblings</b> inside the same list/parent.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Keys must be unique across the entire application/DOM.</p><p><b>Reality:</b> No — keys only need to be unique among <b>direct siblings</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>key</code> is passed inside <code>props</code> like any other attribute.</p><p><b>Reality:</b> React consumes <code>key</code> internally; <code>props.key</code> is <b><code>undefined</code></b> inside the component.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>key={index}</code> is harmless as long as React stops warning in Console.</p><p><b>Reality:</b> Warnings vanish, yet prepending/sorting/filtering still <b>silently corrupts</b> row state and inputs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>key={Math.random()}</code> fixes stale-state bugs cleanly.</p><p><b>Reality:</b> It fixes them by <b>destroying and recreating every DOM node on every render</b> — disastrous for focus &amp; performance.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Virtual DOM makes React faster than vanilla JS DOM manipulation.</p><p><b>Reality:</b> No — it adds diffing overhead in exchange for safe, declarative UI programming.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>key={index}</code> on lists that can be sorted, filtered, prepended, or deleted.</li><li>Calling <code>Math.random()</code> or <code>uuid()</code> inside <code>.map()</code> during render.</li><li>Defining a child component <em>inside</em> a parent component's body (recreates <code>type</code> every render).</li><li>Using <code>&lt;&gt;...&lt;/&gt;</code> shorthand when a key is needed (must use <code>&lt;Fragment key={...}&gt;</code>).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>React turns JSX into lightweight element trees — the Virtual DOM — and achieves fast O(N) reconciliation using two rules: different element types destroy and rebuild the subtree, while list siblings match by key. Using array index as a key pins state and DOM inputs to the slot position, so prepending or sorting corrupts which item owns which note or checkbox; using random keys during render destroys and remounts every row on every update, killing focus and performance. I use stable domain IDs created once when the item is added, remember keys are sibling-scoped and not readable via props.key, watch out for components defined inside other components, and intentionally change key when I want a clean state reset.</p><p>When a single list item renders multiple sibling elements like dt and dd, I wrap them in explicit Fragment with a key prop, since the empty fragment shorthand cannot take attributes.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does defining a component inside another component lose focus on every render?</summary><p>Each render creates a new function reference (<code>type</code>), so reconciliation sees a different type and unmounts/remounts the whole subtree.</p></details><details><summary>When is <code>key={index}</code> actually acceptable?</summary><p>Only on static lists with no reordering, filtering, insertion/deletion, and no stateful inputs or animations.</p></details><details><summary>Can two different lists on the same page reuse keys <code>1, 2, 3</code>?</summary><p>Yes — keys only need to be unique among direct siblings.</p></details><details><summary>Why can't a child read <code>props.key</code>?</summary><p>React reserves <code>key</code> for reconciliation and strips it before passing props to the component.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What two values does React check to decide whether to reuse or remount an element?</summary><h4>Answer</h4><p>Its <b><code>type</code></b> and its <b><code>key</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Do list keys need to be globally unique or only unique among siblings?</summary><h4>Answer</h4><p>Only unique <b>among direct siblings</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens if you use <code>key={Math.random()}</code> inside <code>.map()</code>?</summary><h4>Answer</h4><p>React unmounts and remounts every row on every render — wiping focus, inputs, and performance.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which JSX wrapper supports <code>key</code> for returning multiple sibling elements?</summary><h4>Answer</h4><p><code>&lt;Fragment key={id}&gt;</code> (imported from <code>react</code>).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens when you define <code>function Child()</code> inside <code>function Parent()</code>?</summary><h4>Answer</h4><p>New function identity every render → treated as a different <code>type</code> → full unmount/remount.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is <code>props.key</code> inside a child component?</summary><h4>Answer</h4><p><code>undefined</code> — React consumes <code>key</code> internally.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>React's <code>O(N)</code> diff matches by <b><code>(type, key)</code></b> — mismatch = full unmount/remount.</li><li>Use <b>stable IDs</b> generated on creation — never <code>index</code> on dynamic lists, never <code>Math.random()</code> in render.</li><li>Never define a component inside another component (new <code>type</code> = remount every render).</li><li>Keys are <b>sibling-scoped</b>, not in <code>props.key</code>; use <b><code>&lt;Fragment key={id}&gt;</code></b> when needed.</li><li>Intentional <code>key={entity.id}</code> is the cleanest way to reset a component's local state.</li><li>Duplicate keys cause React warnings plus ghost or skipped DOM nodes.</li></ul><p><b>The one rule to remember:</b> Stable IDs tie state to the item, not the slot — and never generate keys during render.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/props-vs-state.html">Props vs state, lifting state up, and keeping state where it belongs</a> <span class="tag Easy">Easy</span></li><li><a href="../vanilla/lightweight-virtual-dom.html">Lightweight Virtual DOM with Keyed Diffing</a> <span class="tag Hard">Hard</span></li><li><a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/virtual-dom-reconciliation-keys">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/props-vs-state.html"><small>Previous</small>Props vs state, lifting state up, and keeping state where it belongs</a><a class="next" href="../react/usestate-vs-useref.html"><small>Next</small>useState vs useRef: which one, and why a ref does not re-render</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

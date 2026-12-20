@@ -60,12 +60,179 @@ function guidesHome() {
     <p class="muted" id="backup-status" role="status"></p></div>`;
 }
 
+function guideCodes(gs, prefix) {
+  const counts = { Easy: 0, Medium: 0, Hard: 0 };
+  const letter = { Easy: 'e', Medium: 'm', Hard: 'h' };
+  const short = {};
+  const full = {};
+  const ordered = ['Easy', 'Medium', 'Hard'].flatMap(l => gs.filter(g => g.level === l));
+  for (const g of ordered) {
+    const n = String(++counts[g.level]).padStart(2, '0');
+    const code = `${letter[g.level]}${n}`;
+    short[g.id] = code;
+    full[g.id] = `${prefix}-${code}`;
+  }
+  return { short, full };
+}
+
+function renderRoadmap(t, gs, rm, codes) {
+  const byId = new Map(gs.map(g => [g.id, g]));
+  const cols = rm.columns
+    ? rm.columns.map(c => ({ title: c.title, level: c.level, items: c.ids.map(id => byId.get(id)).filter(Boolean) }))
+    : ['Easy', 'Medium', 'Hard']
+      .map(level => ({ title: rm.cols?.[level] || level, level, items: gs.filter(g => g.level === level) }))
+      .filter(c => c.items.length);
+
+  if (!cols.length) return '';
+
+  const nodeW = 208;
+  const nodeH = 26;
+  const rowGap = 7;
+  const topPad = 48;
+  const bottomPad = 24;
+  const colGap = cols.length === 2 ? 120 : 78;
+  const sidePad = 24;
+  const totalW = sidePad * 2 + cols.length * nodeW + (cols.length - 1) * colGap;
+  const maxRows = Math.max(...cols.map(c => c.items.length));
+  const totalH = topPad + maxRows * nodeH + Math.max(0, maxRows - 1) * rowGap + bottomPad;
+
+  const pos = {};
+  cols.forEach((col, ci) => {
+    const x = sidePad + ci * (nodeW + colGap);
+    col.items.forEach((g, ri) => {
+      const y = topPad + ri * (nodeH + rowGap);
+      pos[g.id] = { x, y, cx: x + nodeW / 2, cy: y + nodeH / 2, ci, ri, level: col.level };
+    });
+  });
+
+  // Precompute incoming/outgoing adjacency for hover highlighting and tooltips.
+  const incoming = {};
+  const outgoing = {};
+  gs.forEach(g => { incoming[g.id] = []; outgoing[g.id] = []; });
+  const edges = (rm.edges || []).filter(([u, v]) => pos[u] && pos[v]);
+  edges.forEach(([u, v]) => {
+    outgoing[u].push(v);
+    incoming[v].push(u);
+  });
+
+  let topSkipIdx = 0;
+  let botSkipIdx = 0;
+
+  const edgePaths = edges.map(([u, v]) => {
+    const a = pos[u], b = pos[v];
+    let d;
+    let cls = 'rm-edge';
+    if (a.ci === b.ci) {
+      // Same-column edge: arc gently in the right gutter (or left gutter for last column).
+      const goLeft = a.ci === cols.length - 1 && cols.length > 1;
+      const sx = goLeft ? a.x : a.x + nodeW;
+      const ex = goLeft ? b.x : b.x + nodeW;
+      const dist = Math.abs(b.cy - a.cy);
+      const bow = Math.min(34, 14 + dist * 0.14) * (goLeft ? -1 : 1);
+      d = `M ${sx} ${a.cy} C ${sx + bow} ${a.cy}, ${ex + bow} ${b.cy}, ${ex} ${b.cy}`;
+    } else if (Math.abs(b.ci - a.ci) === 1) {
+      const forward = b.ci > a.ci;
+      const sx = forward ? a.x + nodeW : a.x;
+      const ex = forward ? b.x - 1 : b.x + nodeW + 1;
+      const mx = (sx + ex) / 2;
+      d = `M ${sx} ${a.cy} C ${mx} ${a.cy}, ${mx} ${b.cy}, ${ex} ${b.cy}`;
+    } else {
+      // Cross-column skip edge: route through the middle column only subtly and dashed,
+      // gently separated vertically from straight adjacent lines.
+      cls += ' is-skip';
+      const forward = b.ci > a.ci;
+      const sx = forward ? a.x + nodeW : a.x;
+      const ex = forward ? b.x - 1 : b.x + nodeW + 1;
+      const goTop = (a.ri + b.ri) / 2 < maxRows / 2;
+      const lane = goTop
+        ? 34 + (topSkipIdx++ % 2) * 5
+        : totalH - 12 - (botSkipIdx++ % 2) * 5;
+      const midX1 = sx + (forward ? 1 : -1) * colGap * 0.5;
+      const midX2 = ex - (forward ? 1 : -1) * colGap * 0.5;
+      // Only route via top/bottom on compact tracks; on tall tracks keep a subtle direct curve.
+      if (maxRows <= 10) {
+        d = `M ${sx} ${a.cy} C ${midX1} ${a.cy}, ${midX1} ${lane}, ${(sx + ex) / 2} ${lane} S ${midX2} ${b.cy}, ${ex} ${b.cy}`;
+      } else {
+        const span = Math.abs(ex - sx);
+        const lift = (goTop ? -1 : 1) * 14;
+        d = `M ${sx} ${a.cy} C ${sx + (forward ? 1 : -1) * span * 0.35} ${a.cy + lift}, ${ex - (forward ? 1 : -1) * span * 0.35} ${b.cy + lift}, ${ex} ${b.cy}`;
+      }
+    }
+    return `<path class="${cls}" data-from="${esc(u)}" data-to="${esc(v)}" d="${d}" marker-end="url(#rm-arrow-${t.id})"/>`;
+  }).join('');
+
+  const headers = cols.map((col, ci) => {
+    const cx = sidePad + ci * (nodeW + colGap) + nodeW / 2;
+    return `<text class="rm-col rm-${col.level}" x="${cx}" y="20">${esc(col.title)}</text>`;
+  }).join('');
+
+  const nodes = cols.flatMap(col => col.items.map(g => {
+    const p = pos[g.id];
+    const label = rm.labels?.[g.id] || g.title;
+    const shortText = `${codes.short[g.id]} ${label}`;
+    const done = Boolean(store.get('done:' + g.id));
+    const prereqAttr = incoming[g.id].join(' ');
+    const nextAttr = outgoing[g.id].join(' ');
+    return `<a href="#/guide/${esc(g.id)}" class="rm-node rm-${g.level}${done ? ' is-done' : ''}" data-node="${esc(g.id)}" data-in="${esc(prereqAttr)}" data-out="${esc(nextAttr)}" aria-label="${plain(g.title)} (${g.level})">
+      <title>${plain(g.title)}</title>
+      <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="6"/>
+      <text x="${p.cx}" y="${p.cy + 4}">${esc(shortText)}</text>
+    </a>`;
+  })).join('');
+
+  return `<figure class="card roadmap" data-roadmap>
+    <div class="roadmap-scroll" tabindex="0" role="region" aria-label="${esc(t.name)} learning order diagram">
+      <svg viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}" role="img" aria-label="Dependency map for ${esc(t.name)}">
+        <defs>
+          <marker id="rm-arrow-${t.id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 7 4 L 0 7 z" class="rm-arrow-head"/>
+          </marker>
+          <marker id="rm-arrow-in-${t.id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 7 4 L 0 7 z" class="rm-arrow-head-in"/>
+          </marker>
+          <marker id="rm-arrow-out-${t.id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 7 4 L 0 7 z" class="rm-arrow-head-out"/>
+          </marker>
+        </defs>
+        ${headers}
+        <g class="rm-edges">${edgePaths}</g>
+        <g class="rm-nodes">${nodes}</g>
+      </svg>
+    </div>
+    <figcaption>${rich(rm.caption || 'Each arrow means "read this one first".')} <span class="rm-hint">Click any box to open its guide, or hover/focus to trace prerequisites.</span></figcaption>
+  </figure>`;
+}
+
+const trackCard = (g, code) => `<a class="tile track-card" href="#/guide/${g.id}">
+  <span class="levels"><span class="tag ${g.level}">${g.level}</span><span class="tag step">${esc(code)}</span>${store.get('done:' + g.id) ? '<span class="finished" title="Finished">✅</span>' : ''}</span>
+  <b class="name">${rich(g.title)}</b>
+  ${g.summary ? `<small class="summary">${rich(g.summary)}</small>` : ''}
+</a>`;
+
 function track(id) {
   const t = TRACKS.find(x => x.id === id);
   if (!t) return notFound();
   const gs = guidesIn(t);
-  return `<p><a href="#/guides">← All topics</a></p><h1>${esc(t.name)}</h1><p class="muted">${rich(t.blurb)}</p><p class="levels">${levels(questions().filter(x => x.track === t))}</p>
-  <div class="grid">${gs.map(g => link(g, g.order)).join('')}</div>`;
+  const rm = (typeof TRACK_ROADMAPS !== 'undefined' && TRACK_ROADMAPS[id]) || { code: id.slice(0, 2), headline: t.name, intro: t.blurb, labels: {}, edges: [] };
+  const codes = guideCodes(gs, rm.code || id.slice(0, 2));
+  const groups = ['Easy', 'Medium', 'Hard']
+    .map(level => ({ level, list: gs.filter(g => g.level === level) }))
+    .filter(x => x.list.length);
+  const doneCount = gs.filter(g => store.get('done:' + g.id)).length;
+  const sectionHtml = groups.map(({ level, list }) => {
+    const title = rm.sections?.[level] || `${level} guides`;
+    return `<section class="tier-section">
+      <h2 class="tier-head tier-${level}"><span class="dot" aria-hidden="true"></span>${esc(title)} <small>${list.length}</small></h2>
+      <div class="grid track-grid">${list.map(g => trackCard(g, codes.full[g.id])).join('')}</div>
+    </section>`;
+  }).join('');
+  return `<div class="track-page">
+    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="#/guides">Guides</a></li><li aria-current="page">${esc(t.name)}</li></ol>${doneCount ? ` <span class="tag done-pill">${doneCount} of ${gs.length} done</span>` : ''}</nav>
+    <h1>${esc(rm.headline || t.name)}</h1>
+    <p class="track-intro">${rich(rm.intro || t.blurb)}</p>
+    ${renderRoadmap(t, gs, rm, codes)}
+    ${sectionHtml}
+  </div>`;
 }
 
 const MAIN = 'main';
@@ -102,7 +269,7 @@ const walkthrough = (g, e) => `<p>${rich(e.code.intro)}</p>${e.code.blocks.map((
     <div class="notes">${x.notes.map(n => `<p>${rich(n)}</p>`).join('')}</div>`;
 }).join('')}`;
 const longDate = day => new Date(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const sources = (list, verified) => list ? `<div class="block good"><h4>Check the source</h4><p>${verified
+const sources = (list, verified) => list ? `<div class="block good callout callout-tip"><h4>Check the source</h4><p>${verified
   ? `The facts in this guide were checked against these pages on <b>${longDate(verified)}</b>. If they have changed since, trust the pages:`
   : 'This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:'}</p><ul>${list.map(([name, url]) => `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${rich(name)}</a></li>`).join('')}</ul></div>` : '';
 
@@ -110,26 +277,26 @@ const named = points => `<ul>${points.map(([name, text]) => `<li><b>${rich(name)
 const senior = q => `${(q.groups || []).map(([title, points]) => `<h3>${rich(title)}</h3>${named(points)}`).join('')}
   <h3>${esc(q.check || 'What to measure')}</h3><ul>${q.measure.map(m => `<li>${rich(m)}</li>`).join('')}</ul>
   ${q.code ? `<div class="block code">${codeBox(q.code.lang, q.code.src)}</div>${q.code.see ? `<p><b>You should see:</b> ${rich(q.code.see)}</p>` : ''}` : ''}
-  <div class="block staff"><h4>What seniors add</h4><p>${rich(q.add)}</p></div>`;
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>${rich(q.add)}</p></div>`;
 
 const phase = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // Each file starts where its request started, on one shared time scale.
 const waterfall = w => {
   const end = ([, start, ...parts]) => parts.reduce((t, [, ms]) => t + ms, start), max = Math.max(...w.rows.map(end));
   const names = [...new Set(w.rows.flatMap(r => r.slice(2).map(([name]) => name)))];
-  return `<figure class="card bars"><b>${rich(w.title)}</b>
+  return `<figure class="card bars diagram"><b>${rich(w.title)}</b>
     ${w.rows.map(r => `<div class="fall"><code>${esc(r[0])}</code><div class="lane"><div class="bar-row" style="margin-left:${r[1] / max * 100}%;width:${(end(r) - r[1]) / max * 100}%">${r.slice(2).map(([name, ms]) => `<div class="${phase(name)}" style="flex:${ms}"><span class="sr">${esc(name)} ${ms} ms</span></div>`).join('')}</div></div><span>${end(r)} ms</span></div>`).join('')}
     <div class="bar-row key">${names.map(n => `<div class="${phase(n)}">${esc(n)}</div>`).join('')}</div>
     <figcaption>${rich(w.read)}</figcaption></figure>`;
 };
 const practice = p => `${p.waterfall ? waterfall(p.waterfall) : ''}<h3>${rich(p.title)}</h3>${named(p.points)}`;
 const more = m => `${m.paragraphs.map(p => `<p>${rich(p)}</p>`).join('')}
-  <figure class="card"><b>${rich(m.layers.title)}</b><div class="flow">${m.layers.rows.map(([name, text]) => `<div><b>${rich(name)}</b><small>${rich(text)}</small></div>`).join('')}</div><figcaption>${rich(m.layers.read)}</figcaption></figure>`;
+  <figure class="card diagram"><b>${rich(m.layers.title)}</b><div class="flow">${m.layers.rows.map(([name, text]) => `<div><b>${rich(name)}</b><small>${rich(text)}</small></div>`).join('')}</div><figcaption>${rich(m.layers.read)}</figcaption></figure>`;
 
 // Stacked bars on one shared scale.
 const bars = b => {
   const total = row => row[1].reduce((sum, [, ms]) => sum + ms, 0), max = Math.max(...b.rows.map(total));
-  return `<figure class="card bars"><b>${rich(b.title)}</b>${b.rows.map(r => `<p>${rich(r[0])}: <b>${total(r)} ms</b></p>
+  return `<figure class="card bars diagram"><b>${rich(b.title)}</b>${b.rows.map(r => `<p>${rich(r[0])}: <b>${total(r)} ms</b></p>
     <div class="bar-row" style="width:${total(r) / max * 100}%">${r[1].map(([name, ms]) => `<div class="${phase(name)}" style="flex:${ms}">${esc(name)}</div>`).join('')}</div>`).join('')}
     <figcaption>${rich(b.read)}</figcaption></figure>`;
 };
@@ -141,8 +308,8 @@ const deeper = e => `<p>A first answer says what happens. A senior answer also s
   ${e.edge ? `<h3>Edge cases you may be asked about</h3>${e.edge.map(x => `<details class="edge"><summary>${rich(x.q)}</summary><p>${rich(x.a)}</p>${x.code ? `<div class="block code">${codeBox(x.lang || 'js', x.code)}</div>${x.out ? `<p><b>Output:</b></p><pre class="result"><samp>${esc(x.out)}</samp></pre>` : ''}` : ''}</details>`).join('')}` : ''}
   ${senior(e.senior)}${sources(e.sources, e.verified)}`;
 // A concrete situation, told the way an interviewer tells it.
-const scenario = x => x ? `<div class="block scene"><h4>The situation: ${rich(x.title)}</h4>${x.text.map(p => `<p>${rich(p)}</p>`).join('')}
-  ${x.code ? `</div><div class="block code">${codeBox(x.code.lang, x.code.src)}</div><div class="block scene">` : ''}<p><b>You are asked:</b></p><ol>${items(x.asks)}</ol></div>` : '';
+const scenario = x => x ? `<div class="block scene callout callout-warn"><h4>The situation: ${rich(x.title)}</h4>${x.text.map(p => `<p>${rich(p)}</p>`).join('')}
+  ${x.code ? `</div><div class="block code">${codeBox(x.code.lang, x.code.src)}</div><div class="block scene callout callout-warn">` : ''}<p><b>You are asked:</b></p><ol>${items(x.asks)}</ol></div>` : '';
 const buildsOn = ids => ids ? `<div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul>${ids.map(id => GUIDES.find(x => x.id === id)).map(x => `<li><a href="#/guide/${x.id}">${rich(x.title)}</a> <span class="tag ${x.level}">${x.level}</span></li>`).join('')}</ul></div>` : '';
 const table = t => `<h4>${rich(t.title)}</h4><div class="scroll" tabindex="0" role="region" aria-label="${plain(t.title)}"><table>
   <thead><tr>${t.head.map(h => h ? `<th scope="col">${rich(h)}</th>` : '<td></td>').join('')}</tr></thead>
@@ -158,19 +325,19 @@ const message = text => {
 };
 
 // A message diagram. Each arrow covers the lanes between sender and receiver.
-const diagram = q => `<figure class="card seq" style="--lanes:${q.lanes.length}">
+const diagram = q => `<figure class="card seq diagram" style="--lanes:${q.lanes.length}">
   <div class="row lanes">${q.lanes.map(l => `<b>${rich(l)}</b>`).join('')}</div>
   ${q.rows.map(([group, from, to, text], i) => {
     const left = Math.min(from, to), span = Math.abs(from - to);
     return `${i === 0 || q.rows[i - 1][0] !== group ? `<div class="group">${rich(group)}</div>` : ''}
     <div class="row"><div class="msg${to < from ? ' back' : ''}" style="grid-column:${left + 1} / span ${span + 1};--half:calc(50% / ${span + 1})"><span class="sr">${esc(q.lanes[from])} to ${esc(q.lanes[to])}:</span> ${rich(text)}</div></div>`;
   }).join('')}<figcaption>${rich(q.read)}</figcaption></figure>`;
-const stepDetail = (d, n) => `${d.points?.[n] ? `<ol>${items(d.points[n])}</ol>` : ''}
+const stepDetail = (d, n) => `${d.points?.[n] ? `<ol class="steps">${items(d.points[n])}</ol>` : ''}
   ${d.raw?.[n] ? `${message(d.raw[n].text)}${bullets(d.raw[n].notes)}` : ''}
   ${d.code?.[n] ? `<div class="block code">${codeBox(d.code[n].lang, d.code[n].src)}</div>` : ''}
-  ${d.cards?.[n] ? `<figure class="card"><div class="flow plain">${d.cards[n].rows.map(([big, name, text]) => `<div><b>${rich(big)}</b><br><strong>${rich(name)}</strong><small>${rich(text)}</small></div>`).join('')}</div><figcaption>${rich(d.cards[n].read)}</figcaption></figure>` : ''}
+  ${d.cards?.[n] ? `<figure class="card diagram"><div class="flow plain">${d.cards[n].rows.map(([big, name, text]) => `<div><b>${rich(big)}</b><br><strong>${rich(name)}</strong><small>${rich(text)}</small></div>`).join('')}</div><figcaption>${rich(d.cards[n].read)}</figcaption></figure>` : ''}
   ${d.seq?.at === n ? diagram(d.seq) : ''}${d.stepper?.at === n ? stepper(d.stepper) : ''}`;
-const tryIt = m => !m ? '' : `${m.how ? `<div class="block try code"><h4>Try it now</h4><p>${rich(m.how)}</p>
+const tryIt = m => !m ? '' : `${m.how ? `<div class="block try code callout callout-tip"><h4>Try it now</h4><p>${rich(m.how)}</p>
   ${m.code ? codeBox(m.lang, m.code) : ''}
   ${m.out ? `<p class="muted">You should see:</p><pre class="result">${esc(m.out)}</pre>` : ''}<p>${rich(m.see)}</p></div>` : ''}
   ${m.trade ? `<p><b>Trade-off:</b> ${rich(m.trade)}</p>` : ''}`;
@@ -178,7 +345,7 @@ const bullets = list => `<ul>${items(list)}</ul>`;
 
 // The ten numbered sections of a guide. The outline is built from the same list.
 // 150 words a minute is a calm speaking pace.
-const spoken = (say, [more, ...questions]) => `<div class="block good"><p class="muted">About ${Math.round((say + ' ' + more).split(/\s+/).length / 150 * 12) * 5} seconds at a calm pace. Use your own words, not these.</p><p>${rich(say)}</p><p>${rich(more)}</p></div>
+const spoken = (say, [more, ...questions]) => `<div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About ${Math.round((say + ' ' + more).split(/\s+/).length / 150 * 12) * 5} seconds at a calm pace. Use your own words, not these.</p><p>${rich(say)}</p><p>${rich(more)}</p></div>
   <h3>Likely follow-up questions</h3>${questions.map(([q, a]) => `<details><summary>${rich(q)}</summary><p>${rich(a)}</p></details>`).join('')}`;
 
 const guideConceptLinks = g => {
@@ -187,31 +354,31 @@ const guideConceptLinks = g => {
 };
 
 const sections = (g, e) => [
-  ['The question in plain English', `${scenario(e.scenario)}<div class="card"><ol>${items(e.ask)}</ol></div>
-    <div class="block staff"><h4>What a hiring team expects</h4><p>${rich(e.expects)}</p></div>`],
+  ['The question in plain English', `${scenario(e.scenario)}<div class="card question-box"><ol class="steps">${items(e.ask)}</ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>${rich(e.expects)}</p></div>`],
   ['Words you need first', `${buildsOn(e.prereqs)}<p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words">${g.words.map(([w, d]) => `<div><dt>${rich(w)}</dt><dd>${rich(d)}</dd></div>`).join('')}</dl>`],
-  ['The big picture', `<div class="block like"><h4>Everyday analogy: ${rich(e.like[0])}</h4><p>${rich(e.like[1])}</p>
+    <dl class="words glossary">${g.words.map(([w, d]) => `<div><dt>${rich(w)}</dt><dd>${rich(d)}</dd></div>`).join('')}</dl>`],
+  ['The big picture', `<div class="block like callout callout-analogy"><h4>Everyday analogy: ${rich(e.like[0])}</h4><p>${rich(e.like[1])}</p>
     <ul>${e.like[2].map(([a, b]) => `<li><b>${rich(a)}</b> ${rich(b)}</li>`).join('')}</ul></div>
-    <figure class="card"><div class="flow${e.plain ? ' plain' : ''}">${g.flow.map((x, i) => `<div>${e.plain ? '' : `<b>${i + 1}</b> `}${rich(x)}${e.who ? `<small>${rich(e.who[i])}</small>` : ''}</div>`).join('')}</div>
+    <figure class="card diagram"><div class="flow${e.plain ? ' plain' : ''}">${g.flow.map((x, i) => `<div>${e.plain ? '' : `<b>${i + 1}</b> `}${rich(x)}${e.who ? `<small>${rich(e.who[i])}</small>` : ''}</div>`).join('')}</div>
     <figcaption>${rich(e.read)}</figcaption></figure>`],
   ['Step-by-step explanation', g.explain.map(p => `<p>${rich(p)}</p>`).join('')
     + e.steps.map(([h, what, why, parts], i) => `<h3>Step ${i + 1}: ${rich(h)}</h3>
       <p><b>What:</b> ${rich(what)} <b>Why:</b> ${rich(why)}</p>
-      ${parts ? `<figure class="card parts">${parts.map(([text, label, note]) => `<div><code>${esc(text)}</code><b>${rich(label)}</b><small>${rich(note)}</small></div>`).join('')}</figure>` : ''}${stepDetail(e.detail, i + 1)}${e.tables.filter(t => t.at === i + 1).map(table).join('')}${tryIt(e.more[i + 1])}`).join('')
+      ${parts ? `<figure class="card parts diagram">${parts.map(([text, label, note]) => `<div><code>${esc(text)}</code><b>${rich(label)}</b><small>${rich(note)}</small></div>`).join('')}</figure>` : ''}${stepDetail(e.detail, i + 1)}${e.tables.filter(t => t.at === i + 1).map(table).join('')}${tryIt(e.more[i + 1])}`).join('')
     + `<div class="card"><p><b>What this gives you:</b> ${rich(e.detail.gives)}</p><p><b>What it does not:</b> ${rich(e.detail.not)}</p></div>`],
   ['Going deeper: the staff-level view', deeper(e)],
-  ['Code walkthrough and live demo', `${walkthrough(g, e)}<div class="card"><h3>Live demo</h3><div id="demo"></div></div>
-    ${e.demos.map((d, i) => `<div class="card"><h3>${esc(d.title)}</h3><div id="demo${i + 1}"></div><p class="muted">${rich(d.read)}</p></div>`).join('')}
+  ['Code walkthrough and live demo', `${walkthrough(g, e)}<div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"></div></div>
+    ${e.demos.map((d, i) => `<div class="card"><h3>${esc(d.title)}</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo${i + 1}"></div><p class="muted">${rich(d.read)}</p></div>`).join('')}
     <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
     ${e.exercises.map(([title, task, hint, answer], i) => `<div class="exercise"><h4>Exercise ${i + 1}: ${rich(title)}</h4><p><b>Task:</b> ${rich(task)}</p>
       <details><summary>Show a hint</summary><p>${rich(hint)}</p></details><details><summary>Show the answer</summary><p>${rich(answer)}</p></details></div>`).join('')}`],
-  ['Common mistakes and misconceptions', `${e.myths.map(([myth, truth]) => `<div class="myth"><p><b>Myth:</b> ${rich(myth)}</p><p><b>Reality:</b> ${rich(truth)}</p></div>`).join('')}<h3>Mistakes to avoid</h3>${bullets(g.mistakes)}`],
+  ['Common mistakes and misconceptions', `${e.myths.map(([myth, truth]) => `<div class="myth callout callout-bad"><p><b>Myth:</b> ${rich(myth)}</p><p><b>Reality:</b> ${rich(truth)}</p></div>`).join('')}<h3>Mistakes to avoid</h3>${bullets(g.mistakes)}`],
   ['Saying it in the interview', spoken(g.say, e.follow)],
   ['Check your understanding', `${quizBox(g)}<p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
     ${[...g.check, ...e.quiz].map(([q, a], i) => `<details class="quiz"><summary><b class="q-num">Q${i + 1}</b> ${rich(q)}</summary><h4>Answer</h4><p>${rich(a)}</p></details>`).join('')}`],
-  ['Key takeaways', `<div class="block good keys">${bullets([...e.keys, ...e.moreKeys])}<p><b>The one rule to remember:</b> ${rich(e.rule)}</p></div>
-    <div class="block good"><h4>Keep learning</h4><p><b>Related guides</b></p><ul>${e.deeper.next.map(id => GUIDES.find(x => x.id === id)).map(x => `<li><a href="#/guide/${x.id}">${rich(x.title)}</a> <span class="tag ${x.level}">${x.level}</span></li>`).join('')}</ul>${guideConceptLinks(g)}<p><a href="#/concepts">Browse all guides by concept</a></p></div>`]
+  ['Key takeaways', `<div class="block good keys callout callout-tip">${bullets([...e.keys, ...e.moreKeys])}<p><b>The one rule to remember:</b> ${rich(e.rule)}</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul>${e.deeper.next.map(id => GUIDES.find(x => x.id === id)).map(x => `<li><a href="#/guide/${x.id}">${rich(x.title)}</a> <span class="tag ${x.level}">${x.level}</span></li>`).join('')}</ul>${guideConceptLinks(g)}<p><a href="#/concepts">Browse all guides by concept</a></p></div>`]
 ];
 
 function guide(id) {
@@ -226,27 +393,53 @@ function guide(id) {
   const e = extras(g);
   const parts = sections(g, e);
   const words = parts.map(p => p[1]).join(' ').replace(/<[^>]+>/g, ' ').split(/\s+/).length;
-  return `<div class="portal guide"><aside aria-label="On this page"><button class="close-menu" data-close-menu>Close</button><small>On this page</small>
-    ${parts.map(([h], i) => `<button data-jump="${i + 1}">${h}</button>`).join('')}</aside><article>
-  <p class="muted"><a href="#/guides">Guides</a> / <a href="#/track/${t.id}">${esc(t.name)}</a> / ${esc(g.id)}</p>
-  <p><span class="tag ${g.level}">${g.level}</span><span class="tag">About ${Math.ceil(words / 200)} min read</span>${g.concepts.map(c => tagLink(c, 'tag')).join('')}</p>
+  return `<div class="portal guide layout"><aside class="toc" aria-label="On this page"><button class="close-menu" data-close-menu>Close</button><small>On this page</small>
+    ${parts.map(([h], i) => `<a href="#s${i + 1}" data-jump="${i + 1}">${h}</a>`).join('')}</aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="#/guides">Guides</a></li><li><a href="#/track/${t.id}">${esc(t.name)}</a></li><li aria-current="page">${esc(g.id)}</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip ${g.level}">${g.level}</span><span class="tag chip id-chip">${esc(g.id)}</span><span class="tag chip">About ${Math.ceil(words / 200)} min read</span>${g.concepts.map(c => tagLink(c, 'tag chip concept-chip')).join('')}</p>
   <h1>${rich(g.title)}</h1>
-  <p class="muted">${rich(e.goal)}</p>
+  <p class="lede">${rich(e.goal)}</p>
   ${parts.map(([h, body], i) => `<section id="s${i + 1}"><h2><span class="num">${i + 1}</span>${h}</h2>${body}</section>`).join('')}
-  <h2>My notes</h2>${notesBox(g.id)}
-  <p><button id="done" data-id="${g.id}">${store.get('done:' + g.id) ? '✅ Finished (undo)' : 'Mark as finished'}</button></p>
+  <div class="notes-section"><h2>My notes</h2>${notesBox(g.id)}
+  <p><button id="done" data-id="${g.id}">${store.get('done:' + g.id) ? '✅ Finished (undo)' : 'Mark as finished'}</button></p></div>
   <nav class="pager" aria-label="More guides">${prev ? `<a href="#/guide/${prev.id}"><small>Previous</small>${rich(prev.title)}</a>` : ''}${next ? `<a class="next" href="#/guide/${next.id}"><small>Next</small>${rich(next.title)}</a>` : ''}</nav></article></div>`;
 }
 
-// Mark the section being read: the last one whose top has passed under the header.
+// Mark the section being read using IntersectionObserver (with bottom-of-page fallback).
+let _tocObserver = null;
+function setActiveToc(sectionId) {
+  document.querySelectorAll('[data-jump]').forEach(el => {
+    const active = 's' + el.dataset.jump === sectionId;
+    el.classList.toggle('is-active', active);
+    if (active) el.setAttribute('aria-current', 'location');
+    else el.removeAttribute('aria-current');
+  });
+}
+function setupTocSpy() {
+  if (_tocObserver) { _tocObserver.disconnect(); _tocObserver = null; }
+  const all = [...document.querySelectorAll('article section[id]')];
+  if (!all.length) return;
+  if (typeof IntersectionObserver !== 'function') { markSection(); return; }
+  const visible = new Set();
+  _tocObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) visible.add(entry.target.id);
+      else visible.delete(entry.target.id);
+    }
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    if (atEnd) { setActiveToc(all.at(-1).id); return; }
+    const active = all.find(s => visible.has(s.id));
+    if (active) setActiveToc(active.id);
+  }, { rootMargin: '-80px 0px -55% 0px', threshold: 0 });
+  all.forEach(s => _tocObserver.observe(s));
+  markSection();
+}
 function markSection() {
-  const all = [...document.querySelectorAll('article section')];
+  const all = [...document.querySelectorAll('article section[id]')];
   if (!all.length) return;
   const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
   const now = atEnd ? all.at(-1) : all.filter(x => x.getBoundingClientRect().top < 170).at(-1) || all[0];
-  document.querySelectorAll('[data-jump]').forEach(b => {
-    if ('s' + b.dataset.jump === now.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
-  });
+  setActiveToc(now.id);
 }
 window.addEventListener('scroll', markSection, { passive: true });
 
@@ -512,13 +705,16 @@ function route(moved) {
   else if (moved && !isList) box.value = '';
   document.getElementById('clear').hidden = !box.value;
   document.body.classList.toggle('home', isList);
-  document.body.classList.toggle('wide', page === 'guide');
+  document.body.classList.toggle('wide', page === 'guide' || page === 'track');
+  document.body.classList.toggle('in-guide', page === 'guide');
+  const barHome = document.querySelector('.bar-home');
+  if (barHome) barHome.hidden = page !== 'guide';
 
   const show = html => {
     app.innerHTML = html;
     updateList();
     const h1 = app.querySelector('h1'), aside = side();
-    menu.hidden = !aside;
+    menu.hidden = !aside || page === 'guide';
     menu.textContent = page === 'guide' ? 'On this page' : 'Categories';
     document.title = (h1 && h1.textContent !== 'All questions' ? h1.textContent + ' · ' : '') + 'Staff Prep';
     const target = page === 'concepts' && id && document.getElementById('c-' + id);
@@ -526,7 +722,7 @@ function route(moved) {
     // Tell screen readers that the page changed, but leave focus alone on the first load.
     const heading = target || h1;
     if (moved && heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
-    markSection();
+    setupTocSpy();
   };
 
   if (page === 'guide' && GUIDES.some(x => x.id === id)) {
@@ -585,6 +781,19 @@ app.addEventListener('change', e => {
   }, error => { status.textContent = error.message; input.value = ''; });
 });
 app.addEventListener('click', e => {
+  const jump = e.target.closest('a[data-jump]');
+  if (jump) {
+    e.preventDefault();
+    if (document.body.classList.contains('menu-open')) openMenu(false, false);
+    const sec = document.getElementById('s' + jump.dataset.jump);
+    const heading = sec?.querySelector('h2');
+    if (sec) {
+      sec.scrollIntoView();
+      setActiveToc(sec.id);
+      if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    }
+    return;
+  }
   const button = e.target.closest('button'), data = button?.dataset;
   if (!button) return;
   if ('answers' in data) {
@@ -665,7 +874,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-close-menu]')) openMenu(false);
   // Choosing the page you are already on changes no address, so close the menu here.
   else if (document.body.classList.contains('menu-open') && e.target.closest('aside a')) openMenu(false, false);
-  if (e.target.closest('[data-skip]')) { e.preventDefault(); app.focus(); }
+  if (e.target.closest('[data-skip]')) {
+    e.preventDefault();
+    const mainTarget = document.getElementById('main') || app;
+    mainTarget.focus();
+  }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { openMenu(false); return; }
@@ -673,6 +886,72 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && e.target === box) clearSearch();
 });
 matchMedia('(max-width: 760px)').addEventListener('change', e => { if (!e.matches) openMenu(false, false); });
+function setRoadmapHighlight(node) {
+  const fig = node.closest('[data-roadmap]');
+  if (!fig) return;
+  const trackId = location.hash.split('/')[2] || '';
+  const id = node.dataset.node;
+  const ins = new Set((node.dataset.in || '').split(/\s+/).filter(Boolean));
+  const outs = new Set((node.dataset.out || '').split(/\s+/).filter(Boolean));
+  fig.classList.add('has-focus');
+  fig.querySelectorAll('.rm-node').forEach(n => {
+    const nid = n.dataset.node;
+    n.classList.toggle('is-active', nid === id);
+    n.classList.toggle('is-in', ins.has(nid));
+    n.classList.toggle('is-out', outs.has(nid));
+  });
+  fig.querySelectorAll('.rm-edge').forEach(edge => {
+    const isIn = edge.dataset.to === id;
+    const isOut = edge.dataset.from === id;
+    edge.classList.toggle('is-in', isIn);
+    edge.classList.toggle('is-out', isOut);
+    const kind = isIn ? `rm-arrow-in-${trackId}` : isOut ? `rm-arrow-out-${trackId}` : `rm-arrow-${trackId}`;
+    edge.setAttribute('marker-end', `url(#${kind})`);
+  });
+}
+function clearRoadmapHighlight(fig) {
+  if (!fig) return;
+  const trackId = location.hash.split('/')[2] || '';
+  fig.classList.remove('has-focus');
+  fig.querySelectorAll('.rm-node').forEach(n => n.classList.remove('is-active', 'is-in', 'is-out'));
+  fig.querySelectorAll('.rm-edge').forEach(edge => {
+    edge.classList.remove('is-in', 'is-out');
+    edge.setAttribute('marker-end', `url(#rm-arrow-${trackId})`);
+  });
+}
+app.addEventListener('pointerover', e => {
+  const node = e.target.closest?.('.rm-node');
+  if (node) setRoadmapHighlight(node);
+});
+app.addEventListener('pointerout', e => {
+  const node = e.target.closest?.('.rm-node');
+  if (!node) return;
+  const next = e.relatedTarget?.closest?.('.rm-node');
+  if (next === node) return;
+  if (!next) clearRoadmapHighlight(node.closest('[data-roadmap]'));
+});
+app.addEventListener('focusin', e => {
+  const node = e.target.closest?.('.rm-node');
+  if (node) setRoadmapHighlight(node);
+});
+app.addEventListener('focusout', e => {
+  const node = e.target.closest?.('.rm-node');
+  if (!node) return;
+  const next = e.relatedTarget?.closest?.('.rm-node');
+  if (!next) clearRoadmapHighlight(node.closest('[data-roadmap]'));
+});
+
+// Expand closed <details> temporarily while printing so answers and edge cases are legible on paper.
+let _closedBeforePrint = [];
+window.addEventListener('beforeprint', () => {
+  _closedBeforePrint = [...document.querySelectorAll('article details:not([open])')];
+  _closedBeforePrint.forEach(d => { d.open = true; });
+});
+window.addEventListener('afterprint', () => {
+  _closedBeforePrint.forEach(d => { d.open = false; });
+  _closedBeforePrint = [];
+});
+
 window.addEventListener('pagehide', saveNotes);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNotes(); });
 window.addEventListener('hashchange', () => route(true));

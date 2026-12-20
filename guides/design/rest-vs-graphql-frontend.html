@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>REST vs GraphQL from the frontend point of view · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/rest-vs-graphql-frontend">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">rest-vs-graphql-frontend</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">rest-vs-graphql-frontend</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/api">api</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>REST vs GraphQL from the frontend point of view</h1>
+  <p class="lede">You will be able to compare <b>REST</b> and <b>GraphQL</b> honestly from a <b>frontend engineer's</b> seat — <b>over-fetching / under-fetching, HTTP caching (<code>CDN</code> / <code>ETag</code>), normalized client caches, error handling (<code>200 OK</code> with <code>errors[]</code>), file uploads, and persisted queries</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Compare <b>REST vs GraphQL</b> from a frontend perspective.</li><li>Why is <b>HTTP/CDN caching</b> harder with GraphQL, and how do teams solve it?</li><li>How do <b>errors</b> work differently in GraphQL vs REST?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers love hearing <b>balanced trade-offs</b>, not fanboyism. Show why <b>REST excels at HTTP/CDN caching, simple CRUD, and file uploads</b>, while <b>GraphQL excels at flexible typed product screens with nested graphs</b> (and explain <b>GraphQL's <code>POST</code> caching &amp; <code>200 OK</code> error traps</b>).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>REST</dt><dd>Resource-oriented HTTP API using <b>URLs</b> (<code>/users/42</code>), <b>verbs</b> (<code>GET</code>/<code>POST</code>/<code>PATCH</code>/<code>DELETE</code>), and <b>status codes</b> (<code>200</code>, <code>404</code>, <code>429</code>).</dd></div><div><dt>GraphQL</dt><dd>Single-endpoint (<code>/graphql</code>) <b>typed query language</b> where the client requests the <b>exact fields</b> it wants.</dd></div><div><dt>Over-fetching</dt><dd>Downloading way more fields than the UI actually renders (common with coarse REST endpoints).</dd></div><div><dt>Under-fetching (N+1 UI)</dt><dd>Needing 3–5 sequential REST round trips (<code>/user</code>, <code>/posts</code>, <code>/comments</code>) just to render one screen.</dd></div><div><dt>BFF (Backend for Frontend)</dt><dd>Dedicated REST/GraphQL server layer tailored to a specific UI (web/mobile) — fixes over/under-fetching even with REST.</dd></div><div><dt>Persisted Queries (APQ)</dt><dd>Client sends a <b>query hash</b> over <b><code>GET</code></b> instead of a huge <code>POST</code> body — restores <b>CDN caching</b> &amp; cuts payload size.</dd></div><div><dt>Normalized cache</dt><dd>Client stores records once by <b><code>__typename:id</code></b> (Apollo, Relay) so editing a user updates every screen automatically.</dd></div><div><dt>Partial error (<code>200 OK</code>)</dt><dd>GraphQL often returns HTTP <b><code>200</code></b> with <code>{ data: {...}, errors: [...] }</code> — a plain <code>if (!res.ok)</code> check <b>misses</b> errors.</dd></div><div><dt>Typed schema &amp; codegen</dt><dd>GraphQL introspection generates <b>exact TypeScript types</b> for every query/mutation (REST needs <b>OpenAPI</b> codegen).</dd></div><div><dt>N+1 (server trap)</dt><dd>A nested GraphQL query triggering 1 query for 50 posts + <b>50 queries</b> for authors unless batched with <b>DataLoader</b>.</dd></div><div><dt>Introspection</dt><dd>GraphQL's built-in schema discovery (usually <b>disabled</b> in production for security, used in dev/codegen).</dd></div><div><dt>GraphQL Fragments</dt><dd>Reusable field selections owned by UI components (<code>fragment Avatar on User { url name }</code>) — Relay's superpower.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Set menu combos vs ordering exact dishes from a waiter</h4><p>Neither is always faster — it depends on how varied your diners are.</p>
+    <ul><li><b>REST</b> Pre-made combo meals (<code>GET /combo-3</code>). Super easy to <b>pre-box &amp; cache at the counter (CDN)</b> — sometimes includes fries you didn't eat (<b>over-fetching</b>).</li><li><b>GraphQL</b> Exact custom order slip: <em>'Burger without pickles, side salad, water.'</em> One trip, zero extras — harder to <b>pre-box</b> ahead of time unless you use <b>named hashes (Persisted Queries)</b>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>REST:</b> URL = resource → <b><code>GET</code> caches easily in CDN/browser</b> → HTTP status = outcome<small><code>GET</code> + CDN</small></div><div><b>2</b> <b>GraphQL:</b> 1 endpoint → <b>client picks exact fields</b> → <b>codegen TS types</b> automatically<small>Exact shape</small></div><div><b>3</b> <b>REST pain:</b> over/under-fetching → solved with <b>BFF endpoints</b> or query params<small>BFF endpoints</small></div><div><b>4</b> <b>GraphQL pain:</b> <code>POST</code> breaks HTTP cache + <code>200 OK</code> errors → solved with <b>APQ (<code>GET</code>)</b> + checking <code>json.errors</code>!<small>APQ + check errors</small></div></div>
+    <figcaption>Pick <b>REST</b> for cacheable public APIs, file uploads, and simple CRUD; pick <b>GraphQL</b> for complex nested product screens with multiple clients (web/iOS/Android) — and <b>never ignore <code>json.errors</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>From the frontend, <b>REST</b> feels delightfully simple because it speaks <b>native HTTP</b>: <code>GET /products/123</code> uses browser cache, CDNs, <code>ETag</code>, <code>Cache-Control</code>, and standard status codes (<code>404</code>, <code>401</code>, <code>429</code>, <code>500</code>) out of the box. Its weakness shows up on rich product screens: you either <b>over-fetch</b> huge payloads on mobile or <b>under-fetch</b> across 4 chained requests (though a <b>BFF</b> or sparse fieldsets solves a lot of that).</p><p><b>GraphQL</b> flips control to the client: one request fetches user + recent orders + avatar URL with <b>zero extra fields</b> and <b>generated TypeScript types</b> straight from the schema. Libraries like <b>Apollo</b> and <b>Relay</b> even maintain a <b>normalized cache</b> (<code>__typename:id</code>) so updating one item refreshes every view.</p><p>The <b>catch</b> is everything REST gave you for free. Most GraphQL calls use <code>POST /graphql</code>, which <b>bypasses HTTP/CDN caching</b> unless you adopt <b>Persisted Queries over <code>GET</code></b>. Errors arrive inside <b><code>200 OK</code></b> payloads (<code>{ data, errors }</code>), so <code>fetch().ok</code> alone silently swallows failures. File uploads, rate limiting, and query-depth abuse also need extra server discipline.</p><h3>Step 1: Check <b>caching</b> needs first</h3>
+      <p><b>What:</b> Public catalog/blog/docs? <b>REST <code>GET</code> + CDN <code>Cache-Control</code> / <code>ETag</code></b> is dramatically simpler and cheaper to scale. <b>Why:</b> Default GraphQL <b><code>POST /graphql</code></b> is uncacheable by CDNs without <b>Persisted Queries (<code>GET</code>)</b>.</p>
+      
+  
+  
+  
+  <h3>Step 2: Check <b>screen shape &amp; client diversity</b></h3>
+      <p><b>What:</b> Web + iOS + Android each needing different nested slices of the same graph? <b>GraphQL</b> eliminates endless BFF permutations. <b>Why:</b> One web app with 10 clean CRUD screens? <b>REST + OpenAPI</b> wins on simplicity.</p>
+      
+  
+  
+  
+  <h4>REST vs GraphQL from the frontend seat</h4><div class="scroll" tabindex="0" role="region" aria-label="REST vs GraphQL from the frontend seat"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col">REST</th><th scope="col">GraphQL</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Endpoints</b></th><td>Many resource URLs (<code>/posts/1</code>)</td><td>Usually 1 endpoint (<code>/graphql</code>)</td></tr><tr><th scope="row"><b>Over/under-fetching</b></th><td>Common (mitigate via BFF)</td><td><b>Rare</b> (exact fields requested)</td></tr><tr><th scope="row"><b>HTTP / CDN caching</b></th><td><b>Built-in</b> (<code>GET</code>, <code>ETag</code>, <code>Cache-Control</code>)</td><td>Harder (<code>POST</code>) — needs <b>APQ / <code>GET</code></b></td></tr><tr><th scope="row"><b>Errors</b></th><td>HTTP status (<code>401</code>, <code>404</code>, <code>500</code>)</td><td><b><code>200 OK</code> + <code>{ data, errors }</code></b></td></tr><tr><th scope="row"><b>TypeScript types</b></th><td>Great with <b>OpenAPI</b> codegen</td><td><b>Built-in</b> typed schema + codegen</td></tr><tr><th scope="row"><b>File uploads</b></th><td>Native (<code>multipart</code> / presigned <code>PUT</code>)</td><td>Awkward — usually use REST presigned URL</td></tr></tbody></table></div>
+  <p>Many large companies run <b>both</b>: REST/CDN for public/uploads + GraphQL BFF for rich logged-in apps.</p><h3>Step 3: Handle <b>GraphQL <code>200 OK</code> errors</b> explicitly</h3>
+      <p><b>What:</b> Always inspect <b>both</b> <code>!res.ok</code> (network/HTTP failure) <b>and</b> <code>Array.isArray(json.errors) &amp;&amp; json.errors.length</code>! <b>Why:</b> GraphQL supports <b>partial success</b> — some fields return valid data while one field returns <code>null</code> + an entry in <code>errors</code>!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Handle <b>both</b> HTTP status errors and GraphQL partial errors cleanly in a tiny <code>gqlFetch</code> helper:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">async</span> <span class="k">function</span> <span class="f">gqlFetch</span>(query, variables, fakeResponse) {
+  <span class="k">const</span> res = fakeResponse; <span class="c">// stand-in for await fetch('/graphql', ...)</span>
+  <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`HTTP ${res.status}`</span>);
+  <span class="k">const</span> body = res.<span class="f">json</span>();
+  <span class="k">if</span> (body.errors?.length) {
+    <span class="c">// Partial data may still exist in body.data!</span>
+    <span class="k">return</span> { data: body.data, errors: body.errors };
+  }
+  <span class="k">return</span> { data: body.data, errors: [] };
+}
+<span class="f">gqlFetch</span>(<span class="s">'query{me{name}}'</span>, {}, { ok: <span class="n">true</span>, status: <span class="n">200</span>, json: () =&gt; ({ data: { me: <span class="n">null</span> }, errors: [{ message: <span class="s">'Unauth'</span> }] }) })
+  .<span class="f">then</span>(r =&gt; console.<span class="f">log</span>(<span class="s">'errors:'</span>, r.errors.length, <span class="s">'data:'</span>, r.data.me));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">errors: 1 data: null</pre><p><code>res.ok</code> was <code>true</code> (<code>200</code>). Checking only HTTP status would have silently swallowed the error.</p></div>
+  <p><b>Trade-off:</b> Checking <code>body.errors</code> adds 3 lines and lets UI render partial data + targeted error states.</p><h3>Step 4: Pick your <b>client caching model</b></h3>
+      <p><b>What:</b> REST / simple GraphQL → <b>TanStack Query</b> (document/key cache). Heavy relational graph → <b>Apollo / Relay</b> (normalized <code>__typename:id</code> cache). <b>Why:</b> Normalized caches prevent drift across screens — at the cost of extra config (<code>keyFields</code>, eviction rules).</p>
+      
+  
+  
+  
+  <h3>Step 5: Use <b>schema codegen</b> either way</h3>
+      <p><b>What:</b> GraphQL → <code>graphql-codegen</code>. REST → <b>OpenAPI (<code>openapi-typescript</code>)</b>. <b>Why:</b> Catching a renamed backend field at <b>compile time</b> beats a production crash every time.</p>
+      
+  
+  
+  
+  <h3>Step 6: Keep <b>uploads &amp; security</b> pragmatic</h3>
+      <p><b>What:</b> Even GraphQL apps usually upload files via <b>REST presigned S3 URLs</b> (<code>PUT</code>) rather than multipart GraphQL specs. <b>Why:</b> And disable arbitrary production queries via <b>allowlisted Persisted Queries</b> + depth/complexity limits.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> An unbiased, production-grounded decision framework with zero buzzword bias.</p><p><b>What it does not:</b> GraphQL does NOT replace HTTP optimization or stop server N+1 bugs — it moves flexibility to the client and complexity to the server/cache layer.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Automatic Persisted Queries (APQ) over <code>GET</code> for CDN caching</h3><p><b>Persisted Queries (<code>GET /graphql?extensions=...hash</code>)</b> solve <b>3 problems at once</b>: restore <b>CDN caching</b>, shrink mobile upload bytes, and <b>lock down production</b> to allowlisted queries only.</p><h3>Normalized cache (<code>__typename:id</code>) vs document cache (TanStack Query)</h3><p><b>Don't blame GraphQL for missing types in REST:</b> <b>OpenAPI + <code>openapi-typescript</code></b> (or tRPC for TS monorepos) gives REST almost the exact same end-to-end safety.</p><h3>When to pick which?</h3><ul><li><b>Pick <b>REST</b> when.</b> Public CDN-cached reads, simple CRUD, webhooks, file uploads, small team.</li><li><b>Pick <b>GraphQL</b> when.</b> Complex nested graph UI, multiple clients (web/mobile), owned shared schema.</li><li><b>Remember <b>BFF / tRPC</b>.</b> TS monorepo? <b>tRPC</b> gives zero-schema type safety. Need edge cache? <b>REST BFF</b>.</li></ul><h3>GraphQL partial <code>200 OK</code> errors &amp; UI error boundaries</h3><p><b>Normalized cache footgun:</b> Apollo/Relay silently merge two objects with the same <code>id</code> if you forget a field or mix up <code>__typename</code> — always include <code>id</code> in selections.</p><h3>tRPC / OpenAPI / BFF alternatives to GraphQL</h3><p><b>Hybrid wins in production:</b> use REST <b>presigned S3 URLs</b> for uploads and <b>CDN-cached <code>GET</code></b> for static catalog pages even inside a GraphQL org.</p>
+  <h4>Frontend API trade-off snapshot</h4><div class="scroll" tabindex="0" role="region" aria-label="Frontend API trade-off snapshot"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">REST win</th><th scope="col">GraphQL win</th></tr></thead>
+  <tbody><tr><th scope="row">Edge caching</th><td>Native <code>GET</code> + <code>Cache-Control</code></td><td>Needs APQ over <code>GET</code></td></tr><tr><th scope="row">Payload efficiency</th><td>Fine with BFF</td><td>Exact field selection natively</td></tr><tr><th scope="row">Error semantics</th><td>Clean HTTP <code>4xx</code>/<code>5xx</code></td><td>Partial data + <code>errors[]</code> in <code>200</code></td></tr><tr><th scope="row">Shared UI fragments</th><td>Manual coordination</td><td><b>Relay fragments</b> co-located w/ components</td></tr></tbody></table></div>
+  <p>A GraphQL <code>POST</code> error rate of <code>0%</code> in HTTP dashboards can hide 100% failed queries inside <code>200 OK</code>!</p>
+  
+  <h3>Monitoring blind spot</h3><ul><li><b><code>200 OK</code> GraphQL alerts.</b> Always emit telemetry from <b>GraphQL <code>errors[]</code></b>, not just HTTP <code>5xx</code> status codes.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools check:</b> Network tab → notice <code>POST /graphql</code> cannot share browser HTTP cache unless switched to persisted <code>GET</code> requests.</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code># Persisted query via GET restores CDN caching!
+GET /graphql?operationName=Product&amp;extensions={&quot;persistedQuery&quot;:{&quot;sha256Hash&quot;:&quot;abc123&quot;}}</code></pre></div><p><b>You should see:</b> Now CDNs and browsers can cache the response using the query hash in the URL key!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers weigh <b>CDN caching vs flexible nested shapes</b>, flag <b><code>200 OK</code> GraphQL errors in monitoring</b>, know <b>APQ over <code>GET</code></b>, compare <b>normalized (<code>__typename:id</code>) vs key caches</b>, and keep <b>REST presigned URLs for uploads</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://graphql.org/learn/" target="_blank" rel="noopener noreferrer">GraphQL Official Docs: Introduction &amp; Caching</a></li><li><a href="https://www.apollographql.com/docs/apollo-server/performance/apq" target="_blank" rel="noopener noreferrer">Apollo Docs: Persisted Queries</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching" target="_blank" rel="noopener noreferrer">MDN: HTTP Request Methods &amp; Caching</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Check a pure helper showing when GraphQL partial responses still give usable data vs total failure:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: REST vs GraphQL profile fetch</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Minimal comparison: 1 REST waterfall vs 1 GraphQL query (with error check!)</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">loadProfileREST</span>(api, userId) {
+  <span class="k">const</span> user = <span class="k">await</span> <span class="f">api</span>(<span class="s">&quot;/users/&quot;</span> + userId);
+  <span class="k">const</span> posts = <span class="k">await</span> <span class="f">api</span>(<span class="s">&quot;/users/&quot;</span> + userId + <span class="s">&quot;/posts?limit=5&quot;</span>);
+  <span class="k">return</span> { name: user.name, titles: posts.<span class="f">map</span>(p =&gt; p.title) };
+}
+
+<span class="k">async</span> <span class="k">function</span> <span class="f">loadProfileGQL</span>(gql, userId) {
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">gql</span>(
+    <span class="s">&quot;query($id:ID!){ user(id:$id){ name posts(limit:5){ title } } }&quot;</span>,
+    { id: userId }
+  );
+  <span class="k">if</span> (res.errors?.length) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(res.errors[<span class="n">0</span>].message);
+  <span class="k">return</span> {
+    name: res.data.user.name,
+    titles: res.data.user.posts.<span class="f">map</span>(p =&gt; p.title),
+  };
+}
+
+<span class="c">// Quick runnable test (parallel stub)</span>
+<span class="k">const</span> fakeApi = <span class="k">async</span> url =&gt; (url.<span class="f">endsWith</span>(<span class="s">&quot;/posts?limit=5&quot;</span>) ? [{ title: <span class="s">&quot;Hi&quot;</span> }] : { name: <span class="s">&quot;Ada&quot;</span> });
+<span class="k">const</span> fakeGql = <span class="k">async</span> () =&gt; ({ data: { user: { name: <span class="s">&quot;Ada&quot;</span>, posts: [{ title: <span class="s">&quot;Hi&quot;</span> }] } }, errors: [] });
+Promise.<span class="f">all</span>([<span class="f">loadProfileREST</span>(fakeApi, <span class="n">1</span>), <span class="f">loadProfileGQL</span>(fakeGql, <span class="n">1</span>)]).<span class="f">then</span>(console.log);</code></pre></div>
+    
+    <div class="notes"><p>Naive REST does <b>2 sequential requests</b> (<code>user</code> then <code>posts</code>) unless a BFF endpoint joins them or you run them in parallel with <code>Promise.all</code>.</p><p>GraphQL gets <b>exact fields</b> (<code>name</code> + <code>posts.title</code>) in <b>1 round trip</b>.</p><p>Always check <b><code>res.errors?.length</code></b> because GraphQL returns HTTP <b><code>200 OK</code></b> even when a resolver fails.</p><p>In production, note that <b><code>GET /users/1</code></b> caches cleanly at the CDN while default <code>POST /graphql</code> does not.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Handling GraphQL partial errors</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">classifyGql</span>({ data, errors = [] }) {
+  <span class="k">if</span> (!errors.length) <span class="k">return</span> <span class="s">'OK'</span>;
+  <span class="k">return</span> data &amp;&amp; Object.<span class="f">values</span>(data).<span class="f">some</span>(v =&gt; v !== <span class="n">null</span>) ? <span class="s">'PARTIAL'</span> : <span class="s">'FAILED'</span>;
+}
+console.<span class="f">log</span>(<span class="f">classifyGql</span>({ data: { user: { name: <span class="s">'Ada'</span> }, recs: <span class="n">null</span> }, errors: [{ message: <span class="s">'timeout'</span> }] }));
+console.<span class="f">log</span>(<span class="f">classifyGql</span>({ data: <span class="n">null</span>, errors: [{ message: <span class="s">'unauth'</span> }] }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>PARTIAL
+FAILED</samp></pre>
+    <div class="notes"><p>Graceful UIs still show <code>user.name</code> when the non-critical <code>recs</code> widget fails.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/rest-vs-graphql-frontend">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does an HTTP <code>5xx</code> alert miss broken GraphQL queries?</h4><p><b>Task:</b> What status code does GraphQL return when a resolver throws?</p>
+      <details><summary>Show a hint</summary><p>Response body.</p></details><details><summary>Show the answer</summary><p>GraphQL usually returns HTTP <b><code>200 OK</code></b> with <code>{ data, errors: [...] }</code>! You <b>must</b> parse and alert on <code>errors[]</code>, not HTTP status alone.</p></details></div><div class="exercise"><h4>Exercise 2: How do you make GraphQL cacheable on a CDN like Cloudflare or Fastly?</h4><p><b>Task:</b> Why can't CDNs cache <code>POST /graphql</code> easily?</p>
+      <details><summary>Show a hint</summary><p>Request method + hash.</p></details><details><summary>Show the answer</summary><p>Use <b>Automatic Persisted Queries (APQ)</b> sent as <b><code>GET /graphql?...sha256Hash=...</code></b> — CDNs cache <code>GET</code> URLs natively and save upload bytes.</p></details></div><div class="exercise"><h4>Exercise 3: A team uploads 50 MB videos. Should they push videos through GraphQL?</h4><p><b>Task:</b> What's the pragmatic industry pattern?</p>
+      <details><summary>Show a hint</summary><p>Direct to storage.</p></details><details><summary>Show the answer</summary><p><b>No.</b> Request a <b>presigned S3/GCS URL</b> (via GraphQL or REST), then <b><code>PUT</code> the file directly</b> to object storage.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> GraphQL is always faster than REST.</p><p><b>Reality:</b> False — <code>POST</code> bypasses CDN caching, and bad server resolvers create huge <b>N+1</b> database slowdowns.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> REST cannot give you TypeScript types.</p><p><b>Reality:</b> False — <b>OpenAPI (<code>openapi-typescript</code>)</b> generates strict TS types just like GraphQL codegen.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> GraphQL removes the need for error handling because <code>res.ok</code> is true.</p><p><b>Reality:</b> False — <b>errors live inside <code>200 OK</code> JSON (<code>body.errors</code>)</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can't cache GraphQL responses on a CDN.</p><p><b>Reality:</b> False — <b>Persisted Queries over <code>GET</code></b> restore full CDN caching.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You must choose either 100% REST or 100% GraphQL.</p><p><b>Reality:</b> Many top teams use <b>both</b>: REST/presigned URLs for uploads &amp; static reads, GraphQL for rich product graphs.</p></div><h3>Mistakes to avoid</h3><ul><li>Checking only <code>if (!res.ok)</code> when calling a GraphQL API.</li><li>Sending huge uncached <code>POST</code> GraphQL queries for public homepage data.</li><li>Forgetting <code>id</code> in GraphQL selections when using a normalized cache (Apollo/Relay).</li><li>Over-engineering a tiny 5-endpoint CRUD app with GraphQL.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>From a frontend perspective, REST wins on simplicity and native HTTP: resource URLs, status codes like 404 or 429, browser and CDN caching via GET and ETag, and straightforward file uploads. Its weak spot is over-fetching or under-fetching on nested screens, which you can mitigate with a BFF or OpenAPI for types. GraphQL wins when multiple clients like web, iOS, and Android need different slices of a rich nested graph: one request returns the exact fields with generated TypeScript types and optional normalized caching by typename and id. The trade-offs are that default POST requests bypass CDN caching unless you add Persisted Queries over GET, and errors come back inside 200 OK payloads under errors[], so checking res.ok alone hides failures. In practice many teams combine both — for example GraphQL for app data plus REST presigned URLs for uploads.</p><p>If you're in a full-stack TypeScript monorepo, tRPC offers end-to-end types without maintaining a separate GraphQL schema, while OpenAPI brings strong codegen to plain REST.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is the <b>difference between Apollo/Relay cache and TanStack Query</b>?</summary><p>TanStack Query caches by <b>query key</b> (document cache). Apollo/Relay <b>normalize</b> entities by <code>__typename:id</code> so one mutation updates every query displaying that record automatically.</p></details><details><summary>How do you prevent <b>GraphQL <code>POST</code> queries from hurting public SEO/TTFB</b>?</summary><p>Switch to <b>Persisted Queries over <code>GET</code></b> with CDN <code>Cache-Control</code> (or cache HTML via ISR/SSR at the edge).</p></details><details><summary>What is <b>Relay fragments</b>' biggest advantage?</summary><p>Each component <b>co-locates the exact fields it needs</b>, preventing accidental over-fetching and dead fields during refactors.</p></details><details><summary>Why do teams still use REST for <b>file uploads</b>?</summary><p>Direct <b>presigned <code>PUT</code> URLs</b> avoid routing gigabytes through the GraphQL server and keep memory/timeout budgets clean.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What HTTP status code does GraphQL commonly return <b>even when a resolver errors</b>?</summary><h4>Answer</h4><p><b><code>200 OK</code></b> (with errors inside the JSON <b><code>errors</code></b> array).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which technique makes GraphQL queries cacheable on a CDN?</summary><h4>Answer</h4><p><b>Persisted Queries (APQ)</b> sent over HTTP <b><code>GET</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is <b>over-fetching</b>?</summary><h4>Answer</h4><p>Downloading <b>more fields</b> than the UI actually renders.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What two values identify a record in a <b>normalized GraphQL cache</b>?</summary><h4>Answer</h4><p><b><code>__typename</code></b> and <b><code>id</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do teams get <b>GraphQL-like TypeScript safety</b> with REST?</summary><h4>Answer</h4><p><b>OpenAPI</b> schema + codegen (<code>openapi-typescript</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Best pattern for uploading a 50 MB video in a GraphQL app?</summary><h4>Answer</h4><p>Fetch a <b>presigned S3/GCS URL</b> and <b><code>PUT</code> directly</b> to object storage.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>REST wins:</b> native <b><code>GET</code> CDN caching</b>, clean <code>4xx</code>/<code>5xx</code> status codes, uploads, simple CRUD.</li><li><b>GraphQL wins:</b> exact fields (no over/under-fetch), typed schema + codegen, <b>multi-client nested graphs</b>.</li><li><b>GraphQL traps:</b> <code>POST</code> breaks HTTP cache (<b>fix: APQ <code>GET</code></b>) &amp; errors hide in <b><code>200 OK</code> (<code>body.errors</code>)</b>.</li><li><b>Pragmatic hybrid:</b> REST/presigned URLs for uploads &amp; public reads; OpenAPI gives REST strong TS types too.</li><li>Always monitor <code>body.errors</code> in telemetry — HTTP <code>5xx</code> alone misses GraphQL failures.</li><li>Include <code>id</code> in selections when using Apollo/Relay normalized caches.</li></ul><p><b>The one rule to remember:</b> Pick REST when HTTP caching and simplicity win; pick GraphQL when nested multi-client graphs justify its cache and error rules.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/http-caching-etag.html">HTTP caching: Cache-Control, ETag and content-hashed assets</a> <span class="tag Easy">Easy</span></li><li><a href="../design/cdn-cache-key.html">What a CDN does, and how the cache key decides what gets shared</a> <span class="tag Easy">Easy</span></li><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/rest-vs-graphql-frontend">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/browser-storage-options.html"><small>Previous</small>Cookies, localStorage, sessionStorage and IndexedDB: what goes where</a><a class="next" href="../design/offset-vs-cursor-pagination.html"><small>Next</small>Offset vs cursor pagination, and which one a feed needs</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

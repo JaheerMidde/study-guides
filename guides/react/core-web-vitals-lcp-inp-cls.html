@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Core Web Vitals: what LCP, INP and CLS measure, and how to collect them · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/core-web-vitals-lcp-inp-cls">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">core-web-vitals-lcp-inp-cls</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">core-web-vitals-lcp-inp-cls</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/web-vitals">web-vitals</a><a class="tag chip concept-chip" href="../../index.html#/tag/rum">rum</a><a class="tag chip concept-chip" href="../../index.html#/tag/browser">browser</a></p>
+  <h1>Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</h1>
+  <p class="lede">You will know <b>exactly what LCP, INP, and CLS measure</b>, their <b>Good / Needs Improvement / Poor thresholds</b>, the <b>#1 root cause and fix for each</b>, the difference between <b>lab data (Lighthouse)</b> and <b>field data (RUM / CrUX at p75)</b>, and how to collect them with the <b><code>web-vitals</code></b> library (remembering <code>visibilitychange</code> + <code>sendBeacon</code>).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What do LCP, INP, and CLS measure — and what are the 'Good' thresholds for each?</li><li>Why did <b>INP</b> replace <b>FID</b>?</li><li>Why does <b>lab data</b> (Lighthouse) often disagree with <b>field data</b> (CrUX / RUM)?</li><li>How do you collect Core Web Vitals reliably in production using JS?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Must-know Easy frontend/React performance question (note: <b>INP replaced FID in March 2024</b>). Interviewers expect exact thresholds (<code>2.5s</code>, <code>200ms</code>, <code>0.1</code>), <b>p75 field measurement</b>, <b>why Lighthouse misses INP</b>, and real <b><code>sendBeacon</code> + <code>web-vitals</code></b> collection.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><b>LCP</b> (Largest Contentful Paint)</dt><dd><b>Loading</b> speed: time until the largest visible image, video poster, or text block finishes rendering in the viewport. Good: <b><code>≤ 2.5 s</code></b>.</dd></div><div><dt><b>INP</b> (Interaction to Next Paint)</dt><dd><b>Responsiveness</b>: latency of the <b>worst (nearly worst)</b> click/tap/key interaction across the <b>entire page visit</b> (replaced FID in 2024). Good: <b><code>≤ 200 ms</code></b>.</dd></div><div><dt><b>CLS</b> (Cumulative Layout Shift)</dt><dd><b>Visual stability</b>: sum of unexpected layout-shift scores (impact fraction × distance fraction) during the visit. Good: <b><code>≤ 0.1</code></b> (unitless).</dd></div><div><dt>FID (First Input Delay)</dt><dd>Retired metric that measured <em>only</em> input delay of the <b>very first</b> click — missed slow JS handlers and later lag.</dd></div><div><dt>3 parts of INP</dt><dd><b>Input delay</b> (waiting for main thread) + <b>Processing time</b> (running event handlers) + <b>Presentation delay</b> (layout/paint of next frame).</dd></div><div><dt>4 sub-parts of LCP</dt><dd><b>TTFB</b> + <b>Resource load delay</b> + <b>Resource load duration</b> + <b>Element render delay</b>.</dd></div><div><dt>Lab data vs Field data (RUM)</dt><dd><b>Lab</b> = synthetic single run (Lighthouse, DevTools); <b>Field (RUM)</b> = real users across real phones, CPUs &amp; networks (CrUX, <code>web-vitals</code>).</dd></div><div><dt>p75 (75th percentile)</dt><dd>Google grades each Core Web Vital at the <b>75th percentile</b> of real page loads (segmented separately for mobile and desktop).</dd></div><div><dt>CrUX (Chrome User Experience Report)</dt><dd>Google's public 28-day rolling field dataset of real Chrome users (feeds Search Console &amp; PageSpeed Insights).</dd></div><div><dt><code>web-vitals</code> library</dt><dd>Tiny official Google package (~2 KB) using <code>PerformanceObserver</code> correctly — handles tricky edge cases like bfcache, iframes &amp; hidden tabs.</dd></div><div><dt><code>navigator.sendBeacon()</code></dt><dd>Reliable fire-and-forget POST that <b>survives tab close / navigation</b> (fired on <code>visibilitychange</code>, NOT deprecated <code>unload</code>!).</dd></div><div><dt>Session window (CLS)</dt><dd>Max sum of shifts occurring within 1 s gaps (capped at 5 s total window) — prevents long-lived SPAs from accumulating infinite CLS.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Walking into a cafe and grading the whole experience</h4><p>This keeps LCP, INP, and CLS locked in your memory forever.</p>
+    <ul><li><b>LCP (<code>≤ 2.5 s</code>)</b> <b>How fast your main dish hits the table</b> (not the menu, not the napkin — the biggest visible thing you came for).</li><li><b>INP (<code>≤ 200 ms</code>)</b> <b>How fast the waiter responds every time you wave</b> throughout the <em>entire</em> meal (not just your very first wave).</li><li><b>CLS (<code>≤ 0.1</code>)</b> <b>How much the table jumps around</b> while you're trying to pick up your coffee (unexpected shifts causing mis-clicks).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> LCP (<code>≤ 2.5 s</code>) -&gt; TTFB + load delay + load time + render delay<small>LCP ≤ 2.5s</small></div><div><b>2</b> INP (<code>≤ 200 ms</code>) -&gt; input delay + handler work + presentation delay<small>INP ≤ 200ms</small></div><div><b>3</b> CLS (<code>≤ 0.1</code>) -&gt; reserve space (<code>width</code>/<code>height</code> / <code>aspect-ratio</code>)<small>CLS ≤ 0.1</small></div><div><b>4</b> Collect real users (<b>p75 field data</b>) via <b><code>web-vitals</code></b> + <b><code>sendBeacon</code></b><small>p75 field RUM</small></div><div><b>5</b> Use <b>lab tools (Lighthouse)</b> to debug regressions before shipping<small><code>web-vitals</code></small></div></div>
+    <figcaption><b>LCP = loading (<code>≤ 2.5 s</code>)</b>, <b>INP = responsiveness (<code>≤ 200 ms</code>)</b>, <b>CLS = stability (<code>≤ 0.1</code>)</b> — always grade real users at <b>p75</b> via <b><code>web-vitals</code> + <code>sendBeacon</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>Core Web Vitals</b> are Google's three user-centric performance metrics: <b>LCP</b> measures loading (biggest visible hero image or headline, target <b><code>≤ 2.5 s</code></b>); <b>INP</b> measures <em>all-visit</em> interactivity latency (target <b><code>≤ 200 ms</code></b>, replaced FID in March 2024 because FID ignored handler runtime and every interaction after the first); <b>CLS</b> measures unexpected visual jumping (unitless score, target <b><code>≤ 0.1</code></b>).</p><p>To actually optimize them, split each into its root causes: <b>LCP</b> isn't just big images — break it into <b>TTFB + resource load delay + load duration + render delay</b> (never <code>loading='lazy'</code> the hero image; add <code>fetchpriority='high'</code>, preload fonts/images, SSR hero markup). <b>INP</b> splits into <b>input delay + handler processing + presentation delay</b> (yield long tasks, avoid giant re-renders, use <code>startTransition</code>). <b>CLS</b> comes from unsized images/ads/embeds, late-injected banners, and web-font shifts (always reserve explicit <code>width</code>/<code>height</code> or <code>aspect-ratio</code>!).</p><p>Finally, always distinguish <b>lab data</b> (Lighthouse — synthetic, great for CI debugging, <b>cannot measure real INP</b>) from <b>field data / RUM</b> (real users on real mid-range Android phones, graded at <b>p75</b>). Collect field metrics with the tiny <b><code>web-vitals</code></b> library and flush on <b><code>visibilitychange</code></b> using <b><code>navigator.sendBeacon()</code></b> (never deprecated <code>unload</code>!).</p><h3>Step 1: Memorize the 3 exact metrics &amp; Good / Poor cutoffs</h3>
+      <p><b>What:</b> <b>LCP:</b> Good <code>≤ 2.5 s</code>, Poor <code>&gt; 4.0 s</code>. <b>INP:</b> Good <code>≤ 200 ms</code>, Poor <code>&gt; 500 ms</code>. <b>CLS:</b> Good <code>≤ 0.1</code>, Poor <code>&gt; 0.25</code>. <b>Why:</b> Bonus: Google scores <b>mobile and desktop separately</b> at the <b>75th percentile (p75)</b>.</p>
+      
+  
+  
+  
+  <h4>Core Web Vitals thresholds (graded at p75)</h4><div class="scroll" tabindex="0" role="region" aria-label="Core Web Vitals thresholds (graded at p75)"><table>
+  <thead><tr><th scope="col">Metric</th><th scope="col">Measures</th><th scope="col">Good</th><th scope="col">Needs Work</th><th scope="col">Poor</th></tr></thead>
+  <tbody><tr><th scope="row"><b>LCP</b></th><td>Loading (largest visible element)</td><td><b><code>≤ 2.5 s</code></b></td><td><code>2.5 – 4.0 s</code></td><td><code>&gt; 4.0 s</code></td></tr><tr><th scope="row"><b>INP</b></th><td>Responsiveness (click/tap/key → paint)</td><td><b><code>≤ 200 ms</code></b></td><td><code>200 – 500 ms</code></td><td><code>&gt; 500 ms</code></td></tr><tr><th scope="row"><b>CLS</b></th><td>Visual stability (unexpected shifts)</td><td><b><code>≤ 0.1</code></b></td><td><code>0.1 – 0.25</code></td><td><code>&gt; 0.25</code></td></tr></tbody></table></div>
+  <p>Google evaluates <b>p75</b> of real page loads over a <b>28-day rolling window</b> in CrUX — separately for mobile and desktop.</p><h3>Step 2: Explain why INP replaced FID (March 2024)</h3>
+      <p><b>What:</b> FID measured only the <b>input delay</b> (waiting for main thread) of the <b>very first</b> interaction — ignoring slow <code>onClick</code> handlers, rendering time, and sluggishness later in the session. <b>Why:</b> INP covers the <b>full click → next paint</b> lifecycle across the <b>whole visit</b> (reporting the worst interaction, ignoring extreme outliers on high-interaction pages).</p>
+      
+  
+  
+  
+  <h3>Step 3: Know top fixes for LCP, INP, and CLS</h3>
+      <p><b>What:</b> <b>LCP:</b> SSR hero, <code>fetchpriority='high'</code>, <b>never <code>loading='lazy'</code> above the fold</b>, fast TTFB/CDN. <b>INP:</b> break long tasks (<code>scheduler.yield</code> / chunks), reduce React re-renders, <code>useTransition</code>. <b>CLS:</b> reserve <code>width</code>/<code>height</code> or <code>aspect-ratio</code>, avoid inserting banners above existing content, <code>font-display</code> + size-adjust metrics. <b>Why:</b> Also note: only animate <code>transform</code>/<code>opacity</code> (never <code>top</code>/<code>height</code>, which trigger layout shifts).</p>
+      
+  
+  
+  
+  <h3>Step 4: Understand Lab vs Field (RUM) &amp; why they differ</h3>
+      <p><b>What:</b> <b>Lab (Lighthouse)</b> runs on a fast laptop with simulated throttling, zero user interactions (so no real INP), and fresh empty cache. <b>Field (CrUX / RUM)</b> captures real devices, warm caches, real clicks, third-party scripts, and bfcache. <b>Why:</b> Use <b>field</b> to decide <em>what matters</em>; use <b>lab</b> to reproduce and verify fixes.</p>
+      
+  
+  
+  
+  <h3>Step 5: Collect reliably with <code>web-vitals</code> + <code>sendBeacon</code></h3>
+      <p><b>What:</b> Call <code>onLCP(report)</code>, <code>onINP(report)</code>, <code>onCLS(report)</code> from Google's <code>web-vitals</code> package. Send via <b><code>navigator.sendBeacon('/vitals', JSON.stringify(metric))</code></b> (flushing when the page hides — <code>web-vitals</code> handles <code>visibilitychange</code> &amp; bfcache automatically). <b>Why:</b> Include <code>metric.attribution</code> (<code>web-vitals/attribution</code> build) to log the <b>exact LCP element selector, slow INP script, or shifting DOM node</b>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify how p75 picks the 75th percentile (unlike a misleading average):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> lcps = [<span class="n">1.1</span>, <span class="n">1.2</span>, <span class="n">1.4</span>, <span class="n">1.5</span>, <span class="n">1.6</span>, <span class="n">1.8</span>, <span class="n">2.0</span>, <span class="n">2.1</span>, <span class="n">2.9</span>, <span class="n">6.5</span>]; <span class="c">// sorted seconds</span>
+<span class="k">const</span> avg = lcps.<span class="f">reduce</span>((a, b) =&gt; a + b, <span class="n">0</span>) / lcps.length;
+<span class="k">const</span> p75 = lcps[Math.<span class="f">ceil</span>(<span class="n">0.75</span> * lcps.length) - <span class="n">1</span>];
+console.<span class="f">log</span>(<span class="s">'avg:'</span>, avg.<span class="f">toFixed</span>(<span class="n">2</span>) + <span class="s">'s | p75:'</span>, p75 + <span class="s">'s'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">avg: 2.21s | p75: 2.1s</pre><p>One slow 6.5 s outlier skewed the mean upward, whereas <b>p75 (<code>2.1 s</code>)</b> stably reflects real experience for 3 out of 4 users.</p></div>
+  <h3>Step 6: Segment &amp; monitor properly (no misleading averages)</h3>
+      <p><b>What:</b> Always chart <b>p75</b> (and p95) broken down by <b>route template</b> (<code>/product/:slug</code> vs <code>/</code>), <b>device class</b> (mobile vs desktop), and <b>release version</b> — averaging all routes hides a broken checkout page. <b>Why:</b> A good total can hide one page or device group where people have a bad experience.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Accurate diagnosis of real-user loading, responsiveness, and layout stability — plus production-grade RUM telemetry.</p><p><b>What it does not:</b> A Lighthouse <b>100</b> score in Chrome does <b>not</b> guarantee passing Core Web Vitals for real mobile shoppers (and Lighthouse cannot measure real-user INP).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Breaking down LCP's 4 sub-parts &amp; INP's 3 sub-parts</h3><p><b>Use <code>web-vitals/attribution</code></b> in production (sampled, e.g. 10–25% of traffic) so dashboards don't just scream <em>'INP is 420 ms'</em> — they tell you <b>which exact button selector, long script, and sub-part</b> caused it.</p><h3>Why <code>unload</code> listeners kill browser bfcache (use <code>visibilitychange</code>)</h3><p><b>Never attach <code>beforeunload</code> or <code>unload</code> listeners</b> to flush metrics — doing so <b>disables browser bfcache</b> (destroying instant Back/Forward navigation). Always rely on <code>visibilitychange</code> + <code>sendBeacon</code>.</p><h3>3 quick Core Web Vitals wins</h3><ul><li><b>LCP hero fix.</b> Remove <code>loading='lazy'</code>, add <code>fetchpriority='high'</code>, SSR HTML.</li><li><b>INP fix.</b> Split long main-thread tasks &amp; keep click handlers tiny.</li><li><b>CLS fix.</b> Reserve <code>width</code>/<code>height</code> or <code>aspect-ratio</code> on all images, ads &amp; embeds.</li></ul><h3><code>web-vitals/attribution</code> for actionable RUM debugging</h3><p><b>Never blindly <code>loading='lazy'</code> every <code>&lt;img&gt;</code></b> — lazy-loading your above-the-fold hero image delays discovery until layout runs, <b>wrecking LCP</b>. Use <code>loading='eager'</code> + <code>fetchpriority='high'</code> on the hero.</p><h3>Why Lighthouse TBT proxies real-user INP</h3><p><b>Note:</b> <code>TBT</code> (Total Blocking Time) in Lighthouse is a <b>lab proxy</b> for field <b>INP</b> (because Lighthouse doesn't click around like a real user).</p>
+  <h4>Core Web Vitals engineering summary</h4><div class="scroll" tabindex="0" role="region" aria-label="Core Web Vitals engineering summary"><table>
+  <thead><tr><th scope="col">Metric</th><th scope="col">Sub-parts</th><th scope="col">Top #1 Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><b>LCP</b> (<code>≤ 2.5s</code>)</th><td>TTFB + load delay + load time + render delay</td><td>SSR hero, <code>fetchpriority='high'</code>, no lazy-load above fold</td></tr><tr><th scope="row"><b>INP</b> (<code>≤ 200ms</code>)</th><td>Input delay + processing + presentation delay</td><td>Break long tasks, trim re-renders, <code>useTransition</code></td></tr><tr><th scope="row"><b>CLS</b> (<code>≤ 0.1</code>)</th><td>Max session window (1s gap / 5s cap)</td><td>Explicit <code>width</code>/<code>height</code> / <code>aspect-ratio</code>, no top-injection</td></tr><tr><th scope="row"><b>Collection</b></th><td><code>web-vitals</code> + <code>attribution</code> + <code>sendBeacon</code></td><td>Flush on <code>visibilitychange</code> (never <code>unload</code> — keeps bfcache)</td></tr></tbody></table></div>
+  <p>Always pair <b>p75 field data</b> (truth) with <b>lab data / TBT</b> (reproducible CI debugging).</p>
+  
+  <h3>Non-obvious mistake</h3><ul><li><b>Lazy-loading the hero image.</b> Adding <code>loading='lazy'</code> to the LCP image forces the browser to wait for layout before starting the download — instant +500 ms LCP regression.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Dashboards:</b> track p75 LCP/INP/CLS segmented by <b>route</b>, <b>device (mobile/desktop)</b>, and <b>deploy SHA</b>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> metric = { name: <span class="s">'INP'</span>, value: <span class="n">184</span> };
+<span class="k">const</span> status = metric.value &lt;= <span class="n">200</span> ? <span class="s">'GOOD'</span> : metric.value &lt;= <span class="n">500</span> ? <span class="s">'NEEDS WORK'</span> : <span class="s">'POOR'</span>;
+console.<span class="f">log</span>(metric.name, metric.value + <span class="s">'ms -&gt;'</span>, status);</code></pre></div><p><b>You should see:</b> <code>INP 184ms -&gt; GOOD</code> — exact Google threshold classification.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers recite exact <b>p75 thresholds</b>, explain why <b>INP replaced FID</b>, break down <b>LCP/INP sub-parts</b>, warn against <b><code>unload</code> (breaks bfcache)</b> and <b>lazy-loading the hero</b>, and collect <b><code>web-vitals/attribution</code></b> via <b><code>sendBeacon</code></b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://web.dev/articles/vitals" target="_blank" rel="noopener noreferrer">web.dev: Core Web Vitals Overview &amp; Thresholds</a></li><li><a href="https://web.dev/articles/inp" target="_blank" rel="noopener noreferrer">web.dev: Interaction to Next Paint (INP)</a></li><li><a href="https://github.com/GoogleChrome/web-vitals" target="_blank" rel="noopener noreferrer">GitHub: GoogleChrome/<code>web-vitals</code> Library</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember the HTML 1-liner that often cuts LCP by hundreds of milliseconds instantly:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Collecting attributed Core Web Vitals in production</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { onCLS, onINP, onLCP } <span class="k">from</span> <span class="s">'web-vitals/attribution'</span>;
+
+<span class="k">function</span> <span class="f">sendToAnalytics</span>(metric) {
+  <span class="k">const</span> payload = JSON.<span class="f">stringify</span>({
+    name: metric.name,          <span class="c">// 'LCP' | 'INP' | 'CLS'</span>
+    value: metric.value,
+    rating: metric.rating,      <span class="c">// 'good' | 'needs-improvement' | 'poor'</span>
+    route: window.location.pathname,
+    target: metric.attribution?.element
+      ?? metric.attribution?.interactionTarget
+      ?? metric.attribution?.largestShiftTarget,
+    id: metric.id,
+  });
+
+  <span class="c">// sendBeacon survives tab close / navigation WITHOUT blocking bfcache!</span>
+  <span class="k">if</span> (navigator.sendBeacon) {
+    navigator.<span class="f">sendBeacon</span>(<span class="s">'/api/vitals'</span>, <span class="k">new</span> <span class="f">Blob</span>([payload], { <span class="k">type</span>: <span class="s">'application/json'</span> }));
+  } <span class="k">else</span> {
+    <span class="f">fetch</span>(<span class="s">'/api/vitals'</span>, { method: <span class="s">'POST'</span>, body: payload, keepalive: <span class="n">true</span> });
+  }
+}
+
+<span class="f">onLCP</span>(sendToAnalytics);
+<span class="f">onINP</span>(sendToAnalytics);
+<span class="f">onCLS</span>(sendToAnalytics);</code></pre></div>
+    
+    <div class="notes"><p>Imports from <b><code>web-vitals/attribution</code></b> so every report includes the exact culprit DOM element/target (not just a bare number).</p><p>Attaches <b><code>route</code></b> (<code>pathname</code>) so slow product/checkout pages aren't diluted by a fast homepage.</p><p>Uses <b><code>navigator.sendBeacon()</code></b> (with <code>fetch(..., { keepalive: true })</code> fallback) — <code>web-vitals</code> automatically handles <code>visibilitychange</code> &amp; bfcache without ever registering a blocking <code>unload</code> handler.</p><p>Reports <b><code>rating</code></b> (<code>'good' | 'needs-improvement' | 'poor'</code>) alongside raw values for fast dashboard bucketing.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 2: Hero image LCP + CLS best practice</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">&lt;!-- Hero / LCP image: NEVER loading='lazy'! Reserve aspect ratio! --&gt;</span>
+<span class="t">&lt;img</span>
+  <span class="a">src</span>=<span class="s">&quot;/hero.avif&quot;</span>
+  <span class="a">width</span>=<span class="s">&quot;1200&quot;</span>
+  <span class="a">height</span>=<span class="s">&quot;675&quot;</span>
+  <span class="a">fetchpriority</span>=<span class="s">&quot;high&quot;</span>
+  <span class="a">decoding</span>=<span class="s">&quot;async&quot;</span>
+  <span class="a">alt</span>=<span class="s">&quot;Featured product&quot;</span>
+/&gt;</code></pre></div>
+    
+    <div class="notes"><p>Explicit <code>width</code>/<code>height</code> prevents <b>CLS</b>, removing <code>loading='lazy'</code> + adding <code>fetchpriority='high'</code> accelerates <b>LCP</b>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/core-web-vitals-lcp-inp-cls">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why did Google replace FID with INP?</h4><p><b>Task:</b> Name 2 blind spots of the retired FID metric.</p>
+      <details><summary>Show a hint</summary><p>Which click &amp; which phases?</p></details><details><summary>Show the answer</summary><p>FID measured only the <b>very first</b> interaction AND only <b>input delay</b> — ignoring slow <code>onClick</code> handlers, presentation/paint delay, and lag later in the visit.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the hero LCP regression</h4><p><b>Task:</b> A dev added <code>loading='lazy'</code> globally to a shared <code>&lt;Image /&gt;</code> component, including the homepage hero banner. Why did LCP jump +600 ms?</p>
+      <details><summary>Show a hint</summary><p>When does the browser discover a lazy image?</p></details><details><summary>Show the answer</summary><p>The browser delays fetching lazy images until layout determines they intersect the viewport — pushing the hero download straight behind JS/CSS.</p></details></div><div class="exercise"><h4>Exercise 3: Why NOT use <code>window.addEventListener('unload', sendVitals)</code>?</h4><p><b>Task:</b> Besides being unreliable on mobile, what major performance feature does an <code>unload</code> listener destroy?</p>
+      <details><summary>Show a hint</summary><p>Back/Forward navigation.</p></details><details><summary>Show the answer</summary><p><b>bfcache (Back/Forward Cache).</b> Always use <code>visibilitychange</code> + <code>navigator.sendBeacon()</code> (handled cleanly by <code>web-vitals</code>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A Lighthouse score of 100 guarantees passing Core Web Vitals.</p><p><b>Reality:</b> Lighthouse is synthetic lab data on one fast device — real mobile <b>field data (p75)</b> can still fail.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Lighthouse measures real-user INP directly.</p><p><b>Reality:</b> Lighthouse has no real user clicks; it reports <b>TBT</b> as a lab proxy for INP.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>loading='lazy'</code> should be placed on every single <code>&lt;img&gt;</code> on the page.</p><p><b>Reality:</b> Never lazy-load above-the-fold <b>LCP hero images</b> — use <code>fetchpriority='high'</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> CLS is measured in pixels or milliseconds.</p><p><b>Reality:</b> CLS is <b>unitless</b> (impact fraction × distance fraction), Good <b><code>≤ 0.1</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using <code>unload</code> to flush analytics beacons is safe.</p><p><b>Reality:</b> It fails on mobile Safari and <b>breaks bfcache</b> — use <code>visibilitychange</code> + <code>sendBeacon</code>.</p></div><h3>Mistakes to avoid</h3><ul><li>Lazy-loading the above-the-fold hero LCP image.</li><li>Omitting <code>width</code>/<code>height</code> or <code>aspect-ratio</code> on images, ads and iframes (CLS spikes).</li><li>Reporting <b>averages</b> instead of <b>p75</b> split by route and device class.</li><li>Attaching <code>unload</code> listeners (disables bfcache).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>Core Web Vitals are Google's three real-user metrics evaluated at the 75th percentile separately for mobile and desktop. LCP measures loading — time until the largest visible element paints, targeting 2.5 seconds or less. INP replaced FID in 2024 and measures responsiveness across the entire visit — input delay, handler work and presentation delay until the next paint, targeting 200 milliseconds or less. CLS is a unitless visual-stability score targeting 0.1 or less. Lab tools like Lighthouse help reproduce issues using TBT as an INP proxy, but truth comes from field RUM collected with Google's web-vitals attribution library and sent with navigator.sendBeacon on visibilitychange so bfcache stays intact.</p><p>To make dashboards actionable I segment p75 metrics by route template, device class and release SHA, and use the attribution build so we immediately see the exact LCP element, slow script or shifting node instead of guessing.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What are the 3 phases that add up to INP?</summary><p>Input delay + processing time (event handler JS) + presentation delay (layout &amp; paint of the next frame).</p></details><details><summary>What are the 4 sub-parts of LCP?</summary><p>TTFB + resource load delay + resource load duration + element render delay.</p></details><details><summary>Why do lab and field Core Web Vitals disagree?</summary><p>Lab (Lighthouse) runs on one synthetic device with cold cache and no user clicks; field (CrUX/RUM) reflects real phones, warm caches, third-party scripts, and real interactions.</p></details><details><summary>How do you prevent <code>&lt;img&gt;</code> CLS?</summary><p>Always set explicit <code>width</code>/<code>height</code> attributes (or CSS <code>aspect-ratio</code>) so the browser reserves space before downloading.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> State the exact 'Good' thresholds for LCP, INP, and CLS.</summary><h4>Answer</h4><p>LCP <b><code>≤ 2.5 s</code></b>, INP <b><code>≤ 200 ms</code></b>, CLS <b><code>≤ 0.1</code></b>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> At which percentile does Google evaluate Core Web Vitals in CrUX?</summary><h4>Answer</h4><p><b>p75</b> (75th percentile), separately for mobile &amp; desktop.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which metric did INP replace in March 2024?</summary><h4>Answer</h4><p><b>FID</b> (First Input Delay).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which Lighthouse lab metric acts as a proxy for field INP?</summary><h4>Answer</h4><p><b>TBT</b> (Total Blocking Time).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why should you never attach <code>loading='lazy'</code> to your LCP hero image?</summary><h4>Answer</h4><p>Delays image discovery/download until layout completes, severely regressing LCP.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which API safely sends telemetry on tab hide without breaking bfcache?</summary><h4>Answer</h4><p><code>navigator.sendBeacon()</code> (fired via <code>visibilitychange</code>, handled by <code>web-vitals</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>LCP <code>≤ 2.5 s</code></b> (loading), <b>INP <code>≤ 200 ms</code></b> (responsiveness), <b>CLS <code>≤ 0.1</code></b> (stability).</li><li>Evaluate real users (<b>RUM / CrUX</b>) at <b>p75</b> by route, device &amp; release — lab uses <b>TBT</b> for INP.</li><li>Never lazy-load the hero (<code>fetchpriority='high'</code>); always reserve <b><code>width</code>/<code>height</code></b> / <b><code>aspect-ratio</code></b>.</li><li>Collect with <b><code>web-vitals/attribution</code></b> + <b><code>sendBeacon</code></b> (never <code>unload</code>!).</li><li>Break LCP into 4 sub-parts and INP into 3 sub-parts before optimizing.</li><li>Never average metrics globally — a fast homepage hides a slow checkout route.</li></ul><p><b>The one rule to remember:</b> Grade real users at p75, protect the hero and aspect ratios, keep tasks short, and beacon on hide.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/performance-basics.html">Web performance basics: what slow means and how to measure it</a> <span class="tag Easy">Easy</span></li><li><a href="../web/page-load.html">How does a browser load a page?</a> <span class="tag Easy">Easy</span></li><li><a href="../react/memo-usememo-usecallback.html">React.memo, useMemo and useCallback: what each one does and when it helps</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/core-web-vitals-lcp-inp-cls">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/react-context-rerenders.html"><small>Previous</small>React Context: what it is for, and why every consumer re-renders</a><a class="next" href="../react/rules-of-hooks.html"><small>Next</small>What are the rules of hooks, and why?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

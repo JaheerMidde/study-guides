@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Typing React: props, generic components, polymorphic components and hooks · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ts-typing-react">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/ts">TypeScript</a></li><li aria-current="page">ts-typing-react</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">ts-typing-react</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/props">props</a><a class="tag chip concept-chip" href="../../index.html#/tag/generics">generics</a><a class="tag chip concept-chip" href="../../index.html#/tag/polymorphic-components">polymorphic components</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a></p>
+  <h1>Typing React: props, generic components, polymorphic components and hooks</h1>
+  <p class="lede">You will be able to type React components with confidence: props (including children and native HTML attributes), event handlers, generic components that work with any item type, polymorphic components with an <code>as</code> prop, and hooks such as <code>useState</code>, <code>useRef</code>, <code>useReducer</code> and context, explaining each choice simply.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you type a component's props, including children and event handlers?</li><li>How do you let a Button accept every normal <code>&lt;button&gt;</code> attribute?</li><li>How do you write a List component that works for products, users or anything else, with full type safety?</li><li>How do you type useState, useRef, useReducer and a context that might be missing?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see practical, idiomatic TypeScript in React, not type gymnastics. Show clean prop types, reuse of built-in HTML attribute types, a generic list that keeps item types, a polymorphic component done carefully, and hooks typed so that mistakes are caught.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Props type</dt><dd>A type describing what a component accepts, such as <code>type CardProps = { title: string; onClose?: () =&gt; void }</code>.</dd></div><div><dt>React.ReactNode</dt><dd>The type for anything React can render: elements, strings, numbers, arrays, null. Use it for <code>children</code>.</dd></div><div><dt>ComponentProps</dt><dd><code>React.ComponentProps&lt;'button'&gt;</code> gives every prop a native <code>&lt;button&gt;</code> accepts, so your component can pass them through.</dd></div><div><dt>Event types</dt><dd>Types such as <code>React.ChangeEvent&lt;HTMLInputElement&gt;</code> and <code>React.MouseEvent&lt;HTMLButtonElement&gt;</code> for handler parameters.</dd></div><div><dt>Generic component</dt><dd>A component with a type parameter, such as <code>function List&lt;T&gt;(props: ListProps&lt;T&gt;)</code>, so it works for any item type and keeps that type.</dd></div><div><dt>Type parameter</dt><dd>A placeholder type, usually called <code>T</code>, filled in automatically from how the component is used.</dd></div><div><dt>Polymorphic component</dt><dd>A component that can render as different elements via an <code>as</code> prop, such as <code>&lt;Text as=&quot;h1&quot;&gt;</code>, with the right props for that element.</dd></div><div><dt>React.ElementType</dt><dd>A type covering any HTML tag name or component that can be rendered, used for <code>as</code> props.</dd></div><div><dt>Discriminated action</dt><dd>A reducer action union where each action has a literal <code>type</code>, such as <code>{ type: 'add'; item: Item } | { type: 'clear' }</code>.</dd></div><div><dt>Non-null context pattern</dt><dd>Create context with <code>undefined</code> as default, then a custom hook that throws if used outside the provider, so callers get a non-undefined value.</dd></div><div><dt>ref as a prop</dt><dd>In React 19, function components receive <code>ref</code> as a normal prop, so <code>forwardRef</code> is no longer needed.</dd></div><div><dt>as const tuple</dt><dd>Returning <code>[value, setValue] as const</code> from a custom hook so TypeScript keeps each position's type.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Labels on electrical sockets</h4><p>Prop types are the shape of the socket: only the right plug fits. A generic component is a universal adapter that remembers which country's plug you plugged in. A polymorphic component is a lamp that can be fitted as a desk lamp, a ceiling light or a wall light, with the correct fittings for each.</p>
+    <ul><li><b>Props type</b> The socket shape: only fitting plugs go in.</li><li><b>ComponentProps&lt;'button'&gt;</b> Supporting every standard plug for that socket.</li><li><b>Generic List&lt;T&gt;</b> An adapter that remembers exactly which plug you used.</li><li><b>Polymorphic as prop</b> One lamp, mounted different ways, with the right fittings each time.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Write a props type; use ReactNode for children<small>props types</small></div><div><b>2</b> Extend native elements with ComponentProps&lt;'button'&gt; and Omit<small>native attributes</small></div><div><b>3</b> Use generics for components that work with any item type<small>generic components</small></div><div><b>4</b> Use ElementType for polymorphic <code>as</code> props, and keep them simple<small>polymorphic as</small></div><div><b>5</b> Type hooks: useState with unions, useRef with element types, reducers with action unions, context with a safe hook<small>typed hooks</small></div></div>
+    <figcaption>Type props with a plain type and ReactNode for children, reuse native attributes with ComponentProps, keep item types with generic components, use ElementType for polymorphic components, and type hooks so missing values and wrong actions are caught.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with props. Write a type for what the component accepts and destructure it: <code>function Card({ title, children }: CardProps)</code>. Use <code>React.ReactNode</code> for children because it covers everything React can render. For event handlers, inline handlers are inferred automatically; when you write them separately, use types like <code>React.ChangeEvent&lt;HTMLInputElement&gt;</code>. To make your own <code>Button</code> accept every normal button attribute (<code>disabled</code>, <code>type</code>, <code>aria-label</code>, <code>onClick</code>), extend <code>React.ComponentProps&lt;'button'&gt;</code> and add your own props, using <code>Omit</code> to replace any you redefine.</p><p>Generic components keep type information flowing. A <code>List</code> that receives <code>items</code>, a <code>getKey</code> function and a <code>renderItem</code> function can be written as <code>function List&lt;T&gt;({ items, getKey, renderItem }: ListProps&lt;T&gt;)</code>. When you pass products, TypeScript fills in <code>T</code> as <code>Product</code>, so <code>renderItem</code> receives a <code>Product</code> with autocompletion, and passing a wrong function is an error. Polymorphic components go one step further: <code>&lt;Text as=&quot;label&quot; htmlFor=&quot;email&quot;&gt;</code> should accept label attributes, while <code>&lt;Text as=&quot;a&quot; href=&quot;/&quot;&gt;</code> accepts link attributes. You type <code>as</code> as a generic <code>E extends React.ElementType</code> and combine it with <code>React.ComponentPropsWithoutRef&lt;E&gt;</code>. These types are powerful but can be hard to read, so use them only for real design-system primitives.</p><p>Hooks need a little help in a few places. <code>useState(null)</code> would be stuck as <code>null</code>, so write <code>useState&lt;User | null&gt;(null)</code>. <code>useRef&lt;HTMLInputElement&gt;(null)</code> gives a ref for an input, and you check <code>ref.current</code> before using it. A reducer's actions are best typed as a discriminated union, so <code>dispatch({ type: 'add' })</code> without the required item is an error. For context, create it with <code>undefined</code> as the default and export a <code>useCart()</code> hook that throws a clear error outside the provider; consumers then get a value that is never undefined. In React 19, function components can take <code>ref</code> as an ordinary prop, so you rarely need <code>forwardRef</code>.</p><h3>Step 1: Type props plainly</h3>
+      <p><b>What:</b> <code>type CardProps = { title: string; subtitle?: string; children: React.ReactNode; onClose?: () =&gt; void };</code> and <code>export function Card({ title, subtitle, children, onClose }: CardProps) { ... }</code>. <b>Why:</b> Plain functions with typed props are clearer than <code>React.FC</code> and do not add implicit children.</p>
+      
+  
+  
+  
+  <h4>Common React types</h4><div class="scroll" tabindex="0" role="region" aria-label="Common React types"><table>
+  <thead><tr><th scope="col">Need</th><th scope="col">Type</th></tr></thead>
+  <tbody><tr><th scope="row">children</th><td><code>React.ReactNode</code></td></tr><tr><th scope="row">Input change handler</th><td><code>(e: React.ChangeEvent&lt;HTMLInputElement&gt;) =&gt; void</code></td></tr><tr><th scope="row">Button click handler</th><td><code>(e: React.MouseEvent&lt;HTMLButtonElement&gt;) =&gt; void</code></td></tr><tr><th scope="row">Form submit handler</th><td><code>(e: React.FormEvent&lt;HTMLFormElement&gt;) =&gt; void</code></td></tr><tr><th scope="row">All native button props</th><td><code>React.ComponentProps&lt;'button'&gt;</code></td></tr><tr><th scope="row">Inline style</th><td><code>React.CSSProperties</code></td></tr></tbody></table></div>
+  <p>For inline handlers like <code>onChange={(e) =&gt; ...}</code>, TypeScript infers the event type for you.</p><h3>Step 2: Extend native elements</h3>
+      <p><b>What:</b> <code>type ButtonProps = React.ComponentProps&lt;'button'&gt; &amp; { variant?: 'primary' | 'ghost' };</code> then spread the rest: <code>function Button({ variant = 'primary', ...rest }: ButtonProps) { return &lt;button className={variant} {...rest} /&gt;; }</code>. <b>Why:</b> Users of your Button can pass <code>disabled</code>, <code>type</code>, <code>aria-*</code> and handlers without you listing them.</p>
+      
+  
+  
+  
+  <h3>Step 3: Write a generic component</h3>
+      <p><b>What:</b> <code>type ListProps&lt;T&gt; = { items: T[]; getKey: (item: T) =&gt; string; renderItem: (item: T) =&gt; React.ReactNode };</code> and <code>function List&lt;T&gt;(props: ListProps&lt;T&gt;) { ... }</code>. <b>Why:</b> In a .tsx file, write <code>&lt;T,&gt;</code> in arrow functions so it is not mistaken for JSX.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>The runtime behaviour of a generic list: it only uses the functions it is given, which is why it works for any item type:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">renderList</span>(items, getKey, renderItem) {
+  <span class="k">return</span> items.<span class="f">map</span>((item) =&gt; <span class="f">getKey</span>(item) + <span class="s">': '</span> + <span class="f">renderItem</span>(item));
+}
+<span class="k">const</span> products = [{ id: <span class="s">'p1'</span>, name: <span class="s">'MacBook Air'</span> }, { id: <span class="s">'p2'</span>, name: <span class="s">'iPad'</span> }];
+<span class="k">const</span> users = [{ email: <span class="s">'ana@example.com'</span>, name: <span class="s">'Ana'</span> }];
+console.<span class="f">log</span>(<span class="f">renderList</span>(products, (p) =&gt; p.id, (p) =&gt; p.name).<span class="f">join</span>(<span class="s">' | '</span>));
+console.<span class="f">log</span>(<span class="f">renderList</span>(users, (u) =&gt; u.email, (u) =&gt; u.name).<span class="f">join</span>(<span class="s">' | '</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">p1: MacBook Air | p2: iPad
+ana@example.com: Ana</pre><p>In TypeScript, List&lt;T&gt; captures Product or User as T, so renderItem gets full autocompletion and type checks.</p></div>
+  <h3>Step 4: Add a polymorphic as prop only where it pays off</h3>
+      <p><b>What:</b> <code>type TextProps&lt;E extends React.ElementType&gt; = { as?: E; children: React.ReactNode } &amp; Omit&lt;React.ComponentPropsWithoutRef&lt;E&gt;, 'as' | 'children'&gt;;</code> and <code>function Text&lt;E extends React.ElementType = 'span'&gt;({ as, ...rest }: TextProps&lt;E&gt;) { const Tag = as ?? 'span'; return &lt;Tag {...rest} /&gt;; }</code>. <b>Why:</b> Use it for design-system primitives such as Text, Box or Button; for ordinary components, separate components are easier to understand.</p>
+      
+  
+  
+  
+  <h3>Step 5: Type state, refs and reducers</h3>
+      <p><b>What:</b> <code>const [user, setUser] = useState&lt;User | null&gt;(null);</code>, <code>const inputRef = useRef&lt;HTMLInputElement&gt;(null);</code>, and <code>type Action = { type: 'add'; item: Item } | { type: 'remove'; id: string } | { type: 'clear' };</code> for <code>useReducer</code>. <b>Why:</b> The action union means a missing <code>item</code> or misspelled <code>type</code> is a compile error.</p>
+      
+  
+  
+  
+  <h4>Typing hooks</h4><div class="scroll" tabindex="0" role="region" aria-label="Typing hooks"><table>
+  <thead><tr><th scope="col">Hook</th><th scope="col">Typed as</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">useState for nullable data</th><td><code>useState&lt;User | null&gt;(null)</code></td><td>Otherwise inferred as only null</td></tr><tr><th scope="row">useRef for a DOM element</th><td><code>useRef&lt;HTMLInputElement&gt;(null)</code></td><td>Gives the right element methods; check current</td></tr><tr><th scope="row">useReducer</th><td>State type plus action union</td><td>Wrong or incomplete actions fail to compile</td></tr><tr><th scope="row">Context</th><td><code>createContext&lt;T | undefined&gt;(undefined)</code> + safe hook</td><td>Consumers never see undefined</td></tr><tr><th scope="row">Custom hook returning a pair</th><td><code>return [value, set] as const</code></td><td>Keeps each position's type</td></tr></tbody></table></div>
+  <p>Most hook types are inferred; add them when the initial value does not show the full type.</p><h3>Step 6: Make context safe to use</h3>
+      <p><b>What:</b> <code>const CartContext = createContext&lt;CartValue | undefined&gt;(undefined);</code> and <code>export function useCart() { const ctx = useContext(CartContext); if (!ctx) throw new Error('useCart must be used inside CartProvider'); return ctx; }</code>. <b>Why:</b> Consumers get <code>CartValue</code>, never <code>undefined</code>, and a clear error if they forget the provider.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Components that are easy to use correctly: autocompletion for props, native attributes supported, item types preserved through generic components, and hooks that catch missing values and wrong actions.</p><p><b>What it does not:</b> Clever types are not the goal. If a type takes longer to understand than the component, simplify it; readable types are part of a good API.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Polymorphic primitives, plain product components</h3><p>Once you're comfortable with these patterns, set design-system conventions: primitives may be polymorphic, but product components use plain, explicit props.</p><h3>Passing through native attributes</h3><p>Prefer passing through native attributes with ComponentProps instead of re-declaring them, so accessibility attributes like aria-label always work.</p><h3>Discriminated unions for props that change shape</h3><p>Use discriminated unions for props that change shape, such as <code>{ variant: 'link'; href: string } | { variant: 'button'; onClick: () =&gt; void }</code>, so invalid combinations cannot be written.</p><h3>Type three components</h3><ul><li><b>Card.</b> title: string, children: ReactNode, optional onClose.</li><li><b>Button.</b> ComponentProps&lt;'button'&gt; plus a variant union.</li><li><b>List&lt;T&gt;.</b> items, getKey and renderItem using T.</li></ul><h3>Keeping complex types fast to check</h3><p>Check type performance: very complex polymorphic types slow down editors in large codebases; measure with <code>tsc --extendedDiagnostics</code> and simplify where needed.</p>
+  <h4>Typing problems in React code</h4><div class="scroll" tabindex="0" role="region" aria-label="Typing problems in React code"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">aria-label not accepted on Button</th><td>Props re-declared by hand</td><td>Extend ComponentProps&lt;'button'&gt;</td></tr><tr><th scope="row">renderItem receives any</th><td>List not generic</td><td>List&lt;T&gt; with ListProps&lt;T&gt;</td></tr><tr><th scope="row">useState(null) cannot be set to a user</th><td>Inferred as null</td><td>useState&lt;User | null&gt;(null)</td></tr><tr><th scope="row">Context value possibly undefined everywhere</th><td>Default undefined without a guard hook</td><td>useCart() that throws outside the provider</td></tr><tr><th scope="row">dispatch accepts wrong actions</th><td>Action typed loosely</td><td>Discriminated action union</td></tr></tbody></table></div>
+  <p>Most fixes are about letting the right type flow, not adding more types.</p>
+  
+  <h3>React 19 change</h3><ul><li><b>ref as a prop.</b> Function components receive ref directly; type it as <code>React.Ref&lt;HTMLButtonElement&gt;</code> or via ComponentProps.</li><li><b>forwardRef.</b> Still works, but rarely needed in new code.</li></ul>
+  <h3>What to measure</h3><ul><li>Count of <code>any</code> in component props (aim to zero).</li><li>Editor responsiveness on design-system files.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> action = { <span class="k">type</span>: <span class="s">'add'</span> };
+console.<span class="f">log</span>(action.item === <span class="n">undefined</span> ? <span class="s">'missing item: TypeScript would reject this dispatch'</span> : <span class="s">'ok'</span>);</code></pre></div><p><b>You should see:</b> <code>missing item: TypeScript would reject this dispatch</code>. A discriminated action union catches it at compile time.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer types props plainly with ReactNode children, extends native attributes with ComponentProps, uses generics to keep item types, applies polymorphic types only to primitives, and types hooks and context so missing values and invalid actions are caught.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/typescript" target="_blank" rel="noopener noreferrer">React Docs: Using TypeScript</a></li><li><a href="https://react-typescript-cheatsheet.netlify.app/" target="_blank" rel="noopener noreferrer">React TypeScript Cheatsheet</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Generics</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Why a generic List works for any item type, shown with plain JavaScript:</p><div class="block code"><div class="codebar"><span>TSX</span><span class="what">1 of 2: Props, native attributes, a generic list, a polymorphic Text, a typed reducer and a safe context</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createContext, useContext, useReducer, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> <span class="k">type</span> { ComponentProps, ComponentPropsWithoutRef, ElementType, ReactNode } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. Plain props with children</span>
+<span class="k">type</span> CardProps = { title: string; children: ReactNode; onClose?: () =&gt; <span class="k">void</span> };
+<span class="k">export</span> <span class="k">function</span> <span class="f">Card</span>({ title, children, onClose }: CardProps) {
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;h2</span>&gt;{title}<span class="t">&lt;/h2</span>&gt;
+      {children}
+      {onClose &amp;&amp; <span class="t">&lt;button</span> <span class="a">onClick</span>={onClose}&gt;Close&lt;/button&gt;}
+    <span class="t">&lt;/section</span>&gt;
+  );
+}
+
+<span class="c">// 2. Extend a native element</span>
+<span class="k">type</span> ButtonProps = ComponentProps&lt;<span class="s">'button'</span>&gt; &amp; { variant?: <span class="s">'primary'</span> | <span class="s">'ghost'</span> };
+<span class="k">export</span> <span class="k">function</span> <span class="f">Button</span>({ variant = <span class="s">'primary'</span>, ...rest }: ButtonProps) {
+  <span class="k">return</span> &lt;button <span class="a">className</span>={<span class="s">`btn btn-${variant}`</span>} {...rest} /&gt;;
+}
+
+<span class="c">// 3. Generic component: T is inferred from items</span>
+<span class="k">type</span> ListProps&lt;T&gt; = {
+  items: T[];
+  getKey: (item: T) =&gt; string;
+  renderItem: (item: T) =&gt; ReactNode;
+};
+<span class="k">export</span> <span class="k">function</span> List&lt;T&gt;({ items, getKey, renderItem }: ListProps&lt;T&gt;) {
+  <span class="k">return</span> &lt;ul&gt;{items.<span class="f">map</span>((item) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={<span class="f">getKey</span>(item)}&gt;{<span class="f">renderItem</span>(item)}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+}
+<span class="c">// &lt;List items={products} getKey={(p) =&gt; p.id} renderItem={(p) =&gt; p.name} /&gt;  // p is Product</span>
+
+<span class="c">// 4. Polymorphic primitive</span>
+<span class="k">type</span> TextProps&lt;E <span class="k">extends</span> ElementType&gt; = { <span class="k">as</span>?: E; children: ReactNode } &amp;
+  Omit&lt;ComponentPropsWithoutRef&lt;E&gt;, <span class="s">'as'</span> | <span class="s">'children'</span>&gt;;
+<span class="k">export</span> <span class="k">function</span> Text&lt;E <span class="k">extends</span> ElementType = <span class="s">'span'</span>&gt;({ <span class="k">as</span>, children, ...rest }: TextProps&lt;E&gt;) {
+  <span class="k">const</span> Tag = <span class="k">as</span> ?? <span class="s">'span'</span>;
+  <span class="k">return</span> &lt;Tag {...rest}&gt;{children}<span class="t">&lt;/Tag</span>&gt;;
+}
+<span class="c">// &lt;Text as=&quot;label&quot; htmlFor=&quot;email&quot;&gt;Email&lt;/Text&gt;   // label props allowed</span>
+<span class="c">// &lt;Text as=&quot;a&quot; href=&quot;/help&quot;&gt;Help&lt;/Text&gt;             // anchor props allowed</span>
+
+<span class="c">// 5. Hooks and a safe context</span>
+<span class="k">type</span> Item = { id: string; name: string };
+<span class="k">type</span> Action = { <span class="k">type</span>: <span class="s">'add'</span>; item: Item } | { <span class="k">type</span>: <span class="s">'remove'</span>; id: string } | { <span class="k">type</span>: <span class="s">'clear'</span> };
+
+<span class="k">function</span> <span class="f">cartReducer</span>(state: Item[], action: Action): Item[] {
+  <span class="k">switch</span> (action.<span class="k">type</span>) {
+    <span class="k">case</span> <span class="s">'add'</span>: <span class="k">return</span> [...state, action.item];
+    <span class="k">case</span> <span class="s">'remove'</span>: <span class="k">return</span> state.<span class="f">filter</span>((i) =&gt; i.id !== action.id);
+    <span class="k">case</span> <span class="s">'clear'</span>: <span class="k">return</span> [];
+  }
+}
+
+<span class="k">type</span> CartValue = { items: Item[]; dispatch: React.Dispatch&lt;Action&gt; };
+<span class="k">const</span> CartContext = createContext&lt;CartValue | <span class="n">undefined</span>&gt;(<span class="n">undefined</span>);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CartProvider</span>({ children }: { children: ReactNode }) {
+  <span class="k">const</span> [items, dispatch] = <span class="f">useReducer</span>(cartReducer, []);
+  <span class="k">return</span> &lt;CartContext.Provider <span class="a">value</span>={{ items, dispatch }}&gt;{children}<span class="t">&lt;/CartContext.Provider</span>&gt;;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">useCart</span>(): CartValue {
+  <span class="k">const</span> ctx = <span class="f">useContext</span>(CartContext);
+  <span class="k">if</span> (!ctx) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'useCart must be used inside &lt;CartProvider&gt;'</span>);
+  <span class="k">return</span> ctx;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">SearchBox</span>() {
+  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);                 <span class="c">// inferred string</span>
+  <span class="k">const</span> [user, setUser] = useState&lt;Item | <span class="n">null</span>&gt;(<span class="n">null</span>);    <span class="c">// nullable needs a type</span>
+  <span class="k">const</span> inputRef = useRef&lt;HTMLInputElement&gt;(<span class="n">null</span>);
+  <span class="k">return</span> (
+    <span class="t">&lt;input</span>
+      <span class="a">ref</span>={inputRef}
+      <span class="a">value</span>={query}
+      <span class="a">onChange</span>={(e) =&gt; <span class="f">setQuery</span>(e.target.value)}          <span class="c">// event type inferred</span>
+      <span class="a">onFocus</span>={() =&gt; inputRef.current?.<span class="f">select</span>()}
+    /&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>Card</code> uses a plain props type with <code>ReactNode</code> children and an optional handler.</p><p><code>Button</code> extends <code>ComponentProps&lt;'button'&gt;</code>, so every native button attribute is accepted and passed through with <code>...rest</code>.</p><p><code>List&lt;T&gt;</code> is generic: when given products, <code>T</code> becomes Product, so <code>getKey</code> and <code>renderItem</code> receive Products.</p><p><code>Text</code> is polymorphic: <code>as</code> decides the element, and the allowed props follow it (htmlFor for label, href for a).</p><p>The cart reducer uses a discriminated action union, so each action must have the right fields.</p><p><code>useCart</code> throws outside the provider and returns <code>CartValue</code>, never undefined.</p><p><code>useState&lt;Item | null&gt;(null)</code> and <code>useRef&lt;HTMLInputElement&gt;(null)</code> give the hooks their full types.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: A list that only uses the functions it is given</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">renderList</span>(items, getKey, renderItem) {
+  <span class="k">return</span> items.<span class="f">map</span>((item) =&gt; <span class="f">getKey</span>(item) + <span class="s">': '</span> + <span class="f">renderItem</span>(item));
+}
+<span class="k">const</span> products = [{ id: <span class="s">'p1'</span>, name: <span class="s">'MacBook Air'</span> }, { id: <span class="s">'p2'</span>, name: <span class="s">'iPad'</span> }];
+<span class="k">const</span> users = [{ email: <span class="s">'ana@example.com'</span>, name: <span class="s">'Ana'</span> }];
+console.<span class="f">log</span>(<span class="f">renderList</span>(products, (p) =&gt; p.id, (p) =&gt; p.name).<span class="f">join</span>(<span class="s">' | '</span>));
+console.<span class="f">log</span>(<span class="f">renderList</span>(users, (u) =&gt; u.email, (u) =&gt; u.name).<span class="f">join</span>(<span class="s">' | '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>p1: MacBook Air | p2: iPad
+ana@example.com: Ana</samp></pre>
+    <div class="notes"><p>The TypeScript version adds T so each callback knows exactly which item type it receives.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ts-typing-react">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Accept native attributes</h4><p><b>Task:</b> Your <code>IconButton</code> should accept <code>aria-label</code>, <code>disabled</code> and <code>onClick</code> like a normal button, plus an <code>icon</code> prop. How do you type it?</p>
+      <details><summary>Show a hint</summary><p>Reuse what React already defines.</p></details><details><summary>Show the answer</summary><p><code>type IconButtonProps = React.ComponentProps&lt;'button'&gt; &amp; { icon: React.ReactNode }</code>, and spread the rest onto the button.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the null state</h4><p><b>Task:</b> <code>const [user, setUser] = useState(null); setUser({ id: '1' });</code> fails to compile. Why, and what is the fix?</p>
+      <details><summary>Show a hint</summary><p>What type was inferred?</p></details><details><summary>Show the answer</summary><p>The state was inferred as null. Write <code>useState&lt;User | null&gt;(null)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Make a Select generic</h4><p><b>Task:</b> A Select takes <code>options</code>, <code>getLabel</code> and <code>onChange(option)</code>. How do you make onChange receive the exact option type?</p>
+      <details><summary>Show a hint</summary><p>Use a type parameter.</p></details><details><summary>Show the answer</summary><p><code>function Select&lt;T&gt;({ options, getLabel, onChange }: { options: T[]; getLabel: (o: T) =&gt; string; onChange: (o: T) =&gt; void })</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You must use React.FC for components.</p><p><b>Reality:</b> Plain functions with typed props are simpler and do not add implicit children.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You must type every event handler manually.</p><p><b>Reality:</b> Inline handlers are inferred; types are needed only for separately defined handlers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Polymorphic components are always a good idea.</p><p><b>Reality:</b> They are powerful but complex; use them for primitives, not everyday components.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> forwardRef is required to pass refs.</p><p><b>Reality:</b> In React 19, function components receive ref as a normal prop.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> useRef&lt;HTMLInputElement&gt;(null).current is always set.</p><p><b>Reality:</b> It is null until mounted; check it before use.</p></div><h3>Mistakes to avoid</h3><ul><li>Re-declaring native props instead of extending ComponentProps.</li><li>Using any for list items instead of generics.</li><li>useState(null) without a type parameter.</li><li>Context created with a fake default object that hides missing providers.</li><li>Loose action types for reducers.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I type props with a plain type and destructure them, using React.ReactNode for children; inline handlers are inferred, and separate ones use types like React.ChangeEvent&lt;HTMLInputElement&gt;. To wrap native elements I extend React.ComponentProps&lt;'button'&gt; and spread the rest, so attributes like disabled and aria-label just work. For reusable components like List or Select I use generics: List&lt;T&gt; with items: T[] and renderItem: (item: T) =&gt; ReactNode, so T is inferred and callbacks get the real item type. For design-system primitives I sometimes add a polymorphic as prop typed with E extends ElementType and ComponentPropsWithoutRef&lt;E&gt;, but I keep that to primitives because the types are complex. For hooks I give useState a type when the initial value is incomplete, like User | null, type refs with the element, type reducer actions as a discriminated union, and create context with undefined plus a useX hook that throws outside the provider. In React 19, ref is a normal prop, so forwardRef is rarely needed.</p><p>Close with: let types flow from usage, and keep clever types for primitives only.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you write a generic arrow component in a .tsx file?</summary><p>Use <code>&lt;T,&gt;(props: Props&lt;T&gt;) =&gt; ...</code> so the parser does not treat &lt;T&gt; as JSX.</p></details><details><summary>What is ComponentPropsWithoutRef for?</summary><p>Getting an element's props without the ref, useful when ref is handled separately.</p></details><details><summary>How do you type a component that accepts either href or onClick?</summary><p>A discriminated union of props, such as variant: 'link' with href or variant: 'button' with onClick.</p></details><details><summary>Why throw in the context hook instead of returning undefined?</summary><p>It gives a clear error at the mistake and lets every consumer use a non-undefined type.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which type should children have?</summary><h4>Answer</h4><p>React.ReactNode.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you accept all native button attributes?</summary><h4>Answer</h4><p>Extend React.ComponentProps&lt;'button'&gt;.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why does useState(null) need a type parameter?</summary><h4>Answer</h4><p>Otherwise the state type is inferred as only null.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does List&lt;T&gt; achieve?</summary><h4>Answer</h4><p>Keeps the item type so callbacks receive the exact type.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which type describes an element or component for an as prop?</summary><h4>Answer</h4><p>React.ElementType.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Do function components need forwardRef in React 19?</summary><h4>Answer</h4><p>Rarely; ref is passed as a normal prop.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Plain props types; ReactNode for children; inferred inline handlers.</li><li>Extend native elements with ComponentProps.</li><li>Generics keep item types; polymorphic types only for primitives.</li><li>Type hooks where inference falls short; safe context hook that throws.</li><li>Discriminated unions for reducer actions and shape-changing props.</li><li>React 19: ref is a prop.</li></ul><p><b>The one rule to remember:</b> Type the props, reuse the platform's types, and let generics carry the rest.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ts/ts-narrowing-unions.html">Narrowing, discriminated unions and exhaustive checks</a> <span class="tag Medium">Medium</span></li><li><a href="../ts/ts-types-from-values.html">Types from values: typeof, keyof, as const and satisfies</a> <span class="tag Medium">Medium</span></li><li><a href="../react/tabs-compound-components.html">Design a Tabs component with the compound components pattern</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/typescript">TypeScript</a><a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ts-typing-react">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ts/ts-types-from-values.html"><small>Previous</small>Types from values: typeof, keyof, as const and satisfies</a><a class="next" href="../ts/ts-branded-zod.html"><small>Next</small>Branded types, type-safe APIs and runtime validation with Zod</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

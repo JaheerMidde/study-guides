@@ -5,8 +5,8 @@ registerGuide("critical-rendering-path", {
   level: "Easy",
   title: "Walk through the critical rendering path from URL to pixels",
   concepts: ["browser", "performance", "html", "css"],
-  goal: "You will be able to walk smoothly from **URL typed → pixels painted on screen** (**DNS → TCP/TLS → HTTP → HTML/CSS parsing → DOM + CSSOM → Render Tree → Layout → Paint → Composite**), explaining **exactly why CSS blocks rendering**, **why JS blocks parsing (`defer`/`async`)**, and **how to shorten the Critical Rendering Path**.",
-  expects: "Classic Easy/Medium frontend interview staple. Interviewers listen for the **exact ordered pipeline**, the difference between **render-blocking CSS** vs **parser-blocking JS**, **DOM + CSSOM = Render Tree** (`display: none` excluded, `visibility: hidden` included), and **compositor-only animations (`transform`/`opacity`)**.",
+  goal: "You will be able to walk through the Critical Rendering Path from typed URL to painted pixels (DNS, TCP/TLS, HTTP, DOM + CSSOM, Render Tree, Layout, Paint, Composite) — explaining why CSS blocks rendering, why classic JS blocks parsing, and how to shorten the path. The running example is a landing page at `landing.example`.",
+  expects: "This is a core browser-internals filter. A weak answer lists steps out of order or claims `visibility: hidden` leaves the Render Tree. A strong candidate connects networking to DOM/CSSOM, explains why classic `<script>` waits on CSSOM, contrasts `async` vs `defer`/`type='module'`, bans CSS `@import` waterfalls, and knows only `transform`/`opacity` stay on the compositor.",
   ask: [
     "Walk through the **Critical Rendering Path** from entering a URL to painting the first pixels.",
     "Why is **CSS render-blocking** while **JavaScript is parser-blocking** (by default)?",
@@ -18,14 +18,17 @@ registerGuide("critical-rendering-path", {
     ["DNS → TCP → TLS", "Turning hostname into IP (**DNS**), opening a connection (**TCP**), and negotiating HTTPS encryption (**TLS**) — saved via `preconnect` & HTTP/2/3."],
     ["DOM (Document Object Model)", "Incremental tree built from HTML tokens (`Bytes → Characters → Tokens → Nodes → DOM`)."],
     ["CSSOM (CSS Object Model)", "Complete rule tree built from CSS — **cannot be applied incrementally** safely without flashing unstyled content (**FOUC**)."],
-    ["Render Tree", "Merged **visible** nodes only (`DOM + CSSOM`): **excludes** `<head>`, `<script>`, and `display: none`, **includes** `visibility: hidden`!"],
+    ["Render Tree", "Merged **visible** nodes only (`DOM + CSSOM`): **excludes** `<head>`, `<script>`, and `display: none`, **includes** `visibility: hidden`."],
     ["Layout (Reflow)", "Computing exact `(x, y, width, height)` box geometry for every node in the Render Tree."],
     ["Paint (Rasterize)", "Filling pixels for text, colors, borders, images, and shadows into layer bitmaps."],
     ["Composite", "Assembling GPU layers together in exact `z-index` order (where **`transform` and `opacity`** run super cheap)."],
     ["Render-blocking CSS", "Browser delays painting until critical CSSOM finishes downloading & parsing — prevents **FOUC**."],
     ["Parser-blocking JS", "A classic `<script src='...'>` **halts HTML parsing** until downloaded & executed (because JS could call `document.write` or read CSSOM)."],
-    ["`defer` vs `async`", "**`defer`**: downloads in parallel, runs **in order** after HTML parse finishes (before `DOMContentLoaded`). **`async`**: downloads in parallel, runs **immediately** whenever ready (order NOT guaranteed)."],
-    ["Preload scanner", "Secondary fast lookahead parser scanning HTML ahead of blocked `<script>`s so images/CSS/fonts start downloading early."]
+    ["`defer` vs `async`", "**`defer`**: downloads in parallel, runs **in order** after HTML parse finishes (before `DOMContentLoaded`). **`async`**: downloads in parallel, runs **immediately** whenever ready (order is not fixed)."],
+    ["Preload scanner", "Secondary fast lookahead parser scanning HTML ahead of blocked `<script>`s so images/CSS/fonts start downloading early."],
+    ["QUIC", "UDP-based transport protocol underneath HTTP/3 that reduces connection setup round trips compared to TCP + TLS."],
+    ["TTFB (Time to First Byte)", "Time from sending the HTTP request until the first byte of the HTML response arrives."],
+    ["LCP (Largest Contentful Paint)", "Core Web Vital measuring when the main above-the-fold hero element finishes rendering (Good: `≤ 2.5 s`)."]
   ],
   like: [
     "Building a house from raw delivery trucks to painted walls",
@@ -40,14 +43,14 @@ registerGuide("critical-rendering-path", {
     "**Network:** DNS → TCP/TLS → HTTP `GET` → first HTML bytes (**TTFB**)",
     "**Parse:** HTML → **DOM** (incremental) + CSS → **CSSOM** (render-blocking)",
     "**Scripts:** classic `<script>` blocks parse (**`defer` / `type='module'`** don't)",
-    "**Render Tree:** DOM + CSSOM (**visible only** — skips `display: none`!)",
+    "**Render Tree:** DOM + CSSOM (**visible only** — skips `display: none`)",,
     "**Pixels:** **Layout** (box math) → **Paint** (draw layers) → **Composite** (GPU combine)"
   ],
   who: ["DOM + CSSOM", "CSS blocks paint", "JS blocks parse", "`defer` vs `async`", "Layout→Paint→Comp"],
   read: "Shorten the CRP by cutting **critical bytes & round trips**: **`defer`/`module` JS**, **small/inlined critical CSS**, **no `display: none` confusion**, and **animate `transform`/`opacity` only**.",
   explain: [
     "First comes **networking**: **DNS** resolves the domain to an IP, **TCP + TLS** establish an encrypted HTTPS connection (HTTP/3 uses QUIC to cut round trips), and the server returns HTML bytes (TTFB). As bytes stream in, the browser parses HTML incrementally into the **DOM**, while the **preload scanner** looks ahead to start fetching CSS, fonts, images, and scripts right away.",
-    "Two blocking rules shape speed: **(1) CSS is render-blocking** — the browser pauses painting until CSSOM is ready so users don't see ugly raw HTML jump into styled layout (**FOUC**). Split out print CSS with `media='print'` so it doesn't block. **(2) Classic `<script>` is parser-blocking** — it halts HTML parsing until downloaded & executed (and waits for CSSOM too, because JS might read `getComputedStyle()`!). Always use **`defer`** or **`type='module'`** (deferred by default) for app code, reserving **`async`** for independent scripts like analytics.",
+    "Two blocking rules shape speed: **(1) CSS is render-blocking** — the browser pauses painting until CSSOM is ready so users don't see ugly raw HTML jump into styled layout (**FOUC**). Split out print CSS with `media='print'` so it doesn't block. **(2) Classic `<script>` is parser-blocking** — it halts HTML parsing until downloaded & executed (and waits for CSSOM too, because JS might read `getComputedStyle()`). Always use **`defer`** or **`type='module'`** (deferred by default) for app code, reserving **`async`** for independent scripts like analytics.",
     "Once DOM + CSSOM combine into the **Render Tree** (skipping `<head>` and **`display: none`**, keeping **`visibility: hidden`**), the browser runs **Layout** (geometry), **Paint** (pixels into layers), and **Composite** (GPU stacks layers — why `transform` and `opacity` skip Layout & Paint completely)."
   ],
   steps: [
@@ -142,10 +145,10 @@ registerGuide("critical-rendering-path", {
     }
   },
   staff: [
-    "**JS waiting on CSSOM (subtle trap):** a classic inline `<script>` *after* `<link rel='stylesheet'>` **cannot execute until that stylesheet finishes downloading**, because the script might read computed styles (`getComputedStyle`).",
-    "**Don't forget `media` attributes on CSS:** `<link rel='stylesheet' href='print.css' media='print'>` still downloads at low priority, **yet does NOT block rendering**.",
-    "**Early Hints (`103` HTTP status)** lets servers tell the browser to start preloading critical CSS/fonts *even while SSR is still computing HTML*.",
-    "**Avoid chaining critical round trips:** HTML → `style.css` → `@import` inside CSS → font file = **4 sequential RTTs**. Never use CSS `@import` for critical styles."
+    "**Under the hood: JS waiting on CSSOM.** On `landing.example`, a classic inline `<script>` after `<link rel='stylesheet'>` cannot run until that stylesheet finishes downloading, because JS might read `getComputedStyle()`.",
+    "**Trade-off: `media` attributes on stylesheets.** `<link rel='stylesheet' href='print.css' media='print'>` still downloads at low priority without blocking initial screen paint.",
+    "**Failure mode: CSS `@import` waterfalls.** HTML → `style.css` → `@import` → font file creates 4 sequential round trips invisible to the preload scanner. Avoid `@import` for critical styles.",
+    "**HTTP `103 Early Hints`:** lets servers hint critical CSS and fonts even while SSR is still generating HTML."
   ],
   deeper: {
     titles: [
@@ -192,7 +195,7 @@ registerGuide("critical-rendering-path", {
     code: {
       lang: "html",
       src: "<link rel=\"stylesheet\" href=\"/app.css\" />\n<link rel=\"stylesheet\" href=\"/print.css\" media=\"print\" /> <!-- non-blocking! -->\n<script type=\"module\" src=\"/main.js\"></script> <!-- deferred by default! -->",
-      see: "Zero parser blocking and print CSS never delays first screen paint!"
+      see: "Zero parser blocking and print CSS never delays first screen paint."
     },
     add: "Senior engineers trace **DNS → TLS → DOM/CSSOM → Render Tree → Layout → Paint → Composite**, explain **why `<script>` waits on CSSOM**, distinguish **`display: none` vs `visibility: hidden`**, ban **CSS `@import`**, and cite **HTTP `103 Early Hints` + `defer`/`module`**."
   },
@@ -242,13 +245,14 @@ registerGuide("critical-rendering-path", {
     ]
   },
   demo: {
+    read: "Before switching script mode and animation property for `landing.example`, predict which combination skips both parser blocking and Layout/Paint.",
     controls: [
       { id: "scriptMode", label: "Script mode (0=blocking, 1=async, 2=defer/module)", min: 0, max: 2, value: 2 },
       { id: "anim", label: "Animation prop (0=top/height, 1=transform/opacity)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      const s = v.scriptMode === 0 ? "Blocks HTML parsing until download + exec!" : v.scriptMode === 1 ? "Downloads parallel, executes ASAP (order NOT guaranteed!)." : "Downloads parallel, runs <b>in order</b> after HTML parse!";
-      const a = v.anim ? "<b class='is-good'>Composite ONLY</b> (skips Layout & Paint!)" : "<b class='is-bad'>Triggers Layout -> Paint -> Composite</b> (expensive!).";
+      const s = v.scriptMode === 0 ? "Blocks HTML parsing until download + exec." : v.scriptMode === 1 ? "Downloads parallel, executes ASAP (order not guaranteed)." : "Downloads parallel, runs <b>in order</b> after HTML parse.";
+      const a = v.anim ? "<b class='is-good'>Composite only</b> (skips Layout & Paint)." : "<b class='is-bad'>Triggers Layout -> Paint -> Composite</b> (expensive).";
       return `Script: ${s}<br>Animation: ${a}`;
     }
   },
@@ -285,7 +289,7 @@ registerGuide("critical-rendering-path", {
     "Shipping `print.css` without `media='print'`.",
     "Animating `width`/`height`/`top`/`left` instead of `transform`/`opacity`."
   ],
-  say: "From typing a URL to pixels: the browser resolves DNS, opens TCP and TLS, and streams HTML into the DOM while the preload scanner fetches subresources ahead. CSS is render-blocking because painting before the CSSOM finishes causes flashes of unstyled content, while classic scripts are parser-blocking and also wait for pending CSSOM — so I use defer or type='module' for app scripts, async only for independent tags, and avoid CSS @import waterfalls. Next the browser combines DOM and CSSOM into the Render Tree — skipping display: none but keeping visibility: hidden — then runs Layout for geometry, Paint for pixels, and Composite to stack GPU layers. That's why animating transform and opacity skips straight to Composite for silky 60 fps.",
+  say: "On `landing.example`, the browser resolves DNS, opens TCP and TLS (or QUIC), and streams HTML into the DOM while the preload scanner fetches assets ahead. CSS blocks rendering to prevent unstyled flashes; classic scripts block parsing and wait on pending CSSOM, so I use `defer` or `type='module'` and avoid CSS `@import` waterfalls. DOM and CSSOM merge into the Render Tree — skipping `display: none` while keeping `visibility: hidden` — then run Layout, Paint, and Composite. Animating `transform` and `opacity` skips straight to Composite.",
   follow: [
     "For high-traffic pages I also keep preconnect limited to one or two critical origins, use media='print' on non-critical stylesheets, and note HTTP 103 Early Hints can start asset preloads even while SSR is still computing HTML.",
     ["Difference between **DOM**, **CSSOM**, and **Render Tree**?", "DOM = HTML structure; CSSOM = CSS rules; Render Tree = **only visible nodes** combining both (excludes `<head>` and `display: none`, includes `visibility: hidden`)."],
@@ -294,14 +298,14 @@ registerGuide("critical-rendering-path", {
     ["Which 2 CSS properties animate on the compositor without Layout or Paint?", "`transform` and `opacity`."]
   ],
   check: [
-    ["Put the final 3 pixel steps in order: `Composite`, `Layout`, `Paint`.", "**`Layout` → `Paint` → `Composite`**."],
-    ["Which element is excluded from the Render Tree: `display: none` or `visibility: hidden`?", "**`display: none`** (`visibility: hidden` stays because it occupies layout space)."]
+    ["Why does `visibility: hidden` stay in the Render Tree on `landing.example` while `display: none` does not?", "`display: none` occupies zero layout space, whereas `visibility: hidden` still reserves its box coordinates during Layout."],
+    ["What breaks if `vendor.js` and `app.js` depend on each other and you load both with `async`?", "`async` executes each script immediately upon download regardless of document order, so `app.js` can fail before `vendor.js` runs; use `defer` or `type='module'`."]
   ],
   quiz: [
-    ["Which `<script>` attribute downloads in parallel and executes **in order** after HTML parse?", "**`defer`** (and **`type='module'`** by default)."],
-    ["Why is CSS considered **render-blocking**?", "Prevents flashing raw unstyled HTML (**FOUC**) before CSSOM is ready."],
-    ["What hidden network problem does CSS `@import` cause?", "A **sequential download waterfall** invisible to the HTML preload scanner."],
-    ["Which 2 CSS properties skip straight to **Composite** when animated?", "`transform` and `opacity`."]
+    ["Why is putting `@import url('theme.css')` inside `app.css` worse than two `<link>` tags in `landing.example`?", "The preload scanner cannot discover `theme.css` until `app.css` finishes downloading and parsing, turning parallel requests into a sequential waterfall."],
+    ["Why does a classic inline `<script>` placed after `<link rel='stylesheet'>` pause before running?", "JavaScript may read computed styles (`getComputedStyle`), so the browser waits until the pending CSSOM finishes building."],
+    ["How would you keep print styles from delaying first mobile paint on `landing.example`?", "Add `media='print'` on the `<link>` tag so the stylesheet still downloads at low priority without blocking rendering."],
+    ["Why does animating `top` or `height` drop frames while `transform` and `opacity` stay smooth?", "`top` and `height` trigger Layout, Paint, and Composite on every frame; `transform` and `opacity` skip straight to GPU compositing."]
   ],
   keys: [
     "Pipeline: **DNS/TLS → DOM + CSSOM → Render Tree → Layout → Paint → Composite**.",

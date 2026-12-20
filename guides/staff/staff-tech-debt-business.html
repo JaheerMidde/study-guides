@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Prioritising and paying down tech debt with the business · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/staff-tech-debt-business">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/staff">Staff Skills</a></li><li aria-current="page">staff-tech-debt-business</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">staff-tech-debt-business</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/staff">staff</a><a class="tag chip concept-chip" href="../../index.html#/tag/prioritization">prioritization</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a><a class="tag chip concept-chip" href="../../index.html#/tag/leadership">leadership</a></p>
+  <h1>Prioritising and paying down tech debt with the business</h1>
+  <p class="lede">You will be able to <b>turn vague 'tech debt' complaints into funded business-aligned investments</b> — <b>translating debt into velocity, outages, churn &amp; cost</b>, <b>separating high-interest vs harmless debt</b>, <b>using a 20% budget vs Boy Scout Rule vs dedicated projects</b>, and <b>knowing which debt to LEAVE untouched.</b></p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you <b>prioritise tech debt</b> and <b>convince product/business leaders</b> to fund paying it down?</li><li>Which tech debt should you <b>fix first</b> — and which should you <b>deliberately leave alone</b>?</li><li>Compare <b>feature-attached cleanup</b>, <b>% allocation</b>, and <b>dedicated paydown sprints/projects</b>.</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic Senior/Staff PM-partnership question. Interviewers check that you <b>do NOT ask for a 3-month feature freeze</b>, <b>quantify debt in business language</b> (missed SLAs, slower feature delivery, onboarding time, revenue loss), <b>distinguish active 'hot' files from quiet cold legacy code</b>, and <b>report measurable post-paydown ROI</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>High-interest tech debt</dt><dd>Messy code in <b>hot, frequently changed files</b> causing repeated bugs, slow PRs, and outages — <b>costs you every single week.</b></dd></div><div><dt>Low-interest (cold) debt</dt><dd>Ugly legacy code that <b>works, rarely changes, and hurts nobody</b> — <b>leave it alone</b> (Zero ROI to rewrite)</dd></div><div><dt>Cost of Delay / Carry cost</dt><dd>Quantified ongoing tax of <em>not</em> fixing it: <em>'3 extra days per feature + 2 incidents/quarter + +1.4s LCP costing conversions.'</em></dd></div><div><dt>Boy Scout Rule</dt><dd>Leaving touched files <b>slightly cleaner</b> during normal feature PRs (small, low-risk, continuous).</dd></div><div><dt>Tax / Allocation (15–20%)</dt><dd>Ongoing engineering capacity reserved for reliability, upgrades, and debt so it doesn't silently bankrupt delivery.</dd></div><div><dt>Piggyback / bundled scope</dt><dd>Paying down <em>only</em> the debt <b>directly blocking the next roadmap feature</b> right inside that feature's estimate.</dd></div><div><dt>Feature freeze trap</dt><dd>Asking PMs to <em>'stop shipping for 1 quarter to clean up code'</em> — <b>almost always rejected</b> and rarely ends cleanly.</dd></div><div><dt>Debt ledger / Register</dt><dd>Short prioritized list tracking <code>{ item, hotPath?, businessImpact, effort, owner }</code> — <b>not</b> 300 forgotten Jira tickets.</dd></div><div><dt>Blast radius &amp; Risk</dt><dd>How badly a bad debt change could hurt customers — mitigate with tests, flags, and small slices.</dd></div><div><dt>Strangler Fig paydown</dt><dd>Replacing gnarly modules incrementally alongside product work instead of risky big-bang rewrites.</dd></div><div><dt>ROI close-out</dt><dd>Sharing concrete <em>after</em> numbers (<b>CI <code>22m → 5m</code></b>, <b>incidents <code>4 → 0</code></b>) so PMs <b>trust funding the next debt bet</b>.</dd></div><div><dt>Pragmatic debt (deliberate)</dt><dd>Taking a <b>documented shortcut</b> to validate an uncertain MVP — <em>smart</em>, <b>only</b> if bounded &amp; tracked.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Paying down high-APR credit card debt vs repainting a garage you rarely enter</h4><p>Never empty your bank account repainting the shed while paying 29% interest on your kitchen roof.</p>
+    <ul><li><b>High-interest hot debt</b> <b>29% APR credit card</b> — hits your velocity &amp; customers <b>every single sprint</b> → pay FIRST.</li><li><b>Cold working legacy</b> An <b>ugly spare storage room</b> you visit once a year — <b>leave it alone.</b></li><li><b>Business translation</b> Saying <em>'fixing this roof stops <b>$12k/mo</b> leaks'</em>, NOT <em>'the shingles aren't aesthetically modern.'</em></li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Quantify impact in business terms:</b> slower delivery (<b>+days/feature</b>), <b>outages/MTTR</b>, <b>revenue/LCP</b>, <b>security risk</b>, <b>dev churn</b><small>Hot &gt; Cold code</small></div><div><b>2</b> <b>Score <code>Interest × Hotspot × Effort</code>:</b> fix <b>hot, high-interest, small/medium</b> items; <b>explicitly IGNORE cold working legacy.</b><small>Business language</small></div><div><b>3</b> <b>Match the funding model:</b> tiny → <b>Boy Scout</b> | roadmap blocker → <b>bundle w/ feature</b> | steady → <b>15–20% budget</b> | huge → <b>business-cased project</b><small>No feature freeze.</small></div><div><b>4</b> <b>Ship in small safe slices:</b> feature flags, tests, zero 3-month feature freeze.<small>4 funding models</small></div><div><b>5</b> <b>Report the ROI back to PM:</b> <em>'Saved 8 eng-hrs/wk &amp; dropped checkout errors 60%'</em> → <b>earns trust for next time.</b><small>Show ROI after</small></div></div>
+    <figcaption><b>Never pitch 'clean code' — pitch speed, reliability, and revenue.</b> Fix <b>hot high-interest debt</b>, <b>leave cold code alone</b>, and <b>report the before/after win</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Product managers don't hate engineering health — they hate <b>opaque blank-check requests</b> like <em>'We need 6 weeks to refactor tech debt.'</em> Translate every debt item straight into <b>business outcomes</b>: <em>'Because our checkout form has no shared state schema, every promo launch takes <b>2 weeks instead of 3 days</b> and caused <b>3 P1 bugs last quarter</b>.'</em> Pair the pain with a <b>smallest safe option</b> (not a 6-month rewrite).</p><p><b>Filter ruthlessly with Hotspot × Interest:</b> combine <b>Git commit frequency</b> (hot files touched weekly) with <b>incident/bug counts</b>. Ugly code nobody has touched in 3 years (<b>low-interest cold debt</b>) has <b>near-zero ROI</b> — leave it alone. High-churn files causing repeated regressions, slow CI, LCP regressions, or security vulns jump straight to the top of your <b>tiny 5–10 item Debt Ledger</b>.</p><p><b>Match the paydown mechanism to the size:</b> tiny cleanups ride inside normal PRs (<b>Boy Scout Rule</b>); debt blocking an upcoming Q2 feature gets <b>bundled right into that feature estimate</b> (natural PM alignment); continuous maintenance runs inside a <b>steady 15–20% reliability budget</b>; and only truly huge business-critical bets earn a <b>standalone RFC + milestone project</b>. Finally, <b>close the loop with before/after metrics</b> — nothing unlocks future tech-debt funding faster than proving the last one paid off.</p><h3>Step 1: Stop saying <em>'tech debt'</em> — name the <b>concrete cost</b></h3>
+      <p><b>What:</b> Replace <em>'messy state'</em> with <b>'adds ~4 extra eng-days per pricing experiment &amp; caused 2 checkout P1s in Q3'</b>. <b>Why:</b> PMs and execs prioritize <b>risk, speed, and money</b> — give them real numbers they can weigh against features.</p>
+      
+  
+  
+  
+  <h3>Step 2: Find <b>high-interest hotspots</b> (and ignore cold ugly code)</h3>
+      <p><b>What:</b> Cross-check <b>most-changed files (git log)</b> × <b>bug/incident count</b> × <b>team friction</b>. Explicitly park untouched working legacy in <em>'Won't Fix (Low ROI)'</em>. <b>Why:</b> Proves mature staff judgment — you optimize <b>business impact</b>, not perfectionism.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Score debt items objectively by <b><code>Interest (churn × pain) / Effort</code></b> — spot winners immediately.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">debtRoi</span>({ weeklyTouches, quarterlyIncidents, devDays }) {
+  <span class="k">const</span> annualCost = weeklyTouches * <span class="n">4</span> + quarterlyIncidents * <span class="n">20</span>;
+  <span class="k">return</span> <span class="f">Number</span>((annualCost / devDays).<span class="f">toFixed</span>(<span class="n">1</span>));
+}
+console.<span class="f">log</span>(<span class="s">'hot checkout:'</span>, <span class="f">debtRoi</span>({ weeklyTouches: <span class="n">8</span>, quarterlyIncidents: <span class="n">3</span>, devDays: <span class="n">5</span> }));
+console.<span class="f">log</span>(<span class="s">'cold admin:'</span>, <span class="f">debtRoi</span>({ weeklyTouches: <span class="n">0.2</span>, quarterlyIncidents: <span class="n">0</span>, devDays: <span class="n">15</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">hot checkout: 18.4
+cold admin: 0.1</pre><p>Hot checkout scores <b><code>18.4</code></b> (<b>fix now</b>); cold untouched admin scores <b><code>0.1</code></b> (<b>leave alone</b>).</p></div>
+  <p><b>Trade-off:</b> Simple relative scoring turns emotional arguments into calm quarterly trade-off talks.</p><h3>Step 3: Keep a <b>short prioritized Debt Ledger</b> (5–10 items, not 300)</h3>
+      <p><b>What:</b> Track <code>{ debt, businessPain, hotspotFreq, roughEffort, proposedSlice, owner }</code> — review briefly every quarter during planning. <b>Why:</b> 300 stale Jira tickets bury the 5 fixes that actually move the needle.</p>
+      
+  
+  
+  
+  <h3>Step 4: Pick the <b>right funding model</b> (avoid big-bang freezes)</h3>
+      <p><b>What:</b> <b>Boy Scout</b> (minutes/PR) | <b>Piggyback on feature</b> (direct blocker) | <b>15–20% steady tax</b> (upgrades, flakiness, deps) | <b>Standalone project</b> (proven high ROI only). <b>Why:</b> Never ask for a 1-quarter total feature freeze unless the house is literally on fire.</p>
+      
+  
+  
+  
+  <h4>Choosing the right debt-paydown model</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing the right debt-paydown model"><table>
+  <thead><tr><th scope="col">Debt size / urgency</th><th scope="col">Funding model</th><th scope="col">Example</th></tr></thead>
+  <tbody><tr><th scope="row">Tiny local friction</th><td><b>Boy Scout Rule</b></td><td>Rename confusing prop / add 1 missing type in touched PR</td></tr><tr><th scope="row">Blocks next roadmap feature</th><td><b>Bundle w/ feature</b></td><td>Refactor coupon validator during new Promo launch</td></tr><tr><th scope="row">Ongoing health &amp; deps</th><td><b>15–20% steady capacity</b></td><td>Node/React upgrades, flaky tests, CI speed, a11y debt</td></tr><tr><th scope="row">Systemic / high-risk drag</th><td><b>Standalone RFC project</b></td><td>Killing broken monolith bundler (<code>22m → 4m</code> CI)</td></tr></tbody></table></div>
+  <p><b>Cold ugly code nobody touches?</b> → <b>Leave it alone</b> (Document <em>why</em> so nobody wastes a sprint on it.)</p><h3>Step 5: Slice paydowns into <b>shippable, reversible bets</b></h3>
+      <p><b>What:</b> Deliver measurable value in <b>1–2 week slices</b> behind flags/tests — show progress early instead of disappearing into a branch for a month. <b>Why:</b> De-risks the investment and keeps stakeholder confidence high.</p>
+      
+  
+  
+  
+  <h3>Step 6: Measure &amp; <b>broadcast before/after ROI</b></h3>
+      <p><b>What:</b> Share 3 crisp bullets with PM/leadership: <em>'Deploy time <code>18m → 4m</code>, P1s <code>3 → 0</code>, new checkout promo shipped in <code>2 days</code> vs <code>9</code>!'</em> <b>Why:</b> Turns skeptical PMs into enthusiastic champions of future engineering health.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Sustainable feature velocity, fewer outages, stronger PM trust, and zero wasted rewrites of harmless legacy code.</p><p><b>What it does not:</b> Deliberately taking <b>tracked shortcut debt</b> to test an unproven MVP is often <b>smart</b> — the mistake is leaving it <b>invisible and permanent</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><b>Hot high-interest debt</b> vs <b>cold working legacy</b> (leave alone)</h3><p><b>PM is NOT your enemy — you both want faster shipping.</b> Frame paydowns as <b>'unlocking Q3 velocity'</b>, not <em>'engineering vs product'</em>.</p><h3>Translating technical pain into <b>PM / exec business outcomes</b></h3><p><b>Never silently sneak a 2-week refactor into a 2-day feature ticket.</b> That destroys trust fast — be <b>transparent</b> about bundled cleanup and agree on the trade-off openly.</p><h3>How to pitch debt &amp; win</h3><ul><li><b>Quantify carry cost.</b> Extra days/feature, incidents/quarter, conversion/LCP, security risk.</li><li><b>Pick the right fight.</b> Pay <b>hot high-interest</b> debt; proudly <b>skip cold working legacy</b>.</li><li><b>Prove the win.</b> Ship small slices, <b>never ask for a blind freeze</b>, share <b>before/after ROI</b>.</li></ul><h3>The <b>4 funding models</b> (Boy Scout, bundle, 15–20%, standalone)</h3><p><b>Track deliberate MVP shortcuts explicitly</b> (<em><code>'TODO(debt): hardcoded list, revisit at &gt;1k users — Owner: Ada'</code></em>) so smart experiments don't rot silently.</p><h3>Closing the loop with <b>before/after ROI metrics</b></h3><p><b>Watch the 'broken window' threshold:</b> keep a tiny <b>zero-tolerance baseline</b> on flaky CI tests &amp; critical security vulns — those compound faster than normal code ugliness.</p>
+  <h4>Tech-debt communication translation</h4><div class="scroll" tabindex="0" role="region" aria-label="Tech-debt communication translation"><table>
+  <thead><tr><th scope="col">Engineering complaint (ignored)</th><th scope="col">Business framing (funded)</th></tr></thead>
+  <tbody><tr><th scope="row">'Our bundler is ancient.'</th><td>'CI takes 22m → costs ~12 eng-days/mo &amp; slows hotfixes.'</td></tr><tr><th scope="row">'Tests are messy.'</th><td>'30% flaky CI caused 2 missed regressions &amp; blocked Friday releases.'</td></tr><tr><th scope="row">'Checkout needs a rewrite'</th><td>'Promo launches take 10 days vs 2; a 2-wk slice cuts risk 60%.'</td></tr><tr><th scope="row">'Old admin looks ugly'</th><td>'Untouched in 2 yrs, 0 bugs → <b>explicitly defer.</b>'</td></tr></tbody></table></div>
+  <p>Always offer <b>2 options</b> (small targeted fix vs bigger investment) — <b>never an ultimatum.</b></p>
+  
+  <h3>Non-obvious trust killer</h3><ul><li><b>Hidden gold-plating.</b> Padding a 2-day ticket into 2 weeks to secretly rewrite unrelated code <b>shatters PM trust</b> — negotiate scope openly.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Share after every paydown:</b> change in <b>PR cycle time</b>, <b>incident count</b>, <b>CI wall-clock time</b>, <b>build/LCP speed</b>, or <b>feature turnaround days</b>.</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Pitch template:
+  Pain:     Checkout promo edits take 9 days (vs 2) + 2 P1s in Q3
+  Proposal: 1.5-week targeted slice behind flag (NOT full rewrite!)
+  Win:      Next 4 promos ship in ~2 days; 0 regression P1s</code></pre></div><p><b>You should see:</b> Clear cost, bounded bet, measurable payoff — <b>PMs say yes to this!</b></p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>translate debt into velocity/risk/revenue</b>, prioritize <b>hot high-interest files &amp; deliberately skip cold code</b>, match <b>4 funding models (avoiding blind freezes)</b>, avoid <b>hidden gold-plating</b>, and <b>report before/after ROI</b> to build lasting PM trust.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://martinfowler.com/bliki/TechnicalDebtQuadrant.html" target="_blank" rel="noopener noreferrer">Martin Fowler: Technical Debt Quadrant</a></li><li><a href="https://pragprog.com/titles/atcrime2/your-code-as-a-crime-scene-second-edition/" target="_blank" rel="noopener noreferrer">Adam Tornhill: Your Code as a Crime Scene (Hotspots)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember the <b>exact 4 quadrants of Technical Debt</b> (Martin Fowler):</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Hotspot × Pain / Effort tech-debt ranker</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Quick debt prioritization matrix (Hotspot x Pain vs Effort)</span>
+<span class="k">const</span> items = [
+  { name: <span class="s">&quot;Flaky checkout E2E&quot;</span>, hot: <span class="n">5</span>, pain: <span class="n">5</span>, effort: <span class="n">2</span> },
+  { name: <span class="s">&quot;Legacy admin styling&quot;</span>, hot: <span class="n">1</span>, pain: <span class="n">1</span>, effort: <span class="n">4</span> },
+  { name: <span class="s">&quot;Slow 22m CI bundler&quot;</span>, hot: <span class="n">5</span>, pain: <span class="n">4</span>, effort: <span class="n">3</span> },
+];
+
+<span class="k">const</span> ranked = items
+  .<span class="f">map</span>(i =&gt; ({ ...i, roi: <span class="f">Number</span>(((i.hot * i.pain) / i.effort).<span class="f">toFixed</span>(<span class="n">1</span>)) }))
+  .<span class="f">sort</span>((a, b) =&gt; b.roi - a.roi);
+
+console.<span class="f">log</span>(ranked.<span class="f">map</span>(r =&gt; <span class="s">`${r.name}: ROI ${r.roi}`</span>).<span class="f">join</span>(<span class="s">&quot;\n&quot;</span>));</code></pre></div>
+    
+    <div class="notes"><p>Ranks <b>flaky checkout E2E</b> (<code>12.5</code>) and <b>slow CI</b> (<code>6.7</code>) right at the top.</p><p>Pushes <b>legacy admin styling</b> (<code>0.3</code>) cleanly into <em>'Explicitly defer — low ROI'</em>.</p><p>Use objective ROI numbers to collaborate calmly with PMs during quarterly planning.</p><p>Always close completed items by sharing <b>before/after measured wins</b>.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Not all tech debt is bad (Prudent vs Reckless)</span><button data-copy>Copy</button></div><pre tabindex="0"><code>Prudent + Deliberate:    'Ship MVP now, clean up if validated'  -&gt; SMART (track it!)
+Reckless + Deliberate:   'Skip tests, no time'                    -&gt; DANGEROUS
+Prudent + Inadvertent:   'Now we know how to design it better'    -&gt; NORMAL learning
+Reckless + Inadvertent:  'What is a layer/boundary?'              -&gt; Needs mentoring!</code></pre></div>
+    
+    <div class="notes"><p>Good Staff engineers <b>know when taking prudent debt <em>is</em> the right business move</b>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/staff-tech-debt-business">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: An ugly admin panel written in jQuery 6 years ago hasn't had a bug or feature request in 2 years. Should you rewrite it in React?</h4><p><b>Task:</b> What's the interest rate?</p>
+      <details><summary>Show a hint</summary><p>Cold code = 0 ROI.</p></details><details><summary>Show the answer</summary><p><b>No.</b> Working <b>low-interest cold debt</b> costs almost nothing today — spending 3 weeks rewriting it wastes capacity better spent on hot high-interest code.</p></details></div><div class="exercise"><h4>Exercise 2: Why do PMs almost always reject <em>'We need to pause all features for Q2 to clean up tech debt'</em>?</h4><p><b>Task:</b> What's missing from that pitch?</p>
+      <details><summary>Show a hint</summary><p>Cost, options &amp; slices.</p></details><details><summary>Show the answer</summary><p>No <b>quantified business cost</b>, no <b>bounded incremental slice</b>, and zero roadmap delivery. Pitch <b>small targeted ROI wins</b> or <b>15–20% steady capacity</b>.</p></details></div><div class="exercise"><h4>Exercise 3: What happens if you secretly turn a 2-day ticket into a 2-week refactor without telling PM?</h4><p><b>Task:</b> Consider long-term relationship.</p>
+      <details><summary>Show a hint</summary><p>Trust erosion.</p></details><details><summary>Show the answer</summary><p>It <b>destroys PM trust</b> in engineering estimates — making it <em>harder</em> to fund real debt later. Be transparent and agree on bundled scope openly.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Good engineers push to eliminate 100% of tech debt.</p><p><b>Reality:</b> False — <b>zero debt is often over-engineering.</b> Pay <b>high-interest hot debt</b>; leave cold code alone.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Ask for a 1-quarter feature freeze to fix everything at once.</p><p><b>Reality:</b> False — almost always stalls or gets rejected; pay down <b>incrementally</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Pitch debt as 'modern best practices' and 'cleaner code'.</p><p><b>Reality:</b> False — translate into <b>feature speed, outages, LCP/revenue, security, and onboarding</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Taking any shortcut to ship faster is unprofessional.</p><p><b>Reality:</b> False — <b>prudent, deliberate, tracked debt</b> to validate an MVP is often smart.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Keep a giant backlog of 300 tech-debt tickets.</p><p><b>Reality:</b> False — keep a crisp <b>5–10 item Debt Ledger</b> tied to real hotspots.</p></div><h3>Mistakes to avoid</h3><ul><li>Rewriting untouched working legacy code just because it's old.</li><li>Hiding refactors inside unrelated feature tickets without PM visibility.</li><li>Forgetting to share <b>before/after ROI numbers</b> after completing a paydown.</li><li>Never tracking deliberate MVP shortcuts (they quietly become permanent).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 80 seconds at a calm pace. Use your own words, not these.</p><p>I approach tech debt as an investment portfolio, not a crusade for perfect code. First, I separate high-interest debt in hot, frequently changed files causing outages, slow PRs, or customer pain from cold, ugly legacy code that works fine and rarely changes — proudly leaving cold code alone. Second, I never pitch 'cleaner code' or ask for a blind quarterly feature freeze; I translate debt into business language like extra engineering days per feature, P1 incidents, LCP conversion loss, or security risk, keeping a crisp 5-to-10-item debt ledger. Third, I pick the lightest funding model that fits: Boy Scout cleanups in normal PRs, bundling direct blockers into upcoming feature estimates, reserving a steady 15 to 20 percent allocation for ongoing health and upgrades, and proposing standalone projects only for proven high-ROI slices delivered incrementally. Finally, I never hide secret refactors inside small tickets, and I always report concrete before-and-after metrics back to PM so funding the next paydown gets easier.</p><p>I also mention deliberate prudent debt from Fowler's quadrant — sometimes taking a small, documented shortcut to validate an uncertain product bet is genuinely the smartest engineering choice, as long as we track it and set a revisit trigger.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you find <b>tech-debt hotspots</b> objectively?</summary><p>Combine <b>git commit frequency</b> (most-changed files) with <b>bug/incident counts</b> and <b>PR cycle time</b> — cold untouched files drop to the bottom.</p></details><details><summary>What is the <b>Boy Scout Rule</b>?</summary><p>Leave the code you already touched <b>just slightly cleaner</b> inside normal PRs — zero giant risky rewrites.</p></details><details><summary>Why <b>report before/after ROI</b> to leadership?</summary><p>Numbers like <em>'CI dropped 22m → 4m'</em> or <em>'promo launches went 9 days → 2 days'</em> prove debt investment pays off and unlock future funding.</p></details><details><summary>When IS a <b>standalone tech-debt project</b> justified?</summary><p>When systemic drag (broken build, unsupported framework security EOL, severe LCP/reliability hit) exceeds what 15–20% or feature bundling can solve.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Should you rewrite an <b>untouched, bug-free 6-year-old file</b> just because it uses old syntax?</summary><h4>Answer</h4><p><b>NO</b> — low-interest <b>cold debt</b> has near-zero ROI; focus on <b>hot high-interest</b> files.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What language gets <b>tech debt funded</b> by product &amp; business leaders?</summary><h4>Answer</h4><p><b>Business outcomes</b>: feature delivery speed, outages/MTTR, LCP/conversion, security risk, onboarding.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Name <b>3 practical ways to fund</b> tech-debt paydown (without a full freeze).</summary><h4>Answer</h4><p><b>Boy Scout Rule</b>, <b>bundling w/ roadmap features</b>, <b>15–20% steady capacity</b> (+ selective high-ROI projects).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What makes a tech-debt item <b>high-interest</b>?</summary><h4>Answer</h4><p>Lives in a <b>hot frequently-edited file</b> causing repeated bugs, slow PRs, or outages.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why shouldn't you <b>sneak a 2-week refactor</b> into a 2-day ticket?</summary><h4>Answer</h4><p><b>Destroys PM trust</b> in engineering estimates — negotiate bundled scope transparently.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should you share <b>after</b> finishing a funded debt project?</summary><h4>Answer</h4><p><b>Concrete before/after ROI metrics</b> (CI time, incident drop, feature turnaround).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Hot &gt; Cold:</b> pay <b>high-interest hotspots</b> (<code>git churn × pain</code>); <b>skip cold working code</b>.</li><li><b>Speak business:</b> days/feature, incidents, LCP/revenue, security — <b>never 'clean code'.</b></li><li><b>Match funding model:</b> Boy Scout | bundle w/ feature | <b>15–20% steady</b> | bounded ROI project (<b>no freeze</b>).</li><li><b>Build trust:</b> be transparent (no hidden rewrites) + <b>broadcast before/after ROI metrics</b>.</li><li>Keep a <b>5–10 item Debt Ledger</b>, not 300 stale Jira tickets.</li><li>Prudent, deliberate, <b>tracked</b> MVP debt can be smart.</li></ul><p><b>The one rule to remember:</b> Pay down the leaks that slow you down every week, leave the ugly shed alone, and always show the receipt afterward.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../staff/staff-rfc-design-doc.html">Write an RFC or design doc that gets approved</a> <span class="tag Medium">Medium</span></li><li><a href="../staff/staff-estimating-roadmapping.html">Estimating, scoping and roadmapping ambiguous frontend projects</a> <span class="tag Hard">Hard</span></li><li><a href="../staff/migration.html">How would you lead a large migration?</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/staff-skills-and-leadership">Staff skills and leadership</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/staff-tech-debt-business">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../staff/staff-rfc-design-doc.html"><small>Previous</small>Write an RFC or design doc that gets approved</a><a class="next" href="../staff/staff-mentoring-code-review.html"><small>Next</small>Mentoring, code review and behavioural interview stories</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Implement debounce · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/debounce">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">debounce</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">debounce</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a></p>
+  <h1>Implement debounce</h1>
+  <p class="lede">You will be able to write <b>debounce from memory</b> — first the clean 6-line core, then <b>leading/trailing</b>, <b><code>cancel()</code></b>, <b><code>flush()</code></b> and <b><code>maxWait</code></b> — while explaining closures, <code>this</code> binding, memory cleanup and why debounce alone does not fix out-of-order network responses.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Write a <code>debounce(fn, wait)</code> function from scratch without looking anything up.</li><li>How is debounce different from throttle?</li><li>How do you preserve <code>this</code> and arguments inside <code>setTimeout</code>?</li><li>How would you add <code>cancel()</code>, <code>flush()</code>, and a <code>leading</code> option?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers ask you to implement basic <code>debounce(fn, wait)</code> in 3–5 minutes, then immediately probe follow-ups: preserving <code>this</code>, adding <code>cancel()</code> / <code>flush()</code>, leading-edge execution (preventing double-clicks), and pairing debounce with <code>AbortController</code> in search.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Debounce</dt><dd>Waits until events stop arriving for <code>wait</code> ms, then runs the function <b>once</b> with the latest arguments.</dd></div><div><dt>Throttle</dt><dd>Runs at most <b>once per time window</b> while events keep firing continuously (steady updates on scroll/resize).</dd></div><div><dt>Closure</dt><dd>A function remembering variables from the outer scope where it was created — how every call shares the same <code>timer</code> id.</dd></div><div><dt>Timer (<code>setTimeout</code>)</dt><dd>Browser/Node API scheduling a callback after at least <code>wait</code> ms and returning an id you can pass to <code>clearTimeout</code>.</dd></div><div><dt><code>clearTimeout(id)</code></dt><dd>Cancels a pending timer before it runs; harmless when <code>id</code> is <code>null</code> or <code>undefined</code>.</dd></div><div><dt>Higher-order function</dt><dd>A function that takes a function as input and/or returns a wrapped function (like <code>debounce(fn, 300)</code>).</dd></div><div><dt>Trailing edge</dt><dd>Default debounce mode: runs <b>after</b> the quiet period finishes, with the <b>last</b> call's arguments.</dd></div><div><dt>Leading edge</dt><dd>Runs <b>immediately</b> on the very first call, then ignores subsequent calls until <code>wait</code> ms of silence.</dd></div><div><dt><code>cancel()</code></dt><dd>Method attached to the debounced function clearing any pending timer (essential on component unmount).</dd></div><div><dt><code>flush()</code></dt><dd>Immediately executes a pending trailing call right now (great for saving a draft on <code>blur</code> or <code>beforeunload</code>).</dd></div><div><dt><code>maxWait</code></dt><dd>Safety cap ensuring a continuously firing event (non-stop typing/resizing) still runs periodically instead of starving forever.</dd></div><div><dt>Race condition</dt><dd>When two network replies finish out of order — debounce cuts request count, <b>not</b> response ordering.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A lift (elevator) door</h4><p>This makes debounce vs throttle click forever in five seconds.</p>
+    <ul><li><b>Each event (keystroke)</b> Another person stepping into the lift.</li><li><b><code>clearTimeout(timer)</code></b> The door sensor resetting its countdown every time someone walks in.</li><li><b>Trailing debounce firing</b> Silence long enough — the door finally closes and the lift leaves <b>once</b> with everyone inside.</li><li><b><code>maxWait</code></b> A tired lift attendant saying <em>'okay, it's been 5 seconds — closing now'</em> even if people keep wandering in.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Event arrives with <code>(this, ...args)</code><small>closure <code>timer</code></small></div><div><b>2</b> Save <code>lastThis</code> &amp; <code>lastArgs</code> in closure<small><code>clearTimeout</code></small></div><div><b>3</b> <code>clearTimeout(timer)</code> cancels previous plan<small><code>apply(this, args)</code></small></div><div><b>4</b> Schedule fresh <code>setTimeout</code> for <code>wait</code> ms<small><code>cancel</code> / <code>flush</code></small></div><div><b>5</b> Silence reached? Run <code>fn.apply(lastThis, lastArgs)</code><small>no race fix</small></div></div>
+    <figcaption>Events that arrive faster than <code>wait</code> keep resetting the countdown — <b>only silence</b> (or <code>flush()</code> / <code>maxWait</code>) lets the function run.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A search box fires an event on every single keystroke. Typing <code>'wireless headphones'</code> fires <b>19 API requests</b> when you only cared about the final string. <b>Debounce</b> wraps your function in a closure holding one shared <code>timer</code> id. Every time the wrapper is called, it calls <code>clearTimeout(timer)</code> to cancel the previous countdown and schedules a fresh <code>setTimeout</code> for <code>wait</code> ms later.</p><p>Two subtle details separate a beginner solution from a rock-solid interview solution: (1) <b>keeping <code>this</code> and arguments</b> (return a regular <code>function (...args)</code>, <em>not</em> an arrow function, and invoke <code>fn.apply(this, args)</code> inside the arrow callback passed to <code>setTimeout</code>); (2) <b>adding <code>cancel()</code> and <code>flush()</code></b> so React/SPA views can cancel pending timers on unmount (avoiding memory leaks or stale updates) and flush unsaved drafts on <code>blur</code>.</p><p>Finally, remember what debounce does <b>not</b> solve: if typing pauses at <code>300 ms</code> (<code>'ip'</code>) and again at <code>650 ms</code> (<code>'iphone'</code>), <b>two</b> requests are in flight at the same time — and the slower <code>'ip'</code> reply can still arrive last and overwrite <code>'iphone'</code>! Always pair debounced search with <code>AbortController</code> or a request sequence id.</p><h3>Step 1: Create shared closure state</h3>
+      <p><b>What:</b> Declare <code>let timer = null, lastArgs = null, lastThis = null;</code> inside <code>debounce(fn, wait)</code> — <em>outside</em> the returned function. <b>Why:</b> Every call to the returned wrapper reads and updates this exact same <code>timer</code> so calls can cancel each other.</p>
+      
+  
+  
+  
+  <h3>Step 2: Return a normal function (preserve <code>this</code>)</h3>
+      <p><b>What:</b> Return <code>function debounced(...args) { ... }</code>, NOT an arrow function. <b>Why:</b> Arrow functions lock <code>this</code> lexically; a normal function captures the caller's <code>this</code> (e.g. an object method or DOM element).</p>
+      
+  
+  
+  
+  <h3>Step 3: Cancel the previous timer on every call</h3>
+      <p><b>What:</b> Store <code>lastArgs = args; lastThis = this;</code> and call <code>clearTimeout(timer);</code> immediately. <b>Why:</b> Calling <code>clearTimeout(null)</code> is safe and a no-op on the very first call.</p>
+      
+  
+  
+  
+  <h4>Debounce vs Throttle quick pick</h4><div class="scroll" tabindex="0" role="region" aria-label="Debounce vs Throttle quick pick"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Use</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Search autocomplete while typing</th><td><b>Debounce</b> (200–300 ms)</td><td>Only the final paused text matters</td></tr><tr><th scope="row">Auto-saving a draft note</th><td><b>Debounce</b> (+ <code>maxWait</code> + <code>flush</code>)</td><td>Save on pause, never lose typing forever</td></tr><tr><th scope="row">Window <code>resize</code> layout recalculation</th><td><b>Debounce</b> (150–250 ms)</td><td>Re-measure once dragging stops</td></tr><tr><th scope="row">Scroll progress bar / parallax</th><td><b>Throttle</b> (~16–100 ms)</td><td>Needs regular updates <em>during</em> movement</td></tr><tr><th scope="row">Preventing double-click form submit</th><td><b>Leading debounce</b></td><td>First click acts instantly, repeats blocked</td></tr></tbody></table></div>
+  <p>Ask one question: <b>do I care about progress along the way (throttle) or only the quiet end (debounce)?</b></p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test core debounce with <code>node</code> or browser DevTools Console:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">debounce</span>(fn, wait) {
+  <span class="k">let</span> timer;
+  <span class="k">return</span> <span class="k">function</span> (...args) {
+    <span class="f">clearTimeout</span>(timer);
+    timer = <span class="f">setTimeout</span>(() =&gt; fn.<span class="f">apply</span>(<span class="k">this</span>, args), wait);
+  };
+}
+<span class="k">const</span> calls = [];
+<span class="k">const</span> save = <span class="f">debounce</span>(v =&gt; calls.<span class="f">push</span>(v), <span class="n">50</span>);
+<span class="k">const</span> obj = { tag: <span class="s">'ok'</span>, run: save };
+obj.<span class="f">run</span>(<span class="s">'a'</span>); obj.<span class="f">run</span>(<span class="s">'ab'</span>); obj.<span class="f">run</span>(<span class="s">'abc'</span>);
+console.<span class="f">log</span>(<span class="s">'Sync calls yet:'</span>, calls.length);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Sync calls yet: 0</pre><p>Zero calls fire synchronously — only <code>'abc'</code> will fire 50 ms after the last call.</p></div>
+  <h3>Step 4: Schedule a fresh trailing timer</h3>
+      <p><b>What:</b> Set <code>timer = setTimeout(() =&gt; { timer = null; fn.apply(lastThis, lastArgs); lastArgs = lastThis = null; }, wait);</code>. <b>Why:</b> Clearing <code>lastArgs</code>/<code>lastThis</code> avoids accidentally retaining large objects in memory after execution.</p>
+      
+  
+  
+  
+  <h3>Step 5: Attach <code>cancel()</code> and <code>flush()</code></h3>
+      <p><b>What:</b> <code>cancel()</code> clears the timer and nulls saved args/context. <code>flush()</code> invokes the pending call immediately if <code>timer !== null</code>. <b>Why:</b> Prevents unmount leaks (<code>cancel</code>) and lost final keystrokes on tab close/blur (<code>flush</code>).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify <code>flush()</code> and <code>cancel()</code> synchronously (no waiting needed):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">debounce</span>(fn, wait) {
+  <span class="k">let</span> timer = <span class="n">null</span>, lastArgs = <span class="n">null</span>, lastThis = <span class="n">null</span>;
+  <span class="k">const</span> invoke = () =&gt; {
+    <span class="k">const</span> args = lastArgs, ctx = lastThis;
+    timer = lastArgs = lastThis = <span class="n">null</span>;
+    <span class="k">return</span> fn.<span class="f">apply</span>(ctx, args);
+  };
+  <span class="k">function</span> <span class="f">debounced</span>(...args) {
+    lastArgs = args; lastThis = <span class="k">this</span>;
+    <span class="f">clearTimeout</span>(timer);
+    timer = <span class="f">setTimeout</span>(invoke, wait);
+  }
+  debounced.cancel = () =&gt; { <span class="f">clearTimeout</span>(timer); timer = lastArgs = lastThis = <span class="n">null</span>; };
+  debounced.flush = () =&gt; (timer !== <span class="n">null</span> ? <span class="f">invoke</span>() : <span class="n">undefined</span>);
+  <span class="k">return</span> debounced;
+}
+<span class="k">const</span> log = [];
+<span class="k">const</span> d = <span class="f">debounce</span>(x =&gt; log.<span class="f">push</span>(x), <span class="n">5000</span>);
+<span class="f">d</span>(<span class="s">'first'</span>); <span class="f">d</span>(<span class="s">'second'</span>);
+d.<span class="f">flush</span>();
+<span class="f">d</span>(<span class="s">'third'</span>);
+d.<span class="f">cancel</span>();
+console.<span class="f">log</span>(log);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[ 'second' ]</pre><p><code>flush()</code> ran <code>'second'</code> immediately; <code>cancel()</code> dropped <code>'third'</code> completely.</p></div>
+  <h3>Step 6: Handle optional <code>leading</code> edge (double-click guard)</h3>
+      <p><b>What:</b> With <code>{ leading: true }</code>, run immediately when <code>timer === null</code>, then still schedule the cooldown timer so rapid repeat clicks are ignored until silence returns. <b>Why:</b> Great for 'Submit Payment' buttons where waiting 300 ms on the first click feels sluggish.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Dramatically fewer expensive calls, always invoked with the latest arguments and preserved <code>this</code>.</p><p><b>What it does not:</b> Debounce does <b>not</b> prevent out-of-order HTTP responses, and a plain debounce <b>never fires</b> if events never pause (add <code>maxWait</code> or use throttle).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Leading + trailing options without double-firing</h3><p><b>Debounce cuts volume, NOT ordering.</b> Pair debounced search inputs with <code>AbortController</code> (or a monotonic request id) so a slow earlier reply never overwrites a newer one.</p><h3>Adding <code>maxWait</code> (starvation prevention)</h3><p>In <b>React</b>, never call <code>debounce(fn, 300)</code> inline during render — it creates a brand-new closure/timer on every keystroke. Memoize once (or use a ref-backed wrapper) and call <code>.cancel()</code> in <code>useEffect</code> cleanup.</p><h3>Using debounce cleanly in real apps</h3><ul><li><b>Never delay the input itself.</b> Keep typing instant; debounce only the expensive API call or filter.</li><li><b>Always expose <code>cancel()</code>.</b> Call it inside component unmount / route cleanup.</li><li><b>Test edge timings with fake timers.</b> Use <code>vi.useFakeTimers()</code> + <code>vi.advanceTimersByTime()</code> in Vitest — zero flaky sleeps.</li></ul><h3>Pairing debounce with <code>AbortController</code> in search</h3><p>Always <b>clear <code>lastArgs</code>/<code>lastThis</code></b> after invoking or cancelling — otherwise a debounced handler holding a detached DOM node or big payload leaks memory until the next call.</p><h3>Memory-safe cleanup in React <code>useEffect</code></h3><p>For production auto-save, combine <code>debounce</code> with <b><code>maxWait</code></b> AND <b><code>flush()</code> on <code>visibilitychange</code> / <code>blur</code></b> so heavy typists never lose their last edit.</p>
+  <h4>Production debounce contract</h4><div class="scroll" tabindex="0" role="region" aria-label="Production debounce contract"><table>
+  <thead><tr><th scope="col">Capability</th><th scope="col">Why it matters</th></tr></thead>
+  <tbody><tr><th scope="row">Shared closure <code>timer</code></th><td>Cancels earlier pending calls cleanly</td></tr><tr><th scope="row"><code>function</code> + <code>.apply(this, args)</code></th><td>Preserves method receiver and latest args</td></tr><tr><th scope="row"><code>cancel()</code></th><td>Prevents post-unmount execution &amp; leaked closures</td></tr><tr><th scope="row"><code>flush()</code></th><td>Saves final draft immediately on blur/submit</td></tr><tr><th scope="row"><code>leading</code> / <code>trailing</code></th><td>Handles double-click prevention vs search pausing</td></tr><tr><th scope="row"><code>lastArgs = lastThis = null</code></th><td>Prevents holding big payloads/DOM refs in memory</td></tr></tbody></table></div>
+  <p>When calling with <code>{ leading: true, trailing: true }</code>, guard against firing <b>twice</b> if only 1 call arrived.</p>
+  
+  <h3>Single-call leading+trailing pitfall</h3><ul><li><b>Avoid duplicate fire.</b> Only run trailing when at least one <em>additional</em> call arrived during the cooldown window.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Metrics:</b> API requests per search session (before vs after) and aborted/stale response count.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">makeDeb</span>(fn, wait) {
+  <span class="k">let</span> t = <span class="n">null</span>, args = <span class="n">null</span>;
+  <span class="k">const</span> run = () =&gt; { <span class="k">const</span> a = args; t = args = <span class="n">null</span>; <span class="k">return</span> <span class="f">fn</span>(...a); };
+  <span class="k">const</span> d = (...a) =&gt; { args = a; <span class="f">clearTimeout</span>(t); t = <span class="f">setTimeout</span>(run, wait); };
+  d.flush = () =&gt; t !== <span class="n">null</span> ? <span class="f">run</span>() : <span class="n">undefined</span>;
+  <span class="k">return</span> d;
+}
+<span class="k">const</span> out = []; <span class="k">const</span> d = <span class="f">makeDeb</span>(v =&gt; out.<span class="f">push</span>(v), <span class="n">500</span>);
+<span class="f">d</span>(<span class="n">1</span>); <span class="f">d</span>(<span class="n">2</span>); d.<span class="f">flush</span>(); console.<span class="f">log</span>(out);</code></pre></div><p><b>You should see:</b> <code>[ 2 ]</code> — <code>flush()</code> immediately runs only the latest pending argument and clears the timer.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers write clean <code>cancel()</code>/<code>flush()</code>, explain the <b><code>this</code> preservation</b> and <b>memory-release</b> (<code>lastArgs = null</code>), catch the <b>single-call leading+trailing double-fire bug</b>, and state clearly that debounce does <b>not</b> solve out-of-order HTTP responses.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout" target="_blank" rel="noopener noreferrer">MDN: <code>setTimeout()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/clearTimeout" target="_blank" rel="noopener noreferrer">MDN: <code>clearTimeout()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController" target="_blank" rel="noopener noreferrer">MDN: <code>AbortController</code> (pairing with search)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Trace how <code>leading: true</code> handles a burst of 3 clicks versus a single click.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Full debounce (leading, trailing, cancel, flush)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">debounce</span>(fn, wait, { leading = <span class="n">false</span>, trailing = <span class="n">true</span> } = {}) {
+  <span class="k">let</span> timer = <span class="n">null</span>;
+  <span class="k">let</span> lastArgs = <span class="n">null</span>;
+  <span class="k">let</span> lastThis = <span class="n">null</span>;
+
+  <span class="k">const</span> invoke = () =&gt; {
+    <span class="k">const</span> args = lastArgs;
+    <span class="k">const</span> ctx = lastThis;
+    lastArgs = lastThis = <span class="n">null</span>;
+    <span class="k">return</span> fn.<span class="f">apply</span>(ctx, args);
+  };
+
+  <span class="k">function</span> <span class="f">debounced</span>(...args) {
+    <span class="k">const</span> shouldCallNow = leading &amp;&amp; timer === <span class="n">null</span>;
+    lastArgs = args;
+    lastThis = <span class="k">this</span>;
+
+    <span class="f">clearTimeout</span>(timer);
+    timer = <span class="f">setTimeout</span>(() =&gt; {
+      timer = <span class="n">null</span>;
+      <span class="k">if</span> (trailing &amp;&amp; lastArgs !== <span class="n">null</span>) <span class="f">invoke</span>();
+      <span class="k">else</span> lastArgs = lastThis = <span class="n">null</span>;
+    }, wait);
+
+    <span class="k">if</span> (shouldCallNow) <span class="k">return</span> <span class="f">invoke</span>();
+  }
+
+  debounced.cancel = () =&gt; {
+    <span class="f">clearTimeout</span>(timer);
+    timer = lastArgs = lastThis = <span class="n">null</span>;
+  };
+
+  debounced.flush = () =&gt; {
+    <span class="k">if</span> (timer === <span class="n">null</span> || lastArgs === <span class="n">null</span>) <span class="k">return</span>;
+    <span class="f">clearTimeout</span>(timer);
+    timer = <span class="n">null</span>;
+    <span class="k">return</span> <span class="f">invoke</span>();
+  };
+
+  <span class="k">return</span> debounced;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>shouldCallNow = leading &amp;&amp; timer === null</code> fires immediately only on the first call of a burst.</p><p><code>invoke()</code> copies <code>lastArgs</code>/<code>lastThis</code> and nulls them <em>before</em> calling <code>fn</code> (safe against re-entrant calls and memory retention).</p><p>Checking <code>trailing &amp;&amp; lastArgs !== null</code> ensures a <em>single</em> call with <code>{ leading: true, trailing: true }</code> never fires <b>twice</b>.</p><p><code>cancel()</code> clears pending work on unmount; <code>flush()</code> forces pending trailing work immediately (e.g. on form blur).</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify single call does NOT double-fire</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> log = [];
+<span class="k">const</span> d = <span class="f">debounce</span>(x =&gt; log.<span class="f">push</span>(x), <span class="n">500</span>, { leading: <span class="n">true</span>, trailing: <span class="n">true</span> });
+<span class="f">d</span>(<span class="s">'click-1'</span>); <span class="c">// runs immediately, clears lastArgs</span>
+d.<span class="f">flush</span>();  <span class="c">// lastArgs is null -&gt; does NOT fire a second time!</span>
+console.<span class="f">log</span>(log);</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>[ 'click-1' ]</samp></pre>
+    <div class="notes"><p>Because <code>invoke()</code> cleared <code>lastArgs</code>, a lone click runs <b>once</b> — only a follow-up click during cooldown populates <code>lastArgs</code> for the trailing call.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/debounce">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Trace the timers</h4><p><b>Task:</b> Wait is 300 ms (trailing only). Calls arrive at <code>0</code>, <code>100</code>, <code>200</code>, and <code>900 ms</code>. When does <code>fn</code> execute and with which calls?</p>
+      <details><summary>Show a hint</summary><p>Each call restarts the 300 ms timer.</p></details><details><summary>Show the answer</summary><p>Twice: at <b><code>500 ms</code></b> (for the <code>200 ms</code> call) and at <b><code>1200 ms</code></b> (for the <code>900 ms</code> call).</p></details></div><div class="exercise"><h4>Exercise 2: Spot the single-call leading bug</h4><p><b>Task:</b> With <code>{ leading: true, trailing: true }</code>, a naive implementation runs <code>fn</code> immediately AND again after <code>wait</code> ms on just 1 click. How did we stop it?</p>
+      <details><summary>Show a hint</summary><p>Check what <code>invoke()</code> resets.</p></details><details><summary>Show the answer</summary><p><code>invoke()</code> sets <code>lastArgs = null</code> when firing on the leading edge, so the timer callback only fires trailing if a <em>second</em> call arrived.</p></details></div><div class="exercise"><h4>Exercise 3: Continuous typing starvation</h4><p><b>Task:</b> Wait is 200 ms. A user types one key every 100 ms nonstop for 30 seconds. How many times does plain debounce run?</p>
+      <details><summary>Show a hint</summary><p>Does silence ever happen?</p></details><details><summary>Show the answer</summary><p><b>Zero times.</b> Each key clears the prior timer. Fix with <code>maxWait</code> (or <code>throttle</code>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Debounce and throttle are the same thing.</p><p><b>Reality:</b> Debounce waits for <b>quiet</b>; throttle runs <b>steadily</b> once per window during continuous activity.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Debouncing a search box guarantees results show in the right order.</p><p><b>Reality:</b> It cuts request count only — slow earlier replies can still arrive after newer ones. Pair with <code>AbortController</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using an arrow function for the returned wrapper works everywhere.</p><p><b>Reality:</b> It loses the caller's dynamic <code>this</code> (breaks object methods &amp; DOM handlers). Return a regular <code>function</code> and use <code>.apply(this, args)</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>300 ms</code> is always the right delay.</p><p><b>Reality:</b> It's a starting point — tune by UX feel (150–250 ms search, 500–1000 ms auto-save).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Creating <code>debounce(...)</code> inside a React component body is fine.</p><p><b>Reality:</b> Each re-render creates a <b>new timer</b> so previous calls are never cancelled.</p></div><h3>Mistakes to avoid</h3><ul><li>Returning an arrow function and losing dynamic <code>this</code> binding.</li><li>Double-firing on a single call when both <code>leading</code> and <code>trailing</code> are <code>true</code>.</li><li>Forgetting to null <code>lastArgs</code> / <code>lastThis</code> after invoke/cancel (retaining memory).</li><li>Forgetting to cancel the timer on component unmount.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>Debounce delays a function until calls stop for a quiet period. I store the timer id, lastArgs and lastThis in a closure, return a regular function to preserve this, clear any previous timer, and schedule a new setTimeout invoking fn.apply. I attach cancel() to prevent leaks on unmount and flush() to commit pending drafts on blur. With leading and trailing enabled, clearing lastArgs inside invoke avoids double-firing on a single call. And for search inputs I always pair debounce with AbortController because debounce reduces request volume but does not guarantee response order.</p><p>If events arrive forever without pausing, a plain debounce starves and never fires — adding a maxWait cap or switching to throttle guarantees periodic execution.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>leading</code> and <code>trailing</code> debounce?</summary><p>Leading runs immediately on the first call then cools down (great for double-click guards); trailing waits until silence ends (great for search).</p></details><details><summary>Why not debounce the input's <code>onChange</code> state update?</summary><p>That makes typing feel broken — update the input text immediately and debounce only the fetch/search side effect.</p></details><details><summary>Why clear <code>lastArgs</code> and <code>lastThis</code> inside <code>invoke()</code>?</summary><p>Avoids holding stale references in memory AND prevents a single call from double-firing when <code>leading</code> and <code>trailing</code> are both <code>true</code>.</p></details><details><summary>Does debounce fix stale search responses?</summary><p>No — two debounced requests can still finish out of order; pair with <code>AbortController</code> or a request id counter.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Where does <code>debounce</code> store its <code>timer</code> id so every call shares it?</summary><h4>Answer</h4><p>Inside the outer closure (created once when <code>debounce(fn, wait)</code> runs).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why must the returned wrapper be a regular <code>function</code> instead of an arrow?</summary><h4>Answer</h4><p>To capture and forward the caller's dynamic <code>this</code> via <code>fn.apply(this, args)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Wait is 200 ms, calls arrive every 100 ms forever. How often does plain debounce run?</summary><h4>Answer</h4><p>Never (starvation). Add <code>maxWait</code> or use throttle.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which method prevents a debounced timer from firing after a React component unmounts?</summary><h4>Answer</h4><p><code>debounced.cancel()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which method immediately executes a pending draft save when an input blurs?</summary><h4>Answer</h4><p><code>debounced.flush()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What must you pair with debounced search to avoid out-of-order results?</summary><h4>Answer</h4><p><code>AbortController</code> (or ignoring stale request IDs).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Closure holds <code>timer</code>, <code>lastArgs</code>, <code>lastThis</code>; return regular <code>function</code> for <code>this</code>.</li><li>Always expose <b><code>cancel()</code></b> (unmount cleanup) and <b><code>flush()</code></b> (immediate save).</li><li>Null <code>lastArgs</code>/<code>lastThis</code> in <code>invoke()</code> to free memory and prevent single-call double-fire.</li><li>Debounce cuts <b>volume</b>, not <b>order</b> — pair search with <code>AbortController</code>.</li><li>Create the debounced function <b>once</b>, never inline inside a React render.</li><li>Add <code>maxWait</code> (or use throttle) when continuous events must still run periodically.</li></ul><p><b>The one rule to remember:</b> Wait for silence, preserve <code>this</code>, clean up on unmount, and cancel stale network replies too.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../vanilla/throttle-leading-trailing.html">Throttle (leading / trailing, cancel)</a> <span class="tag Medium">Medium</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/autocomplete-build.html">Build an autocomplete box</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a><a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/debounce">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/gitlab-ci-mfe-pipeline.html"><small>Previous</small>Design a fast, trustworthy GitLab CI pipeline for a micro-frontend repository</a><a class="next" href="../vanilla/throttle-leading-trailing.html"><small>Next</small>Throttle (leading / trailing, cancel)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Internationalisation at scale: routing, SEO, caching, rollouts and translation operations · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/i18n-at-scale">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/i18n">Internationalisation</a></li><li aria-current="page">i18n-at-scale</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">i18n-at-scale</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/internationalisation">internationalisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/seo">seo</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a></p>
+  <h1>Internationalisation at scale: routing, SEO, caching, rollouts and translation operations</h1>
+  <p class="lede">You will be able to design i18n for a large site: one URL for each language, correct signals for search engines, caches that never show the wrong language, safe releases, and a process that keeps texts current.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How would you design i18n for a site in 30 languages?</li><li>Should the language be in the URL, a cookie or a domain?</li><li>How do you stop the CDN from serving the wrong language?</li><li>How do you release a feature when some translations are missing?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a system design question. They want URLs as the base, <code>hreflang</code>, a cache key that contains the locale, no forced redirects, and a translation process that does not block releases.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Locale routing</dt><dd>The URL shows the language, such as <code>/de/</code> or <code>example.de</code>.</dd></div><div><dt>hreflang</dt><dd>A hint for search engines that lists the same page in other languages.</dd></div><div><dt>x-default</dt><dd>The <code>hreflang</code> value for the page to show when no language fits.</dd></div><div><dt>Canonical URL</dt><dd>The main address of a page, if it is reachable at several addresses.</dd></div><div><dt>Cache key</dt><dd>What a cache uses to decide whether two requests are the same.</dd></div><div><dt>Vary</dt><dd>A response header that names request headers which change the answer.</dd></div><div><dt>CDN</dt><dd>Servers around the world that keep copies of your pages.</dd></div><div><dt>Geo-redirect</dt><dd>Sending people to another page because of their location.</dd></div><div><dt>TMS</dt><dd>Translation management system: the tool where translators work.</dd></div><div><dt>Translation memory</dt><dd>A store of earlier translations that can be used again.</dd></div><div><dt>Market</dt><dd>A business region with its own prices, rules and payment methods.</dd></div><div><dt>Coverage</dt><dd>The share of texts that are translated in one language.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: An international chain of libraries</h4><p>Every edition of a book has its own number on the shelf, and the catalogue lists all editions. Nobody at the door takes your book away because of your passport. New chapters arrive in some languages earlier, and until then readers get the English page.</p>
+    <ul><li><b>A number for each edition</b> One URL for each language.</li><li><b>The catalogue</b> <code>hreflang</code>.</li><li><b>Nobody takes your book away</b> No forced redirects.</li><li><b>The English page for now</b> Fallback.</li><li><b>The translation office</b> The translation process.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> The URL decides the language: <code>/de/boots</code><small>URL</small></div><div><b>2</b> The edge removes noise and looks in the cache<small>cache</small></div><div><b>3</b> The server renders with the right messages and market<small>render</small></div><div><b>4</b> Search engines read <code>lang</code> and <code>hreflang</code><small>search signals</small></div><div><b>5</b> New texts flow to translators and come back automatically<small>translation loop</small></div></div>
+    <figcaption>When the URL contains the language, caching, sharing and search engines all become simple. Most other designs are harder because they break this rule.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with the URL. If <code>/de/boots</code> always shows German, then a link shows everyone the same page, a search engine can index it, and a cache can store it. If one URL shows different languages depending on a cookie, all three become difficult. Use a path such as <code>/de/</code> in most cases. Separate domains such as <code>example.de</code> can build trust in a country, but cost more to run.</p><p>Next come search engines and caches. Each page lists its other language versions with <code>hreflang</code>, including itself, and all versions must list each other. Do not redirect people by force because of their location. Search engines often visit from one country and would never see the other versions, and travellers get annoyed. Show a small hint instead: 'This page is also available in German'. In caches, the language must be part of the key. With the language in the path this happens by itself. Avoid <code>Vary: Accept-Language</code>, because browsers send hundreds of variations and the cache almost never finds a match.</p><p>At this size, the process is as important as the code. Texts are extracted in CI, sent to a translation system, translated, checked and merged by pull request. A release never waits for the last language. Decide for each market: is a feature shown with English texts, or hidden until it is ready? Legal texts are never shown as a fallback. And separate the language from the market: prices, taxes and payment methods belong to the country, and someone in Germany may read in English and pay in euros.</p><h3>Step 1: Put the language in the URL</h3>
+      <p><b>What:</b> <code>/de/…</code>, with one fixed spelling. Redirect only the start page, once, based on choice or browser. <b>Why:</b> Links, caches and search engines need a stable address.</p>
+      
+  
+  
+  
+  <h4>Where to put the language</h4><div class="scroll" tabindex="0" role="region" aria-label="Where to put the language"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">Example</th><th scope="col">Good</th><th scope="col">Less good</th></tr></thead>
+  <tbody><tr><th scope="row">Path</th><td><code>example.com/de/</code></td><td>Simple, one domain, easy to cache</td><td>Less local feeling</td></tr><tr><th scope="row">Subdomain</th><td><code>de.example.com</code></td><td>Separate hosting possible</td><td>Cookies and analytics need more care</td></tr><tr><th scope="row">Country domain</th><td><code>example.de</code></td><td>Strong local signal and trust</td><td>Cost, and one domain is one country, not a language</td></tr><tr><th scope="row">Query or cookie only</th><td><code>?lang=de</code></td><td>Quick to build</td><td>Bad for search, links and caches</td></tr></tbody></table></div>
+  <p>Choose the path unless the business has a clear reason for domains.</p><h3>Step 2: Separate language and market</h3>
+      <p><b>What:</b> <code>/en-de/</code> or a market setting for prices, taxes and payment. <b>Why:</b> Language tells you how to write, and the market tells you what to sell.</p>
+      
+  
+  
+  
+  <h3>Step 3: Give search engines the right signals</h3>
+      <p><b>What:</b> <code>&lt;html lang&gt;</code>, translated titles, <code>hreflang</code> for all versions and <code>x-default</code>. <b>Why:</b> The right version then appears in each country.</p>
+      
+  
+  
+  
+  <h3>Step 4: Make the cache safe</h3>
+      <p><b>What:</b> Language in the path or cache key, and ignore <code>Accept-Language</code> on pages with a language. <b>Why:</b> The worst bug here is a page in the wrong language for thousands of people.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Why <code>Vary: Accept-Language</code> destroys the cache:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> headers = [<span class="s">'de'</span>, <span class="s">'de-DE,de;q=0.9'</span>, <span class="s">'de-DE,de;q=0.9,en;q=0.8'</span>, <span class="s">'de-AT,de;q=0.9,en;q=0.7'</span>, <span class="s">'de'</span>, <span class="s">'de,en;q=0.5'</span>];
+<span class="k">const</span> hitRate = (keys) =&gt; Math.<span class="f">round</span>((<span class="n">1</span> - <span class="k">new</span> <span class="f">Set</span>(keys).size / keys.length) * <span class="n">100</span>) + <span class="s">'%'</span>;
+console.<span class="f">log</span>(<span class="s">'key with Accept-Language:'</span>, <span class="f">hitRate</span>(headers.<span class="f">map</span>((h) =&gt; <span class="s">'/boots|'</span> + h)));
+console.<span class="f">log</span>(<span class="s">'key with /de/ in the path:'</span>, <span class="f">hitRate</span>(headers.<span class="f">map</span>(() =&gt; <span class="s">'/de/boots'</span>)));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">key with Accept-Language: 17%
+key with /de/ in the path: 83%</pre><p>All six people want German. Five different headers create five copies of the same page.</p></div>
+  <h3>Step 5: Automate the text process</h3>
+      <p><b>What:</b> Extraction, TMS, checks and pull requests. Comments and screenshots for context. <b>Why:</b> Copying by hand stops working after about three languages.</p>
+      
+  
+  
+  
+  <h3>Step 6: Release in steps</h3>
+      <p><b>What:</b> Flags for each market, a minimum coverage, and a fallback rule for each type of text. <b>Why:</b> New features do not wait for the slowest language.</p>
+      
+  
+  
+  
+  <h4>What happens if a text is missing?</h4><div class="scroll" tabindex="0" role="region" aria-label="What happens if a text is missing?"><table>
+  <thead><tr><th scope="col">Type of text</th><th scope="col">Rule</th></tr></thead>
+  <tbody><tr><th scope="row">Normal interface text</th><td>Show the fallback language and report it</td></tr><tr><th scope="row">New feature with many texts</th><td>Keep the flag off until coverage is high enough</td></tr><tr><th scope="row">Marketing page</th><td>Do not publish the page in this language yet, and leave it out of <code>hreflang</code></td></tr><tr><th scope="row">Legal text, prices, safety</th><td>Never use a fallback. Block the release in this market</td></tr></tbody></table></div>
+  <p>Write these rules down with the business side, not only with developers.</p><div class="card"><p><b>What this gives you:</b> A site where a new language is mostly configuration and translation work.</p><p><b>What it does not:</b> It doesn't solve legal and cultural questions. A market needs local people who know prices, law and tone.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A shared i18n platform</h3><p>Once you're comfortable with the architecture, build a small i18n platform: one package with routing, formatting and checks, so that each team does not invent its own.</p><h3>Watching each locale</h3><p>Watch quality for each locale, not only overall: errors, conversion and Web Vitals. A broken checkout in one language disappears in the average.</p><h3>Where machine translation fits</h3><p>Machine translation is useful for a first version and for help pages. Define which texts need a person, and mark what was translated by a machine for later review.</p><h3>The cost of every text</h3><p>Plan the cost: every new text is multiplied by the number of languages. Reusing sentences and deleting old ones saves real money.</p><h3>Review a design</h3><ul><li><b>'The language is in a cookie'.</b> Ask about links, search engines and the CDN.</li><li><b>'We redirect by IP address'.</b> Ask about travellers and crawlers.</li><li><b>'We release when all 30 languages are ready'.</b> Ask for flags and fallback rules.</li></ul>
+  <h4>Incidents and their causes</h4><div class="scroll" tabindex="0" role="region" aria-label="Incidents and their causes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Germans suddenly see a French page</th><td>The language is not in the cache key</td><td>Language in the path, and a test for cached pages</td></tr><tr><th scope="row">Only the English site appears in search</th><td>Forced redirects by IP</td><td>No redirects, <code>hreflang</code>, a visible switch</td></tr><tr><th scope="row"><code>hreflang</code> is ignored</th><td>The pages do not link back to each other</td><td>Create all links from one list</td></tr><tr><th scope="row">A release waits two weeks</th><td>Translation is a manual step before the release</td><td>Flags for each market, continuous translation</td></tr><tr><th scope="row">One language crashes</th><td>A broken placeholder in a message</td><td>Check messages in CI and test a page in every language</td></tr></tbody></table></div>
+  <p>Pages with personal data must not be in a shared cache at all, whatever the language is.</p>
+  
+  <h3>Order of decisions for the start page</h3><ul><li><b>1. The URL.</b> If it contains a language, use it. Never override it.</li><li><b>2. The saved choice.</b> A cookie from the language switch.</li><li><b>3. The browser's languages.</b> <code>Accept-Language</code>, matched with what you offer.</li><li><b>4. The default.</b> The language with the widest use.</li></ul>
+  <h3>What to measure</h3><ul><li>Coverage for each language and release.</li><li>Time from a new text to its release in all languages.</li><li>Cache hit rate, errors and conversion for each locale.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> links = (path, locales, fallback) =&gt; [...locales.<span class="f">map</span>((l) =&gt; [l, <span class="s">'/'</span> + l + path]), [<span class="s">'x-default'</span>, <span class="s">'/'</span> + fallback + path]]
+  .<span class="f">map</span>(([lang, href]) =&gt; <span class="s">'&lt;link rel=&quot;alternate&quot; hreflang=&quot;'</span> + lang + <span class="s">'&quot; href=&quot;https://example.com'</span> + href + <span class="s">'&quot;&gt;'</span>);
+console.<span class="f">log</span>(<span class="f">links</span>(<span class="s">'/boots'</span>, [<span class="s">'en'</span>, <span class="s">'de'</span>], <span class="s">'en'</span>).length, <span class="s">'links, the same on every version'</span>);</code></pre></div><p><b>You should see:</b> <code>3 links, the same on every version</code>. Created from one list, so no page forgets to link back.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer bases everything on the URL, separates language and market, explains the cache key, avoids forced redirects, automates translation, and defines fallback rules for each type of text.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developers.google.com/search/docs/specialty/international/localized-versions" target="_blank" rel="noopener noreferrer">Google Search Central: Tell Google about localized versions of your page</a></li><li><a href="https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites" target="_blank" rel="noopener noreferrer">Google Search Central: Managing multi-regional and multilingual sites</a></li><li><a href="https://nextjs.org/docs/app/guides/internationalization" target="_blank" rel="noopener noreferrer">Next.js: Internationalization</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Decide automatically which languages may get a feature:</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 2: Locale routing, hreflang and layout in Next.js</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// config/locales.ts: the single list that everything uses</span>
+<span class="k">export</span> <span class="k">const</span> locales = {
+  en: { dir: <span class="s">'ltr'</span>, live: <span class="n">true</span> },
+  de: { dir: <span class="s">'ltr'</span>, live: <span class="n">true</span> },
+  ar: { dir: <span class="s">'rtl'</span>, live: <span class="n">true</span> },
+  ja: { dir: <span class="s">'ltr'</span>, live: <span class="n">false</span> },                <span class="c">// translated, but not public yet</span>
+} <span class="k">as</span> <span class="k">const</span>;
+<span class="k">export</span> <span class="k">type</span> Locale = <span class="k">keyof</span> <span class="k">typeof</span> locales;
+<span class="k">export</span> <span class="k">const</span> DEFAULT: Locale = <span class="s">'en'</span>;
+<span class="k">export</span> <span class="k">const</span> liveLocales = (Object.<span class="f">keys</span>(locales) <span class="k">as</span> Locale[]).<span class="f">filter</span>((l) =&gt; locales[l].live);
+<span class="k">const</span> isLive = (l: string): l is Locale =&gt; (liveLocales <span class="k">as</span> string[]).<span class="f">includes</span>(l);
+
+<span class="c">// proxy.ts (called middleware.ts in older Next.js versions)</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">proxy</span>(request: NextRequest) {
+  <span class="k">const</span> { pathname } = request.nextUrl;
+  <span class="k">const</span> first = pathname.<span class="f">split</span>(<span class="s">'/'</span>)[<span class="n">1</span>];
+  <span class="k">if</span> (<span class="f">isLive</span>(first)) <span class="k">return</span> NextResponse.<span class="f">next</span>();  <span class="c">// the URL decides. Never override it.</span>
+
+  <span class="c">// No language in the URL: choose once, politely</span>
+  <span class="k">const</span> saved = request.cookies.<span class="k">get</span>(<span class="s">'locale'</span>)?.value ?? <span class="s">''</span>;
+  <span class="k">const</span> locale = <span class="f">isLive</span>(saved) ? saved : <span class="f">matchLocale</span>(request.headers.<span class="k">get</span>(<span class="s">'accept-language'</span>), liveLocales, DEFAULT);
+  <span class="k">const</span> url = request.nextUrl.<span class="f">clone</span>();
+  url.pathname = <span class="s">'/'</span> + locale + (pathname === <span class="s">'/'</span> ? <span class="s">''</span> : pathname);
+  <span class="k">const</span> response = NextResponse.<span class="f">redirect</span>(url, <span class="n">307</span>);          <span class="c">// temporary</span>
+  response.headers.<span class="k">set</span>(<span class="s">'Cache-Control'</span>, <span class="s">'private, no-store'</span>); <span class="c">// this answer depends on the person</span>
+  <span class="k">return</span> response;
+}
+
+<span class="c">// app/[locale]/boots/page.tsx</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">generateMetadata</span>({ params }) {
+  <span class="k">const</span> { locale } = <span class="k">await</span> params;
+  <span class="k">const</span> t = <span class="k">await</span> <span class="f">getMessages</span>(locale);
+  <span class="k">return</span> {
+    title: t[<span class="s">'boots.title'</span>],
+    alternates: {
+      canonical: <span class="s">'https://example.com/'</span> + locale + <span class="s">'/boots'</span>,  <span class="c">// each version points to itself</span>
+      languages: {
+        ...Object.<span class="f">fromEntries</span>(liveLocales.<span class="f">map</span>((l) =&gt; [l, <span class="s">'https://example.com/'</span> + l + <span class="s">'/boots'</span>])),
+        <span class="s">'x-default'</span>: <span class="s">'https://example.com/'</span> + DEFAULT + <span class="s">'/boots'</span>,
+      },
+    },
+  };
+}
+
+<span class="c">// app/[locale]/layout.tsx</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">Layout</span>({ children, params }) {
+  <span class="k">const</span> { locale } = <span class="k">await</span> params;
+  <span class="k">if</span> (!<span class="f">isLive</span>(locale)) <span class="f">notFound</span>();
+  <span class="k">return</span> &lt;html lang={locale} dir={locales[locale].dir}&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>One list describes all languages. Routing, links, metadata and the language switch use it. <code>live: false</code> hides a language until it is ready.</p><p>If the URL contains a language, nothing else matters.</p><p>Without a language, the saved choice comes first, then the browser. The redirect is temporary and must not be cached for others.</p><p>Every page lists all live versions and a default. The canonical address points to the page itself, not to the English one.</p><p>The layout sets <code>lang</code> and <code>dir</code>, and unknown languages give a 404.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Release rule based on coverage</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> source = [<span class="s">'title'</span>, <span class="s">'pay'</span>, <span class="s">'terms'</span>];
+<span class="k">const</span> legal = <span class="k">new</span> <span class="f">Set</span>([<span class="s">'terms'</span>]);
+<span class="k">const</span> done = { de: [<span class="s">'title'</span>, <span class="s">'pay'</span>, <span class="s">'terms'</span>], fr: [<span class="s">'title'</span>, <span class="s">'terms'</span>], ja: [<span class="s">'title'</span>, <span class="s">'pay'</span>] };
+<span class="k">const</span> decide = (texts) =&gt; {
+  <span class="k">const</span> missing = source.<span class="f">filter</span>((k) =&gt; !texts.<span class="f">includes</span>(k));
+  <span class="k">if</span> (missing.<span class="f">some</span>((k) =&gt; legal.<span class="f">has</span>(k))) <span class="k">return</span> <span class="s">'blocked: legal text missing'</span>;
+  <span class="k">return</span> missing.length ? <span class="s">'release with fallback for '</span> + missing.<span class="f">join</span>(<span class="s">', '</span>) : <span class="s">'release'</span>;
+};
+<span class="k">for</span> (<span class="k">const</span> [locale, texts] <span class="k">of</span> Object.<span class="f">entries</span>(done)) console.<span class="f">log</span>(locale + <span class="s">':'</span>, <span class="f">decide</span>(texts));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>de: release
+fr: release with fallback for pay
+ja: blocked: legal text missing</samp></pre>
+    <div class="notes"><p>Run this in CI and connect the result to the feature flag of each market.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/i18n-at-scale">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Find the cause</h4><p><b>Task:</b> After a cache change, some users in Spain see Polish pages at <code>/boots</code>. What happened?</p>
+      <details><summary>Show a hint</summary><p>What is in the cache key?</p></details><details><summary>Show the answer</summary><p>The URL has no language, and the first visitor's version was stored for all. Put the language into the path, or into the cache key.</p></details></div><div class="exercise"><h4>Exercise 2: Language or market?</h4><p><b>Task:</b> A customer lives in Switzerland, reads English and pays in francs. How does your system describe this?</p>
+      <details><summary>Show a hint</summary><p>How many settings?</p></details><details><summary>Show the answer</summary><p>Two: language <code>en</code> and market <code>CH</code>. The currency and tax come from the market, and the texts and formats from the language and region.</p></details></div><div class="exercise"><h4>Exercise 3: Plan the release</h4><p><b>Task:</b> A new checkout is ready in 12 of 30 languages. What do you do?</p>
+      <details><summary>Show a hint</summary><p>Which texts may use a fallback?</p></details><details><summary>Show the answer</summary><p>Turn the flag on for markets with complete legal and payment texts, keep the old checkout elsewhere, and add markets as translations arrive.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Redirecting by IP is helpful.</p><p><b>Reality:</b> Location is not language. Offer a hint and let people choose.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>hreflang</code> improves your ranking.</p><p><b>Reality:</b> It helps search engines show the right version. It is not a ranking boost.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All translated pages should have the English page as canonical.</p><p><b>Reality:</b> Then the translated pages may disappear from search. Each points to itself.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Vary: Accept-Language</code> is the correct way to cache.</p><p><b>Reality:</b> It is allowed, but it creates countless copies. Put the language in the URL.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Translate everything before a release.</p><p><b>Reality:</b> Use fallbacks, flags and clear rules, and release in steps.</p></div><h3>Mistakes to avoid</h3><ul><li>One URL for several languages.</li><li>Mixing language, country and currency in one setting.</li><li>Sharing one cached redirect between all visitors.</li><li>Using a fallback for legal texts.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 80 seconds at a calm pace. Use your own words, not these.</p><p>I start with the URL, usually a path like /de/. Then a link shows everyone the same page, search engines can index it, and the cache key is correct automatically. I keep language and market separate, because someone can read English in Germany and pay in euros. For search I set lang, translate titles and create hreflang links for all versions and x-default from one list, so every page links back. Each version is its own canonical. I don't redirect by IP. If the URL has a language, it wins. Only for the start page do I look at the saved choice and then the browser's languages, with a temporary redirect that isn't shared in caches. I avoid Vary on Accept-Language, because it destroys the hit rate. For texts, CI extracts them, a translation system handles them, and they come back as pull requests with checks for placeholders. Releases don't wait for the last language. Interface texts fall back to English, larger features have a flag for each market, and legal texts must never fall back. And I watch errors and conversion by locale, because one broken language disappears in the average.</p><p>Draw the request: URL, edge, server, page. Then explain where the language is decided.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you add a new language safely?</summary><p>Hide it behind a setting, test with a pseudo-locale and native readers, then make it live and add it to <code>hreflang</code> and the sitemap.</p></details><details><summary>How do you handle content from a CMS?</summary><p>Store one entry for each language with links between them, and decide for each type whether a fallback is allowed.</p></details><details><summary>How do you translate URLs?</summary><p>Translated paths are good for users, but need a table and redirects when they change. Start with the language prefix only.</p></details><details><summary>How do you cache personal pages?</summary><p>Cache the shared frame by language, and load personal parts separately with private caching.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why should the language be in the URL?</summary><h4>Answer</h4><p>Links, search engines and caches then work with the address alone.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why avoid redirects by location?</summary><h4>Answer</h4><p>Location is not language, and crawlers may never see the other versions.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>x-default</code> mean?</summary><h4>Answer</h4><p>The page to show if no listed language fits.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is the problem with <code>Vary: Accept-Language</code>?</summary><h4>Answer</h4><p>Many different headers create many copies, so the cache rarely helps.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which texts must never use a fallback?</summary><h4>Answer</h4><p>Legal texts, prices and safety information.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the difference between language and market?</summary><h4>Answer</h4><p>Language decides how you write. The market decides prices, taxes and payment.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>One URL for each language.</li><li>Language is not market.</li><li>Language in the cache key, never forced redirects.</li><li>Automated translation, with clear fallback rules.</li><li>Create <code>hreflang</code> from one list.</li><li>Watch metrics for each locale.</li></ul><p><b>The one rule to remember:</b> Let the address decide the language, and let the process keep the texts alive.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../i18n/translating-react-app.html">Translating a React app: message catalogs, ICU MessageFormat, loading locales and fallbacks</a> <span class="tag Medium">Medium</span></li><li><a href="../i18n/rtl-layout.html">Layout for any language: RTL, bidirectional text, logical CSS properties and text expansion</a> <span class="tag Hard">Hard</span></li><li><a href="../i18n/i18n-basics.html">Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/internationalisation-and-localisation">Internationalisation and localisation</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/i18n-at-scale">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../i18n/rtl-layout.html"><small>Previous</small>Layout for any language: RTL, bidirectional text, logical CSS properties and text expansion</a><a class="next" href="../obs/frontend-observability.html"><small>Next</small>What observability means for a frontend: logs, errors, metrics and traces, and why users cannot tell you what broke</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

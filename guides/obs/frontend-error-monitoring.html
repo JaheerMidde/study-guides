@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/frontend-error-monitoring">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/obs">Observability &amp; Tooling</a></li><li aria-current="page">frontend-error-monitoring</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">frontend-error-monitoring</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/monitoring">monitoring</a><a class="tag chip concept-chip" href="../../index.html#/tag/error-handling">error handling</a><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/source-maps">source maps</a></p>
+  <h1>Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control</h1>
+  <p class="lede">You will be able to catch errors in every place where they can happen, make them readable with source maps, see which release caused them, and keep the list short enough that people still read it.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you find out about errors in production?</li><li>Which errors does an error boundary not catch?</li><li>How do you read an error from minified code?</li><li>The tool reports 50,000 errors a day. What do you do?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want more than 'we use Sentry'. Explain which errors each handler catches and misses, why error boundaries are not enough, how source maps stay private, and how you control noise.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Uncaught error</dt><dd>An error that no <code>try/catch</code> handled.</dd></div><div><dt>Global handler</dt><dd>A listener on <code>window</code> that hears about uncaught errors.</dd></div><div><dt>Unhandled rejection</dt><dd>A failed promise that nobody handled.</dd></div><div><dt>Error boundary</dt><dd>A React component that shows a fallback when its children fail while rendering.</dd></div><div><dt>Stack trace</dt><dd>The list of functions that led to the error.</dd></div><div><dt>Minified code</dt><dd>Shortened code for production, with names like <code>a</code> and <code>t</code>.</dd></div><div><dt>Source map</dt><dd>A file that connects minified code with your original code.</dd></div><div><dt>Release</dt><dd>The version of the code, often the commit id.</dd></div><div><dt>Fingerprint</dt><dd>What the tool uses to decide that two errors are the same problem.</dd></div><div><dt>Breadcrumbs</dt><dd>The steps before the error: clicks, pages, requests.</dd></div><div><dt>Noise</dt><dd>Reports that nobody can or should act on.</dd></div><div><dt>Regression</dt><dd>An error that was fixed and has come back.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Smoke detectors in a building</h4><p>One detector in the kitchen is not enough. You need them in several rooms, and each must say where it is. If they also react to toast every morning, people take out the battery, and nobody notices the real fire.</p>
+    <ul><li><b>Several detectors</b> Global handlers, error boundaries and checks of requests.</li><li><b>'Second floor, room 12'</b> Stack trace with a source map, and the release.</li><li><b>The toast</b> Noise, such as errors from extensions.</li><li><b>Taking out the battery</b> People ignore the alerts.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> An error happens in rendering, an event, a promise or a request<small>happens</small></div><div><b>2</b> A handler catches it and adds context<small>caught</small></div><div><b>3</b> The tool uses the source map to find the original line<small>readable</small></div><div><b>4</b> Equal errors become one issue, with a count and a release<small>grouped</small></div><div><b>5</b> New or growing issues alert the team that owns the code<small>owned</small></div></div>
+    <figcaption>Each arrow can lose information. Most teams lose it at step 3 (no source maps) and step 5 (no owner).</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Errors happen in four places, and each needs its own net. Errors while React renders go to the nearest error boundary, which can show a friendly message. Errors in event handlers, timers and other code go to the global <code>error</code> event. Failed promises go to <code>unhandledrejection</code>. And failed requests often go nowhere, because <code>fetch</code> does not throw for a 500. You must check <code>res.ok</code> yourself.</p><p>A report such as <code>t is not a function at app.9f3.js:1:48211</code> helps nobody. Production code is minified. A source map translates this place back to <code>PayButton.tsx:42</code>. Create source maps in the build, upload them to the monitoring tool together with the release, and do not serve them publicly, if you want to keep your code private. The release id is just as important. It tells you that an error began with version 41, so the cause is in that small list of changes.</p><p>The hardest part is noise. Browser extensions, bots, lost connections and very old browsers produce thousands of reports. If the list is full of them, people stop reading it. So filter what you cannot fix, group equal errors, and count affected users and not events, because one broken tab can send a thousand. Then alert only on new errors, errors that grow quickly, and errors on important pages. Each issue gets an owner and a decision: fix, ignore with a reason, or watch.</p><h3>Step 1: Set up the nets</h3>
+      <p><b>What:</b> Global <code>error</code> and <code>unhandledrejection</code>, error boundaries, and a wrapper for requests. <b>Why:</b> Each net catches something the others miss.</p>
+      
+  
+  
+  
+  <h4>Which net catches what?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which net catches what?"><table>
+  <thead><tr><th scope="col">Where the error happens</th><th scope="col">Error boundary</th><th scope="col"><code>window</code> error</th><th scope="col"><code>unhandledrejection</code></th></tr></thead>
+  <tbody><tr><th scope="row">While React renders, and in effects</th><td>Yes</td><td>Reported by React, depending on the version</td><td>No</td></tr><tr><th scope="row">In a click handler</th><td>No</td><td>Yes</td><td>No</td></tr><tr><th scope="row">In <code>setTimeout</code></th><td>No</td><td>Yes</td><td>No</td></tr><tr><th scope="row">In an async function without <code>catch</code></th><td>No</td><td>No</td><td>Yes</td></tr><tr><th scope="row"><code>fetch</code> answers with 500</th><td>No</td><td>No</td><td>No: you must check <code>res.ok</code></td></tr><tr><th scope="row">An image or script does not load</th><td>No</td><td>Yes, but only with <code>capture: true</code></td><td>No</td></tr></tbody></table></div>
+  <p>React 19 adds <code>onUncaughtError</code>, <code>onCaughtError</code> and <code>onRecoverableError</code> to <code>createRoot</code>, which are good places for reporting.</p><h3>Step 2: Give users a way forward</h3>
+      <p><b>What:</b> A boundary for each part of the page, with 'Try again'. <b>Why:</b> One broken widget should not turn the whole page white.</p>
+      
+  
+  
+  
+  <h3>Step 3: Make reports readable</h3>
+      <p><b>What:</b> Upload source maps in CI for exactly this release. <b>Why:</b> Without them you see only minified code.</p>
+      
+  
+  
+  
+  <h3>Step 4: Add the right context</h3>
+      <p><b>What:</b> Release, page, browser, feature flags, and the last steps. <b>Why:</b> Most questions are answered before you start debugging.</p>
+      
+  
+  
+  
+  <h3>Step 5: Remove the noise</h3>
+      <p><b>What:</b> Ignore extensions and known harmless errors. Limit repeats for each visit. <b>Why:</b> A short list is read. A long one is not.</p>
+      
+  
+  
+  
+  <h4>What to do with a report</h4><div class="scroll" tabindex="0" role="region" aria-label="What to do with a report"><table>
+  <thead><tr><th scope="col">Report</th><th scope="col">Decision</th></tr></thead>
+  <tbody><tr><th scope="row">New since the last release, many users</th><td>Roll back or fix now</td></tr><tr><th scope="row"><code>ChunkLoadError</code> after a deployment</th><td>Reload once, and keep old files longer</td></tr><tr><th scope="row">Stack points to <code>chrome-extension://</code></th><td>Ignore it, not your code</td></tr><tr><th scope="row"><code>Script error.</code> without details</th><td>Load that script with <code>crossorigin</code> and CORS headers</td></tr><tr><th scope="row"><code>ResizeObserver loop</code> message</th><td>Usually harmless, ignore it</td></tr><tr><th scope="row"><code>AbortError</code></th><td>Expected when you cancel, do not report it</td></tr></tbody></table></div>
+  <p>Write down why something is ignored, so that nobody has to ask again.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>A small filter that limits repeats and ignores what you can't fix:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ignore = [<span class="s">/chrome-extension:/</span>, <span class="s">/AbortError/</span>, <span class="s">/ResizeObserver loop/</span>];
+<span class="k">const</span> seen = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">function</span> <span class="f">shouldSend</span>(error) {
+  <span class="k">const</span> text = error.name + <span class="s">': '</span> + error.message + <span class="s">'\n'</span> + (error.stack ?? <span class="s">''</span>);
+  <span class="k">if</span> (ignore.<span class="f">some</span>((r) =&gt; r.<span class="f">test</span>(text))) <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">const</span> key = error.name + error.message;
+  <span class="k">const</span> n = (seen.<span class="k">get</span>(key) ?? <span class="n">0</span>) + <span class="n">1</span>;
+  seen.<span class="k">set</span>(key, n);
+  <span class="k">return</span> n &lt;= <span class="n">3</span>;                       <span class="c">// three of the same are enough for one visit</span>
+}
+<span class="k">let</span> sent = <span class="n">0</span>;
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">1000</span>; i++) <span class="k">if</span> (<span class="f">shouldSend</span>({ name: <span class="s">'TypeError'</span>, message: <span class="s">'x is undefined'</span> })) sent++;
+console.<span class="f">log</span>(<span class="s">'sent'</span>, sent, <span class="s">'of 1000'</span>);
+console.<span class="f">log</span>(<span class="f">shouldSend</span>({ name: <span class="s">'AbortError'</span>, message: <span class="s">'The user aborted a request.'</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">sent 3 of 1000
+false</pre><p>One broken loop no longer fills the list or the monthly quota.</p></div>
+  <h3>Step 6: Create a routine</h3>
+      <p><b>What:</b> Alert on new and growing issues, send them to the owner, and look at the rest every week. <b>Why:</b> A tool without a routine changes nothing.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> You know about a broken release in minutes, with the line of code and the number of affected people.</p><p><b>What it does not:</b> It cannot see problems without an error, such as a wrong price or a dead button. Measure success rates for those.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A target for error-free visits</h3><p>Once you're comfortable with the setup, define a target, such as 99.9% of visits without an error. If it is missed, stability goes before new features.</p><h3>Issues that find their owner</h3><p>Connect ownership: map folders to teams, so that each issue goes directly to the right one.</p><h3>Which net?</h3><ul><li><b><code>onClick={() =&gt; user.name.length}</code> with no user.</b> The global <code>error</code> event.</li><li><b>A component reads a missing field while rendering.</b> The error boundary.</li><li><b><code>await save()</code> fails and nobody catches it.</b> <code>unhandledrejection</code>.</li></ul><h3>Automatic stop in a rollout</h3><p>Compare the error rate of a new release with the old one during the rollout, and stop automatically if it is clearly higher.</p><h3>Privacy</h3><p>Protect personal data: no form contents, no tokens in URLs, and masked text in session replays.</p>
+  <h4>Problems with error monitoring</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems with error monitoring"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The stack shows <code>a.b.c</code></th><td>Source maps are missing or belong to another build</td><td>Upload them in the same CI job, with the same release id</td></tr><tr><th scope="row">One problem appears as 200 issues</th><td>Ids in the message: 'Order 4711 failed'</td><td>Put the id into the extra data, not into the message</td></tr><tr><th scope="row">Nothing arrives from some users</th><td>A blocker, or an error before the tool has loaded</td><td>Send through your own domain, and a tiny early handler</td></tr><tr><th scope="row">Fixed errors return</th><td>Old tabs still run the old version</td><td>Filter by release before you open the issue again</td></tr><tr><th scope="row">The fallback hides errors</th><td>The boundary shows a message, but nobody reports it</td><td>Report in <code>componentDidCatch</code> or <code>onCaughtError</code></td></tr></tbody></table></div>
+  <p>The second row is easy to fix and makes the list shorter at once.</p>
+  
+  <h3>Good error messages in code</h3><ul><li><b>Cause.</b> <code>throw new Error('Could not save cart', { cause: error })</code> keeps the original error.</li><li><b>Type.</b> Own classes such as <code>ApiError</code> with a status make grouping and filtering easy.</li><li><b>Never.</b> An empty <code>catch {}</code>. If you handle it, say how. If not, report it.</li></ul>
+  <h3>What to measure</h3><ul><li>Share of visits without an error.</li><li>Time from a release to the first alert.</li><li>Number of open issues without an owner.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> group = (messages) =&gt; <span class="k">new</span> <span class="f">Set</span>(messages.<span class="f">map</span>((m) =&gt; m.<span class="f">replace</span>(<span class="s">/\d+/g</span>, <span class="s">'#'</span>))).size;
+<span class="k">const</span> messages = [<span class="s">'Order 4711 failed'</span>, <span class="s">'Order 4712 failed'</span>, <span class="s">'Order 9 failed'</span>];
+console.<span class="f">log</span>(<span class="k">new</span> <span class="f">Set</span>(messages).size, <span class="s">'issues before,'</span>, <span class="f">group</span>(messages), <span class="s">'after'</span>);</code></pre></div><p><b>You should see:</b> <code>3 issues before, 1 after</code>. Numbers in messages split one problem into many.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer knows what each net misses, ties errors to releases, keeps source maps private, counts users instead of events, and describes the routine that keeps the list useful.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary" target="_blank" rel="noopener noreferrer">React: Catching rendering errors with an error boundary</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/unhandledrejection_event" target="_blank" rel="noopener noreferrer">MDN: unhandledrejection event</a></li><li><a href="https://docs.sentry.io/platforms/javascript/sourcemaps/" target="_blank" rel="noopener noreferrer">Sentry: Source maps for JavaScript</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>After a deployment, old tabs ask for files that no longer exist. Handle this once:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Three nets, and source maps in CI</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 1. Net for everything outside rendering</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">report</span>(error, extra = {}) {
+  <span class="k">const</span> e = error <span class="k">instanceof</span> Error ? error : <span class="k">new</span> <span class="f">Error</span>(<span class="f">String</span>(error));
+  <span class="k">if</span> (!<span class="f">shouldSend</span>(e)) <span class="k">return</span>;                                  <span class="c">// noise filter, see above</span>
+  navigator.<span class="f">sendBeacon</span>(<span class="s">'/errors'</span>, JSON.<span class="f">stringify</span>({
+    name: e.name,
+    message: e.message,
+    stack: e.stack,
+    cause: e.cause ? <span class="f">String</span>(e.cause) : <span class="n">undefined</span>,
+    release: window.__RELEASE__,                               <span class="c">// the same id as the source maps</span>
+    page: location.pathname,
+    steps: <span class="f">lastSteps</span>(),
+    ...extra,
+  }));
+}
+window.<span class="f">addEventListener</span>(<span class="s">'error'</span>, (e) =&gt; { <span class="k">if</span> (e.error) <span class="f">report</span>(e.error); });
+window.<span class="f">addEventListener</span>(<span class="s">'unhandledrejection'</span>, (e) =&gt; <span class="f">report</span>(e.reason));
+
+<span class="c">// 2. Net for requests: fetch does not throw for a 500</span>
+<span class="k">export</span> <span class="k">class</span> ApiError <span class="k">extends</span> Error {
+  <span class="f">constructor</span>(url, status) { <span class="k">super</span>(<span class="s">'Request failed: '</span> + status); <span class="k">this</span>.name = <span class="s">'ApiError'</span>; <span class="k">this</span>.url = url; <span class="k">this</span>.status = status; }
+}
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">getJson</span>(url, options) {
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(url, options);
+  <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">ApiError</span>(url, res.status);
+  <span class="k">return</span> res.<span class="f">json</span>();
+}
+
+<span class="c">// 3. Net for rendering, with a way forward for the user</span>
+<span class="k">export</span> <span class="k">class</span> Boundary <span class="k">extends</span> React.Component {
+  state = { error: <span class="n">null</span> };
+  <span class="k">static</span> <span class="f">getDerivedStateFromError</span>(error) { <span class="k">return</span> { error }; }
+  <span class="f">componentDidCatch</span>(error, info) {
+    <span class="f">report</span>(error, { area: <span class="k">this</span>.props.area, componentStack: info.componentStack });
+  }
+  <span class="f">render</span>() {
+    <span class="k">if</span> (!<span class="k">this</span>.state.error) <span class="k">return</span> <span class="k">this</span>.props.children;
+    <span class="k">return</span> (
+      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;
+        <span class="t">&lt;p</span>&gt;This part could not be shown.&lt;/p&gt;
+        <span class="t">&lt;button</span> <span class="a">onClick</span>={() =&gt; <span class="k">this</span>.<span class="f">setState</span>({ error: <span class="n">null</span> })}&gt;Try again&lt;/button&gt;
+      <span class="t">&lt;/div</span>&gt;
+    );
+  }
+}
+
+<span class="c">// One boundary for each independent part</span>
+&lt;Boundary <span class="a">area</span>=<span class="s">&quot;recommendations&quot;</span>&gt;<span class="t">&lt;Recommendations</span> /&gt;<span class="t">&lt;/Boundary</span>&gt;
+
+# <span class="n">4</span>. In CI: one release id <span class="k">for</span> the code and its source maps
+RELEASE=<span class="f">$</span>(git rev-parse --short HEAD)
+npm run build                                     # creates dist/*.js and dist/*.js.map
+npx sentry-cli sourcemaps inject dist
+npx sentry-cli sourcemaps upload --release <span class="s">&quot;$RELEASE&quot;</span> dist
+find dist -name <span class="s">'*.map'</span> -<span class="k">delete</span>                   # <span class="k">do</span> not publish them</code></pre></div>
+    
+    <div class="notes"><p><code>report</code> is the only place that sends errors. It filters noise and adds release, page and the last steps.</p><p>Two global handlers catch errors from events, timers and promises.</p><p><code>getJson</code> turns a bad status into a real error. The message has no id in it, so grouping works.</p><p>The boundary reports the error and gives the user a button. Each independent part has its own, so the rest of the page stays usable.</p><p>CI uses one release id for the code and the source maps, uploads them, and removes them before publishing.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Reload once when a chunk is missing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isChunkError = (e) =&gt; <span class="s">/ChunkLoadError|dynamically imported module|Importing a module script failed/i</span>.<span class="f">test</span>(e.name + <span class="s">' '</span> + e.message);
+
+<span class="k">function</span> <span class="f">recover</span>(error, storage, reload) {
+  <span class="k">if</span> (!<span class="f">isChunkError</span>(error)) <span class="k">return</span> <span class="s">'report'</span>;
+  <span class="k">if</span> (storage.<span class="k">get</span>(<span class="s">'reloaded'</span>)) <span class="k">return</span> <span class="s">'report'</span>;        <span class="c">// it did not help: a real problem</span>
+  storage.<span class="k">set</span>(<span class="s">'reloaded'</span>, <span class="s">'1'</span>);
+  <span class="f">reload</span>();
+  <span class="k">return</span> <span class="s">'reloading'</span>;
+}
+<span class="k">const</span> storage = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">const</span> error = { name: <span class="s">'TypeError'</span>, message: <span class="s">'Failed to fetch dynamically imported module: /pay.js'</span> };
+console.<span class="f">log</span>(<span class="f">recover</span>(error, storage, () =&gt; {}));
+console.<span class="f">log</span>(<span class="f">recover</span>(error, storage, () =&gt; {}));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>reloading
+report</samp></pre>
+    <div class="notes"><p>The stored mark prevents an endless reload. Delete it after the app has started well.</p><p>In the app, pass a small wrapper around <code>sessionStorage</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/frontend-error-monitoring">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why didn't we know?</h4><p><b>Task:</b> A page stays empty because an API returns 500. The monitoring tool shows nothing. Why?</p>
+      <details><summary>Show a hint</summary><p>Does <code>fetch</code> throw?</p></details><details><summary>Show the answer</summary><p><code>fetch</code> fails only for network problems. Check <code>res.ok</code> in one shared function and throw an error.</p></details></div><div class="exercise"><h4>Exercise 2: Clean up the list</h4><p><b>Task:</b> 50,000 reports a day, of which 70% come from extensions and 20% from one broken loop in a few tabs. What do you do?</p>
+      <details><summary>Show a hint</summary><p>What can you fix?</p></details><details><summary>Show the answer</summary><p>Filter extension errors, limit repeats for each visit, fix the loop, and sort the rest by affected users.</p></details></div><div class="exercise"><h4>Exercise 3: Read the stack</h4><p><b>Task:</b> All stacks show names like <code>t.n</code>. Source maps are uploaded. What could be wrong?</p>
+      <details><summary>Show a hint</summary><p>Do they belong to this build?</p></details><details><summary>Show the answer</summary><p>The release ids are different, or the files come from another build. Build once, and upload and publish exactly these files.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> An error boundary catches everything in React.</p><p><b>Reality:</b> Not errors in event handlers, timers, promises or on the server.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Source maps must be public to be useful.</p><p><b>Reality:</b> Upload them to the tool, and delete them before publishing.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Fewer reports mean a better app.</p><p><b>Reality:</b> Perhaps the tool is blocked or the filter is too strong. Test it with a deliberate error.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every error needs a fix.</p><p><b>Reality:</b> Some come from extensions or lost connections. Decide, and write down why.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>catch (e) { console.error(e) }</code> is handling.</p><p><b>Reality:</b> Nobody sees the user's console. Report it, or handle it properly.</p></div><h3>Mistakes to avoid</h3><ul><li>Putting ids into error messages.</li><li>One boundary around the whole app.</li><li>Reporting without a release.</li><li>Alerts for every single error.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I use several nets, because each one misses something. Error boundaries catch errors while rendering and show a fallback for that part. The global error event catches event handlers and timers, and unhandledrejection catches failed promises. And fetch doesn't throw for a 500, so a shared request function checks the status and throws. Every report has the release, the page, the browser and the last steps. Source maps are uploaded in the same CI job with the same release id, and then deleted, so stacks are readable but our code isn't public. Then I control the noise: I filter extensions and cancelled requests, limit repeats for each visit, keep ids out of messages so grouping works, and count affected users, not events. Alerts are only for new errors, fast growth and important pages, and each issue has an owner. During a rollout I compare the error rate of the new release with the old one. And since a dead button creates no error, I also watch success rates.</p><p>Give the list of what an error boundary misses. It is the most common follow-up.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you test the monitoring itself?</summary><p>Throw a test error after each deployment, and check that it arrives with a readable stack.</p></details><details><summary>How do you handle errors in Server Components?</summary><p><code>error.tsx</code> shows the fallback. The browser gets only a digest, and the server log contains the details under the same digest.</p></details><details><summary>What is <code>Script error.</code>?</summary><p>A script from another origin failed, and the browser hides the details. Add <code>crossorigin</code> and CORS headers.</p></details><details><summary>Should users see the error text?</summary><p>No. Show what they can do, and perhaps a short code for support.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which errors does an error boundary miss?</summary><h4>Answer</h4><p>Those in event handlers, timers, promises and server rendering.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does a source map do?</summary><h4>Answer</h4><p>It connects minified code to the original file and line.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why add the release to each error?</summary><h4>Answer</h4><p>You can see which version caused it and limit the search to its changes.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why not put an order number into the error message?</summary><h4>Answer</h4><p>Each number would create a separate issue. Put it in the extra data.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What do you do about a <code>ChunkLoadError</code> after a deployment?</summary><h4>Answer</h4><p>Reload once, and keep old files available for a while.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should you count: events or users?</summary><h4>Answer</h4><p>Affected users. One tab can send thousands of events.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Four nets: boundary, <code>error</code>, <code>unhandledrejection</code>, <code>res.ok</code>.</li><li>Source maps: same release, uploaded, not public.</li><li>Count users, and filter what you can't fix.</li><li>New, growing, important: only then alert.</li><li>Keep ids out of messages.</li><li>Reload once for missing chunks.</li></ul><p><b>The one rule to remember:</b> Catch it everywhere, make it readable, and keep the list short enough to read.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../obs/frontend-observability.html">What observability means for a frontend: logs, errors, metrics and traces, and why users cannot tell you what broke</a> <span class="tag Easy">Easy</span></li><li><a href="../obs/shipping-safely.html">Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback</a> <span class="tag Hard">Hard</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/observability-and-monitoring">Observability and monitoring</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/frontend-error-monitoring">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../obs/real-user-monitoring.html"><small>Previous</small>Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling</a><a class="next" href="../obs/bundlers.html"><small>Next</small>How bundlers work: module graphs, tree shaking, code splitting and reading a bundle report</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

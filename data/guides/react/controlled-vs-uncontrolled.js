@@ -5,8 +5,9 @@ registerGuide("controlled-vs-uncontrolled", {
   level: "Easy",
   title: "Controlled vs uncontrolled inputs, and the \"changing an uncontrolled input\" warning",
   concepts: ["react", "forms", "state", "dom"],
-  goal: "You will understand **controlled vs uncontrolled inputs**, **why React logs *'changing an uncontrolled input to be controlled'*** (almost always `undefined` → `'a'`!), **why `value` without `onChange` locks the input**, **why `<input type='file'>` is ALWAYS uncontrolled**, and how to pick the right approach (including React Hook Form / FormData).",
-  expects: "Extremely common Easy React interview question. Interviewers test whether you actually know the exact bug behind the infamous warning (`useState()` initializing to `undefined`, or `user?.email` resolving from `undefined` to `'a@b.com'`), and why `<input type='file'>` cannot be controlled.",
+  goal: "You will understand controlled vs uncontrolled inputs, why React logs 'changing an uncontrolled input to be controlled' (almost always `undefined` flipping to a string), why `value` without `onChange` locks the field, why `<input type='file'>` is always uncontrolled, and when to choose `FormData`. The running example is an account settings form at `studio.example/settings`.",
+  verified: "2026-12-20",
+  expects: "This is a classic React fundamentals filter. A weak answer defines controlled vs uncontrolled vaguely without explaining the `undefined` to string flip behind the warning or why `|| ''` breaks numeric `0`. A strong candidate names one owner per input lifetime, coerces nullables with `?? ''`, explains why `<input type='file'>` must stay uncontrolled for browser security, and reaches for `FormData` when per-keystroke state adds no value.",
   ask: [
     "What is the difference between a controlled and an uncontrolled input in React?",
     "What causes the warning: *'A component is changing an uncontrolled input to be controlled'*?",
@@ -19,12 +20,12 @@ registerGuide("controlled-vs-uncontrolled", {
     ["`undefined` → string warning", "Passing `value={undefined}` makes React treat the input as **uncontrolled**; later passing `value='a'` flips it to **controlled** — triggering the warning."],
     ["`null` value warning", "Passing `value={null}` triggers a warning too — always coerce nullable values with **`?? ''`**."],
     ["`defaultValue` / `defaultChecked`", "Sets the **initial** value of an uncontrolled input without locking it to React state."],
-    ["Read-only locked input", "Passing `value={text}` *without* `onChange` (or `readOnly`) locks the field — typing fires events, React keeps resetting it back to `text`!"],
+    ["Read-only locked input", "Passing `value={text}` *without* `onChange` (or `readOnly`) locks the field — typing fires events, React keeps resetting it back to `text`."],
     ["`<input type='file'>`", "Browser security **forbids** JS from setting `input.value` programmatically on file inputs — so file inputs are **always uncontrolled**."],
     ["`FormData(e.currentTarget)`", "Standard Web API reading all named uncontrolled inputs cleanly on `<form onSubmit>` with zero `useState` per field."],
     ["Single source of truth", "An input must choose **one** owner (either React state OR the DOM) for its entire lifetime — never switch mid-life."],
     ["Per-keystroke validation", "Classic reason to pick **controlled** inputs (instant formatting, masking, disabling Submit dynamically, live character counter)."],
-    ["`checked` vs `value`", "Checkboxes & radios are controlled via **`checked={bool}`** (NOT `value`!), with `defaultChecked` when uncontrolled."],
+    ["`checked` vs `value`", "Checkboxes & radios are controlled via **`checked={bool}`** (NOT `value`), with `defaultChecked` when uncontrolled."],
     ["React 19 / RHF pattern", "Large forms often stay **uncontrolled** (using `FormData` or React Hook Form) to avoid re-rendering 40 fields on every single keystroke."]
   ],
   like: [
@@ -59,7 +60,7 @@ registerGuide("controlled-vs-uncontrolled", {
     [
       "Fix the #1 warning cause: `undefined` → string",
       "Never write `useState()` (no arg = `undefined`) for a controlled input. Always initialize `useState('')` and guard nullable API fields with **`value={data?.email ?? ''}`**.",
-      "Same rule for `<input type='checkbox' checked={Boolean(flag)} />` (never `undefined`!)."
+      "Same rule for `<input type='checkbox' checked={Boolean(flag)} />` (never `undefined`)."
     ],
     [
       "Fix the reverse warning: controlled → uncontrolled",
@@ -73,12 +74,12 @@ registerGuide("controlled-vs-uncontrolled", {
     ],
     [
       "Handle checkboxes, radios, and `<select>` cleanly",
-      "Checkboxes & radios use **`checked`** + `e.target.checked` (controlled) or `defaultChecked` (uncontrolled). `<select>` takes `value` on `<select>` itself (never `selected` on `<option>`!).",
+      "Checkboxes & radios use **`checked`** + `e.target.checked` (controlled) or `defaultChecked` (uncontrolled). `<select>` takes `value` on `<select>` itself (never `selected` on `<option>`).",
       "And `<textarea>` uses `value`/`defaultValue` too — never children text."
     ],
     [
       "Remember `<input type='file'>` is always uncontrolled",
-      "For security, browsers forbid scripts from assigning `fileInput.value = '/etc/passwd'`. Always read `e.target.files` via `onChange` or a ref (never pass `value={file}`!).",
+      "For security, browsers forbid scripts from assigning `fileInput.value = '/etc/passwd'`. Always read `e.target.files` via `onChange` or a ref (never pass `value={file}`).",
       "Only allowed programmatic assignment is resetting to `''`."
     ]
   ],
@@ -111,10 +112,10 @@ registerGuide("controlled-vs-uncontrolled", {
     }
   },
   staff: [
-    "**`value={text || ''}` vs `value={text ?? ''}`:** for text inputs both return `''` for `null`/`undefined`, yet for **numeric inputs** `0 || ''` **wipes the number `0`**. Always build the habit of **`?? ''`** (nullish coalescing).",
-    "**Resetting uncontrolled forms:** call `e.currentTarget.reset()` after submit (or bump `key={formVersion}` when loading a brand-new record into `defaultValue`).",
-    "**Cursor-jump edge case:** reformatting a controlled `<input>` value mid-string (like phone masking) can jump the caret to the end — handle `selectionStart` / `setSelectionRange` or format gently on blur.",
-    "**Native `FormData` + React 19 Actions:** for simple contact/login forms, uncontrolled inputs with `<form action={...}>` remove boilerplate `useState` calls completely."
+    "**Failure mode: `value={qty || ''}` erases numeric zero.** On `studio.example/settings`, `0 || ''` turns a valid quantity `0` into a blank box. Build the habit of nullish coalescing (`?? ''`), which only replaces `null` and `undefined`.",
+    "**Trade-off: controlled flexibility vs render cost.** Controlled inputs re-render on every keystroke, which helps live validation and masking; large forms stay smoother with uncontrolled inputs (`FormData` or React Hook Form) or resetting via `key={record.id}` when switching records.",
+    "**Cursor-jump edge case:** reformatting a controlled `<input>` value mid-string (like phone masking) can jump the caret to the end unless you restore `selectionStart` / `setSelectionRange` or format on blur.",
+    "**Native `FormData` and React 19 Actions:** for straightforward login or settings forms, uncontrolled inputs with `<form action={...}>` remove repetitive `useState` boilerplate."
   ],
   deeper: {
     titles: [
@@ -129,7 +130,7 @@ registerGuide("controlled-vs-uncontrolled", {
     title: "5-second warning fix",
     after: 1,
     points: [
-      ["Initialize string state with `''`", "`useState('')` — never `useState()`!"],
+      ["Initialize string state with `''`", "`useState('')` — never `useState()`."],
       ["Coerce API/optional values with `?? ''`", "`value={user?.name ?? ''}` (and `checked={Boolean(user?.active)}`)."],
       ["Never mix `defaultValue` and `value`", "React warns loudly — pick **one**."]
     ]
@@ -160,9 +161,9 @@ registerGuide("controlled-vs-uncontrolled", {
     code: {
       lang: "js",
       src: "const qty = 0;\nconsole.log('BAD ||:', qty || '', '| GOOD ??:', qty ?? '');",
-      see: "`BAD ||:  | GOOD ??: 0` — always use nullish coalescing (`?? ''`), never `|| ''`!"
+      see: "`BAD ||:  | GOOD ??: 0` — always use nullish coalescing (`?? ''`), never `|| ''`."
     },
-    add: "Senior engineers trace the exact **`undefined` → string** flip, prefer **`?? ''`** over `|| ''` (saving `0`!), explain **`<input type='file'>` browser security**, handle **`checked` / `<select>` / `<textarea>`**, and use **uncontrolled `FormData`** cleanly for simple or large forms."
+    add: "Senior engineers trace the exact **`undefined` → string** flip, prefer **`?? ''`** over `|| ''` (saving `0`), explain **`<input type='file'>` browser security**, handle **`checked` / `<select>` / `<textarea>`**, and use **uncontrolled `FormData`** cleanly for simple or large forms."
   },
   sources: [
     ["React Docs: `<input>` (Controlled vs Uncontrolled)", "https://react.dev/reference/react-dom/components/input"],
@@ -232,6 +233,7 @@ export function QuickLoginForm({ onLogin }) {
     ]
   },
   demo: {
+    read: "Before toggling the controls, predict which initial/next value combination on `studio.example/settings` triggers React's lifetime-switch warning.",
     controls: [
       { id: "initVal", label: "Initial value passed (0=undefined, 1='', 2='hi')", min: 0, max: 2, value: 0 },
       { id: "nextVal", label: "After typing (0=undefined, 1='a')", min: 0, max: 1, value: 1 }
@@ -239,9 +241,9 @@ export function QuickLoginForm({ onLogin }) {
     run: v => {
       const initUncontrolled = v.initVal === 0;
       const nextControlled = v.nextVal === 1;
-      if (initUncontrolled && nextControlled) return "<b class='is-bad'>WARNING!</b> Started <b>uncontrolled</b> (<code>undefined</code>), switched to <b>controlled</b> (<code>'a'</code>)! Fix with <code>?? ''</code>.";
-      if (!initUncontrolled && !nextControlled) return "<b class='is-bad'>WARNING!</b> Started <b>controlled</b>, switched to <b>uncontrolled</b> (<code>undefined</code>)! Reset with <code>''</code>.";
-      return `<b class='is-good'>CLEAN!</b> Stayed ${nextControlled ? "<b>controlled</b>" : "<b>uncontrolled</b>"} for its whole lifetime.`;
+      if (initUncontrolled && nextControlled) return "<b class='is-bad'>WARNING.</b> Started <b>uncontrolled</b> (<code>undefined</code>), switched to <b>controlled</b> (<code>'a'</code>). Fix with <code>?? ''</code>.";
+      if (!initUncontrolled && !nextControlled) return "<b class='is-bad'>WARNING.</b> Started <b>controlled</b>, switched to <b>uncontrolled</b> (<code>undefined</code>). Reset with <code>''</code>.";
+      return `<b class='is-good'>CLEAN.</b> Stayed ${nextControlled ? "<b>controlled</b>" : "<b>uncontrolled</b>"} for its whole lifetime.`;
     }
   },
   exercises: [
@@ -277,7 +279,7 @@ export function QuickLoginForm({ onLogin }) {
     "Forgetting `onChange` (or `readOnly`) when passing `value`.",
     "Passing both `defaultValue` and `value` on the same element."
   ],
-  say: "In a controlled input, React state is the single source of truth via value and onChange — great for live validation, masking or dependent controls, though it re-renders on every keystroke. In an uncontrolled input, the DOM owns the value, initialized with defaultValue and read on submit via FormData or a ref — great for simple or large forms, and mandatory for file inputs since browsers forbid controlling their value. The warning 'changing an uncontrolled input to be controlled' happens when value flips from undefined or null to a string, like useState() with no argument or profile?.name before data loads. I fix it by initializing with empty string and always using nullish coalescing ?? '' instead of || '' so numeric zero stays intact.",
+  say: "On `studio.example/settings`, a controlled input keeps its value in React state via `value` and `onChange` — ideal for live validation or masking, though it re-renders on every key. An uncontrolled input lets the DOM own the text via `defaultValue` and `FormData`, avoiding keystroke re-renders and staying mandatory for `<input type='file'>` for browser security. The warning fires when `value` flips between `undefined`/`null` and a string, such as `useState()` before loading data. I fix it with `useState('')` and `?? ''` rather than `|| ''` so numeric zero stays visible.",
   follow: [
     "For checkboxes and radios the same lifetime rule applies using checked or defaultChecked, and for large forms like multi-step checkouts uncontrolled inputs via FormData or React Hook Form keep typing instantaneous.",
     ["Why use `?? ''` instead of `|| ''`?", "`|| ''` treats `0` as falsy and blanks out numeric inputs; `?? ''` only replaces `null` and `undefined`."],
@@ -286,14 +288,14 @@ export function QuickLoginForm({ onLogin }) {
     ["How should `<select>` and `<textarea>` be controlled in React?", "Pass `value` and `onChange` directly on `<select>` / `<textarea>` (not `selected` on `<option>` or text children inside `<textarea>`)."]
   ],
   check: [
-    ["What triggers the *'changing an uncontrolled input to be controlled'* warning?", "`value` changing from `undefined` (or `null`) to a defined string like `'a'`."],
-    ["Which input type must **always** remain uncontrolled in React?", "`<input type='file'>` (browser security forbids setting its value programmatically)."]
+    ["Why does `studio.example/settings` log 'changing an uncontrolled input to be controlled' right after the profile API resolves?", "`value` started as `undefined` (uncontrolled, e.g. `profile?.email`) and flipped to a string once data arrived; coerce with `?? ''`."],
+    ["Why can you not pass `value={file}` to an `<input type='file'>`?", "Browser security forbids JavaScript from setting file input values programmatically, so file inputs must stay uncontrolled."]
   ],
   quiz: [
-    ["Which prop controls a checkbox: `value` or `checked`?", "`checked` (and `defaultChecked` when uncontrolled)."],
-    ["Why prefer `value={x ?? ''}` over `value={x || ''}`?", "Prevents erasing valid numeric **`0`** values."],
-    ["Which standard Web API reads uncontrolled form values cleanly on submit?", "`new FormData(e.currentTarget)`."],
-    ["What happens if you pass `defaultValue` AND `value` together?", "React warns because an input cannot have two competing sources of truth."]
+    ["What goes wrong if you use `value={seats || ''}` on a numeric input when a user enters `0`?", "`||` treats `0` as falsy and blanks the field; use nullish coalescing `?? ''` instead."],
+    ["How would you fix an uncontrolled `studio.example/settings` form that keeps showing the previous user's text after switching accounts?", "Pass `key={user.id}` to the form (or call `form.reset()`) so `defaultValue` re-initializes cleanly for the new record."],
+    ["When should you choose uncontrolled inputs with `FormData` over controlled `useState` inputs?", "For simple submit-only forms or large 40-field forms where per-keystroke React re-renders and boilerplate add no value."],
+    ["What happens when you render `<input value={name} />` without `onChange` or `readOnly`?", "The field locks because React snaps the DOM back to `name` on every keystroke and logs a read-only warning."]
   ],
   keys: [
     "**Controlled** (`value` + `onChange`) for live validation/masking; **uncontrolled** (`defaultValue` + `FormData`) for simple/large forms.",

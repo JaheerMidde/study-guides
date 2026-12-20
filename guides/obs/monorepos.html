@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/monorepos">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/obs">Observability &amp; Tooling</a></li><li aria-current="page">monorepos</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">monorepos</span><span class="tag chip">About 20 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/monorepo">monorepo</a><a class="tag chip concept-chip" href="../../index.html#/tag/tooling">tooling</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/ci">ci</a></p>
+  <h1>Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean</h1>
+  <p class="lede">You will be able to explain what a monorepo is, how workspaces connect packages, how a task graph and a cache make builds fast, and how to keep it from becoming one big tangle.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="block scene callout callout-warn"><h4>The situation: a shared button rename takes four pull requests and breaks one app</h4><p>Your company keeps <code>ui-kit</code>, <code>web-shop</code>, <code>admin</code> and <code>docs</code> in four separate repositories. Renaming a single prop means publishing <code>ui-kit@4.0.0</code>, opening three upgrade PRs, waiting on three CI runs, and discovering <code>docs</code> broke because it still expected the old prop name.</p><p>You combine them into one monorepo — and two months later, CI takes 28 minutes because every typo change rebuilds all four apps, and <code>ui-kit</code> accidentally started importing from <code>web-shop</code>.</p>
+  </div><div class="block code"><div class="codebar"><span>JSON</span><button data-copy>Copy</button></div><pre tabindex="0"><code>{
+  <span class="a">&quot;tasks&quot;</span>: {
+    <span class="a">&quot;build&quot;</span>: { <span class="a">&quot;outputs&quot;</span>: [<span class="s">&quot;dist/**&quot;</span>] }
+    <span class="c">// missing dependsOn: [&quot;^build&quot;] -&gt; apps build before ui-kit finishes!</span>
+  }
+}</code></pre></div><div class="block scene callout callout-warn"><p><b>You are asked:</b></p><ol><li>When does a monorepo actually help, and when is a single repo or separate repos simpler?</li><li>How does <code>dependsOn: [&quot;^build&quot;]</code> plus remote caching make builds fast?</li><li>How do you stop packages from creating spaghetti cross-imports?</li></ol></div><div class="card question-box"><ol class="steps"><li>When would you use a monorepo?</li><li>How does Turborepo or Nx make builds faster?</li><li>How do you stop packages from depending on everything?</li><li>What are the disadvantages?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want reasons and costs, not enthusiasm. Explain what becomes easier (one change across packages), what becomes harder (build time, boundaries, ownership), and how tools such as Turborepo or Nx help.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul><li><a href="../obs/bundlers.html">How bundlers work: module graphs, tree shaking, code splitting and reading a bundle report</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/shipping-safely.html">Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback</a> <span class="tag Hard">Hard</span></li><li><a href="../js/gitlab-ci-mfe-pipeline.html">Design a fast, trustworthy GitLab CI pipeline for a micro-frontend repository</a> <span class="tag Hard">Hard</span></li></ul></div><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Monorepo</dt><dd>One repository with several projects and packages.</dd></div><div><dt>Polyrepo</dt><dd>A separate repository for each project.</dd></div><div><dt>Package</dt><dd>A folder with its own <code>package.json</code>, such as <code>ui</code> or <code>web</code>.</dd></div><div><dt>Workspace</dt><dd>A package manager feature that links the packages in one repository.</dd></div><div><dt>Dependency graph</dt><dd>The map of which package uses which.</dd></div><div><dt>Task graph</dt><dd>The order of tasks, based on that map: build <code>ui</code> before <code>web</code>.</dd></div><div><dt>Cache</dt><dd>Stored results, so that the same work is not done twice.</dd></div><div><dt>Remote cache</dt><dd>A cache shared by all developers and CI.</dd></div><div><dt>Affected</dt><dd>Packages that changed, plus everything that depends on them.</dd></div><div><dt>Boundary</dt><dd>A rule about which package may use which.</dd></div><div><dt>Lockfile</dt><dd>The file with the exact versions of all dependencies.</dd></div><div><dt>CODEOWNERS</dt><dd>A file that says who must review which folders.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: One big kitchen instead of five small ones</h4><p>Five restaurants share one kitchen. A better sauce reaches everyone at once, and nobody cooks the same stock twice, because there is a shared fridge with labels. But without clear areas and rules, everybody stands in everybody's way.</p>
+    <ul><li><b>The big kitchen</b> The monorepo.</li><li><b>A better sauce for everyone</b> One change across all packages.</li><li><b>The fridge with labels</b> The remote cache.</li><li><b>'Soup before the main course'</b> The task graph.</li><li><b>Areas and rules</b> Boundaries and ownership.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> You change the <code>ui</code> package<small>change</small></div><div><b>2</b> The tool looks in the graph: who depends on it?<small>who is affected</small></div><div><b>3</b> It orders the tasks: first <code>ui</code>, then <code>web</code> and <code>admin</code><small>order</small></div><div><b>4</b> It calculates a key for each task and looks in the cache<small>cached?</small></div><div><b>5</b> It runs only what is new, at the same time where possible<small>run the rest</small></div></div>
+    <figcaption>The speed comes from doing less, not from doing it faster. Step 4 is where most of the time is saved.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Imagine a design system and three apps in four repositories. To rename a button property, you release the design system, update the version in three places, and make three pull requests. For a while, every app has another version. In a monorepo it is one change: the button and all three apps in one pull request, tested together. That is the main reason for a monorepo.</p><p>Workspaces make this work. The package manager links local packages, so <code>web</code> can import <code>@shop/ui</code> directly from the neighbouring folder. The problem is time. If each change builds and tests everything, CI takes an hour. Tools such as Turborepo and Nx know the graph. They run tasks in the right order and at the same time where possible, and they cache results. For each task they calculate a key from everything that can change the result: the files, the dependencies, the settings. If the key is known, they take the stored result. With a remote cache, your colleague's build from this morning is your cache.</p><p>The danger is the missing wall. In separate repositories you cannot simply import a file from another team. In a monorepo it is one line. After two years, everything depends on everything, and each small change affects all projects. So set rules early: apps may use packages, but not other apps. Packages export through a public entry, and a lint rule checks it. Every folder has an owner. A monorepo does not mean one big app, and it does not mean that everything is released together.</p><h3>Step 1: Check the reason</h3>
+      <p><b>What:</b> Do several projects share code and often change together? <b>Why:</b> If not, a monorepo brings cost without benefit.</p>
+      
+  
+  
+  
+  <h4>Monorepo or several repositories?</h4><div class="scroll" tabindex="0" role="region" aria-label="Monorepo or several repositories?"><table>
+  <thead><tr><td></td><th scope="col">Monorepo</th><th scope="col">Several repositories</th></tr></thead>
+  <tbody><tr><th scope="row">A change across packages</th><td>One pull request</td><td>Release, update and repeat</td></tr><tr><th scope="row">Shared tools and settings</th><td>Once</td><td>Copied and slowly different</td></tr><tr><th scope="row">Time in CI</th><td>Needs a graph and a cache</td><td>Small by itself</td></tr><tr><th scope="row">Access for single teams</th><td>Difficult: everyone sees everything</td><td>Simple</td></tr><tr><th scope="row">Independence</th><td>Needs rules</td><td>Natural</td></tr><tr><th scope="row">Finding code</th><td>One search</td><td>Many places</td></tr></tbody></table></div>
+  <p>Many companies use both: one monorepo for the web, and other repositories for the rest.</p><h3>Step 2: Set up workspaces</h3>
+      <p><b>What:</b> <code>apps/*</code> and <code>packages/*</code>, with pnpm, npm or Yarn. <b>Why:</b> Local packages are linked, and there is one lockfile.</p>
+      
+  
+  
+  
+  <h3>Step 3: Describe the tasks</h3>
+      <p><b>What:</b> Say which tasks need others, and which files they create. <b>Why:</b> The tool can order them and run them at the same time.</p>
+      
+  
+  
+  
+  <figure class="card stepper"><b>Workspace task graph and remote cache</b>
+  <div class="frame"><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 562 262" style="min-width:560px;max-width:646.3px" aria-hidden="true">
+    <defs><marker id="tip-0" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="402" y2="33" marker-end="url(#tip-0)"/><line x1="154" y1="131" x2="402" y2="131" marker-end="url(#tip-0)"/><line x1="79" y1="200" x2="79" y2="166" marker-end="url(#tip-0)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">packages/ui-kit</text></g><g class="box on"><rect x="4" y="200" width="150" height="58" rx="9"/><text x="79" y="234">packages/utils</text></g><g class="box on"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">apps/web-shop</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">apps/admin</text></g></svg></div><p><b>1 of 5.</b> One workspace root manages dependencies and links <code>packages/*</code> directly into <code>apps/*</code> without publishing to npm.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 562 262" style="min-width:560px;max-width:646.3px" aria-hidden="true">
+    <defs><marker id="tip-1" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="402" y2="33" marker-end="url(#tip-1)"/><line x1="154" y1="131" x2="402" y2="131" marker-end="url(#tip-1)"/><line x1="79" y1="200" x2="79" y2="166" marker-end="url(#tip-1)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">packages/ui-kit</text></g><g class="box on"><rect x="4" y="200" width="150" height="58" rx="9"/><text x="79" y="234">packages/utils</text></g><g class="box on"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">apps/web-shop</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">apps/admin</text></g></svg></div><p><b>2 of 5.</b> Declaring <code>dependsOn: [&quot;^build&quot;]</code> tells the runner to build dependencies (<code>utils</code> -&gt; <code>ui-kit</code>) before building apps that consume them.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 562 262" style="min-width:560px;max-width:646.3px" aria-hidden="true">
+    <defs><marker id="tip-2" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="79" y1="200" x2="79" y2="166" marker-end="url(#tip-2)"/><line x1="154" y1="131" x2="200" y2="229" marker-end="url(#tip-2)"/><line x1="154" y1="229" x2="200" y2="229" marker-end="url(#tip-2)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">packages/ui-kit</text></g><g class="box on"><rect x="4" y="200" width="150" height="58" rx="9"/><text x="79" y="234">packages/utils</text></g><g class="box on"><rect x="206" y="200" width="150" height="58" rx="9"/><text x="281" y="234">Remote cache (hash)</text></g></svg></div><p><b>3 of 5.</b> Before running a task, the tool hashes its inputs: source files, dependency hashes, lockfile and env vars listed in <code>env</code>.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 562 262" style="min-width:560px;max-width:646.3px" aria-hidden="true">
+    <defs><marker id="tip-3" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="402" y2="33" marker-end="url(#tip-3)"/><line x1="79" y1="200" x2="79" y2="166" marker-end="url(#tip-3)"/><line x1="154" y1="131" x2="200" y2="229" marker-end="url(#tip-3)"/><line x1="154" y1="229" x2="200" y2="229" marker-end="url(#tip-3)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">packages/ui-kit</text></g><g class="box"><rect x="4" y="200" width="150" height="58" rx="9"/><text x="79" y="234">packages/utils</text></g><g class="box on"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">apps/web-shop</text></g><g class="box on"><rect x="206" y="200" width="150" height="58" rx="9"/><text x="281" y="234">Remote cache (hash)</text></g></svg></div><p><b>4 of 5.</b> If a teammate or CI already built that exact hash, the tool downloads <code>dist/</code> from the remote cache in under a second — a cache hit.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 562 262" style="min-width:560px;max-width:646.3px" aria-hidden="true">
+    <defs><marker id="tip-4" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="402" y2="33" marker-end="url(#tip-4)"/><line x1="154" y1="131" x2="402" y2="131" marker-end="url(#tip-4)"/><line x1="79" y1="200" x2="79" y2="166" marker-end="url(#tip-4)"/><line x1="154" y1="131" x2="200" y2="229" marker-end="url(#tip-4)"/><line x1="154" y1="229" x2="200" y2="229" marker-end="url(#tip-4)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">packages/ui-kit</text></g><g class="box on"><rect x="4" y="200" width="150" height="58" rx="9"/><text x="79" y="234">packages/utils</text></g><g class="box on"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">apps/web-shop</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">apps/admin</text></g><g class="box"><rect x="206" y="200" width="150" height="58" rx="9"/><text x="281" y="234">Remote cache (hash)</text></g></svg></div><p><b>5 of 5.</b> Boundary lint rules enforce one-way arrows: apps may import packages, never the reverse, and two apps cannot import each other.</p></div>
+  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
+  <p class="sr" aria-live="polite"></p></figure><h3>Step 4: Turn on caching</h3>
+      <p><b>What:</b> First on your machine, then shared with CI. <b>Why:</b> Unchanged packages cost seconds instead of minutes.</p>
+      
+  
+  
+  
+  <h4>What belongs in the cache key?</h4><div class="scroll" tabindex="0" role="region" aria-label="What belongs in the cache key?"><table>
+  <thead><tr><th scope="col">Part</th><th scope="col">If it is missing</th></tr></thead>
+  <tbody><tr><th scope="row">Source files of the package</th><td>Old results after a change</td></tr><tr><th scope="row">Keys of the packages it uses</th><td><code>web</code> ignores a change in <code>ui</code></td></tr><tr><th scope="row">Environment variables that change the result</th><td>A test build with the production address, or the other way round</td></tr><tr><th scope="row">Versions of tools and the lockfile</th><td>Different results after an update</td></tr><tr><th scope="row">The task's settings</th><td>A changed command has no effect</td></tr></tbody></table></div>
+  <p>A wrong cache hit is worse than a slow build, because you release something that nobody built.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>How a key decides what must run again:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> hash = (s) =&gt; [...s].<span class="f">reduce</span>((h, c) =&gt; Math.<span class="f">imul</span>(h ^ c.<span class="f">charCodeAt</span>(<span class="n">0</span>), <span class="n">16777619</span>) &gt;&gt;&gt; <span class="n">0</span>, <span class="n">2166136261</span>).<span class="f">toString</span>(<span class="n">16</span>);
+<span class="k">const</span> uses = { ui: [], utils: [], web: [<span class="s">'ui'</span>, <span class="s">'utils'</span>], docs: [<span class="s">'ui'</span>], api: [<span class="s">'utils'</span>] };
+<span class="k">const</span> key = (name, src) =&gt; <span class="f">hash</span>(src[name] + uses[name].<span class="f">map</span>((d) =&gt; <span class="f">key</span>(d, src)).<span class="f">join</span>());
+<span class="k">const</span> before = { ui: <span class="s">'v1'</span>, utils: <span class="s">'v1'</span>, web: <span class="s">'v1'</span>, docs: <span class="s">'v1'</span>, api: <span class="s">'v1'</span> };
+<span class="k">const</span> after = { ...before, ui: <span class="s">'v2'</span> };
+<span class="k">for</span> (<span class="k">const</span> name <span class="k">of</span> Object.<span class="f">keys</span>(uses)) console.<span class="f">log</span>(name.<span class="f">padEnd</span>(<span class="n">5</span>), <span class="f">key</span>(name, before) === <span class="f">key</span>(name, after) ? <span class="s">'from cache'</span> : <span class="s">'run again'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">ui    run again
+utils from cache
+web   run again
+docs  run again
+api   from cache</pre><p>Only <code>ui</code> and the packages that use it run again. The key of <code>web</code> contains the key of <code>ui</code>.</p></div>
+  <h3>Step 5: Protect the boundaries</h3>
+      <p><b>What:</b> Public entries with <code>exports</code>, rules for imports, and CODEOWNERS. <b>Why:</b> Without rules the graph becomes a tangle, and the cache stops helping.</p>
+      
+  
+  
+  
+  <h3>Step 6: Run only what is affected</h3>
+      <p><b>What:</b> In pull requests, test the changed packages and those that depend on them. <b>Why:</b> The time depends on the size of the change and not of the repository.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Changes across packages in one step, shared tools, and one version of the truth.</p><p><b>What it does not:</b> It doesn't create good architecture. It makes both good and bad structure easier to spread.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Looking after the graph</h3><p>Once you're comfortable with the tools, look after the graph: show it regularly, and watch for packages that everything depends on. Each change there runs everything.</p><h3>A safe remote cache</h3><p>Protect the remote cache. Only trusted CI jobs should write to it, because a bad result would be used by everyone.</p><h3>Versions and publishing</h3><p>Plan versions: inside the repository all use the newest code. For packages that you publish, use a tool such as Changesets.</p><h3>Draw your graph</h3><ul><li><b>Boxes.</b> One for each app and package.</li><li><b>Arrows.</b> From the user to the thing it uses.</li><li><b>Look.</b> For circles, for apps that use apps, and for one box that everyone points to.</li></ul><h3>A team for the platform</h3><p>Give someone the job. A monorepo with a hundred developers needs a team that owns tools, CI time and updates.</p>
+  <h4>Problems in large monorepos</h4><div class="scroll" tabindex="0" role="region" aria-label="Problems in large monorepos"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Every change runs everything</th><td>A huge <code>shared</code> package</td><td>Split it by topic</td></tr><tr><th scope="row">It works locally but not in the Docker image</th><td>A dependency is used but not listed</td><td>pnpm's strict linking, and a lint rule</td></tr><tr><th scope="row">Two copies of React</th><td>Packages list different versions</td><td>Peer dependencies and one version for all</td></tr><tr><th scope="row">The cache never hits</th><td>Output contains the time, or the key contains changing variables</td><td>Make builds repeatable, and limit the variables</td></tr><tr><th scope="row">An update takes months</th><td>All apps must move together</td><td>Automatic code changes, in small steps</td></tr></tbody></table></div>
+  <p>The first row is the most common. 'shared', 'common' and 'utils' attract everything.</p>
+  <h3>Edge cases you may be asked about</h3><details class="edge"><summary>A build reads <code>process.env.API_URL</code>, and the remote cache serves a staging bundle in production. Why?</summary><p>The build tool only hashes environment variables you explicitly declare (for example <code>env: [&quot;API_URL&quot;]</code> in <code>turbo.json</code>). An undeclared env var change produces the same hash and returns a stale artifact.</p></details><details class="edge"><summary>What breaks when every developer shares a writable remote cache key?</summary><p>A poisoned cache entry from an untrusted branch or local machine could affect CI builds. Let only CI write to the shared cache (or separate keys per branch/trust level), while developer machines pull read-only.</p></details><details class="edge"><summary>How do you stop <code>packages/ui-kit</code> from importing <code>apps/web-shop/cart</code>?</summary><p>Enforce module boundaries with ESLint rules (<code>no-restricted-imports</code>, <code>import/no-internal-modules</code>, or Nx's <code>@nx/enforce-module-boundaries</code> tag matrix) and fail CI on violations. Conventions alone erode within weeks.</p></details><details class="edge"><summary>Does a monorepo automatically mean faster CI?</summary><p>No! Without affected-only selection, task caching and clean boundaries, a monorepo is <em>slower</em> than separate repos because every commit triggers everything.</p></details><details class="edge"><summary>Should <code>CODEOWNERS</code> still exist in a monorepo?</summary><p>Yes. Assign folder ownership (<code>packages/ui-kit/ @design-systems</code>, <code>apps/web-shop/ @checkout</code>) so teams keep review control without blocking unrelated PRs.</p></details>
+  <h3>Useful rules for boundaries</h3><ul><li><b>Apps use packages.</b> Never the other way round, and never another app.</li><li><b>Public entry only.</b> <code>@shop/ui</code>, not <code>@shop/ui/src/internal/button</code>.</li><li><b>Layers.</b> Features may use <code>ui</code> and <code>utils</code>, but <code>ui</code> knows nothing about features.</li></ul>
+  <h3>What to measure</h3><ul><li>CI time for a typical pull request (p50 and p95).</li><li>Cache hit rate.</li><li>Average number of affected packages for each change.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> uses = { web: [<span class="s">'ui'</span>, <span class="s">'cart'</span>], cart: [<span class="s">'ui'</span>, <span class="s">'user'</span>], user: [<span class="s">'cart'</span>], ui: [] };
+<span class="k">function</span> <span class="f">circle</span>(name, path = []) {
+  <span class="k">if</span> (path.<span class="f">includes</span>(name)) <span class="k">return</span> [...path.<span class="f">slice</span>(path.<span class="f">indexOf</span>(name)), name].<span class="f">join</span>(<span class="s">' -&gt; '</span>);
+  <span class="k">for</span> (<span class="k">const</span> d <span class="k">of</span> uses[name]) { <span class="k">const</span> c = <span class="f">circle</span>(d, [...path, name]); <span class="k">if</span> (c) <span class="k">return</span> c; }
+  <span class="k">return</span> <span class="n">null</span>;
+}
+console.<span class="f">log</span>(<span class="f">circle</span>(<span class="s">'web'</span>));</code></pre></div><p><b>You should see:</b> <code>cart -&gt; user -&gt; cart</code>. Circles break the order of tasks. Move the shared part into a third package.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer gives the reason (changes across packages), explains graph and cache key, warns about the missing walls, limits CI to affected packages, and names who looks after it.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://turborepo.com/docs/crafting-your-repository/caching" target="_blank" rel="noopener noreferrer">Turborepo: Caching</a></li><li><a href="https://pnpm.io/workspaces" target="_blank" rel="noopener noreferrer">pnpm: Workspaces</a></li><li><a href="https://nx.dev/docs/features/enforce-module-boundaries" target="_blank" rel="noopener noreferrer">Nx: Enforce module boundaries</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Let a tool protect the boundaries:</p><div class="block code"><div class="codebar"><span>JSON</span><span class="what">1 of 4: Workspaces, a public entry and a task graph</span><button data-copy>Copy</button></div><pre tabindex="0"><code># The structure
+shop/
+  apps/web/            # Next.js shop
+  apps/admin/          # internal tool
+  packages/ui/         # shared components
+  packages/config/     # shared settings for TypeScript and ESLint
+  pnpm-workspace.yaml  turbo.json  package.json
+
+# pnpm-workspace.yaml
+packages: [<span class="s">&quot;apps/*&quot;</span>, <span class="s">&quot;packages/*&quot;</span>]
+
+<span class="c">// apps/web/package.json: use the neighbouring package</span>
+{
+  <span class="a">&quot;name&quot;</span>: <span class="s">&quot;@shop/web&quot;</span>,
+  <span class="a">&quot;scripts&quot;</span>: { <span class="a">&quot;build&quot;</span>: <span class="s">&quot;next build&quot;</span>, <span class="a">&quot;test&quot;</span>: <span class="s">&quot;vitest run&quot;</span>, <span class="a">&quot;lint&quot;</span>: <span class="s">&quot;eslint .&quot;</span> },
+  <span class="a">&quot;dependencies&quot;</span>: { <span class="a">&quot;@shop/ui&quot;</span>: <span class="s">&quot;workspace:*&quot;</span>, <span class="a">&quot;next&quot;</span>: <span class="s">&quot;^16.0.0&quot;</span> }
+}
+
+<span class="c">// packages/ui/package.json: a clear public door</span>
+{
+  <span class="a">&quot;name&quot;</span>: <span class="s">&quot;@shop/ui&quot;</span>,
+  <span class="a">&quot;type&quot;</span>: <span class="s">&quot;module&quot;</span>,
+  <span class="a">&quot;exports&quot;</span>: { <span class="a">&quot;.&quot;</span>: <span class="s">&quot;./dist/index.js&quot;</span>, <span class="a">&quot;./styles.css&quot;</span>: <span class="s">&quot;./dist/styles.css&quot;</span> },
+  <span class="a">&quot;sideEffects&quot;</span>: [<span class="s">&quot;*.css&quot;</span>],
+  <span class="a">&quot;scripts&quot;</span>: { <span class="a">&quot;build&quot;</span>: <span class="s">&quot;tsup src/index.ts --format esm --dts&quot;</span> },
+  <span class="a">&quot;peerDependencies&quot;</span>: { <span class="a">&quot;react&quot;</span>: <span class="s">&quot;^19.0.0&quot;</span> }
+}
+
+<span class="c">// turbo.json: which task needs what, and what it creates</span>
+{
+  <span class="a">&quot;globalDependencies&quot;</span>: [<span class="s">&quot;tsconfig.base.json&quot;</span>],
+  <span class="a">&quot;tasks&quot;</span>: {
+    <span class="a">&quot;build&quot;</span>: {
+      <span class="a">&quot;dependsOn&quot;</span>: [<span class="s">&quot;^build&quot;</span>],                     <span class="c">// ^ = first the packages I use</span>
+      <span class="a">&quot;outputs&quot;</span>: [<span class="s">&quot;dist/**&quot;</span>, <span class="s">&quot;.next/**&quot;</span>, <span class="s">&quot;!.next/cache/**&quot;</span>],
+      <span class="a">&quot;env&quot;</span>: [<span class="s">&quot;NEXT_PUBLIC_API_URL&quot;</span>]               <span class="c">// changes the result, so part of the key</span>
+    },
+    <span class="a">&quot;test&quot;</span>: { <span class="a">&quot;dependsOn&quot;</span>: [<span class="s">&quot;^build&quot;</span>] },
+    <span class="a">&quot;lint&quot;</span>: {},
+    <span class="a">&quot;dev&quot;</span>: { <span class="a">&quot;cache&quot;</span>: <span class="n">false</span>, <span class="a">&quot;persistent&quot;</span>: <span class="n">true</span> }
+  }
+}
+
+# In CI for a pull request: only what changed, and what depends on it
+pnpm install --frozen-lockfile
+pnpm turbo run lint test build --affected</code></pre></div>
+    
+    <div class="notes"><p><code>apps</code> are things you release, and <code>packages</code> are things they share.</p><p><code>workspace:*</code> means: use the version in this repository. There is nothing to publish.</p><p><code>exports</code> opens only the public entry. Importing an internal file then fails.</p><p><code>^build</code> means that the packages you use are built first. <code>outputs</code> says what is stored in the cache.</p><p><code>env</code> adds a variable to the key. <code>--affected</code> limits the work to the changed part of the graph.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 4: A small check for forbidden imports</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> layer = { app: <span class="n">3</span>, feature: <span class="n">2</span>, ui: <span class="n">1</span>, utils: <span class="n">0</span> };
+<span class="k">const</span> imports = [
+  [<span class="s">'app/web'</span>, <span class="s">'feature/cart'</span>],
+  [<span class="s">'feature/cart'</span>, <span class="s">'ui/button'</span>],
+  [<span class="s">'ui/button'</span>, <span class="s">'feature/cart'</span>],     <span class="c">// the wrong direction</span>
+  [<span class="s">'app/web'</span>, <span class="s">'app/admin'</span>],          <span class="c">// an app uses another app</span>
+];
+<span class="k">const</span> <span class="k">type</span> = (p) =&gt; p.<span class="f">split</span>(<span class="s">'/'</span>)[<span class="n">0</span>];
+<span class="k">for</span> (<span class="k">const</span> [<span class="k">from</span>, to] <span class="k">of</span> imports) {
+  <span class="k">const</span> ok = layer[<span class="k">type</span>(<span class="k">from</span>)] &gt; layer[<span class="k">type</span>(to)];
+  <span class="k">if</span> (!ok) console.<span class="f">log</span>(<span class="s">'not allowed:'</span>, <span class="k">from</span>, <span class="s">'-&gt;'</span>, to);
+}</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>not allowed: ui/button -&gt; feature/cart
+not allowed: app/web -&gt; app/admin</samp></pre>
+    <div class="notes"><p>Real projects use an ESLint rule, such as the Nx module boundaries rule, or dependency-cruiser.</p></div><div class="block code"><div class="codebar"><span>JSON</span><span class="what">3 of 4: production turbo.json with safe env inputs and task dependencies</span><button data-copy>Copy</button></div><pre tabindex="0"><code>{
+  <span class="a">&quot;$schema&quot;</span>: <span class="s">&quot;https://turbo.build/schema.json&quot;</span>,
+  <span class="a">&quot;tasks&quot;</span>: {
+    <span class="a">&quot;build&quot;</span>: {
+      <span class="a">&quot;dependsOn&quot;</span>: [<span class="s">&quot;^build&quot;</span>],
+      <span class="a">&quot;inputs&quot;</span>: [<span class="s">&quot;$TURBO_DEFAULT$&quot;</span>, <span class="s">&quot;.env*&quot;</span>],
+      <span class="a">&quot;env&quot;</span>: [<span class="s">&quot;VITE_API_URL&quot;</span>, <span class="s">&quot;NODE_ENV&quot;</span>],
+      <span class="a">&quot;outputs&quot;</span>: [<span class="s">&quot;dist/**&quot;</span>, <span class="s">&quot;.next/**&quot;</span>, <span class="s">&quot;!.next/cache/**&quot;</span>]
+    },
+    <span class="a">&quot;test&quot;</span>: {
+      <span class="a">&quot;dependsOn&quot;</span>: [<span class="s">&quot;^build&quot;</span>],
+      <span class="a">&quot;outputs&quot;</span>: [<span class="s">&quot;coverage/**&quot;</span>]
+    },
+    <span class="a">&quot;typecheck&quot;</span>: {
+      <span class="a">&quot;dependsOn&quot;</span>: [<span class="s">&quot;^build&quot;</span>]
+    },
+    <span class="a">&quot;lint&quot;</span>: {}
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p>The <code>^</code> in <code>^build</code> means 'run <code>build</code> in my dependencies first', not just in the current package.</p><p>Excluding <code>.next/cache/**</code> avoids uploading gigabytes of internal compiler cache into the remote artifact store.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">4 of 4: boundary rule checker (runnable example)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> RULES = {
+  app: [<span class="s">'ui'</span>, <span class="s">'util'</span>],
+  ui: [<span class="s">'util'</span>],
+  util: [],
+};
+
+<span class="k">function</span> <span class="f">checkImports</span>(edges) {
+  <span class="k">const</span> violations = [];
+  <span class="k">for</span> (<span class="k">const</span> [<span class="k">from</span>, to] <span class="k">of</span> edges) {
+    <span class="k">const</span> allowed = RULES[<span class="k">from</span>.layer] || [];
+    <span class="k">if</span> (!allowed.<span class="f">includes</span>(to.layer)) {
+      violations.<span class="f">push</span>(<span class="k">from</span>.name + <span class="s">' ('</span> + <span class="k">from</span>.layer + <span class="s">') cannot import '</span> + to.name + <span class="s">' ('</span> + to.layer + <span class="s">')'</span>);
+    }
+  }
+  <span class="k">return</span> violations;
+}
+
+<span class="k">const</span> edges = [
+  [{ name: <span class="s">'web-shop'</span>, layer: <span class="s">'app'</span> }, { name: <span class="s">'ui-kit'</span>, layer: <span class="s">'ui'</span> }],
+  [{ name: <span class="s">'ui-kit'</span>, layer: <span class="s">'ui'</span> }, { name: <span class="s">'web-shop'</span>, layer: <span class="s">'app'</span> }],
+  [{ name: <span class="s">'web-shop'</span>, layer: <span class="s">'app'</span> }, { name: <span class="s">'admin'</span>, layer: <span class="s">'app'</span> }],
+];
+console.<span class="f">log</span>(<span class="f">checkImports</span>(edges));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[
+  'ui-kit (ui) cannot import web-shop (app)',
+  'web-shop (app) cannot import admin (app)'
+]</samp></pre>
+    <div class="notes"><p>Only downward imports are allowed (<code>app -&gt; ui -&gt; util</code>). Sideways app-to-app imports and upward imports fail immediately.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/monorepos">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Wrong address</h4><p><b>Task:</b> A build for testing uses the production API address, although the variable is set correctly. The build took one second. What happened?</p>
+      <details><summary>Show a hint</summary><p>Where did the result come from?</p></details><details><summary>Show the answer</summary><p>It came from the cache. The variable is not part of the key. Add it to <code>env</code> in the task settings.</p></details></div><div class="exercise"><h4>Exercise 2: Everything runs</h4><p><b>Task:</b> Every small change runs the tests of all 30 packages. What do you look for?</p>
+      <details><summary>Show a hint</summary><p>What do they all use?</p></details><details><summary>Show the answer</summary><p>One package that everyone depends on, often <code>shared</code>. Split it by topic, so that a change reaches only its real users.</p></details></div><div class="exercise"><h4>Exercise 3: Give advice</h4><p><b>Task:</b> Two teams have nothing in common except the logo. Should they share a monorepo?</p>
+      <details><summary>Show a hint</summary><p>Do they change together?</p></details><details><summary>Show the answer</summary><p>Probably not. Publish the logo as a small package. A monorepo pays off when code is shared and changes together.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> A monorepo is a monolith.</p><p><b>Reality:</b> It describes where code is stored. Apps can still be released separately.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need special tools from the first day.</p><p><b>Reality:</b> Workspaces are enough for a few packages. Add a task tool when CI gets slow.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Everything must be released together.</p><p><b>Reality:</b> Each app can have its own schedule.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Caching is always safe.</p><p><b>Reality:</b> Only if the key contains everything that changes the result.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Sharing more code is always good.</p><p><b>Reality:</b> Shared code connects teams. Share what is stable and really the same.</p></div><h3>Mistakes to avoid</h3><ul><li>One large <code>shared</code> package.</li><li>Importing internal files of another package.</li><li>Forgetting environment variables in the cache key.</li><li>Letting every developer's machine write to the shared cache.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>A monorepo is one repository for several apps and packages. I'd choose it when they share code and often change together. Then one pull request can update the button and all apps that use it, tested together. Workspaces link the local packages. The challenge is time, so tools like Turborepo or Nx use the dependency graph. They run tasks in the right order, at the same time where possible, and cache results. The key for a task contains its files, the keys of the packages it uses, the settings and relevant environment variables. If nothing has changed, the result comes from the cache, even from a colleague's build. In pull requests we run only the affected packages. The risk is that the walls disappear. So apps may use packages but not each other, packages have one public entry, a lint rule checks the direction, and CODEOWNERS says who reviews. I'd avoid a big shared package, because then every change affects everything. And I'd say honestly that it needs someone to look after it. If teams share little, separate repositories are simpler.</p><p>Name one real cost. An answer with only advantages sounds inexperienced.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you move several repositories into one?</summary><p>One at a time, keeping the Git history, with CI running in both places until it works.</p></details><details><summary>How do you deploy only what has changed?</summary><p>Use the same graph: deploy apps that are affected, and keep their releases independent.</p></details><details><summary>What about very large repositories?</summary><p>Partial clones and sparse checkouts in Git, and tools such as Bazel for extreme sizes.</p></details><details><summary>How do you update a dependency everywhere?</summary><p>One version for all, for example with pnpm catalogs, and automatic code changes for large updates.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the main benefit of a monorepo?</summary><h4>Answer</h4><p>One change can cover several packages and is tested together.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>^build</code> mean in Turborepo?</summary><h4>Answer</h4><p>First build the packages that this one depends on.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does 'affected' mean?</summary><h4>Answer</h4><p>The changed packages and everything that depends on them.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What must be in the cache key?</summary><h4>Answer</h4><p>Everything that can change the result: files, dependencies, settings and environment variables.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why are circles in the graph bad?</summary><h4>Answer</h4><p>There is no valid order for the tasks, and the packages can't be separated.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you stop imports of internal files?</summary><h4>Answer</h4><p>With <code>exports</code> in <code>package.json</code> and a lint rule.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>For code that is shared and changes together.</li><li>Graph for the order, key for the cache.</li><li>Run only what is affected.</li><li>Rules, public entries and owners.</li><li>Avoid the big <code>shared</code> package.</li><li>A wrong cache hit is worse than a slow build.</li></ul><p><b>The one rule to remember:</b> Share one kitchen, but mark the areas on the floor.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../obs/bundlers.html">How bundlers work: module graphs, tree shaking, code splitting and reading a bundle report</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/shipping-safely.html">Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback</a> <span class="tag Hard">Hard</span></li><li><a href="../lld/solid-patterns.html">SOLID and the factory, strategy and adapter patterns in frontend code</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/monorepos">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../obs/bundlers.html"><small>Previous</small>How bundlers work: module graphs, tree shaking, code splitting and reading a bundle report</a><a class="next" href="../obs/shipping-safely.html"><small>Next</small>Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

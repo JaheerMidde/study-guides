@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Counter / Quantity Stepper (step, min, max) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/counter-quantity-stepper">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">counter-quantity-stepper</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">counter-quantity-stepper</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Counter / Quantity Stepper (step, min, max)</h1>
+  <p class="lede">You will be able to build a quantity stepper (minus button, number, plus button) in React that respects a step, a minimum and a maximum, lets users type a value, disables buttons at the limits, works with the keyboard and screen readers, and can be used controlled or uncontrolled.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a quantity stepper with min, max and step.</li><li>What happens if the user types 999 when the maximum is 10?</li><li>How do you make it accessible?</li><li>How would you let a parent control the value?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a warm-up machine-coding round. The interviewer watches how you plan: state first, then the clamping logic, then edge cases (typing, decimals, empty input), then accessibility. A small, correct, well-explained component beats a fancy one.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Stepper</dt><dd>A small control with minus and plus buttons around a number, common for cart quantities.</dd></div><div><dt>State</dt><dd>The current value the component remembers, stored with useState.</dd></div><div><dt>Clamp</dt><dd>Forcing a number into a range: below min becomes min, above max becomes max.</dd></div><div><dt>Step</dt><dd>How much each button press changes the value, such as 1 or 0.5.</dd></div><div><dt>Controlled component</dt><dd>The parent owns the value and passes <code>value</code> and <code>onChange</code>; the stepper just displays and reports changes.</dd></div><div><dt>Uncontrolled component</dt><dd>The stepper keeps its own state, starting from <code>defaultValue</code>.</dd></div><div><dt>Draft value</dt><dd>The text being typed, kept separately so the user can type freely before it is validated.</dd></div><div><dt>Commit</dt><dd>Turning the typed text into a valid number, usually on blur or Enter.</dd></div><div><dt>Disabled state</dt><dd>Buttons that cannot be pressed at the limits, shown greyed out and announced as disabled.</dd></div><div><dt>role=&quot;spinbutton&quot;</dt><dd>The ARIA role for a number you can step up and down; native <code>&lt;input type=&quot;number&quot;&gt;</code> already has it.</dd></div><div><dt>aria-label</dt><dd>A name for icon-only buttons, such as 'Decrease quantity'.</dd></div><div><dt>Floating point error</dt><dd>0.1 + 0.2 is 0.30000000000000004 in JavaScript, which matters for decimal steps.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A thermostat dial with stops</h4><p>Each click turns the temperature up or down by one step, but the dial physically stops at the lowest and highest settings. You can also type an exact number, and if you type something silly, it snaps back to the nearest allowed setting.</p>
+    <ul><li><b>Plus and minus</b> Clicks on the dial.</li><li><b>min and max</b> The dial's physical stops.</li><li><b>step</b> How far one click turns it.</li><li><b>Clamp on commit</b> Snapping a typed value back into range.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Store the value in state<small>state</small></div><div><b>2</b> Write a clamp(value, min, max) helper<small>clamp</small></div><div><b>3</b> Plus/minus: clamp(value ± step) and disable at limits<small>disable at limits</small></div><div><b>4</b> Typing: keep a draft, commit on blur or Enter<small>draft and commit</small></div><div><b>5</b> Accessibility: labels, keyboard arrows, announced value<small>accessible names</small></div></div>
+    <figcaption>Keep the number in state, change it by step with a clamp so it never leaves min to max, disable buttons at the limits, let users type into a draft that is validated on blur or Enter, and give buttons accessible names.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start by saying the plan out loud: the component needs a value, a way to change it by a step, and rules that keep it between min and max. That rule is one tiny helper, <code>clamp(n, min, max)</code>, which returns min if n is too small, max if too large, otherwise n. Every change goes through it, so the value can never become invalid.</p><p>The buttons call <code>setValue(v =&gt; clamp(v - step, min, max))</code> and <code>setValue(v =&gt; clamp(v + step, min, max))</code>. Using the updater form avoids stale values if clicks come quickly. Disable the minus button when the value equals min and the plus button at max, so users can see the limit. For typing, keep a separate draft string: users must be able to clear the field or type '1' on the way to '12' without it snapping back immediately. When the input loses focus or Enter is pressed, parse the draft; if it is not a number, revert; otherwise clamp and save.</p><p>Accessibility completes it. A native <code>&lt;input type=&quot;number&quot;&gt;</code> already has the spinbutton role and supports arrow keys, but you still label it ('Quantity') and give the icon buttons names like 'Decrease quantity'. For decimal steps, round the result to the step's precision to avoid floating point surprises. Finally, support both controlled use (<code>value</code> and <code>onChange</code> from a parent such as a cart) and uncontrolled use (<code>defaultValue</code>), which interviewers often ask about as a follow-up.</p><h3>Step 1: State and clamp</h3>
+      <p><b>What:</b> <code>const [value, setValue] = useState(defaultValue); const clamp = (n) =&gt; Math.min(max, Math.max(min, n));</code> <b>Why:</b> One helper used everywhere means one place where the rules live.</p>
+      
+  
+  
+  
+  <h3>Step 2: Buttons</h3>
+      <p><b>What:</b> <code>&lt;button aria-label=&quot;Decrease quantity&quot; disabled={value &lt;= min} onClick={() =&gt; setValue(v =&gt; clamp(v - step))}&gt;−&lt;/button&gt;</code> and the same for plus. <b>Why:</b> Updater functions keep rapid clicks correct.</p>
+      
+  
+  
+  
+  <h3>Step 3: Typing with a draft</h3>
+      <p><b>What:</b> Keep <code>draft</code> as a string synced from value. On change, update the draft only. On blur or Enter, <code>const n = Number(draft); if (Number.isNaN(n) || draft.trim() === '') setDraft(String(value)); else setValue(clamp(n));</code> <b>Why:</b> Users can type freely; validation happens when they finish.</p>
+      
+  
+  
+  
+  <h4>Edge cases to handle</h4><div class="scroll" tabindex="0" role="region" aria-label="Edge cases to handle"><table>
+  <thead><tr><th scope="col">Input</th><th scope="col">Behaviour</th></tr></thead>
+  <tbody><tr><th scope="row">Click minus at min</th><td>Button disabled; value stays min</td></tr><tr><th scope="row">Type 999 with max 10</th><td>On blur, clamps to 10</td></tr><tr><th scope="row">Clear the field and blur</th><td>Reverts to the last valid value</td></tr><tr><th scope="row">Type 'abc'</th><td>Reverts on blur</td></tr><tr><th scope="row">Step 0.1 from 0.2</th><td>Shows 0.3, not 0.30000000000000004</td></tr></tbody></table></div>
+  <p>Say these out loud in the interview; they show you think about real users.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The clamping and commit logic, testable without React:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> clamp = (n, min, max) =&gt; Math.<span class="f">min</span>(max, Math.<span class="f">max</span>(min, n));
+<span class="k">function</span> <span class="f">commit</span>(draft, current, min, max) {
+  <span class="k">const</span> n = <span class="f">Number</span>(draft);
+  <span class="k">if</span> (draft.<span class="f">trim</span>() === <span class="s">''</span> || Number.<span class="f">isNaN</span>(n)) <span class="k">return</span> current;
+  <span class="k">return</span> <span class="f">clamp</span>(n, min, max);
+}
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">'999'</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">''</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">'abc'</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">'7'</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">10
+3
+3
+7</pre><p>Out-of-range values clamp; empty or invalid text reverts to the current value.</p></div>
+  <h3>Step 4: Decimals</h3>
+      <p><b>What:</b> Round to the step's decimals: <code>const decimals = (String(step).split('.')[1] || '').length; const round = (n) =&gt; Number(n.toFixed(decimals));</code> <b>Why:</b> Avoids showing 0.30000000000000004.</p>
+      
+  
+  
+  
+  <h3>Step 5: Accessibility</h3>
+      <p><b>What:</b> Use a visible <code>&lt;label&gt;</code> for the input, <code>inputMode=&quot;numeric&quot;</code> for mobile keyboards, aria-labels on buttons, and keep <code>type=&quot;number&quot;</code> or add ArrowUp/ArrowDown handling. <b>Why:</b> Screen readers announce 'Quantity, 2, spin button'.</p>
+      
+  
+  
+  
+  <h3>Step 6: Controlled and uncontrolled</h3>
+      <p><b>What:</b> If a <code>value</code> prop is given, use it and call <code>onChange</code>; otherwise use internal state. A small <code>useControllableState</code> helper keeps this tidy. <b>Why:</b> Carts usually control the quantity; standalone demos do not need to.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A reliable stepper that never shows an invalid value, works for mouse, keyboard and screen reader users, and fits into forms and carts.</p><p><b>What it does not:</b> Clamping in the UI does not replace server validation; the server must still check quantities and stock.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A reusable useStepper hook</h3><p>Once you're comfortable with the basics, extract the logic into a hook (<code>useStepper({ min, max, step })</code>) so the same rules power different looks.</p><h3>Batching cart quantity updates</h3><p>Debounce or batch server updates for cart quantities, so rapid clicks send one request rather than ten.</p><h3>Long-press acceleration done safely</h3><p>Support long-press acceleration on touch devices only if needed, and make sure it stops reliably on pointer up or cancel.</p><h3>Build it in 15 minutes</h3><ul><li><b>5 min.</b> State, clamp and two buttons.</li><li><b>5 min.</b> Typing with draft and commit.</li><li><b>5 min.</b> Disabled states, labels, decimals.</li></ul><h3>Testing the pure helpers</h3><p>Write unit tests for the pure helpers (clamp, commit, round) and one interaction test for keyboard use.</p>
+  <h4>Stepper bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Stepper bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Value goes below min</th><td>No clamp on button handler</td><td>Clamp every change</td></tr><tr><th scope="row">Cannot clear the field to type</th><td>Validating on every keystroke</td><td>Draft string, commit on blur/Enter</td></tr><tr><th scope="row">Shows 0.30000000000000004</th><td>Floating point addition</td><td>Round to step decimals</td></tr><tr><th scope="row">Screen reader says 'button'</th><td>Icon buttons without names</td><td>aria-label on each button</td></tr><tr><th scope="row">Fast clicks lose increments</th><td>Using value instead of updater</td><td>setValue(v =&gt; ...)</td></tr></tbody></table></div>
+  <p>A clamp helper, a draft and labels solve almost everything.</p>
+  
+  <h3>Interview order</h3><ul><li><b>First.</b> Working buttons with clamp.</li><li><b>Then.</b> Typing, edge cases, accessibility, controlled mode.</li></ul>
+  <h3>What to measure</h3><ul><li>Unit tests for helpers; keyboard test with Tab and arrows.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> step = <span class="n">0.1</span>;
+<span class="k">const</span> decimals = (<span class="f">String</span>(step).<span class="f">split</span>(<span class="s">'.'</span>)[<span class="n">1</span>] || <span class="s">''</span>).length;
+console.<span class="f">log</span>(<span class="n">0.2</span> + step, <span class="s">'-&gt;'</span>, <span class="f">Number</span>((<span class="n">0.2</span> + step).<span class="f">toFixed</span>(decimals)));</code></pre></div><p><b>You should see:</b> <code>0.30000000000000004 -&gt; 0.3</code>. Rounding to the step's precision hides floating point noise.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer plans state and a clamp helper first, uses updater functions, disables at limits, separates draft text from the committed value, rounds decimals, labels everything, and supports controlled and uncontrolled use.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/useState" target="_blank" rel="noopener noreferrer">React Docs: useState</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/number" target="_blank" rel="noopener noreferrer">MDN: &lt;input type=&quot;number&quot;&gt;</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/" target="_blank" rel="noopener noreferrer">W3C WAI: Spinbutton Pattern</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The core logic as pure functions you can test:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accessible quantity stepper with clamp, draft input and controlled mode</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useId, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">QuantityStepper</span>({ min = <span class="n">1</span>, max = <span class="n">10</span>, step = <span class="n">1</span>, defaultValue = min, value: controlled, onChange, label = <span class="s">'Quantity'</span> }) {
+  <span class="k">const</span> isControlled = controlled !== <span class="n">undefined</span>;
+  <span class="k">const</span> [internal, setInternal] = <span class="f">useState</span>(defaultValue);
+  <span class="k">const</span> value = isControlled ? controlled : internal;
+  <span class="k">const</span> [draft, setDraft] = <span class="f">useState</span>(<span class="f">String</span>(value));
+  <span class="k">const</span> id = <span class="f">useId</span>();
+
+  <span class="k">const</span> decimals = (<span class="f">String</span>(step).<span class="f">split</span>(<span class="s">'.'</span>)[<span class="n">1</span>] || <span class="s">''</span>).length;
+  <span class="k">const</span> clamp = (n) =&gt; Math.<span class="f">min</span>(max, Math.<span class="f">max</span>(min, <span class="f">Number</span>(n.<span class="f">toFixed</span>(decimals))));
+
+  <span class="k">function</span> <span class="f">update</span>(next) {
+    <span class="k">const</span> v = <span class="f">clamp</span>(next);
+    <span class="k">if</span> (!isControlled) <span class="f">setInternal</span>(v);
+    onChange?.(v);
+  }
+
+  <span class="f">useEffect</span>(() =&gt; { <span class="f">setDraft</span>(<span class="f">String</span>(value)); }, [value]);   <span class="c">// keep the text in sync</span>
+
+  <span class="k">function</span> <span class="f">commit</span>() {
+    <span class="k">const</span> n = <span class="f">Number</span>(draft);
+    <span class="k">if</span> (draft.<span class="f">trim</span>() === <span class="s">''</span> || Number.<span class="f">isNaN</span>(n)) <span class="f">setDraft</span>(<span class="f">String</span>(value)); <span class="c">// revert</span>
+    <span class="k">else</span> <span class="f">update</span>(n);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;stepper&quot;</span>&gt;
+      <span class="t">&lt;label</span> <span class="a">htmlFor</span>={id}&gt;{label}<span class="t">&lt;/label</span>&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>={<span class="s">`Decrease ${label.toLowerCase()}`</span>}
+        <span class="a">disabled</span>={value &lt;= min} <span class="a">onClick</span>={() =&gt; <span class="f">update</span>(value - step)}&gt;−<span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;input</span> <span class="a">id</span>={id} <span class="a">type</span>=<span class="s">&quot;number&quot;</span> <span class="a">inputMode</span>=<span class="s">&quot;decimal&quot;</span> <span class="a">min</span>={min} <span class="a">max</span>={max} <span class="a">step</span>={step}
+        <span class="a">value</span>={draft}
+        <span class="a">onChange</span>={(e) =&gt; <span class="f">setDraft</span>(e.target.value)}
+        <span class="a">onBlur</span>={commit}
+        <span class="a">onKeyDown</span>={(e) =&gt; { <span class="k">if</span> (e.key === <span class="s">'Enter'</span>) <span class="f">commit</span>(); }} /&gt;
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>={<span class="s">`Increase ${label.toLowerCase()}`</span>}
+        <span class="a">disabled</span>={value &gt;= max} <span class="a">onClick</span>={() =&gt; <span class="f">update</span>(value + step)}&gt;+<span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">// Controlled use in a cart</span>
+<span class="c">// &lt;QuantityStepper value={item.qty} onChange={(q) =&gt; setQty(item.id, q)} max={item.stock} /&gt;</span></code></pre></div>
+    
+    <div class="notes"><p>The component works controlled (value and onChange props) or uncontrolled (internal state from defaultValue).</p><p><code>clamp</code> keeps every value within min and max and rounds to the step's decimals.</p><p><code>update</code> is the single place values change; it clamps, stores (if uncontrolled) and notifies the parent.</p><p>The input shows a draft string so users can type freely; <code>commit</code> validates on blur or Enter and reverts invalid text.</p><p>Buttons are disabled at the limits and have accessible names; the label is linked to the input with useId.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Clamp and commit</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> clamp = (n, min, max) =&gt; Math.<span class="f">min</span>(max, Math.<span class="f">max</span>(min, n));
+<span class="k">function</span> <span class="f">commit</span>(draft, current, min, max) {
+  <span class="k">const</span> n = <span class="f">Number</span>(draft);
+  <span class="k">if</span> (draft.<span class="f">trim</span>() === <span class="s">''</span> || Number.<span class="f">isNaN</span>(n)) <span class="k">return</span> current; <span class="c">// revert invalid text</span>
+  <span class="k">return</span> <span class="f">clamp</span>(n, min, max);
+}
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">'999'</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">''</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">'abc'</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="f">commit</span>(<span class="s">'7'</span>, <span class="n">3</span>, <span class="n">1</span>, <span class="n">10</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>10
+3
+3
+7</samp></pre>
+    <div class="notes"><p>Testing helpers like these is quicker than testing through the UI.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/counter-quantity-stepper">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Typing out of range</h4><p><b>Task:</b> The user types 50 when max is 10 and tabs away. What should happen?</p>
+      <details><summary>Show a hint</summary><p>When do you validate?</p></details><details><summary>Show the answer</summary><p>On blur the draft is committed: 50 is clamped to 10.</p></details></div><div class="exercise"><h4>Exercise 2: Why a draft?</h4><p><b>Task:</b> Why not validate on every keystroke?</p>
+      <details><summary>Show a hint</summary><p>Think about typing 12 when min is 5.</p></details><details><summary>Show the answer</summary><p>Typing '1' first would snap to 5 before the user types '2'. A draft lets them finish typing.</p></details></div><div class="exercise"><h4>Exercise 3: Controlled stepper</h4><p><b>Task:</b> How does a cart control the quantity while the stepper handles the UI?</p>
+      <details><summary>Show a hint</summary><p>Props.</p></details><details><summary>Show the answer</summary><p>Pass value={qty} and onChange={setQty}; the stepper calls onChange with clamped values and does not keep its own state.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> type=&quot;number&quot; enforces min and max.</p><p><b>Reality:</b> Users can still type outside the range; clamp on commit.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Disabling buttons is enough validation.</p><p><b>Reality:</b> Typed values and the server still need checks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Floating point steps just work.</p><p><b>Reality:</b> 0.1 steps need rounding to avoid long decimals.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Icon buttons are self-explanatory.</p><p><b>Reality:</b> Screen readers need aria-labels.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using value directly in handlers is fine.</p><p><b>Reality:</b> Updater functions avoid stale values on rapid clicks.</p></div><h3>Mistakes to avoid</h3><ul><li>No clamping on button clicks.</li><li>Validating on every keystroke.</li><li>Unlabelled minus/plus buttons.</li><li>Ignoring decimal rounding.</li><li>Mixing controlled and uncontrolled state incorrectly.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I'd start with state for the value and a clamp helper that keeps any number between min and max, and route every change through one update function. The minus and plus buttons call update with value minus or plus step, and are disabled at the limits. For typing I keep a separate draft string so users can clear the field or type multi-digit numbers, and commit on blur or Enter: empty or non-numeric text reverts, otherwise the number is clamped. For decimal steps I round to the step's precision to avoid floating point noise. Accessibility: a visible label linked to the input, aria-labels like 'Decrease quantity' on the buttons, and the native number input's spinbutton role and arrow keys. Finally I support controlled use with value and onChange, for carts, and uncontrolled use with defaultValue, and the server still validates the quantity.</p><p>Close with: one clamp, one update path, a draft for typing, and labels.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you handle long-press to repeat?</summary><p>Start an interval on pointerdown, clear it on pointerup, pointercancel and pointerleave.</p></details><details><summary>Why useId?</summary><p>It generates a stable, unique id to link the label and input, even when several steppers are on the page.</p></details><details><summary>How do you prevent too many cart API calls?</summary><p>Debounce the onChange that triggers the request, or send updates in batches.</p></details><details><summary>Why not role=&quot;spinbutton&quot; on a div?</summary><p>The native input already has the role and keyboard support; custom roles need everything reimplemented.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does clamp do?</summary><h4>Answer</h4><p>Keeps a number within min and max.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why use setValue(v =&gt; v + step)?</summary><h4>Answer</h4><p>So rapid updates always use the latest value.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> When should a typed value be validated?</summary><h4>Answer</h4><p>On commit: blur or Enter.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you avoid 0.30000000000000004?</summary><h4>Answer</h4><p>Round to the step's number of decimals.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What makes a component controlled?</summary><h4>Answer</h4><p>The parent passes value and onChange.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should the minus button do at min?</summary><h4>Answer</h4><p>Be disabled.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>State plus a clamp helper; every change goes through it.</li><li>Disable buttons at limits; use updater functions.</li><li>Draft text for typing, commit on blur or Enter.</li><li>Label input and buttons; support controlled and uncontrolled.</li><li>Round decimal steps.</li><li>Server validates too.</li></ul><p><b>The one rule to remember:</b> One clamp, one update path, type freely, commit carefully.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/toggle-switch.html">Toggle Switch</a> <span class="tag Easy">Easy</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/counter-quantity-stepper">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/accessible-modal-dialog-element.html"><small>Previous</small>Accessible modal: &lt;dialog&gt;, inert, focus trap and focus return</a><a class="next" href="../machine/toggle-switch.html"><small>Next</small>Toggle Switch</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

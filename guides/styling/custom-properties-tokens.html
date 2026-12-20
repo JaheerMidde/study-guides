@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>CSS custom properties, @property and design tokens · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/custom-properties-tokens">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/styling">Modern CSS &amp; Styling</a></li><li aria-current="page">custom-properties-tokens</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">custom-properties-tokens</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/css-variables">css variables</a><a class="tag chip concept-chip" href="../../index.html#/tag/design-tokens">design tokens</a><a class="tag chip concept-chip" href="../../index.html#/tag/theming">theming</a></p>
+  <h1>CSS custom properties, @property and design tokens</h1>
+  <p class="lede">You will be able to use CSS variables well, explain how they differ from Sass variables, describe what <code>@property</code> adds, and organise design tokens in layers so that a new theme changes a few lines and not every component.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How are CSS custom properties different from Sass variables?</li><li>What are design tokens, and how would you structure them?</li><li>What does <code>@property</code> do?</li><li>How would you add a second brand or a dark theme?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want to hear that custom properties live in the browser and follow the cascade. Then they look for structure: raw values, meanings, and components that use only meanings. <code>@property</code> is the extra point.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Custom property</dt><dd>A CSS property you name yourself, starting with two dashes: <code>--space: 8px</code>.</dd></div><div><dt>var()</dt><dd>Reads a custom property: <code>padding: var(--space)</code>. It can have a fallback value.</dd></div><div><dt>Cascade</dt><dd>The rules that decide which CSS value wins.</dd></div><div><dt>Inheritance</dt><dd>Children receive the value from their parent, unless they set their own.</dd></div><div><dt>Sass variable</dt><dd>A variable that is replaced with its value when the CSS is built. The browser never sees it.</dd></div><div><dt>Design token</dt><dd>A design decision with a name, such as 'the colour of danger text'.</dd></div><div><dt>Primitive token</dt><dd>A raw value with a plain name: <code>--blue-600</code>.</dd></div><div><dt>Semantic token</dt><dd>A name that says what it is for: <code>--color-action</code>.</dd></div><div><dt>Component token</dt><dd>A value for one component: <code>--button-bg</code>.</dd></div><div><dt>@property</dt><dd>Registers a custom property with a type, a starting value and whether it is inherited.</dd></div><div><dt>Theme</dt><dd>A set of values for the same token names.</dd></div><div><dt>Invalid at computed-value time</dt><dd>The variable exists, but its value makes no sense for the property. The browser then uses the inherited or initial value.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Paint names in a house</h4><p>The painter has tins labelled 'blue 600'. The plan of the house says 'front door: accent colour'. If the owner wants a green accent, you change one line in the plan. If the plan said 'blue 600' for every door, window and fence, you would have to check each one.</p>
+    <ul><li><b>Tins with numbers</b> Primitive tokens.</li><li><b>The plan: 'accent colour'</b> Semantic tokens.</li><li><b>The front door</b> A component.</li><li><b>Changing one line in the plan</b> A new theme.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Collect the raw values: colours, spaces, font sizes<small>raw values</small></div><div><b>2</b> Give meanings to them: action, surface, danger<small>meanings</small></div><div><b>3</b> Components use only the meanings<small>components</small></div><div><b>4</b> A theme gives the same meanings other values<small>themes</small></div><div><b>5</b> The browser updates everything at once<small>live in the browser</small></div></div>
+    <figcaption>Components depend on meanings, and meanings depend on raw values. A theme changes only the middle step.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A custom property is a variable that lives in the browser. You write <code>--space: 8px</code> and use it with <code>var(--space)</code>. A Sass variable disappears when the CSS is built, but a custom property is still there when the page runs. So it can be different in different parts of the page, change in a media query, and be set from JavaScript.</p><p>Custom properties follow the cascade and are inherited. If you set <code>--accent</code> on a card, everything inside that card uses it, and the rest of the page does not. This makes theming simple: a dark theme is one block that gives the same names new values. Components do not change at all.</p><p>Names are the difficult part. If a button uses <code>--blue-600</code>, a green brand makes that name a lie. So use layers. Primitive tokens hold raw values. Semantic tokens say what they are for, such as <code>--color-action</code>. Components use only semantic ones. Finally, <code>@property</code> gives a variable a type. The browser then knows that <code>--angle</code> is an angle, so it can animate it smoothly, and a wrong value falls back to a safe one.</p><h3>Step 1: Start with repeated values</h3>
+      <p><b>What:</b> Put colours, spaces and radii that appear many times into custom properties on <code>:root</code>. <b>Why:</b> You will see quickly how many almost equal greys you have.</p>
+      
+  
+  
+  
+  <h4>Custom properties and Sass variables</h4><div class="scroll" tabindex="0" role="region" aria-label="Custom properties and Sass variables"><table>
+  <thead><tr><td></td><th scope="col">Custom property</th><th scope="col">Sass variable</th></tr></thead>
+  <tbody><tr><th scope="row">Exists when the page runs</th><td>Yes</td><td>No, it is replaced in the build</td></tr><tr><th scope="row">Different in parts of the page</th><td>Yes, by inheritance</td><td>No</td></tr><tr><th scope="row">Can be changed by JavaScript</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Works in a media query condition</th><td>No</td><td>Yes</td></tr><tr><th scope="row">An unknown name</th><td>Uses the fallback or becomes invalid, silently</td><td>Build error</td></tr></tbody></table></div>
+  <p>They work well together: Sass for breakpoints, custom properties for themes.</p><h3>Step 2: Add the meaning layer</h3>
+      <p><b>What:</b> <code>--color-action: var(--blue-600)</code>, <code>--color-surface: white</code>. <b>Why:</b> The name stays true even when the colour changes.</p>
+      
+  
+  
+  
+  <h3>Step 3: Let components use meanings only</h3>
+      <p><b>What:</b> <code>background: var(--color-action)</code>. <b>Why:</b> A theme then never needs to touch a component.</p>
+      
+  
+  
+  
+  <h4>Three layers of tokens</h4><div class="scroll" tabindex="0" role="region" aria-label="Three layers of tokens"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Example</th><th scope="col">Who uses it</th></tr></thead>
+  <tbody><tr><th scope="row">Primitive</th><td><code>--blue-600: #2563eb</code></td><td>Only the semantic layer</td></tr><tr><th scope="row">Semantic</th><td><code>--color-action: var(--blue-600)</code></td><td>Components and themes</td></tr><tr><th scope="row">Component</th><td><code>--button-bg: var(--color-action)</code></td><td>One component, only if needed</td></tr></tbody></table></div>
+  <p>Begin with two layers. Add the third only when a component really needs its own control.</p><h3>Step 4: Write a theme</h3>
+      <p><b>What:</b> <code>[data-theme='dark'] { --color-surface: … }</code>. <b>Why:</b> One block changes the whole page, or only one part of it.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>How a theme finds its values, as a tiny program:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> resolve = (name, ...scopes) =&gt; {
+  <span class="k">for</span> (<span class="k">const</span> scope <span class="k">of</span> scopes) <span class="k">if</span> (name <span class="k">in</span> scope) {
+    <span class="k">const</span> ref = <span class="s">/^var\((.+)\)$/</span>.<span class="f">exec</span>(scope[name]);
+    <span class="k">return</span> ref ? <span class="f">resolve</span>(ref[<span class="n">1</span>], ...scopes) : scope[name];
+  }
+  <span class="k">return</span> <span class="s">'unset'</span>;
+};
+<span class="k">const</span> root = { <span class="s">'--blue-600'</span>: <span class="s">'#2563eb'</span>, <span class="s">'--blue-300'</span>: <span class="s">'#93c5fd'</span>, <span class="s">'--color-action'</span>: <span class="s">'var(--blue-600)'</span> };
+<span class="k">const</span> dark = { <span class="s">'--color-action'</span>: <span class="s">'var(--blue-300)'</span> };
+console.<span class="f">log</span>(<span class="s">'light:'</span>, <span class="f">resolve</span>(<span class="s">'--color-action'</span>, root));
+console.<span class="f">log</span>(<span class="s">'dark: '</span>, <span class="f">resolve</span>(<span class="s">'--color-action'</span>, dark, root));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">light: #2563eb
+dark:  #93c5fd</pre><p>The component asks for the same name both times. Only the nearest scope is different.</p></div>
+  <h3>Step 5: Register special ones with @property</h3>
+      <p><b>What:</b> Give a type to variables you animate or want to protect. <b>Why:</b> The browser treats an untyped variable as text and cannot animate it smoothly.</p>
+      
+  
+  
+  
+  <h3>Step 6: Keep one source</h3>
+      <p><b>What:</b> For several platforms, store tokens as JSON and generate CSS, iOS and Android files. <b>Why:</b> Designers and developers then share the same names.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Themes that change in one place, values that can change while the page runs, and a shared language with designers.</p><p><b>What it does not:</b> Custom properties don't work inside media query conditions: <code>@media (min-width: var(--bp))</code> is ignored. And tokens do not make a design consistent if people skip them.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Tokens as a public API</h3><p>Once you're comfortable with the layers, treat token names as a public API. Renaming one breaks other teams, so mark it as old first and remove it later.</p><h3>Keeping hard-coded values out</h3><p>Measure use: count hard-coded colours in the code, and add a lint rule such as Stylelint's <code>declaration-strict-value</code> plugin to stop new ones.</p><h3>The cost of changing a root variable</h3><p>Be careful when JavaScript changes a variable on <code>:root</code> very often. Every element that inherits it may need new styles. Set it on the smallest element possible, or register it with <code>inherits: false</code>.</p><h3>One source for design and code</h3><p>Agree with designers on one source, and generate the files for each platform from it.</p><h3>Put them in the right layer</h3><ul><li><b><code>--gray-900</code>.</b> Primitive.</li><li><b><code>--color-text-danger</code>.</b> Semantic.</li><li><b><code>--card-padding</code>.</b> Component.</li></ul>
+  <h4>Token problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Token problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The dark theme misses some text</th><td>Components use raw colours</td><td>Use semantic tokens only</td></tr><tr><th scope="row">A variable has no effect</th><td>Typo in the name, so it is invalid</td><td>A fallback, and a lint rule for unknown names</td></tr><tr><th scope="row">The gradient jumps instead of fading</th><td>Untyped variable</td><td><code>@property</code> with <code>&lt;angle&gt;</code> or <code>&lt;color&gt;</code></td></tr><tr><th scope="row">Scrolling feels slow</th><td>JavaScript changes a <code>:root</code> variable each frame</td><td>Set it on the element, with <code>inherits: false</code></td></tr><tr><th scope="row">300 tokens, and nobody knows which to use</th><td>A token for every value</td><td>Remove unused ones and document meanings</td></tr></tbody></table></div>
+  <p>Too many tokens are as confusing as none.</p>
+  
+  <h3>Details people ask about</h3><ul><li><b>Fallback.</b> <code>var(--gap, 1rem)</code> is used when the variable is not set.</li><li><b>Case.</b> Names are case-sensitive: <code>--Gap</code> and <code>--gap</code> are different.</li><li><b>Calculations.</b> <code>calc(var(--space) * 2)</code> works, because the browser does the maths.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of hard-coded colours left.</li><li>Components changed for a new theme. The goal is zero.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> css = <span class="s">'.a{color:#333}.b{color:var(--color-text)}.c{color:#333;background:#fff}'</span>;
+<span class="k">const</span> raw = css.<span class="f">match</span>(<span class="s">/#[0-9a-f]{3,8}\b/gi</span>) ?? [];
+console.<span class="f">log</span>(raw.length + <span class="s">' raw colours, '</span> + <span class="k">new</span> <span class="f">Set</span>(raw).size + <span class="s">' different'</span>);</code></pre></div><p><b>You should see:</b> <code>3 raw colours, 2 different</code>. A count like this, run in CI, shows whether the token system is really used.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains that variables live in the cascade, shows semantic names between raw values and components, adds <code>@property</code> with a reason, and treats token names as a contract.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties" target="_blank" rel="noopener noreferrer">MDN: Using CSS custom properties</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@property" target="_blank" rel="noopener noreferrer">MDN: @property</a></li><li><a href="https://www.designtokens.org/" target="_blank" rel="noopener noreferrer">Design Tokens Community Group</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Use a variable to send one value from JavaScript to CSS:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Tokens in layers, a dark theme and a typed property</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* 1. Primitive tokens: raw values */</span>
+<span class="t">:root</span> {
+  <span class="a">--blue-300</span>: <span class="n">#93c5fd</span>;
+  <span class="a">--blue-600</span>: <span class="n">#2563eb</span>;
+  <span class="a">--gray-50</span>:  <span class="n">#f9fafb</span>;
+  <span class="a">--gray-900</span>: <span class="n">#111827</span>;
+  <span class="a">--space-2</span>: <span class="n">0.5rem</span>;
+  <span class="a">--space-4</span>: <span class="n">1rem</span>;
+}
+
+<span class="c">/* 2. Semantic tokens: what they are for */</span>
+<span class="t">:root</span> {
+  <span class="a">--color-surface</span>: white;
+  <span class="a">--color-text</span>: <span class="f">var</span>(<span class="a">--gray-900</span>);
+  <span class="a">--color-action</span>: <span class="f">var</span>(<span class="a">--blue-600</span>);
+  <span class="a">--color-on-action</span>: white;
+}
+[data-theme=<span class="s">&quot;dark&quot;</span>] {
+  <span class="a">--color-surface</span>: <span class="f">var</span>(<span class="a">--gray-900</span>);
+  <span class="a">--color-text</span>: <span class="f">var</span>(<span class="a">--gray-50</span>);
+  <span class="a">--color-action</span>: <span class="f">var</span>(<span class="a">--blue-300</span>);
+  <span class="a">--color-on-action</span>: <span class="f">var</span>(<span class="a">--gray-900</span>);
+}
+
+<span class="c">/* 3. Components: only meanings */</span>
+<span class="t">.card</span> {
+  <span class="a">background</span>: <span class="f">var</span>(<span class="a">--color-surface</span>);
+  <span class="a">color</span>: <span class="f">var</span>(<span class="a">--color-text</span>);
+  <span class="a">padding</span>: <span class="f">var</span>(<span class="a">--card-padding</span>, <span class="f">var</span>(<span class="a">--space-4</span>));   <span class="c">/* can be changed from outside */</span>
+}
+<span class="t">.button</span> {
+  <span class="a">background</span>: <span class="f">var</span>(<span class="a">--color-action</span>);
+  <span class="a">color</span>: <span class="f">var</span>(<span class="a">--color-on-action</span>);
+  <span class="a">padding</span>: <span class="f">var</span>(<span class="a">--space-2</span>) <span class="f">var</span>(<span class="a">--space-4</span>);
+}
+
+<span class="c">/* 4. A typed property: the browser can animate it */</span>
+<span class="k">@property</span> <span class="a">--angle</span> {
+  <span class="a">syntax</span>: <span class="s">&quot;&lt;angle&gt;&quot;</span>;
+  <span class="a">inherits</span>: false;
+  <span class="a">initial-value</span>: <span class="n">0deg</span>;
+}
+<span class="t">.glow</span> {
+  <span class="a">background</span>: <span class="f">conic-gradient</span>(from <span class="f">var</span>(<span class="a">--angle</span>), <span class="f">var</span>(<span class="a">--blue-300</span>), <span class="f">var</span>(<span class="a">--blue-600</span>), <span class="f">var</span>(<span class="a">--blue-300</span>));
+  <span class="a">transition</span>: <span class="a">--angle</span> <span class="n">600ms</span>;
+}
+<span class="t">.glow</span>:hover { <span class="a">--angle</span>: <span class="n">180deg</span>; }</code></pre></div>
+    
+    <div class="notes"><p>The first block has only raw values. No component uses them directly.</p><p>The second gives them meanings. The dark theme repeats the same names with other values, including a matching text colour for the button.</p><p>The card offers <code>--card-padding</code> as an optional setting, with a default.</p><p><code>@property</code> tells the browser that <code>--angle</code> is an angle, so the gradient turns smoothly. Without it, the gradient would jump.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: JavaScript gives the number, CSS decides the look</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> bar = document.<span class="f">querySelector</span>(<span class="s">'.progress'</span>);
+bar.style.<span class="f">setProperty</span>(<span class="s">'--done'</span>, <span class="n">0.4</span>);
+
+<span class="c">// In CSS:</span>
+<span class="c">// .progress::before { transform: scaleX(var(--done, 0)); transform-origin: left; }</span>
+
+<span class="k">const</span> action = <span class="f">getComputedStyle</span>(bar).<span class="f">getPropertyValue</span>(<span class="s">'--color-action'</span>).<span class="f">trim</span>();</code></pre></div>
+    
+    <div class="notes"><p>JavaScript does not need to know about colours or sizes. It only says how much is done.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/custom-properties-tokens">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Find the problem</h4><p><b>Task:</b> <code>.button { background: var(--blue-600); }</code> and the new brand is green. What would you change?</p>
+      <details><summary>Show a hint</summary><p>What does the button want to say?</p></details><details><summary>Show the answer</summary><p>Use <code>--color-action</code> in the button, and let each brand set it. The name then stays true.</p></details></div><div class="exercise"><h4>Exercise 2: Why is it ignored?</h4><p><b>Task:</b> <code>@media (min-width: var(--tablet)) { … }</code> never applies. Why?</p>
+      <details><summary>Show a hint</summary><p>Where do variables live?</p></details><details><summary>Show the answer</summary><p>Custom properties belong to elements, and a media query has no element. Use a fixed value or a Sass variable.</p></details></div><div class="exercise"><h4>Exercise 3: Debug it</h4><p><b>Task:</b> <code>color: var(--colour-text)</code> shows the inherited colour and no error. What happened?</p>
+      <details><summary>Show a hint</summary><p>Check the spelling.</p></details><details><summary>Show the answer</summary><p>The name is wrong, so the value is invalid and <code>color</code> falls back to the inherited one. CSS gives no error, so a lint rule helps.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> CSS variables are the same as Sass variables.</p><p><b>Reality:</b> Sass values are fixed in the build. Custom properties can change while the page runs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Tokens are just variables.</p><p><b>Reality:</b> A token is a shared decision with a meaning. The variable is one way to deliver it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> More tokens mean a better system.</p><p><b>Reality:</b> A smaller set that people understand is used more.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An invalid variable falls back to the earlier rule.</p><p><b>Reality:</b> No. The browser has already dropped it, so you get the inherited or initial value.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Custom properties can't be animated.</p><p><b>Reality:</b> They can, smoothly, if you register their type with <code>@property</code>.</p></div><h3>Mistakes to avoid</h3><ul><li>Naming a token after its colour and using it in components.</li><li>Using variables in media query conditions.</li><li>Changing a <code>:root</code> variable on every mouse move.</li><li>Forgetting the text colour that belongs to a background.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>A custom property is a variable the browser knows. Sass variables are replaced in the build, but custom properties follow the cascade, so they can be different in one part of the page, change with a theme, or be set from JavaScript. I organise tokens in layers. Primitive tokens are raw values, like blue 600. Semantic tokens say what something is for, like color action. Components use only the semantic ones. Then a dark theme or a second brand is one block that gives the same names new values, and no component changes. @property adds a type, a starting value and control over inheritance. I use it when I want to animate a variable, because otherwise the browser treats it as text and jumps. I also keep names stable, because other teams depend on them, use a lint rule against hard-coded colours, and avoid changing root variables many times per second.</p><p>Show the three layers with one colour. It explains more than a definition.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you theme only one section?</summary><p>Put <code>data-theme='dark'</code> on that section. The variables are inherited inside it.</p></details><details><summary>How do you share tokens with a mobile app?</summary><p>Keep them as JSON and generate CSS, Swift and Kotlin files with a tool such as Style Dictionary.</p></details><details><summary>How do you rename a token safely?</summary><p>Add the new name, let the old one point to it, warn with a lint rule, and remove it later.</p></details><details><summary>Can a variable hold part of a value?</summary><p>Yes, such as a list for <code>transform</code> or numbers for a colour. Typed variables are easier to understand.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which token layer should components use?</summary><h4>Answer</h4><p>The semantic layer, which says what a value is for.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does <code>@property</code> add?</summary><h4>Answer</h4><p>A type, an initial value and control over inheritance. This makes smooth animation possible.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why can't a custom property be used in a media query condition?</summary><h4>Answer</h4><p>It belongs to an element, and the condition is checked without one.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does the second value in <code>var(--gap, 1rem)</code> do?</summary><h4>Answer</h4><p>It is the fallback if <code>--gap</code> is not set.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How does a dark theme work with tokens?</summary><h4>Answer</h4><p>The same semantic names get other values in one block.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is a primitive token?</summary><h4>Answer</h4><p>A raw value with a plain name, such as <code>--blue-600</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Custom properties live in the browser and follow the cascade.</li><li>Raw values → meanings → components.</li><li>A theme changes meanings, never components.</li><li><code>@property</code> gives a type, so it can animate.</li><li>Token names are a contract.</li><li>Set fast-changing variables on a small element.</li></ul><p><b>The one rule to remember:</b> Name what a value is for, and let the theme decide what it looks like.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../styling/container-queries.html">Media queries or container queries?</a> <span class="tag Medium">Medium</span></li><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../lld/component-api-design.html">Design a reusable component API: controlled and uncontrolled, compound and headless</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/custom-properties-tokens">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/react-rapid-fire.html"><small>Previous</small>React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)</a><a class="next" href="../styling/container-queries.html"><small>Next</small>Media queries or container queries?</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

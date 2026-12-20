@@ -5,7 +5,8 @@ registerGuide("core-web-vitals-lcp-inp-cls", {
   level: "Easy",
   title: "Core Web Vitals: what LCP, INP and CLS measure, and how to collect them",
   concepts: ["performance", "web-vitals", "rum", "browser"],
-  goal: "You will know **exactly what LCP, INP, and CLS measure**, their **Good / Needs Improvement / Poor thresholds**, the **#1 root cause and fix for each**, the difference between **lab data (Lighthouse)** and **field data (RUM / CrUX at p75)**, and how to collect them with the **`web-vitals`** library (remembering `visibilitychange` + `sendBeacon`!).",
+  goal: "You will know **exactly what LCP, INP, and CLS measure**, their **Good / Needs Improvement / Poor thresholds**, the **#1 root cause and fix for each**, the difference between **lab data (Lighthouse)** and **field data (RUM / CrUX at p75)**, and how to collect them with the **`web-vitals`** library (remembering `visibilitychange` + `sendBeacon`).",
+  verified: "2026-12-20",
   expects: "Must-know Easy frontend/React performance question (note: **INP replaced FID in March 2024**). Interviewers expect exact thresholds (`2.5s`, `200ms`, `0.1`), **p75 field measurement**, **why Lighthouse misses INP**, and real **`sendBeacon` + `web-vitals`** collection.",
   ask: [
     "What do LCP, INP, and CLS measure — and what are the 'Good' thresholds for each?",

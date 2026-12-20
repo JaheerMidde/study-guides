@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a small state store: observer, singleton and testability · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/state-store-design">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/lld">LLD &amp; Patterns</a></li><li aria-current="page">state-store-design</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">state-store-design</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/low-level-design">low-level design</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/observer-pattern">observer pattern</a><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a></p>
+  <h1>Design a small state store: observer, singleton and testability</h1>
+  <p class="lede">You will be able to design a tiny store like Zustand in about twenty lines: hold the state, tell subscribers when it changes, connect it to React safely, and avoid the problems that come with a single shared instance.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design a small state store.</li><li>How do components render only when their part changes?</li><li>How do you connect it to React?</li><li>Is a global store a good idea for tests and server rendering?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants a minimal API (<code>getState</code>, <code>setState</code>, <code>subscribe</code>), only useful notifications, selectors so components render less, <code>useSyncExternalStore</code> for React, and a clear answer about singletons, tests and server rendering.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Store</dt><dd>An object that holds state outside of components and announces changes.</dd></div><div><dt>Subscriber</dt><dd>A function that wants to know about changes.</dd></div><div><dt>Observer pattern</dt><dd>One object keeps a list of subscribers and notifies them.</dd></div><div><dt>Singleton</dt><dd>One shared instance for the whole program.</dd></div><div><dt>Factory function</dt><dd>A function that creates a new instance each time, such as <code>createStore()</code>.</dd></div><div><dt>Snapshot</dt><dd>The state at one moment. It must not be changed afterwards.</dd></div><div><dt>Selector</dt><dd>A function that picks the part of the state you need.</dd></div><div><dt>Partial update</dt><dd>Passing only the changed fields, which are merged into the state.</dd></div><div><dt>Updater function</dt><dd><code>setState(s =&gt; ({ count: s.count + 1 }))</code>: the new state depends on the latest one.</dd></div><div><dt>useSyncExternalStore</dt><dd>The React hook for reading from a store outside React.</dd></div><div><dt>Tearing</dt><dd>Two parts of the screen showing different versions of the same state.</dd></div><div><dt>Test isolation</dt><dd>One test cannot affect another.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A whiteboard in an office</h4><p>Everyone can read the whiteboard. Only one person writes on it, and after writing they ring a bell. People who care look up. If each team has its own board, they do not disturb each other. If the whole building shares one board, yesterday's notes confuse today's meeting.</p>
+    <ul><li><b>The whiteboard</b> The state.</li><li><b>Ringing the bell</b> Notifying subscribers.</li><li><b>Looking only at your line</b> A selector.</li><li><b>One board for the building</b> A singleton.</li><li><b>A clean board for each meeting</b> A new store for each test or request.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>createStore(initial)</code> keeps the state in a closure<small>hold</small></div><div><b>2</b> A component subscribes and reads its part<small>subscribe</small></div><div><b>3</b> <code>setState</code> creates a new state object<small>change</small></div><div><b>4</b> If something changed, every subscriber is told<small>notify</small></div><div><b>5</b> Each component compares its part and renders only if it is different<small>compare</small></div></div>
+    <figcaption>The store is simple: it holds, it changes, it tells. The decision to render belongs to each component, based on the part it selected.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A store needs only three abilities: give me the state, change the state, and tell me when it changes. That is the observer pattern with a value inside. Keep the state in a closure, so nobody can replace it from outside, and keep subscribers in a <code>Set</code>. When <code>setState</code> is called, build a new object. If nothing is different, do nothing. Otherwise save it and call every subscriber.</p><p>To avoid unnecessary renders, let each component choose its part with a selector, such as <code>useStore(store, s =&gt; s.count)</code>. React's <code>useSyncExternalStore</code> does the connection. It subscribes, reads a snapshot, compares it with the last one using <code>Object.is</code>, and renders only if it changed. It also prevents tearing, where one component shows the old value and another shows the new one during the same render. One rule follows from this: a selector must not create a new object each time, or React will see an endless change.</p><p>Then comes the design question: one store, or many? A module that exports a ready-made store is a singleton. It is convenient in the browser. But tests share it, so one test's data leaks into the next. On a server it is dangerous: all users share the same memory, and one visitor could see another's data. The solution is to export a factory, <code>createCartStore()</code>, and create one for each app, test or request. In React you can pass it through Context. You keep the comfort and lose the risk.</p><h3>Step 1: Agree on the API</h3>
+      <p><b>What:</b> <code>getState</code>, <code>setState(partial or function)</code>, <code>subscribe(fn)</code> returning unsubscribe. <b>Why:</b> Three functions are enough and easy to explain.</p>
+      
+  
+  
+  
+  <h3>Step 2: Keep the state private</h3>
+      <p><b>What:</b> Store it in a closure, and always create a new object. <b>Why:</b> Subscribers can compare references, and nobody can edit it by accident.</p>
+      
+  
+  
+  
+  <h3>Step 3: Skip empty updates</h3>
+      <p><b>What:</b> If no field changed (<code>Object.is</code>), return early. <b>Why:</b> No change, no work.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Skipping empty updates prevents useless work:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> changed = (state, partial) =&gt; Object.<span class="f">keys</span>(partial).<span class="f">some</span>((k) =&gt; !Object.<span class="f">is</span>(state[k], partial[k]));
+<span class="k">const</span> state = { count: <span class="n">1</span>, theme: <span class="s">'dark'</span> };
+console.<span class="f">log</span>(<span class="f">changed</span>(state, { theme: <span class="s">'dark'</span> }));
+console.<span class="f">log</span>(<span class="f">changed</span>(state, { theme: <span class="s">'light'</span> }));
+console.<span class="f">log</span>(<span class="f">changed</span>({ n: <span class="n">NaN</span> }, { n: <span class="n">NaN</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">false
+true
+false</pre><p><code>Object.is</code> also treats NaN as equal to itself, which <code>===</code> does not.</p></div>
+  <h3>Step 4: Notify a copy of the subscribers</h3>
+      <p><b>What:</b> <code>for (const fn of [...listeners]) fn()</code>. <b>Why:</b> Subscribers may unsubscribe while being notified.</p>
+      
+  
+  
+  
+  <h3>Step 5: Connect to React</h3>
+      <p><b>What:</b> <code>useSyncExternalStore(store.subscribe, () =&gt; selector(store.getState()))</code>. <b>Why:</b> It handles subscription, comparison and consistent rendering.</p>
+      
+  
+  
+  
+  <h3>Step 6: Export a factory</h3>
+      <p><b>What:</b> <code>createCartStore(initial)</code>, shared through Context when needed. <b>Why:</b> Fresh state for each test and each server request.</p>
+      
+  
+  
+  
+  <h4>Singleton or factory?</h4><div class="scroll" tabindex="0" role="region" aria-label="Singleton or factory?"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Shared singleton</th><th scope="col">Factory</th></tr></thead>
+  <tbody><tr><th scope="row">Browser-only app</th><td>Fine</td><td>Fine</td></tr><tr><th scope="row">Unit tests</th><td>Data leaks between tests, so you must reset it</td><td>A new store for each test</td></tr><tr><th scope="row">Server rendering</th><td>Users can share data: dangerous</td><td>A new store for each request</td></tr><tr><th scope="row">The same widget twice on a page</th><td>Both show the same state</td><td>Each has its own</td></tr></tbody></table></div>
+  <p>You can always create one shared store from a factory. The other direction is hard.</p><div class="card"><p><b>What this gives you:</b> Shared state in about twenty lines, with few renders and easy tests.</p><p><b>What it does not:</b> It has no DevTools, no async handling and no caching for server data. For a real product, use a small tested library unless you have a special reason.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Features as wrappers</h3><p>Once you're comfortable with the core, add features as wrappers around the store: logging, saving to storage, or undo. The core stays small.</p><h3>Small hooks as the public API</h3><p>Keep actions next to the state, and export small hooks such as <code>useCartCount()</code>, so components do not know the state's shape.</p><h3>Starting state from the server</h3><p>For server rendering, pass the starting state to the browser and create the store from it, so both sides show the same first screen.</p><h3>When to use a library</h3><p>Know when to stop: if you need DevTools, middleware and async handling, choose Zustand or Redux Toolkit instead of growing your own.</p><h3>Build it in fifteen minutes</h3><ul><li><b>Core.</b> getState, setState, subscribe.</li><li><b>React.</b> A <code>useStore</code> hook with a selector.</li><li><b>Test.</b> Two stores from the same factory do not affect each other.</li></ul>
+  <h4>Store problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Store problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">'getSnapshot should be cached' or an endless loop</th><td>The selector returns a new object</td><td>Select single values, or compare shallowly</td></tr><tr><th scope="row">Counter adds 1 instead of 2</th><td>Two updates used the same old value</td><td>Use the updater function</td></tr><tr><th scope="row">The screen does not update</th><td>The state object was edited</td><td>Create a new object</td></tr><tr><th scope="row">Tests pass alone and fail together</th><td>A shared singleton</td><td>Create a store for each test</td></tr><tr><th scope="row">One user sees another's data</th><td>A module-level store on the server</td><td>A store for each request</td></tr></tbody></table></div>
+  <p>The last one is a privacy problem, so mention it without being asked.</p>
+  
+  <h3>Questions to ask first</h3><ul><li><b>Who reads it?.</b> If it is one subtree, <code>useState</code> or Context may be enough.</li><li><b>Is it server data?.</b> Then a query cache is a better fit.</li></ul>
+  <h3>What to measure</h3><ul><li>Renders for each update in React Profiler.</li><li>Number of subscribers over time, to catch leaks.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> createCounter = () =&gt; { <span class="k">let</span> n = <span class="n">0</span>; <span class="k">return</span> { add: () =&gt; ++n }; };
+<span class="k">const</span> testOne = <span class="f">createCounter</span>(), testTwo = <span class="f">createCounter</span>();
+testOne.<span class="f">add</span>(); testOne.<span class="f">add</span>();
+console.<span class="f">log</span>(<span class="s">'second test starts at'</span>, testTwo.<span class="f">add</span>() - <span class="n">1</span>);</code></pre></div><p><b>You should see:</b> <code>second test starts at 0</code>. Each call to the factory gives a clean instance.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer offers three functions, immutable updates, early exit, a selector hook with <code>useSyncExternalStore</code>, and a factory instead of a singleton, with tests and server rendering as reasons.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/reference/react/useSyncExternalStore" target="_blank" rel="noopener noreferrer">React: useSyncExternalStore</a></li><li><a href="https://zustand.docs.pmnd.rs/learn/getting-started/introduction" target="_blank" rel="noopener noreferrer">Zustand: Introduction</a></li><li><a href="https://refactoring.guru/design-patterns/singleton" target="_blank" rel="noopener noreferrer">Refactoring Guru: Singleton pattern</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The core, tested without React:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: A small store, a React hook and a cart built on them</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createContext, useContext, useState, useSyncExternalStore } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">createStore</span>(initial) {
+  <span class="k">let</span> state = initial;                       <span class="c">// private, inside the closure</span>
+  <span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
+
+  <span class="k">return</span> {
+    getState: () =&gt; state,
+    <span class="f">setState</span>(update) {
+      <span class="k">const</span> partial = <span class="k">typeof</span> update === <span class="s">'function'</span> ? <span class="f">update</span>(state) : update;
+      <span class="k">const</span> changed = Object.<span class="f">keys</span>(partial).<span class="f">some</span>((k) =&gt; !Object.<span class="f">is</span>(state[k], partial[k]));
+      <span class="k">if</span> (!changed) <span class="k">return</span>;                  <span class="c">// nothing to tell</span>
+      state = { ...state, ...partial };      <span class="c">// always a new object</span>
+      <span class="k">for</span> (<span class="k">const</span> fn <span class="k">of</span> [...listeners]) <span class="f">fn</span>();
+    },
+    <span class="f">subscribe</span>(fn) {
+      listeners.<span class="f">add</span>(fn);
+      <span class="k">return</span> () =&gt; listeners.<span class="k">delete</span>(fn);
+    },
+  };
+}
+
+<span class="c">// Connect any store to React. The component renders only if its part changed.</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">useStore</span>(store, selector) {
+  <span class="k">const</span> read = () =&gt; <span class="f">selector</span>(store.<span class="f">getState</span>());
+  <span class="k">return</span> <span class="f">useSyncExternalStore</span>(store.subscribe, read, read);
+}
+
+<span class="c">// A feature store is a factory: new state for each app, test or request</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">createCartStore</span>(initial = { items: [], open: <span class="n">false</span> }) {
+  <span class="k">const</span> store = <span class="f">createStore</span>(initial);
+  <span class="k">return</span> {
+    ...store,
+    add: (item) =&gt; store.<span class="f">setState</span>((s) =&gt; ({ items: [...s.items, item] })),
+    toggle: () =&gt; store.<span class="f">setState</span>((s) =&gt; ({ open: !s.open })),
+  };
+}
+
+<span class="k">const</span> CartContext = <span class="f">createContext</span>(<span class="n">null</span>);
+<span class="k">export</span> <span class="k">function</span> <span class="f">CartProvider</span>({ initial, children }) {
+  <span class="k">const</span> [store] = <span class="f">useState</span>(() =&gt; <span class="f">createCartStore</span>(initial));   <span class="c">// created once</span>
+  <span class="k">return</span> &lt;CartContext.Provider <span class="a">value</span>={store}&gt;{children}<span class="t">&lt;/CartContext.Provider</span>&gt;;
+}
+<span class="k">export</span> <span class="k">const</span> useCart = (selector) =&gt; <span class="f">useStore</span>(<span class="f">useContext</span>(CartContext), selector);
+
+<span class="k">function</span> <span class="f">CartBadge</span>() {
+  <span class="k">const</span> count = <span class="f">useCart</span>((s) =&gt; s.items.length);   <span class="c">// ignores changes to 'open'</span>
+  <span class="k">return</span> &lt;span <span class="a">aria-label</span>={count + <span class="s">' items in cart'</span>}&gt;{count}<span class="t">&lt;/span</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>createStore</code> is the whole core: private state, a Set of listeners and three functions.</p><p><code>setState</code> accepts an object or a function, stops early if nothing changed, and creates a new object.</p><p><code>useStore</code> gives React a way to subscribe and read. The third argument is used on the server.</p><p><code>createCartStore</code> adds named actions, so components say <code>add(item)</code> and not <code>setState(...)</code>.</p><p><code>CartProvider</code> creates one store for each app, so tests and server requests are separate. <code>CartBadge</code> ignores changes to <code>open</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Who is told, and when?</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createStore</span>(state) {
+  <span class="k">const</span> listeners = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">return</span> {
+    getState: () =&gt; state,
+    <span class="f">setState</span>(u) {
+      <span class="k">const</span> p = <span class="k">typeof</span> u === <span class="s">'function'</span> ? <span class="f">u</span>(state) : u;
+      <span class="k">if</span> (!Object.<span class="f">keys</span>(p).<span class="f">some</span>((k) =&gt; !Object.<span class="f">is</span>(state[k], p[k]))) <span class="k">return</span>;
+      state = { ...state, ...p };
+      <span class="k">for</span> (<span class="k">const</span> fn <span class="k">of</span> [...listeners]) <span class="f">fn</span>();
+    },
+    <span class="f">subscribe</span>(fn) { listeners.<span class="f">add</span>(fn); <span class="k">return</span> () =&gt; listeners.<span class="k">delete</span>(fn); },
+  };
+}
+<span class="k">const</span> store = <span class="f">createStore</span>({ count: <span class="n">0</span>, theme: <span class="s">'light'</span> });
+<span class="k">let</span> calls = <span class="n">0</span>;
+<span class="k">const</span> stop = store.<span class="f">subscribe</span>(() =&gt; calls++);
+store.<span class="f">setState</span>({ theme: <span class="s">'light'</span> });              <span class="c">// no change</span>
+store.<span class="f">setState</span>((s) =&gt; ({ count: s.count + <span class="n">1</span> }));
+store.<span class="f">setState</span>((s) =&gt; ({ count: s.count + <span class="n">1</span> }));
+<span class="f">stop</span>();
+store.<span class="f">setState</span>({ count: <span class="n">99</span> });                   <span class="c">// nobody listens</span>
+console.<span class="f">log</span>(store.<span class="f">getState</span>(), <span class="s">'notified'</span>, calls, <span class="s">'times'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ count: 99, theme: 'light' } notified 2 times</samp></pre>
+    <div class="notes"><p>No notification for the empty update, and none after unsubscribing.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/state-store-design">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Lost update</h4><p><b>Task:</b> <code>setState({ count: getState().count + 1 })</code> is called by two async functions that both read the count earlier. What can happen?</p>
+      <details><summary>Show a hint</summary><p>When was the old value read?</p></details><details><summary>Show the answer</summary><p>Both may add to the same old value, so one update is lost. Use <code>setState(s =&gt; ({ count: s.count + 1 }))</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Endless rendering</h4><p><b>Task:</b> <code>useStore(store, s =&gt; ({ a: s.a, b: s.b }))</code> gives an error in React. Why?</p>
+      <details><summary>Show a hint</summary><p>Is it the same object?</p></details><details><summary>Show the answer</summary><p>The selector creates a new object on each read. Select <code>a</code> and <code>b</code> separately, or use a shallow comparison.</p></details></div><div class="exercise"><h4>Exercise 3: Test order</h4><p><b>Task:</b> Test B fails only when it runs after test A. What do you suspect?</p>
+      <details><summary>Show a hint</summary><p>What do they share?</p></details><details><summary>Show the answer</summary><p>A singleton store that still holds A's data. Create a new store in each test.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You need a library for shared state.</p><p><b>Reality:</b> The core is twenty lines. Libraries add tools and tested edge cases.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All subscribers render on every change.</p><p><b>Reality:</b> They are told, but each renders only if its selected part is different.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A singleton is always bad.</p><p><b>Reality:</b> It is fine in a browser-only app. It is risky in tests and on servers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> useEffect and useState are enough to subscribe.</p><p><b>Reality:</b> They can miss an update or show mixed values. <code>useSyncExternalStore</code> handles it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Context is a store.</p><p><b>Reality:</b> Context passes a value down. It is a good way to share a store.</p></div><h3>Mistakes to avoid</h3><ul><li>Editing the state object directly.</li><li>Creating objects in selectors.</li><li>Exporting only a ready-made global store.</li><li>Forgetting to return an unsubscribe function.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I'd start with three functions: getState, setState and subscribe. The state lives in a closure, and subscribers in a Set. setState accepts an object or an updater function, stops if nothing changed, creates a new object, and then notifies a copy of the subscribers. To connect React I'd use useSyncExternalStore with a selector, so a component renders only when its own part changes, and all components see the same version during a render. Selectors must return stable values, because a new object each time looks like an endless change. The important design decision is to export a factory, not a ready-made instance. A singleton is convenient in the browser, but tests leak into each other, and on a server all visitors would share one store, which is a privacy problem. So I create one store for each app, test or request, and pass it through Context. If we later need DevTools, middleware or async handling, I'd move to Zustand or Redux Toolkit.</p><p>Mention server rendering yourself. It shows that you think beyond the happy path.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you add undo?</summary><p>Keep a list of earlier states. Because updates are immutable, old snapshots stay correct.</p></details><details><summary>How would you save it to localStorage?</summary><p>Subscribe, save after a short delay, and check the data when you load it.</p></details><details><summary>How do you update twice without two renders?</summary><p>React groups updates made in the same event. You can also pass both fields in one <code>setState</code>.</p></details><details><summary>How is this different from an event emitter?</summary><p>A store also holds the current value, so late subscribers can read it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What are the three basic functions of a store?</summary><h4>Answer</h4><p>getState, setState and subscribe.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why prefer a factory to a singleton?</summary><h4>Answer</h4><p>Each test or server request gets its own state.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which React hook reads an external store safely?</summary><h4>Answer</h4><p><code>useSyncExternalStore</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why use an updater function?</summary><h4>Answer</h4><p>It works with the latest state, so no update is lost.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is tearing?</summary><h4>Answer</h4><p>Parts of the screen showing different versions of the same state.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What must a selector not do?</summary><h4>Answer</h4><p>Create a new object or array on each call.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Hold, change, tell: three functions.</li><li>New objects only, and no notification without a change.</li><li>Selectors plus <code>useSyncExternalStore</code> limit renders.</li><li>Export a factory for tests and servers.</li><li>Add features as wrappers.</li><li>Server data belongs in a query cache.</li></ul><p><b>The one rule to remember:</b> Keep one whiteboard for each meeting, and ring the bell only when something is new.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../lld/event-emitter.html">Design an event emitter</a> <span class="tag Medium">Medium</span></li><li><a href="../react/zustand-cross-user-ssr-leak.html">A Zustand store showed one customer another customer's cart</a> <span class="tag Hard">Hard</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/low-level-design-and-patterns">Low-level design and patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/state-store-design">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../lld/component-api-design.html"><small>Previous</small>Design a reusable component API: controlled and uncontrolled, compound and headless</a><a class="next" href="../lld/plugin-pipeline.html"><small>Next</small>Design a plugin or middleware pipeline</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

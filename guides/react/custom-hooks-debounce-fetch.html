@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Write custom hooks: useDebouncedValue and a small, correct useFetch · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/custom-hooks-debounce-fetch">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">custom-hooks-debounce-fetch</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">custom-hooks-debounce-fetch</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/patterns">patterns</a></p>
+  <h1>Write custom hooks: useDebouncedValue and a small, correct useFetch</h1>
+  <p class="lede">You will be able to write two clean custom hooks from memory: <code>useDebouncedValue(value, delay)</code> (with timer cleanup and instant initial value) and a small, race-free <code>useFetch(url)</code> (discriminated status union, <code>AbortController</code>, <code>res.ok</code>, <code>signal.aborted</code> guard, and <code>url === null</code> skipping). The running example is a product search box at <code>books.example/search</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement <code>useDebouncedValue(value, delay)</code> cleanly in React.</li><li>Implement a small, race-free <code>useFetch(url)</code> hook handling loading, error, data, and <code>url = null</code>.</li><li>How do you handle <code>options</code> (like headers) inside <code>useFetch(url, options)</code> without causing an infinite re-fetch loop?</li><li>When should you stop expanding a custom <code>useFetch</code> and switch to TanStack Query / SWR?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a live-coding filter for React fluency. A weak answer forgets <code>clearTimeout</code> cleanup, skips <code>AbortController</code>, or puts an inline <code>options</code> object into <code>useEffect</code> deps and triggers an infinite fetch loop. A strong candidate designs clean hook APIs, skips cleanly via <code>url === null</code> without breaking Rules of Hooks, prevents impossible states with a status union, and knows when to graduate to TanStack Query.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Custom Hook</dt><dd>A reusable JS function starting with <b><code>use</code></b> that composes built-in Hooks to share stateful <b>logic</b> (NOT shared state).</dd></div><div><dt><code>useDebouncedValue(value, delay)</code></dt><dd>Takes a rapidly changing value (e.g. <code>query</code>) and returns a copy that updates only after <code>value</code> stops changing for <code>delay</code> ms.</dd></div><div><dt><code>clearTimeout</code> cleanup</dt><dd>Inside <code>useDebouncedValue</code>, returning <code>() =&gt; clearTimeout(id)</code> cancels the old timer whenever <code>value</code> or <code>delay</code> changes <b>or</b> on unmount.</dd></div><div><dt>Initial value behavior</dt><dd><code>useState(value)</code> starts immediately with <code>value</code> — no awkward <code>undefined</code> flash on mount.</dd></div><div><dt>Discriminated union state</dt><dd><code>{ status: 'idle' | 'loading' | 'success' | 'error', data, error }</code> — eliminates impossible states like <code>loading: true &amp;&amp; error: 'boom'</code>.</dd></div><div><dt>Conditional fetching (<code>url = null</code>)</dt><dd>Passing <code>null</code> or <code>undefined</code> skips the fetch cleanly <b>without</b> violating Rules of Hooks (<code>if (!url) return</code> <em>inside</em> <code>useEffect</code>).</dd></div><div><dt>Options reference trap</dt><dd>If a caller writes <code>useFetch('/api', { headers: { ... } })</code>, putting <code>[url, options]</code> in deps creates an <b>infinite re-fetch loop</b>.</dd></div><div><dt><code>AbortController</code> in <code>useFetch</code></dt><dd>Cancels stale HTTP requests when <code>url</code> changes quickly or component unmounts.</dd></div><div><dt><code>res.ok</code> check</dt><dd><code>fetch()</code> only rejects on network/abort failures — <code>404</code>/<code>500</code> <b>must</b> throw explicitly via <code>if (!res.ok) throw ...</code>.</dd></div><div><dt><code>AbortError</code> &amp; <code>finally</code> guard</dt><dd>Suppress intentional cancellations in <code>catch</code>, and check <code>!ac.signal.aborted</code> before updating <code>status</code>/<code>loading</code>.</dd></div><div><dt><code>isStale</code> / derived reset</dt><dd>Clear old <code>data</code> (or expose <code>isStale: value !== debounced</code>) while waiting so callers can show subtle searching feedback.</dd></div><div><dt>TanStack Query boundary</dt><dd>Once you need <b>caching, deduplication, pagination, retries, window-focus refetch, or mutations</b>, stop hand-rolling <code>useFetch</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Two clean kitchen appliances instead of rebuilding the wiring on every counter</h4><p>Think of custom hooks as reusable, well-tested mini-machines.</p>
+    <ul><li><b><code>useDebouncedValue</code></b> A calming echo — ignores rapid shouts while typing and hands the search API <b>only the final quiet word</b>.</li><li><b><code>useFetch(url)</code></b> A polite waiter who cancels your old order the second you change your mind, never serves a cancelled dish, and calmly sleeps if <code>url</code> is <code>null</code>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>useDebouncedValue(value, delay)</code>: <code>useState(value)</code> -&gt; <code>setTimeout</code> -&gt; <code>clearTimeout</code> cleanup<small><code>clearTimeout</code></small></div><div><b>2</b> <code>useFetch(url)</code>: return <code>'idle'</code> immediately if <code>!url</code> (no broken hook rules)<small><code>url = null</code> skip</small></div><div><b>3</b> New <code>AbortController</code> per <code>url</code> -&gt; pass <code>{ signal: ac.signal }</code><small><code>AbortController</code></small></div><div><b>4</b> Check <code>res.ok</code>, guard <code>ac.signal.aborted</code> after <code>res.json()</code> &amp; in <code>catch</code><small>no <code>[options]</code> loop</small></div><div><b>5</b> Return <code>{ data, error, status, isLoading }</code> (clean union)<small>TanStack limit</small></div></div>
+    <figcaption><b><code>useDebouncedValue</code></b> pairs <code>setTimeout</code> with <code>clearTimeout</code> cleanup; <b><code>useFetch</code></b> pairs <b><code>url === null</code> skipping, <code>AbortController</code>, <code>res.ok</code>, and <code>signal.aborted</code> guards</b> — and knows when to hand off to TanStack Query.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b><code>useDebouncedValue(value, delay)</code></b> is delightfully small (~10 lines): store <code>const [debounced, setDebounced] = useState(value)</code>, schedule <code>setTimeout(() =&gt; setDebounced(value), delay)</code> inside <code>useEffect(..., [value, delay])</code>, and return <code>() =&gt; clearTimeout(timer)</code>. Every keystroke runs the previous cleanup first, cancelling the old timer. Pairing it with <code>useFetch(debounced ? </code>/api/search?q=${encodeURIComponent(debounced)}<code> : null)</code> gives a complete, race-free search bar in 3 lines.</p><p>A <b>small, correct <code>useFetch(url)</code></b> nails 5 details beginners miss: (1) accepts <b><code>url = null</code></b> to skip fetching conditionally while keeping the hook call top-level; (2) uses <b><code>AbortController</code></b> in cleanup; (3) checks <b><code>if (!res.ok) throw ...</code></b>; (4) guards <b><code>controller.signal.aborted</code></b> after <code>res.json()</code> and ignores <code>AbortError</code>; (5) models state cleanly (no contradictory <code>loading &amp;&amp; error</code>).</p><p>And watch the <b>#1 <code>useFetch</code> follow-up trap</b>: <em>'What if I add an <code>options</code> parameter?'</em> If callers pass an inline object literal <code>useFetch('/api', { headers: { ... } })</code>, putting <code>options</code> directly in <code>deps</code> triggers an <b>infinite fetch loop</b>. Either keep <code>useFetch(url)</code> focused, accept primitive/serialized key, or store non-reactive options via ref/effect-event — and once you need caching, retries, deduping, or invalidation, <b>graduate to TanStack Query / SWR</b>.</p><h3>Step 1: Write <code>useDebouncedValue(value, delay)</code> in 10 lines</h3>
+      <p><b>What:</b> Initialize <code>useState(value)</code> so initial render has a real value immediately (no <code>undefined</code> flash). <b>Why:</b> Inside <code>useEffect(..., [value, delay])</code>, set timeout and return <code>() =&gt; clearTimeout(timer)</code> — automatically handles rapid updates AND unmount.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify <code>useDebouncedValue</code>'s timing flow with synchronous call tracing:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> keys = [<span class="s">'c'</span>, <span class="s">'ca'</span>, <span class="s">'cat'</span>];
+<span class="k">let</span> pendingTimer = <span class="n">null</span>;
+<span class="k">let</span> debounced = <span class="s">''</span>;
+keys.<span class="f">forEach</span>((k) =&gt; {
+  pendingTimer = <span class="s">`timer(${k})`</span>; <span class="c">// previous timer cleared by cleanup!</span>
+});
+debounced = <span class="s">'cat'</span>; <span class="c">// only last timer fires!</span>
+console.<span class="f">log</span>(<span class="s">'Active timer:'</span>, pendingTimer, <span class="s">'| Final value:'</span>, debounced);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Active timer: timer(cat) | Final value: cat</pre><p>Typing <code>'c'</code>, <code>'ca'</code>, <code>'cat'</code> triggers <b>only 1</b> fetch (<code>'cat'</code>) — saving 2 wasted API calls.</p></div>
+  <h3>Step 2: Watch <code>value</code> type stability in <code>useDebouncedValue</code></h3>
+      <p><b>What:</b> Works seamlessly with primitives (<code>string</code>, <code>number</code>). Warn interviewers: passing a fresh inline object <code>{ q }</code> every render resets the timer on <em>every</em> render. <b>Why:</b> Either debounce primitives or serialize/memoize objects.</p>
+      
+  
+  
+  
+  <h3>Step 3: Design <code>useFetch(url)</code> with <code>url = null</code> support</h3>
+      <p><b>What:</b> Inside <code>useEffect</code>, <code>if (!url) { setState({ status: 'idle', data: null, error: null }); return; }</code> — obeys <b>Rules of Hooks</b> while letting callers skip fetching until ready. <b>Why:</b> Always encode query parameters with <code>encodeURIComponent(q)</code>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Wire <code>AbortController</code>, <code>res.ok</code>, and <code>signal.aborted</code> guards</h3>
+      <p><b>What:</b> Pass <code>{ signal: ac.signal }</code>, throw on <code>!res.ok</code>, check <code>if (ac.signal.aborted) return;</code> after <code>await res.json()</code>, and ignore <code>AbortError</code> inside <code>catch</code>. <b>Why:</b> Eliminates races, fake error flashes, and state updates after unmount.</p>
+      
+  
+  
+  
+  <h3>Step 5: Prevent impossible states with a single state object</h3>
+      <p><b>What:</b> Store <code>{ status: 'idle' | 'loading' | 'success' | 'error', data, error }</code> so transitioning to <code>'loading'</code> atomically resets <code>error: null</code> in <b>one</b> render (no extra batching surprises). <b>Why:</b> Expose helpful derived flags like <code>isLoading: state.status === 'loading'</code>.</p>
+      
+  
+  
+  
+  <h4>Custom <code>useFetch</code> vs TanStack Query / SWR</h4><div class="scroll" tabindex="0" role="region" aria-label="Custom useFetch vs TanStack Query / SWR"><table>
+  <thead><tr><th scope="col">Capability</th><th scope="col">Our small <code>useFetch(url)</code></th><th scope="col">TanStack Query / SWR</th></tr></thead>
+  <tbody><tr><th scope="row">Race-free cancellation</th><td><b>Yes (<code>AbortController</code>)</b></td><td><b>Yes</b></td></tr><tr><th scope="row">Skips when <code>url</code> is <code>null</code></th><td><b>Yes</b></td><td><code>enabled: Boolean(url)</code></td></tr><tr><th scope="row">Shared cache across components</th><td>No (refetches per mount)</td><td><b>Yes (keyed cache)</b></td></tr><tr><th scope="row">Request deduplication &amp; retries</th><td>No</td><td><b>Yes (built in)</b></td></tr><tr><th scope="row">Window-focus refetch &amp; invalidation</th><td>No</td><td><b>Yes</b></td></tr></tbody></table></div>
+  <p>Showing you know <b>where to stop</b> building custom <code>useFetch</code> scores huge Staff/Senior points.</p><h3>Step 6: Call out the <code>options</code> infinite-loop trap &amp; TanStack boundary</h3>
+      <p><b>What:</b> Explain why <code>[url, options]</code> loops infinitely on inline <code>{ headers: ... }</code> literals — and clearly name <b>when to switch to TanStack Query/SWR</b> (shared cache, deduping, retries, pagination, background refetch). <b>Why:</b> A new object on every render looks like a change each time. And knowing when not to write your own hook is a sign of experience.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Two crisp, leak-free, race-free custom hooks you can compose together cleanly (<code>useDebouncedValue</code> → <code>useFetch</code>).</p><p><b>What it does not:</b> A 30-line <code>useFetch</code> is <b>not</b> a substitute for TanStack Query / SWR in production — it has zero caching, zero deduplication across sibling components, and zero retry/stale-while-revalidate.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Handling inline <code>options</code> objects without infinite re-fetches</h3><p><b>Under the hood: custom hooks share logic, not state.</b> On <code>books.example/search</code>, calling <code>useFetch(url)</code> in both the search box and a recent-searches sidebar creates two independent Fiber hook lists with no shared cache or request deduplication.</p><h3>Composing <code>useDebouncedValue</code> + <code>useFetch</code> with <code>encodeURIComponent</code></h3><p><b>Trade-off: hand-rolled <code>useFetch</code> vs TanStack Query.</b> Keeping a 30-line <code>useFetch</code> avoids a dependency on tiny apps, but breaks down once you need caching, retries, pagination, or invalidation.</p><h3>Composing both hooks in 4 lines</h3><ul><li><b>Step 1.</b> <code>const debounced = useDebouncedValue(query, 250);</code></li><li><b>Step 2.</b> <code>const url = debounced ? '/api/search?q=' + encodeURIComponent(debounced) : null;</code></li><li><b>Step 3.</b> <code>const { data, isLoading, error } = useFetch(url);</code></li></ul><h3>Discriminated union state (<code>idle</code>/<code>loading</code>/<code>success</code>/<code>error</code>)</h3><p><b>Failure mode: unencoded query strings and inline objects.</b> Forgetting <code>encodeURIComponent(debounced)</code> breaks searches like <code>C++ &amp; JS</code> (<code>&amp;</code> splits the query string). Passing an inline <code>{ headers }</code> object directly into <code>deps</code> triggers an infinite re-fetch loop.</p><h3>When to graduate from <code>useFetch</code> to TanStack Query</h3><p><b>UX polish:</b> compare <code>const isDebouncing = query !== debounced;</code> to show a subtle searching indicator during the debounce window, and consider returning <code>value</code> immediately if <code>delay &lt;= 0</code>.</p>
+  <h4>Production checks for both custom hooks</h4><div class="scroll" tabindex="0" role="region" aria-label="Production checks for both custom hooks"><table>
+  <thead><tr><th scope="col">Hook</th><th scope="col">Must-have checks</th></tr></thead>
+  <tbody><tr><th scope="row"><code>useDebouncedValue</code></th><td>Initializes to <code>value</code>, cleans up <code>clearTimeout</code>, warns on inline object inputs</td></tr><tr><th scope="row"><code>useFetch</code></th><td><code>url = null</code> idle skip, <code>AbortController</code>, <code>res.ok</code>, <code>signal.aborted</code> guard, ignore <code>AbortError</code>, union state</td></tr><tr><th scope="row"><code>useFetch(url, opts)</code></th><td>Explains inline <code>opts</code> ref-loop trap; notes TanStack Query boundary</td></tr></tbody></table></div>
+  <p>Pairing <b><code>useDebouncedValue</code></b> (cuts volume) + <b><code>useFetch</code> w/ <code>AbortController</code></b> (prevents races) solves <b>both</b> search problems cleanly.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Inline <code>options</code> object in deps.</b> <code>useFetch('/api', { headers: { Authorization: tok } })</code> re-fetches on <b>every single render</b> if <code>options</code> is inside <code>useEffect</code> deps.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Tests:</b> test <code>useDebouncedValue</code> with <code>vi.useFakeTimers()</code> (<code>advanceTimersByTime</code>); test <code>useFetch</code> with deferred mocks proving abort + race safety.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> q = <span class="s">'C++ &amp; React'</span>;
+console.<span class="f">log</span>(<span class="s">'/api/search?q='</span> + <span class="f">encodeURIComponent</span>(q));</code></pre></div><p><b>You should see:</b> <code>/api/search?q=C%2B%2B%20%26%20React</code> — always encode user search strings.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers combine <b><code>useDebouncedValue</code> (volume) + <code>AbortController</code> <code>useFetch</code> (order)</b>, use a <b>discriminated state union</b>, guard <b><code>url = null</code></b>, spot the <b>inline <code>options</code> infinite loop</b>, and explicitly name <b>when to switch to TanStack Query</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/learn/reusing-logic-with-custom-hooks" target="_blank" rel="noopener noreferrer">React Docs: Reusing Logic with Custom Hooks</a></li><li><a href="https://react.dev/reference/react/useEffect#fetching-data-with-effects" target="_blank" rel="noopener noreferrer">React Docs: <code>useEffect</code> Fetching &amp; Cancellation</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent" target="_blank" rel="noopener noreferrer">MDN: <code>encodeURIComponent()</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compose both hooks together for a complete, race-free search box in 5 lines:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: useDebouncedValue + race-free useFetch</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. useDebouncedValue: delays updates until value settles for `delay` ms</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">useDebouncedValue</span>(value, delay = <span class="n">250</span>) {
+  <span class="k">const</span> [debounced, setDebounced] = <span class="f">useState</span>(value);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> timer = <span class="f">setTimeout</span>(() =&gt; <span class="f">setDebounced</span>(value), delay);
+    <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(timer); <span class="c">// cancel old timer on change OR unmount!</span>
+  }, [value, delay]);
+
+  <span class="k">return</span> debounced;
+}
+
+<span class="c">// 2. Small, race-free useFetch(url) — pass null to skip fetching cleanly</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">useFetch</span>(url) {
+  <span class="k">const</span> [state, setState] = <span class="f">useState</span>({ status: <span class="s">'idle'</span>, data: <span class="n">null</span>, error: <span class="n">null</span> });
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (!url) {
+      <span class="f">setState</span>({ status: <span class="s">'idle'</span>, data: <span class="n">null</span>, error: <span class="n">null</span> });
+      <span class="k">return</span>;
+    }
+
+    <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>();
+    <span class="f">setState</span>({ status: <span class="s">'loading'</span>, data: <span class="n">null</span>, error: <span class="n">null</span> });
+
+    <span class="k">async</span> <span class="k">function</span> <span class="f">run</span>() {
+      <span class="k">try</span> {
+        <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(url, { signal: controller.signal });
+        <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`HTTP ${res.status}`</span>);
+        <span class="k">const</span> data = <span class="k">await</span> res.<span class="f">json</span>();
+        <span class="k">if</span> (controller.signal.aborted) <span class="k">return</span>; <span class="c">// guard post-parse abort!</span>
+        <span class="f">setState</span>({ status: <span class="s">'success'</span>, data, error: <span class="n">null</span> });
+      } <span class="k">catch</span> (err) {
+        <span class="k">if</span> (err.name === <span class="s">'AbortError'</span> || controller.signal.aborted) <span class="k">return</span>;
+        <span class="f">setState</span>({ status: <span class="s">'error'</span>, data: <span class="n">null</span>, error: err });
+      }
+    }
+
+    <span class="f">run</span>();
+    <span class="k">return</span> () =&gt; controller.<span class="f">abort</span>();
+  }, [url]);
+
+  <span class="k">return</span> { ...state, isLoading: state.status === <span class="s">'loading'</span> };
+}</code></pre></div>
+    
+    <div class="notes"><p><code>useDebouncedValue</code> starts with <code>value</code> immediately, schedules <code>setTimeout</code>, and cancels the previous timer via <code>clearTimeout</code> on every change or unmount.</p><p><code>useFetch</code> uses a <b>single <code>{ status, data, error }</code> object</b> — zero impossible states (<code>loading</code> + <code>error</code> at once) and single atomic renders.</p><p>Passing <code>url = null</code> resets cleanly to <code>'idle'</code> without breaking Rules of Hooks.</p><p><code>AbortController</code> + <code>res.ok</code> + <code>signal.aborted</code> + ignoring <code>AbortError</code> makes <code>useFetch</code> race-proof and leak-free.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Composing both hooks into SearchBox</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">export</span> <span class="k">function</span> <span class="f">SearchBox</span>() {
+  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> debounced = <span class="f">useDebouncedValue</span>(query.<span class="f">trim</span>(), <span class="n">250</span>);
+  <span class="k">const</span> url = debounced ? <span class="s">`/api/search?q=${encodeURIComponent(debounced)}`</span> : <span class="n">null</span>;
+  <span class="k">const</span> { data, isLoading, error } = <span class="f">useFetch</span>(url);
+  <span class="k">const</span> isTyping = query.<span class="f">trim</span>() !== debounced;
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;input</span> <span class="a">value</span>={query} <span class="a">onChange</span>={(e) =&gt; <span class="f">setQuery</span>(e.target.value)} /&gt;
+      {(isTyping || isLoading) &amp;&amp; <span class="t">&lt;span</span>&gt;Searching...&lt;/span&gt;}
+      {error &amp;&amp; <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{error.message}<span class="t">&lt;/p</span>&gt;}
+      {data &amp;&amp; <span class="t">&lt;ul</span>&gt;{data.items.<span class="f">map</span>((x) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={x.id}&gt;{x.name}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Notice <b><code>useDebouncedValue</code> cuts request count</b> AND <b><code>useFetch</code> prevents race conditions</b> — both problems solved cleanly.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/custom-hooks-debounce-fetch">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does <code>useFetch(url, { headers: {} })</code> loop infinitely?</h4><p><b>Task:</b> A dev adds <code>options</code> to <code>useEffect(..., [url, options])</code>. The Network tab explodes with 1,000 requests/sec. Why?</p>
+      <details><summary>Show a hint</summary><p>Compare <code>{ headers: {} }</code> across renders.</p></details><details><summary>Show the answer</summary><p>Every render creates a <b>new <code>options</code> object reference</b>, triggering <code>useEffect</code> → <code>setState({ status: 'loading' })</code> → re-render → new <code>options</code> → <b>infinite loop.</b></p></details></div><div class="exercise"><h4>Exercise 2: Why NOT use <code>if (url) useFetch(url)</code>?</h4><p><b>Task:</b> A dev wants to skip fetching when <code>query</code> is empty. Fix it properly.</p>
+      <details><summary>Show a hint</summary><p>Rule 1 of Hooks.</p></details><details><summary>Show the answer</summary><p>Calling a hook conditionally crashes React. Always pass <b><code>useFetch(query ? url : null)</code></b> and handle <code>if (!url) return;</code> <em>inside</em> <code>useEffect</code>.</p></details></div><div class="exercise"><h4>Exercise 3: How does <code>useDebouncedValue</code> cancel outdated timers?</h4><p><b>Task:</b> If <code>query</code> changes <code>'a' → 'ab' → 'abc'</code> within 100 ms (<code>delay = 300</code>), why don't <code>'a'</code> and <code>'ab'</code> fire?</p>
+      <details><summary>Show a hint</summary><p>Effect cleanup timing.</p></details><details><summary>Show the answer</summary><p>Each <code>query</code> change runs the <b>previous effect's cleanup</b> (<code>clearTimeout(timer)</code>) <em>before</em> scheduling the new 300 ms timer.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useFetch</code> replaces TanStack Query for full production apps.</p><p><b>Reality:</b> A tiny <code>useFetch</code> has <b>no caching, deduplication, retries, or invalidation</b> — graduate to TanStack Query as apps grow.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding <code>options</code> directly to <code>useEffect(..., [url, options])</code> is safe.</p><p><b>Reality:</b> Inline <code>{ headers: ... }</code> literals trigger an <b>infinite re-fetch loop</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Skipping <code>useFetch</code> with <code>if (query) useFetch(url)</code> is clean.</p><p><b>Reality:</b> Violates Rules of Hooks — pass <code>null</code> into <code>useFetch(url)</code> instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useDebouncedValue</code> alone prevents race conditions.</p><p><b>Reality:</b> No — pair with <b><code>AbortController</code></b> in <code>useFetch</code> so slow older replies never overwrite newer ones.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useFetch</code> should store <code>data</code>, <code>loading</code>, and <code>error</code> as 3 separate <code>useState</code> calls forever.</p><p><b>Reality:</b> A single <code>{ status, data, error }</code> union prevents impossible states and keeps transitions atomic.</p></div><h3>Mistakes to avoid</h3><ul><li>Putting an inline <code>options</code> object inside <code>useFetch</code>'s dependency array.</li><li>Forgetting <code>return () =&gt; clearTimeout(timer)</code> in <code>useDebouncedValue</code>.</li><li>Forgetting <code>encodeURIComponent(query)</code> when composing search URLs.</li><li>Forgetting <code>if (!res.ok) throw ...</code> or ignoring <code>AbortError</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>On <code>books.example/search</code>, <code>useDebouncedValue</code> starts with <code>value</code>, schedules <code>setTimeout</code> inside <code>useEffect</code> on <code>[value, delay]</code>, and returns <code>clearTimeout</code> so rapid edits or unmount cancel stale timers. My small <code>useFetch(url)</code> keeps a single <code>{ status, data, error }</code> union, skips cleanly when <code>url</code> is <code>null</code> inside <code>useEffect</code>, checks <code>res.ok</code>, aborts stale requests with <code>AbortController</code>, ignores <code>AbortError</code>, and guards <code>signal.aborted</code> after <code>res.json()</code>. Together with <code>encodeURIComponent</code>, they handle both volume and races — and I switch to TanStack Query once an app needs shared caching, deduplication, or retries.</p><p>Notice we also expose a nice UX hint by comparing query.trim() !== debounced — letting the UI show a subtle 'Searching...' indicator even during the debounce pause.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What happens if <code>useFetch</code> accepts an inline <code>{ headers }</code> object in deps?</summary><p>New object ref every render + <code>setState</code> triggers an <b>infinite re-fetch loop</b>.</p></details><details><summary>How do you skip fetching until a user enters text?</summary><p>Pass <code>null</code> (<code>useFetch(term ? url : null)</code>) and guard <code>if (!url) return;</code> inside <code>useEffect</code> — never wrap the hook in <code>if</code>.</p></details><details><summary>Why use a single <code>{ status, data, error }</code> object instead of 3 separate <code>useState</code> calls?</summary><p>Prevents impossible states (like <code>isLoading: true</code> with stale <code>error</code>) and updates atomically.</p></details><details><summary>When should you replace custom <code>useFetch</code> with TanStack Query?</summary><p>As soon as you need cross-component caching, request deduplication, retries, pagination, or focus refetching.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does <code>useFetch(url, { headers: {} })</code> trigger an infinite loop if <code>options</code> is inside <code>useEffect</code> deps?</summary><h4>Answer</h4><p>Every render allocates a fresh object reference, so the effect re-runs, sets state, re-renders, and repeats indefinitely.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you skip fetching on <code>books.example/search</code> when the search box is empty without breaking Rules of Hooks?</summary><h4>Answer</h4><p>Always call <code>useFetch(query ? url : null)</code> at the top level and return early inside <code>useEffect</code> when <code>!url</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What goes wrong if a user searches <code>C++ &amp; JS</code> on <code>books.example/search</code> without <code>encodeURIComponent</code>?</summary><h4>Answer</h4><p>The <code>&amp;</code> splits the URL into a new query parameter, so the backend only receives <code>C++ </code> and drops the rest.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does <code>useDebouncedValue</code> still need <code>AbortController</code> inside <code>useFetch</code>?</summary><h4>Answer</h4><p>Debounce reduces request count, but a user who pauses twice can still fire two overlapping requests that resolve out of order.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why store <code>{ status, data, error }</code> as one object instead of three separate <code>useState</code> hooks?</summary><h4>Answer</h4><p>It prevents impossible states like <code>isLoading: true</code> alongside a stale error and updates all fields atomically in one commit.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When should you stop expanding a custom <code>useFetch</code> and adopt TanStack Query?</summary><h4>Answer</h4><p>As soon as sibling components need shared caching, request deduplication, retries, focus refetching, or mutation invalidation.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>useDebouncedValue</code>: <code>useState(value)</code> + <code>setTimeout</code> + <b><code>clearTimeout</code> cleanup</b>.</li><li><code>useFetch(url)</code>: <b><code>url = null</code> skip</b>, <b><code>AbortController</code></b>, <b><code>res.ok</code></b>, <b><code>signal.aborted</code></b> guard.</li><li>Single <b><code>{ status, data, error }</code></b> state eliminates impossible combinations.</li><li>Beware inline <code>options</code> infinite loops; graduate to <b>TanStack Query</b> for caching/retries.</li><li>Always wrap dynamic query text in <code>encodeURIComponent()</code>.</li><li>Expose <code>query !== debounced</code> for instant typing feedback before fetch starts.</li></ul><p><b>The one rule to remember:</b> Debounce cuts volume, <code>AbortController</code> guarantees order, and TanStack Query handles real caching.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/debounce.html">Implement debounce</a> <span class="tag Easy">Easy</span></li><li><a href="../react/rules-of-hooks.html">What are the rules of hooks, and why?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/custom-hooks-debounce-fetch">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/fix-fetch-race.html"><small>Previous</small>Fix a fetch race: the order details show the wrong order</a><a class="next" href="../react/refactor-form-usereducer.html"><small>Next</small>Refactor a form with 9 useState calls into a useReducer</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

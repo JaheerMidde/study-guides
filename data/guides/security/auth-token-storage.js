@@ -5,8 +5,8 @@ registerGuide("auth-token-storage", {
   level: "Medium",
   title: "Where to store auth tokens: memory, cookies or localStorage",
   concepts: ["security", "auth", "cookies", "storage"],
-  goal: "You will be able to compare **`localStorage`**, **`sessionStorage`**, **in-memory JS**, and **`HttpOnly` cookies (BFF pattern)** cleanly — matching **exact threat models (XSS vs CSRF, refresh tokens vs access tokens, tab reloads, cross-origin APIs, and mobile/SPA trade-offs)**.",
-  expects: "Top-5 frontend security interview question. Interviewers check that you **do NOT say '`localStorage` is fine'**, explain the **exact XSS vs CSRF trade-off**, distinguish **short-lived in-memory access token + `HttpOnly` refresh cookie** vs **full BFF opaque session cookie (gold standard)**, and note **XSS can still abuse `HttpOnly` *while open* (so CSP still matters)**.",
+  goal: "You will be able to compare `localStorage`, `sessionStorage`, in-memory JS, and `HttpOnly` cookies (BFF pattern) against real threat models — XSS vs CSRF, access vs refresh tokens, tab reloads, and cross-origin APIs. The running example is a SaaS workspace at `app.example`.",
+  expects: "This is a top-5 frontend security filter. A weak answer says '`localStorage` is fine for JWTs' or claims cookies are unsafe because of CSRF. A strong candidate weighs the XSS vs CSRF asymmetry, defaults to the BFF pattern with opaque `HttpOnly; Secure; SameSite=Lax` cookies, uses short-lived memory access tokens only when `Bearer` is mandatory, and clarifies that `HttpOnly` stops token theft rather than active XSS abuse.",
   ask: [
     "Where should you store **auth tokens**: **memory**, **`localStorage`**, **`sessionStorage`**, or **`HttpOnly` cookies**?",
     "Compare the **XSS vs CSRF** trade-off of each option.",
@@ -18,13 +18,17 @@ registerGuide("auth-token-storage", {
     ["In-memory JS variable", "Access token stored in a closure (`let token = null`) — survives 0 reloads, harder for casual storage scrapers (XSS in same bundle can still intercept)."],
     ["BFF (Backend for Frontend)", "Thin server holding **all OAuth access/refresh tokens**; browser stores **only an opaque `HttpOnly; Secure; SameSite=Lax` session cookie**."],
     ["Hybrid (memory + cookie)", "Short-lived access token (`5–15m`) **in JS memory** + rotating refresh token in **`HttpOnly` cookie** (re-mints on page reload)."],
-    ["Token exfiltration", "Stealing a long-lived JWT to replay later from the attacker's own machine (**stopped by `HttpOnly`!**)."],
+    ["Token exfiltration", "Stealing a long-lived JWT to replay later from the attacker's own machine (**stopped by `HttpOnly`**)."],
     ["Active session abuse", "XSS running *inside* the victim's open tab calling `fetch('/api/transfer')` — **cookies auto-attach, so CSP still matters.**"],
     ["Opaque session ID", "Random meaningless string (`sid_9f8a...`) referencing Redis session state — **instant server-side revocation** (unlike stateless JWTs)."],
     ["Stateless JWT revocation trap", "A stolen 7-day JWT stays **valid until expiry** unless you add a server deny-list (losing its stateless advantage)."],
     ["`sessionStorage` limit", "Slightly narrower lifetime (dies on tab close), **still 100% XSS-readable** AND breaks multi-tab logged-in UX."],
     ["Refresh-token rotation", "Each refresh invalidates the old refresh token and issues a new one — combined with **reuse detection** (needs tab locking)."],
-    ["Cross-domain API reality", "If SPA (`app.com`) calls a separate API (`api.other.com`), third-party cookies get blocked — **proxy via `/api/*` BFF.**"]
+    ["Cross-domain API reality", "If SPA (`app.com`) calls a separate API (`api.other.com`), third-party cookies get blocked — **proxy via `/api/*` BFF.**"],
+    ["CSRF (Cross-Site Request Forgery)", "Attack where a third-party site tricks a victim's browser into sending an authenticated cookie request — mitigated by `SameSite=Lax`, `Origin` checks, and CSRF tokens."],
+    ["LLM (Large Language Model)", "An AI model whose generated markdown/HTML must be treated as untrusted input because prompt injection can introduce XSS."],
+    ["BCP (Best Current Practice)", "An IETF standards-track document summarizing current security guidance (such as RFC draft `OAuth 2.0 for Browser-Based Apps`)."],
+    ["RFC (Request for Comments)", "A published technical specification defining internet and security protocols such as OAuth 2.0."]
   ],
   like: [
     "Where do you keep your house keys?",
@@ -52,11 +56,11 @@ registerGuide("auth-token-storage", {
     [
       "Pick **BFF + opaque `HttpOnly` cookie** as your #1 default",
       "BFF stores access/refresh tokens encrypted server-side (Redis) and sets `__Host-sid=...; HttpOnly; Secure; SameSite=Lax; Path=/`.",
-      "Zero tokens in browser JS, instant server revocation on logout, **immune to third-party cookie blocking** on same-origin `/api/*`!"
+      "Zero tokens in browser JS, instant server revocation on logout, **immune to third-party cookie blocking** on same-origin `/api/*`."
     ],
     [
       "Use **Memory + `HttpOnly` refresh cookie** only when `Bearer` is mandatory",
-      "Keep a `5–15 min` access token in a **module-scoped variable** (re-fetch via `POST /refresh` on reload). Never fall back to `localStorage`!",
+      "Keep a `5–15 min` access token in a **module-scoped variable** (re-fetch via `POST /refresh` on reload). Never fall back to `localStorage`.",
       "A reload simply triggers one silent cookie refresh — smooth UX without persisting JWTs to disk."
     ],
     [
@@ -141,10 +145,10 @@ registerGuide("auth-token-storage", {
     }
   },
   staff: [
-    "**Don't forget browser DevTools & crash/shared laptops:** `localStorage` persists **forever on disk** even after closing Chrome — opaque server sessions with TTL + `HttpOnly` expire cleanly.",
-    "**Cross-origin API (`app.com` → `api.vendor.com`):** modern browsers block/partition third-party cookies. Fix by routing API calls through a **same-origin reverse proxy / BFF (`app.com/api/*`)** so cookies stay **first-party**.",
-    "**Avoid storing PII/roles in unencrypted readable cookies or `localStorage`:** UI hints can come from `/api/me`; **authorization always happens on the server**.",
-    "**Cite the OAuth 2.0 BCP (`draft-ietf-oauth-browser-based-apps`):** explicitly discourages storing OAuth tokens in Web Storage and names **BFF** as the strongest browser architecture."
+    "**Failure mode: `localStorage` persists on shared laptops and disk.** On `app.example`, tokens written to Web Storage survive browser restarts indefinitely and stay readable by extensions or compromised npm packages — opaque server sessions with TTL + `HttpOnly` expire cleanly.",
+    "**Trade-off: cross-origin API cookies.** When `app.example` calls `api.other.example`, modern browsers block third-party cookies. Proxy calls through a same-origin `/api/*` BFF so cookies remain first-party.",
+    "**Under the hood: opaque sessions vs stateless JWTs.** Deleting one Redis key revokes an opaque cookie in under 1 ms, whereas a stolen 7-day JWT stays valid until expiry unless you build a server deny-list anyway.",
+    "**Standards reference:** the OAuth 2.0 Browser-Based Apps BCP discourages Web Storage for tokens and identifies the BFF pattern as the strongest web architecture."
   ],
   deeper: {
     titles: [
@@ -189,7 +193,7 @@ registerGuide("auth-token-storage", {
     code: {
       lang: "http",
       src: "# Browser ONLY sees an opaque revocable session cookie:\nSet-Cookie: __Host-sid=random_256_bit; HttpOnly; Secure; SameSite=Lax; Path=/",
-      see: "Access & refresh tokens stay **encrypted on the BFF** — never exposed to JS!"
+      see: "Access & refresh tokens stay **encrypted on the BFF** — never exposed to JS."
     },
     add: "Senior engineers weigh **XSS vs CSRF asymmetry**, recommend **BFF + opaque revocable `HttpOnly` cookies** (citing OAuth 2.0 BCP), use **in-memory + `HttpOnly` refresh cookie** if Bearer is mandatory, **avoid `localStorage`/`sessionStorage`**, solve cross-origin cookies via **same-origin `/api/*` proxy**, and note **JWT revocation limits + `HttpOnly`'s active-XSS boundary**."
   },
@@ -229,14 +233,15 @@ console.log(chooseAuthStorage({ canUseBff: false, needsCrossOriginBearer: true, 
     ]
   },
   demo: {
+    read: "Before switching storage modes on `app.example`, predict what an XSS payload can steal under `localStorage` vs an `HttpOnly` BFF cookie.",
     controls: [
       { id: "store", label: "Store (0=localStorage, 1=sessionStorage, 2=memory+cookie, 3=BFF HttpOnly)", min: 0, max: 3, value: 3 },
       { id: "xss", label: "Attacker triggers XSS? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (v.store <= 1) return v.xss ? "<b class='is-bad'>TOKEN STOLEN!</b> XSS reads Web Storage in 1 line &amp; exfiltrates token forever!" : "<b class='is-warn'>EXPOSED RISK:</b> Any future XSS, extension, or bad npm dep reads this token instantly!";
-      if (v.store === 2) return v.xss ? "<b class='is-warn'>SHORT-LIVED EXPOSURE:</b> No token on disk, refresh cookie safe from theft, live XSS can still call APIs — enforce CSP!" : "<b class='is-info'>GOOD HYBRID:</b> 5-min memory access token + rotating HttpOnly refresh cookie!";
-      return v.xss ? "<b class='is-good'>NO TOKEN EXFILTRATED!</b> <code>HttpOnly</code> hides session cookie (live XSS can still make requests — pair w/ CSP!)." : "<b class='is-good'>GOLD STANDARD!</b> BFF holds tokens server-side; instant revocation + SameSite + CSRF defense!";
+      if (v.store <= 1) return v.xss ? "<b class='is-bad'>Token stolen.</b> XSS reads Web Storage in 1 line and exfiltrates the token." : "<b class='is-warn'>Exposed risk:</b> any future XSS, extension, or bad npm dependency reads this token directly.";
+      if (v.store === 2) return v.xss ? "<b class='is-warn'>Short-lived exposure:</b> no token on disk and refresh cookie stays hidden, though live XSS can still call APIs — enforce CSP." : "<b class='is-info'>Good hybrid:</b> 5-min memory access token + rotating HttpOnly refresh cookie.";
+      return v.xss ? "<b class='is-good'>No token exfiltrated.</b> <code>HttpOnly</code> hides the session cookie (live XSS can still make requests — pair with CSP)." : "<b class='is-good'>Gold standard.</b> BFF holds tokens server-side; instant revocation + SameSite + CSRF defense.";
     }
   },
   exercises: [
@@ -272,23 +277,23 @@ console.log(chooseAuthStorage({ canUseBff: false, needsCrossOriginBearer: true, 
     "Omitting CSRF checks when switching from `Bearer` headers to cookies.",
     "Using third-party cross-domain cookies instead of a same-origin `/api/*` proxy/BFF."
   ],
-  say: "When choosing where to store auth tokens, I weigh the asymmetry between XSS and CSRF. CSRF is well-contained with SameSite=Lax, Sec-Fetch-Site or Origin checks, and CSRF tokens, whereas XSS can sneak in from any dependency, URL, rich HTML, or third-party script. Storing JWTs or refresh tokens in localStorage or sessionStorage lets a single XSS read and exfiltrate them permanently — which is why the OAuth 2.0 Browser-Based Apps BCP recommends against Web Storage. My default choice is the BFF pattern: keep access and refresh tokens strictly server-side, and send the browser only an opaque, revocable __Host- HttpOnly, Secure, SameSite=Lax cookie with CSRF protection. If an API requires Authorization: Bearer directly, I keep a short-lived 5-to-15-minute access token strictly in JS memory and store the rotating refresh token in an HttpOnly cookie to re-mint on page reload. Finally, I'm clear that HttpOnly stops token theft, not live XSS abusing the open session — so strict CSP and output escaping remain mandatory.",
+  say: "On `app.example`, I compare XSS against CSRF: CSRF takes three rules (`SameSite=Lax`, `Origin` or `Sec-Fetch-Site`, and a CSRF header), while one XSS in any dependency steals everything in `localStorage` or `sessionStorage`. So my default is a BFF holding OAuth tokens server-side with an opaque, revocable `__Host-` `HttpOnly; Secure; SameSite=Lax` cookie. If an API requires `Bearer`, I keep a 5-minute access token in JS memory and an `HttpOnly` refresh cookie to re-mint on reload — remembering `HttpOnly` stops token theft, not live XSS, so CSP still matters.",
   follow: [
     "If my SPA calls a separate API domain where third-party cookies get blocked, I proxy API requests through a same-origin /api/* BFF route so cookies stay cleanly first-party.",
     ["Why **opaque session ID** over **long-lived JWT** in a cookie?", "Opaque IDs revoke **instantly** in Redis (`< 1 ms`) on logout or compromise, carry **zero leaked claims**, and keep cookies tiny (`~40 bytes`)."],
     ["Does storing an access token in **React `useState` / closure** survive `F5`?", "No — by design. On reload the app silently calls **`POST /refresh`** using the **`HttpOnly` refresh cookie**."],
-    ["Why is **`localStorage` risky even if your React code has zero XSS**?", "Compromised **npm packages**, **third-party analytics/chat scripts**, and **malicious browser extensions** can all read `localStorage`!"],
+    ["Why is **`localStorage` risky even if your React code has zero XSS**?", "Compromised **npm packages**, **third-party analytics/chat scripts**, and **malicious browser extensions** can all read `localStorage`."],
     ["What keeps **multiple tabs** from racing a rotating `HttpOnly` refresh cookie?", "**`Web Locks` (`navigator.locks`)** in the browser plus a **per-session lock on the server**."]
   ],
   check: [
-    ["What is the **#1 recommended storage** for browser auth under the OAuth 2.0 BCP?", "**BFF + opaque `HttpOnly; Secure; SameSite=Lax` cookie** (zero tokens in browser JS)."],
-    ["Why shouldn't **refresh tokens** live in **`localStorage` or `sessionStorage`**?", "**Any XSS, rogue script, or compromised dependency** can read and exfiltrate them instantly."]
+    ["Why is `localStorage` risky on `app.example` even if your own React components contain zero XSS bugs?", "Any compromised npm package, third-party script, or browser extension running on the origin can read and exfiltrate `localStorage` immediately."],
+    ["Why does an opaque session cookie beat a 7-day stateless JWT when a user loses their laptop?", "Deleting the session row in Redis revokes the opaque cookie in under 1 ms, while a stateless JWT stays valid until expiry without a deny-list."]
   ],
   quiz: [
-    ["If a direct `Bearer` token is required, where should a **5-min access token** live?", "Strictly in **JS memory** (closure), refreshed on reload via an **`HttpOnly` cookie**."],
-    ["Why do **opaque session IDs** beat stateless 7-day JWTs on logout?", "They revoke **instantly** (`< 1 ms` delete in Redis) — JWTs stay valid until expiry."],
-    ["Can an **`HttpOnly` cookie** be read via `document.cookie`?", "**No** (blocks XSS token exfiltration)."],
-    ["How do you avoid third-party cookie blocking when calling `api.other.com`?", "Proxy API calls through a **same-origin `/api/*` BFF** so cookies stay **first-party**."]
+    ["How does a user stay logged in after refreshing `app.example` when the 5-minute access token lives only in JS memory?", "On boot, the app calls `POST /auth/refresh`, automatically sending the `HttpOnly` refresh cookie to mint a fresh short-lived access token."],
+    ["What breaks if `app.example` calls `api.other.example` directly with `HttpOnly` session cookies?", "Modern browsers block or partition third-party cookies; proxy API requests through a same-origin `/api/*` BFF so cookies stay first-party."],
+    ["Why does `sessionStorage` fail to solve the XSS problem despite clearing when a tab closes?", "It stays 100% readable by JavaScript while the tab is open and also breaks logged-in multi-tab navigation."],
+    ["What can an attacker still do on `app.example` after XSS lands if cookies are `HttpOnly`?", "They cannot steal the cookie value, but their script can still fire authenticated same-origin requests as the victim while the tab stays open — keep strict CSP."]
   ],
   keys: [
     "**#1 Default:** **BFF + opaque `__Host-` `HttpOnly; Secure; SameSite=Lax`** cookie + CSRF defense.",

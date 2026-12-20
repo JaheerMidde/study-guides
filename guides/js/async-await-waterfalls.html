@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/async-await-waterfalls">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">async-await-waterfalls</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">async-await-waterfalls</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/promises">promises</a><a class="tag chip concept-chip" href="../../index.html#/tag/errors">errors</a></p>
+  <h1>async/await: accidental waterfalls, parallel work, and error handling that does not swallow failures</h1>
+  <p class="lede">You will be able to spot and eliminate hidden <code>await</code> waterfalls (sequential awaits, <code>for</code> loops, nested fetches), run independent async work in parallel safely, fix the sneaky <code>return fn()</code> vs <code>return await fn()</code> bug, and stop swallowing errors in <code>try/catch</code> or <code>forEach(async ...)</code>. The running example is loading a user's profile page.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do accidental waterfalls happen with <code>async</code>/<code>await</code>, and how do you fix them?</li><li>Why does <code>items.forEach(async item =&gt; ...)</code> fail silently?</li><li>What is the difference between <code>return fn()</code> and <code>return await fn()</code> inside <code>try/catch</code>?</li><li>How do you handle errors in <code>async</code>/<code>await</code> without swallowing failures or losing context?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers expect practical production instincts: spotting <code>await</code> waterfalls right away, knowing <code>array.forEach(async ...)</code> does <b>not</b> wait, explaining why <code>return fn()</code> escapes <code>try/catch</code>, preserving original error causes (<code>{ cause: err }</code>), and avoiding unhandled rejections when starting promises early.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Waterfall</dt><dd>Running independent async operations sequentially (<code>await a; await b;</code>), so total time is the <em>sum</em> instead of the <em>max</em>.</dd></div><div><dt>Parallel / concurrent start</dt><dd>Calling <code>a()</code> and <code>b()</code> <em>before</em> awaiting them (or via <code>Promise.all</code>) so they overlap on the network.</dd></div><div><dt>Dependent request</dt><dd>Call B genuinely needs a value returned by Call A (e.g. <code>user.orgId</code>) — must wait.</dd></div><div><dt>Independent request</dt><dd>Call B does NOT need Call A's result — should start together.</dd></div><div><dt><code>forEach(async ...)</code> trap</dt><dd><code>forEach</code> ignores returned promises, so surrounding code moves on before async work finishes and rejections escape.</dd></div><div><dt><code>return await</code></dt><dd>Awaiting a promise inside <code>try</code> before returning so a rejection is caught by that <code>catch</code> block.</dd></div><div><dt>Swallowed error</dt><dd>Catching an exception and returning <code>null</code>/<code>[]</code> silently with no log, metric or user error state.</dd></div><div><dt>Error cause (<code>{ cause: err }</code>)</dt><dd>Standard JS feature wrapping a lower-level error in a higher-level message <em>without</em> losing the original stack trace.</dd></div><div><dt>Fail-open vs fail-closed</dt><dd>Deciding intentionally whether a failed call falls back gracefully or stops the whole action.</dd></div><div><dt>Partial failure</dt><dd>One widget request fails while others succeed (handled with <code>Promise.allSettled</code>).</dd></div><div><dt>Concurrency limit</dt><dd>Running at most <code>k</code> requests at once (e.g. 5) instead of flooding the server with 1,000 simultaneously.</dd></div><div><dt>Unhandled rejection</dt><dd>A promise rejected with no <code>.catch</code> attached anywhere — triggers global errors/crashes.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Cooking pasta and chopping salad</h4><p>You have one stove and one cutting board.</p>
+    <ul><li><b>Sequential waterfall</b> is boiling water, waiting 10 minutes staring at the pot, <em>then</em> starting to chop the salad (15 minutes total).</li><li><b>Parallel async</b> is putting the pot on the stove first, chopping the salad while it boils, and waiting for both (<code>Promise.all</code> → 10 minutes total).</li><li><b><code>forEach(async ...)</code></b> is sending five waiters off with orders and immediately announcing 'dinner is served!' before anyone reaches the kitchen.</li><li><b>Swallowed <code>catch {}</code></b> is throwing away a broken fire alarm battery instead of calling maintenance.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Separate dependent vs independent calls<small>dependency check</small></div><div><b>2</b> Start independent promises together<small>no waterfall</small></div><div><b>3</b> Wait with <code>Promise.all</code> / <code>allSettled</code><small>parallel wait</small></div><div><b>4</b> Use <code>return await</code> inside <code>try/catch</code><small>catch works</small></div><div><b>5</b> Re-throw with <code>{ cause: err }</code> or log<small>keeps stack trace</small></div></div>
+    <figcaption>Read every <code>await</code> line and ask: <em>does the line below actually need this value?</em> If not, you just found a waterfall.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><code>async</code>/<code>await</code> reads like clean synchronous code, which is both its greatest strength and its biggest trap: writing <code>const a = await getA(); const b = await getB();</code> looks innocent yet cuts throughput in half compared to starting both together.</p><p>The second classic trap is <b><code>items.forEach(async ...)</code></b>: <code>forEach</code> throws away every promise your callback returns, so errors become unhandled rejections and the outer function finishes before the work even completes. Use <code>Promise.all(items.map(...))</code> for parallel or <code>for...of</code> for intentionally sequential work.</p><p>For error handling, always use <b><code>return await</code></b> when returning a promise inside <code>try/catch</code> (otherwise rejections skip <code>catch</code>!), preserve root stack traces with <code>new Error('Failed...', { cause: err })</code>, and never silently swallow errors inside empty <code>catch {}</code> blocks.</p><h3>Step 1: Eliminate sequential <code>await</code> waterfalls</h3>
+      <p><b>What:</b> Check dependencies: <code>const [user, promos] = await Promise.all([getUser(id), getPromos()])</code> starts both immediately. Only <code>await</code> sequentially when B truly needs A's output (e.g. <code>getOrg(user.orgId)</code>). <b>Why:</b> On a page with 4 × 250 ms calls, removing the waterfall drops load time from <b>1,000 ms</b> straight to <b>250 ms</b>.</p>
+      
+  
+  
+  
+  <h3>Step 2: Stop using <code>await</code> inside <code>for</code> loops (unless intentional)</h3>
+      <p><b>What:</b> Replace <code>for (const id of ids) out.push(await load(id))</code> with <code>Promise.all(ids.map(load))</code> when calls are independent (and bound concurrency for huge lists!). <b>Why:</b> Use sequential <code>for...of</code> strictly when order/rate-limiting demands one-at-a-time execution.</p>
+      
+  
+  
+  
+  <h3>Step 3: Never write <code>array.forEach(async ...)</code></h3>
+      <p><b>What:</b> <code>forEach</code> does not await promises. Replace with <code>await Promise.all(arr.map(async ...))</code> (parallel) or <code>for (const x of arr) await ...</code> (sequential). <b>Why:</b> Avoids premature completion AND silently escaped rejections.</p>
+      
+  
+  
+  
+  <h4>Looping over async calls</h4><div class="scroll" tabindex="0" role="region" aria-label="Looping over async calls"><table>
+  <thead><tr><th scope="col">Pattern</th><th scope="col">Runs how?</th><th scope="col">Waits for all?</th><th scope="col">Verdict</th></tr></thead>
+  <tbody><tr><th scope="row"><code>arr.forEach(async x =&gt; ...)</code></th><td>Parallel, fire-and-forget</td><td><b>No</b></td><td>Avoid (silent bugs!)</td></tr><tr><th scope="row"><code>for (const x of arr) await fn(x)</code></th><td>One by one (sequential)</td><td>Yes</td><td>Good when order/limit required</td></tr><tr><th scope="row"><code>await Promise.all(arr.map(fn))</code></th><td>All at once (parallel)</td><td>Yes</td><td>Best for small independent sets</td></tr><tr><th scope="row">Concurrency pool (<code>mapLimit(arr, 5, fn)</code>)</th><td>Up to 5 in flight</td><td>Yes</td><td>Best for large batches (50+ items)</td></tr></tbody></table></div>
+  <p>Notice ESLint's <code>@typescript-eslint/no-misused-promises</code> catches <code>forEach(async ...)</code> automatically.</p><h3>Step 4: Remember <code>return await</code> inside <code>try/catch</code></h3>
+      <p><b>What:</b> <code>try { return risky(); } catch (e) { ... }</code> <b>never catches</b> <code>risky()</code>'s rejection — it hands the still-pending promise straight out to the caller! Write <code>return await risky();</code>. <b>Why:</b> Outside <code>try/catch</code>, plain <code>return risky();</code> is fine (and skips an unnecessary microtask).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Prove <code>return</code> vs <code>return await</code> in Node/Console right now.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">async</span> <span class="k">function</span> <span class="f">bad</span>() { <span class="k">try</span> { <span class="k">return</span> Promise.<span class="f">reject</span>(<span class="s">'err'</span>); } <span class="k">catch</span> { <span class="k">return</span> <span class="s">'caught'</span>; } }
+<span class="k">async</span> <span class="k">function</span> <span class="f">good</span>() { <span class="k">try</span> { <span class="k">return</span> <span class="k">await</span> Promise.<span class="f">reject</span>(<span class="s">'err'</span>); } <span class="k">catch</span> { <span class="k">return</span> <span class="s">'caught'</span>; } }
+Promise.<span class="f">all</span>([<span class="f">bad</span>().<span class="k">catch</span>(e =&gt; <span class="s">'escaped:'</span> + e), <span class="f">good</span>()]).<span class="f">then</span>(console.log);</code></pre>
+  <p><code>[ 'escaped:err', 'caught' ]</code> — only <code>return await</code> runs the <code>catch</code> block!</p></div>
+  <h3>Step 5: Keep stack traces intact with <code>{ cause: err }</code></h3>
+      <p><b>What:</b> When wrapping a low-level error with user-facing context, write <code>throw new Error('Could not load cart', { cause: err });</code>. <b>Why:</b> Gives monitoring both the clean contextual message <em>and</em> the exact underlying failure stack.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Wrapping errors with <code>{ cause: err }</code> keeps clean messages for callers <em>while</em> preserving the original stack trace for Sentry/Datadog.</p><h3>Step 6: Stop swallowing failures silently</h3>
+      <p><b>What:</b> Never write <code>catch { return []; }</code> on critical calls with zero logging. Either let the error bubble to an Error Boundary, return a typed Result <code>{ ok: false, error }</code>, or log/report intentionally if degrading gracefully. <b>Why:</b> An empty <code>catch</code> turns a 5-second outage diagnosis into a 3-hour mystery.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Parallel starts, <code>Promise.all</code>, <code>return await</code> inside <code>try/catch</code> and <code>{ cause: err }</code> make async code both dramatically faster and debuggable.</p><p><b>What it does not:</b> Starting 500 requests in parallel via <code>Promise.all(huge.map(fetch))</code> is not free — bound concurrency to protect browsers and backends.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Component-level waterfalls (parent → child)</h3><p>In real React/Next.js apps, <b>waterfalls hide across component boundaries</b> too: a parent awaits <code>getUser()</code>, renders <code>&lt;Dashboard&gt;</code>, which mounts and <em>then</em> fires <code>getMetrics()</code>. Hoist independent fetches to the route loader/Server Component and run them together with <code>Promise.all</code> (or React <code>&lt;Suspense&gt;</code> streaming!).</p><figure class="card bars diagram"><b>Loading 3 independent 200 ms API calls</b><p>Sequential awaits (waterfall): <b>600 ms</b></p>
+    <div class="bar-row" style="width:100%"><div class="users" style="flex:200">Users</div><div class="cart" style="flex:200">Cart</div><div class="promos" style="flex:200">Promos</div></div><p>Parallel Promise.all: <b>200 ms</b></p>
+    <div class="bar-row" style="width:33.33333333333333%"><div class="all3" style="flex:200">All3</div></div>
+    <figcaption>Identical backend endpoints, <b>600 ms → 200 ms</b> just by starting all three calls before awaiting.</figcaption></figure><h3>Quick PR review scan for async code</h3><ul><li><b>Look for stacked <code>await</code>s.</b> Check whether line 2 truly depends on line 1.</li><li><b>Flag <code>forEach(async ...)</code>.</b> Replace with <code>Promise.all(map)</code> or <code>for...of</code>.</li><li><b>Flag <code>try { return fn(); }</code>.</b> Ensure <code>return await fn()</code> is used if <code>catch</code> should handle it.</li></ul><h3>Early-start unhandled rejection trap</h3><p>Beware <b>the hidden unhandled rejection when starting promises early</b>: if you write <code>const a = getA(); const b = getB(); await a; await b;</code> and <code>a</code> throws before you ever <code>await b</code>, <code>b</code> rejecting later triggers an <code>unhandledrejection</code>! Prefer <code>Promise.all([getA(), getB()])</code> so both are attached immediately.</p><h3>Expected vs unexpected errors</h3><p>Distinguish <b>expected vs unexpected errors</b>: an intentional <code>AbortError</code> or a <code>404</code> on an optional widget should degrade cleanly; a <code>500</code> or schema mismatch must surface clearly to monitoring and the user.</p><h3>Never <code>return</code> inside <code>finally</code></h3><p>Never let a <code>finally</code> block <code>return</code> a value or <code>throw</code> blindly — a <code>return</code> inside <code>finally</code> silently erases the original thrown error!</p>
+  <h4>Async/await bugs &amp; fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Async/await bugs &amp; fixes"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Effect</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Stacked independent <code>await</code>s</th><td>Total wait = sum of latencies</td><td>Use <code>Promise.all([a(), b()])</code></td></tr><tr><th scope="row"><code>items.forEach(async ...)</code></th><td>Moves on early + unhandled rejections</td><td><code>Promise.all(items.map(...))</code> or <code>for...of</code></td></tr><tr><th scope="row"><code>try { return p(); } catch {}</code></th><td>Rejection skips <code>catch</code> completely</td><td>Use <code>return await p()</code></td></tr><tr><th scope="row"><code>catch { return []; }</code></th><td>Outages hidden as 'no data'</td><td>Log/report + surface typed error state</td></tr><tr><th scope="row"><code>throw new Error('fail')</code> in catch</th><td>Original error stack destroyed</td><td>Pass <code>{ cause: err }</code></td></tr><tr><th scope="row"><code>return 'ok'</code> in <code>finally</code></th><td>Silently swallows original thrown exception</td><td>Keep <code>finally</code> strictly for cleanup</td></tr></tbody></table></div>
+  <p>A <code>return</code> inside <code>finally</code> is one of the hardest-to-spot silent error swallowers in JavaScript.</p>
+  
+  <h3>Avoiding premature rejection crashes</h3><ul><li><b>Attach immediately.</b> Always hand concurrent promises straight to <code>Promise.all</code> / <code>allSettled</code> instead of awaiting <code>p1</code> before touching <code>p2</code>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools Network waterfall:</b> independent endpoints should start at the same left edge, not stair-stepped.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">load</span>() {
+  <span class="k">try</span> { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'disk full'</span>); }
+  <span class="k">finally</span> { <span class="k">return</span> <span class="s">'silently swallowed!'</span>; }
+}
+console.<span class="f">log</span>(<span class="f">load</span>());</code></pre></div><p><b>You should see:</b> <code>silently swallowed!</code> — returning inside <code>finally</code> completely erases the thrown error!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers spot both code-level and component-level waterfalls, avoid the <code>await a; await b;</code> unhandled-rejection trap via <code>Promise.all</code>, preserve stacks with <code>{ cause: err }</code>, enforce <code>return await</code> inside <code>try/catch</code>, and never return inside <code>finally</code>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function" target="_blank" rel="noopener noreferrer">MDN: <code>async function</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause" target="_blank" rel="noopener noreferrer">MDN: <code>Error</code> <code>cause</code> option</a></li><li><a href="https://javascript.info/promise-error-handling" target="_blank" rel="noopener noreferrer">javascript.info: Error handling with promises</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study the main pattern, then verify the <code>finally</code> error-swallowing trap.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: parallel Promise.all + { cause } + return await</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> wait = (ms, val) =&gt; <span class="k">new</span> <span class="f">Promise</span>(r =&gt; <span class="f">setTimeout</span>(() =&gt; <span class="f">r</span>(val), ms));
+
+<span class="c">// BAD: accidental waterfall (40 ms total)</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">loadSlow</span>() {
+  <span class="k">const</span> user = <span class="k">await</span> <span class="f">wait</span>(<span class="n">20</span>, { id: <span class="n">1</span> });
+  <span class="k">const</span> promos = <span class="k">await</span> <span class="f">wait</span>(<span class="n">20</span>, [<span class="s">'SALE'</span>]); <span class="c">// did NOT need user!</span>
+  <span class="k">return</span> { user, promos };
+}
+
+<span class="c">// GOOD: start independent work together (20 ms total!)</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">loadFast</span>() {
+  <span class="k">try</span> {
+    <span class="k">const</span> [user, promos] = <span class="k">await</span> Promise.<span class="f">all</span>([
+      <span class="f">wait</span>(<span class="n">20</span>, { id: <span class="n">1</span> }),
+      <span class="f">wait</span>(<span class="n">20</span>, [<span class="s">'SALE'</span>])
+    ]);
+    <span class="k">return</span> { user, promos };
+  } <span class="k">catch</span> (err) {
+    <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Failed to load profile page'</span>, { cause: err });
+  }
+}
+
+<span class="c">// GOOD: return await keeps rejection inside try/catch</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">safeCall</span>(fn) {
+  <span class="k">try</span> {
+    <span class="k">return</span> <span class="k">await</span> <span class="f">fn</span>();
+  } <span class="k">catch</span> (err) {
+    <span class="k">return</span> { ok: <span class="n">false</span>, error: err.message };
+  }
+}
+
+<span class="f">loadFast</span>().<span class="f">then</span>(console.log);
+<span class="f">safeCall</span>(() =&gt; Promise.<span class="f">reject</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'timeout'</span>))).<span class="f">then</span>(console.log);</code></pre></div>
+    
+    <div class="notes"><p><code>loadSlow</code> wastes 20 ms because <code>promos</code> does not depend on <code>user</code>.</p><p><code>loadFast</code> runs both together via <code>Promise.all</code> (half the latency) and preserves original error context via <code>{ cause: err }</code>.</p><p><code>safeCall</code> uses <code>return await fn()</code> so rejections are caught instead of slipping past <code>catch</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: never return inside finally (erases thrown errors!)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">badFinally</span>() {
+  <span class="k">try</span> {
+    <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'real failure'</span>);
+  } <span class="k">finally</span> {
+    <span class="k">return</span> <span class="s">'looks totally fine'</span>;
+  }
+}
+console.<span class="f">log</span>(<span class="f">badFinally</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>looks totally fine</samp></pre>
+    <div class="notes"><p>Use <code>finally</code> strictly for cleanup (releasing locks, hiding spinners), never <code>return</code>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/async-await-waterfalls">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Eliminate a mixed waterfall</h4><p><b>Task:</b> Given <code>const user = await getUser(); const prefs = await getPrefs(); const org = await getOrg(user.orgId);</code>, speed it up.</p>
+      <details><summary>Show a hint</summary><p><code>prefs</code> doesn't need <code>user</code>, while <code>org</code> does.</p></details><details><summary>Show the answer</summary><p><code>const [user, prefs] = await Promise.all([getUser(), getPrefs()]); const org = await getOrg(user.orgId);</code></p></details></div><div class="exercise"><h4>Exercise 2: Fix <code>forEach(async ...)</code></h4><p><b>Task:</b> Rewrite <code>ids.forEach(async id =&gt; { await save(id); }); console.log('All saved');</code> so <code>'All saved'</code> prints only after all complete.</p>
+      <details><summary>Show a hint</summary><p>Use <code>Promise.all</code> + <code>map</code>.</p></details><details><summary>Show the answer</summary><p><code>await Promise.all(ids.map(id =&gt; save(id))); console.log('All saved');</code></p></details></div><div class="exercise"><h4>Exercise 3: Preserve error stack when re-throwing</h4><p><b>Task:</b> Improve <code>catch (err) { throw new Error('Cart failed'); }</code> so monitoring keeps the root stack trace.</p>
+      <details><summary>Show a hint</summary><p>Pass the standard options object to <code>Error</code>.</p></details><details><summary>Show the answer</summary><p><code>catch (err) { throw new Error('Cart failed', { cause: err }); }</code></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>await a(); await b();</code> runs <code>a</code> and <code>b</code> in parallel.</p><p><b>Reality:</b> It is a sequential waterfall — <code>b()</code> doesn't even start until <code>a()</code> finishes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>items.forEach(async fn)</code> waits for every item before continuing.</p><p><b>Reality:</b> <code>forEach</code> ignores returned promises completely.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>try { return fn(); } catch</code> catches rejections from <code>fn()</code>.</p><p><b>Reality:</b> Without <code>return await fn()</code>, the rejection bypasses <code>catch</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>const p = a(); const q = b(); await p; await q;</code> is identical to <code>Promise.all</code>.</p><p><b>Reality:</b> If <code>p</code> rejects first, <code>q</code> has no rejection handler yet and can trigger <code>unhandledrejection</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Returning a fallback value inside <code>finally</code> is harmless.</p><p><b>Reality:</b> It silently destroys any exception thrown inside <code>try</code> or <code>catch</code>.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing stacked <code>await</code> statements for independent network calls.</li><li>Using <code>forEach(async ...)</code> instead of <code>Promise.all(map)</code> or <code>for...of</code>.</li><li>Swallowing errors inside <code>catch { return null; }</code> with zero telemetry.</li><li>Forgetting <code>{ cause: err }</code> when re-throwing wrapped errors.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>With async/await, the easiest slowdown is an accidental waterfall — awaiting independent calls one after another or inside a loop instead of starting them together with Promise.all. I never use forEach with async because it ignores returned promises, preferring Promise.all with map for parallel work or for-of for sequential work. For error handling, I use return await inside try/catch so rejections don't escape, wrap errors with the standard cause option to preserve stack traces, avoid silent empty catches, and never return inside finally.</p><p>I also look for hidden component waterfalls — parent fetching, mounting a child, and only then starting the child's fetch — and hoist independent fetches up to run together. And when starting promises early, I pass them straight into Promise.all or allSettled so a rejecting second promise never goes unhandled.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does <code>return await</code> matter inside <code>try/catch</code>?</summary><p>Without <code>await</code>, the function returns the promise immediately and leaves the <code>try</code> block before it rejects, so <code>catch</code> never executes.</p></details><details><summary>Why avoid <code>forEach(async ...)</code>?</summary><p><code>forEach</code> discards returned promises, so outer code continues early and errors escape as unhandled rejections.</p></details><details><summary>Why prefer <code>Promise.all([a(), b()])</code> over <code>const p=a(); const q=b(); await p; await q;</code>?</summary><p>If <code>p</code> throws, <code>q</code> never gets awaited and can fire an <code>unhandledrejection</code> event.</p></details><details><summary>How do you wrap an error without losing its original stack trace?</summary><p><code>throw new Error('Context message', { cause: err });</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does <code>items.forEach(async x =&gt; ...)</code> wait for all items?</summary><h4>Answer</h4><p>No — <code>forEach</code> ignores returned promises.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What must you write inside <code>try { ... } catch</code> when returning a promise you want caught?</summary><h4>Answer</h4><p><code>return await fn();</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> If 3 independent 200 ms calls run in <code>Promise.all</code>, roughly how long does it take?</summary><h4>Answer</h4><p>~200 ms (max, not sum).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What happens if a <code>finally</code> block executes <code>return 'ok'</code> after <code>try</code> throws?</summary><h4>Answer</h4><p>The thrown error is completely erased and <code>'ok'</code> is returned.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What option on <code>new Error(msg, ...)</code> preserves the original error?</summary><h4>Answer</h4><p><code>{ cause: err }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When IS sequential <code>await</code> inside <code>for...of</code> actually right?</summary><h4>Answer</h4><p>When step <code>i+1</code> depends on step <code>i</code>, or when order/rate-limiting strictly requires one at a time.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Start independent calls together with <code>Promise.all</code> (avoid <code>await</code> waterfalls).</li><li>Never use <code>forEach(async ...)</code> — use <code>Promise.all(map)</code> or <code>for...of</code>.</li><li>Use <code>return await</code> inside <code>try/catch</code> so rejections are caught.</li><li>Wrap errors with <code>{ cause: err }</code>, never swallow silently, never <code>return</code> in <code>finally</code>.</li><li>Watch component-tree waterfalls (parent → child fetches).</li><li>Pass early-started promises immediately to <code>Promise.all</code> to avoid unhandled rejections.</li></ul><p><b>The one rule to remember:</b> At every <code>await</code>, ask <em>does the next line truly need this value?</em> — and never let <code>try/catch</code> swallow or miss a rejection.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/promise-combinators.html">Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a> <span class="tag Medium">Medium</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/async-await-waterfalls">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/promise-combinators.html"><small>Previous</small>Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a><a class="next" href="../js/debounce-throttle-full.html"><small>Next</small>Implement debounce and throttle, with cancel, flush and leading/trailing options</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

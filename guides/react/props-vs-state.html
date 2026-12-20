@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Props vs state, lifting state up, and keeping state where it belongs · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/props-vs-state">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">props-vs-state</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">props-vs-state</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>Props vs state, lifting state up, and keeping state where it belongs</h1>
+  <p class="lede">You will know the exact boundary between props (inputs passed down) and state (memory owned inside), how to lift state up when two siblings must stay in sync, when to derive values instead of duplicating state, and why keeping state colocated prevents needless re-renders. The running example is a storefront filter page at <code>shop.example/catalog</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between props and state in React?</li><li>When should you lift state up — and when should you <em>not</em>?</li><li>Why is copying a prop into <code>useState(props.value)</code> usually a bug?</li><li>How do you decide the lowest correct component to own a piece of state?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a React mental-model filter. A weak answer repeats definitions without spotting derived-state duplication or <code>useState(props.value)</code> stale mirroring, or lifts everything into global Context. A strong candidate derives first, colocates low, lifts only to the closest common parent, prefers <code>children</code> composition over premature Context, and resets prop-seeded forms with <code>key={id}</code>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Props</dt><dd>Read-only inputs passed <b>from a parent down to a child</b> (like function arguments). A child must never mutate them.</dd></div><div><dt>State</dt><dd>Private, changeable memory <b>owned by a component</b> (<code>useState</code>). Changing state triggers a re-render of that component and its subtree.</dd></div><div><dt>One-way data flow</dt><dd>Data flows <b>down</b> via props; user actions notify <b>up</b> via callback props (<code>onChange</code>, <code>onSave</code>).</dd></div><div><dt>Lifting state up</dt><dd>Moving shared state into the <b>closest common parent</b> so two sibling components stay perfectly synchronized.</dd></div><div><dt>Single source of truth</dt><dd>Every piece of dynamic data lives in <b>exactly one</b> place — everything else reads or computes from it.</dd></div><div><dt>Derived state</dt><dd>A value you can calculate during render (<code>const total = items.length;</code>) — do <b>not</b> put it in <code>useState</code>.</dd></div><div><dt>State colocation</dt><dd>Keeping state as <b>close to where it is used</b> as possible (minimizes re-renders and cognitive overhead).</dd></div><div><dt>Prop drilling</dt><dd>Passing props down through several intermediate components just so a deep child can read them.</dd></div><div><dt>State push-down</dt><dd>Moving state <em>down</em> into a smaller child wrapper so heavy siblings stop re-rendering on every keystroke.</dd></div><div><dt>Component composition (<code>children</code>)</dt><dd>Passing <code>&lt;HeavyList /&gt;</code> as <code>children</code> to a stateful wrapper so the heavy child isn't recreated on state changes.</dd></div><div><dt>Stale mirrored state</dt><dd>Bug caused by <code>useState(props.name)</code>: when the parent updates <code>props.name</code>, the child's copy <b>ignores</b> it forever.</dd></div><div><dt>Controlled component</dt><dd>A component whose current value is driven purely by <b>props</b> from its parent (zero competing internal copy).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A restaurant kitchen and a printed menu board</h4><p>This instantly makes props, state, and lifting state up click.</p>
+    <ul><li><b>Props (printed ticket)</b> Read-only order handed from the waiter to the chef — the chef reads it, never scribbles over the customer's original receipt.</li><li><b>State (oven timer)</b> Private timer owned by the chef — updates every second and changes what leaves the kitchen.</li><li><b>Lifting state up</b> Two cashiers selling the last slice of cake can't track separate notebooks — move the count to <b>one shared board</b> above both of them.</li><li><b>State colocation</b> Don't put the chef's egg-timer on the city billboard outside.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Ask: can this be computed from existing props/state? -&gt; <b>Derive it.</b><small>props read-only</small></div><div><b>2</b> Only one component needs it? -&gt; <b>Keep it local</b> (<code>useState</code> there)<small>state owned</small></div><div><b>3</b> Two siblings must stay in sync? -&gt; <b>Lift to closest common parent</b><small>single source</small></div><div><b>4</b> Pass data <b>down</b> as props, events <b>up</b> as callbacks<small>derive first</small></div><div><b>5</b> Too many layers? -&gt; <b>Compose (<code>children</code>)</b> before reaching for Context.<small>colocate</small></div></div>
+    <figcaption>Keep <b>one source of truth</b>, <b>derive</b> everything you can, <b>colocate</b> state as low as possible, and <b>lift</b> it only to the nearest common parent.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Think of a React component as a JavaScript function: <b>props</b> are the arguments passed in (read-only), and <b>state</b> is the component's own persistent memory across calls (<code>useState</code>). Changing state schedules a re-render of that component and its descendants.</p><p>The golden rule for clean React apps is <b>single source of truth + lowest common owner</b>. Start every value <b>local</b> (<code>colocated</code>) — if only <code>&lt;SearchInput /&gt;</code> needs the typed text, keep it there. If <code>&lt;FilterBar /&gt;</code> and <code>&lt;ProductGrid /&gt;</code> both need <code>query</code>, <b>lift</b> <code>query</code> up to their closest shared parent <code>&lt;CatalogPage /&gt;</code> and pass <code>query</code> + <code>onQueryChange</code> down.</p><p>Equally important is knowing what should <b>NOT</b> be state: anything computable (<code>fullName = first + ' ' + last</code>, <code>filteredItems = items.filter(...)</code>, <code>isValid = email.includes('@')</code>) is <b>derived state</b> — compute it right during render. And avoid copying a prop into <code>useState(prop)</code> unless you <em>intentionally</em> want an uncontrolled initial value (name it <code>initialValue</code>).</p><h3>Step 1: Rule 1: Props are immutable inputs; state is local memory</h3>
+      <p><b>What:</b> A child must never write <code>props.count++</code> — ask the parent for an update via a callback prop (<code>onIncrement</code>). <b>Why:</b> Mutating props violates React's one-way data flow and causes silent stale-UI bugs.</p>
+      
+  
+  
+  
+  <h3>Step 2: Rule 2: Eliminate duplicate / derived state first</h3>
+      <p><b>What:</b> Before adding <code>useState</code>, ask: <em>'Can I compute this from existing props or state during render?'</em> <b>Why:</b> Example: never store both <code>items</code> and <code>totalPrice</code> in state — compute <code>const totalPrice = items.reduce(...)</code> directly.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare duplicate state (can drift) vs derived value (always exact):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = [{ price: <span class="n">10</span> }, { price: <span class="n">25</span> }];
+<span class="k">const</span> total = items.<span class="f">reduce</span>((s, item) =&gt; s + item.price, <span class="n">0</span>);
+console.<span class="f">log</span>(<span class="s">'Derived total (single source of truth):'</span>, total);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Derived total (single source of truth): 35</pre><p>One source of truth (<code>items</code>) — <code>total</code> can <b>never</b> go out of sync.</p></div>
+  <h3>Step 3: Rule 3: Spot the <code>useState(props.x)</code> trap</h3>
+      <p><b>What:</b> Initial value passed to <code>useState</code> is read <b>only on the very first mount</b>. Future parent updates to <code>props.x</code> do <b>not</b> update the child's state. <b>Why:</b> If it truly should be just a starting seed, name the prop <b><code>initialX</code></b> so no one expects live syncing.</p>
+      
+  
+  
+  
+  <h4>Props vs State vs Derived value</h4><div class="scroll" tabindex="0" role="region" aria-label="Props vs State vs Derived value"><table>
+  <thead><tr><th scope="col">Concept</th><th scope="col">Who owns it?</th><th scope="col">Can component change it?</th><th scope="col">Triggers re-render?</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Props</b></th><td>Parent component</td><td><b>No</b> (read-only)</td><td>Yes (when parent passes new value)</td></tr><tr><th scope="row"><b>State</b></th><td>This component</td><td><b>Yes</b> (via setter)</td><td>Yes (when value changes by <code>Object.is</code>)</td></tr><tr><th scope="row"><b>Derived value</b></th><td>Nobody (computed)</td><td>Recomputed every render</td><td>Free — always matches latest state/props.</td></tr></tbody></table></div>
+  <p>The fewer <code>useState</code> calls you have, the fewer impossible/out-of-sync UI states can exist.</p><h3>Step 4: Rule 4: Lift state up only to the closest common parent</h3>
+      <p><b>What:</b> When sibling A and sibling B need to read/update the same data (e.g. Accordion panels, Temperature Converter, Cart badge + List), move that state to the nearest shared ancestor. <b>Why:</b> Do <b>not</b> jump straight to global Context/Redux for state shared by just two siblings.</p>
+      
+  
+  
+  
+  <h3>Step 5: Rule 5: Keep unrelated state pushed down (colocation)</h3>
+      <p><b>What:</b> If typing into a modal input lives inside <code>&lt;App /&gt;</code>, <b>every page component</b> re-renders on every keystroke. <b>Why:</b> Move the input state <em>down</em> into <code>&lt;FeedbackModal /&gt;</code> — instant performance win with zero <code>React.memo</code> needed.</p>
+      
+  
+  
+  
+  <h3>Step 6: Rule 6: Use composition (<code>children</code>) to skip prop drilling</h3>
+      <p><b>What:</b> Before adding Context just to avoid passing <code>user</code> 3 levels down, try passing <code>&lt;Avatar user={user} /&gt;</code> as a JSX prop from the parent that already has it. <b>Why:</b> Also keeps intermediate layout components reusable and decoupled.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Predictable one-way data flow, zero out-of-sync duplicate state, and naturally fast renders without premature <code>useMemo</code>/<code>React.memo</code>.</p><p><b>What it does not:</b> Lifting state up does <b>not</b> mean putting <em>all</em> state at the top of <code>&lt;App /&gt;</code> — over-lifting causes slow renders and tangled components.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Resetting child state cleanly with <code>key={entity.id}</code></h3><p><b>Trade-off: state colocation is your cheapest performance win.</b> On <code>shop.example/catalog</code>, apps reaching for <code>useMemo</code> and <code>React.memo</code> everywhere usually just lifted modal, draft, or hover state too high.</p><h3>Modeling state as discriminated unions (no impossible booleans)</h3><p><b>Failure mode: mirroring props in <code>useState</code> plus <code>useEffect</code>.</b> Pass <code>key={doc.id}</code> to <code>&lt;Editor key={doc.id} initialText={doc.body} /&gt;</code> so React resets state cleanly in one render without stale flashes.</p><h3>Where should this state live? (3-step test)</h3><ul><li><b>Step 1: Can I compute it?.</b> Yes → plain variable during render (NOT <code>useState</code>).</li><li><b>Step 2: Only 1 component uses it?.</b> Yes → keep <code>useState</code> right inside that component.</li><li><b>Step 3: 2+ components need it?.</b> Lift to their <b>closest common parent</b> (or use <code>children</code> / Context if far apart).</li></ul><h3>Composition (<code>children</code>) instead of Context for prop drilling</h3><p><b>Minimize impossible states:</b> replace three booleans (<code>isLoading</code>, <code>isError</code>, <code>isSuccess</code>) with one discriminated union (<code>status: 'idle' | 'loading' | 'error' | 'success'</code>).</p><h3>How colocation beats premature <code>React.memo</code></h3><p><b>Escalate gently:</b> try colocation, then lifting 1–2 levels, then <code>children</code> composition, and only then Context or an external store.</p>
+  <h4>State placement decision ladder</h4><div class="scroll" tabindex="0" role="region" aria-label="State placement decision ladder"><table>
+  <thead><tr><th scope="col">Level</th><th scope="col">When to use</th></tr></thead>
+  <tbody><tr><th scope="row">Derived variable</th><td>Computable from existing props/state (<code>total</code>, <code>filtered</code>)</td></tr><tr><th scope="row">Local <code>useState</code></th><td>Used by 1 component (hover, dropdown open, input draft)</td></tr><tr><th scope="row">Lifted to common parent</th><td>Shared by 2–3 nearby siblings (accordion, synced inputs)</td></tr><tr><th scope="row">Component composition</th><td>Avoid drilling props through layout shells (<code>&lt;Layout header={&lt;UserMenu user={u} /&gt;} /&gt;</code>)</td></tr><tr><th scope="row">URL search params</th><td>Filter, sort, tab, page — shareable &amp; survives refresh.</td></tr><tr><th scope="row">Context / external store</th><td>Truly app-wide read-heavy state (theme, auth, shopping cart)</td></tr></tbody></table></div>
+  <p>Putting filters/tabs in the <b>URL</b> instead of <code>useState</code> gives free browser Back/Forward and link sharing.</p>
+  
+  <h3>Replacing <code>useEffect</code> prop-sync</h3><ul><li><b>Use <code>key</code> instead.</b> <code>&lt;Editor key={doc.id} initialText={doc.body} /&gt;</code> resets cleanly with zero extra effect render.</li></ul>
+  <h3>What to measure</h3><ul><li><b>React DevTools Profiler:</b> highlight updates — if typing in one tiny search box flashes the whole navbar &amp; footer, state is lifted too high.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cart = [{ qty: <span class="n">2</span>, price: <span class="n">15</span> }, { qty: <span class="n">1</span>, price: <span class="n">40</span> }];
+<span class="k">const</span> count = cart.<span class="f">reduce</span>((n, i) =&gt; n + i.qty, <span class="n">0</span>);
+<span class="k">const</span> total = cart.<span class="f">reduce</span>((s, i) =&gt; s + i.qty * i.price, <span class="n">0</span>);
+console.<span class="f">log</span>({ count, total });</code></pre></div><p><b>You should see:</b> <code>{ count: 3, total: 70 }</code> — compute both from <code>cart</code>, never duplicate into separate <code>useState</code> calls.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>derive before storing</b>, <b>colocate before lifting</b>, use <b><code>children</code> composition</b> before Context, reset prop-seeded forms via <b><code>key={id}</code></b> instead of <code>useEffect</code>, and consider <b>URL state</b> for filters/tabs.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/learn/sharing-state-between-components" target="_blank" rel="noopener noreferrer">React Docs: Sharing State Between Components</a></li><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React Docs: Choosing the State Structure</a></li><li><a href="https://react.dev/learn/you-might-not-need-an-effect" target="_blank" rel="noopener noreferrer">React Docs: You Might Not Need an Effect (Resetting via <code>key</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the buggy <code>useState(props.value)</code> mirror with the clean <code>key={id}</code> reset pattern:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Lifted single source of truth + derived list</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// Parent owns the SINGLE SOURCE OF TRUTH (lifted state)</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">CatalogPage</span>({ products }) {
+  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);
+
+  <span class="c">// DERIVED during render — NEVER duplicate in useState!</span>
+  <span class="k">const</span> visible = products.<span class="f">filter</span>((p) =&gt;
+    p.name.<span class="f">toLowerCase</span>().<span class="f">includes</span>(query.<span class="f">toLowerCase</span>())
+  );
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      {<span class="c">/* Data flows DOWN (value); actions flow UP (onChange) */</span>}
+      <span class="t">&lt;SearchInput</span> <span class="a">value</span>={query} <span class="a">onChange</span>={setQuery} /&gt;
+      <span class="t">&lt;ProductCount</span> <span class="a">count</span>={visible.length} <span class="a">total</span>={products.length} /&gt;
+      <span class="t">&lt;ProductGrid</span> <span class="a">items</span>={visible} /&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">SearchInput</span>({ value, onChange }) {
+  <span class="c">// Props are read-only — notify parent via callback!</span>
+  <span class="k">return</span> (
+    <span class="t">&lt;input</span>
+      <span class="a">value</span>={value}
+      <span class="a">onChange</span>={(e) =&gt; <span class="f">onChange</span>(e.target.value)}
+      <span class="a">placeholder</span>=<span class="s">&quot;Filter products...&quot;</span>
+    /&gt;
+  );
+}
+
+<span class="k">function</span> <span class="f">ProductCount</span>({ count, total }) {
+  <span class="k">return</span> &lt;p&gt;Showing {count} <span class="k">of</span> {total} products&lt;/p&gt;;
+}
+
+<span class="k">function</span> <span class="f">ProductGrid</span>({ items }) {
+  <span class="k">return</span> &lt;ul&gt;{items.<span class="f">map</span>((p) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={p.id}&gt;{p.name}<span class="t">&lt;/li</span>&gt;)}<span class="t">&lt;/ul</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>CatalogPage</code> owns <code>query</code> because <code>SearchInput</code>, <code>ProductCount</code>, and <code>ProductGrid</code> all depend on it (closest common parent).</p><p><code>visible</code> is <b>derived directly during render</b> — no duplicate <code>filteredProducts</code> state and no <code>useEffect</code> sync.</p><p><code>SearchInput</code> receives <code>value</code> (down) and calls <code>onChange</code> (up) — pure one-way data flow.</p><p>Any unrelated state inside <code>&lt;ProductCard /&gt;</code> (e.g. hover tooltip) stays <b>colocated</b> inside that card so the grid doesn't re-render.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Avoid syncing props with useEffect — use key.</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: ignores later prop updates (or triggers extra useEffect render!)</span>
+<span class="k">function</span> <span class="f">BadEditor</span>({ text }) {
+  <span class="k">const</span> [draft, setDraft] = <span class="f">useState</span>(text);
+  <span class="k">return</span> &lt;textarea <span class="a">value</span>={draft} <span class="a">onChange</span>={e =&gt; <span class="f">setDraft</span>(e.target.value)} /&gt;;
+}
+
+<span class="c">// GOOD: key resets draft cleanly when switching documents!</span>
+<span class="t">&lt;GoodEditor</span> <span class="a">key</span>={doc.id} <span class="a">initialText</span>={doc.body} /&gt;</code></pre></div>
+    
+    <div class="notes"><p>Changing <code>key</code> tells React <em>'this is a brand-new editor instance'</em> — React discards old local state and initializes fresh in <b>one</b> render.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/props-vs-state">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Spot the redundant state</h4><p><b>Task:</b> A component has <code>const [first, setFirst] = useState('')</code>, <code>const [last, setLast] = useState('')</code>, and <code>const [full, setFull] = useState('')</code> updated in a <code>useEffect</code>. Fix it.</p>
+      <details><summary>Show a hint</summary><p>Can <code>full</code> be computed?</p></details><details><summary>Show the answer</summary><p>Delete <code>full</code> state and the <code>useEffect</code>. Write <b><code>const full = </code>${first} ${last}<code>.trim();</code></b> right during render.</p></details></div><div class="exercise"><h4>Exercise 2: Fix stale <code>useState(props.user.email)</code></h4><p><b>Task:</b> User switches from Alice to Bob, yet <code>&lt;EmailForm user={selectedUser} /&gt;</code> still displays Alice's email inside its input. Why?</p>
+      <details><summary>Show a hint</summary><p><code>useState</code> initial argument rule.</p></details><details><summary>Show the answer</summary><p><code>useState</code> reads its initial value <b>only on mount</b>. Pass <b><code>key={selectedUser.id}</code></b> (or make it fully controlled via <code>value</code> + <code>onChange</code>).</p></details></div><div class="exercise"><h4>Exercise 3: Colocate to fix typing lag</h4><p><b>Task:</b> Typing in a small newsletter <code>&lt;input&gt;</code> at the bottom of <code>&lt;App /&gt;</code> re-renders a huge 2,000-row dashboard. What's the 1-minute fix (no <code>React.memo</code>)?</p>
+      <details><summary>Show a hint</summary><p>Move the state <em>down</em>.</p></details><details><summary>Show the answer</summary><p>Extract <code>&lt;NewsletterForm /&gt;</code> with its own local <code>useState(email)</code> — typing now re-renders <b>only</b> that tiny form.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Putting all state in global Context/Redux makes architecture cleaner.</p><p><b>Reality:</b> Over-lifting causes unnecessary re-renders and couples unrelated features — <b>colocate first</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useState(props.value)</code> stays synced when <code>props.value</code> updates.</p><p><b>Reality:</b> False — <code>useState</code> reads its initial value <b>only on the first render</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every value shown on screen needs its own <code>useState</code>.</p><p><b>Reality:</b> If it's computable from existing props/state, make it a <b>plain derived variable</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A child component can safely mutate a nested object inside <code>props</code>.</p><p><b>Reality:</b> Never mutate props — treat them as strictly read-only.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Prop drilling through 2 levels requires Context immediately.</p><p><b>Reality:</b> Normal props are clearer and easier to trace; try <b><code>children</code> composition</b> before Context.</p></div><h3>Mistakes to avoid</h3><ul><li>Mirroring props into <code>useState(props.x)</code> and fighting stale values with <code>useEffect</code>.</li><li>Storing derivable values (<code>total</code>, <code>filteredList</code>, <code>isValid</code>) in <code>useState</code>.</li><li>Lifting input/modal state to <code>&lt;App /&gt;</code> and slowing down the entire tree.</li><li>Using three separate booleans (<code>loading</code>, <code>error</code>, <code>done</code>) instead of one <code>status</code> union.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>On <code>shop.example/catalog</code>, props are read-only inputs passed down while state is owned memory that triggers re-renders. First, anything computable — like filtered products or cart totals — gets derived during render rather than stored. Second, I colocate state as low as possible so typing only re-renders a tiny subtree. Third, when two siblings must stay in sync, I lift state to their closest common parent, passing data down and callbacks up. I reach for <code>children</code> composition before Context, and reset prop-seeded forms with <code>key={id}</code> instead of <code>useEffect</code>.</p><p>For UI state like active tabs, search queries, filters and pagination, I also consider storing it in the URL search params instead of useState so links are shareable and Back/Forward works automatically.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why is <code>useState(props.value)</code> a common bug?</summary><p><code>useState</code> only uses its initial value on mount; later prop changes from the parent won't update the child's state.</p></details><details><summary>How do you reset a form cleanly when switching selected items?</summary><p>Pass <code>key={item.id}</code> to the form component so React mounts a fresh instance with clean initial state.</p></details><details><summary>How can <code>children</code> composition eliminate prop drilling?</summary><p>The parent holding the data constructs <code>&lt;UserAvatar user={user} /&gt;</code> directly and passes it as <code>children</code> through layout components that never need to know about <code>user</code>.</p></details><details><summary>When should you NOT lift state up?</summary><p>When only one component reads/writes it — pushing state down is the easiest free performance win in React.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What goes wrong if a child component writes <code>useState(props.user.email)</code> on <code>shop.example/catalog</code> and the user switches accounts?</summary><h4>Answer</h4><p><code>useState</code> reads its initial argument only on mount, so the child ignores later prop updates forever and shows the previous user's email.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why should <code>filteredProducts</code> never live in a second <code>useState</code> updated inside <code>useEffect</code>?</summary><h4>Answer</h4><p>It duplicates a single source of truth, risks drifting out of sync, and forces a wasted extra render; derive it directly during render.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How would you fix typing lag caused by a tiny newsletter input sitting at the top of <code>&lt;App /&gt;</code> without adding <code>React.memo</code>?</summary><h4>Answer</h4><p>Colocate the input state down inside its own <code>&lt;NewsletterForm /&gt;</code> component so keystrokes stop re-rendering the rest of the page.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When should you choose <code>children</code> composition over React Context to pass <code>user</code> through two layout wrappers?</summary><h4>Answer</h4><p>When the intermediate shells do not need <code>user</code> themselves — pass <code>&lt;UserMenu user={user} /&gt;</code> as a prop directly from the parent that owns it.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How would you reset an editor's local draft when switching from Doc 1 to Doc 2 without a <code>useEffect</code>?</summary><h4>Answer</h4><p>Pass <code>key={doc.id}</code> to <code>&lt;Editor key={doc.id} initialText={doc.body} /&gt;</code> so React mounts a fresh instance in one render.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why is storing filters and sort order in URL search params often better than <code>useState</code> on <code>shop.example/catalog</code>?</summary><h4>Answer</h4><p>URL state survives page reloads, works with browser Back/Forward, and lets users share exact filtered views as links.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Props</b> = read-only inputs down; <b>State</b> = owned memory triggering re-renders.</li><li><b>Derive</b> anything computable; never duplicate state or mirror <code>useState(props.x)</code>.</li><li><b>Colocate</b> state as low as possible; <b>lift</b> only to the closest common parent.</li><li>Prefer <b><code>children</code> composition</b> over early Context, and <b><code>key={id}</code></b> to reset forms.</li><li>Model status with a single discriminated union instead of contradictory booleans.</li><li>Store shareable filters/tabs/pagination in <b>URL search params</b> when helpful.</li></ul><p><b>The one rule to remember:</b> One source of truth, derive what you can, keep state local, and lift only as high as shared.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtual-dom-reconciliation-keys.html">Virtual DOM, reconciliation and why list keys matter</a> <span class="tag Easy">Easy</span></li><li><a href="../react/what-causes-rerender.html">What makes a React component re-render (and what does not)</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a><a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/props-vs-state">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/lightweight-virtual-dom.html"><small>Previous</small>Lightweight Virtual DOM with Keyed Diffing</a><a class="next" href="../react/virtual-dom-reconciliation-keys.html"><small>Next</small>Virtual DOM, reconciliation and why list keys matter</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

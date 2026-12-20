@@ -5,8 +5,9 @@ registerGuide("rules-of-hooks", {
   level: "Medium",
   title: "What are the rules of hooks, and why?",
   concepts: ["react", "hooks", "internals", "fiber"],
-  goal: "You will understand **both Rules of Hooks** (*top-level only* + *React functions/custom hooks only*), **the EXACT internal linked-list reason** why React enforces them, **what breaks when you put a hook inside an `if` or loop**, and **how React 19's `use()` is the lone intentional exception**.",
-  expects: "Classic Medium React internals question. Saying *'React docs forbid hooks in ifs'* is only half the answer — interviewers want you to draw React's **sequential call-order slot array / Fiber linked list** and show the exact index shift that corrupts `useState` values.",
+  goal: "You will understand both Rules of Hooks (top-level only, and React functions or custom hooks only), the internal Fiber linked-list reason React enforces them, what breaks when a hook sits inside an `if` or loop, and why React 19's `use()` is the one intentional exception. The running example is a member profile card at `club.example/profile`.",
+  verified: "2026-12-20",
+  expects: "This is a React internals filter. A weak answer only recites 'don't put hooks in ifs' from memory. A strong candidate draws the Fiber `memoizedState` linked list walked by call order, explains why call order beats string keys (no collisions across composed custom hooks), spots early-return and `&&` traps, and notes React 19's `use()` exception.",
   ask: [
     "What are the two Rules of Hooks?",
     "**Why** can't you call `useState` or `useEffect` inside an `if` statement, loop, or after an early `return`?",
@@ -31,7 +32,7 @@ registerGuide("rules-of-hooks", {
     "Reading mail out of numbered mailboxes with NO names written on them",
     "You will never forget *why* hook order matters after seeing this.",
     [
-      ["Fiber linked list", "Mailbox #1 holds `name`, Mailbox #2 holds `email`, Mailbox #3 holds `theme` — **no labels**, just positions `1 → 2 → 3`!"],
+      ["Fiber linked list", "Mailbox #1 holds `name`, Mailbox #2 holds `email`, Mailbox #3 holds `theme` — **no labels**, just positions `1 → 2 → 3`."],
       ["Putting `useState(email)` inside `if (showEmail)`", "On render 2, `showEmail` flips `false` — React **skips Mailbox #2**, reads Mailbox #2 (`email`) into **`theme`**, and everything explodes."],
       ["Calling hooks at the top level", "Always walk down the exact same row `1 → 2 → 3` every single time."]
     ]
@@ -47,7 +48,7 @@ registerGuide("rules-of-hooks", {
   read: "React identifies hooks **purely by call order** inside a Fiber linked list — never by variable name — so every render must call the **exact same hooks in the exact same order**.",
   explain: [
     "React has **two Rules of Hooks**: (1) **Only call Hooks at the top level** — never inside conditions (`if`), loops (`for`), nested functions, `try/catch`, or after an early `return`; (2) **Only call Hooks from React function components or custom Hooks (`use*`)** — never from normal JS utility functions, class components, or event handlers.",
-    "**Why?** Because `useState('Alice')` doesn't receive a string key like `'name'`! Internally, each component's **Fiber node** keeps a linked list of hook objects (`memoizedState → next → next`). On render 1, Hook call #1 creates node 1, Hook call #2 creates node 2, and Hook call #3 creates node 3. On render 2, React simply walks the linked list pointer forward one step per hook call. If an `if` skips call #2, **call #3 accidentally reads node #2's state**, corrupting everything and throwing `'Rendered fewer hooks than during the previous render'`.",
+    "**Why?** Because `useState('Alice')` doesn't receive a string key like `'name'`. Internally, each component's **Fiber node** keeps a linked list of hook objects (`memoizedState → next → next`). On render 1, Hook call #1 creates node 1, Hook call #2 creates node 2, and Hook call #3 creates node 3. On render 2, React simply walks the linked list pointer forward one step per hook call. If an `if` skips call #2, **call #3 accidentally reads node #2's state**, corrupting everything and throwing `'Rendered fewer hooks than during the previous render'`.",
     "To make behavior conditional, **keep the hook unconditional** and move the `if` **inside** the hook (`useEffect(() => { if (!active) return; ... }, [active])`), OR **conditionally render a child component** (`{isOpen && <Modal />}`) whose own hooks mount/unmount cleanly."
   ],
   steps: [
@@ -93,7 +94,7 @@ registerGuide("rules-of-hooks", {
       head: ["Call order", "Render 1 (`show = true`)", "Render 2 (`show = false` — BUG)"],
       rows: [
         ["Slot 0", "`useState('Alice')` → `'Alice'`", "`useState('Alice')` → `'Alice'`"],
-        ["Slot 1", "`useState('VIP')` → `'VIP'`", "**Skipped -> `useState(false)` reads `'VIP'`!**"],
+        ["Slot 1", "`useState('VIP')` → `'VIP'`", "**Skipped -> `useState(false)` reads `'VIP'`.**"],
         ["Slot 2", "`useState(false)` → `false`", "**Missing -> React throws invariant crash.**"]
       ],
       note: "The exact error: **`Error: Rendered fewer hooks than during the previous render.`**"
@@ -109,10 +110,10 @@ registerGuide("rules-of-hooks", {
     }
   },
   staff: [
-    "**Why didn't React just use string keys (`useState('name')`)?** Two custom hooks in the same component could easily collide on `'count'`! Positional call order guarantees **zero naming collisions** and lets you compose unlimited custom hooks safely.",
-    "**Why `useEffect` in a `for` loop breaks too:** even if the loop runs `3` times on render 1, if `items.length` changes to `4` on render 2, React crashes. Extract `<ItemRow key={item.id} item={item} />` instead.",
-    "**`&&` short-circuit traps:** `isReady && useFetch(url)` is an implicit `if`! It violates Rule 1 just like a block `if` statement.",
-    "**React Compiler & ESLint:** `eslint-plugin-react-hooks` enforces the `use` prefix naming convention specifically so it can statically verify both rules inside custom hooks too."
+    "**Trade-off: why call order beats string keys.** Using `useState('name')` would cause silent collisions whenever two custom hooks in `club.example/profile` both pick `'count'` or `'value'`. Positional slots guarantee zero naming collisions and let custom hooks compose safely — the cost is keeping call order identical on every render.",
+    "**Loop failure mode:** calling `useEffect` inside a `for` loop works only until `items.length` changes on a later render, immediately crashing React. Extract `<ItemRow key={item.id} />` so each row owns its own Fiber hook list.",
+    "**Implicit `&&` trap:** `isReady && useFetch(url)` is an `if` statement in disguise and corrupts the exact same linked list.",
+    "**Under the hood with React 19 and ESLint:** `eslint-plugin-react-hooks` enforces the `use` prefix so it can statically verify both rules, while React 19's `use(promiseOrContext)` avoids positional state slots and is therefore safe inside conditionals and loops."
   ],
   deeper: {
     titles: [
@@ -127,7 +128,7 @@ registerGuide("rules-of-hooks", {
     title: "Quick Rules-of-Hooks PR scan",
     after: 1,
     points: [
-      ["All hooks above early returns?", "Scan from top line down — zero `if (...) return` before any `use*`!"],
+      ["All hooks above early returns?", "Scan from top line down — zero `if (...) return` before any `use*`."],
       ["No hooks inside `if`, `for`, `&&`, `?:` or callbacks?", "Move condition inside the hook or into a child component."],
       ["Custom hooks named `useSomething`?", "Required for ESLint static checking and team readability."]
     ]
@@ -158,7 +159,7 @@ registerGuide("rules-of-hooks", {
     code: {
       lang: "js",
       src: "const r1 = ['useState(name)', 'useState(vip)', 'useEffect(sync)'];\nconst r2 = ['useState(name)', 'useEffect(sync)'];\nconsole.log('Slots match?', r1.length === r2.length && r1.every((h, i) => h === r2[i]));",
-      see: "`Slots match? false` — mismatched hook sequence causes state corruption or invariant crash!"
+      see: "`Slots match? false` — mismatched hook sequence causes state corruption or invariant crash."
     },
     add: "Senior engineers explain **why call order beats string keys** (zero custom-hook collisions), simulate the **Fiber `memoizedState` linked list**, catch **early-return & `&&` short-circuit traps**, confirm **custom hooks share logic not state**, and note **React 19's `use()` exception**."
   },
@@ -218,12 +219,13 @@ export function SafeProfile({ user, autoRefresh }) {
     ]
   },
   demo: {
+    read: "Before flipping the toggle, predict which slot `effect` lands in when Hook #2 is skipped on render 2 of `club.example/profile`.",
     controls: [
       { id: "skipMiddle", label: "Skip Hook #2 in an if()? (1=yes/bug, 0=no/safe)", min: 0, max: 1, value: 1 }
     ],
     run: v => v.skipMiddle
-      ? `<b class="is-bad">SLOT SHIFT BUG!</b> Render 1: <code>[0: 'Alice', 1: 'VIP', 2: effect]</code><br>Render 2: <code>[0: 'Alice', 1: effect (WRONG SLOT!)]</code> → <b>crashes: Rendered fewer hooks than expected!</b>`
-      : `<b class="is-good">SAFE!</b> Render 1 & 2 both call <code>[0: name, 1: vip, 2: effect]</code> — every slot aligns perfectly!`
+      ? `<b class="is-bad">SLOT SHIFT BUG.</b> Render 1: <code>[0: 'Alice', 1: 'VIP', 2: effect]</code><br>Render 2: <code>[0: 'Alice', 1: effect (WRONG SLOT)]</code> → <b>crashes: Rendered fewer hooks than expected.</b>`
+      : `<b class="is-good">SAFE.</b> Render 1 & 2 both call <code>[0: name, 1: vip, 2: effect]</code> — every slot aligns.`
   },
   exercises: [
     [
@@ -248,7 +250,7 @@ export function SafeProfile({ user, autoRefresh }) {
   myths: [
     ["Calling a hook inside an `if` is fine if you catch the error.", "No — it shifts the Fiber linked list and silently corrupts every hook slot after it."],
     ["Two components calling the same custom hook share the same state.", "False — they share the **logic only**; each component gets its own isolated hook slots."],
-    ["Putting hooks *after* `if (loading) return <Spinner />` is safe.", "It breaks Rule 1 the instant `loading` flips from `true` to `false`!"],
+    ["Putting hooks *after* `if (loading) return <Spinner />` is safe.", "It breaks Rule 1 the instant `loading` flips from `true` to `false`."],
     ["React's `useState` reads your JS variable name at runtime.", "JS variable names aren't passed to `useState` — React tracks hooks purely by **call order**."],
     ["Not a single React API can ever be called inside an `if` block.", "React 19's **`use()`** (for Promises and Context) is intentionally allowed inside `if` blocks and loops."]
   ],
@@ -258,7 +260,7 @@ export function SafeProfile({ user, autoRefresh }) {
     "Calling a hook inside a `.map()` loop instead of extracting a child component.",
     "Naming a custom hook without the `use` prefix (disables ESLint protection)."
   ],
-  say: "The two Rules of Hooks are: call hooks only at the top level — never inside conditions, loops, nested functions or after an early return — and call them only from React function components or custom hooks starting with use. React enforces this because it does not know your variable names; each component's Fiber stores hooks as a linked list walked purely by call order. Skipping a hook inside an if shifts every subsequent hook into the wrong slot, corrupting state or throwing a rendered-fewer-hooks error. React chose call order so custom hooks never collide on state names, and remember custom hooks share logic, not state. To make logic conditional I put the if inside the hook or conditionally render a child component — with React 19's use() being the one special API allowed inside conditionals.",
+  say: "The two Rules of Hooks are: call hooks only at the top level — never inside conditions, loops, or after an early return — and only from React functions or custom `use*` hooks. On `club.example/profile`, React has no variable names at runtime; each Fiber stores hooks as a linked list walked purely by call order. Skipping one hook shifts every later hook into the wrong slot, corrupting state or throwing a hook-count error. Call order avoids name collisions between custom hooks (which share logic, not state). To run logic conditionally, I move the `if` inside the hook or render a child component — with React 19's `use()` as the one API allowed inside conditionals.",
   follow: [
     "I always keep eslint-plugin-react-hooks enabled in CI so early-return or short-circuit hook bugs like enabled && useQuery() get caught immediately before review.",
     ["Why do custom hooks share logic rather than state?", "Every component calling the custom hook gets its own Fiber node and its own separate hook linked list."],
@@ -267,14 +269,14 @@ export function SafeProfile({ user, autoRefresh }) {
     ["What is the React 19 exception allowed inside `if` and loops?", "`use(promiseOrContext)`."]
   ],
   check: [
-    ["How does React match each `useState` call to its saved state on re-render?", "By **call order** in the Fiber's `memoizedState` linked list (NOT by variable name)."],
-    ["Do two components calling the same custom hook share state?", "**No** — they share **logic only**; each component owns separate state slots."]
+    ["What breaks on `club.example/profile` if you put `useState('bio')` after `if (!user) return <p>Loading...</p>`?", "When `user` finishes loading, render 2 calls more hooks than render 1 and React crashes with a hook-order invariant error."],
+    ["If `<Header />` and `<Footer />` both call `useCounter()`, why does clicking Header not change Footer?", "Custom hooks share stateful logic, not state — each component instance owns a separate Fiber node and independent hook linked list."]
   ],
   quiz: [
-    ["What breaks if you write `if (!user) return null; const [x, setX] = useState(0);`?", "When `user` arrives, render 2 calls more hooks than render 1 → React throws a hook-order error."],
-    ["Name the ESLint plugin that enforces both Rules of Hooks.", "`eslint-plugin-react-hooks` (`react-hooks/rules-of-hooks`)."],
-    ["How do you safely call a hook 'only when `isOpen` is true'?", "Either put `if (!isOpen) return;` **inside** the hook, or render **`{isOpen && <Child />}`**."],
-    ["Which React 19 API is intentionally allowed inside `if` blocks and loops?", "`use()`."]
+    ["Why did React pick call-order linked lists instead of string keys like `useState('count')`?", "Two custom hooks composed in the same component could silently collide on the same string key; positional slots prevent collisions."],
+    ["What breaks when you write `isReady && useFetch(url)` instead of passing `null` into `useFetch`?", "Short-circuit `&&` acts as a conditional branch; flipping `isReady` shifts hook slots and crashes React."],
+    ["How should you fix a component that calls `useEffect` inside a `.map()` loop over dynamic items?", "Extract an `<ItemRow key={item.id} />` child component so each item owns its own top-level hook list."],
+    ["When is it safe to call React 19's `use()` inside an `if` block, unlike `useState`?", "`use()` reads a Promise or Context without allocating a positional state slot (though it still cannot be wrapped in `try/catch`)."]
   ],
   keys: [
     "**Rule 1:** Top level only (no `if`, loops, `&&`, or after early `return`). **Rule 2:** React components & `use*` hooks only.",

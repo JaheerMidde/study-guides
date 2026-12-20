@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>What is a web component? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/custom-element">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/wc">Web Components</a></li><li aria-current="page">custom-element</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">custom-element</span><span class="tag chip">About 11 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/browser-apis">browser APIs</a><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/web-components">web components</a></p>
+  <h1>What is a web component?</h1>
+  <p class="lede">You will be able to write a small custom element and say when it is the right tool.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What makes up a web component?</li><li>How does data go in and out?</li><li>When would you choose one over a React component?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want the main parts, custom elements, shadow DOM and slots, plus an honest view of the limits.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Element</dt><dd>One piece of a page, written as a tag such as <code>&lt;button&gt;</code>.</dd></div><div><dt>Attribute</dt><dd>A text setting on a tag, such as <code>name=&quot;Sam&quot;</code>.</dd></div><div><dt>Class</dt><dd>A template for making objects that share behaviour.</dd></div><div><dt>Lifecycle method</dt><dd>A method the browser calls at set moments, such as when the element is added.</dd></div><div><dt>Slot</dt><dd>A gap in a component that the user fills with their own content.</dd></div><div><dt>Custom element</dt><dd>Your own HTML tag backed by a class.</dd></div><div><dt>Shadow DOM</dt><dd>A private subtree whose styles do not leak out.</dd></div><div><dt>Property</dt><dd>A value on the JavaScript object of the element. It can be a list or an object, not only text.</dd></div><div><dt>Custom event</dt><dd>Your own event, such as <code>rating-change</code>, that tells the page what happened.</dd></div><div><dt>Custom element registry</dt><dd>The browser's list of your tag names. <code>customElements.define</code> adds one.</dd></div><div><dt>Template</dt><dd>A piece of HTML that is not shown until you copy it into the page.</dd></div><div><dt>Framework</dt><dd>A larger tool for building apps, such as React or Vue.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A vending machine</h4><p>You use it without seeing inside.</p>
+    <ul><li><b>The tag</b> is the machine.</li><li><b>Attributes</b> are the buttons you press.</li><li><b>Events</b> are the light that says “ready”.</li><li><b>Shadow DOM</b> is the casing that keeps the works apart from the street.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Define a class extending HTMLElement</div><div><b>2</b> Register a tag name with a hyphen</div><div><b>3</b> Use the tag</div><div><b>4</b> Browser calls lifecycle methods</div></div>
+    <figcaption>You write the first two boxes once. The last two happen for every tag on the page.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>HTML gives you tags such as <code>button</code> and <code>video</code>. A web component is a tag you make yourself. You write a class that describes what it does, give it a name with a hyphen, and then use it like any other tag. Because this is a browser feature, it works in plain HTML and in any framework.</p><p>Three browser features work together. Custom elements connect a tag name to your class. Shadow DOM gives the element a private inside, so page styles do not break it. Slots are gaps where the user puts their own content. You can use each one alone.</p><p>Think of <code>&lt;video&gt;</code>. You set <code>src</code> (an attribute), you hear about <code>ended</code> (an event), and you do not care about the buttons inside. Your own element should work the same way: values go in through attributes and properties, news comes out through events, and slots let the user supply content.</p><h3>Step 1: Write the class</h3>
+      <p><b>What:</b> Extend <code>HTMLElement</code>. <b>Why:</b> Your element gets everything a normal one can do.</p>
+      
+  
+  
+  
+  <h3>Step 2: Register the name</h3>
+      <p><b>What:</b> Call <code>customElements.define</code> with a name containing a hyphen. <b>Why:</b> The hyphen keeps it apart from tags HTML may add later.</p>
+      
+  
+  
+  
+  <h3>Step 3: Draw when connected</h3>
+      <p><b>What:</b> Create the content in <code>connectedCallback</code>. <b>Why:</b> Attributes may not be ready yet in the constructor.</p>
+      
+  
+  
+  
+  <h4>Lifecycle methods</h4><div class="scroll" tabindex="0" role="region" aria-label="Lifecycle methods"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">Runs when</th><th scope="col">Use it to</th></tr></thead>
+  <tbody><tr><th scope="row"><code>constructor</code></th><td>The element is created</td><td>Set up fields</td></tr><tr><th scope="row"><code>connectedCallback</code></th><td>It joins the page</td><td>Draw and add listeners</td></tr><tr><th scope="row"><code>attributeChangedCallback</code></th><td>An observed attribute changes</td><td>Update what is shown</td></tr><tr><th scope="row"><code>disconnectedCallback</code></th><td>It leaves the page</td><td>Clean up</td></tr></tbody></table></div>
+  <p>Moving an element runs the last one and then <code>connectedCallback</code> again, so both must cope with repeats.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Press F12 (or right-click and choose Inspect), open the Console tab, paste this and press Enter. If Chrome blocks the paste, type <code>allow pasting</code> first.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">if</span> (!customElements.<span class="k">get</span>(<span class="s">'try-hello'</span>)) {
+  customElements.<span class="f">define</span>(<span class="s">'try-hello'</span>, <span class="k">class</span> <span class="k">extends</span> HTMLElement {
+    <span class="f">connectedCallback</span>() { <span class="k">this</span>.textContent = <span class="s">'Hello, '</span> + (<span class="k">this</span>.<span class="f">getAttribute</span>(<span class="s">'name'</span>) ?? <span class="s">'friend'</span>); }
+  });
+}
+<span class="k">const</span> tag = document.<span class="f">createElement</span>(<span class="s">'try-hello'</span>);
+tag.<span class="f">setAttribute</span>(<span class="s">'name'</span>, <span class="s">'Sam'</span>);
+console.<span class="f">log</span>(<span class="s">'before:'</span>, tag.textContent);
+document.body.<span class="f">append</span>(tag);
+console.<span class="f">log</span>(<span class="s">'after:'</span>, tag.textContent);
+tag.<span class="f">remove</span>();</code></pre>
+  <p class="muted">You should see:</p><pre class="result">before: 
+after: Hello, Sam</pre><p>Nothing is drawn until the element joins the page.</p></div>
+  <p><b>Trade-off:</b> Shadow DOM protects your styles, but it also makes the component harder to restyle from outside.</p><h3>Step 4: Talk to the page</h3>
+      <p><b>What:</b> Read attributes and send events. <b>Why:</b> Any framework can use that, because it is plain browser behaviour.</p>
+      
+  
+  
+  
+  <h3>Step 5: Add a private inside if you need it</h3>
+      <p><b>What:</b> Call <code>attachShadow</code> and put the structure and styles there, with a <code>&lt;slot&gt;</code> for the user's content. <b>Why:</b> The component then looks the same on every page.</p>
+      
+  
+  
+  
+  <h3>Step 6: Clean up</h3>
+      <p><b>What:</b> Remove outside listeners and timers in <code>disconnectedCallback</code>. <b>Why:</b> An element that has left the page should not keep working in the background.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A tag that works in plain HTML and in any framework.</p><p><b>What it does not:</b> It does not give you state handling or templates. You write those, or add a small library.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Forms</h3><p>Once you're comfortable with the basics, look at forms. They ignore inputs inside shadow DOM unless the element is form-associated with <code>ElementInternals</code>.</p><h3>Labels across the border</h3><p>ARIA links by id do not cross the shadow boundary, so plan labels carefully.</p><h3>Server rendering</h3><p>Server rendering needs declarative shadow DOM, or users may see a flash before scripts load.</p><h3>How teams use them</h3><ul><li><b>Use them to share.</b> They pay off when several frameworks need the same part. Inside one app, its own components are simpler.</li><li><b>Offer styling hooks.</b> Custom properties and <code>::part()</code> let others change the look without breaking in.</li><li><b>Mirror native elements.</b> Simple values as attributes, rich data as properties, news as events.</li></ul>
+  <h4>First problems and their fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="First problems and their fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">'is not a valid custom element name'</th><td>The name has no hyphen</td><td><code>user-card</code>, not <code>usercard</code></td></tr><tr><th scope="row">Error when the element is moved</th><td><code>attachShadow</code> was called twice</td><td>Reuse <code>this.shadowRoot</code></td></tr><tr><th scope="row">Changing an attribute does nothing</th><td>It is not observed</td><td>Add it to <code>observedAttributes</code></td></tr><tr><th scope="row">Everything after the tag disappears inside it</th><td>It was written as <code>&lt;my-tag /&gt;</code></td><td>Always write the closing tag</td></tr></tbody></table></div>
+  <p>In JSX <code>&lt;my-tag /&gt;</code> is fine, because React writes the closing tag for you.</p>
+  
+  <h3>Web component or React component?</h3><ul><li><b>Several frameworks, or other people's pages.</b> Web component.</li><li><b>One React app.</b> React component.</li><li><b>Mostly text with a little behaviour.</b> A custom element without shadow DOM.</li></ul>
+  <h3>What to measure</h3><ul><li>The size of each component’s script.</li><li>Keyboard, form and screen reader tests in every framework that uses it.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> valid = (name) =&gt; <span class="s">/^[a-z][a-z0-9]*(-[a-z0-9]+)+$/</span>.<span class="f">test</span>(name);
+console.<span class="f">log</span>([<span class="s">'hello-box'</span>, <span class="s">'hellobox'</span>, <span class="s">'Hello-Box'</span>].<span class="f">map</span>(valid).<span class="f">join</span>(<span class="s">' '</span>));</code></pre></div><p><b>You should see:</b> <code>true false false</code>. A simplified check: lower case, with at least one hyphen.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>They treat the tag as a public contract with versions, documents and a careful plan for breaking changes.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements" target="_blank" rel="noopener noreferrer">MDN: Using custom elements</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components" target="_blank" rel="noopener noreferrer">MDN: Web Components</a></li><li><a href="https://web.dev/articles/custom-elements-v1" target="_blank" rel="noopener noreferrer">web.dev: Custom Elements</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Define the tag once, then use it like any other.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: the element</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> HelloBox <span class="k">extends</span> HTMLElement {
+  <span class="f">connectedCallback</span>() {
+    <span class="k">const</span> root = <span class="k">this</span>.shadowRoot ?? <span class="k">this</span>.<span class="f">attachShadow</span>({ mode: <span class="s">'open'</span> });
+    root.textContent = <span class="s">'Hello, '</span> + (<span class="k">this</span>.<span class="f">getAttribute</span>(<span class="s">'name'</span>) ?? <span class="s">'friend'</span>);
+  }
+}
+customElements.<span class="f">define</span>(<span class="s">'hello-box'</span>, HelloBox);</code></pre></div>
+    
+    <div class="notes"><p><code>connectedCallback</code> runs each time the element is added to a page.</p><p><code>this.shadowRoot ??</code> reuses the root, because attaching twice throws an error.</p><p><code>textContent</code> keeps the name as plain text, so it cannot inject HTML.</p></div><div class="block code"><div class="codebar"><span>HTML</span><span class="what">2 of 2: use it</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;hello-box</span> <span class="a">name</span>=<span class="s">&quot;Sam&quot;</span>&gt;<span class="t">&lt;/hello-box</span>&gt;
+<span class="t">&lt;hello-box</span>&gt;<span class="t">&lt;/hello-box</span>&gt;   <span class="c">&lt;!-- says: Hello, friend --&gt;</span>
+<span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">&quot;hello-box.js&quot;</span>&gt;<span class="t">&lt;/script</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>The name must contain a hyphen, so it can never clash with a future HTML tag.</p><p>Always write the closing tag. Custom elements cannot close themselves.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/custom-element">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: React to a change</h4><p><b>Task:</b> Changing <code>name</code> later does not update the text. What is missing?</p>
+      <details><summary>Show a hint</summary><p>The browser only reports attributes you ask for.</p></details><details><summary>Show the answer</summary><p>Add <code>static observedAttributes = [&quot;name&quot;]</code> and an <code>attributeChangedCallback</code> that draws the text again.</p></details></div><div class="exercise"><h4>Exercise 2: Attribute or property?</h4><p><b>Task:</b> How should you pass: a) a title, b) a list of 200 products, c) “the user chose one”?</p>
+      <details><summary>Show a hint</summary><p>Attributes are always text.</p></details><details><summary>Show the answer</summary><p>a) attribute, b) property, c) an event sent by the element.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Shadow DOM protects secrets.</p><p><b>Reality:</b> It keeps styles and structure apart. Scripts on the page can still reach an open shadow root.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Web components replace React.</p><p><b>Reality:</b> They solve sharing between frameworks. State and templates still need something else.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Nothing outside can change the styling.</p><p><b>Reality:</b> Inherited values and custom properties pass through, and <code>::part()</code> opens chosen parts.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every web component needs shadow DOM.</p><p><b>Reality:</b> It is optional. Without it, the page's styles apply as usual.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You need a library to write one.</p><p><b>Reality:</b> The browser is enough. A small library such as Lit saves work when the content changes often.</p></div><h3>Mistakes to avoid</h3><ul><li>A tag name without a hyphen.</li><li>Expecting attribute changes to re-render without <code>observedAttributes</code>.</li><li>Calling <code>attachShadow</code> twice when the element is moved.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 40 seconds at a calm pace. Use your own words, not these.</p><p>A web component is a custom element, usually with shadow DOM for style isolation and slots for content. It takes attributes and properties and emits events. It suits design systems shared across frameworks.</p><p>I would choose them when several teams use different frameworks but need the same button or date picker. Inside one React app I would simply write a React component. The things to plan for are forms, labels and server rendering, because the shadow boundary affects all three. And since other teams depend on the tag, I treat its attributes and events as a public contract with versions.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is a slot?</summary><p>A place in the shadow DOM where the page’s own content appears. The content still belongs to the page and takes its styles.</p></details><details><summary>Do you always need shadow DOM?</summary><p>No. Without it, the page’s styles apply as usual, which is sometimes what you want. You lose the isolation.</p></details><details><summary>How does it work with React?</summary><p>React 19 can pass properties and listen to custom events directly. Older versions pass attributes only, so people write a small wrapper.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Is shadow DOM a security boundary?</summary><h4>Answer</h4><p>No. It isolates styles and structure, not access by scripts.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do CSS variables behave?</summary><h4>Answer</h4><p>They inherit through the shadow boundary, which makes theming possible.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> You add a listener in <code>connectedCallback</code>. What must you also do?</summary><h4>Answer</h4><p>Remove it in <code>disconnectedCallback</code>, above all when it is on <code>window</code> or <code>document</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which three features make up web components?</summary><h4>Answer</h4><p>Custom elements, shadow DOM and slots with templates.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> An event sent inside the shadow DOM never reaches the page. Why?</summary><h4>Answer</h4><p>It needs <code>bubbles: true</code> and <code>composed: true</code> to cross the boundary.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>The tag name needs a hyphen.</li><li>Attributes in, events out.</li><li>Best for parts shared across frameworks.</li><li>Shadow DOM is optional.</li><li>Always write the closing tag.</li></ul><p><b>The one rule to remember:</b> Build one when several frameworks must share it. Otherwise use your framework.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../wc/custom-element-lifecycle.html">Custom element lifecycle, attributes vs properties, events and form-associated elements</a> <span class="tag Medium">Medium</span></li><li><a href="../wc/shadow-dom-slots-a11y.html">Shadow DOM styling, slots and accessibility across the shadow boundary</a> <span class="tag Medium">Medium</span></li><li><a href="../wc/web-components-production.html">Web Components in production: design systems, Lit, framework interop, SSR and when not to</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/web-components">Web Components</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/custom-element">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../styling/modern-css-production.html"><small>Previous</small>Scroll-driven animations, nesting, :has() and other modern CSS in production</a><a class="next" href="../wc/custom-element-lifecycle.html"><small>Next</small>Custom element lifecycle, attributes vs properties, events and form-associated elements</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

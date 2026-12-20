@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tic-Tac-Toe (N x N, history, keyboard) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/tic-tac-toe-nxn">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">tic-tac-toe-nxn</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tic-tac-toe-nxn</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Tic-Tac-Toe (N x N, history, keyboard)</h1>
+  <p class="lede">You will be able to build tic-tac-toe for any board size N, detect a winner efficiently (checking only the row, column and diagonals of the last move), detect a draw, keep a move history with time travel, and make the board playable with the keyboard and understandable to screen readers.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build tic-tac-toe for a 3x3 board, then make it work for N x N.</li><li>How do you detect a winner efficiently?</li><li>How would you add undo or jump to any previous move?</li><li>How can a keyboard or screen reader user play?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers look for a minimal state (the history of boards and the current move), derived values (current player, winner), a general win check instead of hard-coded lines, an O(N) check per move, immutable updates for history, and an accessible grid.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Board</dt><dd>An array of N×N cells, each null, 'X' or 'O'. A flat array with index = row × N + col is simplest.</dd></div><div><dt>Current player</dt><dd>Derived from the move number: X on even moves, O on odd moves.</dd></div><div><dt>Winner check</dt><dd>Looking for N identical marks in a row, column or diagonal.</dd></div><div><dt>Last-move check</dt><dd>Only the row, column and (if on them) diagonals through the latest move can create a new win, so check just those: O(N).</dd></div><div><dt>Draw</dt><dd>All cells filled with no winner.</dd></div><div><dt>History</dt><dd>An array of board snapshots, one per move, enabling undo and time travel.</dd></div><div><dt>Time travel</dt><dd>Jumping to an earlier move; new moves from there discard the later history.</dd></div><div><dt>Immutable update</dt><dd>Copying the board before changing a cell, so old snapshots stay intact.</dd></div><div><dt>Derived state</dt><dd>Winner, current player and status computed from history and the current move.</dd></div><div><dt>Grid semantics</dt><dd>Cells as buttons in a grid, labelled like 'Row 1, column 2, empty'.</dd></div><div><dt>Roving focus</dt><dd>Arrow keys move focus between cells; only one cell is in the Tab order.</dd></div><div><dt>Live region</dt><dd>Announces 'X wins' or 'O to move' politely.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A chess notation sheet</h4><p>Instead of only remembering the current position, players write down every move. That lets you go back and replay from any point. And to know whether the last move won, you only look along the lines that move touched, not the whole board.</p>
+    <ul><li><b>History</b> The notation sheet of every position.</li><li><b>Time travel</b> Replaying from an earlier move.</li><li><b>Last-move check</b> Looking only along the lines the new piece is on.</li><li><b>Derived player</b> Knowing whose turn it is from the move number.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> State: history of boards and current move index<small>history + move index</small></div><div><b>2</b> Derive board, player and winner<small>derive player and winner</small></div><div><b>3</b> Click/Enter: ignore if filled or game over; copy board, place mark, push to history<small>check last move only</small></div><div><b>4</b> Check only lines through the last move; detect draw<small>immutable boards</small></div><div><b>5</b> Keyboard grid navigation, labels and announcements<small>accessible grid</small></div></div>
+    <figcaption>Store the history of boards and the current move; derive the board, whose turn it is and the winner. On a move, copy the board, place the mark and append it (cutting off any 'future' history). Check only the row, column and diagonals through the last move for a win in O(N), detect draws, and make cells labelled buttons with arrow-key navigation.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with minimal state. Instead of storing board, player and winner separately, store <code>history</code> (an array of boards, starting with an empty board) and <code>move</code> (which entry is shown). Everything else is derived: <code>board = history[move]</code>, <code>player = move % 2 === 0 ? 'X' : 'O'</code>, and the winner computed from the board. This avoids state that disagrees, and history makes undo and time travel nearly free.</p><p>Use a flat array of N×N cells with index <code>row * N + col</code>. When a cell is played, ignore the click if the cell is taken or the game is over; otherwise copy the board (<code>board.slice()</code>), set the cell, and set history to <code>[...history.slice(0, move + 1), next]</code>, which discards any future boards if the user had travelled back. Then check for a win. For 3x3 you could list the 8 lines, but for N×N a general approach is better, and the efficient trick is that only the row, the column and possibly the two diagonals through the last move can have become winning lines. Checking those is O(N) instead of scanning the whole board. A draw is when there is no winner and every cell is filled (or <code>move === N * N</code>).</p><p>Make it accessible. Render cells as buttons inside a container with <code>role=&quot;grid&quot;</code> (rows with role=&quot;row&quot; and cells with role=&quot;gridcell&quot;), each labelled like 'Row 2, column 3, X' or 'empty'. Use roving tabindex: one cell is focusable and arrow keys move focus around the board; Enter or Space plays. Announce status changes ('O to move', 'X wins', 'Draw') in a polite live region, and highlight winning cells with more than colour (for example a thicker border plus text).</p><h3>Step 1: State</h3>
+      <p><b>What:</b> <code>const [history, setHistory] = useState([Array(N * N).fill(null)]); const [move, setMove] = useState(0);</code> <b>Why:</b> Two pieces of state; the rest is derived.</p>
+      
+  
+  
+  
+  <h3>Step 2: Derive</h3>
+      <p><b>What:</b> <code>const board = history[move]; const player = move % 2 === 0 ? 'X' : 'O'; const winner = lastMove !== null ? winnerAt(board, lastMove, N) : null;</code> <b>Why:</b> Store the last played index alongside history, or recompute by comparing boards.</p>
+      
+  
+  
+  
+  <h3>Step 3: Play a move</h3>
+      <p><b>What:</b> <code>if (board[i] || winner) return; const next = board.slice(); next[i] = player; setHistory([...history.slice(0, move + 1), next]); setMove(move + 1);</code> <b>Why:</b> Copying keeps earlier snapshots valid for time travel.</p>
+      
+  
+  
+  
+  <h3>Step 4: Efficient win check</h3>
+      <p><b>What:</b> From the last move (r, c), check the row r, column c, and the diagonals if r === c or r + c === N − 1; a line wins when all N cells equal the player's mark. <b>Why:</b> O(N) per move rather than O(N²).</p>
+      
+  
+  
+  
+  <h4>Win check approaches</h4><div class="scroll" tabindex="0" role="region" aria-label="Win check approaches"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Cost per move</th><th scope="col">Works for N×N?</th></tr></thead>
+  <tbody><tr><th scope="row">Hard-coded 8 lines</th><td>Constant</td><td>Only 3×3</td></tr><tr><th scope="row">Scan all rows, columns, diagonals</th><td>O(N²)</td><td>Yes</td></tr><tr><th scope="row">Check lines through last move</th><td>O(N)</td><td>Yes</td></tr><tr><th scope="row">Keep counters per row/col/diagonal</th><td>O(1)</td><td>Yes, with extra state</td></tr></tbody></table></div>
+  <p>The counter approach adds +1 for X and −1 for O per line; a line hits ±N on a win.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Check only the lines through the last move:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">winnerAt</span>(board, i, n) {
+  <span class="k">const</span> p = board[i];
+  <span class="k">if</span> (!p) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> r = Math.<span class="f">floor</span>(i / n), c = i % n;
+  <span class="k">const</span> lines = [
+    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; r * n + k),
+    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + c),
+  ];
+  <span class="k">if</span> (r === c) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + k));
+  <span class="k">if</span> (r + c === n - <span class="n">1</span>) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + (n - <span class="n">1</span> - k)));
+  <span class="k">return</span> lines.<span class="f">some</span>((line) =&gt; line.<span class="f">every</span>((j) =&gt; board[j] === p)) ? p : <span class="n">null</span>;
+}
+<span class="k">const</span> b = [<span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>];
+console.<span class="f">log</span>(<span class="f">winnerAt</span>(b, <span class="n">8</span>, <span class="n">3</span>), <span class="f">winnerAt</span>(b, <span class="n">5</span>, <span class="n">3</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">X null</pre><p>The X on the bottom-right completes the main diagonal; O's last move did not win.</p></div>
+  <h3>Step 5: History controls</h3>
+      <p><b>What:</b> Render a list of 'Go to move k' buttons calling setMove(k); a new move after travelling back cuts the future. <b>Why:</b> Undo is just setMove(move − 1).</p>
+      
+  
+  
+  
+  <h3>Step 6: Accessibility</h3>
+      <p><b>What:</b> Grid roles, labelled cell buttons, roving tabindex with arrow keys, Enter/Space to play, a polite live region for status, winning cells marked with text and style. <b>Why:</b> The whole game is playable without a mouse.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A correct, general N×N game with instant win detection, free undo and time travel, and keyboard and screen reader support.</p><p><b>What it does not:</b> Some variants need K in a row on a bigger board (like five in a row on 15×15); the last-move idea still works by counting consecutive marks outward.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>K-in-a-row generalisation</h3><p>Once you're comfortable with the game, generalise to K-in-a-row by counting consecutive marks in four directions from the last move.</p><h3>Minimax opponent</h3><p>Add an AI opponent with minimax and alpha-beta pruning for 3×3, or heuristics for larger boards.</p><h3>Shareable games in the URL</h3><p>Persist the game in the URL (moves as a string) so games can be shared and replayed.</p><h3>Property-style tests for the checker</h3><p>Test the win checker with generated boards for several N, including edge cells and both diagonals.</p><h3>Game checklist</h3><ul><li><b>Rules.</b> Taken cells and finished games ignore clicks.</li><li><b>Results.</b> Win via row, column, both diagonals; draw when full.</li><li><b>History.</b> Time travel and cutting the future.</li></ul>
+  <h4>Tic-tac-toe bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Tic-tac-toe bugs"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Player and board disagree</th><td>Storing player separately</td><td>Derive player from move number</td></tr><tr><th scope="row">Time travel shows wrong boards</th><td>Mutating the board in place</td><td>Copy before changing</td></tr><tr><th scope="row">Old 'future' moves reappear</th><td>Not slicing history on new move</td><td>history.slice(0, move + 1)</td></tr><tr><th scope="row">Only works for 3×3</th><td>Hard-coded winning lines</td><td>General check through last move</td></tr><tr><th scope="row">Cannot play with keyboard</th><td>Divs with onClick</td><td>Buttons, grid roles, arrow keys</td></tr></tbody></table></div>
+  <p>Minimal state, derived values, immutable history.</p>
+  
+  <h3>Derived values</h3><ul><li><b>Player.</b> move % 2 === 0 ? 'X' : 'O'.</li><li><b>Draw.</b> No winner and move === N × N.</li></ul>
+  <h3>What to measure</h3><ul><li>Unit tests for winnerAt across sizes; keyboard walkthrough.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> n = <span class="n">4</span>;
+<span class="k">const</span> index = (r, c) =&gt; r * n + c;
+console.<span class="f">log</span>(<span class="s">'row 2, col 3 -&gt;'</span>, <span class="f">index</span>(<span class="n">2</span>, <span class="n">3</span>), <span class="s">'| cells:'</span>, n * n);</code></pre></div><p><b>You should see:</b> <code>row 2, col 3 -&gt; 11 | cells: 16</code>. A flat array with row × N + col.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer stores history and the current move, derives board, player, winner and draw, makes immutable moves that cut future history, checks only the lines through the last move in O(N), and builds an accessible keyboard grid with announcements.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/tutorial-tic-tac-toe" target="_blank" rel="noopener noreferrer">React Docs: Tutorial, Tic-Tac-Toe</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/grid/" target="_blank" rel="noopener noreferrer">W3C WAI: Grid Pattern</a></li><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React Docs: Choosing the State Structure</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The O(N) winner check through the last move:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: N×N tic-tac-toe with history, efficient win check and keyboard grid</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> <span class="f">winnerAt</span>(board, i, n) {
+  <span class="k">const</span> p = board[i];
+  <span class="k">if</span> (i == <span class="n">null</span> || !p) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> r = Math.<span class="f">floor</span>(i / n), c = i % n;
+  <span class="k">const</span> lines = [
+    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; r * n + k),         <span class="c">// row</span>
+    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + c),         <span class="c">// column</span>
+  ];
+  <span class="k">if</span> (r === c) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + k));
+  <span class="k">if</span> (r + c === n - <span class="n">1</span>) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + (n - <span class="n">1</span> - k)));
+  <span class="k">const</span> win = lines.<span class="f">find</span>((line) =&gt; line.<span class="f">every</span>((j) =&gt; board[j] === p));
+  <span class="k">return</span> win ? { player: p, line: win } : <span class="n">null</span>;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">TicTacToe</span>({ n = <span class="n">3</span> }) {
+  <span class="k">const</span> [history, setHistory] = <span class="f">useState</span>([{ board: <span class="f">Array</span>(n * n).<span class="f">fill</span>(<span class="n">null</span>), last: <span class="n">null</span> }]);
+  <span class="k">const</span> [move, setMove] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> [focus, setFocus] = <span class="f">useState</span>(<span class="n">0</span>);
+
+  <span class="k">const</span> { board, last } = history[move];
+  <span class="k">const</span> player = move % <span class="n">2</span> === <span class="n">0</span> ? <span class="s">'X'</span> : <span class="s">'O'</span>;
+  <span class="k">const</span> win = <span class="f">winnerAt</span>(board, last, n);
+  <span class="k">const</span> draw = !win &amp;&amp; move === n * n;
+  <span class="k">const</span> status = win ? <span class="s">`${win.player} wins`</span> : draw ? <span class="s">'Draw'</span> : <span class="s">`${player} to move`</span>;
+
+  <span class="k">function</span> <span class="f">play</span>(i) {
+    <span class="k">if</span> (board[i] || win) <span class="k">return</span>;
+    <span class="k">const</span> next = board.<span class="f">slice</span>();                         <span class="c">// never mutate a snapshot</span>
+    next[i] = player;
+    <span class="f">setHistory</span>([...history.<span class="f">slice</span>(<span class="n">0</span>, move + <span class="n">1</span>), { board: next, last: i }]);
+    <span class="f">setMove</span>(move + <span class="n">1</span>);
+  }
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">const</span> r = Math.<span class="f">floor</span>(focus / n), c = focus % n;
+    <span class="k">const</span> moves = { ArrowUp: [r - <span class="n">1</span>, c], ArrowDown: [r + <span class="n">1</span>, c], ArrowLeft: [r, c - <span class="n">1</span>], ArrowRight: [r, c + <span class="n">1</span>] };
+    <span class="k">if</span> (moves[e.key]) {
+      e.<span class="f">preventDefault</span>();
+      <span class="k">const</span> [nr, nc] = moves[e.key];
+      <span class="k">if</span> (nr &gt;= <span class="n">0</span> &amp;&amp; nr &lt; n &amp;&amp; nc &gt;= <span class="n">0</span> &amp;&amp; nc &lt; n) {
+        <span class="f">setFocus</span>(nr * n + nc);
+        document.<span class="f">getElementById</span>(<span class="s">`cell-${nr * n + nc}`</span>)?.<span class="f">focus</span>();
+      }
+    }
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{status}<span class="t">&lt;/p</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;grid&quot;</span> <span class="a">aria-label</span>=<span class="s">&quot;Tic-tac-toe board&quot;</span> <span class="a">onKeyDown</span>={onKeyDown}
+        <span class="a">style</span>={{ display: <span class="s">'grid'</span>, gridTemplateColumns: <span class="s">`repeat(${n}, 56px)`</span> }}&gt;
+        {board.<span class="f">map</span>((cell, i) =&gt; (
+          <span class="t">&lt;button</span>
+            <span class="a">key</span>={i}
+            <span class="a">id</span>={<span class="s">`cell-${i}`</span>}
+            <span class="a">role</span>=<span class="s">&quot;gridcell&quot;</span>
+            <span class="a">tabIndex</span>={i === focus ? <span class="n">0</span> : -<span class="n">1</span>}
+            <span class="a">aria-label</span>={<span class="s">`Row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}, ${cell ?? 'empty'}`</span>}
+            <span class="a">className</span>={win?.line.<span class="f">includes</span>(i) ? <span class="s">'cell winning'</span> : <span class="s">'cell'</span>}
+            <span class="a">onClick</span>={() =&gt; <span class="f">play</span>(i)}
+            <span class="a">onFocus</span>={() =&gt; <span class="f">setFocus</span>(i)}
+          &gt;
+            {cell}
+          <span class="t">&lt;/button</span>&gt;
+        ))}
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;ol</span>&gt;
+        {history.<span class="f">map</span>((_, k) =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={k}&gt;<span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-current</span>={k === move ? <span class="s">'step'</span> : <span class="n">undefined</span>} <span class="a">onClick</span>={() =&gt; <span class="f">setMove</span>(k)}&gt;
+            {k === <span class="n">0</span> ? <span class="s">'Go to start'</span> : <span class="s">`Go to move ${k}`</span>}
+          <span class="t">&lt;/button</span>&gt;<span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ol</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>History stores each board plus the index of the move that produced it; <code>move</code> selects the shown snapshot.</p><p>Player, winner and draw are derived from the current snapshot and move number.</p><p><code>play</code> ignores taken cells or finished games, copies the board, places the mark, and cuts any future history.</p><p><code>winnerAt</code> checks only the row, column and relevant diagonals through the last move, returning the winning line for highlighting.</p><p>Cells are labelled buttons in a grid with roving tabindex; arrow keys move focus and Enter/Space play.</p><p>A polite live region announces status; the history list lets users jump to any move.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Lines through the last move</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">winnerAt</span>(board, i, n) {
+  <span class="k">const</span> p = board[i];
+  <span class="k">if</span> (!p) <span class="k">return</span> <span class="n">null</span>;
+  <span class="k">const</span> r = Math.<span class="f">floor</span>(i / n), c = i % n;
+  <span class="k">const</span> lines = [
+    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; r * n + k),
+    Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + c),
+  ];
+  <span class="k">if</span> (r === c) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + k));
+  <span class="k">if</span> (r + c === n - <span class="n">1</span>) lines.<span class="f">push</span>(Array.<span class="k">from</span>({ length: n }, (_, k) =&gt; k * n + (n - <span class="n">1</span> - k)));
+  <span class="k">return</span> lines.<span class="f">some</span>((line) =&gt; line.<span class="f">every</span>((j) =&gt; board[j] === p)) ? p : <span class="n">null</span>;
+}
+<span class="k">const</span> b = [<span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>, <span class="s">'O'</span>, <span class="n">null</span>, <span class="n">null</span>, <span class="s">'X'</span>];
+console.<span class="f">log</span>(<span class="f">winnerAt</span>(b, <span class="n">8</span>, <span class="n">3</span>), <span class="f">winnerAt</span>(b, <span class="n">5</span>, <span class="n">3</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>X null</samp></pre>
+    <div class="notes"><p>For N×N it checks at most four lines of N cells each.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tic-tac-toe-nxn">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Minimal state</h4><p><b>Task:</b> Which values should be stored and which derived?</p>
+      <details><summary>Show a hint</summary><p>What can be computed?</p></details><details><summary>Show the answer</summary><p>Store history and the current move; derive the board, current player, winner and draw.</p></details></div><div class="exercise"><h4>Exercise 2: Time travel bug</h4><p><b>Task:</b> After jumping back to move 2 and playing, old moves 3–5 still appear. Fix?</p>
+      <details><summary>Show a hint</summary><p>What happens to the future?</p></details><details><summary>Show the answer</summary><p>When playing, set history to history.slice(0, move + 1) plus the new board.</p></details></div><div class="exercise"><h4>Exercise 3: Faster win check</h4><p><b>Task:</b> How can you check for a win in O(N) on an N×N board?</p>
+      <details><summary>Show a hint</summary><p>Which lines can the last move affect?</p></details><details><summary>Show the answer</summary><p>Check only its row, its column, and the diagonals it lies on.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Store the current player in state.</p><p><b>Reality:</b> Derive it from the move number.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hard-coding lines is fine for any size.</p><p><b>Reality:</b> It only works for 3×3; generalise.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Scanning the whole board is required.</p><p><b>Reality:</b> Only lines through the last move can change.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mutating the board array is harmless.</p><p><b>Reality:</b> It corrupts history snapshots.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A game grid is too visual for screen readers.</p><p><b>Reality:</b> Labelled cells, grid navigation and status announcements make it playable.</p></div><h3>Mistakes to avoid</h3><ul><li>Redundant state (player, winner).</li><li>Mutating history snapshots.</li><li>Not cutting future history.</li><li>Hard-coded 3×3 lines.</li><li>Inaccessible div cells.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I store the history of boards, each with the index of the move that produced it, and the current move number; the board, whose turn it is, the winner and a draw are all derived. Playing a cell is ignored if it's taken or the game is over; otherwise I copy the board, place the mark and set history to the slice up to the current move plus the new board, which also discards any future after time travel. The board is a flat array indexed row times N plus column, and the win check only looks at the row, the column and any diagonal through the last move, so it's O(N) for any size. A draw is no winner with all N squared moves made. For accessibility the cells are labelled buttons in a grid with roving tabindex and arrow keys, Enter or Space plays, a polite live region announces status, and winning cells are marked beyond colour.</p><p>Close with: minimal state, derived results, last-move check, accessible grid.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you do O(1) win checks?</summary><p>Keep counters per row, column and diagonal (+1 for X, −1 for O); a counter reaching ±N means a win.</p></details><details><summary>How do you support K in a row?</summary><p>From the last move, count consecutive matching marks in both directions along four axes.</p></details><details><summary>How would you add an AI?</summary><p>Minimax with alpha-beta pruning for small boards; heuristics for larger ones.</p></details><details><summary>How do you persist a game?</summary><p>Encode moves as a string of indices in the URL or storage and replay them.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How do you derive the current player?</summary><h4>Answer</h4><p>X when the move number is even, O when odd.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which lines can the last move complete?</summary><h4>Answer</h4><p>Its row, its column and the diagonals it lies on.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What index does row r, column c have in a flat array?</summary><h4>Answer</h4><p>r × N + c.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How is a draw detected?</summary><h4>Answer</h4><p>No winner and all cells filled (move === N × N).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why copy the board before placing a mark?</summary><h4>Answer</h4><p>To keep earlier history snapshots unchanged.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What ARIA pattern suits the board?</summary><h4>Answer</h4><p>Grid (role=grid, gridcell) with arrow-key navigation.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Store history and move; derive everything else.</li><li>Immutable moves; cut future history on a new move.</li><li>Check lines through the last move: O(N).</li><li>Accessible grid: labelled cells, arrows, live status.</li><li>Counters give O(1) checks.</li><li>Generalise to K in a row.</li></ul><p><b>The one rule to remember:</b> Remember the moves, derive the rest, check only where the last move landed.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/todo-list.html">Todo List (add, toggle, edit, delete, filter)</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/tabs-widget.html">Tabs</a> <span class="tag Easy">Easy</span></li><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tic-tac-toe-nxn">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/nested-checkbox-tree.html"><small>Previous</small>Nested Checkbox Tree (indeterminate parents)</a><a class="next" href="../machine/star-rating.html"><small>Next</small>Star Rating Widget (half stars, keyboard, read-only, form-ready)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

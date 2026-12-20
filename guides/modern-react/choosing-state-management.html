@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/choosing-state-management">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/modern-react">Modern React</a></li><li aria-current="page">choosing-state-management</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">choosing-state-management</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-management">state management</a><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/zustand">zustand</a><a class="tag chip concept-chip" href="../../index.html#/tag/context">context</a><a class="tag chip concept-chip" href="../../index.html#/tag/state-machines">state machines</a></p>
+  <h1>Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</h1>
+  <p class="lede">You will be able to sort any piece of data in an app into the right kind of state, and then pick the simplest tool that handles it: local state, URL, server cache, Context, Redux Toolkit, Zustand, signals or a state machine, explaining each choice in plain words.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you decide where a piece of state should live?</li><li>Why is server data usually not a job for Redux or Zustand any more?</li><li>When is Context enough, and when does it cause performance problems?</li><li>When would you reach for a state machine?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a judgement question. The interviewer does not want a favourite library; they want a method. Show that you first ask what kind of state it is (server data, URL, form, UI, shared client state), then choose the lightest tool, and that you know the real trade-offs of each option.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Local state</dt><dd>State owned by one component with <code>useState</code> or <code>useReducer</code>, such as whether a dropdown is open.</dd></div><div><dt>Lifting state up</dt><dd>Moving state to the nearest common parent so two sibling components can share it.</dd></div><div><dt>Server state</dt><dd>Data whose real copy lives on a server, such as products or the cart. It needs caching, refetching and invalidation.</dd></div><div><dt>URL state</dt><dd>State stored in the address bar, such as <code>?page=2&amp;sort=price</code>. It survives reloads and can be shared as a link.</dd></div><div><dt>Context</dt><dd>A React feature for passing a value deep into the tree without props. Every consumer re-renders when the value changes.</dd></div><div><dt>Redux Toolkit (RTK)</dt><dd>The official, modern way to use Redux: one central store, changes described as actions, strong DevTools and conventions for large teams.</dd></div><div><dt>Zustand</dt><dd>A small library for shared client state: create a store with a hook, read slices with selectors, very little boilerplate.</dd></div><div><dt>Signals</dt><dd>Values that notify exactly the code that reads them when they change, as in Preact Signals or Solid. React does not use them natively.</dd></div><div><dt>State machine</dt><dd>A model where the UI is always in one named state (idle, loading, success, error) and only allowed transitions can happen. XState is a popular library.</dd></div><div><dt>Selector</dt><dd>A function that picks one slice of a store, such as <code>s =&gt; s.cartCount</code>, so a component only re-renders when that slice changes.</dd></div><div><dt>Derived state</dt><dd>A value calculated from other state, such as a total from cart items. It should be computed, not stored separately.</dd></div><div><dt>Global state</dt><dd>State many unrelated parts of the app need, such as the logged-in user or theme. Usually much smaller than people think.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Where you keep things at home</h4><p>You do not put everything in one big cupboard. Your toothbrush stays in the bathroom (local), the house keys hang by the door for everyone (global), groceries come from the shop and go off (server data), and the washing machine follows a strict programme (state machine).</p>
+    <ul><li><b>Local state</b> Things kept in the room where they are used.</li><li><b>Server cache (TanStack Query)</b> The fridge: food from the shop, with use-by dates and restocking.</li><li><b>Context, Zustand, Redux</b> The hallway hooks where shared things hang, from a small hook to a full organised wall.</li><li><b>State machine</b> A washing machine programme: it can only move from wash to rinse to spin.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Classify the state: server, URL, form, local UI or shared client state<small>classify first</small></div><div><b>2</b> Server state: a server cache like TanStack Query or framework loaders<small>server cache</small></div><div><b>3</b> URL state: search params; form state: the form or a form library<small>URL</small></div><div><b>4</b> Local UI state: useState, lifted only as far as needed<small>local by default</small></div><div><b>5</b> Truly shared client state: Context for rare changes, Zustand or Redux Toolkit for frequent or complex ones; state machines for complex flows<small>smallest shared tool</small></div></div>
+    <figcaption>First ask what kind of state it is. Server data belongs in a server cache, filters in the URL, form values in the form, and UI details in local state. Only the small remainder of truly shared client state needs Context, Zustand or Redux Toolkit, and complex step-by-step flows benefit from a state machine.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A few years ago many apps put everything in Redux: products, the user, whether a modal was open, form fields. That made every change slow to write and hard to follow. The modern approach starts with a question instead of a library: what kind of state is this? Most of what people called 'global state' was actually server data, which has its own problems (loading, caching, refetching, staleness) that a server cache such as TanStack Query, RTK Query or a framework's loaders solve far better.</p><p>Once server data is handled, a lot less is left. Filters, sorting and the current page belong in the URL, so they survive reloads and can be shared. Form values belong in the form itself or a form library. Whether a dropdown is open belongs in that component with <code>useState</code>, lifted to a parent only if a sibling needs it. What remains is genuinely shared client state: the theme, a multi-step wizard's progress, a complex editor's document, the cart before checkout.</p><p>For that remainder, choose by how often it changes and how complex it is. Context is fine for values that rarely change, such as theme or the current user, because every consumer re-renders on change. For frequently changing shared state, Zustand gives selector-based subscriptions with very little code, and Redux Toolkit adds strict structure, middleware and excellent DevTools that help large teams. Signals give very fine-grained updates but are not native to React. When a feature has many steps and rules, such as checkout or a file upload with retries, a state machine makes impossible states impossible.</p><h3>Step 1: List the state and classify it</h3>
+      <p><b>What:</b> Write down every piece of state in the feature and label it: server, URL, form, local UI, shared client. A product list is server; <code>?sort=price</code> is URL; the email field is form; 'menu open' is local UI; 'selected theme' is shared client. <b>Why:</b> This step usually removes most of the need for a global store.</p>
+      
+  
+  
+  
+  <h4>Kind of state and where it lives</h4><div class="scroll" tabindex="0" role="region" aria-label="Kind of state and where it lives"><table>
+  <thead><tr><th scope="col">Kind</th><th scope="col">Example</th><th scope="col">Best home</th></tr></thead>
+  <tbody><tr><th scope="row">Server</th><td>Products, orders, cart from the API</td><td>TanStack Query, RTK Query, framework loaders</td></tr><tr><th scope="row">URL</th><td>Search text, filters, page number</td><td>Search params</td></tr><tr><th scope="row">Form</th><td>Field values, validation errors</td><td>The form, React 19 actions, React Hook Form</td></tr><tr><th scope="row">Local UI</th><td>Open menu, hovered row</td><td>useState in the component</td></tr><tr><th scope="row">Shared client</th><td>Theme, wizard progress, editor document</td><td>Context, Zustand or Redux Toolkit</td></tr><tr><th scope="row">Complex flow</th><td>Checkout, upload with retry</td><td>State machine (useReducer or XState)</td></tr></tbody></table></div>
+  <p>Classifying first is the part most candidates skip, and the part interviewers listen for.</p><h3>Step 2: Move server data to a server cache</h3>
+      <p><b>What:</b> Use TanStack Query, RTK Query, SWR or your framework (Next.js Server Components, Remix loaders). They handle loading, errors, caching, deduplication and refetching. <b>Why:</b> Why: hand-written fetching into a global store recreates all of this badly.</p>
+      
+  
+  
+  
+  <h3>Step 3: Use the URL and the form for what they are good at</h3>
+      <p><b>What:</b> Read and write filters with search params (for example <code>useSearchParams</code>). Keep form values in uncontrolled inputs, React 19 form actions or a form library like React Hook Form. <b>Why:</b> URL state gives you shareable links and correct Back button behaviour for free.</p>
+      
+  
+  
+  
+  <h3>Step 4: Keep UI state local and lift only when needed</h3>
+      <p><b>What:</b> Start with <code>useState</code> in the component. If two siblings need it, lift it to their parent. Use <code>useReducer</code> when updates have many cases. Compute derived values during render instead of storing them. <b>Why:</b> Local state is the easiest to understand and delete.</p>
+      
+  
+  
+  
+  <h3>Step 5: Pick a shared-state tool for the remainder</h3>
+      <p><b>What:</b> Rarely changing values (theme, locale, current user): Context. Frequently changing values read by many components: Zustand with selectors. Large teams needing strict patterns, middleware and time-travel debugging: Redux Toolkit. <b>Why:</b> If Context is causing re-render problems, split it or move that state to a store with selectors.</p>
+      
+  
+  
+  
+  <h4>Shared client state tools compared</h4><div class="scroll" tabindex="0" role="region" aria-label="Shared client state tools compared"><table>
+  <thead><tr><th scope="col">Tool</th><th scope="col">Strengths</th><th scope="col">Watch out for</th></tr></thead>
+  <tbody><tr><th scope="row">Context</th><td>Built in, no dependency</td><td>All consumers re-render on change</td></tr><tr><th scope="row">Zustand</th><td>Tiny, selectors, little boilerplate</td><td>Fewer conventions; teams must agree on patterns</td></tr><tr><th scope="row">Redux Toolkit</th><td>Structure, middleware, DevTools, RTK Query</td><td>More concepts to learn</td></tr><tr><th scope="row">Signals</th><td>Very fine-grained updates</td><td>Not native to React; extra library</td></tr><tr><th scope="row">XState</th><td>Explicit states and transitions, visualisable</td><td>Learning curve; overkill for simple toggles</td></tr></tbody></table></div>
+  <p>All of these are reasonable. The wrong choice is using one tool for every kind of state.</p><h3>Step 6: Model complex flows as a state machine</h3>
+      <p><b>What:</b> For checkout, onboarding or uploads with retry and cancel, list the states (idle, validating, paying, success, failed) and allowed transitions. Use <code>useReducer</code> with a status field or a library like XState. <b>Why:</b> Instead of several booleans (<code>isLoading</code>, <code>isError</code>, <code>isSuccess</code>) that can contradict each other, there is exactly one current state.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>See why one status value beats several booleans:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> transitions = {
+  idle: { SUBMIT: <span class="s">'paying'</span> },
+  paying: { SUCCESS: <span class="s">'done'</span>, FAIL: <span class="s">'failed'</span> },
+  failed: { RETRY: <span class="s">'paying'</span> },
+  done: {},
+};
+<span class="k">const</span> next = (state, event) =&gt; transitions[state][event] ?? state;
+<span class="k">let</span> s = <span class="s">'idle'</span>;
+<span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> [<span class="s">'SUBMIT'</span>, <span class="s">'SUBMIT'</span>, <span class="s">'FAIL'</span>, <span class="s">'RETRY'</span>, <span class="s">'SUCCESS'</span>]) s = <span class="f">next</span>(s, e);
+console.<span class="f">log</span>(<span class="s">'final state:'</span>, s);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">final state: done</pre><p>The second SUBMIT is ignored because 'paying' does not allow it, so a double click cannot start a second payment.</p></div>
+  <div class="card"><p><b>What this gives you:</b> An app where each piece of state lives in the simplest place that works, so code is shorter, re-renders are controlled, and new team members can find things.</p><p><b>What it does not:</b> There is no single best library. Choosing Redux Toolkit or Zustand for a small app is not wrong, but it should be a reasoned choice, not a default.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A written decision guide for the team</h3><p>Once you're comfortable with the method, write it down as a short decision guide for the team, so new features do not each pick a different library.</p><h3>Measuring before changing state tools</h3><p>Measure before switching tools. If Context causes slow renders, splitting it or moving one value to Zustand is often enough; rewriting the app in a new library rarely is.</p><h3>Classify a real feature</h3><ul><li><b>Product listing page.</b> Products: server. Filters: URL. Quick-view open: local.</li><li><b>Checkout.</b> Cart: server. Step and status: state machine.</li><li><b>Theme toggle.</b> Shared client, rarely changes: Context.</li></ul><h3>Migrating server data out of a global store first</h3><p>Plan migrations gradually: move server data out of Redux into RTK Query or TanStack Query first, which usually shrinks the store dramatically, then decide whether the rest needs Redux at all.</p><h3>Per-request stores in server rendering</h3><p>Remember SSR: module-level stores are shared by every request on the server, so create stores per request (for example in a provider) to avoid leaking one user's data to another.</p>
+  <h4>Symptoms of the wrong home for state</h4><div class="scroll" tabindex="0" role="region" aria-label="Symptoms of the wrong home for state"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Likely cause</th><th scope="col">Better home</th></tr></thead>
+  <tbody><tr><th scope="row">Huge Redux store full of API data</th><td>Server state in a client store</td><td>RTK Query or TanStack Query</td></tr><tr><th scope="row">Filters lost on reload or Back</th><td>Filters in component state</td><td>URL search params</td></tr><tr><th scope="row">Whole app re-renders on typing</th><td>Fast-changing value in Context</td><td>Local state or Zustand with selectors</td></tr><tr><th scope="row">isLoading and isError both true</th><td>Several booleans for one flow</td><td>A single status or a state machine</td></tr><tr><th scope="row">Two values disagree</th><td>Derived value stored separately</td><td>Compute it during render</td></tr></tbody></table></div>
+  <p>Most state bugs are placement bugs.</p>
+  
+  <h3>Quick rules</h3><ul><li><b>Server data.</b> Never hand-roll caching in a global store.</li><li><b>Booleans.</b> Two or more related booleans usually mean you need one status value.</li></ul>
+  <h3>What to measure</h3><ul><li>React Profiler: components re-rendering on unrelated changes.</li><li>Size of the global store and how much of it is server data.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> states = [<span class="s">'products'</span>, <span class="s">'sort'</span>, <span class="s">'emailField'</span>, <span class="s">'menuOpen'</span>, <span class="s">'theme'</span>];
+<span class="k">const</span> home = { products: <span class="s">'server cache'</span>, sort: <span class="s">'URL'</span>, emailField: <span class="s">'form'</span>, menuOpen: <span class="s">'local'</span>, theme: <span class="s">'Context'</span> };
+console.<span class="f">log</span>(states.<span class="f">map</span>((s) =&gt; s + <span class="s">' -&gt; '</span> + home[s]).<span class="f">join</span>(<span class="s">', '</span>));</code></pre></div><p><b>You should see:</b> <code>products -&gt; server cache, sort -&gt; URL, emailField -&gt; form, menuOpen -&gt; local, theme -&gt; Context</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer classifies state first, moves server data to a server cache, uses the URL and forms properly, keeps UI state local, chooses Context, Zustand or Redux Toolkit by change frequency and team needs, and uses state machines for complex flows.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/choosing-the-state-structure" target="_blank" rel="noopener noreferrer">React Docs: Choosing the State Structure</a></li><li><a href="https://redux.js.org/introduction/why-rtk-is-redux-today" target="_blank" rel="noopener noreferrer">Redux Docs: Why Redux Toolkit is How To Use Redux Today</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/does-this-replace-client-state" target="_blank" rel="noopener noreferrer">TanStack Query: Does this replace client state?</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the state machine idea to see impossible actions being ignored:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Each kind of state in its natural home</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useState, useReducer, createContext, useContext } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { useSearchParams } <span class="k">from</span> <span class="s">'react-router-dom'</span>;
+<span class="k">import</span> { useQuery } <span class="k">from</span> <span class="s">'@tanstack/react-query'</span>;
+<span class="k">import</span> { create } <span class="k">from</span> <span class="s">'zustand'</span>;
+
+<span class="c">// Server state: a server cache, not a global store</span>
+<span class="k">function</span> <span class="f">useProducts</span>(sort) {
+  <span class="k">return</span> <span class="f">useQuery</span>({ queryKey: [<span class="s">'products'</span>, sort], queryFn: () =&gt; <span class="f">getProducts</span>(sort) });
+}
+
+<span class="c">// Shared client state that rarely changes: Context</span>
+<span class="k">const</span> ThemeContext = <span class="f">createContext</span>(<span class="s">'light'</span>);
+
+<span class="c">// Shared client state that changes often: Zustand with selectors</span>
+<span class="k">const</span> useCompare = <span class="f">create</span>((<span class="k">set</span>) =&gt; ({
+  ids: [],
+  toggle: (id) =&gt; <span class="k">set</span>((s) =&gt; ({ ids: s.ids.<span class="f">includes</span>(id) ? s.ids.<span class="f">filter</span>((x) =&gt; x !== id) : [...s.ids, id] })),
+}));
+
+<span class="c">// Complex flow: one status instead of several booleans</span>
+<span class="k">function</span> <span class="f">checkoutReducer</span>(state, event) {
+  <span class="k">const</span> allowed = {
+    idle: { SUBMIT: <span class="s">'paying'</span> },
+    paying: { SUCCESS: <span class="s">'done'</span>, FAIL: <span class="s">'failed'</span> },
+    failed: { RETRY: <span class="s">'paying'</span> },
+    done: {},
+  };
+  <span class="k">return</span> allowed[state][event.<span class="k">type</span>] ?? state;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">ProductsPage</span>() {
+  <span class="k">const</span> [params, setParams] = <span class="f">useSearchParams</span>();          <span class="c">// URL state</span>
+  <span class="k">const</span> sort = params.<span class="k">get</span>(<span class="s">'sort'</span>) ?? <span class="s">'popular'</span>;
+  <span class="k">const</span> { data = [] } = <span class="f">useProducts</span>(sort);                  <span class="c">// server state</span>
+  <span class="k">const</span> [quickViewId, setQuickViewId] = <span class="f">useState</span>(<span class="n">null</span>);     <span class="c">// local UI state</span>
+  <span class="k">const</span> compareCount = <span class="f">useCompare</span>((s) =&gt; s.ids.length);     <span class="c">// shared, selector</span>
+  <span class="k">const</span> theme = <span class="f">useContext</span>(ThemeContext);                   <span class="c">// rarely changes</span>
+  <span class="k">const</span> [status, send] = <span class="f">useReducer</span>(checkoutReducer, <span class="s">'idle'</span>); <span class="c">// state machine</span>
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>={theme}&gt;
+      <span class="t">&lt;select</span> <span class="a">value</span>={sort} <span class="a">onChange</span>={(e) =&gt; <span class="f">setParams</span>({ sort: e.target.value })}&gt;
+        <span class="t">&lt;option</span> <span class="a">value</span>=<span class="s">&quot;popular&quot;</span>&gt;Popular&lt;/option&gt;
+        <span class="t">&lt;option</span> <span class="a">value</span>=<span class="s">&quot;price&quot;</span>&gt;Price&lt;/option&gt;
+      <span class="t">&lt;/select</span>&gt;
+      <span class="t">&lt;p</span>&gt;Comparing {compareCount} items · checkout: {status}<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>useProducts</code> keeps server data in TanStack Query, which caches by <code>['products', sort]</code> and handles loading and refetching.</p><p><code>sort</code> lives in the URL, so reloading or sharing the link keeps it, and Back works as users expect.</p><p><code>quickViewId</code> is local: only this page cares whether the quick view is open.</p><p><code>ThemeContext</code> is fine because the theme rarely changes.</p><p><code>useCompare</code> is a Zustand store read through a selector, so this component re-renders only when the number of compared items changes.</p><p><code>checkoutReducer</code> is a small state machine: one status, and only listed transitions are possible.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: A tiny checkout state machine</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> transitions = {
+  idle: { SUBMIT: <span class="s">'paying'</span> },
+  paying: { SUCCESS: <span class="s">'done'</span>, FAIL: <span class="s">'failed'</span> },
+  failed: { RETRY: <span class="s">'paying'</span> },
+  done: {},
+};
+<span class="c">// Unknown events leave the state unchanged</span>
+<span class="k">const</span> next = (state, event) =&gt; transitions[state][event] ?? state;
+<span class="k">let</span> s = <span class="s">'idle'</span>;
+<span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> [<span class="s">'SUBMIT'</span>, <span class="s">'SUBMIT'</span>, <span class="s">'FAIL'</span>, <span class="s">'RETRY'</span>, <span class="s">'SUCCESS'</span>]) {
+  s = <span class="f">next</span>(s, e);
+  console.<span class="f">log</span>(e, <span class="s">'-&gt;'</span>, s);
+}</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>SUBMIT -&gt; paying
+SUBMIT -&gt; paying
+FAIL -&gt; failed
+RETRY -&gt; paying
+SUCCESS -&gt; done</samp></pre>
+    <div class="notes"><p>With booleans you would need extra checks to stop a second SUBMIT; here it simply has no effect.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/choosing-state-management">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Shrink the store</h4><p><b>Task:</b> A Redux store holds products, orders, the user, filters and 'isCartOpen'. How would you reorganise it?</p>
+      <details><summary>Show a hint</summary><p>Classify each item first.</p></details><details><summary>Show the answer</summary><p>Products and orders: server cache (RTK Query or TanStack Query). Filters: URL. isCartOpen: local or a small shared store. User: Context or a small slice. Very little may remain in Redux.</p></details></div><div class="exercise"><h4>Exercise 2: Context is slow</h4><p><b>Task:</b> A Context holds the search text, and the whole page re-renders on every key. What do you change?</p>
+      <details><summary>Show a hint</summary><p>How often does that value change, and who reads it?</p></details><details><summary>Show the answer</summary><p>Keep the search text local or in the URL, or move it to a Zustand store read with selectors. Context suits rarely changing values.</p></details></div><div class="exercise"><h4>Exercise 3: Booleans that disagree</h4><p><b>Task:</b> A form has <code>isSubmitting</code>, <code>isSuccess</code> and <code>isError</code>, and a bug shows both success and error. Fix the model.</p>
+      <details><summary>Show a hint</summary><p>How many states can the form really be in at once?</p></details><details><summary>Show the answer</summary><p>Use one <code>status</code> value ('idle' | 'submitting' | 'success' | 'error'), ideally with allowed transitions, so contradictory combinations cannot exist.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Every app needs a global state library.</p><p><b>Reality:</b> Many apps need only a server cache, the URL and local state.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Redux is outdated.</p><p><b>Reality:</b> Redux Toolkit is a solid choice for large teams; the problem was putting everything in it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Context is a state management library.</p><p><b>Reality:</b> It is a way to pass values down; it has no selectors, so all consumers re-render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Server data belongs in the global store.</p><p><b>Reality:</b> Server caches handle loading, staleness and refetching far better.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> State machines are only for huge apps.</p><p><b>Reality:</b> Even a useReducer with a status field is a state machine and prevents contradictory booleans.</p></div><h3>Mistakes to avoid</h3><ul><li>Choosing a library before classifying the state.</li><li>Hand-writing fetch-and-store logic in Redux or Zustand.</li><li>Putting fast-changing values in Context.</li><li>Keeping filters in component state so they vanish on reload.</li><li>Storing derived values that can be computed.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I start by classifying state rather than picking a library. Server data, like products or orders, goes into a server cache such as TanStack Query, RTK Query or the framework's loaders, because it needs caching, refetching and invalidation. Filters and pagination go in the URL so they survive reloads and can be shared. Form values stay in the form or a form library, and UI details stay in local useState, lifted only as far as needed, with derived values computed during render. What remains is genuinely shared client state. If it rarely changes, like theme or current user, Context is fine; if it changes often or many components read slices of it, I use Zustand with selectors, or Redux Toolkit when a large team benefits from its structure and DevTools. For flows with many steps and rules, like checkout, I model a state machine so impossible combinations cannot happen. And with SSR I create stores per request.</p><p>End with: classify first, then pick the lightest tool that fits.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>When would you still choose Redux Toolkit for a new app?</summary><p>Large teams, complex client-side logic, need for middleware, strict conventions and time-travel debugging, or using RTK Query alongside it.</p></details><details><summary>Why not signals in React?</summary><p>React does not use signals natively; libraries exist, but they work around React's rendering model and add another concept for the team.</p></details><details><summary>How do you avoid prop drilling without global state?</summary><p>Composition (passing components as children) often removes the need, then Context for a few rarely changing values.</p></details><details><summary>What is the risk of module-level stores with SSR?</summary><p>They are shared across requests on the server, so one user's data can leak to another; create stores per request.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Where should server data such as products usually live?</summary><h4>Answer</h4><p>In a server cache such as TanStack Query, RTK Query or framework loaders.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why is Context a poor fit for fast-changing values?</summary><h4>Answer</h4><p>Every consumer re-renders whenever the value changes; there are no selectors.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Where should filters and the page number live?</summary><h4>Answer</h4><p>In the URL search params.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What replaces several related booleans like isLoading and isError?</summary><h4>Answer</h4><p>A single status value or a state machine.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which tool gives selector-based shared state with very little code?</summary><h4>Answer</h4><p>Zustand.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is the first step when choosing state management?</summary><h4>Answer</h4><p>Classify each piece of state: server, URL, form, local UI or shared client.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Classify state first: server, URL, form, local UI, shared client.</li><li>Server data goes in a server cache; filters in the URL; UI state local.</li><li>Context for rarely changing shared values; Zustand or Redux Toolkit for frequent or complex ones.</li><li>State machines for multi-step flows with rules.</li><li>Compute derived values; do not store them.</li><li>Create stores per request when rendering on the server.</li></ul><p><b>The one rule to remember:</b> Classify first, then use the lightest tool that fits.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/zustand-cross-user-ssr-leak.html">A Zustand store showed one customer another customer's cart</a> <span class="tag Hard">Hard</span></li><li><a href="../react/react-context-rerenders.html">React Context: what it is for, and why every consumer re-renders</a> <span class="tag Easy">Easy</span></li><li><a href="../react/tanstack-query-mfe.html">Share TanStack Query state across micro-frontends without refetch storms or cache bloat</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/choosing-state-management">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/server-vs-client-components.html"><small>Previous</small>Server Components vs Client Components: the mental model</a><a class="next" href="../modern-react/react-19-2-activity-compiler.html"><small>Next</small>Activity, useEffectEvent and the React Compiler: what changed in React 19.2</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

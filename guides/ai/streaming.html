@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How do you stream a model’s reply into the page? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/streaming">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/ai">AI Interfaces</a></li><li aria-current="page">streaming</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">streaming</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/ai">ai</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/networking">networking</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a></p>
+  <h1>How do you stream a model’s reply into the page?</h1>
+  <p class="lede">You will be able to <b>stream an LLM reply smoothly into the DOM token by token</b> — using <b><code>fetch()</code> + <code>ReadableStream</code> + <code>TextDecoder({ stream: true })</code></b>, handling <b>split UTF-8 &amp; SSE chunk boundaries</b>, <b>cancelling upstream via <code>AbortController</code></b>, <b>throttling renders (<code>rAF</code>)</b>, <b>keeping partial text on mid-stream errors</b>, and <b>rendering safely</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you <b>stream a model's reply</b> into a web page in real time?</li><li>What <b>subtle chunk-splitting bugs</b> happen when reading <code>response.body.getReader()</code>?</li><li>Why use <b><code>fetch()</code> streaming</b> instead of <b><code>EventSource</code></b>, and how does <b>Stop</b> work?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Must-know AI frontend implementation question. Interviewers watch for <b>why <code>fetch</code> + <code>ReadableStream</code> beats native <code>EventSource</code> (<code>POST</code> + custom headers + <code>AbortController</code>!)</b>, <b>buffering incomplete SSE lines across chunks</b>, <b><code>TextDecoder</code> <code>{ stream: true }</code> for split multi-byte UTF-8 emojis</b>, <b>propagating client abort upstream to stop billing</b>, and <b>keeping partial answers on error</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt><code>ReadableStream</code> + <code>getReader()</code></dt><dd>Web Streams API letting you read HTTP response <b>bytes as they arrive</b> chunk by chunk.</dd></div><div><dt><code>TextDecoder</code> <b><code>{ stream: true }</code></b></dt><dd>Decodes UTF-8 bytes safely — holds <b>half an emoji / CJK byte sequence</b> until the next chunk arrives (prevents <code>�</code> garbling).</dd></div><div><dt>Chunk boundary ≠ message boundary</dt><dd>A single TCP chunk can hold <b>half of an SSE line</b> or <b>3 JSON lines stuck together</b> — <b>always buffer until <code>\n\n</code> / <code>\n</code>!</b></dd></div><div><dt>SSE framing (<code>data: ...</code>)</dt><dd>Simple text-stream format (<code>data: {&quot;text&quot;:&quot;Hi&quot;}\n\n</code> ending with <code>[DONE]</code>) parsed line-by-line from the buffer.</dd></div><div><dt><code>fetch()</code> vs <code>EventSource</code></dt><dd><code>EventSource</code> is <b><code>GET</code>-only</b> &amp; has <b>no custom <code>Authorization</code> headers</b>. <b><code>fetch()</code></b> handles <code>POST</code> prompt bodies, auth headers &amp; <code>AbortController</code>!</dd></div><div><dt><code>AbortController</code> (Stop button)</dt><dd>Cancels the browser stream <b>AND</b> closes the connection so the <b>server aborts the upstream LLM call</b> (stops billing).</dd></div><div><dt>Render batching (<code>rAF</code> / <code>50ms</code>)</dt><dd>Buffering fast 100-token/sec bursts and flushing once per <b><code>requestAnimationFrame</code> (~16ms)</b> so React &amp; markdown parsing don't stutter.</dd></div><div><dt>TTFT (Time to First Token)</dt><dd>Time from clicking Send to seeing the <b>very first token</b> — reason #1 we stream instead of buffering.</dd></div><div><dt>Partial preservation</dt><dd>If the stream dies at 60%, <b>keep the partial text</b> + show a calm inline <b>Retry / Error</b> banner — <b>never wipe it blank.</b></dd></div><div><dt>Clean <code>res.ok</code> check first</dt><dd>If your server returns <b><code>429</code> or <code>500</code> JSON</b> before streaming starts, handle it <em>before</em> calling <code>getReader()</code>!</dd></div><div><dt>Terminal states</dt><dd>Explicit finite states: <b><code>idle → streaming → done | stopped | error</code></b> (never ambiguous boolean soup).</dd></div><div><dt><code>aria-live</code> restraint</dt><dd>Do <b>NOT</b> wrap a 100-token/s streaming message in raw <code>aria-live='polite'</code> (screams every word) — announce <em>start</em> and <em>done</em> calmly.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Live closed-captions on a broadcast instead of emailing a transcript tomorrow</h4><p>Never wait 15 seconds staring at a spinning wheel when the first sentence is ready in 400 ms.</p>
+    <ul><li><b><code>TextDecoder({ stream: true })</code></b> Holding the <b>first half of a split emoji</b> until the second half arrives in the next truck.</li><li><b>Line buffer (<code>\n\n</code>)</b> Pasting torn strips of ticker-tape back together before reading each complete message.</li><li><b><code>AbortController</code> → upstream cancel</b> Hanging up the phone so the <b>consultant stops talking</b> and stops billing you by the minute.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>POST <code>/api/chat</code></b> with <code>{ signal: controller.signal }</code> (checks <b><code>res.ok</code></b> for <code>429</code>/<code>500</code> first)<small><code>fetch</code> + <code>getReader()</code></small></div><div><b>2</b> <b>Read bytes:</b> <code>reader.read()</code> loop → <b><code>decoder.decode(value, { stream: true })</code></b> (no <code>�</code> broken emojis)<small><code>{ stream: true }</code></small></div><div><b>3</b> <b>Parse lines safely:</b> append to <b><code>buffer</code></b>, split on <b><code>\n\n</code></b> / <b><code>\n</code></b>, keep trailing <b>incomplete fragment</b> for next chunk.<small>Buffer split lines</small></div><div><b>4</b> <b>Batch UI updates:</b> flush accumulated delta on <b><code>requestAnimationFrame</code></b> (or ~30–50ms) → smooth 60 fps.<small>Batch w/ <code>rAF</code></small></div><div><b>5</b> <b>Finish cleanly:</b> handle <b><code>done</code></b>, <b><code>stopped</code> (<code>AbortError</code>!)</b>, <b><code>error</code></b> — <b>keep partial text</b> + <b>cancel upstream.</b><small>Keep partial text</small></div></div>
+    <figcaption>Use <b><code>fetch()</code> + <code>ReadableStream</code></b>, decode with <b><code>{ stream: true }</code></b>, <b>buffer incomplete lines</b>, <b>batch renders</b>, <b>forward aborts upstream</b>, and <b>always preserve partial text</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Streaming doesn't make the <em>total</em> reply finish faster — it cuts <b>perceived wait (TTFT)</b> from 12 seconds down to <b><code>~400 ms</code></b>, and lets users click <b>Stop</b> early when the answer heads in the wrong direction. Use <b><code>fetch()</code> + <code>res.body.getReader()</code></b> (NOT native <code>EventSource</code>, which is <code>GET</code>-only and blocks custom <code>Authorization</code> headers). First check <b><code>if (!res.ok)</code></b> so a <code>429</code>/<code>500</code> JSON error is handled cleanly before reading a stream.</p><p><b>Two classic streaming bugs break naive demos:</b> <b>(1) Split multi-byte UTF-8</b> — an emoji (<code>🚀</code> = 4 bytes) or CJK char can split across two TCP chunks; calling <code>decoder.decode(chunk)</code> without <b><code>{ stream: true }</code></b> corrupts it into <code>�</code>! <b>(2) Split SSE/NDJSON frames</b> — a chunk can arrive as <code>'data: {&quot;t&quot;:&quot;hel'</code> with the closing brace in the <em>next</em> chunk. Always keep a <b><code>buffer</code> string</b>, split on <code>\n</code>, keep the <b>incomplete last piece</b> (<code>lines.pop()</code>) in <code>buffer</code>, and only <code>JSON.parse()</code> complete lines.</p><p><b>Finish like a pro:</b> fast models emit 100+ tokens/sec — calling React <code>setState</code> + re-parsing full markdown on every token tanks <b>INP/frame rate</b>. Accumulate text in a ref and flush to UI once per <b><code>requestAnimationFrame</code> (~16–50ms)</b>. When the user hits <b>Stop</b>, call <code>controller.abort()</code>, <b>ignore <code>AbortError</code></b>, <b>keep partial text</b>, and ensure your <b>server listens to <code>req.signal</code> / <code>close</code> to cancel the upstream LLM API</b> so billing stops immediately.</p><h3>Step 1: Use <b><code>fetch()</code> <code>POST</code> + <code>AbortController</code></b> (skip <code>EventSource</code>)</h3>
+      <p><b>What:</b> Pass <code>{ method: 'POST', body, signal: ctrl.signal }</code>; check <b><code>if (!res.ok)</code></b> (handle <code>429</code>/<code>500</code>!) before touching <code>res.body</code>. <b>Why:</b> <code>fetch()</code> supports <code>POST</code> JSON bodies, custom headers, and clean abort — <code>EventSource</code> cannot.</p>
+      
+  
+  
+  
+  <h4>Why <code>fetch()</code> + <code>ReadableStream</code> wins over <code>EventSource</code> for AI</h4><div class="scroll" tabindex="0" role="region" aria-label="Why fetch() + ReadableStream wins over EventSource for AI"><table>
+  <thead><tr><th scope="col">Capability</th><th scope="col">Native <code>EventSource</code></th><th scope="col"><b><code>fetch()</code> + <code>ReadableStream</code></b></th></tr></thead>
+  <tbody><tr><th scope="row">HTTP method</th><td><code>GET</code> only (tiny URL limit)</td><td><b><code>POST</code> (full prompt JSON)</b></td></tr><tr><th scope="row">Custom <code>Authorization</code> headers</th><td><b>No ❌</b></td><td><b>Yes ✅</b></td></tr><tr><th scope="row">Explicit Stop (<code>AbortController</code>)</th><td>Manual <code>.close()</code></td><td><b>Clean <code>AbortController</code></b></td></tr><tr><th scope="row">Handle <code>429</code>/<code>500</code> JSON body</th><td>Opaque <code>onerror</code></td><td><b>Full <code>res.status</code> + JSON.</b></td></tr><tr><th scope="row">Auto-reconnect on drop</th><td>Built-in (<code>Last-Event-ID</code>)</td><td>Manual (usually desired — <b>don't auto-rerun billable prompt</b>)</td></tr></tbody></table></div>
+  <p>Auto-reconnecting a <b><code>POST /api/chat</code></b> silently would <b>double-bill and re-run the prompt</b> — another reason <b><code>fetch()</code></b> wins.</p><h3>Step 2: Decode bytes with <b><code>new TextDecoder()</code> + <code>{ stream: true }</code></b></h3>
+      <p><b>What:</b> Inside the <code>while (true)</code> <code>reader.read()</code> loop, call <b><code>decoder.decode(value, { stream: true })</code></b> — and flush remaining bytes with <code>decoder.decode()</code> at <code>done</code>! <b>Why:</b> Guarantees multi-byte emojis (<code>🚀</code>) and non-Latin characters never corrupt into <code>�</code>!</p>
+      
+  
+  
+  
+  <h3>Step 3: Buffer <b>incomplete SSE / NDJSON lines</b> across chunks</h3>
+      <p><b>What:</b> Append decoded text to <code>buffer</code>, split on <code>'\n'</code>, keep the trailing fragment (<code>buffer = lines.pop() ?? ''</code>), then parse only complete <code>data: </code> lines. <b>Why:</b> Eliminates random <code>SyntaxError: Unexpected end of JSON input</code> crashes on slow mobile networks.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test this <b>chunk-safe line buffer parser</b> proving split JSON lines never crash:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createLineParser</span>(onData) {
+  <span class="k">let</span> buffer = <span class="s">''</span>;
+  <span class="k">return</span> chunk =&gt; {
+    buffer += chunk;
+    <span class="k">const</span> lines = buffer.<span class="f">split</span>(<span class="s">'\n'</span>);
+    buffer = lines.<span class="f">pop</span>() ?? <span class="s">''</span>; <span class="c">// keep incomplete tail!</span>
+    <span class="k">for</span> (<span class="k">const</span> line <span class="k">of</span> lines) {
+      <span class="k">if</span> (line.<span class="f">startsWith</span>(<span class="s">'data: '</span>) &amp;&amp; line !== <span class="s">'data: [DONE]'</span>) {
+        <span class="f">onData</span>(JSON.<span class="f">parse</span>(line.<span class="f">slice</span>(<span class="n">6</span>)));
+      }
+    }
+  };
+}
+<span class="k">const</span> got = [];
+<span class="k">const</span> feed = <span class="f">createLineParser</span>(d =&gt; got.<span class="f">push</span>(d.t));
+<span class="f">feed</span>(<span class="s">'data: {&quot;t&quot;:&quot;Hel'</span>); <span class="c">// split mid-JSON!</span>
+<span class="f">feed</span>(<span class="s">'lo&quot;}\ndata: {&quot;t&quot;:&quot;!&quot;}\ndata: [DONE]\n'</span>);
+console.<span class="f">log</span>(got.<span class="f">join</span>(<span class="s">''</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Hello!</pre><p>The incomplete first chunk stayed buffered safely until the closing <code>&quot;}\n</code> arrived — <b>zero JSON crashes.</b></p></div>
+  <p><b>Trade-off:</b> Wrap <code>JSON.parse</code> in <code>try/catch</code> in production so a malformed proxy frame degrades cleanly.</p><h3>Step 4: Throttle React / Markdown updates (<code>rAF</code> or <code>30–50ms</code>)</h3>
+      <p><b>What:</b> Append token deltas into a mutable buffer ref; commit to React state at most once per animation frame (or 30–50ms). <b>Why:</b> Stops heavy markdown parsing from freezing the Stop button at 150 tokens/sec.</p>
+      
+  
+  
+  
+  <h3>Step 5: Wire <b>Stop</b> end-to-end (<code>Browser → Server → Model</code>)</h3>
+      <p><b>What:</b> On Stop click: <code>controller.abort()</code>. In <code>catch</code>: if <code>err.name === 'AbortError'</code>, transition cleanly to <b><code>'stopped'</code></b> (no red error). Server aborts upstream LLM SDK. <b>Why:</b> Prevents wasting real money generating 2,000 unwanted tokens after the user closed the tab or clicked Stop.</p>
+      
+  
+  
+  
+  <figure class="card seq diagram" style="--lanes:3">
+  <div class="row lanes"><b>Browser</b><b>Your server</b><b>Model</b></div>
+  <div class="group">Ask</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Browser to Your server:</span> Question, no key</div></div>
+    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Your server to Model:</span> Question with the key</div></div><div class="group">Stream</div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Model to Your server:</span> “The”</div></div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Your server to Browser:</span> “The”</div></div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Model to Your server:</span> “ answer is…”</div></div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Your server to Browser:</span> “ answer is…”</div></div><div class="group">Stop</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Browser to Your server:</span> Connection closed</div></div>
+    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Your server to Model:</span> Cancel</div></div><figcaption>Your server passes pieces along as they come. When the browser leaves, your server should cancel too, or you keep paying for text nobody reads.</figcaption></figure><h3>Step 6: Preserve <b>partial text</b> &amp; handle <b>accessible announcements</b></h3>
+      <p><b>What:</b> On mid-stream error or stop, <b>keep everything already streamed</b> + show inline <em>Retry / Continue</em>. Announce <code>'Generating…'</code> and <code>'Response complete'</code> calmly instead of spamming every token into <code>aria-live</code>! <b>Why:</b> Half a useful answer beats a wiped blank bubble every single time.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Sub-second TTFT, silky 60 fps streaming, zero garbled emojis or JSON split crashes, and clean cancellation saving API spend.</p><p><b>What it does not:</b> Streaming does <b>NOT</b> reduce total generation time or eliminate hallucinations — and <b>always sanitise streamed markdown</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><code>TextDecoder({ stream: true })</code> &amp; split multi-byte UTF-8 emojis</h3><p><b>Server-side proxy MUST disable response buffering.</b> Nginx (<code>X-Accel-Buffering: no</code>), compression proxies (gzip), and CDNs love buffering responses until 4 KB/EOF — making your 'stream' dump all at once at the end. Send <code>Content-Type: text/event-stream</code>, <code>Cache-Control: no-cache, no-transform</code>, and <code>X-Accel-Buffering: no</code>!</p><h3>Proxy buffering traps (<code>X-Accel-Buffering: no</code>, <code>no-transform</code>)</h3><p><b>Don't forget <code>reader.releaseLock()</code> / <code>finally</code> cleanup</b> and unmounting abort — navigating away mid-stream should immediately abort and save billing.</p><h3>Streaming checklist</h3><ul><li><b><code>fetch()</code> + <code>AbortController</code>.</b> Check <code>res.ok</code>, use <code>POST</code>, cancel <b>upstream</b> on Stop.</li><li><b>Chunk-safe decoding.</b> <b><code>decoder.decode(v, { stream: true })</code></b> + line <b>buffer (<code>lines.pop()</code>)</b>.</li><li><b>Smooth &amp; resilient.</b> Batch via <b><code>rAF</code></b>, <b>keep partial text</b> on stop/error, <code>X-Accel-Buffering: no</code>!</li></ul><h3>Propagating <b><code>AbortController</code></b> from browser → server → model SDK</h3><p><b>Never auto-retry a mid-stream failure blindly.</b> Unlike a safe <code>GET</code>, re-running a half-finished prompt burns double tokens and changes the answer mid-read — keep partial text and offer an explicit <b>Retry</b> button.</p><h3>Batching fast token bursts with <b><code>requestAnimationFrame</code></b></h3><p><b>Use <code>transform</code> / <code>requestAnimationFrame</code> batching</b> so re-parsing markdown on a 2,000-word reply doesn't peg CPU at 100% and make the <b>Stop</b> button unresponsive.</p>
+  <h4>Streaming pipeline &amp; failure modes</h4><div class="scroll" tabindex="0" role="region" aria-label="Streaming pipeline &amp; failure modes"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Cause</th><th scope="col">Exact fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>�</code> garbled emojis</th><td>Multi-byte UTF-8 split across chunks</td><td><b><code>decoder.decode(v, { stream: true })</code></b></td></tr><tr><th scope="row">Random <code>JSON.parse</code> crash</th><td>SSE line split mid-packet</td><td><b><code>buffer += chunk; buffer = lines.pop()</code></b></td></tr><tr><th scope="row">Reply dumps all at once</th><td>Nginx/CDN buffering stream</td><td><code>Cache-Control: no-transform</code> + <b><code>X-Accel-Buffering: no</code></b></td></tr><tr><th scope="row">Stop button freezes / bills</th><td>Unbatched renders or no server abort</td><td><b><code>rAF</code> batch</b> + server cancels upstream on <code>close</code></td></tr><tr><th scope="row">Blank bubble on error</th><td>Resetting text in <code>catch</code></td><td><b>Keep partial text</b> + inline Retry.</td></tr></tbody></table></div>
+  <p>Do <b>NOT</b> wrap rapid streaming text directly in <code>aria-live='polite'</code> — announce calmly at start/end.</p>
+  
+  <h3>Non-obvious infra trap</h3><ul><li><b>Proxy / gzip buffering.</b> Your React code can be spotless, yet <b>Nginx or Cloudflare gzip</b> buffers chunks until the stream finishes. Always set <b><code>no-transform</code> + <code>X-Accel-Buffering: no</code></b>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> <b>TTFT</b> (<code>p50</code>/<code>p95</code>), mid-stream abort/error rate, <b>main-thread long tasks during streaming</b>, and upstream token cancellation rate.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> decoder = <span class="k">new</span> <span class="f">TextDecoder</span>();
+<span class="k">while</span> (<span class="n">true</span>) {
+  <span class="k">const</span> { value, done } = <span class="k">await</span> reader.<span class="f">read</span>();
+  <span class="k">if</span> (done) { <span class="f">processText</span>(decoder.<span class="f">decode</span>()); <span class="k">break</span>; }
+  <span class="f">processText</span>(decoder.<span class="f">decode</span>(value, { stream: <span class="n">true</span> }));
+}</code></pre></div><p><b>You should see:</b> <code>{ stream: true }</code> + final flush <code>decoder.decode()</code> prevents broken emojis and lost trailing bytes!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers pick <b><code>fetch()</code> + <code>ReadableStream</code> over <code>EventSource</code></b> (noting auto-reconnect would double-bill), handle <b>UTF-8 <code>{ stream: true }</code> &amp; SSE line buffering</b>, <b>batch UI updates w/ <code>rAF</code></b>, catch <b>Nginx/gzip <code>X-Accel-Buffering: no</code></b>, <b>cancel upstream on Stop</b>, <b>keep partial text</b>, and <b>avoid screaming <code>aria-live</code> per token</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams" target="_blank" rel="noopener noreferrer">MDN: Using Readable Streams (<code>getReader</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/decode" target="_blank" rel="noopener noreferrer">MDN: <code>TextDecoder.decode()</code> (<code>{ stream: true }</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController" target="_blank" rel="noopener noreferrer">MDN: <code>AbortController</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember the <b>exact 3 server response headers</b> that prevent proxy buffering:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Chunk-safe SSE ReadableStream consumer</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Chunk-safe SSE stream reader skeleton (works in browsers &amp; Node 20+!)</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">consumeSseStream</span>(stream, onDelta) {
+  <span class="k">const</span> reader = stream.<span class="f">getReader</span>();
+  <span class="k">const</span> decoder = <span class="k">new</span> <span class="f">TextDecoder</span>();
+  <span class="k">let</span> buffer = <span class="s">&quot;&quot;</span>;
+
+  <span class="k">try</span> {
+    <span class="k">while</span> (<span class="n">true</span>) {
+      <span class="k">const</span> { value, done } = <span class="k">await</span> reader.<span class="f">read</span>();
+      buffer += done ? decoder.<span class="f">decode</span>() : decoder.<span class="f">decode</span>(value, { stream: <span class="n">true</span> });
+      <span class="k">const</span> lines = buffer.<span class="f">split</span>(<span class="s">&quot;\n&quot;</span>);
+      buffer = lines.<span class="f">pop</span>() ?? <span class="s">&quot;&quot;</span>;
+      <span class="k">for</span> (<span class="k">const</span> line <span class="k">of</span> lines) {
+        <span class="k">if</span> (line.<span class="f">startsWith</span>(<span class="s">&quot;data: &quot;</span>) &amp;&amp; line !== <span class="s">&quot;data: [DONE]&quot;</span>) {
+          <span class="f">onDelta</span>(JSON.<span class="f">parse</span>(line.<span class="f">slice</span>(<span class="n">6</span>)).t);
+        }
+      }
+      <span class="k">if</span> (done) <span class="k">break</span>;
+    }
+  } <span class="k">finally</span> {
+    reader.<span class="f">releaseLock</span>();
+  }
+}
+
+<span class="k">const</span> enc = <span class="k">new</span> <span class="f">TextEncoder</span>();
+<span class="k">const</span> fake = <span class="k">new</span> <span class="f">ReadableStream</span>({
+  <span class="f">start</span>(c) {
+    c.<span class="f">enqueue</span>(enc.<span class="f">encode</span>(<span class="s">'data: {&quot;t&quot;:&quot;Hi '</span>));
+    c.<span class="f">enqueue</span>(enc.<span class="f">encode</span>(<span class="s">'there!&quot;}\ndata: [DONE]\n'</span>));
+    c.<span class="f">close</span>();
+  },
+});
+<span class="k">let</span> out = <span class="s">&quot;&quot;</span>;
+<span class="f">consumeSseStream</span>(fake, t =&gt; { out += t; }).<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">&quot;streamed:&quot;</span>, out));</code></pre></div>
+    
+    <div class="notes"><p><code>decoder.decode(value, { stream: true })</code> preserves split multi-byte UTF-8 characters (emojis, accented/CJK text).</p><p><code>buffer = lines.pop() ?? ''</code> holds incomplete lines across TCP chunks until the next <code>\n</code> arrives.</p><p><code>finally { reader.releaseLock(); }</code> cleans up cleanly on completion, error, or abort.</p><p>Pair with <b><code>AbortController</code></b> passed to <code>fetch()</code> + <b><code>rAF</code> render batching</b> in React.</p></div><div class="block code"><div class="codebar"><span>HTTP</span><span class="what">2 of 2: Headers required so proxies stream immediately instead of buffering</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="a">Content-Type</span>: text/event-stream; charset=utf-8
+<span class="a">Cache-Control</span>: no-cache, no-transform
+<span class="a">X-Accel-Buffering</span>: no</code></pre></div>
+    
+    <div class="notes"><p><code>no-transform</code> stops CDNs/gzip from holding small chunks waiting for a compression block.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/streaming">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does <b><code>new TextDecoder().decode(chunk)</code></b> (with no options) occasionally output <b><code>�</code></b> inside streamed emojis?</h4><p><b>Task:</b> How many bytes is an emoji in UTF-8?</p>
+      <details><summary>Show a hint</summary><p>Split multi-byte char.</p></details><details><summary>Show the answer</summary><p>Emojis take <b>4 bytes</b> — a TCP chunk boundary can split them in half. Passing <b><code>{ stream: true }</code></b> tells <code>TextDecoder</code> to hold trailing incomplete bytes for the next chunk.</p></details></div><div class="exercise"><h4>Exercise 2: Everything looks streamed in localhost, yet in production <b>the entire reply appears all at once after 10 seconds</b>. What's the usual culprit?</h4><p><b>Task:</b> What sits between your Node server and the user's browser?</p>
+      <details><summary>Show a hint</summary><p>Proxy buffering.</p></details><details><summary>Show the answer</summary><p><b>Nginx / CDN / gzip buffering</b>. Set <b><code>Cache-Control: no-cache, no-transform</code></b> and <b><code>X-Accel-Buffering: no</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: Why is <b><code>fetch()</code></b> better than <b><code>EventSource</code></b> for LLM chat streaming?</h4><p><b>Task:</b> Name 3 things <code>EventSource</code> lacks or gets wrong.</p>
+      <details><summary>Show a hint</summary><p>POST, headers, auto-retry.</p></details><details><summary>Show the answer</summary><p><code>EventSource</code> is <b><code>GET</code>-only</b>, forbids <b>custom <code>Authorization</code> headers</b>, and <b>auto-reconnects</b> (which could silently <b>double-bill</b> a <code>POST</code> prompt).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Streaming makes the model generate the full answer faster.</p><p><b>Reality:</b> False — same total generation time; it drastically cuts <b>perceived wait (TTFT)</b> and lets users Stop early.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Each <code>reader.read()</code> chunk equals exactly one JSON event or token.</p><p><b>Reality:</b> False — TCP splits/coalesces arbitrarily. Always <b>buffer until newline</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Clicking Stop only needs to stop appending text in React.</p><p><b>Reality:</b> False — <b>abort the fetch AND cancel the upstream model call</b> on the server or you keep paying for tokens.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Wrap the streaming message in <code>aria-live='polite'</code> so screen readers read every token.</p><p><b>Reality:</b> False — interrupts constantly. Announce calmly at <b>start</b> and <b>completion</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Erase partial streamed text when a mid-stream error happens.</p><p><b>Reality:</b> False — <b>keep the partial answer</b> and offer inline Retry/Continue.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>if (!res.ok)</code> before calling <code>res.body.getReader()</code>.</li><li>Calling <code>setState</code> + full markdown re-parse on every single token (freezes Stop button).</li><li>Not ignoring <code>err.name === 'AbortError'</code> when the user clicks Stop.</li><li>Forgetting to set <code>X-Accel-Buffering: no</code> behind Nginx.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>To stream a model's reply into the page cleanly, I use fetch with POST and ReadableStream rather than native EventSource, because EventSource is GET-only, blocks custom headers, and auto-reconnects in ways that could double-bill a prompt. After checking res.ok so 429 or 500 JSON errors surface properly, I read chunks with getReader(), decode with TextDecoder passing stream: true so split multi-byte emojis never garble, and buffer incoming text until full newline boundaries before parsing SSE data lines — because TCP chunks never align with JSON messages. On the server side I disable proxy buffering with Cache-Control: no-transform and X-Accel-Buffering: no. To keep the UI smooth at high token rates I accumulate deltas in a ref and flush to React once per requestAnimationFrame, and when the user clicks Stop I trigger AbortController, ignore AbortError, keep the partial answer, and propagate the abort upstream on the server so billing stops immediately. Finally, I announce start and completion calmly for screen readers rather than spamming every token into aria-live.</p><p>And if a user navigates away mid-stream, I run the same AbortController cleanup inside unmount so background fetches never leak state updates or spend tokens nobody sees.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why call <b><code>decoder.decode()</code></b> one final time when <b><code>done === true</code></b>?</summary><p>Flushes any remaining buffered bytes at the end of the stream so no final character gets lost.</p></details><details><summary>How do you handle a <b><code>429 Rate Limit</code></b> when streaming?</summary><p>Check <b><code>if (!res.ok)</code></b> <em>before</em> <code>getReader()</code>, parse <code>Retry-After</code> / JSON message, and render a friendly retry notice.</p></details><details><summary>Should you <b>auto-retry</b> a prompt that failed 60% through streaming?</summary><p><b>No.</b> Keep the partial reply and let the user explicitly click <b>Retry</b> (avoiding surprise double billing &amp; conflicting answers).</p></details><details><summary>What if a fast stream makes the <b>Stop button laggy</b>?</summary><p>Batch UI renders via <b><code>rAF</code> / <code>30–50ms</code></b> (and memoize completed blocks) so heavy markdown parsing stops starving clicks.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What option prevents <b><code>TextDecoder</code></b> from corrupting split emojis across TCP chunks?</summary><h4>Answer</h4><p><b><code>{ stream: true }</code></b> (plus a final <code>decoder.decode()</code> at <code>done</code>!).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why shouldn't a <b>mid-stream error</b> wipe out already-received text?</summary><h4>Answer</h4><p>Half an answer is still useful — <b>preserve partial text</b> and offer an inline <b>Retry</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which server header stops <b>Nginx</b> from buffering your SSE stream?</summary><h4>Answer</h4><p><b><code>X-Accel-Buffering: no</code></b> (plus <code>Cache-Control: no-cache, no-transform</code>!).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why does <b><code>fetch()</code></b> beat <b><code>EventSource</code></b> for LLM chat prompts?</summary><h4>Answer</h4><p>Supports <b><code>POST</code> bodies, custom headers, <code>res.ok</code> checks, and <code>AbortController</code></b> (no accidental double-bill auto-reconnect).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What stops fast <b>100-token/s bursts</b> from freezing React markdown rendering?</summary><h4>Answer</h4><p>Batching deltas into a ref and flushing via <b><code>requestAnimationFrame</code></b> (or <code>30–50ms</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why must <b>Stop</b> also cancel the <b>upstream model call</b> on your server?</summary><h4>Answer</h4><p>Otherwise the model keeps generating and <b>billing you</b> for tokens nobody reads.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b><code>fetch()</code> + <code>ReadableStream</code> &gt; <code>EventSource</code></b> (<code>POST</code>, headers, <code>res.ok</code>, <code>AbortController</code>, no double-bill).</li><li><b>Chunk-safe parsing:</b> <b><code>TextDecoder({ stream: true })</code></b> + <b>line buffer (<code>lines.pop()</code>)</b>.</li><li><b>Smooth &amp; cheap:</b> <b><code>rAF</code> batching</b>, <b><code>X-Accel-Buffering: no</code></b>, <b>cancel upstream on Stop</b>.</li><li><b>Resilient UX:</b> explicit states (<code>streaming|done|stopped|error</code>), <b>keep partial text</b>, calm <code>aria-live</code>!</li><li>Always call <code>reader.releaseLock()</code> in <code>finally</code>.</li><li>Never blindly auto-retry a half-finished billable prompt.</li></ul><p><b>The one rule to remember:</b> Stream with <code>fetch</code>, decode with <code>{ stream: true }</code>, buffer partial lines, batch renders, and cancel upstream when the user stops.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ai/ai-feature-basics-frontend.html">How an AI feature works from the frontend: prompts, tokens, context windows and why the key stays on the server</a> <span class="tag Easy">Easy</span></li><li><a href="../ai/ai-chat-ui-state-scroll.html">Building a chat interface: message state, stop, retry, regenerate and scrolling</a> <span class="tag Medium">Medium</span></li><li><a href="../ai/rendering-model-output-safely.html">Rendering model output safely: markdown, code blocks, XSS, link and image tricks, prompt injection</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/ai-and-llm-interfaces">AI and LLM interfaces</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/streaming">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ai/ai-feature-basics-frontend.html"><small>Previous</small>How an AI feature works from the frontend: prompts, tokens, context windows and why the key stays on the server</a><a class="next" href="../ai/ai-chat-ui-state-scroll.html"><small>Next</small>Building a chat interface: message state, stop, retry, regenerate and scrolling</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -24,9 +24,80 @@ for (const dir of fs.readdirSync(GUIDES_DIR, { withFileTypes: true })) {
 }
 guides.sort((a, b) => trackIds.indexOf(a.track) - trackIds.indexOf(b.track) || a.order - b.order);
 
+// Extracts a crisp, balanced one-line card description from a guide's `goal`.
+function makeSummary(goal) {
+  if (!goal) return '';
+  let s = String(goal).trim()
+    .replace(/^You will (?:be able to |know |understand )/i, '')
+    .replace(/\*\*/g, '')
+    .replace(/\s+/g, ' ');
+  // Remove trailing "The running example is ..." clause if a full sentence precedes it.
+  s = s.replace(/\s+The running example is [^.]+(?:\.[^.]*)*\.?$/i, '');
+  // Trim to the first complete sentence when reasonable (skipping dots inside backticks or abbreviations).
+  const firstSentence = (() => {
+    let inCode = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '`') inCode = !inCode;
+      if (!inCode && ch === '.' && (i === s.length - 1 || /\s/.test(s[i + 1]))) {
+        const before = s.slice(Math.max(0, i - 4), i + 1);
+        if (/(?:e\.g\.|i\.e\.|vs\.|etc\.|St\.)$/i.test(before)) continue;
+        if (i >= 40) return s.slice(0, i + 1);
+      }
+    }
+    return s;
+  })();
+  s = firstSentence.trim();
+  const MAX = 148;
+  if (s.length > MAX) {
+    // Cut at the last clause boundary (comma/semicolon/dash) or word boundary outside backticks and parens.
+    let bestClause = -1;
+    let bestSpace = -1;
+    let inCode = false;
+    let paren = 0;
+    for (let i = 0; i < Math.min(s.length, MAX); i++) {
+      const ch = s[i];
+      if (ch === '`') inCode = !inCode;
+      else if (!inCode && ch === '(') paren++;
+      else if (!inCode && ch === ')' && paren > 0) paren--;
+      if (!inCode && paren === 0) {
+        if (i >= 55 && (ch === ',' || ch === ';' || ch === ':' || ch === '—')) {
+          bestClause = i;
+        } else if (i >= 70 && ch === ' ') {
+          bestSpace = i;
+        }
+      }
+    }
+    let cut = bestClause >= 55 ? bestClause : bestSpace;
+    // Fall back to any space before MAX outside backticks (even inside parens if clause never closed).
+    if (cut < 50) {
+      inCode = false;
+      for (let i = 0; i < MAX; i++) {
+        if (s[i] === '`') inCode = !inCode;
+        if (!inCode && s[i] === ' ') cut = i;
+      }
+    }
+    s = (cut > 0 ? s.slice(0, cut) : s.slice(0, MAX)).replace(/[,;:\s—–-]+$/, '');
+    // Avoid dangling trailing connector words after cutting.
+    s = s.replace(/\s+(?:and|or|to|of|in|for|with|by|a|an|the|plus|—|mastering|covering|including)$/i, '').replace(/[,;:\s—–-]+$/, '');
+    // Close unclosed paren cleanly only if truncated inside one.
+    if ((s.match(/\(/g) || []).length > (s.match(/\)/g) || []).length) s = s.replace(/\s*\([^)]*$/, '').replace(/[,;:\s—–-]+$/, '');
+    s += '…';
+  }
+  // Balance stray backticks if any remained.
+  if ((s.match(/`/g) || []).length % 2 === 1) s = s.replace(/`([^`]*)$/, '$1');
+  // Capitalize first letter (avoid touching lowercase code tokens like `useEffect` or `var`).
+  if (/^[a-z]/.test(s)) s = s[0].toUpperCase() + s.slice(1);
+  // Ensure ending punctuation.
+  if (!/[.!?…]$/.test(s)) s += '.';
+  return s;
+}
+
 const tags = g => [...new Set([...(g.portal.code?.tags || []), ...g.concepts])];
 const stubs = guides.map(g => ({
-  id: g.id, track: g.track, order: g.order, level: g.level, title: g.title, concepts: g.concepts, tags: tags(g),
+  id: g.id, track: g.track, order: g.order, level: g.level, title: g.title,
+  summary: makeSummary(g.goal),
+  concepts: g.concepts, tags: tags(g),
   ...(g.build ? { time: g.build.time } : {}),
   ...(missingDepth(g).length ? {} : { fullDepth: true })
 }));

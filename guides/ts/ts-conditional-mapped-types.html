@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Conditional, mapped and template-literal types, with infer · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ts-conditional-mapped-types">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/ts">TypeScript</a></li><li aria-current="page">ts-conditional-mapped-types</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">ts-conditional-mapped-types</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/conditional-types">conditional types</a><a class="tag chip concept-chip" href="../../index.html#/tag/mapped-types">mapped types</a><a class="tag chip concept-chip" href="../../index.html#/tag/template-literal-types">template literal types</a><a class="tag chip concept-chip" href="../../index.html#/tag/infer">infer</a><a class="tag chip concept-chip" href="../../index.html#/tag/utility-types">utility types</a></p>
+  <h1>Conditional, mapped and template-literal types, with infer</h1>
+  <p class="lede">You will be able to read and write TypeScript's 'type-level functions': conditional types that choose a type based on a test, mapped types that transform every property of an object, template literal types that build string types, and <code>infer</code> that pulls a type out of another, and you will understand how built-in helpers like <code>Partial</code>, <code>Pick</code>, <code>ReturnType</code> and <code>Awaited</code> are made from them.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is a conditional type, and what does distribution over unions mean?</li><li>How would you write your own version of <code>Partial</code> or <code>Readonly</code>?</li><li>What does <code>infer</code> do? Write <code>ReturnType</code> yourself.</li><li>Give a practical use of template literal types.</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is an advanced question, so interviewers look for clear explanations rather than clever puzzles. Explain each tool with one small, practical example, show that the built-in utility types are just these tools, and say when such types help (libraries, design systems, API layers) and when they hurt readability.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Generic type</dt><dd>A type with parameters, like a function for types: <code>type Box&lt;T&gt; = { value: T }</code>.</dd></div><div><dt>Conditional type</dt><dd><code>T extends U ? X : Y</code>: if T fits U, the result is X, otherwise Y. Like an if/else for types.</dd></div><div><dt>extends (in a condition)</dt><dd>Means 'is assignable to', not class inheritance. <code>'a' extends string</code> is true.</dd></div><div><dt>Distributive conditional type</dt><dd>When T is a union, the condition is applied to each member separately and the results are joined into a union again.</dd></div><div><dt>infer</dt><dd>Used inside a conditional type to capture part of a type into a new name, such as the return type of a function.</dd></div><div><dt>Mapped type</dt><dd><code>{ [K in keyof T]: ... }</code>: builds a new object type by going through every key of T.</dd></div><div><dt>Key remapping (as)</dt><dd><code>{ [K in keyof T as NewName]: ... }</code>: renames or filters keys while mapping.</dd></div><div><dt>Modifiers</dt><dd><code>readonly</code> and <code>?</code> can be added or removed in mapped types with <code>+</code> and <code>-</code>, such as <code>-?</code> to make properties required.</dd></div><div><dt>Template literal type</dt><dd>A string type built from others, such as on${Capitalize&lt;K&gt;} (written between backticks in real code), turning 'click' into 'onClick'.</dd></div><div><dt>Utility types</dt><dd>Built-in helpers like Partial, Required, Readonly, Pick, Omit, Record, Exclude, Extract, ReturnType, Parameters and Awaited.</dd></div><div><dt>never in unions</dt><dd>never disappears from a union, so returning never in a conditional type filters members out.</dd></div><div><dt>Type-level programming</dt><dd>Computing types from other types. Powerful, but readability and compile speed suffer if overused.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Spreadsheet formulas for types</h4><p>Conditional types are IF formulas, mapped types are a formula filled down every row, template literal types are text formulas joining cells, and infer is a formula that extracts part of a cell's value.</p>
+    <ul><li><b>Conditional type</b> =IF(cell fits rule, this, that).</li><li><b>Mapped type</b> The same formula applied to every row (every key).</li><li><b>Template literal type</b> Joining text: 'on' &amp; PROPER(event).</li><li><b>infer</b> Extracting a part of a cell, like the domain from an email.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Conditional types choose: T extends U ? X : Y<small>if/else for types</small></div><div><b>2</b> With unions they distribute over each member (and never filters out)<small>distribution</small></div><div><b>3</b> infer captures part of a type inside the condition<small>infer</small></div><div><b>4</b> Mapped types transform every key, with modifiers and key remapping<small>map every key</small></div><div><b>5</b> Template literal types build string unions from other types<small>build strings</small></div></div>
+    <figcaption>Conditional types are if/else for types and distribute over unions, <code>infer</code> extracts part of a type, mapped types transform every property (with readonly, optional and renaming), and template literal types build string types. Built-in utilities like Partial, Pick, Exclude and ReturnType are made from exactly these tools.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Generics let types take parameters. Conditional types add decisions: <code>type IsString&lt;T&gt; = T extends string ? 'yes' : 'no'</code>. Here <code>extends</code> means 'can be assigned to'. A useful surprise is distribution: when T is a union, the condition runs for each member separately. That is how the built-in <code>Exclude&lt;T, U&gt;</code> works: <code>T extends U ? never : T</code> turns each member that matches U into never, and never vanishes from unions, so those members are removed. <code>NonNullable&lt;T&gt;</code> is the same idea for null and undefined.</p><p><code>infer</code> lets a conditional type capture a piece of another type. <code>type ReturnType&lt;F&gt; = F extends (...args: any[]) =&gt; infer R ? R : never</code> reads as: if F is a function, call its return type R and give me R. The built-in <code>Awaited&lt;T&gt;</code> uses infer to unwrap promises, and you can write <code>ElementType&lt;T&gt; = T extends (infer E)[] ? E : never</code> to get an array's element type.</p><p>Mapped types transform objects key by key: <code>type Readonly&lt;T&gt; = { readonly [K in keyof T]: T[K] }</code>. You can add or remove <code>?</code> and <code>readonly</code> with <code>+</code> and <code>-</code> (<code>Required</code> uses <code>-?</code>), and rename or filter keys with <code>as</code>. Template literal types build strings: on${Capitalize&lt;K&gt;} (between backticks) turns 'click' | 'change' into 'onClick' | 'onChange'. Combining them, you can generate a type with a <code>setX</code> function for every field of a form, or route parameter types from a path string. These tools shine in libraries and shared infrastructure; in everyday product code, prefer simple, named types that teammates can read.</p><h3>Step 1: Write a simple conditional type</h3>
+      <p><b>What:</b> <code>type ApiResult&lt;T&gt; = T extends Error ? { ok: false; error: T } : { ok: true; data: T };</code> <b>Why:</b> Read it aloud: if T is an Error, the result shape is the failure shape; otherwise the success shape.</p>
+      
+  
+  
+  
+  <h3>Step 2: See distribution and filtering</h3>
+      <p><b>What:</b> <code>type Exclude&lt;T, U&gt; = T extends U ? never : T;</code> then <code>Exclude&lt;'a' | 'b' | 'c', 'a'&gt;</code> is <code>'b' | 'c'</code>. <b>Why:</b> To stop distribution, wrap both sides in brackets: <code>[T] extends [U] ? X : Y</code>.</p>
+      
+  
+  
+  
+  <h4>Distribution in action</h4><div class="scroll" tabindex="0" role="region" aria-label="Distribution in action"><table>
+  <thead><tr><th scope="col">Expression</th><th scope="col">Result</th></tr></thead>
+  <tbody><tr><th scope="row"><code>Exclude&lt;'a' | 'b' | 'c', 'a'&gt;</code></th><td>'b' | 'c'</td></tr><tr><th scope="row"><code>Extract&lt;'a' | 'b' | 'c', 'a' | 'c'&gt;</code></th><td>'a' | 'c'</td></tr><tr><th scope="row"><code>NonNullable&lt;string | null | undefined&gt;</code></th><td>string</td></tr><tr><th scope="row"><code>[T] extends [string] ? 1 : 0</code> with T = 'a' | 1</th><td>0 (no distribution)</td></tr></tbody></table></div>
+  <p>never disappears from unions, which is what makes filtering work.</p><h3>Step 3: Extract types with infer</h3>
+      <p><b>What:</b> <code>type MyReturnType&lt;F&gt; = F extends (...args: any[]) =&gt; infer R ? R : never;</code> and <code>type Unwrap&lt;T&gt; = T extends Promise&lt;infer V&gt; ? V : T;</code>. <b>Why:</b> This is how you get, for example, the resolved type of an async API function: <code>Awaited&lt;ReturnType&lt;typeof getProducts&gt;&gt;</code>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Transform objects with mapped types</h3>
+      <p><b>What:</b> <code>type MyPartial&lt;T&gt; = { [K in keyof T]?: T[K] };</code>, <code>type Mutable&lt;T&gt; = { -readonly [K in keyof T]: T[K] };</code>, and filtering with key remapping: <code>type OnlyStrings&lt;T&gt; = { [K in keyof T as T[K] extends string ? K : never]: T[K] };</code>. <b>Why:</b> Mapping to never in the <code>as</code> clause removes that key.</p>
+      
+  
+  
+  
+  <h4>Built-in utilities and how they are built</h4><div class="scroll" tabindex="0" role="region" aria-label="Built-in utilities and how they are built"><table>
+  <thead><tr><th scope="col">Utility</th><th scope="col">Built with</th><th scope="col">Definition idea</th></tr></thead>
+  <tbody><tr><th scope="row">Partial&lt;T&gt;</th><td>Mapped type</td><td><code>{ [K in keyof T]?: T[K] }</code></td></tr><tr><th scope="row">Required&lt;T&gt;</th><td>Mapped type with -?</td><td><code>{ [K in keyof T]-?: T[K] }</code></td></tr><tr><th scope="row">Pick&lt;T, K&gt;</th><td>Mapped type over K</td><td><code>{ [P in K]: T[P] }</code></td></tr><tr><th scope="row">Exclude&lt;T, U&gt;</th><td>Distributive conditional</td><td><code>T extends U ? never : T</code></td></tr><tr><th scope="row">ReturnType&lt;F&gt;</th><td>Conditional with infer</td><td><code>F extends (...a: any) =&gt; infer R ? R : never</code></td></tr><tr><th scope="row">Awaited&lt;T&gt;</th><td>Recursive conditional with infer</td><td>Unwraps nested promises</td></tr></tbody></table></div>
+  <p>Writing two or three of these yourself is the fastest way to understand them.</p><h3>Step 5: Build string types with template literals</h3>
+      <p><b>What:</b> Wrap on${Capitalize&lt;EventName&gt;} in backticks as a type, with EventName = 'click' | 'change', and you get 'onClick' | 'onChange'. Combined with a mapped type and an <code>as</code> clause, the same trick renames every key K to set${Capitalize&lt;string &amp; K&gt;}, giving a typed setter per field (see the code example). <b>Why:</b> <code>string &amp; K</code> is needed because keys can also be numbers or symbols.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>The runtime equivalent of a template literal mapped type: building setter names from keys:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> form = { email: <span class="s">''</span>, age: <span class="n">0</span> };
+<span class="k">const</span> capitalize = (s) =&gt; s[<span class="n">0</span>].<span class="f">toUpperCase</span>() + s.<span class="f">slice</span>(<span class="n">1</span>);
+<span class="k">const</span> setters = Object.<span class="f">keys</span>(form).<span class="f">map</span>((k) =&gt; <span class="s">'set'</span> + <span class="f">capitalize</span>(k));
+console.<span class="f">log</span>(setters);
+<span class="k">const</span> handlers = [<span class="s">'click'</span>, <span class="s">'change'</span>].<span class="f">map</span>((e) =&gt; <span class="s">'on'</span> + <span class="f">capitalize</span>(e));
+console.<span class="f">log</span>(handlers.<span class="f">join</span>(<span class="s">' | '</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[ 'setEmail', 'setAge' ]
+onClick | onChange</pre><p>TypeScript can compute exactly these names as types, so a typo like setEmial is a compile error.</p></div>
+  <h3>Step 6: Know when to stop</h3>
+      <p><b>What:</b> Use these in shared libraries, API clients and design-system types. In product code, prefer built-in utilities and clear named types. If a type needs a long comment to explain, consider a simpler design. <b>Why:</b> Very complex types also slow down the editor; keep an eye on compile times.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> The ability to read library types, write precise helpers that keep types in sync automatically, and understand how TypeScript's own utility types work.</p><p><b>What it does not:</b> These tools are not a goal in themselves. Clever types that teammates cannot read are a maintenance cost, not an achievement.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Deriving handler and route types from one source</h3><p>Once you're comfortable with the tools, use them to keep types derived from a single source, for example generating event handler props from an events map or route param types from route strings.</p><h3>Type tests for complex helpers</h3><p>Document complex helpers with examples in comments and add type tests (for example with <code>expectTypeOf</code> in Vitest) so refactors do not silently change them.</p><h3>Built-ins first, custom helpers in owned shared code</h3><p>Prefer the built-in utilities; reach for custom conditional or recursive types only in shared code with a clear owner.</p><h3>Compiler performance of advanced types</h3><p>Watch compiler performance: deeply recursive or heavily distributive types can make editors slow in large monorepos; measure with <code>tsc --extendedDiagnostics</code>.</p><h3>Rebuild three utilities</h3><ul><li><b>MyPartial&lt;T&gt;.</b> Mapped type with ?.</li><li><b>MyExclude&lt;T, U&gt;.</b> Distributive conditional returning never.</li><li><b>MyReturnType&lt;F&gt;.</b> Conditional with infer R.</li></ul>
+  <h4>Reading and debugging advanced types</h4><div class="scroll" tabindex="0" role="region" aria-label="Reading and debugging advanced types"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Conditional gives a union when you expected one result</th><td>Distribution over a union</td><td>Wrap in brackets: [T] extends [U]</td></tr><tr><th scope="row">Mapped keys include numbers or symbols</th><td>keyof includes them</td><td>Use string &amp; K or Extract&lt;keyof T, string&gt;</td></tr><tr><th scope="row">Optional properties stay optional</th><td>Modifiers copied from the source</td><td>Use -? to remove optional</td></tr><tr><th scope="row">Editor slow on a file</th><td>Deep recursive types</td><td>Simplify or cap recursion</td></tr><tr><th scope="row">Nobody understands the type</th><td>Overly clever type design</td><td>Name intermediate types; prefer simpler APIs</td></tr></tbody></table></div>
+  <p>Hover in the editor to see what a type resolves to; build complex types step by step.</p>
+  
+  <h3>Reading order</h3><ul><li><b>Conditional.</b> Read 'if T can be assigned to U then X else Y'.</li><li><b>Mapped.</b> Read 'for each key K in T, make a property of type ...'.</li></ul>
+  <h3>What to measure</h3><ul><li>Type-check time in CI and editor responsiveness.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> union = [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>];
+<span class="k">const</span> exclude = (members, remove) =&gt; members.<span class="f">filter</span>((m) =&gt; !remove.<span class="f">includes</span>(m));
+console.<span class="f">log</span>(<span class="f">exclude</span>(union, [<span class="s">'a'</span>]));</code></pre></div><p><b>You should see:</b> <code>[ 'b', 'c' ]</code>. A runtime picture of Exclude&lt;'a' | 'b' | 'c', 'a'&gt;: each member is tested and matches are removed.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains conditional types and distribution, uses infer to extract types, writes mapped types with modifiers and key remapping, builds names with template literal types, connects all of it to the built-in utilities, and knows the readability and performance limits.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Conditional Types</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/mapped-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Mapped Types</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/template-literal-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Template Literal Types</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The runtime picture of what these types compute:</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 2: Conditional, distributive, infer, mapped and template literal types</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 1. Conditional type: if/else for types</span>
+<span class="k">type</span> ApiResult&lt;T&gt; = T <span class="k">extends</span> Error
+  ? { ok: <span class="n">false</span>; error: T }
+  : { ok: <span class="n">true</span>; data: T };
+<span class="k">type</span> A = ApiResult&lt;string&gt;;        <span class="c">// { ok: true; data: string }</span>
+<span class="k">type</span> B = ApiResult&lt;TypeError&gt;;     <span class="c">// { ok: false; error: TypeError }</span>
+
+<span class="c">// 2. Distribution: applied to each union member; never disappears</span>
+<span class="k">type</span> MyExclude&lt;T, U&gt; = T <span class="k">extends</span> U ? never : T;
+<span class="k">type</span> Sizes = MyExclude&lt;<span class="s">'S'</span> | <span class="s">'M'</span> | <span class="s">'L'</span> | <span class="s">'XL'</span>, <span class="s">'XL'</span>&gt;;   <span class="c">// 'S' | 'M' | 'L'</span>
+
+<span class="c">// 3. infer: pull a type out of another type</span>
+<span class="k">type</span> MyReturnType&lt;F&gt; = F <span class="k">extends</span> (...args: any[]) =&gt; <span class="k">infer</span> R ? R : never;
+<span class="k">type</span> Unwrap&lt;T&gt; = T <span class="k">extends</span> Promise&lt;<span class="k">infer</span> V&gt; ? V : T;
+<span class="k">async</span> <span class="k">function</span> <span class="f">getProducts</span>() { <span class="k">return</span> [{ id: <span class="s">'p1'</span>, price: <span class="n">999</span> }]; }
+<span class="k">type</span> Products = Unwrap&lt;MyReturnType&lt;<span class="k">typeof</span> getProducts&gt;&gt;; <span class="c">// { id: string; price: number }[]</span>
+
+<span class="c">// 4. Mapped types: transform every key</span>
+<span class="k">type</span> MyPartial&lt;T&gt; = { [K <span class="k">in</span> <span class="k">keyof</span> T]?: T[K] };
+<span class="k">type</span> Mutable&lt;T&gt; = { -<span class="k">readonly</span> [K <span class="k">in</span> <span class="k">keyof</span> T]: T[K] };
+<span class="k">type</span> OnlyStrings&lt;T&gt; = { [K <span class="k">in</span> <span class="k">keyof</span> T <span class="k">as</span> T[K] <span class="k">extends</span> string ? K : never]: T[K] };
+<span class="k">type</span> User = { id: string; name: string; age: number };
+<span class="k">type</span> UserStrings = OnlyStrings&lt;User&gt;;                     <span class="c">// { id: string; name: string }</span>
+
+<span class="c">// 5. Template literal types: build string types</span>
+<span class="k">type</span> EventName = <span class="s">'click'</span> | <span class="s">'change'</span> | <span class="s">'focus'</span>;
+<span class="k">type</span> HandlerName = <span class="s">`on${Capitalize&lt;EventName&gt;}`</span>;        <span class="c">// 'onClick' | 'onChange' | 'onFocus'</span>
+
+<span class="c">// 6. Combine: generate setters for every form field</span>
+<span class="k">type</span> Setters&lt;T&gt; = {
+  [K <span class="k">in</span> <span class="k">keyof</span> T <span class="k">as</span> <span class="s">`set${Capitalize&lt;string &amp; K&gt;}`</span>]: (value: T[K]) =&gt; <span class="k">void</span>;
+};
+<span class="k">type</span> FormSetters = Setters&lt;{ email: string; age: number }&gt;;
+<span class="c">// { setEmail: (value: string) =&gt; void; setAge: (value: number) =&gt; void }</span></code></pre></div>
+    
+    <div class="notes"><p><code>ApiResult&lt;T&gt;</code> chooses the success or failure shape depending on whether T is an Error.</p><p><code>MyExclude</code> distributes over the union; 'XL' becomes never and disappears, leaving 'S' | 'M' | 'L'.</p><p><code>MyReturnType</code> uses <code>infer R</code> to capture a function's return type; <code>Unwrap</code> uses infer to get a promise's value, so <code>Products</code> is the resolved array type.</p><p><code>MyPartial</code> and <code>Mutable</code> show mapped types with modifiers; <code>OnlyStrings</code> uses key remapping with <code>as</code> to drop non-string properties.</p><p><code>HandlerName</code> builds 'onClick' | 'onChange' | 'onFocus' from a union with a template literal type.</p><p><code>Setters&lt;T&gt;</code> combines mapping, renaming and template literals to generate a typed setter for every field.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Generating names from keys</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> form = { email: <span class="s">''</span>, age: <span class="n">0</span> };
+<span class="k">const</span> capitalize = (s) =&gt; s[<span class="n">0</span>].<span class="f">toUpperCase</span>() + s.<span class="f">slice</span>(<span class="n">1</span>);
+<span class="k">const</span> setters = Object.<span class="f">keys</span>(form).<span class="f">map</span>((k) =&gt; <span class="s">'set'</span> + <span class="f">capitalize</span>(k));
+console.<span class="f">log</span>(setters);
+<span class="k">const</span> handlers = [<span class="s">'click'</span>, <span class="s">'change'</span>].<span class="f">map</span>((e) =&gt; <span class="s">'on'</span> + <span class="f">capitalize</span>(e));
+console.<span class="f">log</span>(handlers.<span class="f">join</span>(<span class="s">' | '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[ 'setEmail', 'setAge' ]
+onClick | onChange</samp></pre>
+    <div class="notes"><p>Template literal and mapped types compute these same names at compile time.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ts-conditional-mapped-types">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Write Pick yourself</h4><p><b>Task:</b> Write <code>MyPick&lt;T, K extends keyof T&gt;</code> that keeps only keys K.</p>
+      <details><summary>Show a hint</summary><p>Map over K, not over keyof T.</p></details><details><summary>Show the answer</summary><p><code>type MyPick&lt;T, K extends keyof T&gt; = { [P in K]: T[P] };</code></p></details></div><div class="exercise"><h4>Exercise 2: Element type of an array</h4><p><b>Task:</b> Write <code>ElementOf&lt;T&gt;</code> so <code>ElementOf&lt;string[]&gt;</code> is string.</p>
+      <details><summary>Show a hint</summary><p>Use infer inside an array pattern.</p></details><details><summary>Show the answer</summary><p><code>type ElementOf&lt;T&gt; = T extends (infer E)[] ? E : never;</code></p></details></div><div class="exercise"><h4>Exercise 3: Why a union?</h4><p><b>Task:</b> <code>type IsString&lt;T&gt; = T extends string ? true : false;</code> gives <code>boolean</code> for <code>IsString&lt;'a' | 1&gt;</code>. Why, and how do you get false?</p>
+      <details><summary>Show a hint</summary><p>Distribution.</p></details><details><summary>Show the answer</summary><p>It distributes: 'a' gives true and 1 gives false, so true | false = boolean. Use <code>[T] extends [string] ? true : false</code> to test the union as a whole, which gives false.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> extends in a conditional type means inheritance.</p><p><b>Reality:</b> It means 'is assignable to'.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Conditional types always produce one result for a union.</p><p><b>Reality:</b> They distribute over each member unless you wrap T in brackets.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Utility types are compiler magic.</p><p><b>Reality:</b> Most are ordinary mapped and conditional types you can write yourself.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Advanced types are always better.</p><p><b>Reality:</b> They cost readability and compile time; use them where they pay off.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> keyof T only gives string keys.</p><p><b>Reality:</b> It can include number and symbol keys; use string &amp; K for template literals.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting distribution and getting unexpected unions.</li><li>Using template literals on keyof T without string &amp; K.</li><li>Writing custom helpers that duplicate built-in utilities.</li><li>Deeply recursive types that slow the editor.</li><li>Complex types without examples or type tests.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>These are TypeScript's type-level tools. A conditional type, T extends U ? X : Y, is an if/else where extends means assignable; when T is a union it distributes over each member, and returning never removes members, which is how Exclude, Extract and NonNullable work. Wrapping in brackets stops distribution. infer captures part of a type inside a condition, so ReturnType is F extends (...args: any[]) =&gt; infer R ? R : never, and Awaited unwraps promises the same way. Mapped types build a new object type from every key, { [K in keyof T]: ... }, with + and - for readonly and optional, which is how Partial, Required and Readonly work, and as clauses rename or filter keys. Template literal types build string types, like <code>on${Capitalize&lt;K&gt;}</code>, and combined with mapping can generate typed setters or handler names. I use these in shared libraries and API layers with type tests, and keep product code to built-in utilities and simple named types.</p><p>Close with: built-in utilities first, custom type-level code only where it keeps things in sync and is tested.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you test types?</summary><p>With tools like Vitest's expectTypeOf or tsd, which fail if a type changes unexpectedly.</p></details><details><summary>What are Uppercase, Lowercase, Capitalize and Uncapitalize?</summary><p>Built-in intrinsic string manipulation types used with template literals.</p></details><details><summary>Can types be recursive?</summary><p>Yes, such as Awaited or DeepPartial, but deep recursion can hit limits and slow the compiler.</p></details><details><summary>How do you extract route params from '/users/:id'?</summary><p>A recursive template literal type with infer that captures each :param segment.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does a conditional type do with a union?</summary><h4>Answer</h4><p>Applies the condition to each member and unions the results (distribution).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does infer do?</summary><h4>Answer</h4><p>Captures part of a type into a new type variable inside a conditional type.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How is Partial&lt;T&gt; defined?</summary><h4>Answer</h4><p><code>{ [K in keyof T]?: T[K] }</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you prevent distribution?</summary><h4>Answer</h4><p>Wrap both sides in brackets: [T] extends [U].</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does <code>-?</code> do in a mapped type?</summary><h4>Answer</h4><p>Removes the optional modifier, making properties required.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>on${Capitalize&lt;'click'&gt;}</code> produce?</summary><h4>Answer</h4><p>'onClick'.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Conditional types choose; they distribute over unions and never filters.</li><li>infer extracts parts of types (ReturnType, Awaited).</li><li>Mapped types transform every key, with modifiers and as remapping.</li><li>Template literal types build string unions; use built-ins first.</li><li>Add type tests for complex helpers.</li><li>Watch readability and compile time.</li></ul><p><b>The one rule to remember:</b> If/else, map, build strings, extract with infer, and keep it readable.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ts/ts-types-from-values.html">Types from values: typeof, keyof, as const and satisfies</a> <span class="tag Medium">Medium</span></li><li><a href="../js/ts-generics-utility.html">TypeScript generics and utility types for everyday frontend code</a> <span class="tag Medium">Medium</span></li><li><a href="../ts/ts-typing-react.html">Typing React: props, generic components, polymorphic components and hooks</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/typescript">TypeScript</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ts-conditional-mapped-types">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ts/ts-branded-zod.html"><small>Previous</small>Branded types, type-safe APIs and runtime validation with Zod</a><a class="next" href="../css/semantic-html-landmarks.html"><small>Next</small>Semantic HTML5 landmarks, and button vs clickable div</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

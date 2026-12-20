@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>ES modules vs CommonJS: syntax, loading, live bindings and tree shaking · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/esm-vs-cjs">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">esm-vs-cjs</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">esm-vs-cjs</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/modules">modules</a><a class="tag chip concept-chip" href="../../index.html#/tag/esm">esm</a><a class="tag chip concept-chip" href="../../index.html#/tag/bundlers">bundlers</a></p>
+  <h1>ES modules vs CommonJS: syntax, loading, live bindings and tree shaking</h1>
+  <p class="lede">You will be able to compare ES Modules (ESM) and CommonJS (CJS) cleanly across syntax, static vs dynamic loading, live bindings vs value copies, strict mode, top-level <code>await</code> and tree shaking — and explain why ESM wins for modern browsers and bundlers. The running example is a counter module imported twice.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do ES modules (<code>import</code>/<code>export</code>) differ from CommonJS (<code>require</code>/<code>module.exports</code>)?</li><li>What is a live binding in ESM vs a value copy in CommonJS?</li><li>Why can bundlers tree-shake ESM reliably but struggle with CommonJS?</li><li>How do Node and Vite decide whether a <code>.js</code> file is ESM or CJS?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers expect concrete mechanical differences — not just '<code>import</code> vs <code>require</code>'. Highlight <b>static analysis (tree shaking)</b>, <b>live read-only bindings vs copied snapshots</b>, <b>async vs synchronous loading</b>, and real <b>Node/Vite interop</b> issues teams run into.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Module</dt><dd>A self-contained JS file with its own private scope that explicitly exports what others may import.</dd></div><div><dt>ES Modules (ESM)</dt><dd>The official JavaScript module standard (<code>import</code> / <code>export</code>), supported natively in browsers and Node.</dd></div><div><dt>CommonJS (CJS)</dt><dd>Node's original module format (<code>require()</code> / <code>module.exports</code>), designed for local disk loading.</dd></div><div><dt>Static analysis</dt><dd>Bundlers reading <code>import</code>/<code>export</code> structure <em>without executing</em> the file.</dd></div><div><dt>Tree shaking</dt><dd>Build tools removing exported code that no file ever imports.</dd></div><div><dt>Live binding</dt><dd>An ESM import points directly to the exporter's <em>live variable</em> — updates inside the exporter appear automatically in importers.</dd></div><div><dt>Snapshot copy</dt><dd>CommonJS <code>require()</code> returns a plain exported object/value copy at the moment <code>require()</code> ran.</dd></div><div><dt>Top-level <code>await</code></dt><dd>Using <code>await</code> directly outside an <code>async</code> function at module top level (allowed in ESM only!).</dd></div><div><dt>Dynamic <code>import()</code></dt><dd>Function-like <code>import('./chunk.js')</code> returning a promise for lazy loading — works in both ESM and CJS.</dd></div><div><dt>Strict mode</dt><dd>Always enabled automatically inside every ESM module (never optional).</dd></div><div><dt><code>__dirname</code> vs <code>import.meta.url</code></dt><dd>CJS provides <code>__dirname</code>/<code>__filename</code>; ESM uses <code>import.meta.url</code> (or <code>import.meta.dirname</code> in Node 20.11+).</dd></div><div><dt>Dual package hazard</dt><dd>Loading <em>both</em> the CJS and ESM builds of the same package accidentally, creating two separate module states!</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Subscribing to a live whiteboard vs photocopying a sheet</h4><p>Suppose <code>counter.js</code> exports a number <code>count</code> and a function <code>inc()</code>.</p>
+    <ul><li><b>CommonJS (<code>require</code>)</b> is photocopying <code>count</code> (<code>0</code>) onto your desk. Calling <code>inc()</code> updates <em>their</em> board to <code>1</code>, while your photocopy still reads <code>0</code>.</li><li><b>ESM (<code>import</code>)</b> is looking through a <b>glass window</b> at their whiteboard (<b>live binding</b>): you cannot erase it yourself (read-only), yet the moment <code>inc()</code> updates it, you immediately see <code>1</code>.</li><li><b>Tree shaking</b> is reading the menu <em>before</em> cooking (static <code>import</code>), so unused dishes are never even bought.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> ESM: parse imports statically<small>before running</small></div><div><b>2</b> Build full module dependency graph<small>no <code>if (require)</code></small></div><div><b>3</b> Link live read-only bindings<small>exporter owns value</small></div><div><b>4</b> Tree-shake unused exports<small>smaller bundle</small></div><div><b>5</b> Execute modules asynchronously<small>supports top-level <code>await</code></small></div></div>
+    <figcaption>Because CommonJS allows <code>if (flag) require('./' + name)</code> at runtime, bundlers cannot safely know what is unused until the code actually runs.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>CommonJS</b> was built for Node reading local files synchronously (<code>const x = require('./x')</code>). Because <code>require</code> is just a regular JS function, you can call it conditionally inside <code>if</code> blocks with computed strings — flexible, yet impossible to analyse reliably ahead of time.</p><p><b>ES Modules (ESM)</b> are the official language standard built for browsers <em>and</em> servers. <code>import</code> and <code>export</code> are static syntax at the top level, loaded <b>asynchronously</b>, always running in <b>strict mode</b>, supporting <b>top-level <code>await</code></b>, and exposing <b>live read-only bindings</b>.</p><p>That static structure is the superpower that lets Vite, Rollup and Webpack <b>tree-shake</b> dead exports out of production bundles and split code cleanly via dynamic <code>import()</code>.</p><h3>Step 1: Compare syntax &amp; static rules</h3>
+      <p><b>What:</b> ESM uses top-level <code>import { a } from './a.js'</code> and <code>export</code>. CJS uses <code>const { a } = require('./a')</code> and <code>module.exports = { a }</code> anywhere inside code. <b>Why:</b> Because ESM imports are fixed at parse time, tools know the entire dependency graph without executing a single line.</p>
+      
+  
+  
+  
+  <h3>Step 2: Understand live bindings vs value copies</h3>
+      <p><b>What:</b> In ESM, <code>import { count, inc } from './counter.js'</code> sees <code>count</code> update from <code>0</code> → <code>1</code> after <code>inc()</code>. In CJS, destructuring <code>const { count, inc } = require('./counter')</code> copies <code>0</code> forever. <b>Why:</b> Note that ESM importers <b>cannot reassign</b> <code>count = 5</code> (throws <code>TypeError</code>) — only the exporting module can change it.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>ESM import { count }</b><br><strong>Live read-only view</strong><small>Reflects updates made by the exporting module immediately.</small></div><div><b>CJS { count } = require()</b><br><strong>Copied primitive</strong><small>Frozen at the value from the moment <code>require()</code> ran.</small></div></div><figcaption>Live bindings also make circular module dependencies slightly safer to resolve (though TDZ can still bite!).</figcaption></figure>
+  <h3>Step 3: Compare synchronous vs asynchronous loading</h3>
+      <p><b>What:</b> CJS loads synchronously off disk (blocks execution). ESM fetches/parses asynchronously over HTTP or disk, which also enables <b>top-level <code>await</code></b>. <b>Why:</b> That's why browsers natively support <code>&lt;script type=&quot;module&quot;&gt;</code>, never <code>require()</code>.</p>
+      
+  
+  
+  
+  <h4>ES Modules (ESM) vs CommonJS (CJS)</h4><div class="scroll" tabindex="0" role="region" aria-label="ES Modules (ESM) vs CommonJS (CJS)"><table>
+  <thead><tr><th scope="col">Feature</th><th scope="col">ES Modules (ESM)</th><th scope="col">CommonJS (CJS)</th></tr></thead>
+  <tbody><tr><th scope="row">Syntax</th><td><code>import</code> / <code>export</code></td><td><code>require()</code> / <code>module.exports</code></td></tr><tr><th scope="row">Analysis</th><td>Static (parse time)</td><td>Dynamic (runtime function call)</td></tr><tr><th scope="row">Loading</th><td>Asynchronous</td><td>Synchronous</td></tr><tr><th scope="row">Bindings</th><td><b>Live read-only</b></td><td>Copied value snapshot (for primitives)</td></tr><tr><th scope="row">Tree shaking</th><td><b>Yes</b> (with side-effect-free code)</td><td>Very hard / unreliable</td></tr><tr><th scope="row">Top-level <code>await</code></th><td><b>Yes</b></td><td>No</td></tr><tr><th scope="row">Strict mode</th><td>Always on</td><td>Opt-in (<code>'use strict'</code>)</td></tr><tr><th scope="row">Browser native?</th><td><b>Yes</b> (<code>type=&quot;module&quot;</code>)</td><td>No</td></tr><tr><th scope="row">Top-level <code>this</code></th><td><code>undefined</code></td><td><code>module.exports</code></td></tr></tbody></table></div>
+  <p>Dynamic <code>import('./lazy.js')</code> works inside <b>both</b> ESM and CJS — useful for loading ESM-only packages from a legacy CJS file.</p><h3>Step 4: See why ESM enables tree shaking</h3>
+      <p><b>What:</b> If <code>utils.js</code> exports 20 helpers and your app imports only 1, Rollup/Vite/Webpack safely drops the other 19 during production builds. <b>Why:</b> Note: tree shaking still requires modules to be <b>side-effect free</b> (otherwise bundlers keep code that might mutate globals).</p>
+      
+  
+  
+  
+  <h3>Step 5: Know how Node picks ESM vs CJS</h3>
+      <p><b>What:</b> <code>.mjs</code> = always ESM, <code>.cjs</code> = always CJS. For <code>.js</code>, Node checks the nearest <code>package.json</code>: <code>&quot;type&quot;: &quot;module&quot;</code> means ESM; missing/other means CJS. <b>Why:</b> In ESM on Node, relative imports also require explicit extensions (<code>./math.js</code>, not <code>./math</code>).</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Adding <code>&quot;type&quot;: &quot;module&quot;</code> aligns Node scripts with browser code, though older Jest/CJS tooling occasionally requires extra config or <code>.cjs</code> extensions.</p><h3>Step 6: Use <code>import.meta.url</code> instead of <code>__dirname</code></h3>
+      <p><b>What:</b> In ESM, <code>__dirname</code> and <code>__filename</code> do not exist. Use <code>import.meta.dirname</code> (Node 20.11+) or <code>path.dirname(fileURLToPath(import.meta.url))</code>. <b>Why:</b> One of the most frequent errors when migrating build scripts from CJS to ESM.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Check how ESM resolves paths vs CJS inside Node.</p>
+  <div class="codebar"><span>Terminal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">node</span> <span class="a">--input-type</span>=module <span class="a">-e</span> <span class="s">&quot;console.log(import.meta.url)&quot;</span></code></pre>
+  <p>Prints a <code>file://</code> URL pointing to the module location.</p></div>
+  <div class="card"><p><b>What this gives you:</b> ESM gives native browser support, static dependency graphs, reliable tree shaking, live bindings, automatic strict mode and top-level <code>await</code>.</p><p><b>What it does not:</b> Switching a library to ESM alone does <b>not</b> guarantee tree shaking if the module executes top-level side effects when imported.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Dual package hazard &amp; interop bugs</h3><p>In real production apps, CJS/ESM <b>interop</b> is where bugs hide: a package publishing broken <code>exports</code> fields can trigger the <b>dual package hazard</b> (loading <em>both</em> the CJS and ESM copies, creating two React Contexts or two singleton stores!), or crash only in <code>vite build</code> even though <code>vite dev</code> worked.</p><h3>Module hygiene for modern apps</h3><ul><li><b>Prefer named exports.</b> Consistent names help refactoring, autocomplete and tree shaking.</li><li><b>Use dynamic <code>import()</code> for heavy features.</b> Split charts, PDF viewers and admin screens into lazy chunks.</li><li><b>Avoid top-level side effects.</b> Don't run DOM edits or <code>fetch</code> merely from importing a utility file.</li></ul><h3>Set <code>&quot;sideEffects&quot;: false</code> for tree shaking</h3><p>Always mark pure internal packages <code>&quot;sideEffects&quot;: false</code> in <code>package.json</code> so bundlers can safely drop untouched re-exported files (especially if anyone uses barrel <code>index.ts</code> files).</p><h3>Circular ESM imports &amp; TDZ crashes</h3><p>Remember <b>circular ESM imports</b>: live bindings mean cycles parse cleanly, <em>yet</em> reading an imported <code>const</code>/<code>let</code> before the sibling module finishes evaluating throws <code>ReferenceError: Cannot access X before initialization</code> (TDZ).</p><h3>Test library <code>exports</code> from both formats</h3><p>When shipping a library, configure <code>package.json</code> <code>&quot;exports&quot;</code> carefully and test consuming it from <b>both</b> ESM and CJS environments.</p>
+  <h4>Common ESM / CJS migration bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Common ESM / CJS migration bugs"><table>
+  <thead><tr><th scope="col">Error</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>__dirname is not defined</code></th><td>Using CJS global in ESM file</td><td>Use <code>import.meta.dirname</code> or <code>fileURLToPath</code></td></tr><tr><th scope="row"><code>ERR_REQUIRE_ESM</code></th><td>Using <code>require()</code> on an ESM-only package</td><td>Switch to ESM or dynamic <code>await import()</code></td></tr><tr><th scope="row"><code>Cannot access X before initialization</code></th><td>Circular ESM import reading <code>const</code> in TDZ</td><td>Break cycle or extract shared file</td></tr><tr><th scope="row">Works in <code>vite dev</code>, breaks in <code>vite build</code></th><td>CJS default-export interop difference</td><td>Check library <code>exports</code> / <code>optimizeDeps</code></td></tr><tr><th scope="row">Two separate Context instances fail</th><td>Dual package hazard (CJS + ESM loaded)</td><td>Dedupe package / check <code>exports</code> map</td></tr></tbody></table></div>
+  <p>The dual-package hazard silently breaks <code>instanceof</code>, React Context and singleton caches — verify only one copy exists in your bundle.</p>
+  
+  <h3>Explicit <code>&quot;exports&quot;</code> field</h3><ul><li><b>Control public entrypoints.</b> Define <code>&quot;exports&quot;: { &quot;.&quot;: { &quot;import&quot;: &quot;./dist/index.js&quot;, &quot;require&quot;: &quot;./dist/index.cjs&quot; } }</code> to prevent deep internal imports.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Bundle analyser:</b> check that unused library exports aren't sneaking into initial chunks.</li><li><b>Cycle checker:</b> run <code>madge --circular</code> in CI to catch risky ESM cycles early.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// ESM live binding example</span>
+<span class="k">let</span> count = <span class="n">0</span>;
+<span class="k">const</span> inc = () =&gt; { count++; };
+console.<span class="f">log</span>(<span class="s">'CJS snapshot copy:'</span>, { count }.count, <span class="s">'after inc:'</span>, (<span class="f">inc</span>(), <span class="n">0</span>), <span class="s">'vs live count:'</span>, count);</code></pre></div><p><b>You should see:</b> <code>CJS snapshot copy: 0 after inc: 0 vs live count: 1</code> — the copied property stays <code>0</code> while the live binding reads <code>1</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain static parse-time graphs, live read-only bindings vs CJS copies, why tree shaking needs side-effect-free ESM, and real production failures: <code>__dirname</code>, circular TDZ crashes, CJS/ESM interop mismatches in Vite builds and the dual package hazard.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules" target="_blank" rel="noopener noreferrer">MDN: JavaScript modules</a></li><li><a href="https://nodejs.org/api/esm.html" target="_blank" rel="noopener noreferrer">Node.js Docs: ECMAScript Modules</a></li><li><a href="https://web.dev/articles/reduce-javascript-payloads-with-tree-shaking" target="_blank" rel="noopener noreferrer">web.dev: Reduce JavaScript payloads with tree shaking</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the ESM vs CJS module bindings above, then inspect how tree shaking drops unused exports.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: live bindings (ESM) vs snapshot copy (CJS)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// counter.mjs (ES Module — live read-only binding)</span>
+<span class="k">export</span> <span class="k">let</span> count = <span class="n">0</span>;
+<span class="k">export</span> <span class="k">function</span> <span class="f">inc</span>() { count += <span class="n">1</span>; }
+
+<span class="c">// main.mjs:</span>
+<span class="c">// import { count, inc } from './counter.mjs';</span>
+<span class="c">// console.log(count); // 0</span>
+<span class="c">// inc();</span>
+<span class="c">// console.log(count); // 1  &lt;-- LIVE! Updated automatically!</span>
+<span class="c">// count = 99;         // TypeError: Assignment to constant variable</span>
+
+<span class="c">// Compare CommonJS (counter.cjs):</span>
+<span class="c">// let count = 0;</span>
+<span class="c">// module.exports = { count, inc: () =&gt; { count += 1; } };</span>
+<span class="c">// const { count, inc } = require('./counter.cjs');</span>
+<span class="c">// inc();</span>
+<span class="c">// console.log(count); // STILL 0 (copied primitive snapshot!)</span></code></pre></div>
+    
+    <div class="notes"><p>In ESM, importing <code>count</code> gives a live read-only window to the exporter's variable — <code>inc()</code> makes it read <code>1</code>.</p><p>Trying <code>count = 99</code> in the importer throws <code>TypeError</code> because only the owning module can mutate its binding.</p><p>In CommonJS, destructuring <code>const { count, inc } = require(...)</code> copies <code>0</code> at load time, so it stays <code>0</code> forever.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: why static imports unlock tree shaking</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// math.js exports both:</span>
+<span class="k">export</span> <span class="k">const</span> add = (a, b) =&gt; a + b;
+<span class="k">export</span> <span class="k">const</span> hugeUnused = () =&gt; <span class="s">'dropped by bundler!'</span>;
+
+<span class="c">// app.js imports only add:</span>
+<span class="c">// import { add } from './math.js';</span>
+console.<span class="f">log</span>(<span class="f">add</span>(<span class="n">2</span>, <span class="n">3</span>)); <span class="c">// hugeUnused is stripped from prod bundle</span></code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>5</samp></pre>
+    <div class="notes"><p>Bundlers see statically that <code>hugeUnused</code> is never referenced and omit it completely (if side-effect free).</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/esm-vs-cjs">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Predict ESM vs CJS live binding</h4><p><b>Task:</b> <code>counter</code> exports <code>count = 0</code> and <code>inc()</code>. After importing <code>{ count, inc }</code> and calling <code>inc()</code>, what does <code>console.log(count)</code> print in ESM vs CJS?</p>
+      <details><summary>Show a hint</summary><p>Live window vs snapshot photocopy.</p></details><details><summary>Show the answer</summary><p>ESM prints <b><code>1</code></b> (live binding). CJS prints <b><code>0</code></b> (copied primitive).</p></details></div><div class="exercise"><h4>Exercise 2: Why can't bundlers easily tree-shake <code>require()</code>?</h4><p><b>Task:</b> Give a 1-line example of <code>require()</code> that static analysis cannot predict.</p>
+      <details><summary>Show a hint</summary><p>Think dynamic strings or conditions.</p></details><details><summary>Show the answer</summary><p><code>if (Math.random() &gt; 0.5) require('./' + userChoice);</code> — impossible to know ahead of execution.</p></details></div><div class="exercise"><h4>Exercise 3: Fix <code>__dirname</code> in an ESM Node script</h4><p><b>Task:</b> A <code>.mjs</code> file crashes with <code>ReferenceError: __dirname is not defined</code>. What replaces it?</p>
+      <details><summary>Show a hint</summary><p>Check <code>import.meta</code>.</p></details><details><summary>Show the answer</summary><p><code>import.meta.dirname</code> (Node 20.11+) or <code>path.dirname(fileURLToPath(import.meta.url))</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> ESM is just prettier syntax for CommonJS.</p><p><b>Reality:</b> They differ in loading (async vs sync), static analysis, live bindings, strict mode and top-level <code>await</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An ESM importer can reassign an imported <code>let</code> variable.</p><p><b>Reality:</b> Live bindings are <b>read-only</b> for importers — attempting to reassign throws <code>TypeError</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Tree shaking works automatically on any ESM file even with top-level side effects.</p><p><b>Reality:</b> Side-effectful imports force bundlers to keep code unless proven safe (<code>&quot;sideEffects&quot;: false</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>dynamic import()</code> only works in ESM files.</p><p><b>Reality:</b> Dynamic <code>import()</code> works inside CommonJS too, letting CJS load ESM-only packages asynchronously.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Top-level <code>this</code> equals <code>window</code> in browser ES modules.</p><p><b>Reality:</b> Top-level <code>this</code> inside an ES module is always <code>undefined</code> (strict mode).</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>require()</code> inside browser-targeted code or <code>.mjs</code> files.</li><li>Forgetting file extensions (<code>./util.js</code>) on relative imports inside Node ESM.</li><li>Expecting <code>const</code> exports in circular ESM files to always be initialised early.</li><li>Ignoring <code>&quot;sideEffects&quot;: false</code> in shared internal packages.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>ES modules are the official JavaScript standard using static top-level import and export, while CommonJS is Node's older dynamic require and module.exports format. ESM loads asynchronously, always runs in strict mode, supports top-level await, and exposes live read-only bindings — so updates inside the exporter show up in importers, unlike CJS primitive snapshots. Because ESM syntax is static, bundlers can build the dependency graph ahead of time and tree-shake unused exports.</p><p>In real projects, the tricky spots are CJS/ESM interop: Node chooses format via .mjs/.cjs or package.json type module, bundlers need sideEffects false to tree-shake cleanly, circular ESM imports can still hit TDZ errors, and mixing CJS and ESM copies of one package causes the dual package hazard — duplicating Context or singleton state.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is a live binding in ESM?</summary><p>An import references the exporter's actual variable slot (read-only), so changes inside the exporter immediately appear to importers.</p></details><details><summary>What is the dual package hazard?</summary><p>When an app accidentally loads both the CJS and ESM builds of the same dependency, breaking singletons, <code>instanceof</code> and React Context.</p></details><details><summary>How do you tell Node a <code>.js</code> file is ESM?</summary><p>Set <code>&quot;type&quot;: &quot;module&quot;</code> in the nearest <code>package.json</code> (or rename the file to <code>.mjs</code>).</p></details><details><summary>Does top-level <code>await</code> work in CommonJS?</summary><p>No — only in ES modules.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which supports tree shaking reliably: ESM or CommonJS?</summary><h4>Answer</h4><p>ESM, because <code>import</code>/<code>export</code> are static and analysable without executing code.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is top-level <code>this</code> inside an ES module?</summary><h4>Answer</h4><p><code>undefined</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Can an ESM importer reassign <code>export let x = 0</code>?</summary><h4>Answer</h4><p>No — imported bindings are read-only (<code>TypeError</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which module format supports top-level <code>await</code>?</summary><h4>Answer</h4><p>ES Modules (ESM).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What replaces <code>__dirname</code> in modern Node ESM?</summary><h4>Answer</h4><p><code>import.meta.dirname</code> (or <code>fileURLToPath(import.meta.url)</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why does <code>&quot;sideEffects&quot;: false</code> help bundlers?</summary><h4>Answer</h4><p>It tells bundlers unused re-exported modules can be safely dropped during tree shaking.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>ESM: static <code>import</code>/<code>export</code>, async, always strict, top-level <code>await</code>, browser-native.</li><li>CJS: dynamic <code>require()</code>/<code>module.exports</code>, sync, snapshot copies.</li><li>ESM exposes <b>live read-only bindings</b> (reflects exporter updates).</li><li>Static ESM + <code>&quot;sideEffects&quot;: false</code> powers reliable tree shaking.</li><li>Watch circular ESM TDZ crashes and the CJS/ESM dual-package hazard.</li><li>In Node ESM, use <code>import.meta.dirname</code> / <code>import.meta.url</code> instead of <code>__dirname</code>.</li></ul><p><b>The one rule to remember:</b> Author modern code in ES modules — static graphs unlock browsers, tree shaking and clean lazy splitting.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/npm-bundlers.html">npm, package.json, Node and bundlers</a> <span class="tag Easy">Easy</span></li><li><a href="../js/var-let-const.html">var, let and const: scope, hoisting and the temporal dead zone</a> <span class="tag Easy">Easy</span></li><li><a href="../js/vite-dev-vs-prod.html">What Vite does in development vs production, and why dev starts so fast</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/esm-vs-cjs">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/js-dom-events.html"><small>Previous</small>DOM events: capture, target and bubble phases, and event delegation</a><a class="next" href="../js/vite-dev-vs-prod.html"><small>Next</small>What Vite does in development vs production, and why dev starts so fast</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -5,8 +5,9 @@ registerGuide("virtualisation", {
   level: "Medium",
   title: "How do you render a list of 10,000 rows?",
   concepts: ["react", "performance", "rendering", "virtualisation"],
-  goal: "You will be able to **render 10,000+ rows at a silky 60 fps**, do the **exact windowing index math** (`first`, `end`, `offsetY`) from memory, compare **virtualisation vs pagination vs CSS `content-visibility: auto`**, and call out **every real downside** (`Ctrl+F` find-in-page, keyboard focus loss, variable heights, ARIA `aria-rowcount`).",
-  expects: "Classic Medium React performance interview. Interviewers want the **actual cost** (10,000 DOM nodes = huge heap, layout & paint), the **exact index math**, **overscan**, **trade-offs** (find-in-page, print, accessibility), and **why you question whether 10,000 rows should even be in one scroll list** before pulling in TanStack Virtual / react-window.",
+  goal: "You will be able to render 10,000+ rows smoothly at 60 fps, derive the windowing index math (`start`, `end`, `offsetY`) from memory, compare virtualisation against pagination and CSS `content-visibility: auto`, and call out real trade-offs (`Ctrl+F`, focus loss, variable heights, ARIA counts). The running example is a log viewer at `logs.example/stream`.",
+  verified: "2026-12-20",
+  expects: "This is a classic React performance filter. A weak answer jumps straight to `react-window` without questioning whether 10,000 rows belong in one scroll view or remembering virtualisation saves DOM cost, not network payload. A strong candidate writes the `translateY` windowing math, notes `overscan` and stable keys, flags `Ctrl+F`, focus, and `aria-setsize`, and considers `content-visibility: auto` for medium lists.",
   ask: [
     "Why is rendering 10,000 rows at once slow in the browser?",
     "Walk through the exact windowing math (`scrollTop`, `rowHeight`, `viewportHeight`, `overscan`).",
@@ -70,7 +71,7 @@ registerGuide("virtualisation", {
     [
       "Position the slice with `transform: translateY(...)` & stable keys",
       "Translate the slice wrapper by `start * ROW_HEIGHT` (compositor-friendly — avoids triggering layout on every scroll pixel).",
-      "Always key rows by **`item.id`** (never `index`!) and memoize row components so unchanged visible rows skip re-rendering."
+      "Always key rows by **`item.id`** (never `index`) and memoize row components so unchanged visible rows skip re-rendering."
     ],
     [
       "Call out & fix accessibility + `Ctrl+F` downsides",
@@ -111,10 +112,10 @@ registerGuide("virtualisation", {
     }
   },
   staff: [
-    "**Don't virtualise 80 simple rows.** Virtualisation adds complexity, breaks `Ctrl+F`, printing, and copy-all — always **measure first**.",
-    "**Keep each row component cheap:** virtualising 20 *slow* rows that take 8 ms each still misses the 16.6 ms 60 fps frame budget. Memoize rows + simplify styles first.",
-    "**Scroll-event performance:** update state gently (`requestAnimationFrame` throttle or TanStack Virtual's scheduler) and read `e.currentTarget.scrollTop` cleanly — never recreate row handlers inline if rows are heavy.",
-    "**Variable heights jump bug:** when dynamically measured rows change height *above* the current viewport, you must adjust `scrollTop` by `delta` so the user's visible content doesn't jump."
+    "**Trade-off: do not virtualise 80 simple rows.** On `logs.example/stream`, virtualisation adds code complexity and breaks `Ctrl+F`, printing, and select-all — measure first, and consider CSS `content-visibility: auto` for medium lists.",
+    "**Row-cost failure mode:** virtualising 20 slow rows taking 8 ms each still misses the `16.6 ms` 60 fps frame budget. Simplify row markup and memoize row components first.",
+    "**Under the hood: variable-height jump bug.** When dynamically measured rows change height *above* the viewport, you must shift `scrollTop` by the height delta so visible text does not jump.",
+    "**Browser clamping limit:** above ~15M–33M px container height, browsers clamp scroll coordinates; libraries like `@tanstack/react-virtual` handle scaled scrolling."
   ],
   deeper: {
     titles: [
@@ -161,7 +162,7 @@ registerGuide("virtualisation", {
     code: {
       lang: "js",
       src: "const ROW = 40, vh = 600, top = 4000, overscan = 3;\nconst first = Math.floor(top / ROW);\nconsole.log('first:', first, '| slice:', first - overscan, 'to', first + Math.ceil(vh / ROW) + overscan);",
-      see: "`first: 100 | slice: 97 to 118` — 21 rows drawn instead of 10,000!"
+      see: "`first: 100 | slice: 97 to 118` — 21 rows drawn instead of 10,000."
     },
     add: "Senior engineers first **question whether 10,000 rows need one scroll view**, separate **DOM cost from network cost**, write the **exact `translateY` windowing math**, compare **`content-visibility: auto`**, and explicitly cover **`Ctrl+F`, focus retention, `aria-rowcount`, variable heights, and max-height clamping**."
   },
@@ -234,6 +235,7 @@ export function VirtualList({ items }) {
     ]
   },
   demo: {
+    read: "Before dragging `scrollTop` on `logs.example/stream`, predict whether jumping from `100` to `100,000` rows increases the rendered DOM node count.",
     controls: [
       { id: "total", label: "Total rows in dataset", min: 100, max: 100000, step: 500, value: 10000 },
       { id: "top", label: "scrollTop (px)", min: 0, max: 40000, step: 440, value: 8800 }
@@ -245,7 +247,7 @@ export function VirtualList({ items }) {
       const start = Math.max(0, first - OV);
       const end = Math.min(v.total, first + Math.ceil(VH / ROW) + OV);
       return `Dataset: <b>${v.total.toLocaleString()}</b> rows · Spacer: <code>${(v.total * ROW).toLocaleString()}px</code><br>
-        Rendered DOM nodes: <b>${end - start}</b> (indices <code>${start}..${end - 1}</code>) shifted to <code>translateY(${(start * ROW).toLocaleString()}px)</code>!`;
+        Rendered DOM nodes: <b>${end - start}</b> (indices <code>${start}..${end - 1}</code>) shifted to <code>translateY(${(start * ROW).toLocaleString()}px)</code>.`;
     }
   },
   exercises: [
@@ -253,7 +255,7 @@ export function VirtualList({ items }) {
       "Compute the exact slice & offset",
       "Rows are `50px` tall, viewport is `500px`, `overscan = 2`, `scrollTop = 1000px` (`total = 10,000`). Compute `start`, `end`, and `offsetY`.",
       "`first = scrollTop / rowHeight`.",
-      "`first = 20`, `visible = 10`. With `overscan = 2`: `start = 18`, `end = 32` (**14 rows rendered**), `offsetY = 18 * 50 = 900px`!"
+      "`first = 20`, `visible = 10`. With `overscan = 2`: `start = 18`, `end = 32` (**14 rows rendered**), `offsetY = 18 * 50 = 900px`."
     ],
     [
       "Argue against virtualising 80 rows",
@@ -281,7 +283,7 @@ export function VirtualList({ items }) {
     "Forgetting `aria-rowcount` / `aria-setsize` for screen readers.",
     "Hand-rolling variable-height measurement + scroll-jump fixes instead of using TanStack Virtual."
   ],
-  say: "Rendering 10,000 rows creates tens of thousands of DOM nodes, ballooning memory, layout and React diff time even though only about 15 rows fit on screen. First I ask whether users actually need all 10,000 rows in one scroll area — pagination, search and filters also shrink network payloads, which virtualisation alone does not. When one continuous scroll is needed, I virtualise: keep a spacer sized to total times rowHeight so the scrollbar stays truthful, calculate start = floor(scrollTop / rowHeight) minus overscan and end = first + visible + overscan, render only that slice with stable item.id keys, and shift it with transform translateY. I always call out trade-offs — broken browser find-in-page, print, keyboard focus retention, variable-height complexity (where I use TanStack Virtual), and ARIA row counts — and note CSS content-visibility: auto when Ctrl+F must keep working on medium lists.",
+  say: "On `logs.example/stream`, rendering 10,000 rows creates tens of thousands of DOM nodes even though only ~15 fit on screen. First I check whether search or cursor pagination is better — because virtualisation cuts DOM cost, not network payload. When continuous scroll is required, I size a spacer to `total * rowHeight`, compute `first = floor(scrollTop / rowHeight)` with overscan, render only that slice with `item.id` keys, and shift it via `transform: translateY`. I flag trade-offs — broken `Ctrl+F`, print, focus loss, variable heights (use TanStack Virtual), and `aria-setsize` — and consider `content-visibility: auto` on medium lists.",
   follow: [
     "For truly massive datasets above hundreds of thousands of rows, browsers clamp CSS container heights around 15 to 33 million pixels, so battle-tested libraries also add virtual coordinate scaling on top of ResizeObserver measurement.",
     ["Does virtualisation shrink the API response?", "No — it only cuts DOM nodes and rendering work. Combine with cursor pagination to shrink network downloads."],
@@ -290,14 +292,14 @@ export function VirtualList({ items }) {
     ["How do you inform screen readers of the real list size?", "Use `aria-rowcount`/`aria-rowindex` (for grids/tables) or `aria-setsize`/`aria-posinset` (for lists)."]
   ],
   check: [
-    ["How many DOM nodes exist in a virtualised 10,000-row list with 12 visible rows and `overscan = 4`?", "Only **`~20` rows** (constant `O(viewport)` regardless of total list size)."],
-    ["Does virtualisation preserve browser `Ctrl+F` find-in-page?", "**No** — unmounted rows do not exist in the DOM."]
+    ["Why does a virtualised `logs.example/stream` break browser `Ctrl+F` find-in-page, and how do you mitigate it?", "Off-screen rows are unmounted from the DOM so `Ctrl+F` cannot see them; provide an in-app search/filter or use CSS `content-visibility: auto` on smaller lists."],
+    ["What goes wrong if you use `key={index}` inside a virtualised slice on `logs.example/stream`?", "As the slice window shifts, React reuses row instances across different log entries, leaking focus, selection, or input state into the wrong rows."]
   ],
   quiz: [
-    ["Which CSS alternative skips off-screen paint while keeping `Ctrl+F` working?", "`content-visibility: auto` (paired with `contain-intrinsic-size`)."],
-    ["Which formula gives the top visible row index for fixed-height rows?", "`Math.floor(scrollTop / ROW_HEIGHT)`."],
-    ["Why add **overscan** rows above and below the viewport?", "Prevents blank white flashes during fast scrolling."],
-    ["What does virtualisation NOT optimize?", "Network payload size (pair with server pagination/cursors)."]
+    ["When should you choose CSS `content-visibility: auto` over JS virtualisation?", "For medium lists (300–1,500 items) where preserving native `Ctrl+F` find-in-page and print matters more than minimizing DOM node count."],
+    ["Why do virtualised lists add overscan rows above and below the viewport?", "To prevent blank white flashes during fast wheel or touch flick scrolling while React renders the entering rows."],
+    ["What breaks for a screen-reader user if a 10,000-row virtual list omits `aria-setsize` and `aria-posinset`?", "The screen reader announces only the ~20 mounted DOM rows, hiding the true dataset size and row position."],
+    ["Why does virtualisation still need server cursor pagination on very large feeds?", "Virtualisation reduces DOM rendering work only; it does not reduce API JSON payload size or initial download time."]
   ],
   keys: [
     "First question the UX (search/pagination also shrink **network** payloads).",

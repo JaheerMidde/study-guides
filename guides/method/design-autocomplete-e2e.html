@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design an autocomplete service end to end: client, API, ranking and caching · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/design-autocomplete-e2e">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/method">System Design Method</a></li><li aria-current="page">design-autocomplete-e2e</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">design-autocomplete-e2e</span><span class="tag chip">About 19 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/system-design">system-design</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>Design an autocomplete service end to end: client, API, ranking and caching</h1>
+  <p class="lede">You will be able to design an end-to-end autocomplete service covering all 4 layers — Client (debounce, <code>AbortController</code>, LRU cache, WAI-ARIA Combobox), API (normalized queries, cache headers), Backend Ranking (Top-K Prefix Trie vs search index, offline aggregation), and Multi-tier Caching (browser, CDN edge, Redis). The running example is product search at <code>shop.example/suggest</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Clarify scope &amp; sketch the end-to-end architecture for an autocomplete serving <b>10k QPS</b> at <b><code>&lt; 100 ms</code> p95</b>.</li><li>How do the <b>client</b> layers cut requests and prevent out-of-order stale suggestions?</li><li>Compare a <b>Prefix Trie (with precomputed Top-K)</b> vs <b>Search Engine / Inverted Index</b> for ranking &amp; typos.</li><li>Design the <b>multi-tier caching strategy</b> from keystroke to storage — and handle hot prefixes like <code>'a'</code> or <code>'ip'</code>.</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a system-design filter that bridges frontend craft and backend scale. A weak answer hits Postgres with <code>LIKE 'q%'</code> or mixes personalized history into a shared CDN cache. A strong candidate keeps <code>/suggest</code> public per <code>(locale, q)</code> while merging private recent searches client-side, adds client LRU + <code>AbortController</code> + ARIA Combobox, precomputes Top-K Trie snapshots offline, and ensures pressing Enter to search still works if Suggest fails.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>p95 latency budget (<code>&lt; 100 ms</code>)</dt><dd>Typing feels instantaneous below ~100 ms — split across debounce (<code>150 ms</code>), network/CDN (<code>20 ms</code>), backend lookup (<code>15 ms</code>), and render (<code>10 ms</code>).</dd></div><div><dt>Query normalization</dt><dd>Trim whitespace, collapse duplicate spaces, lowercase, optionally Unicode-normalize (<code>NFKC</code>) — massively boosts <b>cache hit rate</b>.</dd></div><div><dt>Client LRU cache (<code>Map</code>)</dt><dd>Caches normalized <code>prefix → results[]</code> with short TTL (e.g. 60 s) so pressing <b>Backspace</b> returns instantly with <b>0 network requests</b>.</dd></div><div><dt>Request coalescing / abort</dt><dd><code>AbortController</code> cancels stale in-flight fetches on every new keystroke, eliminating race conditions and server waste.</dd></div><div><dt>Prefix Trie + Top-K</dt><dd>Tree keyed character-by-character where each node <b>precomputes its top K (e.g. 10) ranked suggestions</b> — <b><code>O(prefixLength)</code></b> instant reads.</dd></div><div><dt>Inverted / Edge-ngram Index</dt><dd>Search engine approach (Typesense/Elasticsearch/OpenSearch) handling <b>fuzzy typos, mid-word matches, synonyms, and category filters</b> cleanly.</dd></div><div><dt>Ranking signals</dt><dd>Popularity/CTR (historical query volume), freshness/trending boost, locale/language, user personalization, and business/safety filtering (blocklists).</dd></div><div><dt>Offline batch aggregation</dt><dd>Log search queries asynchronously (Kafka → Spark/Flink hourly/daily) to rebuild <b>Trie snapshots / popularity scores</b> — <b>never</b> update Trie weights synchronously per keystroke.</dd></div><div><dt>Multi-tier caching</dt><dd><b>Client LRU</b> → <b>HTTP <code>Cache-Control</code> / CDN edge</b> (<code>'a'</code>, <code>'i'</code>, <code>'ip'</code> served from edge) → <b>Redis</b> → <b>Trie / Search index</b>.</dd></div><div><dt>Hot-prefix protection</dt><dd>Short 1–2 char prefixes (<code>'a'</code>, <code>'s'</code>, <code>'i'</code>) receive <b>massive QPS</b> — cache aggressively at CDN edge (same public response for all users in a locale).</dd></div><div><dt>WAI-ARIA Combobox</dt><dd><code>role='combobox'</code>, <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-activedescendant</code>, <code>role='listbox'</code>/<code>'option'</code>, live-region count announcement, IME <code>isComposing</code> safety.</dd></div><div><dt>Zero-query / trending</dt><dd>Showing recent searches (local) + trending popular queries (CDN-cached) the instant the user focuses an empty input.</dd></div><div><dt>DAU (Daily Active Users)</dt><dd>Number of unique users visiting the product each day — used to estimate peak query volume.</dd></div><div><dt>PII (Personally Identifiable Information)</dt><dd>Private user data like emails, phone numbers, or addresses that must never leak into shared caches or global suggestions.</dd></div><div><dt>JSX (JavaScript XML)</dt><dd>React's syntax extension that escapes highlighted suggestion text safely, avoiding <code>innerHTML</code> XSS.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A quick bookstore clerk standing right next to a sorted card wall</h4><p>One picture connects the browser, CDN, Trie, and batch log pipeline.</p>
+    <ul><li><b>Client LRU cache (sticky note)</b> If you just typed <code>'iph'</code> and hit Backspace back to <code>'ip'</code>, the clerk reads the sticky note — <b>0 ms, 0 phone call.</b></li><li><b>CDN edge (popular front shelf)</b> Top 1,000 common prefixes like <code>'i'</code>, <code>'ip'</code>, <code>'ph'</code> sit pre-printed at the front door for everyone in that country.</li><li><b>Prefix Trie w/ Top-K (pre-sorted drawer)</b> Instead of scanning 10M books per letter, drawer <code>'iph'</code> already holds the <b>pre-ranked Top 10</b>.</li><li><b>Nightly aggregation (restocking)</b> Sales receipts are counted <b>in the back room overnight</b>, updating the Top-10 drawers without blocking daytime shoppers.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>User types</b> (IME safe) -&gt; normalize (<code>'  iPh  '</code> -&gt; <code>'iph'</code>) -&gt; <b>check client LRU</b> (hit = <code>0 ms</code>)<small>Client LRU</small></div><div><b>3</b> Debounce (<code>150 ms</code>) -&gt; <b>abort previous</b> <code>AbortController</code> -&gt; <code>GET /v1/suggest?q=iph&amp;locale=en-IN</code><small>Trie + Top-K</small></div><div><b>4</b> <b>CDN Edge cache</b> (hot 1–2 char prefixes cached long <code>Cache-Control: s-maxage=300</code>)<small>offline ranking</small></div><div><b>5</b> <b>API + Redis -&gt; Prefix Trie (Top-K)</b> / Search Index (typos + blocklist + locale rank)<small>ARIA Combobox</small></div><div><b>6</b> <b>Async log pipeline</b> (sampled) -&gt; periodic offline job refreshes Top-K Trie snapshots.<small>undefined</small></div></div>
+    <figcaption>Keep <b>hot prefixes fast with 3-tier caching</b> (Client LRU → CDN → Redis), make lookups <b><code>O(L)</code> via precomputed Top-K Trie</b> (plus search index for typos), <b>rebuild rankings offline</b>, and guard <b>races + IME + Combobox a11y</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start by scoping with concrete numbers for <code>shop.example/suggest</code>: 10M DAU, 10k peak QPS, max 10 suggestions, <code>&lt; 100 ms</code> server+network p95, multi-locale, typo tolerance for long queries, keyboard and screen-reader accessible, and zero PII leaked in shared caches.</p><p><b>Client layer:</b> keep typing lag-free (urgent <code>&lt;input&gt;</code>), ignore <code>e.nativeEvent.isComposing</code>, normalize query (<code>trim + lowercase + collapse spaces</code>), check an in-memory LRU cache (<code>max ~100, TTL 60s</code>) so Backspace is instant (<code>0 ms</code>), debounce (<code>150–200 ms</code>), cancel obsolete fetches via <code>AbortController</code>, render bold match highlights safely with React JSX (zero <code>innerHTML</code>), and follow WAI-ARIA Combobox (<code>aria-activedescendant</code>).</p><p><b>Backend &amp; Caching layer:</b> <b>never</b> write <code>SELECT ... LIKE 'ip%' ORDER BY popularity</code> directly on a production DB at 10k QPS — it melts. Instead, <b>pre-aggregate popularity/CTR asynchronously</b> (sampled query logs → hourly/daily batch job → immutable Trie/index snapshot). For <b>pure prefix speed</b>, a <b>Trie storing Top-K (10) suggestions at every node</b> gives <b><code>O(prefixLength)</code></b> reads. For <b>typos, synonyms, and personalized facets</b>, pair with an <b>inverted / edge-ngram index</b> (Elasticsearch/Typesense). Cache <b>non-personalized</b> prefixes aggressively at <b>CDN edge</b> (especially hot 1–2 char prefixes like <code>'a'</code>, <code>'i'</code>, <code>'ip'</code>) — <b>separating</b> public CDN suggestions from tiny private recent-searches merged client-side so CDN cache keys never poison across users.</p><h3>Step 1: Clarify scope, latency SLA &amp; personalization split</h3>
+      <p><b>What:</b> Key question: <b>are suggestions public/global per locale, or personalized per user?</b> Keeping the shared API response <b>public per <code>(locale, normalizedQuery)</code></b> lets CDN serve 80%+ of traffic — merge private <em>recent searches</em> <b>on the client</b>. <b>Why:</b> Single best architectural insight in the whole interview.</p>
+      
+  
+  
+  
+  <h3>Step 2: Design the Client (input, LRU, debounce, abort, highlight)</h3>
+      <p><b>What:</b> 1. Normalize query (<code>trim</code>, collapse spaces, lowercase). 2. Check <b>client LRU</b> (<code>max 100</code>, TTL <code>60s</code>) — Backspace is <code>0 ms</code>. 3. Debounce <code>150 ms</code> (respect <b><code>isComposing</code></b>). 4. Cancel prior call via <b><code>AbortController</code></b>. 5. Render safe JSX highlight (<code>&lt;mark&gt;</code> / <code>&lt;b&gt;</code>, never <code>innerHTML</code>). <b>Why:</b> Most of the speed people feel comes from requests that are never sent.</p>
+      
+  
+  
+  
+  <h3>Step 3: Design the API contract &amp; cache headers</h3>
+      <p><b>What:</b> <code>GET /v1/suggest?q=iph&amp;locale=en-IN&amp;limit=8</code> → <code>{ query, suggestions: [{ id, text, category, icon }], ttlMs }</code>. <b>Why:</b> Send <b><code>Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600</code></b> for public normalized prefixes + <b>no auth cookies</b> so CDN caches cleanly.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify query normalization boosts cache hit rate dramatically across messy user typing:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> normalize = (q) =&gt; q.<span class="f">normalize</span>(<span class="s">'NFKC'</span>).<span class="f">trim</span>().<span class="f">toLowerCase</span>().<span class="f">replace</span>(<span class="s">/\s+/g</span>, <span class="s">' '</span>);
+<span class="k">const</span> inputs = [<span class="s">'  iPhone  16 '</span>, <span class="s">'iphone 16'</span>, <span class="s">'IPHONE   16'</span>];
+console.<span class="f">log</span>(<span class="s">'Normalized:'</span>, inputs.<span class="f">map</span>(normalize));
+console.<span class="f">log</span>(<span class="s">'Unique cache keys:'</span>, <span class="k">new</span> <span class="f">Set</span>(inputs.<span class="f">map</span>(normalize)).size);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Normalized: [ 'iphone 16', 'iphone 16', 'iphone 16' ]
+Unique cache keys: 1</pre><p>Three messy queries collapse into <b>1 cache key</b> — massive CDN &amp; Redis hit-rate boost.</p></div>
+  <h3>Step 4: Design Backend Lookup &amp; Ranking (Trie Top-K + Typos)</h3>
+      <p><b>What:</b> <b>Exact prefix (ultra-fast):</b> sharded <b>Prefix Trie</b> where each node precomputes <b>Top-K (<code>10</code>)</b> ranked suggestions → <b><code>O(L)</code></b> lookup (zero subtree DFS at request time). <b>Why:</b> <b>Typos &amp; multi-word:</b> fall back (or blend) with an <b>edge-ngram / fuzzy search index</b> (Typesense/Elasticsearch). Rank by <b>log-popularity + CTR + recency/trending + locale</b>, filtering profanity/legal blocklists.</p>
+      
+  
+  
+  
+  <h4>Prefix Trie (Top-K) vs Inverted / Edge-ngram Search Index</h4><div class="scroll" tabindex="0" role="region" aria-label="Prefix Trie (Top-K) vs Inverted / Edge-ngram Search Index"><table>
+  <thead><tr><th scope="col">Trait</th><th scope="col">Prefix Trie (precomputed Top-K)</th><th scope="col">Search Index (ES / Typesense)</th></tr></thead>
+  <tbody><tr><th scope="row">Lookup speed</th><td><b><code>O(L)</code> ultra-fast (~1–5 ms)</b></td><td>Fast (~10–30 ms)</td></tr><tr><th scope="row">Typo tolerance</th><td>Hard (needs edit-distance search)</td><td><b>Native fuzzy matching</b></td></tr><tr><th scope="row">Mid-word / token reorder</th><td>No (<code>'pro iphone'</code> misses <code>'iphone pro'</code>)</td><td><b>Yes.</b></td></tr><tr><th scope="row">Category/facet filtering</th><td>Static per shard</td><td><b>Flexible</b></td></tr><tr><th scope="row">Update style</th><td>Immutable snapshot swap (hourly/daily)</td><td>Near-real-time indexing</td></tr></tbody></table></div>
+  <p>Real-world systems often use <b>both</b>: CDN/Trie for instant hot prefixes + Search Index for long-tail/fuzzy queries.</p><h3>Step 5: Design the Asynchronous Data-Collection &amp; Rebuild Pipeline</h3>
+      <p><b>What:</b> <b>Never</b> mutate Trie weights synchronously on every search keystroke. Emit <b>sampled analytics events</b> (final submitted query + clicked suggestion) → Kafka/stream → batch job computes decayed counts (trending) → builds new <b>immutable Trie snapshot</b> → atomic blue/green swap across read replicas. <b>Why:</b> Reading must stay fast, so counting and rebuilding happen somewhere else.</p>
+      
+  
+  
+  
+  <h4>Multi-tier caching &amp; hit rates</h4><div class="scroll" tabindex="0" role="region" aria-label="Multi-tier caching &amp; hit rates"><table>
+  <thead><tr><th scope="col">Tier</th><th scope="col">Key</th><th scope="col">TTL</th><th scope="col">Solves</th></tr></thead>
+  <tbody><tr><th scope="row"><b>1. Client LRU (<code>Map</code>)</b></th><td><code>normalizedQuery</code></td><td><code>60 s</code></td><td>Backspace / repeat typing (<code>0 ms</code>!)</td></tr><tr><th scope="row"><b>2. CDN Edge</b></th><td><code>(locale, q)</code> (no cookies)</td><td><code>5–15 min</code> (+ SWR)</td><td>Hot prefixes (<code>'a'</code>, <code>'i'</code>, <code>'ip'</code>)</td></tr><tr><th scope="row"><b>3. Redis / Read-through</b></th><td><code>(locale, q)</code></td><td><code>5–30 min</code></td><td>Warm long-tail across API pods</td></tr><tr><th scope="row"><b>4. Trie / Index</b></th><td>In-memory / sharded</td><td>Snapshot swap</td><td>Cold misses in <code>&lt; 15 ms</code></td></tr></tbody></table></div>
+  <p><b>Strip personalization from the shared CDN response</b> — merge private <em>recent searches</em> client-side.</p><h3>Step 6: Close with Accessibility, Failure Degradation &amp; Observability</h3>
+      <p><b>What:</b> A11y: <b>WAI-ARIA Combobox (<code>aria-activedescendant</code>)</b> + polite <code>aria-live</code> count (<em>'8 suggestions available'</em>). Failures: keep <b>stale previous suggestions</b> or fall back to empty cleanly (typing &amp; pressing <code>Enter</code> to full search MUST <b>always work even if Suggest is down</b>). Metrics: p95 latency, cache hit rate (client/CDN/Redis), zero-result rate, <b>CTR on suggestion #1–#3</b>, abort rate. <b>Why:</b> Suggestions are a help. If they fail, people must still be able to type and search.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Sub-100 ms global autocomplete surviving 10k+ QPS spikes, hot prefixes, network blips, Backspace bounces, typos, and screen readers.</p><p><b>What it does not:</b> Don't tie <b>search submission</b> to autocomplete availability — if Suggest returns <code>503</code> or times out, hitting <code>Enter</code> must still navigate to full search results.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Merging private recent searches client-side to keep CDN public</h3><p><b>Trade-off: public CDN caching vs personalization.</b> On <code>shop.example/suggest</code>, mixing <code>userId</code> or cookies into <code>/v1/suggest</code> destroys CDN hit rate on hot prefixes (<code>'a'</code>, <code>'i'</code>, <code>'ip'</code>) or risks leaking User A's history to User B. Serve a public locale-scoped payload from CDN and merge private recent searches client-side.</p><h3>Why Top-K precomputation turns Trie reads into <code>O(L)</code></h3><p><b>Cost trade-off: never log every keystroke synchronously.</b> Emit sampled final queries and clicked suggestions asynchronously; otherwise junk prefixes (<code>'i'</code>, <code>'ip'</code>, <code>'iph'</code>) inflate ingestion costs 10×.</p><h3>End-to-end checklist (all 4 layers)</h3><ul><li><b>Client.</b> Normalize + LRU + debounce (<code>150 ms</code>) + <code>AbortController</code> + safe JSX highlight + Combobox.</li><li><b>CDN / Cache.</b> Public <code>(locale, q)</code> key w/ <code>s-maxage</code> + SWR; merge recent searches client-side.</li><li><b>Backend / Rank.</b> Precomputed Top-K Trie (exact) + Search Index (typos) + offline batch snapshots + denylist.</li></ul><h3>Runtime emergency denylist for instant safety takedowns</h3><p><b>Failure mode: slow moderation takedowns.</b> Filter offensive, legal, and PII suggestions during snapshot builds and backstop with a tiny runtime denylist that blocks bad strings in seconds without waiting for the next hourly Trie build.</p><h3>Graceful degradation when the Suggest service goes down</h3><p><b>Stale-while-revalidate:</b> <code>Cache-Control: public, s-maxage=300, stale-while-revalidate=600</code> serves hot prefixes in under 10 ms while refreshing trending terms quietly in the background.</p>
+  <h4>Autocomplete E2E architecture summary</h4><div class="scroll" tabindex="0" role="region" aria-label="Autocomplete E2E architecture summary"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Key design decision</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Client UI</b></th><td>Urgent <code>&lt;input&gt;</code>, normalize, LRU (<code>60s</code>), debounce (<code>150ms</code>), <code>AbortController</code>, JSX <code>&lt;mark&gt;</code>, ARIA Combobox</td></tr><tr><th scope="row"><b>CDN Edge</b></th><td><code>public, s-maxage=300, stale-while-revalidate=600</code> on <code>(locale, q)</code> — <b>NO cookies/PII.</b></td></tr><tr><th scope="row"><b>Backend</b></th><td>Sharded <b>Prefix Trie (Top-K)</b> (<code>O(L)</code>) + fuzzy Search Index for typos/multi-word</td></tr><tr><th scope="row"><b>Data Pipeline</b></th><td>Async sampled logs → batch decayed popularity → <b>atomic snapshot swap</b> + live denylist</td></tr><tr><th scope="row"><b>Resilience</b></th><td>Suggest timeout/503 fails silently; hitting <code>Enter</code> for full search <b>always works</b></td></tr></tbody></table></div>
+  <p>Do NOT mutate Trie rankings synchronously per keystroke — immutable snapshots scale cleanly and rollback in seconds.</p>
+  
+  <h3>Non-obvious safety / privacy win</h3><ul><li><b>Keep personal history OUT of global Trie.</b> Never feed raw private queries (emails, phone numbers, medical IDs) directly into global public suggestions without k-anonymity thresholds + PII scrubbing.</li></ul>
+  <h3>What to measure</h3><ul><li><b>KPIs:</b> p95 end-to-end latency <code>&lt; 100 ms</code>, client+CDN cache hit rate (<code>&gt; 75%</code>), suggestion <b>CTR</b>, zero-result rate, abort rate.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> prefixLen = <span class="n">3</span>, topK = <span class="n">10</span>;
+console.<span class="f">log</span>(<span class="s">'Trie lookup time: O(prefixLen) ='</span>, prefixLen, <span class="s">'steps -&gt; returns precomputed'</span>, topK, <span class="s">'hits!'</span>);</code></pre></div><p><b>You should see:</b> <code>Trie lookup time: O(prefixLen) = 3 steps -&gt; returns precomputed 10 hits</code> — zero DFS at request time.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior/Staff engineers connect <b>all 4 layers cleanly</b>: <b>client</b> (LRU, abort, Combobox, safe highlight), <b>public CDN caching</b> (splitting private recents client-side), <b>Top-K Trie + fuzzy index</b>, <b>async offline snapshots + k-anonymity PII scrubbing + live denylist</b>, and <b>graceful degradation</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/" target="_blank" rel="noopener noreferrer">W3C WAI-ARIA APG: Combobox Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control" target="_blank" rel="noopener noreferrer">MDN: HTTP <code>Cache-Control</code> (<code>s-maxage</code>, <code>stale-while-revalidate</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController" target="_blank" rel="noopener noreferrer">MDN: <code>AbortController</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Pair with this cache-friendly public API contract + response header:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Client Autocomplete controller (normalize, LRU, debounce, abort)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Client autocomplete data-flow controller (normalise + LRU + debounce + abort!)</span>
+<span class="k">class</span> AutocompleteClient {
+  <span class="f">constructor</span>(fetchFn, { debounceMs = <span class="n">150</span>, maxCache = <span class="n">100</span>, ttlMs = <span class="n">60_000</span> } = {}) {
+    <span class="k">this</span>.fetchFn = fetchFn;
+    <span class="k">this</span>.debounceMs = debounceMs;
+    <span class="k">this</span>.maxCache = maxCache;
+    <span class="k">this</span>.ttlMs = ttlMs;
+    <span class="k">this</span>.cache = <span class="k">new</span> <span class="f">Map</span>(); <span class="c">// key -&gt; { items, expiresAt }</span>
+    <span class="k">this</span>.timer = <span class="n">null</span>;
+    <span class="k">this</span>.ac = <span class="n">null</span>;
+  }
+
+  <span class="f">normalize</span>(raw) {
+    <span class="k">return</span> raw.<span class="f">normalize</span>(<span class="s">'NFKC'</span>).<span class="f">trim</span>().<span class="f">toLowerCase</span>().<span class="f">replace</span>(<span class="s">/\s+/g</span>, <span class="s">' '</span>);
+  }
+
+  <span class="f">getCached</span>(key) {
+    <span class="k">const</span> entry = <span class="k">this</span>.cache.<span class="k">get</span>(key);
+    <span class="k">if</span> (!entry) <span class="k">return</span> <span class="n">null</span>;
+    <span class="k">if</span> (Date.<span class="f">now</span>() &gt; entry.expiresAt) { <span class="k">this</span>.cache.<span class="k">delete</span>(key); <span class="k">return</span> <span class="n">null</span>; }
+    <span class="c">// Refresh LRU order</span>
+    <span class="k">this</span>.cache.<span class="k">delete</span>(key);
+    <span class="k">this</span>.cache.<span class="k">set</span>(key, entry);
+    <span class="k">return</span> entry.items;
+  }
+
+  <span class="f">setCached</span>(key, items) {
+    <span class="k">this</span>.cache.<span class="k">delete</span>(key);
+    <span class="k">this</span>.cache.<span class="k">set</span>(key, { items, expiresAt: Date.<span class="f">now</span>() + <span class="k">this</span>.ttlMs });
+    <span class="k">if</span> (<span class="k">this</span>.cache.size &gt; <span class="k">this</span>.maxCache) {
+      <span class="k">this</span>.cache.<span class="k">delete</span>(<span class="k">this</span>.cache.<span class="f">keys</span>().<span class="f">next</span>().value);
+    }
+  }
+
+  <span class="f">query</span>(raw, onResults, onError) {
+    <span class="f">clearTimeout</span>(<span class="k">this</span>.timer);
+    <span class="k">this</span>.ac?.<span class="f">abort</span>(); <span class="c">// cancel stale in-flight request immediately!</span>
+
+    <span class="k">const</span> key = <span class="k">this</span>.<span class="f">normalize</span>(raw);
+    <span class="k">if</span> (!key) { <span class="f">onResults</span>([], { source: <span class="s">'empty'</span> }); <span class="k">return</span>; }
+
+    <span class="c">// 1. Instant 0ms client LRU hit (Backspace feels instantaneous!)</span>
+    <span class="k">const</span> cached = <span class="k">this</span>.<span class="f">getCached</span>(key);
+    <span class="k">if</span> (cached) { <span class="f">onResults</span>(cached, { source: <span class="s">'cache'</span> }); <span class="k">return</span>; }
+
+    <span class="c">// 2. Debounce network call + cancelable fetch</span>
+    <span class="k">this</span>.timer = <span class="f">setTimeout</span>(<span class="k">async</span> () =&gt; {
+      <span class="k">const</span> ac = <span class="k">new</span> <span class="f">AbortController</span>();
+      <span class="k">this</span>.ac = ac;
+      <span class="k">try</span> {
+        <span class="k">const</span> items = <span class="k">await</span> <span class="k">this</span>.<span class="f">fetchFn</span>(key, ac.signal);
+        <span class="k">if</span> (ac.signal.aborted) <span class="k">return</span>;
+        <span class="k">this</span>.<span class="f">setCached</span>(key, items);
+        <span class="f">onResults</span>(items, { source: <span class="s">'network'</span> });
+      } <span class="k">catch</span> (err) {
+        <span class="k">if</span> (err.name === <span class="s">'AbortError'</span> || ac.signal.aborted) <span class="k">return</span>;
+        onError?.(err); <span class="c">// degrade gracefully — never break Enter search!</span>
+      }
+    }, <span class="k">this</span>.debounceMs);
+  }
+
+  <span class="f">destroy</span>() {
+    <span class="f">clearTimeout</span>(<span class="k">this</span>.timer);
+    <span class="k">this</span>.ac?.<span class="f">abort</span>();
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>normalize()</code> applies <code>NFKC</code>, trims, lowercases, and collapses spaces — maximizing hit rate across <b>Client LRU, CDN, and Redis</b>.</p><p>Client LRU hit returns <b>synchronously in <code>0 ms</code></b> without waiting for debounce (making <b>Backspace</b> feel razor-sharp).</p><p><code>this.ac?.abort()</code> cancels any slower previous request immediately — zero stale suggestion overwrites.</p><p><code>destroy()</code> cleans up pending timers and fetches on component unmount (zero leaks).</p></div><div class="block code"><div class="codebar"><span>HTTP</span><span class="what">2 of 2: CDN-cacheable public suggestion API response</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">GET</span> /v1/suggest?q=iphone%2016&amp;locale=en-IN&amp;limit=8
+
+<span class="k">HTTP/1.1 200 OK</span>
+<span class="a">Cache-Control</span>: public, max-age=60, s-maxage=300, stale-while-revalidate=600
+<span class="a">Content-Type</span>: application/json
+{ <span class="s">&quot;query&quot;</span>: <span class="s">&quot;iphone 16&quot;</span>, <span class="s">&quot;suggestions&quot;</span>: [{ <span class="s">&quot;id&quot;</span>: <span class="s">&quot;1&quot;</span>, <span class="s">&quot;text&quot;</span>: <span class="s">&quot;iphone 16 pro&quot;</span> }] }</code></pre></div>
+    
+    <div class="notes"><p><b>No cookies / PII</b> in this endpoint — merge the user's private recent searches <b>client-side</b>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/design-autocomplete-e2e">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why keep personalization OUT of the CDN-cached endpoint?</h4><p><b>Task:</b> A dev adds <code>Authorization: Bearer ...</code> and mixes the user's recent searches directly into <code>GET /v1/suggest?q=ip</code>. What breaks?</p>
+      <details><summary>Show a hint</summary><p>CDN hit rate &amp; privacy.</p></details><details><summary>Show the answer</summary><p>Either CDN <b>refuses to cache</b> (destroying hit rate on hot <code>'ip'</code>) OR worse, <b>leaks User A's search history to User B</b>. Keep <code>/suggest</code> public per <code>(locale, q)</code> and merge recent searches <b>client-side</b>.</p></details></div><div class="exercise"><h4>Exercise 2: Why store <b>Top-K</b> suggestions on every Trie node?</h4><p><b>Task:</b> What happens on prefix <code>'a'</code> (500,000 child leaves) if a Trie does <b>not</b> precompute Top-K?</p>
+      <details><summary>Show a hint</summary><p>DFS cost at request time.</p></details><details><summary>Show the answer</summary><p>Every <code>'a'</code> keystroke would have to <b>traverse 500,000 nodes</b> and sort them. Precomputing Top-10 per node makes <code>'a'</code> <b><code>O(1)</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: How do you pull down a bad/offensive suggestion <em>immediately</em>?</h4><p><b>Task:</b> Legal flags a harmful suggestion while your Trie snapshot job runs hourly. Waiting 59 minutes is unacceptable — solution?</p>
+      <details><summary>Show a hint</summary><p>Two-layer filtering.</p></details><details><summary>Show the answer</summary><p>Maintain a tiny fast <b>runtime denylist</b> checked right before returning suggestions (takes effect in seconds), AND remove it from the next batch snapshot.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>SELECT ... LIKE 'q%' ORDER BY count DESC</code> on Postgres scales for autocomplete.</p><p><b>Reality:</b> Melts immediately under 10k QPS — use <b>CDN + Redis + precomputed Top-K Trie / Search Index</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Update Trie popularity weights synchronously on every keystroke.</p><p><b>Reality:</b> Huge write contention &amp; slow locks — aggregate <b>sampled logs offline</b> and swap immutable snapshots.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only cache on the client — servers don't need CDN caching.</p><p><b>Reality:</b> Short hot prefixes (<code>'a'</code>, <code>'i'</code>, <code>'ip'</code>) are identical across millions of users — <b>CDN absorbs 70–85%</b> of QPS.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> If the Suggest API goes down, search should block users with an error screen.</p><p><b>Reality:</b> Typing + pressing <code>Enter</code> to full search MUST <b>always keep working</b> (graceful degradation).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Raw <code>innerHTML</code> highlighting of suggestions is safe since they come from our DB.</p><p><b>Reality:</b> Still an <b>XSS sink</b> if poisoned/logged queries leak through — always render safe <b>React JSX <code>&lt;mark&gt;</code></b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Mixing user cookies/personalization into a shared CDN-cacheable <code>/suggest</code> endpoint.</li><li>Forgetting query normalization (<code>trim</code>, lowercase, collapse spaces, <code>NFKC</code>).</li><li>Not storing Top-K at each Trie node (slow DFS on 1-char prefixes).</li><li>Forgetting k-anonymity/PII scrubbing when feeding user queries into global suggestions.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>For <code>shop.example/suggest</code>, I design four layers under a 100 ms budget. On the client: normalize queries, hit a TTL LRU cache for 0 ms Backspace, debounce 150 ms respecting <code>isComposing</code>, cancel stale calls with <code>AbortController</code>, highlight via JSX, and implement WAI-ARIA Combobox. I keep <code>/v1/suggest</code> public per <code>(locale, q)</code> — merging private recent searches client-side — so CDNs absorb hot prefixes with <code>s-maxage</code> and <code>stale-while-revalidate</code>. Behind it, I swap immutable Top-K Trie snapshots built offline from sampled logs (paired with a fuzzy index for typos), enforce k-anonymity and a runtime denylist, and ensure Enter still runs full search if Suggest fails.</p><p>Key metrics I monitor after launch are p95 latency across every tier, client and CDN cache hit rate, suggestion CTR on slots 1 to 3, zero-result rate, abort rate, and denylist hits.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why split private recent searches from the public <code>/suggest</code> response?</summary><p>So the CDN edge can safely cache hot prefixes across millions of users without losing hit rate or leaking User A's history to User B.</p></details><details><summary>When do you pair a <b>Trie</b> with an <b>inverted / edge-ngram search index</b>?</summary><p>Trie gives unbeatable <code>O(L)</code> speed for exact prefixes; a search index (ES/Typesense) handles <b>typos, reordered tokens, synonyms, and category filters</b>.</p></details><details><summary>How do you prevent private PII from leaking into global suggestions?</summary><p>Apply PII scrubbing + <b>k-anonymity thresholds</b> (only suggest queries typed by ≥ N distinct users) during batch aggregation.</p></details><details><summary>Why use <code>stale-while-revalidate</code> on CDN headers?</summary><p>Serves hot prefixes instantly from edge cache while refreshing trending popularity asynchronously in the background.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What breaks if <code>shop.example/suggest</code> includes <code>Authorization</code> cookies and personal recent searches in its CDN-cached response?</summary><h4>Answer</h4><p>Either the CDN bypasses cache and collapses under hot prefixes like <code>'a'</code>/<code>'ip'</code>, or worse, it leaks User A's private search history to User B.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does a Trie without precomputed Top-K slow down badly on 1-character prefixes?</summary><h4>Answer</h4><p>Every <code>'a'</code> keystroke would traverse and sort hundreds of thousands of descendant nodes at request time instead of returning a pre-ranked <code>O(1)</code> list.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How would you remove a harmful suggestion from <code>shop.example/suggest</code> immediately if Trie snapshots only rebuild hourly?</summary><h4>Answer</h4><p>Check a small fast runtime denylist right before returning suggestions, and also scrub it from the next offline batch snapshot.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why should you avoid mutating Trie popularity weights synchronously on every keystroke?</summary><h4>Answer</h4><p>Write contention locks hot nodes at high QPS; aggregate sampled final queries offline and atomically swap immutable snapshots.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When should you choose an inverted search index over a Prefix Trie?</summary><h4>Answer</h4><p>When users need typo tolerance, reordered multi-word matches (<code>'pro iphone'</code>), synonyms, or category facet filtering.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What must happen in the UI if <code>/v1/suggest</code> times out or returns <code>503</code>?</summary><h4>Answer</h4><p>Degrade quietly or keep stale suggestions while ensuring typing and pressing <code>Enter</code> to full search still works.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Client:</b> normalize, <b>0 ms LRU</b> (Backspace), debounce <code>150ms</code>, <b><code>AbortController</code></b>, JSX <code>&lt;mark&gt;</code>, <b>Combobox</b>.</li><li><b>CDN:</b> keep <code>/suggest</code> <b>public per <code>(locale, q)</code></b> (<code>s-maxage</code> + SWR); merge private recents <b>client-side</b>.</li><li><b>Backend:</b> <b>Top-K Trie</b> (<code>O(L)</code>) + fuzzy Search Index; rebuild ranking <b>offline</b> via immutable snapshots.</li><li><b>Safety:</b> <b>k-anonymity / PII scrub</b>, <b>runtime denylist</b>, graceful fallback (Enter always searches).</li><li>Track p95 latency, cache hit rate (client/CDN/Redis), CTR, zero-result rate &amp; abort rate.</li><li>Never log raw un-sampled keystrokes synchronously on the hot path.</li></ul><p><b>The one rule to remember:</b> Cache public prefixes aggressively at the edge, precompute Top-K offline, abort stale reads, and keep Enter working.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../method/design-method.html">How do you run a frontend design interview?</a> <span class="tag Easy">Easy</span></li><li><a href="../extras/lru-cache.html">LRU cache: a Map-based and a linked-list version</a> <span class="tag Medium">Medium</span></li><li><a href="../extras/command-palette-cmd-k.html">Command palette (Cmd+K): fuzzy search and keyboard control</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/design-autocomplete-e2e">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../method/design-method.html"><small>Previous</small>How do you run a frontend design interview?</a><a class="next" href="../method/design-chat-app.html"><small>Next</small>Design a chat application: ordering, delivery state and offline</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Compose Error Boundaries and Suspense so one broken widget does not blank the page · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/error-boundaries-suspense">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">error-boundaries-suspense</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">error-boundaries-suspense</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/errors">errors</a><a class="tag chip concept-chip" href="../../index.html#/tag/suspense">suspense</a><a class="tag chip concept-chip" href="../../index.html#/tag/resilience">resilience</a></p>
+  <h1>Compose Error Boundaries and Suspense so one broken widget does not blank the page</h1>
+  <p class="lede">You will be able to compose <code>&lt;ErrorBoundary&gt;</code> and <code>&lt;Suspense&gt;</code> at granular widget and route boundaries so one failing widget renders a local Retry card instead of blanking the whole app — knowing the 4 blind spots Error Boundaries miss, why nesting order matters, and how <code>resetKeys</code> recovers cleanly. The running example is a seller dashboard at <code>dash.example</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does <b>one</b> uncaught JS error inside a widget unmount the <b>entire</b> React app by default?</li><li>List 3 things an <b>Error Boundary does NOT catch</b>.</li><li>Should <code>&lt;ErrorBoundary&gt;</code> wrap <code>&lt;Suspense&gt;</code>, or the other way around — and why?</li><li>How do you let a user <b>retry</b> a failed widget cleanly without refreshing the whole browser tab?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a React resilience filter. A weak answer drops one <code>&lt;ErrorBoundary&gt;</code> at <code>&lt;App /&gt;</code> or expects it to catch <code>onClick</code> throws. A strong candidate wraps <code>&lt;Suspense&gt;</code> inside <code>&lt;ErrorBoundary&gt;</code>, names all 4 blind spots (event handlers, async callbacks, SSR, self), resets tripped boundaries with <code>resetKeys</code> or <code>QueryErrorResetBoundary</code>, and logs <code>componentStack</code> in <code>componentDidCatch</code>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Error Boundary</dt><dd>A React <b>class component</b> implementing <code>static getDerivedStateFromError()</code> and <code>componentDidCatch()</code> — catches JS errors during <b>render, lifecycle, and constructors</b> below it.</dd></div><div><dt><code>getDerivedStateFromError</code></dt><dd>Static lifecycle returning next fallback state (pure, runs during render) — switches broken subtree to a fallback UI.</dd></div><div><dt><code>componentDidCatch(err, info)</code></dt><dd>Side-effect lifecycle (runs after commit) used to report <code>err</code> + <code>info.componentStack</code> to <b>Sentry / Datadog</b>.</dd></div><div><dt><code>&lt;Suspense fallback={...}&gt;</code></dt><dd>Built-in boundary catching <b>pending Promises</b> thrown by <code>React.lazy</code>, <code>use()</code>, or Suspense-enabled queries (like TanStack Query <code>useSuspenseQuery</code>).</dd></div><div><dt>Nesting order</dt><dd><b><code>&lt;ErrorBoundary&gt;</code> OUTSIDE <code>&lt;Suspense&gt;</code></b>: when a lazy chunk or suspended fetch <b>rejects</b>, it re-throws straight up into the outer Error Boundary.</dd></div><div><dt>Uncaught error white-screen</dt><dd>Since React 16, any uncaught render error <b>unmounts the entire React tree</b> (better than showing corrupted half-broken state).</dd></div><div><dt><code>react-error-boundary</code></dt><dd>Tiny, standard library providing <code>&lt;ErrorBoundary FallbackComponent={...} resetKeys={[id]} onError={...}&gt;</code> so you never hand-write boilerplate classes.</dd></div><div><dt><code>resetErrorBoundary</code> / <code>resetKeys</code></dt><dd>Resets a tripped Error Boundary back to <code>hasError: false</code> when the user clicks <b>Retry</b> OR when the active <code>id</code>/route prop changes.</dd></div><div><dt>Blast-radius isolation</dt><dd>Placing granular boundaries around independent widgets (Chart, Recommendations, Chat) so <b>one crash kills only one card</b>, leaving Checkout alive.</dd></div><div><dt>Errors NOT caught</dt><dd><b>4 blind spots</b>: event handlers (<code>onClick</code>), async callbacks (<code>setTimeout</code>/unawaited <code>fetch</code>), SSR, and errors thrown <em>inside the boundary itself</em>.</dd></div><div><dt>Next.js <code>error.tsx</code> &amp; <code>loading.tsx</code></dt><dd>App Router file conventions that literally compile down to <code>&lt;ErrorBoundary&gt;</code> wrapping <code>&lt;Suspense&gt;</code> around each route segment.</dd></div><div><dt><code>QueryErrorResetBoundary</code></dt><dd>TanStack Query wrapper ensuring clicking <b>Retry</b> also clears the failed query cache so the fetch actually re-runs instead of throwing cached error again.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Watertight bulkheads inside a ship</h4><p>This makes granular Error Boundaries + Suspense unforgettable.</p>
+    <ul><li><b>No Error Boundaries</b> One tiny hole in the Recommendations widget floods the <b>entire ship</b> (blank white screen).</li><li><b>Granular <code>&lt;ErrorBoundary&gt;</code> + <code>&lt;Suspense&gt;</code></b> Watertight doors seal off <b>just that one cabin</b> with a friendly <em>'Retry'</em> button — Header, Cart, and Checkout keep sailing smoothly.</li><li><b>Why <code>&lt;ErrorBoundary&gt;</code> wraps <code>&lt;Suspense&gt;</code></b> <code>&lt;Suspense&gt;</code> handles <em>'still loading'</em> (pending); <code>&lt;ErrorBoundary&gt;</code> sits right outside to catch <em>'loading exploded'</em> (rejected).</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Outer: <b><code>&lt;ErrorBoundary resetKeys={[id]}&gt;</code></b> (catches render &amp; rejected Suspense errors)<small>outer <code>ErrorBoundary</code></small></div><div><b>2</b> Inner: <b><code>&lt;Suspense fallback={&lt;Skeleton /&gt;}&gt;</code></b> (catches pending lazy/data Promises)<small>inner <code>Suspense</code></small></div><div><b>3</b> Child widget renders -&gt; pending? shows <code>&lt;Skeleton /&gt;</code><small>4 blind spots</small></div><div><b>4</b> Child throws / Promise rejects? <b>outer <code>&lt;ErrorBoundary&gt;</code> catches</b>, logs to Sentry, shows Retry.<small><code>resetKeys</code> / Retry</small></div><div><b>5</b> User switches <code>id</code> or clicks <b>Retry</b> -&gt; resets cleanly.<small>Sentry <code>componentStack</code></small></div></div>
+    <figcaption>Wrap <b><code>&lt;Suspense&gt;</code> inside <code>&lt;ErrorBoundary&gt;</code></b> around independent widgets (not just <code>&lt;App /&gt;</code>) — log via <b><code>componentDidCatch</code></b>, recover via <b><code>resetKeys</code></b>, and handle <b>event-handler errors</b> with <code>try/catch</code>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Since React 16, <b>one uncaught render error anywhere unmounts the ENTIRE React tree</b> (a blank white screen) to avoid displaying dangerously corrupted UI. Placing <b>granular <code>&lt;ErrorBoundary&gt;</code> + <code>&lt;Suspense&gt;</code> pairs</b> around independent widgets (revenue chart, recommendations, notifications) shrinks the blast radius to <b>just that card</b>, keeping navigation and checkout completely alive.</p><p>Nest <b><code>&lt;ErrorBoundary&gt;</code> OUTSIDE <code>&lt;Suspense&gt;</code></b>: <code>&lt;Suspense&gt;</code> catches <em>pending</em> Promises (showing a skeleton while a <code>React.lazy</code> chunk or Suspense query loads). If that chunk download fails or the query <b>rejects</b>, Suspense re-throws the error up to the <b>outer <code>&lt;ErrorBoundary&gt;</code></b>, which logs <code>componentStack</code> to Sentry and renders a friendly <b>Retry</b> fallback.</p><p>Always memorize the <b>4 things Error Boundaries do NOT catch</b>: (1) <b>event handlers</b> (<code>onClick</code>, <code>onSubmit</code> — use <code>try/catch</code> + local state), (2) <b>async code</b> (<code>setTimeout</code>, unawaited Promises — handle rejections or pass into render), (3) <b>Server-Side Rendering (SSR)</b>, and (4) <b>errors thrown inside the Error Boundary itself</b>. And because React still has no built-in hook equivalent to <code>getDerivedStateFromError</code>, most teams use the tiny <b><code>react-error-boundary</code></b> package.</p><h3>Step 1: Wrap <code>&lt;Suspense&gt;</code> inside <code>&lt;ErrorBoundary&gt;</code></h3>
+      <p><b>What:</b> <code>&lt;ErrorBoundary fallback={...}&gt;&lt;Suspense fallback={&lt;Skeleton /&gt;}&gt;&lt;Widget /&gt;&lt;/Suspense&gt;&lt;/ErrorBoundary&gt;</code>. <b>Why:</b> If <code>&lt;Suspense&gt;</code> were <em>outside</em>, a rejected chunk or fetch would escape <code>&lt;Suspense&gt;</code> with nothing catching it inside.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify boundary routing logic (pending vs rejected vs caught):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">routeOutcome</span>(kind) {
+  <span class="k">if</span> (kind === <span class="s">'pending-promise'</span>) <span class="k">return</span> <span class="s">'Caught by &lt;Suspense&gt; -&gt; shows Skeleton'</span>;
+  <span class="k">if</span> (kind === <span class="s">'render-error'</span> || kind === <span class="s">'rejected-promise'</span>) <span class="k">return</span> <span class="s">'Caught by outer &lt;ErrorBoundary&gt; -&gt; shows Retry + logs Sentry'</span>;
+  <span class="k">if</span> (kind === <span class="s">'onclick-throw'</span>) <span class="k">return</span> <span class="s">'MISSED by ErrorBoundary -&gt; handle with try/catch!'</span>;
+}
+console.<span class="f">log</span>(<span class="f">routeOutcome</span>(<span class="s">'pending-promise'</span>));
+console.<span class="f">log</span>(<span class="f">routeOutcome</span>(<span class="s">'rejected-promise'</span>));
+console.<span class="f">log</span>(<span class="f">routeOutcome</span>(<span class="s">'onclick-throw'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Caught by &lt;Suspense&gt; -&gt; shows Skeleton
+Caught by outer &lt;ErrorBoundary&gt; -&gt; shows Retry + logs Sentry
+MISSED by ErrorBoundary -&gt; handle with try/catch!</pre><p>Every outcome lands in the exact right safety net.</p></div>
+  <h3>Step 2: Place boundaries at 2–3 intentional levels (blast radius)</h3>
+      <p><b>What:</b> 1. <b>App root</b> (last-resort friendly crash page + reload). 2. <b>Route/layout level</b> (keeps sidebar &amp; header alive). 3. <b>Independent risky widgets</b> (charts, ads, AI summary, third-party embeds). <b>Why:</b> Don't wrap every single <code>&lt;button&gt;</code> — pick meaningful user-facing boundaries.</p>
+      
+  
+  
+  
+  <h3>Step 3: Know all 4 Error Boundary blind spots</h3>
+      <p><b>What:</b> 1. Event handlers (<code>onClick</code> -&gt; use <code>try/catch</code>). 2. Async code (<code>setTimeout</code>, <code>requestAnimationFrame</code>, raw <code>fetch().then()</code>). 3. Server-Side Rendering (SSR). 4. Errors inside the boundary's own render/fallback. <b>Why:</b> Bonus: React 19 lets you re-throw async errors cleanly using <code>use()</code> + Suspense, <b>or</b> <code>const [, setErr] = useState(); setErr(() =&gt; { throw err; });</code> (rarely needed).</p>
+      
+  
+  
+  
+  <h4>What Error Boundaries CATCH vs DO NOT CATCH</h4><div class="scroll" tabindex="0" role="region" aria-label="What Error Boundaries CATCH vs DO NOT CATCH"><table>
+  <thead><tr><th scope="col">Where the error throws</th><th scope="col">Caught by Error Boundary?</th><th scope="col">Right fix</th></tr></thead>
+  <tbody><tr><th scope="row">Component <b>render</b> (<code>user.name.toUpperCase()</code>)</th><td><b>Yes</b></td><td>Granular <code>&lt;ErrorBoundary&gt;</code></td></tr><tr><th scope="row"><code>useEffect</code> / <code>componentDidMount</code> sync throw</th><td><b>Yes</b></td><td>Granular <code>&lt;ErrorBoundary&gt;</code></td></tr><tr><th scope="row"><code>React.lazy</code> chunk failure / rejected <code>use()</code></th><td><b>Yes</b> (when outer to <code>&lt;Suspense&gt;</code>!)</td><td><code>&lt;ErrorBoundary&gt;</code> + Retry</td></tr><tr><th scope="row"><b>Event handler</b> (<code>onClick</code>, <code>onSubmit</code>)</th><td><b>No.</b></td><td><code>try/catch</code> + local error state</td></tr><tr><th scope="row"><b><code>setTimeout</code> / raw async callback</b></th><td><b>No.</b></td><td>Catch promise / handle error state</td></tr><tr><th scope="row"><b>Inside the boundary's own fallback</b></th><td><b>No.</b></td><td>Keep fallback dead-simple + root boundary</td></tr></tbody></table></div>
+  <p>Keep fallback UI super minimal — a crashing fallback cascades up to the parent boundary.</p><h3>Step 4: Log useful diagnostics in <code>componentDidCatch</code> / <code>onError</code></h3>
+      <p><b>What:</b> Send <code>error</code> + <b><code>info.componentStack</code></b> + <code>widgetName</code> + <code>release SHA</code> to Sentry/Datadog so you know <em>exactly</em> which component tree crashed in production. <b>Why:</b> Never put side effects inside <code>getDerivedStateFromError</code> (it runs during render).</p>
+      
+  
+  
+  
+  <h3>Step 5: Make failures recoverable with <code>Retry</code> &amp; <code>resetKeys</code></h3>
+      <p><b>What:</b> Once an Error Boundary catches an error, it stays stuck showing the fallback <b>even if the user navigates to a new item</b> — unless you reset it via <b><code>resetKeys={[userId]}</code></b> (or <code>key={pathname}</code>). <b>Why:</b> With TanStack Query, wrap inside <code>&lt;QueryErrorResetBoundary&gt;</code> so Retry also resets the failed query cache.</p>
+      
+  
+  
+  
+  <h3>Step 6: Explain why it's still a class (or <code>react-error-boundary</code>)</h3>
+      <p><b>What:</b> React still exposes <code>getDerivedStateFromError</code> and <code>componentDidCatch</code> <b>only on class components</b> — in modern apps, import <code>&lt;ErrorBoundary&gt;</code> from <b><code>react-error-boundary</code></b> (and in Next.js App Router, <code>error.tsx</code> + <code>loading.tsx</code> wire this automatically). <b>Why:</b> It answers the usual follow-up question, and a tested package saves you from writing the class yourself.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero full-page white-screens from broken widgets, clean loading skeletons, actionable Sentry traces, and one-click Retry recovery.</p><p><b>What it does not:</b> Error Boundaries do <b>not</b> catch errors inside <code>onClick</code> handlers, <code>setTimeout</code>, or SSR — always handle those separately.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Preventing stuck Error Boundaries with <code>resetKeys={[pathname]}</code></h3><p><b>Failure mode: stuck Error Boundaries on navigation.</b> On <code>dash.example</code>, if a route boundary catches an error on <code>/orders/bad</code>, clicking <code>/orders/good</code> keeps showing the old crash screen unless you pass <code>resetKeys={[orderId]}</code> (or <code>key={pathname}</code>).</p><h3>Combining <code>QueryErrorResetBoundary</code> with TanStack Query Suspense</h3><p><b>Trade-off: retry mechanics for <code>React.lazy</code>.</b> Browsers may cache a rejected dynamic <code>import()</code>, so a naive state reset immediately fails again — fall back to reload or a cache-busting loader for chunk errors.</p><h3>Resilient dashboard layout pattern</h3><ul><li><b>Shell stays outside widget boundaries.</b> Header, sidebar &amp; navigation remain interactive when a widget explodes.</li><li><b><code>&lt;ErrorBoundary&gt;</code> wraps <code>&lt;Suspense&gt;</code>.</b> Pending → skeleton; crash/reject → local Retry fallback.</li><li><b>Reset on navigation.</b> Pass <code>resetKeys={[routeId]}</code> so switching records recovers automatically.</li></ul><h3>React 19 <code>onCaughtError</code> / <code>onUncaughtError</code> root hooks</h3><p><b>React 19 root telemetry:</b> <code>createRoot(el, { onUncaughtError, onCaughtError, onRecoverableError })</code> centralizes reporting across all boundaries.</p><h3>Mapping <code>&lt;ErrorBoundary&gt;&lt;Suspense&gt;</code> to Next.js <code>error.tsx</code> &amp; <code>loading.tsx</code></h3><p><b>Operational hygiene:</b> tag Sentry events with <code>boundary: 'revenue-chart'</code> so alerts route directly to the owning team without hiding unrelated healthy cards.</p>
+  <h4>Multi-layer React fault isolation</h4><div class="scroll" tabindex="0" role="region" aria-label="Multi-layer React fault isolation"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Fallback</th><th scope="col">Protects</th></tr></thead>
+  <tbody><tr><th scope="row">App root boundary</th><td>Friendly full-page error + Reload</td><td>Catastrophic shell bugs</td></tr><tr><th scope="row">Route boundary (<code>error.tsx</code>)</th><td>Page error + Back/Retry</td><td>Keeps nav/sidebar/header alive</td></tr><tr><th scope="row">Widget boundary + <code>&lt;Suspense&gt;</code></th><td>Inline card Retry + Skeleton</td><td>Keeps other dashboard cards &amp; checkout alive.</td></tr><tr><th scope="row">Event handlers (<code>onClick</code>)</th><td><code>try/catch</code> + inline alert/toast</td><td>Error Boundaries don't catch handlers.</td></tr></tbody></table></div>
+  <p>Keep fallback components <b>tiny and zero-fetch</b> so the fallback itself can never crash.</p>
+  
+  <h3>Non-obvious mistake</h3><ul><li><b>Forgetting <code>QueryErrorResetBoundary</code>.</b> Clicking Retry on a failed <code>useSuspenseQuery</code> immediately re-throws the cached error unless you reset the query cache too.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Chaos check:</b> temporarily <code>throw new Error('boom')</code> inside one widget and confirm <b>only that card</b> shows Retry while the rest of the page works smoothly.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> boundary = { hasError: <span class="n">true</span> };
+<span class="k">const</span> reset = (prevKey, nextKey) =&gt; (prevKey !== nextKey ? { hasError: <span class="n">false</span> } : boundary);
+console.<span class="f">log</span>(<span class="s">'Same route:'</span>, <span class="f">reset</span>(<span class="s">'/a'</span>, <span class="s">'/a'</span>), <span class="s">'| New route:'</span>, <span class="f">reset</span>(<span class="s">'/a'</span>, <span class="s">'/b'</span>));</code></pre></div><p><b>You should see:</b> <code>Same route: { hasError: true } | New route: { hasError: false }</code> — <code>resetKeys</code> auto-recovers on navigation.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers place <b>granular <code>&lt;ErrorBoundary&gt;&lt;Suspense&gt;</code> pairs</b>, name <b>all 4 blind spots</b>, use <b><code>resetKeys</code> / <code>QueryErrorResetBoundary</code></b>, log <b><code>componentStack</code> via <code>componentDidCatch</code></b>, note <b>React 19 root error callbacks</b>, and keep fallbacks dead-simple.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/react/Component#catching-rendering-errors-with-an-error-boundary" target="_blank" rel="noopener noreferrer">React Docs: Catching Rendering Errors with an Error Boundary</a></li><li><a href="https://react.dev/reference/react/Suspense" target="_blank" rel="noopener noreferrer">React Docs: <code>&lt;Suspense&gt;</code></a></li><li><a href="https://github.com/bvaughn/react-error-boundary" target="_blank" rel="noopener noreferrer">GitHub: <code>react-error-boundary</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>In a real dashboard, isolate risky widgets independently (and keep a last-resort root boundary):</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Composable WidgetErrorBoundary + Suspense</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { Component, Suspense } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// Reusable class Error Boundary (or import from 'react-error-boundary'!)</span>
+<span class="k">export</span> <span class="k">class</span> WidgetErrorBoundary <span class="k">extends</span> Component {
+  state = { hasError: <span class="n">false</span>, error: <span class="n">null</span> };
+
+  <span class="c">// Pure: switch UI to fallback state during render</span>
+  <span class="k">static</span> <span class="f">getDerivedStateFromError</span>(error) {
+    <span class="k">return</span> { hasError: <span class="n">true</span>, error };
+  }
+
+  <span class="c">// Side effects: log full error + componentStack to Sentry/Datadog</span>
+  <span class="f">componentDidCatch</span>(error, info) {
+    console.<span class="f">error</span>(<span class="s">'Widget crashed:'</span>, <span class="k">this</span>.props.name, error, info.componentStack);
+    <span class="k">this</span>.props.onError?.(error, info);
+  }
+
+  <span class="c">// Auto-recover when resetKey changes (e.g. user picks a different order/route!)</span>
+  <span class="f">componentDidUpdate</span>(prevProps) {
+    <span class="k">if</span> (<span class="k">this</span>.state.hasError &amp;&amp; prevProps.resetKey !== <span class="k">this</span>.props.resetKey) {
+      <span class="k">this</span>.<span class="f">setState</span>({ hasError: <span class="n">false</span>, error: <span class="n">null</span> });
+    }
+  }
+
+  handleRetry = () =&gt; {
+    <span class="k">this</span>.props.onReset?.();
+    <span class="k">this</span>.<span class="f">setState</span>({ hasError: <span class="n">false</span>, error: <span class="n">null</span> });
+  };
+
+  <span class="f">render</span>() {
+    <span class="k">if</span> (<span class="k">this</span>.state.hasError) {
+      <span class="k">return</span> (
+        <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;
+          <span class="t">&lt;p</span>&gt;{<span class="k">this</span>.props.name} failed to load.&lt;/p&gt;
+          <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={<span class="k">this</span>.handleRetry}&gt;Retry&lt;/button&gt;
+        <span class="t">&lt;/div</span>&gt;
+      );
+    }
+    <span class="k">return</span> <span class="k">this</span>.props.children;
+  }
+}
+
+<span class="c">// Composition: ErrorBoundary OUTSIDE, Suspense INSIDE!</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">SafeWidget</span>({ name, resetKey, onReset, children }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;WidgetErrorBoundary</span> <span class="a">name</span>={name} <span class="a">resetKey</span>={resetKey} <span class="a">onReset</span>={onReset}&gt;
+      <span class="t">&lt;Suspense</span> <span class="a">fallback</span>={<span class="t">&lt;div</span> <span class="a">aria-busy</span>=<span class="s">&quot;true&quot;</span>&gt;Loading {name}...&lt;/div&gt;}&gt;
+        {children}
+      <span class="t">&lt;/Suspense</span>&gt;
+    <span class="t">&lt;/WidgetErrorBoundary</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p><code>getDerivedStateFromError</code> is pure (updates <code>hasError: true</code>); <b><code>componentDidCatch</code></b> handles telemetry logging with <code>info.componentStack</code>.</p><p><code>componentDidUpdate</code> resets the boundary automatically whenever <code>resetKey</code> (e.g. <code>orderId</code> or <code>pathname</code>) changes — zero stuck crash screens.</p><p><code>SafeWidget</code> puts <b><code>WidgetErrorBoundary</code> OUTSIDE <code>&lt;Suspense&gt;</code></b> so pending loads show a skeleton and rejected chunks/queries fall right into the Retry UI.</p><p>One broken <code>&lt;SafeWidget name='Recommendations' /&gt;</code> never takes down the Header, Cart, or Checkout.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 2: Granular widget isolation on a Dashboard</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;main</span>&gt;
+  <span class="t">&lt;SafeWidget</span> <span class="a">name</span>=<span class="s">&quot;Orders&quot;</span> <span class="a">resetKey</span>={userId}&gt;<span class="t">&lt;OrdersTable</span> /&gt;<span class="t">&lt;/SafeWidget</span>&gt;
+  <span class="t">&lt;SafeWidget</span> <span class="a">name</span>=<span class="s">&quot;Recommendations&quot;</span> <span class="a">resetKey</span>={userId}&gt;<span class="t">&lt;RecsPanel</span> /&gt;<span class="t">&lt;/SafeWidget</span>&gt;
+  <span class="t">&lt;SafeWidget</span> <span class="a">name</span>=<span class="s">&quot;Live Chart&quot;</span> <span class="a">resetKey</span>={userId}&gt;<span class="t">&lt;RevenueChart</span> /&gt;<span class="t">&lt;/SafeWidget</span>&gt;
+<span class="t">&lt;/main</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>If <code>RevenueChart</code> throws <code>TypeError: Cannot read properties of undefined</code>, <b>Orders</b> and <b>Recommendations</b> stay 100% interactive.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/error-boundaries-suspense">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why wrap <code>&lt;Suspense&gt;</code> inside <code>&lt;ErrorBoundary&gt;</code> (not reverse)?</h4><p><b>Task:</b> A <code>React.lazy</code> chunk fails with <code>ChunkLoadError</code>. Compare <code>&lt;ErrorBoundary&gt;&lt;Suspense&gt;</code> vs <code>&lt;Suspense&gt;&lt;ErrorBoundary&gt;</code>.</p>
+      <details><summary>Show a hint</summary><p>Where does a rejected lazy chunk throw?</p></details><details><summary>Show the answer</summary><p>Inside <code>&lt;Suspense&gt;</code> — putting <code>&lt;ErrorBoundary&gt;</code> <b>outside</b> catches failed chunk loads cleanly. Reversing leaves errors escaping above <code>&lt;Suspense&gt;</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Name 3 errors an Error Boundary will NEVER catch</h4><p><b>Task:</b> Quick check — don't miss the classic interview trio.</p>
+      <details><summary>Show a hint</summary><p>Events, async, SSR, self.</p></details><details><summary>Show the answer</summary><p>1. <b>Event handlers</b> (<code>onClick</code>), 2. <b>Async callbacks</b> (<code>setTimeout</code>, unawaited Promises), 3. <b>SSR</b>, 4. Errors thrown <b>inside the Error Boundary itself</b>.</p></details></div><div class="exercise"><h4>Exercise 3: Why is the crash screen still stuck after navigating?</h4><p><b>Task:</b> User hits <code>/orders/broken</code> (Error Boundary catches it), then clicks <code>/orders/healthy</code> in the sidebar — still sees the crash UI. Fix it.</p>
+      <details><summary>Show a hint</summary><p>State inside the boundary class.</p></details><details><summary>Show the answer</summary><p>The boundary's <code>state.hasError</code> is still <code>true</code>. Pass <b><code>resetKeys={[orderId]}</code></b> (or <code>key={pathname}</code>) so it resets on navigation.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Error Boundaries catch errors thrown inside <code>onClick</code> handlers.</p><p><b>Reality:</b> False — use <code>try/catch</code> + state inside event handlers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You should put one single <code>&lt;ErrorBoundary&gt;</code> at <code>&lt;App /&gt;</code> and call it done.</p><p><b>Reality:</b> That still wipes the entire page on a tiny widget crash — place <b>granular</b> boundaries at route &amp; widget levels too.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hooks can now implement Error Boundaries natively without a class.</p><p><b>Reality:</b> React still requires a class component for <code>getDerivedStateFromError</code>/<code>componentDidCatch</code> (use <b><code>react-error-boundary</code></b>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An Error Boundary automatically resets when the user clicks a different link.</p><p><b>Reality:</b> Only if you wire <b><code>resetKeys={[pathname]}</code></b> (or change its <code>key</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>componentDidCatch</code> should call <code>setState</code> to switch to the fallback UI.</p><p><b>Reality:</b> Prefer pure <b><code>static getDerivedStateFromError()</code></b> for fallback state and <b><code>componentDidCatch</code></b> for error logging.</p></div><h3>Mistakes to avoid</h3><ul><li>Expecting <code>&lt;ErrorBoundary&gt;</code> to catch <code>onClick</code> throws or unhandled <code>setTimeout</code> errors.</li><li>Putting only one root boundary around <code>&lt;App /&gt;</code> (losing the whole shell).</li><li>Forgetting <code>resetKeys</code> / <code>key={pathname}</code> (users stay trapped on error screen).</li><li>Writing a complex fallback component that itself fetches data and can crash.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>On <code>dash.example</code>, one uncaught render error unmounts the whole React tree, so I nest <code>&lt;ErrorBoundary&gt;</code> outside <code>&lt;Suspense&gt;</code> at root, route, and risky-widget levels. <code>&lt;Suspense&gt;</code> shows skeletons for pending Promises, while rejected lazy chunks or queries bubble into the outer <code>&lt;ErrorBoundary&gt;</code> — updating fallback state in <code>getDerivedStateFromError</code> and logging <code>componentStack</code> in <code>componentDidCatch</code>. I pass <code>resetKeys</code> so navigation clears crashed states, and handle the four blind spots (event handlers, async callbacks, SSR, and errors inside the boundary itself) explicitly.</p><p>When pairing with TanStack Query Suspense hooks, I wrap with QueryErrorResetBoundary so clicking Retry actually clears the failed query cache instead of immediately re-throwing the cached error. In React 19 I also wire onCaughtError and onUncaughtError on createRoot for centralized telemetry.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>getDerivedStateFromError</code> and <code>componentDidCatch</code>?</summary><p><code>getDerivedStateFromError</code> is pure and returns fallback state during render; <code>componentDidCatch</code> runs after commit for side effects like logging to Sentry.</p></details><details><summary>Why does a failed <code>React.lazy</code> chunk need <code>&lt;ErrorBoundary&gt;</code> outside <code>&lt;Suspense&gt;</code>?</summary><p><code>&lt;Suspense&gt;</code> handles the pending Promise; when the dynamic import rejects, the error propagates outward to <code>&lt;ErrorBoundary&gt;</code>.</p></details><details><summary>How do you prevent users getting stuck on an Error Boundary after clicking another nav link?</summary><p>Pass <code>resetKeys={[pathname]}</code> (using <code>react-error-boundary</code> or <code>componentDidUpdate</code>) or change the boundary's <code>key</code>.</p></details><details><summary>How do Next.js App Router files map to these two primitives?</summary><p><code>loading.tsx</code> maps to <code>&lt;Suspense&gt;</code>, and <code>error.tsx</code> maps to <code>&lt;ErrorBoundary&gt;</code> wrapping it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What breaks on <code>dash.example</code> if you nest <code>&lt;Suspense&gt;</code> outside <code>&lt;ErrorBoundary&gt;</code> and a <code>React.lazy</code> chart chunk rejects?</summary><h4>Answer</h4><p>The rejected import escapes <code>&lt;Suspense&gt;</code> with no boundary outside to catch it, unmounting the entire dashboard.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does an <code>onClick</code> handler throwing inside a widget on <code>dash.example</code> bypass <code>&lt;ErrorBoundary&gt;</code>?</summary><h4>Answer</h4><p>Error Boundaries catch render, lifecycle, and constructor errors only — wrap event handlers in <code>try/catch</code> and store local error state.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why does clicking Retry on a failed <code>useSuspenseQuery</code> immediately crash again without <code>QueryErrorResetBoundary</code>?</summary><h4>Answer</h4><p>The query cache still holds the rejected error state, so re-rendering throws it again until <code>QueryErrorResetBoundary</code> resets the cache.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you prevent a crashed <code>/orders/bad</code> boundary from staying stuck when the user navigates to <code>/orders/good</code>?</summary><h4>Answer</h4><p>Pass <code>resetKeys={[orderId]}</code> (or change the boundary's <code>key</code>) so <code>hasError</code> resets automatically on navigation.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why should <code>componentDidCatch</code> log telemetry while <code>getDerivedStateFromError</code> returns fallback state?</summary><h4>Answer</h4><p><code>getDerivedStateFromError</code> runs purely during render (no side effects); <code>componentDidCatch</code> runs after commit where reporting to Sentry is safe.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When should you add a root <code>&lt;ErrorBoundary&gt;</code> in addition to widget-level boundaries on <code>dash.example</code>?</summary><h4>Answer</h4><p>Always — widget boundaries isolate risky cards while the root boundary catches catastrophic shell or fallback crashes.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Always nest <b><code>&lt;ErrorBoundary&gt;</code> OUTSIDE <code>&lt;Suspense&gt;</code></b> around root, routes &amp; risky widgets.</li><li><code>getDerivedStateFromError</code> = fallback state; <code>componentDidCatch</code> = Sentry + <b><code>componentStack</code></b>.</li><li><b>4 blind spots:</b> event handlers, async callbacks, SSR, and errors inside the boundary itself.</li><li>Always add <b><code>resetKeys</code></b> (or <code>key</code>) for recovery; keep fallbacks dead-simple.</li><li>In TanStack Query Suspense, pair with <code>QueryErrorResetBoundary</code> so Retry actually refetches.</li><li>Next.js <code>error.tsx</code> + <code>loading.tsx</code> map directly onto <code>&lt;ErrorBoundary&gt;&lt;Suspense&gt;</code>.</li></ul><p><b>The one rule to remember:</b> Put Error Boundaries outside Suspense, isolate risky widgets, reset on navigation, and keep fallbacks tiny.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/react-lazy-code-splitting.html">Route-level code splitting with React.lazy: loading states, prefetch and chunk errors</a> <span class="tag Medium">Medium</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../react/strictmode-double-effects.html">Why StrictMode runs effects twice in development, and what it is telling you</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/error-boundaries-suspense">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/uselayouteffect-tooltip-flicker.html"><small>Previous</small>useLayoutEffect vs useEffect: fix a tooltip that flickers in the wrong position</a><a class="next" href="../react/react-lazy-code-splitting.html"><small>Next</small>Route-level code splitting with React.lazy: loading states, prefetch and chunk errors</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

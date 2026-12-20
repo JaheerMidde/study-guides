@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a plugin or middleware pipeline · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/plugin-pipeline">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/lld">LLD &amp; Patterns</a></li><li aria-current="page">plugin-pipeline</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">plugin-pipeline</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/low-level-design">low-level design</a><a class="tag chip concept-chip" href="../../index.html#/tag/extensibility">extensibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/middleware">middleware</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a></p>
+  <h1>Design a plugin or middleware pipeline</h1>
+  <p class="lede">You will be able to design a small core that others can extend without changing it: a middleware chain where each step can act before and after the next one, and a plugin system with clear hooks, a fixed order and safe failure.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design a request pipeline that supports logging, authentication and retries.</li><li>Write a compose function for async middleware.</li><li>How do plugins register, and in which order do they run?</li><li>What happens when a plugin fails or is slow?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a design discussion with code. The interviewer wants to see <code>compose</code> written correctly, the difference between middleware and hooks, and your answers about order, errors, timeouts, clean-up and what plugins are allowed to touch.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Core</dt><dd>The small part that always exists and knows nothing about individual plugins.</dd></div><div><dt>Plugin</dt><dd>Extra behaviour that can be added without changing the core.</dd></div><div><dt>Extension point (hook)</dt><dd>A named moment where the core asks plugins for help, such as <code>beforeSave</code>.</dd></div><div><dt>Middleware</dt><dd>A step in a chain that wraps the steps after it.</dd></div><div><dt>Pipeline</dt><dd>A series of steps that an input passes through.</dd></div><div><dt>Context object</dt><dd>An object that travels through all steps and carries the request, the response and shared data.</dd></div><div><dt>next()</dt><dd>Runs the rest of the chain and returns when it is finished.</dd></div><div><dt>compose</dt><dd>A function that turns a list of middleware into a single function.</dd></div><div><dt>Short-circuit</dt><dd>Stopping early, such as answering from a cache without calling <code>next()</code>.</dd></div><div><dt>Waterfall hook</dt><dd>Each plugin receives the result of the previous one.</dd></div><div><dt>Parallel hook</dt><dd>All plugins run at the same time, and nobody changes the result.</dd></div><div><dt>Teardown</dt><dd>Undoing what a plugin set up, such as listeners or timers.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A letter passing through office desks</h4><p>Each desk can read the letter, add a stamp, or send it back. If it passes the letter on, it also sees the answer on the way back and can add a note. The office can add a new desk without teaching the others anything.</p>
+    <ul><li><b>Each desk</b> One middleware.</li><li><b>Passing it on</b> <code>await next()</code>.</li><li><b>Sending it back at once</b> Short-circuit.</li><li><b>Adding a note on the answer</b> Work after <code>next()</code>.</li><li><b>The rules for adding a desk</b> The plugin interface.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Plugins register with a name and declare what they need<small>small core</small></div><div><b>2</b> The core sorts them and runs their setup<small>clear hooks</small></div><div><b>3</b> A request enters the chain from the outside in<small>fixed order</small></div><div><b>4</b> The core does the real work in the middle<small>safe failure</small></div><div><b>5</b> The result travels back out, and teardown cleans up later<small>clean up</small></div></div>
+    <figcaption>Think of an onion. A request goes in through the layers and the answer comes back out through the same layers, in the opposite order.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The goal is a core that you rarely need to change. Every feature that is not essential, such as logging, caching or authentication, lives outside and connects through a small, documented interface. There are two common shapes, and choosing between them is part of the answer.</p><p>Middleware is best when one thing passes through many steps, such as a request. Each step receives a context and <code>next</code>. Code before <code>await next()</code> runs on the way in, and code after it runs on the way out. This lets one function measure time, catch errors from everything inside it, or answer early. The heart is <code>compose</code>: a dispatch function that calls middleware number i and passes 'run number i + 1' as <code>next</code>. Good versions also stop a middleware from calling <code>next()</code> twice.</p><p>Hooks are best when the core has several separate moments, such as <code>beforeSave</code> and <code>afterSave</code>. Plugins subscribe to the ones they care about. Decide the type of each hook: waterfall, where each plugin may change the value, or parallel, where they only react. Then plan for trouble. Order must be predictable, for example by declared dependencies. One failing plugin should not break the app, unless it is marked as required. Slow plugins need a time limit. Plugins need teardown, so they can be removed. And plugins run with your app's full power: ordinary JavaScript plugins can read everything on the page, so untrusted ones need real isolation, such as an iframe or a worker.</p><h3>Step 1: Ask who writes the plugins</h3>
+      <p><b>What:</b> Your own team, other teams or strangers? <b>Why:</b> This decides how much safety and documentation you need.</p>
+      
+  
+  
+  
+  <h3>Step 2: Choose the shape</h3>
+      <p><b>What:</b> One thing passing through steps: middleware. Several separate moments: hooks. <b>Why:</b> Many systems use both.</p>
+      
+  
+  
+  
+  <h4>Middleware or hooks?</h4><div class="scroll" tabindex="0" role="region" aria-label="Middleware or hooks?"><table>
+  <thead><tr><td></td><th scope="col">Middleware chain</th><th scope="col">Named hooks</th></tr></thead>
+  <tbody><tr><th scope="row">Good for</th><td>Requests, commands, uploads</td><td>Editors, build tools, app lifecycle</td></tr><tr><th scope="row">Can stop the process?</th><td>Yes, by not calling <code>next()</code></td><td>Only if the hook is designed for it</td></tr><tr><th scope="row">Sees before and after?</th><td>Yes, in one function</td><td>Through two separate hooks</td></tr><tr><th scope="row">Order</th><td>Very important</td><td>Important only for waterfall hooks</td></tr><tr><th scope="row">Examples</th><td>Koa, Redux</td><td>Vite, webpack, Babel</td></tr></tbody></table></div>
+  <p>If a feature needs 'around' behaviour such as timing or retrying, choose middleware.</p><h3>Step 3: Write compose</h3>
+      <p><b>What:</b> Dispatch number i with a <code>next</code> that runs number i + 1, and reject double calls. <b>Why:</b> This is the part you will be asked to write.</p>
+      
+  
+  
+  
+  <h3>Step 4: Define the plugin interface</h3>
+      <p><b>What:</b> <code>{ name, after: [], setup(api) { … return teardown } }</code>. <b>Why:</b> A small <code>api</code> object limits what plugins can touch.</p>
+      
+  
+  
+  
+  <h3>Step 5: Make the order predictable</h3>
+      <p><b>What:</b> Sort by declared dependencies, and report missing ones and circles. <b>Why:</b> 'It works if you import it first' is a hidden bug.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Sort plugins by what they must run after:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">sortPlugins</span>(plugins) {
+  <span class="k">const</span> byName = <span class="k">new</span> <span class="f">Map</span>(plugins.<span class="f">map</span>((p) =&gt; [p.name, p]));
+  <span class="k">const</span> done = <span class="k">new</span> <span class="f">Set</span>(), path = <span class="k">new</span> <span class="f">Set</span>(), order = [];
+  <span class="k">const</span> visit = (p) =&gt; {
+    <span class="k">if</span> (done.<span class="f">has</span>(p.name)) <span class="k">return</span>;
+    <span class="k">if</span> (path.<span class="f">has</span>(p.name)) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Circle: '</span> + [...path, p.name].<span class="f">join</span>(<span class="s">' -&gt; '</span>));
+    path.<span class="f">add</span>(p.name);
+    <span class="k">for</span> (<span class="k">const</span> dep <span class="k">of</span> p.after ?? []) {
+      <span class="k">if</span> (!byName.<span class="f">has</span>(dep)) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(p.name + <span class="s">' needs missing plugin '</span> + dep);
+      <span class="f">visit</span>(byName.<span class="k">get</span>(dep));
+    }
+    path.<span class="k">delete</span>(p.name); done.<span class="f">add</span>(p.name); order.<span class="f">push</span>(p.name);
+  };
+  plugins.<span class="f">forEach</span>(visit);
+  <span class="k">return</span> order;
+}
+console.<span class="f">log</span>(<span class="f">sortPlugins</span>([{ name: <span class="s">'retry'</span>, after: [<span class="s">'auth'</span>] }, { name: <span class="s">'auth'</span>, after: [<span class="s">'log'</span>] }, { name: <span class="s">'log'</span> }]).<span class="f">join</span>(<span class="s">' -&gt; '</span>));
+<span class="k">try</span> { <span class="f">sortPlugins</span>([{ name: <span class="s">'a'</span>, after: [<span class="s">'b'</span>] }, { name: <span class="s">'b'</span>, after: [<span class="s">'a'</span>] }]); } <span class="k">catch</span> (e) { console.<span class="f">log</span>(e.message); }</code></pre>
+  <p class="muted">You should see:</p><pre class="result">log -&gt; auth -&gt; retry
+Circle: a -&gt; b -&gt; a</pre><p>The order no longer depends on who was imported first, and mistakes give a clear message.</p></div>
+  <h3>Step 6: Plan for failure</h3>
+      <p><b>What:</b> Catch errors with the plugin's name, set a time limit, and allow plugins to be switched off. <b>Why:</b> You can find and stop a bad plugin quickly.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Features that can be added, removed and tested separately, while the core stays small.</p><p><b>What it does not:</b> It is not free. Behaviour is spread out and harder to follow. If only your own team adds features, ordinary functions may be enough.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>The API as a contract</h3><p>Once you're comfortable with the mechanics, treat the plugin API as a public contract: version it, publish a change log, and keep it much smaller than what the core can do.</p><h3>Measuring each plugin</h3><p>Measure plugins by name: time, errors and size. Without this, the core's team receives every complaint.</p><h3>Trust and isolation</h3><p>Separate trust levels. Reviewed plugins can run in the page. Untrusted ones need an iframe or a worker and messages with a checked format.</p><h3>A test kit for authors</h3><p>Offer a test kit: a fake core that plugin authors can use, so they find problems before you do.</p><h3>Write compose from memory</h3><ul><li><b>Signature.</b> <code>compose(list)</code> returns <code>(ctx, final) =&gt; Promise</code>.</li><li><b>Inside.</b> <code>dispatch(i)</code> calls number i with <code>() =&gt; dispatch(i + 1)</code>.</li><li><b>Guard.</b> Reject if <code>next()</code> is called twice.</li></ul>
+  <h4>What goes wrong in plugin systems</h4><div class="scroll" tabindex="0" role="region" aria-label="What goes wrong in plugin systems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">The app breaks when one plugin fails</th><td>Its error is not isolated</td><td>try/catch for each plugin, with its name</td></tr><tr><th scope="row">It works on one machine only</th><td>Order depends on imports</td><td>Declared dependencies</td></tr><tr><th scope="row">The steps after <code>next()</code> run too early</th><td><code>next()</code> was not awaited</td><td><code>await next()</code>, and lint for it</td></tr><tr><th scope="row">Memory grows when plugins are reloaded</th><td>No teardown</td><td><code>setup</code> returns a clean-up function</td></tr><tr><th scope="row">An update of the core breaks plugins</th><td>They used internal details</td><td>Give them a small <code>api</code> object only</td></tr></tbody></table></div>
+  <p>Most of these can be prevented by a good interface, not by documentation.</p>
+  
+  <h3>Order for a typical request pipeline</h3><ul><li><b>Outside.</b> Logging and error handling, so they see everything.</li><li><b>Middle.</b> Authentication and caching.</li><li><b>Inside.</b> Retry, close to the real request, so that only the request is repeated.</li></ul>
+  <h3>What to measure</h3><ul><li>Time for each middleware.</li><li>Errors for each plugin.</li><li>Time added to app start.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> tap = { taps: [], <span class="f">call</span>(v) { <span class="k">return</span> <span class="k">this</span>.taps.<span class="f">reduce</span>((acc, fn) =&gt; <span class="f">fn</span>(acc), v); } };
+tap.taps.<span class="f">push</span>((title) =&gt; title.<span class="f">trim</span>(), (title) =&gt; title + <span class="s">' | Shop'</span>);
+console.<span class="f">log</span>(tap.<span class="f">call</span>(<span class="s">'  Laptops '</span>));</code></pre></div><p><b>You should see:</b> <code>Laptops | Shop</code>. A waterfall hook is a <code>reduce</code> over plugins.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer asks who writes plugins, picks middleware or hooks for a reason, writes <code>compose</code> with a double-call guard, sorts by dependencies, isolates failures, limits time, supports teardown, and is honest about security.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://koajs.com/" target="_blank" rel="noopener noreferrer">Koa: Cascading middleware</a></li><li><a href="https://vite.dev/guide/api-plugin" target="_blank" rel="noopener noreferrer">Vite: Plugin API</a></li><li><a href="https://webpack.js.org/concepts/plugins/" target="_blank" rel="noopener noreferrer">webpack: Plugins</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Follow the order in a synchronous version:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: compose, a request pipeline and a small plugin host</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 1. compose: a list of middleware becomes one function</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">compose</span>(middleware) {
+  <span class="k">return</span> <span class="k">function</span> <span class="f">run</span>(ctx, final = <span class="k">async</span> () =&gt; {}) {
+    <span class="k">let</span> last = -<span class="n">1</span>;
+    <span class="k">const</span> dispatch = <span class="k">async</span> (i) =&gt; {
+      <span class="k">if</span> (i &lt;= last) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'next() was called twice'</span>);
+      last = i;
+      <span class="k">const</span> fn = middleware[i];
+      <span class="k">return</span> fn ? <span class="f">fn</span>(ctx, () =&gt; <span class="f">dispatch</span>(i + <span class="n">1</span>)) : <span class="f">final</span>(ctx);
+    };
+    <span class="k">return</span> <span class="f">dispatch</span>(<span class="n">0</span>);
+  };
+}
+
+<span class="c">// 2. Middleware for a request pipeline, from outside to inside</span>
+<span class="k">const</span> timing = <span class="k">async</span> (ctx, next) =&gt; {
+  <span class="k">const</span> start = performance.<span class="f">now</span>();
+  <span class="k">try</span> { <span class="k">await</span> <span class="f">next</span>(); }
+  <span class="k">finally</span> { ctx.<span class="f">log</span>(ctx.url, Math.<span class="f">round</span>(performance.<span class="f">now</span>() - start) + <span class="s">' ms'</span>); }
+};
+<span class="k">const</span> cache = (store = <span class="k">new</span> <span class="f">Map</span>()) =&gt; <span class="k">async</span> (ctx, next) =&gt; {
+  <span class="k">if</span> (ctx.method !== <span class="s">'GET'</span>) <span class="k">return</span> <span class="f">next</span>();
+  <span class="k">if</span> (store.<span class="f">has</span>(ctx.url)) { ctx.data = store.<span class="k">get</span>(ctx.url); <span class="k">return</span>; }   <span class="c">// short-circuit</span>
+  <span class="k">await</span> <span class="f">next</span>();
+  store.<span class="k">set</span>(ctx.url, ctx.data);
+};
+<span class="k">const</span> auth = (getToken) =&gt; <span class="k">async</span> (ctx, next) =&gt; {
+  ctx.headers.Authorization = <span class="s">'Bearer '</span> + (<span class="k">await</span> <span class="f">getToken</span>());
+  <span class="k">await</span> <span class="f">next</span>();
+};
+<span class="k">const</span> send = <span class="k">async</span> (ctx) =&gt; {
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(ctx.url, { method: ctx.method, headers: ctx.headers });
+  <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'HTTP '</span> + res.status);
+  ctx.data = <span class="k">await</span> res.<span class="f">json</span>();
+};
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">createClient</span>(middleware) {
+  <span class="k">const</span> run = <span class="f">compose</span>(middleware);
+  <span class="k">return</span> <span class="k">async</span> (url, { method = <span class="s">'GET'</span> } = {}) =&gt; {
+    <span class="k">const</span> ctx = { url, method, headers: {}, data: <span class="n">undefined</span>, log: console.log };
+    <span class="k">await</span> <span class="f">run</span>(ctx, send);
+    <span class="k">return</span> ctx.data;
+  };
+}
+
+<span class="c">// 3. Plugins: named, isolated, removable</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">createHost</span>(api) {
+  <span class="k">const</span> active = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">return</span> {
+    <span class="f">use</span>(plugin) {
+      <span class="k">if</span> (active.<span class="f">has</span>(plugin.name)) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(plugin.name + <span class="s">' is already installed'</span>);
+      <span class="k">try</span> {
+        active.<span class="k">set</span>(plugin.name, plugin.<span class="f">setup</span>(api) ?? (() =&gt; {}));      <span class="c">// keep its teardown</span>
+      } <span class="k">catch</span> (error) {
+        console.<span class="f">error</span>(<span class="s">'Plugin &quot;'</span> + plugin.name + <span class="s">'&quot; failed to start'</span>, error);
+        <span class="k">if</span> (plugin.required) <span class="k">throw</span> error;
+      }
+    },
+    <span class="f">remove</span>(name) { active.<span class="k">get</span>(name)?.(); active.<span class="k">delete</span>(name); },
+  };
+}
+
+<span class="c">// createClient([timing, cache(), auth(getToken)])</span>
+<span class="c">// host.use({ name: 'shortcuts', setup(api) { return api.onKey('k', openSearch); } });</span></code></pre></div>
+    
+    <div class="notes"><p><code>dispatch(i)</code> runs middleware i and gives it a <code>next</code> that runs i + 1. At the end it calls <code>final</code>, the real work.</p><p><code>last</code> remembers how far the chain has gone, so calling <code>next()</code> twice gives a clear error.</p><p><code>timing</code> wraps everything and uses <code>finally</code>, so it also measures failed requests.</p><p><code>cache</code> can answer without calling <code>next()</code>. It handles only GET requests. In a real app, keep one cache for each user.</p><p>The plugin host isolates start errors, remembers each teardown function and can remove a plugin again.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: In through the layers, and out again</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> compose = (list) =&gt; (ctx, final) =&gt; {
+  <span class="k">const</span> go = (i) =&gt; (i === list.length ? <span class="f">final</span>(ctx) : list[i](ctx, () =&gt; <span class="f">go</span>(i + <span class="n">1</span>)));
+  <span class="k">return</span> <span class="f">go</span>(<span class="n">0</span>);
+};
+<span class="k">const</span> log = [];
+<span class="k">const</span> outer = (c, next) =&gt; { log.<span class="f">push</span>(<span class="s">'log in'</span>); <span class="f">next</span>(); log.<span class="f">push</span>(<span class="s">'log out'</span>); };
+<span class="k">const</span> cache = (c, next) =&gt; { <span class="k">if</span> (c.cached) { log.<span class="f">push</span>(<span class="s">'from cache'</span>); <span class="k">return</span>; } <span class="f">next</span>(); };
+<span class="k">const</span> auth = (c, next) =&gt; { log.<span class="f">push</span>(<span class="s">'add token'</span>); <span class="f">next</span>(); };
+<span class="k">const</span> run = <span class="f">compose</span>([outer, cache, auth]);
+<span class="f">run</span>({ cached: <span class="n">false</span> }, () =&gt; log.<span class="f">push</span>(<span class="s">'REQUEST'</span>));
+console.<span class="f">log</span>(log.<span class="f">splice</span>(<span class="n">0</span>).<span class="f">join</span>(<span class="s">' &gt; '</span>));
+<span class="f">run</span>({ cached: <span class="n">true</span> }, () =&gt; log.<span class="f">push</span>(<span class="s">'REQUEST'</span>));
+console.<span class="f">log</span>(log.<span class="f">join</span>(<span class="s">' &gt; '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>log in &gt; add token &gt; REQUEST &gt; log out
+log in &gt; from cache &gt; log out</samp></pre>
+    <div class="notes"><p>With the cached request, the token and the network step were skipped, but the outer layer still saw the end.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/plugin-pipeline">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Place the middleware</h4><p><b>Task:</b> You have retry, logging and authentication. Logging should show one line for each user request. What is the order from outside to inside?</p>
+      <details><summary>Show a hint</summary><p>Who should see the repeats?</p></details><details><summary>Show the answer</summary><p>Logging, authentication, retry. Retry is closest to the request, so logging sees the whole operation once.</p></details></div><div class="exercise"><h4>Exercise 2: Find the bug</h4><p><b>Task:</b> <code>async (ctx, next) =&gt; { next(); console.log(ctx.data); }</code> prints undefined. Why?</p>
+      <details><summary>Show a hint</summary><p>What is missing?</p></details><details><summary>Show the answer</summary><p><code>next()</code> is not awaited, so the log runs before the data arrives. Use <code>await next()</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Hook type</h4><p><b>Task:</b> Plugins may change the page title before it is shown. Which hook type do you need?</p>
+      <details><summary>Show a hint</summary><p>Does each plugin need the previous result?</p></details><details><summary>Show the answer</summary><p>A waterfall hook: each plugin receives the title and returns a new one.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Middleware and plugins are the same.</p><p><b>Reality:</b> Middleware wraps one flow. Plugins can add any behaviour through many hooks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A try/catch makes plugins secure.</p><p><b>Reality:</b> It stops errors, not bad intentions. Untrusted code needs an iframe or a worker.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Plugins should receive the whole core.</p><p><b>Reality:</b> Give them a small API, or you can never change the core.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The order of registration is good enough.</p><p><b>Reality:</b> It breaks when imports move. Declare dependencies.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every app benefits from a plugin system.</p><p><b>Reality:</b> Build one when others really need to extend it without you.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>await</code> before <code>next()</code>.</li><li>Letting one plugin's error stop everything.</li><li>No teardown.</li><li>Giving plugins access to internal objects.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I'd first ask who writes the plugins, because that decides how much safety I need. If one thing passes through steps, such as a request, I use middleware. Each step gets a context and next. Code before await next runs on the way in, and code after it on the way out, so one function can measure time, catch errors or answer early from a cache. The core is compose: dispatch calls middleware i and gives it a next that runs i plus one, with a guard against calling next twice. If there are several separate moments, like before and after saving, I use named hooks, and decide for each whether it's a waterfall that can change a value or just a notification. A plugin has a name, its dependencies, and a setup function that returns a teardown. I sort by dependencies so the order is predictable, isolate failures and report them with the plugin's name, and limit time. Plugins get a small API, not the core itself. And try/catch isn't security. Untrusted plugins need an iframe or a worker.</p><p>Draw the onion. It explains the order faster than words.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you stop a slow middleware?</summary><p>Use <code>Promise.race</code> with a timer, and pass an AbortSignal in the context so the work really stops.</p></details><details><summary>How would you type the context?</summary><p>Generic types, so each middleware can declare the fields it adds.</p></details><details><summary>How do you release a change to the plugin API?</summary><p>Version it, support the old version for a while, and warn in development.</p></details><details><summary>How do you debug a long pipeline?</summary><p>Give each middleware a name, and record the time and result of each step.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does code after <code>await next()</code> see?</summary><h4>Answer</h4><p>The result of everything further inside the chain.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How does a middleware short-circuit?</summary><h4>Answer</h4><p>It returns without calling <code>next()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is a waterfall hook?</summary><h4>Answer</h4><p>Each plugin receives the previous plugin's result and can change it.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why should setup return a function?</summary><h4>Answer</h4><p>It is the teardown, so the plugin can be removed cleanly.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why should logging be the outermost middleware?</summary><h4>Answer</h4><p>It then sees everything, including errors from all inner steps.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you run untrusted plugins more safely?</summary><h4>Answer</h4><p>In an iframe or a worker, with checked messages.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Small core, small public API.</li><li>Middleware wraps one flow. Hooks mark moments.</li><li>compose: dispatch(i) with next = dispatch(i + 1).</li><li>Predictable order, isolated failures, teardown.</li><li>Always <code>await next()</code>.</li><li>try/catch is not security.</li></ul><p><b>The one rule to remember:</b> Keep the core small, make the order clear, and expect every plugin to fail one day.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../redux/redux-middleware.html">Middleware internals: write one, and thunks versus sagas</a> <span class="tag Hard">Hard</span></li><li><a href="../lld/event-emitter.html">Design an event emitter</a> <span class="tag Medium">Medium</span></li><li><a href="../lld/solid-patterns.html">SOLID and the factory, strategy and adapter patterns in frontend code</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/low-level-design-and-patterns">Low-level design and patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/plugin-pipeline">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../lld/state-store-design.html"><small>Previous</small>Design a small state store: observer, singleton and testability</a><a class="next" href="../rapid/let-var.html"><small>Next</small>var, let and const in one minute</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

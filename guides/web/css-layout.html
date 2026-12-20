@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>CSS layout: normal flow, position, Flexbox and Grid · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/css-layout">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">css-layout</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">css-layout</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/layout">layout</a><a class="tag chip concept-chip" href="../../index.html#/tag/responsive">responsive</a></p>
+  <h1>CSS layout: normal flow, position, Flexbox and Grid</h1>
+  <p class="lede">You will be able to explain normal flow, choose Flexbox vs Grid vs <code>position</code> without hesitation, centre anything in two lines, and fix the classic <code>min-width: 0</code> overflow bug. The running example is a storefront card grid with a sticky header.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is normal flow in CSS?</li><li>When do you choose Flexbox and when do you choose Grid?</li><li>How do <code>static</code>, <code>relative</code>, <code>absolute</code>, <code>fixed</code> and <code>sticky</code> differ?</li><li>How do you centre an element, and why do flex/grid children sometimes overflow?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers look for clear mental models: knowing that blocks stack and inline flows, understanding <em>one-dimensional</em> (Flexbox) vs <em>two-dimensional</em> (Grid) layout, knowing each <code>position</code> mode's anchor, and thinking about responsive flow, logical properties and DOM order.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Normal flow</dt><dd>The browser's default layout before Flexbox, Grid or <code>position</code>: blocks stack vertically and inline items wrap along a line.</dd></div><div><dt>Block element</dt><dd>An element (like <code>&lt;p&gt;</code>, <code>&lt;div&gt;</code>, <code>&lt;h1&gt;</code>) that starts on a new line and stretches across available width.</dd></div><div><dt>Inline element</dt><dd>An element (like <code>&lt;span&gt;</code>, <code>&lt;a&gt;</code>, <code>&lt;strong&gt;</code>) that sits inside a line of text and ignores top/bottom margin and explicit width/height.</dd></div><div><dt>Flexbox</dt><dd>A one-dimensional layout system arranging items along one main axis (row <em>or</em> column) and aligning along the cross axis.</dd></div><div><dt>Main axis</dt><dd>The direction Flexbox lays items out (<code>row</code> by default, or <code>column</code>). Controlled by <code>justify-content</code>.</dd></div><div><dt>Cross axis</dt><dd>The axis perpendicular to the main axis. Controlled by <code>align-items</code>.</dd></div><div><dt>Grid</dt><dd>A two-dimensional layout system controlling rows <em>and</em> columns at the same time.</dd></div><div><dt>Track</dt><dd>One row or one column in a CSS Grid.</dd></div><div><dt><code>fr</code> unit</dt><dd>A fraction of leftover free space inside a CSS Grid container.</dd></div><div><dt><code>gap</code></dt><dd>The clean spacing placed strictly <em>between</em> flex or grid items (no awkward outer margins).</dd></div><div><dt>Containing block</dt><dd>The reference box an <code>absolute</code> element uses when calculating <code>top</code>, <code>right</code>, <code>bottom</code> or <code>left</code>.</dd></div><div><dt>Intrinsic size</dt><dd>The natural minimum size of an item's content (like a long unbroken URL or big image).</dd></div><div><dt>Logical property</dt><dd>Flow-relative properties like <code>margin-inline</code> and <code>padding-block</code> that flip automatically for right-to-left languages.</dd></div><div><dt>DOM order</dt><dd>The element order inside HTML — which controls Tab navigation and screen-reader reading order.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Arranging books on shelves vs placing them in a bookcase</h4><p>Think of how furniture naturally organises items before you get clever.</p>
+    <ul><li><b>Normal flow</b> is stacking boxes on the floor one after another while putting small stickers side by side on a line.</li><li><b>Flexbox</b> is lining books along <b>one</b> shelf — evenly spaced, pushed left/right, or centred top-to-bottom.</li><li><b>Grid</b> is a full <b>bookcase</b> with rows and columns locking cleanly together vertically and horizontally.</li><li><b><code>position: relative</code></b> is nudging one book slightly sideways while leaving its gap reserved on the shelf.</li><li><b><code>position: absolute</code></b> is lifting a sticker out of the shelf entirely and pinning it to the bookcase corner.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Start with normal flow<small>default</small></div><div><b>2</b> Need 1D row or column? Flexbox<small>navbars, toolbars</small></div><div><b>3</b> Need 2D rows &amp; columns? Grid<small>page &amp; card grids</small></div><div><b>4</b> Use <code>gap</code> instead of margins<small>clean spacing</small></div><div><b>5</b> Pin overlays with <code>position</code><small>badges, headers</small></div></div>
+    <figcaption>Do not fight normal flow unnecessarily. Use Flexbox when items flow in one direction, Grid when rows and columns must align together, and <code>position</code> only when something needs to shift, stick or float over other content.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every element starts in <b>normal flow</b>: blocks stack downward, inline elements flow sideways. Most layout work is simply picking the right container mode (<code>display: flex</code> or <code>display: grid</code>) instead of wrestling floats or negative margins.</p><p>The fastest way to pick between Flexbox and Grid: ask whether you care about <b>one axis</b> (a single row of nav links, or icon + text) or <b>two axes</b> (a card grid where row heights and column widths lock together).</p><p>For overlays and pinning, <code>position</code> moves elements relative to either their own spot, their nearest positioned ancestor, the viewport, or their scroll container.</p><h3>Step 1: Respect normal flow first</h3>
+      <p><b>What:</b> Let block elements stack vertically and wrap inline text naturally before adding layout code. <b>Why:</b> Normal flow is responsive by default — a paragraph already wraps smoothly from 1440 px down to 320 px without a single media query.</p>
+      
+  
+  
+  
+  <h3>Step 2: Use Flexbox for one direction</h3>
+      <p><b>What:</b> Set <code>display: flex</code>, choose <code>flex-direction</code> (<code>row</code> or <code>column</code>), space along the main axis with <code>justify-content</code>, align across with <code>align-items</code>, and add <code>flex-wrap: wrap</code> when items may drop to a second line. <b>Why:</b> Flexbox shines for navigation bars, button rows, form toolbars and card headers where each item sizes around its own content.</p>
+      
+  
+  
+  
+  <h3>Step 3: Use Grid for two dimensions</h3>
+      <p><b>What:</b> Set <code>display: grid</code> and define tracks with <code>grid-template-columns</code> (for example <code>repeat(auto-fit, minmax(240px, 1fr))</code>). <b>Why:</b> That single line produces a responsive card grid that adapts cleanly from 1 column on phones to 4+ columns on desktops — zero media queries needed.</p>
+      <figure class="card parts diagram"><div><code>repeat(auto-fit, ...)</code><b>Count</b><small>fits as many columns as possible</small></div><div><code>minmax(240px, 1fr)</code><b>Bounds</b><small>at least 240px, shares extra space</small></div></figure>
+  
+  <div class="block code"><div class="codebar"><span>CSS</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.cards</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="f">repeat</span>(auto-fit, <span class="f">minmax</span>(<span class="n">240px</span>, <span class="n">1fr</span>));
+  <span class="a">gap</span>: <span class="n">1rem</span>;
+}</code></pre></div>
+  
+  <h4>Flexbox vs Grid cheat sheet</h4><div class="scroll" tabindex="0" role="region" aria-label="Flexbox vs Grid cheat sheet"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Best choice</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Header links + right-aligned button</th><td>Flexbox</td><td>Single row; <code>margin-inline-start: auto</code> pushes the button</td></tr><tr><th scope="row">Responsive card gallery</th><td>Grid</td><td>Columns and rows align neatly across every screen width</td></tr><tr><th scope="row">App shell (header, sidebar, main, footer)</th><td>Grid</td><td>2D regions with <code>grid-template-areas</code></td></tr><tr><th scope="row">Icon next to label</th><td>Flexbox</td><td>Tiny 1D alignment (<code>align-items: center; gap: 0.5rem</code>)</td></tr><tr><th scope="row">Centring one dialog box</th><td>Grid</td><td><code>display: grid; place-items: center</code> in two lines</td></tr><tr><th scope="row">Tags wrapping loosely like text</th><td>Flexbox + <code>flex-wrap</code></td><td>Items keep their natural widths row by row</td></tr></tbody></table></div>
+  <p>They combine beautifully: use <b>Grid</b> for the outer card gallery, and <b>Flexbox</b> inside each card to align the title, body and bottom button.</p>
+  <p><b>Trade-off:</b> <code>auto-fit</code> collapses empty tracks so items stretch wide on sparse rows; <code>auto-fill</code> keeps empty track slots so cards stay consistent widths.</p><h3>Step 4: Space siblings with <code>gap</code></h3>
+      <p><b>What:</b> Add <code>gap: 1rem</code> (or <code>row-gap</code> / <code>column-gap</code>) on the flex or grid container instead of setting <code>margin-right</code> on children. <b>Why:</b> <code>gap</code> automatically avoids leftover trailing margin at edges and handles wrapped rows cleanly.</p>
+      
+  
+  
+  
+  <h3>Step 5: Centre anything in two lines</h3>
+      <p><b>What:</b> Use <code>display: grid; place-items: center;</code> (or <code>display: flex; justify-content: center; align-items: center;</code>). <b>Why:</b> Works identically whether the child has a known fixed height or grows dynamically with text.</p>
+      
+  
+  
+  
+  <h3>Step 6: Pick the exact <code>position</code> value</h3>
+      <p><b>What:</b> Use <code>relative</code> to nudge or create an anchor, <code>absolute</code> to remove from flow and pin to the nearest positioned ancestor, <code>fixed</code> to pin to the viewport, and <code>sticky</code> to scroll normally until reaching a threshold inside its parent. <b>Why:</b> Knowing <em>what each value anchors to</em> eliminates almost all positioning bugs.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>static</b><br><strong>Default</strong><small>Follows normal flow; ignores <code>top</code>/<code>left</code>/<code>z-index</code>.</small></div><div><b>relative</b><br><strong>Keeps space</strong><small>Shifts visually from its own spot; anchors <code>absolute</code> children.</small></div><div><b>absolute</b><br><strong>Removed</strong><small>Pins to nearest non-<code>static</code> ancestor (or initial containing block).</small></div><div><b>fixed</b><br><strong>Viewport</strong><small>Stays pinned on screen (unless an ancestor sets <code>transform</code>/<code>filter</code>).</small></div><div><b>sticky</b><br><strong>Hybrid</strong><small>Scrolls normally, then sticks at <code>top</code> inside its parent.</small></div></div><figcaption>The classic trap: <code>position: sticky</code> stops working if an ancestor sets <code>overflow: hidden</code> — use <code>overflow: clip</code> instead.</figcaption></figure>
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>In DevTools Elements, click the small <code>flex</code> or <code>grid</code> badge right beside an element in the DOM tree.</p>
+  
+  <p>The browser draws live axis arrows, track numbers and gap hatching directly over the page.</p></div>
+  <h3>Step 7: Fix overflowing flex and grid children</h3>
+      <p><b>What:</b> Add <code>min-width: 0</code> (or <code>min-height: 0</code> in columns) on a flex/grid child containing long text, code blocks or scrollable tables. <b>Why:</b> By default, flex and grid items refuse to shrink below their intrinsic content size (<code>min-width: auto</code>), causing long words to blow right out of the container.</p>
+      
+  
+  
+  
+  <h4>Classic layout bugs and fast fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Classic layout bugs and fast fixes"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Long URL stretches flex/grid column off screen</th><td>Add <code>min-width: 0</code> on the flex/grid child (plus <code>overflow-wrap: anywhere</code> if needed)</td></tr><tr><th scope="row"><code>position: sticky</code> refuses to stick</th><td>Ensure <code>top: 0</code> is set, and remove <code>overflow: hidden</code> on ancestors</td></tr><tr><th scope="row"><code>position: fixed</code> scrolls inside a modal</th><td>Check whether an ancestor has <code>transform</code>, <code>filter</code> or <code>backdrop-filter</code></td></tr><tr><th scope="row">Card bottom buttons don't line up</th><td>Make card <code>display: flex; flex-direction: column</code> and give button <code>margin-block-start: auto</code></td></tr><tr><th scope="row">Button text disappears when text is translated</th><td>Replace fixed <code>height</code> with <code>min-height</code> and padding</td></tr></tbody></table></div>
+  <p><code>min-width: 0</code> solves a huge percentage of real-world Flexbox and Grid overflow tickets.</p><h3>Step 8: Keep DOM order matching visual order</h3>
+      <p><b>What:</b> Avoid reordering content drastically with <code>order</code>, <code>row-reverse</code> or arbitrary grid placement unless it truly matches reading flow, and prefer logical properties like <code>margin-inline</code> / <code>padding-block</code>. <b>Why:</b> Keyboard <code>Tab</code> and screen readers follow DOM order — mismatched visual order makes focus jump unpredictably. Logical properties make right-to-left (<code>dir=&quot;rtl&quot;</code>) support almost free.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Fixed heights look neat in mockups with 4 English words, but break immediately with German translations, mobile wrapping or 200% browser zoom.</p><div class="card"><p><b>What this gives you:</b> Modern Flexbox, Grid and <code>gap</code> replace fragile floats, negative margins and fixed-height hacks with fluid, content-driven layouts that survive resizing and translation.</p><p><b>What it does not:</b> Visual placement tools like <code>order</code> do not change the keyboard Tab order or screen-reader order.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Intrinsic, content-driven layouts</h3><p>Design layouts to be <b>content-driven and container-aware</b>: avoid brittle fixed heights and pixel breakpoints where <code>minmax()</code>, <code>flex-wrap</code>, <code>clamp()</code> and container queries naturally adapt across viewports and languages.</p><h3>How teams keep layouts resilient</h3><ul><li><b>Adopt logical properties by default.</b> Enforce <code>margin-inline</code> / <code>inset-inline</code> via Stylelint if your product may ever ship RTL languages.</li><li><b>Use Grid for shells, Flex for rows.</b> Combine both instead of forcing nested flex-percentage grids or fighting negative margins.</li><li><b>Check DevTools Flex/Grid overlays.</b> Toggle visual grid lines in Elements before debugging widths by guessing.</li></ul><h3>Survive translation and extreme data</h3><p>Always test real edge cases early: 2× longer translated strings, zero-item empty states, 1-item sparse grids, long unbroken emails/URLs, and right-to-left (<code>dir=&quot;rtl&quot;</code>) via logical properties (<code>margin-inline</code>, <code>padding-block</code>, <code>inset-inline-start</code>).</p><h3>Protect DOM vs visual order</h3><p>Watch keyboard and reading order when using CSS to rearrange visual layout. Changing <code>order</code> or <code>grid-area</code> visually creates a confusing experience where Tab jumps across the screen.</p><h3>Containing-block side effects</h3><p>Be careful with <code>overflow: hidden</code> and <code>transform</code> in design-system shells: they quietly break <code>position: sticky</code> and re-anchor <code>position: fixed</code> popovers and tooltips.</p>
+  <h4>Layout failures across devices</h4><div class="scroll" tabindex="0" role="region" aria-label="Layout failures across devices"><table>
+  <thead><tr><th scope="col">Failure</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Horizontal scrollbar on mobile</th><td>Flex/grid child kept <code>min-width: auto</code> or fixed <code>px</code> width</td><td>Add <code>min-width: 0</code> + fluid widths</td></tr><tr><th scope="row">Sticky header ignores scroll</th><td>Parent has <code>overflow: hidden</code> / <code>auto</code></td><td>Use <code>overflow: clip</code> or move sticky element up</td></tr><tr><th scope="row">Fixed modal misaligned</th><td>Ancestor has <code>transform</code>/<code>filter</code> creating a new containing block</td><td>Render overlay in a portal / top layer (<code>&lt;dialog&gt;</code>)</td></tr><tr><th scope="row">Tab jumps backwards visually</th><td>CSS <code>order</code> rearranged controls away from HTML order</td><td>Reorder the HTML itself</td></tr><tr><th scope="row">Translated button clips text</th><td>Fixed <code>height: 36px</code></td><td>Use <code>min-height</code> + <code>padding-block</code></td></tr><tr><th scope="row">Uneven right margin on wrapped row</th><td>Margins used instead of <code>gap</code></td><td>Use <code>gap</code> on the container</td></tr></tbody></table></div>
+  <p>Always test narrow viewports (320–390 px), long strings and zoomed text before calling a layout finished.</p>
+  
+  <h3>Responsive without endless breakpoints</h3><ul><li><b><code>clamp()</code> for fluid sizing.</b> Write <code>padding-inline: clamp(1rem, 4vw, 3rem)</code> to scale smoothly between min and max.</li><li><b><code>minmax()</code> + <code>auto-fit</code>.</b> Let grids reflow automatically based on actual room instead of hard-coding desktop/tablet/mobile breakpoints.</li></ul><h3>Overlay containment safety</h3><ul><li><b>Prefer native <code>&lt;dialog&gt;</code> / Popover API.</b> They render in the browser's top layer, immune to ancestor <code>overflow: hidden</code> and <code>z-index</code> traps.</li></ul>
+  <h3>What to measure</h3><ul><li><b>No horizontal overflow:</b> <code>document.documentElement.scrollWidth &lt;= innerWidth</code> at 320 px.</li><li><b>Keyboard order:</b> press <code>Tab</code> and verify focus flows logically top-to-bottom, start-to-end.</li><li><b>Stress test:</b> swap in 2× text length and 1 unbreakable 60-character word.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="s">'Horizontal overflow?'</span>, document.documentElement.scrollWidth &gt; window.innerWidth);</code></pre></div><p><b>You should see:</b> <code>false</code> on a clean layout. If <code>true</code> at 320 px, widen DevTools and check which element overflows the viewport.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers pick the simplest layout primitive that matches the problem (normal flow → Flexbox → Grid), anticipate <code>min-width: 0</code>, <code>sticky</code> and <code>fixed</code> containing-block traps, write RTL-ready logical properties, and test extreme content instead of only happy-path mockups.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout" target="_blank" rel="noopener noreferrer">MDN: CSS layout overview</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Relationship_of_grid_layout_with_other_layout_methods" target="_blank" rel="noopener noreferrer">MDN: Relationship of grid layout to other layout methods</a></li><li><a href="https://web.dev/learn/css/layout" target="_blank" rel="noopener noreferrer">web.dev: Learn CSS Layout</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>First inspect the combined storefront layout, then look at two small tricks you will use almost every week.</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 3: sticky header + responsive card grid</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.header</span> {
+  <span class="a">position</span>: sticky;
+  <span class="a">inset-block-start</span>: <span class="n">0</span>;
+  <span class="a">display</span>: flex;
+  <span class="a">align-items</span>: center;
+  <span class="a">justify-content</span>: space-between;
+  <span class="a">gap</span>: <span class="n">1rem</span>;
+  <span class="a">padding-inline</span>: <span class="n">1rem</span>;
+}
+
+<span class="t">.grid</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">grid-template-columns</span>: <span class="f">repeat</span>(auto-fit, <span class="f">minmax</span>(<span class="n">240px</span>, <span class="n">1fr</span>));
+  <span class="a">gap</span>: <span class="n">1rem</span>;
+}
+
+<span class="t">.card</span> {
+  <span class="a">display</span>: flex;
+  <span class="a">flex-direction</span>: column;
+  <span class="a">min-width</span>: <span class="n">0</span>; <span class="c">/* lets long text shrink/wrap safely */</span>
+}
+
+<span class="t">.card</span> <span class="t">.cta</span> {
+  <span class="a">margin-block-start</span>: auto; <span class="c">/* aligns buttons along bottom edge */</span>
+}</code></pre></div>
+    
+    <div class="notes"><p><code>.header</code> combines <code>position: sticky</code> (logical <code>inset-block-start: 0</code>) with 1D Flexbox to align items across one row.</p><p><code>.grid</code> uses 2D Grid with <code>repeat(auto-fit, minmax(240px, 1fr))</code> and <code>gap</code> for zero-media-query responsiveness.</p><p><code>.card</code> mixes Flexbox inside a Grid cell — and sets <code>min-width: 0</code> so long words never burst the column.</p><p><code>.card .cta</code> uses <code>margin-block-start: auto</code> to push every card's button neatly to the bottom edge.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">2 of 3: centre anything in two lines</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.center-box</span> {
+  <span class="a">display</span>: grid;
+  <span class="a">place-items</span>: center;
+  <span class="a">min-height</span>: <span class="n">200px</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>place-items: center</code> is shorthand for <code>align-items: center; justify-items: center;</code>.</p><p>Works for text, icons, modals and empty states without needing fixed child widths.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">3 of 3: prevent sticky breakage without losing clipping</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.shell</span> {
+  <span class="a">overflow-x</span>: clip; <span class="c">/* prevents horizontal scroll WITHOUT breaking sticky */</span>
+}</code></pre></div>
+    
+    <div class="notes"><p>Unlike <code>overflow: hidden</code>, <code>overflow: clip</code> does not create a scroll container, so <code>position: sticky</code> keeps working on descendants.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/css-layout">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    <div class="card"><h3>auto-fit column count estimator</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo1"><p class="static-note"><a href="../../index.html#/guide/css-layout">Open the interactive view</a> to try this demo.</p></div><p class="muted">Slide the container width and minimum card width to see how many columns <code>repeat(auto-fit, minmax(min, 1fr))</code> creates automatically.</p></div>
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why did my flex row overflow?</h4><p><b>Task:</b> A <code>&lt;main&gt;</code> flex child holds a wide <code>&lt;code&gt;</code> block and forces a horizontal scrollbar on mobile. What one declaration fixes <code>&lt;main&gt;</code>?</p>
+      <details><summary>Show a hint</summary><p>Remember the default <code>min-width</code> on flex items.</p></details><details><summary>Show the answer</summary><p><code>min-width: 0</code> on <code>&lt;main&gt;</code> allows it to shrink below the intrinsic width of the code block.</p></details></div><div class="exercise"><h4>Exercise 2: Pin a discount badge cleanly</h4><p><b>Task:</b> You put <code>position: absolute; top: 8px; right: 8px;</code> on a badge inside <code>.card</code>, but it jumps to the top corner of the browser window. Why?</p>
+      <details><summary>Show a hint</summary><p>Check what an <code>absolute</code> element anchors to.</p></details><details><summary>Show the answer</summary><p><code>.card</code> is <code>position: static</code> by default. Add <code>position: relative</code> to <code>.card</code> so it becomes the containing block.</p></details></div><div class="exercise"><h4>Exercise 3: Make a 1-line responsive gallery</h4><p><b>Task:</b> Write the <code>display</code> and <code>grid-template-columns</code> rule for cards that are at least <code>220px</code> wide and share extra space evenly.</p>
+      <details><summary>Show a hint</summary><p>Use <code>repeat()</code>, <code>auto-fit</code> and <code>minmax()</code>.</p></details><details><summary>Show the answer</summary><p><code>display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;</code></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Grid completely replaces Flexbox.</p><p><b>Reality:</b> Grid excels at 2D layouts; Flexbox is simpler and cleaner for 1D rows, columns and content-sized wrapping.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>position: relative</code> moves an element out of normal flow.</p><p><b>Reality:</b> It shifts the element visually while <em>keeping</em> its original space reserved in flow.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>position: fixed</code> always sticks to the browser viewport.</p><p><b>Reality:</b> If an ancestor sets <code>transform</code>, <code>filter</code> or <code>backdrop-filter</code>, <code>fixed</code> anchors to that ancestor instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>position: sticky</code> only needs <code>position: sticky</code>.</p><p><b>Reality:</b> It also needs an offset like <code>top: 0</code> (and no ancestor clipping it with <code>overflow: hidden</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>justify-content</code> always centres horizontally.</p><p><b>Reality:</b> It acts along the <em>main axis</em> — in <code>flex-direction: column</code>, <code>justify-content</code> controls vertical alignment.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using CSS <code>order</code> rearranges the page for everyone.</p><p><b>Reality:</b> It moves pixels visually only; Tab key navigation and screen readers still follow the HTML DOM order.</p></div><h3>Mistakes to avoid</h3><ul><li>Setting fixed <code>height</code> on cards or buttons containing dynamic or translated text.</li><li>Using margins between siblings instead of <code>gap</code>, creating extra space on edges.</li><li>Forgetting <code>min-width: 0</code> on flex/grid children holding long strings or tables.</li><li>Reordering interactive elements with <code>order</code> instead of fixing the HTML order.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>In normal flow, block elements stack vertically and inline elements run along a line. I choose Flexbox for one-dimensional rows or columns — where justify-content acts on the main axis and align-items on the cross axis — and CSS Grid for two-dimensional layouts combining rows and columns, using gap for spacing. For positioning, relative keeps its space and anchors absolute children, fixed pins to the viewport, and sticky scrolls until a threshold inside its parent.</p><p>I let content and containers drive sizes using minmax, auto-fit and min-height rather than fragile fixed heights. I watch classic traps like missing min-width: 0 on flex or grid children, overflow: hidden breaking sticky, and DOM order drifting from visual order for keyboard users, and I prefer logical properties like margin-inline so RTL support comes naturally.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you remember <code>justify-content</code> vs <code>align-items</code>?</summary><p><code>justify-content</code> moves items along the <b>main axis</b> (<code>flex-direction</code>). <code>align-items</code> moves them across the <b>cross axis</b>.</p></details><details><summary>Why does <code>overflow: hidden</code> break <code>position: sticky</code>?</summary><p>It turns that ancestor into a scroll container, trapping the sticky element inside it. Use <code>overflow: clip</code> when you only want visual clipping.</p></details><details><summary>Difference between <code>auto-fit</code> and <code>auto-fill</code>?</summary><p><code>auto-fit</code> collapses empty tracks so existing cards stretch to fill the row; <code>auto-fill</code> preserves empty slots so card sizes stay uniform.</p></details><details><summary>Why prefer <code>margin-inline</code> over <code>margin-left</code>/<code>margin-right</code>?</summary><p>Logical properties adapt automatically to right-to-left (<code>dir=&quot;rtl&quot;</code>) and vertical writing modes with no second stylesheet.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Flexbox or Grid for a row of nav links with a right-aligned button?</summary><h4>Answer</h4><p>Flexbox — it is a single one-dimensional row.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does a flex item sometimes refuse to shrink smaller than a long word?</summary><h4>Answer</h4><p>Because flex and grid items default to <code>min-width: auto</code>; setting <code>min-width: 0</code> lets them shrink.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>position: absolute</code> position itself against?</summary><h4>Answer</h4><p>Its nearest ancestor whose <code>position</code> is anything other than <code>static</code> (or the initial containing block if none exists).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you centre a single child both ways in two lines of CSS?</summary><h4>Answer</h4><p><code>display: grid; place-items: center;</code></p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which CSS property adds clean space strictly <em>between</em> flex or grid items?</summary><h4>Answer</h4><p><code>gap</code> (or <code>row-gap</code> / <code>column-gap</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens if you reorder form fields using CSS <code>order</code>?</summary><h4>Answer</h4><p>Visual order changes, but Tab focus and screen readers still follow the original HTML DOM order.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Normal flow stacks blocks and flows inline text — start there before adding layout modes.</li><li>Flexbox for 1D (row <em>or</em> column), Grid for 2D (rows <em>and</em> columns), <code>gap</code> for spacing.</li><li><code>relative</code> keeps space &amp; anchors <code>absolute</code>; <code>fixed</code> pins to viewport; <code>sticky</code> scrolls then sticks.</li><li>Use <code>min-width: 0</code> to fix flex/grid overflow and keep DOM order aligned with visual order.</li><li>Prefer <code>min-height</code> over fixed <code>height</code> so translations and zoomed text never clip.</li><li>Use logical properties (<code>margin-inline</code>, <code>inset-block-start</code>) for free RTL readiness.</li></ul><p><b>The one rule to remember:</b> Let normal flow do the work; pick Flexbox for one axis, Grid for two, and <code>position</code> only when something must shift, stick or float.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/css-basics.html">CSS basics: selectors, the cascade, units and colour</a> <span class="tag Easy">Easy</span></li><li><a href="../styling/container-queries.html">Media queries or container queries?</a> <span class="tag Medium">Medium</span></li><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/css-layout">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/css-basics.html"><small>Previous</small>CSS basics: selectors, the cascade, units and colour</a><a class="next" href="../web/js-basics.html"><small>Next</small>JavaScript basics: values, variables, conditions, loops and functions</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

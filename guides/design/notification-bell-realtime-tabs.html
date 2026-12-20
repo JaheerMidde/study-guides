@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design a notification bell: unread count, live updates and multiple tabs · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/notification-bell-realtime-tabs">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">notification-bell-realtime-tabs</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">notification-bell-realtime-tabs</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/realtime">realtime</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>Design a notification bell: unread count, live updates and multiple tabs</h1>
+  <p class="lede">You will be able to design a production <b>notification bell</b> — <b>badge count vs paginated list, SSE vs polling, cross-tab leader election (<code>Web Locks</code> + <code>BroadcastChannel</code>) so 10 tabs open 1 connection, idempotent <code>markRead</code> (watermarks), reconnect gap replay, and screen-reader-safe announcements</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design a <b>notification bell</b> with a live unread badge, dropdown list, and <em>'Mark all as read'</em>.</li><li>A user has <b>10 browser tabs open</b> — how do you avoid opening <b>10 SSE/WebSocket connections</b>?</li><li>How do you handle <b>reconnects</b>, <b>missed notifications</b>, and <b>mark-as-read race conditions</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Classic frontend system-design gem. Interviewers specifically love hearing <b>10 open tabs = 1 socket (<code>BroadcastChannel</code> / <code>SharedWorker</code>)</b>, <b>mark-all-read watermark (<code>lastSeenAt</code> / <code>seq</code>)</b> instead of sending 500 IDs, <b>capping badges (<code>99+</code>)</b>, <b>polite a11y announcements</b>, and <b>syncing read state across tabs instantly</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Badge count (<code>99+</code>)</dt><dd>Lightweight unread integer fetched cheaply (don't download the full list until the user <b>clicks the bell</b>).</dd></div><div><dt>Leader election</dt><dd>Using <b><code>Web Locks API</code></b> (or <code>SharedWorker</code>) so <b>only 1 open tab</b> maintains the SSE/WS connection.</dd></div><div><dt><code>BroadcastChannel</code></dt><dd>Fast same-origin pub/sub letting the leader tab push new alerts &amp; read-state updates to <b>all sibling tabs</b>.</dd></div><div><dt>Watermark (<code>readThroughSeq</code>)</dt><dd>Marking <em>everything up to ID/time <code>X</code></em> as read — avoids accidentally clearing brand-new alerts that arrived mid-click.</dd></div><div><dt><code>Last-Event-ID</code> replay</dt><dd>SSE auto-sends its last received event ID on reconnect so the server replays only the missed gap.</dd></div><div><dt>Deduplication (<code>Set</code> of IDs)</dt><dd>Ignoring duplicate delivered events (<code>at-least-once</code> delivery) so badge count never jumps <code>+2</code> for one alert.</dd></div><div><dt>Lazy list loading</dt><dd>Fetching the dropdown list (<code>GET /notifications?limit=20&amp;cursor=...</code>) <b>only on first open</b> (or prefetch on hover).</dd></div><div><dt>Optimistic <code>markRead</code></dt><dd>Decrementing badge instantly, sending idempotent <code>PATCH</code>, rolling back if server fails (syncing across tabs).</dd></div><div><dt><code>aria-live</code> restraint</dt><dd>Announcing calmly (<code>'1 new notification'</code>) — <b>never spamming</b> screen readers during bursts of 20 alerts.</dd></div><div><dt>Focus management</dt><dd>Bell dropdown closes on <code>Escape</code>, restores focus to the bell button, supports arrow-key list navigation.</dd></div><div><dt>Reconcile on <code>visibilitychange</code></dt><dd>When a hidden tab wakes up (or reconnects), refetch the authoritative <b><code>unreadCount</code></b> once to fix any drift.</dd></div><div><dt>Badge accuracy vs cap</dt><dd>Exact server count behind the scenes; display capped <b><code>99+</code></b> so CSS header never breaks or wraps.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: One receptionist answering the building phone and calling the other desks</h4><p>Ten coworkers don't need ten separate phone lines ringing at once.</p>
+    <ul><li><b>Leader tab (<code>Web Locks</code>)</b> The <b>one receptionist</b> holding the live SSE line — if they leave (tab closes), another desk automatically takes over.</li><li><b><code>BroadcastChannel</code></b> The <b>intercom</b> telling all 9 other tabs <em>'New alert #42'</em> or <em>'Badge is now 0'</em> instantly.</li><li><b>Watermark (<code>readThroughSeq</code>)</b> Signing off <em>'Everything up to #42 read'</em> so <b>letter #43</b> arriving at that second stays <b>unread</b>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Initial mount:</b> fetch cheap <b><code>unreadCount</code></b> only (<code>GET /notifications/summary</code>) — don't fetch full list yet.<small>Leader tab (<code>1</code> SSE)</small></div><div><b>2</b> <b>Cross-tab socket:</b> <b><code>Web Locks</code></b> elects <b>1 leader tab</b> → opens <b>1 SSE</b> (<code>Last-Event-ID</code>) → fans out via <b><code>BroadcastChannel</code></b>.<small><code>BroadcastChannel</code></small></div><div><b>3</b> <b>Click bell:</b> lazy-load page 1 (<code>cursor</code> pagination) + mark optimistic read (<b>sync to all tabs</b>)<small><code>readThroughSeq</code> mark</small></div><div><b>4</b> <b>Mark all read:</b> send <b><code>readThroughSeq</code> watermark</b> (NOT a blind global <code>UPDATE ... SET read=true</code>!)<small>Dedupe by <code>id</code></small></div><div><b>5</b> <b>Drift safety:</b> dedupe by <code>eventId</code>, refetch <code>unreadCount</code> on reconnect &amp; <code>focus</code>, cap UI at <b><code>99+</code></b>.<small>Lazy dropdown</small></div></div>
+    <figcaption>Keep <b>1 live connection per browser</b>, <b>fetch counts cheaply</b>, <b>dedupe every event</b>, use a <b>watermark for Mark-All-Read</b>, and <b>sync read actions across all open tabs</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Separate the <b>bell badge</b> from the <b>dropdown list</b> right away: on page load fetch <em>only</em> the tiny <b><code>unreadCount</code></b> (and lazy-load the paginated list on click/hover). For real-time pushes, <b>SSE</b> (over HTTP/2) is usually ideal because notification delivery is strictly <b>one-way</b> (<code>server → client</code>) and gives free auto-reconnect + <b><code>Last-Event-ID</code></b> gap replay. Pair it with <b>deduping by notification <code>id</code></b> because real-time systems are almost always <em>at-least-once</em>.</p><p>The signature scaling problem is <b>multiple open tabs</b>: 1 user with 10 tabs shouldn't open 10 sockets. Elect <b>1 leader tab</b> via the <b><code>navigator.locks</code> (Web Locks API)</b> (if the leader tab closes, Chrome/Safari/Firefox automatically release the lock and another tab immediately becomes the new leader). That leader pushes incoming alerts — and every tab broadcasts <code>READ</code> / <code>MARK_ALL_READ</code> events — over <b><code>BroadcastChannel</code></b>, so clicking <em>Mark read</em> in Tab 1 clears the red dot across <b>all 10 tabs instantaneously</b>.</p><p>Watch the subtle <b><code>Mark all as read</code> race</b>: if you send a naive <code>POST /read-all</code> with no timestamp/sequence, alert <b>#101</b> arriving at that exact millisecond gets wiped out unseen. Send a <b>watermark</b> (<code>{ readThroughSeq: 100 }</code> or <code>readThroughCreatedAt</code>), decrement optimistically, and resync authoritative <code>unreadCount</code> on reconnect / <code>online</code>!</p><h3>Step 1: Fetch <b>count eagerly</b>, dropdown list <b>lazily</b></h3>
+      <p><b>What:</b> Load <code>unreadCount</code> on shell mount; fetch <code>GET /notifications?limit=20&amp;cursor=...</code> only when user opens/hovers the bell. <b>Why:</b> Every page visit stays lightweight even for users who rarely open the dropdown.</p>
+      
+  
+  
+  
+  <h3>Step 2: Use <b>SSE (over HTTP/2)</b> for one-way live updates</h3>
+      <p><b>What:</b> Handle <code>Last-Event-ID</code> gap replay on reconnect, falling back to <code>30–60s</code> polling if SSE is blocked. <b>Why:</b> Avoids WebSocket overhead for a strictly server-to-client feature.</p>
+      
+  
+  
+  
+  <h3>Step 3: Share <b>1 connection across all tabs</b> (Leader Election)</h3>
+      <p><b>What:</b> Use <code>navigator.locks.request('notif-leader', ...)</code> so only 1 tab opens SSE; relay events &amp; read actions via <b><code>BroadcastChannel</code></b>. <b>Why:</b> Cuts server open-connection load by <b>5–10×</b> automatically and fails over seamlessly when the leader closes.</p>
+      
+  
+  
+  
+  <h4>Cross-tab coordination options compared</h4><div class="scroll" tabindex="0" role="region" aria-label="Cross-tab coordination options compared"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Connections per 10 tabs</th><th scope="col">Automatic failover?</th><th scope="col">Browser support</th></tr></thead>
+  <tbody><tr><th scope="row">No coordination</th><td><b>10</b> (wasteful)</td><td>N/A</td><td>All</td></tr><tr><th scope="row"><b>Web Locks + <code>BroadcastChannel</code></b></th><td><b>1</b>.</td><td><b>Yes</b> (lock auto-releases on close)</td><td>All modern evergreen</td></tr><tr><th scope="row"><code>SharedWorker</code></th><td><b>1</b>.</td><td>Yes (lives while any tab open)</td><td>Good (caveats on older mobile)</td></tr><tr><th scope="row"><code>localStorage</code> lease timer</th><td>1 (racy)</td><td>Manual TTL timeout</td><td>All (legacy fallback)</td></tr></tbody></table></div>
+  <p><b><code>Web Locks</code> + <code>BroadcastChannel</code></b> is the cleanest modern default because the browser itself handles crash/close release.</p><h3>Step 4: Dedupe events by <code>id</code> &amp; derive badge cleanly</h3>
+      <p><b>What:</b> Ignore any pushed notification <code>id</code> already seen (prevents double <code>+1</code> on replay); <b>never</b> let <code>unreadCount</code> drop below <code>0</code>! <b>Why:</b> At-least-once delivery is normal — idempotent handling keeps badge numbers trustworthy.</p>
+      
+  
+  
+  
+  <h3>Step 5: Use a <b>watermark (<code>readThroughSeq</code>)</b> for <em>Mark all as read</em></h3>
+      <p><b>What:</b> Send the latest visible <code>seq</code>/<code>createdAt</code> (never blind <code>UPDATE all</code>); mark only <code>seq &lt;= watermark</code> read locally &amp; on server. <b>Why:</b> Prevents swallowing brand-new alerts that arrived in the same millisecond as the click.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Prove why <b>watermark <code>readThroughSeq</code></b> saves a brand-new alert arriving mid-click:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> items = [{ seq: <span class="n">10</span>, read: <span class="n">false</span> }, { seq: <span class="n">11</span>, read: <span class="n">false</span> }, { seq: <span class="n">12</span>, read: <span class="n">false</span> }];
+<span class="k">const</span> markAllUpTo = (list, watermark) =&gt; list.<span class="f">map</span>(n =&gt; n.seq &lt;= watermark ? { ...n, read: <span class="n">true</span> } : n);
+<span class="c">// User clicked 'Mark all' when latest seen was 11; alert 12 arrived mid-request!</span>
+<span class="k">const</span> after = <span class="f">markAllUpTo</span>(items, <span class="n">11</span>);
+console.<span class="f">log</span>(<span class="s">'unread left:'</span>, after.<span class="f">filter</span>(n =&gt; !n.read).<span class="f">map</span>(n =&gt; n.seq));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">unread left: [ 12 ]</pre><p>Alert <b><code>12</code></b> stayed <b>unread</b> — a blind <code>markAllRead()</code> would have erased it before the user ever saw it.</p></div>
+  <p><b>Trade-off:</b> Server only needs a single integer comparison (<code>WHERE seq &lt;= $1 AND user_id = $2</code>) — fast &amp; atomic.</p><h3>Step 6: Nail <b>dropdown UX, <code>99+</code> cap, &amp; screen-reader safety</b></h3>
+      <p><b>What:</b> Cap visual badge at <code>99+</code>, close on <code>Escape</code> restoring focus to bell button, throttle <code>aria-live='polite'</code> announcements, and refetch count on <code>online</code> / long background wake. <b>Why:</b> Clean, calm, accessible UX even during high-volume alert bursts.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> 10× fewer server sockets, instant cross-tab badge sync, zero swallowed alerts on Mark-All-Read, and calm accessible UX.</p><p><b>What it does not:</b> Don't store a giant notification history in <code>localStorage</code> — keep only lightweight badge count + in-memory page cache.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3><code>navigator.locks</code> leader election + <code>BroadcastChannel</code> fan-out</h3><p><b><code>Web Locks</code> beats <code>localStorage</code> heartbeats:</b> if a leader tab crashes or gets force-killed by the OS, a <code>localStorage</code> lock lingers until TTL expires (causing a dead gap); <b><code>navigator.locks</code></b> releases instantaneously.</p><h3>Watermark <code>readThroughSeq</code> vs naive <code>POST /read-all</code></h3><p><b>Don't count purely with <code>count++</code> forever:</b> client increments drift after missed frames or concurrent mobile reads — <b>reconcile authoritative <code>unreadCount</code></b> from the server whenever a socket reconnects or the tab wakes from long sleep.</p><h3>Bell design quick checklist</h3><ul><li><b>1 socket per browser.</b> <b><code>Web Locks</code> + <code>BroadcastChannel</code></b> (auto-failover when tab closes).</li><li><b>Watermark read-all.</b> Send <b><code>readThroughSeq</code></b> so mid-click alerts stay unread.</li><li><b>Lazy + capped + synced.</b> Fetch list on open, cap badge at <b><code>99+</code></b>, sync reads across tabs.</li></ul><h3>Badge drift reconciliation on reconnect &amp; mobile wake</h3><p><b>Throttle notification toasts / <code>aria-live</code> bursts:</b> if 30 CI builds fail at once, collapse into <em>'30 new notifications'</em> instead of rendering 30 stacked toasts and drowning screen readers.</p><h3>Accessible notification bell: <code>99+</code>, <code>Escape</code>, burst throttling</h3><p><b>Deep links:</b> clicking an unread notification should mark it read (optimistic + <code>keepalive</code> if navigating away) <em>before</em> routing to the target item.</p>
+  <h4>Notification bell system layers</h4><div class="scroll" tabindex="0" role="region" aria-label="Notification bell system layers"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Choice</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Transport</th><td>SSE (<code>Last-Event-ID</code>) + HTTP/2</td><td>1-way push with auto-replay</td></tr><tr><th scope="row">Multi-tab scale</th><td><code>Web Locks</code> leader + <code>BroadcastChannel</code></td><td>10 tabs → <b>1 socket</b> + instant read sync</td></tr><tr><th scope="row">Read-all race</th><td><b><code>readThroughSeq</code> watermark</b></td><td>Never swallows arriving alerts</td></tr><tr><th scope="row">Duplicate push</th><td>Seen <code>Set</code> + server count reconcile</td><td>No double <code>+2</code> badge glitches</td></tr><tr><th scope="row">Accessibility</th><td>Calm <code>aria-live</code>, <code>Escape</code>, focus return</td><td>Usable during bursts</td></tr></tbody></table></div>
+  <p>Keep <code>markRead</code> on notification click <b><code>keepalive: true</code></b> so navigation never cancels it.</p>
+  
+  <h3>Non-obvious multi-device case</h3><ul><li><b>User reads on iOS while web tab sits open.</b> On <code>visibilitychange</code> (tab regained focus after &gt;60s) or SSE <code>read</code> event, <b>refetch <code>unreadCount</code></b> so web dot clears cleanly.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> open SSE connections per user ratio (target <b><code>~1.0</code></b>), badge drift vs server count, mark-read failure rate, and time-to-delivery p95.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> formatBadge = n =&gt; (n &lt;= <span class="n">0</span> ? <span class="s">''</span> : n &gt; <span class="n">99</span> ? <span class="s">'99+'</span> : <span class="f">String</span>(n));
+<span class="c">// And broadcast read state: ch.postMessage({ type: 'READ', id });</span></code></pre></div><p><b>You should see:</b> Clean <code>99+</code> cap prevents navbar wrapping; <code>BroadcastChannel</code> clears sibling tabs immediately!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers cut sockets with <b><code>Web Locks</code> leader election + <code>BroadcastChannel</code></b>, protect <em>Mark all read</em> with a <b><code>readThroughSeq</code> watermark</b>, dedupe at-least-once pushes, reconcile badge drift on reconnect/focus, cap UI at <b><code>99+</code></b>, and keep <code>aria-live</code> calm during bursts.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API" target="_blank" rel="noopener noreferrer">MDN: Web Locks API (<code>navigator.locks</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API" target="_blank" rel="noopener noreferrer">MDN: Broadcast Channel API</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events" target="_blank" rel="noopener noreferrer">MDN: Server-Sent Events (<code>EventSource</code>)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Sketch of the <code>Web Locks</code> leader election hook so 10 tabs share <b>1</b> SSE stream:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Deduplicating bell state reducer with 99+ cap</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Pure badge/dedupe + watermark notification reducer (shared across tabs!)</span>
+<span class="k">function</span> <span class="f">createNotifState</span>() {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">let</span> unread = <span class="n">0</span>;
+
+  <span class="k">return</span> {
+    <span class="f">onPush</span>(n) {
+      <span class="k">if</span> (seen.<span class="f">has</span>(n.id)) <span class="k">return</span> <span class="n">false</span>; <span class="c">// ignore duplicate delivery!</span>
+      seen.<span class="f">add</span>(n.id);
+      <span class="k">if</span> (!n.read) unread++;
+      <span class="k">return</span> <span class="n">true</span>;
+    },
+    <span class="f">onMarkRead</span>(wasUnread) {
+      <span class="k">if</span> (wasUnread) unread = Math.<span class="f">max</span>(<span class="n">0</span>, unread - <span class="n">1</span>);
+    },
+    <span class="f">onSyncCount</span>(serverCount) { unread = Math.<span class="f">max</span>(<span class="n">0</span>, serverCount); },
+    getBadge: () =&gt; (unread &lt;= <span class="n">0</span> ? <span class="s">&quot;&quot;</span> : unread &gt; <span class="n">99</span> ? <span class="s">&quot;99+&quot;</span> : <span class="f">String</span>(unread)),
+  };
+}
+
+<span class="k">const</span> bell = <span class="f">createNotifState</span>();
+bell.<span class="f">onPush</span>({ id: <span class="s">&quot;a&quot;</span>, read: <span class="n">false</span> });
+bell.<span class="f">onPush</span>({ id: <span class="s">&quot;a&quot;</span>, read: <span class="n">false</span> }); <span class="c">// duplicate ignored!</span>
+bell.<span class="f">onPush</span>({ id: <span class="s">&quot;b&quot;</span>, read: <span class="n">false</span> });
+console.<span class="f">log</span>(<span class="s">&quot;badge:&quot;</span>, bell.<span class="f">getBadge</span>());
+bell.<span class="f">onMarkRead</span>(<span class="n">true</span>);
+console.<span class="f">log</span>(<span class="s">&quot;after 1 read:&quot;</span>, bell.<span class="f">getBadge</span>());</code></pre></div>
+    
+    <div class="notes"><p><code>seen</code> deduplicates at-least-once pushes so replayed notification <code>a</code> never inflates the badge twice.</p><p><code>Math.max(0, unread - 1)</code> prevents impossible <b><code>-1</code></b> badges if two tabs mark the same alert read concurrently.</p><p><code>onSyncCount</code> reconciles drift whenever the socket reconnects or the tab wakes up.</p><p><code>getBadge()</code> caps the display at <b><code>99+</code></b> so header layout never shifts.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Leader election pattern (10 open tabs → 1 live SSE connection)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Only ONE tab runs the callback at a time; browser auto-releases on close/crash!</span>
+<span class="k">function</span> <span class="f">startLeader</span>(onBecomeLeader) {
+  <span class="k">if</span> (!navigator.locks) <span class="k">return</span> <span class="f">onBecomeLeader</span>(); <span class="c">// fallback</span>
+  navigator.locks.<span class="f">request</span>(<span class="s">'notif-sse-leader'</span>, () =&gt; <span class="k">new</span> <span class="f">Promise</span>(() =&gt; {
+    <span class="f">onBecomeLeader</span>(); <span class="c">// holds lock until this tab closes!</span>
+  }));
+}
+console.<span class="f">log</span>(<span class="s">'pattern ready:'</span>, <span class="k">typeof</span> startLeader);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>pattern ready: function</samp></pre>
+    <div class="notes"><p>The leader broadcasts incoming events to sibling tabs via <b><code>new BroadcastChannel('notifs')</code></b> — zero duplicate sockets.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/notification-bell-realtime-tabs">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why do you send <code>readThroughSeq: 100</code> instead of calling a blind <code>POST /notifications/mark-all-read</code>?</h4><p><b>Task:</b> What happens if notification <code>#101</code> arrives in the same millisecond?</p>
+      <details><summary>Show a hint</summary><p>Timing race.</p></details><details><summary>Show the answer</summary><p>Blind mark-all <b>swallows <code>#101</code> unseen</b>. A watermark (<code>WHERE seq &lt;= 100</code>) marks only what the user actually had up to that moment.</p></details></div><div class="exercise"><h4>Exercise 2: A user closes the leader tab holding the shared SSE stream. How do the remaining 5 tabs recover?</h4><p><b>Task:</b> What does <code>navigator.locks</code> do when a tab dies?</p>
+      <details><summary>Show a hint</summary><p>Automatic lock release.</p></details><details><summary>Show the answer</summary><p>The browser <b>immediately releases the Web Lock</b>, granting it to the next waiting tab, which opens SSE with the last known <b><code>Last-Event-ID</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: Two tabs mark notification <code>#5</code> as read simultaneously. What stops the badge from dropping by <code>-2</code>?</h4><p><b>Task:</b> Look at event handling.</p>
+      <details><summary>Show a hint</summary><p>Idempotency + server sync.</p></details><details><summary>Show the answer</summary><p>Track read state by <b><code>id</code></b> (not blind <code>unread--</code>!) + <code>Math.max(0, ...)</code> + reconcile authoritative <b><code>unreadCount</code></b> from server.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Open a separate WebSocket in every browser tab.</p><p><b>Reality:</b> False — 10 tabs = 10× server sockets. Use <b><code>Web Locks</code> + <code>BroadcastChannel</code></b> (1 connection).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Blind <code>POST /mark-all-read</code> is safe and atomic.</p><p><b>Reality:</b> False — swallows notifications arriving mid-click. Use a <b><code>readThroughSeq</code> watermark</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Realtime notifications are delivered strictly once.</p><p><b>Reality:</b> False — expect <b>at-least-once</b> delivery and <b>dedupe by <code>id</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Announce every incoming notification immediately via <code>aria-live='assertive'</code>.</p><p><b>Reality:</b> False — interrupts screen-reader users constantly. Use <b>polite, throttled</b> summaries.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Fetch the full notification list on every page load.</p><p><b>Reality:</b> False — fetch only the tiny <b><code>unreadCount</code></b> eagerly; lazy-load the dropdown on click/hover.</p></div><h3>Mistakes to avoid</h3><ul><li>No cross-tab socket sharing (massive wasted backend connections).</li><li>Using raw <code>unread++</code> / <code>unread--</code> with zero dedupe or server reconciliation.</li><li>Blind mark-all-read with no watermark.</li><li>Forgetting <code>Escape</code> close + focus return on the dropdown.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>I split the notification bell into a cheap eager unreadCount and a lazily loaded cursor-paginated dropdown list. Because notifications are one-way server push, I use SSE over HTTP/2 with Last-Event-ID gap replay and dedupe pushed events by id since delivery is at-least-once. To avoid opening ten connections when a user has ten tabs open, I elect a single leader tab using the Web Locks API — so failover is automatic when the leader closes — and relay both incoming alerts and read actions across tabs via BroadcastChannel. For Mark-All-Read I send a readThroughSeq watermark rather than a blind update so alerts arriving mid-click stay unread. I cap the badge at 99+, reconcile the authoritative count on reconnect or tab focus, throttle aria-live='polite' announcements during bursts, and make sure Escape closes the dropdown and returns focus to the bell.</p><p>When a user clicks a notification that navigates to another page, I send the mark-read request with keepalive: true so the browser doesn't cancel it during navigation.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why is <b>Web Locks</b> better than a <code>localStorage</code> heartbeat lock?</summary><p>If a tab crashes or closes, <b><code>navigator.locks</code> releases immediately</b> with no waiting for a stale TTL timeout.</p></details><details><summary>How do you prevent <b>badge drift</b> when a user reads alerts on mobile?</summary><p>Refetch authoritative <b><code>unreadCount</code></b> on SSE reconnect, <code>online</code>, or when the web tab returns to focus after sleeping.</p></details><details><summary>What if a burst of <b>30 notifications</b> hits at once?</summary><p>Collapse UI toasts &amp; <code>aria-live</code> into one calm summary (<em>'30 new notifications'</em>) instead of spamming 30 popups.</p></details><details><summary>Why keep <b><code>mark-read</code> on click <code>keepalive: true</code></b>?</summary><p>Clicking often navigates away — <code>keepalive: true</code> ensures the <code>PATCH</code> finishes even as the page unloads.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How do <b>10 open tabs</b> share just <b>1 SSE connection</b> cleanly?</summary><h4>Answer</h4><p><b><code>Web Locks</code> (<code>navigator.locks</code>)</b> leader election + <b><code>BroadcastChannel</code></b> fan-out.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What stops <em>Mark all as read</em> from hiding a brand-new alert arriving mid-click?</summary><h4>Answer</h4><p>A <b><code>readThroughSeq</code> / timestamp watermark</b>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Should you fetch the <b>full dropdown list</b> on initial page load?</summary><h4>Answer</h4><p><b>No</b> — fetch only the tiny <b><code>unreadCount</code></b>; lazy-load the list when opened/hovered.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why dedupe incoming realtime notifications by <b><code>id</code></b>?</summary><h4>Answer</h4><p>Delivery is <b>at-least-once</b> — replays can otherwise double-count the badge.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens to the Web Lock when the <b>leader tab closes</b>?</summary><h4>Answer</h4><p>The browser <b>automatically releases it</b> and another waiting tab takes over immediately.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What value should a badge display for <code>142</code> unread notifications?</summary><h4>Answer</h4><p><b><code>99+</code></b> (prevents breaking header layout while keeping exact count internally).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Lazy list, eager count</b> + <b><code>99+</code> badge cap</b> + calm throttled <code>aria-live='polite'</code>.</li><li><b>1 socket per browser:</b> <b><code>Web Locks</code></b> leader election + <b><code>BroadcastChannel</code></b> fan-out &amp; read sync.</li><li><b>Watermark <code>readThroughSeq</code></b> for <em>Mark all as read</em> — never swallows arriving alerts.</li><li><b>Resilience:</b> dedupe by <code>id</code>, <code>Last-Event-ID</code> replay, reconcile count on reconnect/wake.</li><li>Send click-to-read <code>PATCH</code> with <code>keepalive: true</code> before navigating away.</li><li>Always close dropdown on <code>Escape</code> and return focus to the bell button.</li></ul><p><b>The one rule to remember:</b> Elect one tab to listen, broadcast to the rest, dedupe by ID, and always mark read up to a watermark.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/realtime-polling-sse-ws.html">Polling, long polling, Server-Sent Events and WebSockets compared</a> <span class="tag Easy">Easy</span></li><li><a href="../design/offset-vs-cursor-pagination.html">Offset vs cursor pagination, and which one a feed needs</a> <span class="tag Easy">Easy</span></li><li><a href="../design/browser-storage-options.html">Cookies, localStorage, sessionStorage and IndexedDB: what goes where</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a><a class="tag" href="../../index.html#/concepts/system-design-interviews">System design interviews</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/notification-bell-realtime-tabs">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/form-autosave-drafts-conflicts.html"><small>Previous</small>Design autosave for a long form: drafts, conflicts and lost connections</a><a class="next" href="../design/service-worker-caching-strategies.html"><small>Next</small>Add offline support with a service worker: which caching strategy for which request</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

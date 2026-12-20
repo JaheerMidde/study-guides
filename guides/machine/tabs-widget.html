@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tabs · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/tabs-widget">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">tabs-widget</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">tabs-widget</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/aria">aria</a><a class="tag chip concept-chip" href="../../index.html#/tag/keyboard">keyboard</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Tabs</h1>
+  <p class="lede">You will be able to build an accessible tabs component from scratch: a tab list with tab buttons and panels, correct roles and attributes, arrow-key navigation with a single Tab stop (roving tabindex), automatic or manual activation, and optional URL syncing.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a tabs component with three tabs.</li><li>Which roles and attributes are required?</li><li>How should keyboard navigation work?</li><li>What is the difference between automatic and manual activation?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is one of the most common machine-coding prompts. Interviewers check the ARIA tabs pattern (tablist, tab, tabpanel, aria-selected, aria-controls), roving tabindex, arrow/Home/End keys, and whether inactive panels are hidden correctly.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>role=&quot;tablist&quot;</dt><dd>The container that holds the tab buttons.</dd></div><div><dt>role=&quot;tab&quot;</dt><dd>Each clickable tab, usually a button.</dd></div><div><dt>role=&quot;tabpanel&quot;</dt><dd>The content area for a tab.</dd></div><div><dt>aria-selected</dt><dd>true on the active tab, false on the others.</dd></div><div><dt>aria-controls</dt><dd>Points from a tab to its panel's id.</dd></div><div><dt>aria-labelledby</dt><dd>On the panel, points back to its tab so the panel is named.</dd></div><div><dt>Roving tabindex</dt><dd>Only the active tab has tabindex=&quot;0&quot;; others have -1. Tab enters the list once; arrow keys move between tabs.</dd></div><div><dt>Automatic activation</dt><dd>Moving focus with arrows also selects the tab. Good when panels load instantly.</dd></div><div><dt>Manual activation</dt><dd>Arrows move focus; Enter or Space selects. Better when switching is slow (for example fetching data).</dd></div><div><dt>Home and End</dt><dd>Keys that jump to the first and last tab.</dd></div><div><dt>hidden panels</dt><dd>Inactive panels get the hidden attribute so they are not read or focusable.</dd></div><div><dt>aria-orientation</dt><dd>Set to vertical for vertical tab lists, which then use Up/Down instead of Left/Right.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Dividers in a ring binder</h4><p>The tabs sticking out of the binder are the tab list. You flick along them with your thumb (arrow keys) and open the section you want. You only grab the binder once (one Tab stop), then move between dividers without letting go.</p>
+    <ul><li><b>tablist</b> The row of dividers.</li><li><b>tab</b> One divider label.</li><li><b>tabpanel</b> The pages behind a divider.</li><li><b>Roving tabindex</b> Holding the binder once and flicking between dividers.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Markup: tablist &gt; tab buttons; tabpanels with ids<small>tablist/tab/tabpanel</small></div><div><b>2</b> State: selected index<small>aria-selected</small></div><div><b>3</b> aria-selected, aria-controls, aria-labelledby, hidden<small>one Tab stop</small></div><div><b>4</b> Roving tabindex and arrow/Home/End keys<small>arrow keys</small></div><div><b>5</b> Choose automatic or manual activation<small>hidden panels</small></div></div>
+    <figcaption>Render a role=&quot;tablist&quot; of buttons with role=&quot;tab&quot;, aria-selected and aria-controls, and role=&quot;tabpanel&quot; panels labelled by their tabs, hiding inactive ones. Give only the selected tab tabindex 0, move focus with arrow keys, Home and End, and select automatically on focus unless switching is slow.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Tabs look simple, but most custom implementations miss the keyboard pattern. The structure is: a container with <code>role=&quot;tablist&quot;</code> holding buttons with <code>role=&quot;tab&quot;</code>, and a set of <code>role=&quot;tabpanel&quot;</code> elements. Each tab has <code>aria-selected</code> (true only for the active one) and <code>aria-controls</code> pointing to its panel; each panel has <code>aria-labelledby</code> pointing to its tab. Inactive panels get <code>hidden</code>, so screen readers and Tab skip them.</p><p>The keyboard model is the part interviewers listen for. Pressing Tab should enter the tab list once (landing on the selected tab) and the next Tab should go into the active panel, not through every tab. This is done with roving tabindex: the selected tab has tabindex 0, the rest -1. Inside the list, Left and Right arrows move between tabs (wrapping at the ends), and Home and End jump to the first and last.</p><p>With automatic activation, moving focus with arrows also selects the tab, which feels quick when panels render instantly. If switching is slow, use manual activation: arrows only move focus and Enter or Space selects, so users can browse tab names without triggering expensive loads. Keep the selected index in state; for deep links, sync it with the URL hash or a search param.</p><h3>Step 1: Markup and ids</h3>
+      <p><b>What:</b> <code>&lt;div role=&quot;tablist&quot; aria-label=&quot;Product details&quot;&gt;</code> with <code>&lt;button role=&quot;tab&quot; id=&quot;tab-specs&quot; aria-controls=&quot;panel-specs&quot;&gt;</code>, and <code>&lt;div role=&quot;tabpanel&quot; id=&quot;panel-specs&quot; aria-labelledby=&quot;tab-specs&quot;&gt;</code>. <b>Why:</b> A label on the tablist tells screen readers what the tabs are for.</p>
+      
+  
+  
+  
+  <h3>Step 2: State and attributes</h3>
+      <p><b>What:</b> <code>const [selected, setSelected] = useState(0);</code> then <code>aria-selected={i === selected}</code>, <code>tabIndex={i === selected ? 0 : -1}</code>, and <code>hidden={i !== selected}</code> on panels. <b>Why:</b> Everything derives from one index.</p>
+      
+  
+  
+  
+  <h3>Step 3: Arrow keys</h3>
+      <p><b>What:</b> onKeyDown on the tablist: ArrowRight → (i + 1) % n, ArrowLeft → (i - 1 + n) % n, Home → 0, End → n - 1; then focus that tab via refs. <b>Why:</b> Wrapping at the ends matches user expectations.</p>
+      
+  
+  
+  
+  <h4>Keyboard behaviour</h4><div class="scroll" tabindex="0" role="region" aria-label="Keyboard behaviour"><table>
+  <thead><tr><th scope="col">Key</th><th scope="col">Effect</th></tr></thead>
+  <tbody><tr><th scope="row">Tab</th><td>Moves into the tab list (selected tab), then into the active panel</td></tr><tr><th scope="row">Right / Left arrow</th><td>Next / previous tab, wrapping</td></tr><tr><th scope="row">Home / End</th><td>First / last tab</td></tr><tr><th scope="row">Enter / Space</th><td>Selects the focused tab (manual activation)</td></tr></tbody></table></div>
+  <p>Vertical tab lists use Up/Down and set aria-orientation=&quot;vertical&quot;.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The arrow-key index maths:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">nextIndex</span>(key, i, n) {
+  <span class="k">if</span> (key === <span class="s">'ArrowRight'</span>) <span class="k">return</span> (i + <span class="n">1</span>) % n;
+  <span class="k">if</span> (key === <span class="s">'ArrowLeft'</span>) <span class="k">return</span> (i - <span class="n">1</span> + n) % n;
+  <span class="k">if</span> (key === <span class="s">'Home'</span>) <span class="k">return</span> <span class="n">0</span>;
+  <span class="k">if</span> (key === <span class="s">'End'</span>) <span class="k">return</span> n - <span class="n">1</span>;
+  <span class="k">return</span> i;
+}
+console.<span class="f">log</span>(<span class="f">nextIndex</span>(<span class="s">'ArrowRight'</span>, <span class="n">2</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'ArrowLeft'</span>, <span class="n">0</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'End'</span>, <span class="n">0</span>, <span class="n">3</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">0 2 2</pre><p>Right from the last tab wraps to the first; Left from the first wraps to the last.</p></div>
+  <h3>Step 4: Activation mode</h3>
+      <p><b>What:</b> Automatic: set selected when focus moves. Manual: track a separate focused index and select on Enter/Space (buttons do this on click). <b>Why:</b> Pick manual if panels fetch data.</p>
+      
+  
+  
+  
+  <h3>Step 5: Make panels focusable when needed</h3>
+      <p><b>What:</b> If a panel has no focusable content, give it tabindex=&quot;0&quot; so keyboard users can reach and scroll it. <b>Why:</b> The ARIA pattern recommends this for text-only panels.</p>
+      
+  
+  
+  
+  <h3>Step 6: Optional URL sync</h3>
+      <p><b>What:</b> Read the initial tab from <code>location.hash</code> and update it on change, so tabs can be linked and survive reloads. <b>Why:</b> Useful for product pages and settings.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Tabs that work with mouse, keyboard and screen readers in the way users expect, with one Tab stop and fast arrow navigation.</p><p><b>What it does not:</b> Tabs are not navigation. If each tab is a separate page with its own URL, use links and a nav element instead.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A compound component API</h3><p>Once you're comfortable with the pattern, expose a compound component API (Tabs, Tabs.List, Tabs.Tab, Tabs.Panel) so teams cannot get the structure wrong.</p><h3>Lazy panels that keep state</h3><p>Lazy-render heavy panels on first selection and keep them mounted (or use Activity) to preserve their state.</p><h3>Manual activation for slow panels</h3><p>Use manual activation for data-heavy tabs and show loading states inside the panel.</p><h3>Keyboard tests</h3><p>Test the keyboard pattern with end-to-end tests: Tab lands on the selected tab, arrows move, panels hide.</p><h3>Keyboard checklist</h3><ul><li><b>Tab.</b> One stop in the list, then the panel.</li><li><b>Arrows.</b> Move and wrap; Home/End jump.</li><li><b>Screen reader.</b> 'Specs, tab, selected, 1 of 3'.</li></ul>
+  <h4>Tabs mistakes</h4><div class="scroll" tabindex="0" role="region" aria-label="Tabs mistakes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Tab key walks through every tab</th><td>All tabs tabindex 0</td><td>Roving tabindex</td></tr><tr><th scope="row">Screen reader does not know which is active</th><td>No aria-selected</td><td>aria-selected on each tab</td></tr><tr><th scope="row">Hidden panel content still read</th><td>Panels hidden only visually</td><td>hidden attribute</td></tr><tr><th scope="row">Arrows do nothing</th><td>No key handler</td><td>Left/Right/Home/End handling</td></tr><tr><th scope="row">Slow data loads on every arrow press</th><td>Automatic activation</td><td>Manual activation</td></tr></tbody></table></div>
+  <p>Roles, aria-selected, roving tabindex and hidden panels cover the pattern.</p>
+  
+  <h3>Activation</h3><ul><li><b>Automatic.</b> Select on focus; fast panels.</li><li><b>Manual.</b> Select on Enter/Space; slow panels.</li></ul>
+  <h3>What to measure</h3><ul><li>Keyboard and screen reader checks; axe for ARIA errors.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> selected = <span class="n">1</span>;
+<span class="k">const</span> tabs = [<span class="s">'Specs'</span>, <span class="s">'Reviews'</span>, <span class="s">'Shipping'</span>];
+console.<span class="f">log</span>(tabs.<span class="f">map</span>((t, i) =&gt; t + <span class="s">':'</span> + (i === selected ? <span class="n">0</span> : -<span class="n">1</span>)).<span class="f">join</span>(<span class="s">' '</span>));</code></pre></div><p><b>You should see:</b> <code>Specs:-1 Reviews:0 Shipping:-1</code>. Only the selected tab is in the Tab order.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer uses tablist, tab and tabpanel roles with aria-selected, aria-controls and aria-labelledby, hides inactive panels, implements roving tabindex with arrows, Home and End, and chooses automatic or manual activation deliberately.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" target="_blank" rel="noopener noreferrer">W3C WAI: Tabs Pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tab_role" target="_blank" rel="noopener noreferrer">MDN: ARIA tab role</a></li><li><a href="https://react.dev/learn/manipulating-the-dom-with-refs" target="_blank" rel="noopener noreferrer">React Docs: Manipulating the DOM with refs</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The arrow-key maths in isolation:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accessible tabs with roving tabindex and arrow keys</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Tabs</span>({ tabs, label, manual = <span class="n">false</span> }) {
+  <span class="k">const</span> [selected, setSelected] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> refs = <span class="f">useRef</span>([]);
+  <span class="k">const</span> base = <span class="f">useId</span>();
+  <span class="k">const</span> n = tabs.length;
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">const</span> current = refs.current.<span class="f">indexOf</span>(document.activeElement);
+    <span class="k">let</span> next = current;
+    <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span>) next = (current + <span class="n">1</span>) % n;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span>) next = (current - <span class="n">1</span> + n) % n;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Home'</span>) next = <span class="n">0</span>;
+    <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'End'</span>) next = n - <span class="n">1</span>;
+    <span class="k">else</span> <span class="k">return</span>;
+    e.<span class="f">preventDefault</span>();
+    refs.current[next].<span class="f">focus</span>();
+    <span class="k">if</span> (!manual) <span class="f">setSelected</span>(next);          <span class="c">// automatic activation</span>
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;tablist&quot;</span> <span class="a">aria-label</span>={label} <span class="a">onKeyDown</span>={onKeyDown}&gt;
+        {tabs.<span class="f">map</span>((t, i) =&gt; (
+          <span class="t">&lt;button</span>
+            <span class="a">key</span>={t.id}
+            <span class="a">ref</span>={(el) =&gt; (refs.current[i] = el)}
+            <span class="a">role</span>=<span class="s">&quot;tab&quot;</span>
+            <span class="a">type</span>=<span class="s">&quot;button&quot;</span>
+            <span class="a">id</span>={<span class="s">`${base}-tab-${i}`</span>}
+            <span class="a">aria-selected</span>={i === selected}
+            <span class="a">aria-controls</span>={<span class="s">`${base}-panel-${i}`</span>}
+            <span class="a">tabIndex</span>={i === selected ? <span class="n">0</span> : -<span class="n">1</span>}   <span class="c">// roving tabindex</span>
+            <span class="a">onClick</span>={() =&gt; <span class="f">setSelected</span>(i)}      <span class="c">// also Enter/Space for manual mode</span>
+          &gt;
+            {t.title}
+          <span class="t">&lt;/button</span>&gt;
+        ))}
+      <span class="t">&lt;/div</span>&gt;
+      {tabs.<span class="f">map</span>((t, i) =&gt; (
+        <span class="t">&lt;div</span>
+          <span class="a">key</span>={t.id}
+          <span class="a">role</span>=<span class="s">&quot;tabpanel&quot;</span>
+          <span class="a">id</span>={<span class="s">`${base}-panel-${i}`</span>}
+          <span class="a">aria-labelledby</span>={<span class="s">`${base}-tab-${i}`</span>}
+          <span class="a">hidden</span>={i !== selected}
+          <span class="a">tabIndex</span>={<span class="n">0</span>}
+        &gt;
+          {t.content}
+        <span class="t">&lt;/div</span>&gt;
+      ))}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>One <code>selected</code> index drives aria-selected, tabindex and which panel is visible.</p><p>Only the selected tab has tabindex 0, so Tab enters the list once.</p><p>The key handler moves focus with Left, Right, Home and End, wrapping at the ends, and selects automatically unless <code>manual</code> is set.</p><p>Clicking (or Enter/Space on the focused button) selects a tab.</p><p>Panels are labelled by their tabs, hidden when inactive, and focusable for text-only content.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Next index for each key</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">nextIndex</span>(key, i, n) {
+  <span class="k">if</span> (key === <span class="s">'ArrowRight'</span>) <span class="k">return</span> (i + <span class="n">1</span>) % n;     <span class="c">// wrap to first</span>
+  <span class="k">if</span> (key === <span class="s">'ArrowLeft'</span>) <span class="k">return</span> (i - <span class="n">1</span> + n) % n;  <span class="c">// wrap to last</span>
+  <span class="k">if</span> (key === <span class="s">'Home'</span>) <span class="k">return</span> <span class="n">0</span>;
+  <span class="k">if</span> (key === <span class="s">'End'</span>) <span class="k">return</span> n - <span class="n">1</span>;
+  <span class="k">return</span> i;
+}
+console.<span class="f">log</span>(<span class="f">nextIndex</span>(<span class="s">'ArrowRight'</span>, <span class="n">2</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'ArrowLeft'</span>, <span class="n">0</span>, <span class="n">3</span>), <span class="f">nextIndex</span>(<span class="s">'End'</span>, <span class="n">0</span>, <span class="n">3</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>0 2 2</samp></pre>
+    <div class="notes"><p>Adding n before the modulo keeps the result positive.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tabs-widget">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Roving tabindex</h4><p><b>Task:</b> Why should only one tab have tabindex 0?</p>
+      <details><summary>Show a hint</summary><p>Think about how many Tab presses it takes to reach the content.</p></details><details><summary>Show the answer</summary><p>So Tab enters the tab list once and the next Tab goes to the panel; arrows move between tabs.</p></details></div><div class="exercise"><h4>Exercise 2: Pick activation</h4><p><b>Task:</b> Each tab fetches data from the server. Automatic or manual activation?</p>
+      <details><summary>Show a hint</summary><p>What happens on every arrow press?</p></details><details><summary>Show the answer</summary><p>Manual: arrows move focus, Enter or Space selects, so data is only fetched for the tab the user chooses.</p></details></div><div class="exercise"><h4>Exercise 3: Tabs or links?</h4><p><b>Task:</b> A site header has 'Home', 'Laptops', 'Phones' that load different pages. Should it use the tabs pattern?</p>
+      <details><summary>Show a hint</summary><p>Different URLs.</p></details><details><summary>Show the answer</summary><p>No; those are navigation links in a nav element, not tabs.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Every tab should be reachable with Tab.</p><p><b>Reality:</b> Use roving tabindex; arrows move between tabs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> aria-selected is optional.</p><p><b>Reality:</b> Screen readers rely on it to announce the active tab.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Tabs and site navigation are the same.</p><p><b>Reality:</b> Page navigation uses links, not the tabs pattern.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Automatic activation is always right.</p><p><b>Reality:</b> Manual is better when switching is slow.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hiding panels with CSS opacity is enough.</p><p><b>Reality:</b> Use hidden so content is not read or focusable.</p></div><h3>Mistakes to avoid</h3><ul><li>All tabs in the Tab order.</li><li>No arrow key support.</li><li>Missing aria-controls/aria-labelledby links.</li><li>Inactive panels not hidden.</li><li>Using tabs for page navigation.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>I render a role=&quot;tablist&quot; with a label, containing buttons with role=&quot;tab&quot;, aria-selected and aria-controls, and role=&quot;tabpanel&quot; panels labelled by their tabs with aria-labelledby and hidden when inactive. One selected index drives everything. For keyboard use I implement roving tabindex: only the selected tab has tabindex 0, so Tab enters the list once and then moves into the panel, while Left and Right arrows move between tabs with wrapping, and Home and End jump to the ends. With automatic activation arrows also select; if panels are slow, for example fetching data, I use manual activation where Enter or Space selects. Text-only panels get tabindex 0 so keyboard users can reach them, and I can sync the selection with the URL hash for deep links.</p><p>Close with: roles, aria-selected, roving tabindex, hidden panels.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do vertical tabs differ?</summary><p>aria-orientation=&quot;vertical&quot; and Up/Down arrows instead of Left/Right.</p></details><details><summary>Should panels stay mounted?</summary><p>Keep them mounted if they hold state (forms); otherwise render only the active one for performance.</p></details><details><summary>How do you test it?</summary><p>Playwright: press Tab, assert the selected tab is focused; press ArrowRight and assert focus and aria-selected.</p></details><details><summary>What about deletable tabs?</summary><p>Add a Delete key handler and move focus to a neighbouring tab after removal.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which roles make up the tabs pattern?</summary><h4>Answer</h4><p>tablist, tab and tabpanel.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is roving tabindex?</summary><h4>Answer</h4><p>Only the active item has tabindex 0; others -1; arrows move focus.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does Home do in a tab list?</summary><h4>Answer</h4><p>Moves focus to the first tab.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which attribute links a panel to its tab?</summary><h4>Answer</h4><p>aria-labelledby.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When is manual activation better?</summary><h4>Answer</h4><p>When switching tabs is slow, such as loading data.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How are inactive panels hidden?</summary><h4>Answer</h4><p>With the hidden attribute.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>tablist &gt; tab (aria-selected, aria-controls); tabpanel (aria-labelledby, hidden).</li><li>Roving tabindex: one Tab stop.</li><li>Arrows wrap; Home and End jump.</li><li>Automatic or manual activation by panel cost.</li><li>Focusable text-only panels.</li><li>Links, not tabs, for page navigation.</li></ul><p><b>The one rule to remember:</b> One Tab stop in, arrows between, the selected panel shown.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/tabs-compound-components.html">Design a Tabs component with the compound components pattern</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/accordion.html">Accordion (single or multiple open)</a> <span class="tag Easy">Easy</span></li><li><a href="../css/keyboard-navigation-focus.html">Keyboard navigation: skip links, focus order and :focus-visible</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/components-and-design-systems">Components and design systems</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tabs-widget">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/accordion.html"><small>Previous</small>Accordion (single or multiple open)</a><a class="next" href="../machine/todo-list.html"><small>Next</small>Todo List (add, toggle, edit, delete, filter)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

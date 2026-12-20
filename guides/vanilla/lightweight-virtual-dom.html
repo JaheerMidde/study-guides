@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Lightweight Virtual DOM with Keyed Diffing · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/lightweight-virtual-dom">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/vanilla">Vanilla JS Coding</a></li><li aria-current="page">lightweight-virtual-dom</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">lightweight-virtual-dom</span><span class="tag chip">About 19 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a></p>
+  <h1>Lightweight Virtual DOM with Keyed Diffing</h1>
+  <p class="lede">You will be able to build a <b>clean, working Virtual DOM</b> (<code>h()</code>, <code>mount()</code>, and <b><code>patch()</code> with keyed list diffing</b>) — explaining <b>why keys turn <code>O(N)</code> destructive re-renders into surgical DOM moves</b>, <b>why array index keys break stateful rows</b>, and the core trade-off between <b>simple Map-based keyed diffing</b> vs React/Vue's <b>LIS / two-pointer optimizations</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design <code>h()</code>, <code>mount()</code>, and <code>patch()</code> for a tiny Virtual DOM with keyed diffing.</li><li>Why does <b>prepending</b> an item to an unkeyed (or index-keyed) list corrupt DOM <code>&lt;input&gt;</code> values and focus?</li><li>How does <b>keyed reconciliation</b> reuse and reorder real DOM nodes?</li><li>What extra optimization does Vue 3 / Inferno use to minimize DOM <code>.insertBefore()</code> moves?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Capstone Hard vanilla JS question. Interviewers don't expect 2,000 lines of React Fiber — they want <b>clean <code>h(type, props, ...children)</code></b>, <b>initial <code>mount()</code></b>, <b>node diffing</b> (replace/text/props/events), and <b>real keyed list reconciliation</b> that <b>reuses existing DOM nodes and moves them cleanly</b> instead of tearing them down and losing focus/input state.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Virtual DOM (VNode)</dt><dd>Plain lightweight JS object describing what the UI <em>should</em> look like: <code>{ type, props, key, children }</code>.</dd></div><div><dt><code>h(type, props, ...children)</code></dt><dd>Hyperscript helper (same target JSX compiles into) creating VNodes and flattening nested/boolean children.</dd></div><div><dt><code>mount(vnode)</code></dt><dd>Turns a VNode tree into real DOM nodes for the very first render (recursively creating elements, props, listeners and text nodes).</dd></div><div><dt>Reconciliation (<code>patch</code>)</dt><dd>Comparing <code>oldVNode</code> vs <code>newVNode</code> and applying the <b>minimal</b> real DOM updates (<code>setAttribute</code>, <code>insertBefore</code>, <code>remove</code>).</dd></div><div><dt><code>key</code> prop</dt><dd>Stable unique identity telling the differ <em>'this is the same logical item, just moved'</em> — never use array index for reorderable lists.</dd></div><div><dt>Keyed Map (<code>key → { vnode, el }</code>)</dt><dd>O(1) lookup allowing <code>patchChildren</code> to match old DOM nodes to new positions, patch in place, move only what shifted, and remove deleted keys.</dd></div><div><dt><code>el.insertBefore(node, ref)</code></dt><dd>Real DOM move primitive — moving an <em>already attached</em> node automatically detaches it from its old spot <b>without losing input text or focus</b>.</dd></div><div><dt>DOM identity preservation</dt><dd>Reusing the exact <code>&lt;input&gt;</code> or <code>&lt;video&gt;</code> DOM node keeps cursor position, typed draft, scroll offset, and CSS transitions alive.</dd></div><div><dt>LIS (Longest Increasing Subsequence)</dt><dd>Vue 3 / Inferno optimization keeping the longest already-ordered run of keyed nodes <b>completely still</b>, moving only the rest.</dd></div><div><dt>Props diffing</dt><dd>Updating changed attributes, removing deleted ones, and swapping <code>on*</code> event listeners cleanly (never leaving stale handlers).</dd></div><div><dt>Text / falsy filtering</dt><dd>Ignoring <code>null</code>, <code>undefined</code>, and <code>false</code> children (<code>{isAdmin &amp;&amp; &lt;Badge/&gt;}</code>) while keeping numeric <code>0</code>!</dd></div><div><dt>XSS safety (<code>textContent</code>)</dt><dd>Creating text via <code>document.createTextNode(String(v))</code> guarantees user strings are <b>never</b> parsed as raw HTML.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Rearranging physical photo frames on a shelf using sticky name-tags</h4><p>One analogy makes keyed diffing crystal clear forever.</p>
+    <ul><li><b>Without keys (index-based)</b> Someone inserts a new photo at slot #1 — so you <b>repaint frame #1, repaint frame #2, repaint frame #3</b> (destroying every handwritten note taped inside them).</li><li><b>With keys (<code>id='alice'</code>)</b> You slide <b>a single new frame</b> into slot #1 and <b>shift Alice's intact frame</b> one spot right — zero wasted repaints, zero lost state.</li><li><b>LIS optimization (Vue 3)</b> Spotting the longest group of frames already in order and <b>leaving them untouched</b>, moving only the outliers.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>h()</code> produces plain VNodes (<code>{ type, props, key, children }</code>)<small><code>h()</code> VNodes</small></div><div><b>2</b> <code>mount()</code> creates real DOM tree &amp; stores <code>vnode.el</code><small><code>vnode.el</code></small></div><div><b>3</b> <code>patch(oldV, newV)</code>: different <code>type</code>? Replace whole node<small>prop diff</small></div><div><b>4</b> Same <code>type</code>? Patch changed/removed props + listeners<small><b>keyed Map</b></small></div><div><b>5</b> <code>patchChildren</code>: match by <b><code>key</code> Map</b> -&gt; patch, <code>insertBefore</code>, remove stale<small><code>insertBefore</code></small></div></div>
+    <figcaption>Store the real DOM node on <b><code>vnode.el</code></b>, match children by <b><code>key</code></b>, patch matched nodes <b>in place</b>, and reorder with <b><code>insertBefore</code></b> — never destroy and recreate stateful DOM nodes.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A <b>Virtual DOM</b> is simply a tree of cheap JS objects (<code>{ type: 'li', key: 'a', props: { class: 'on' }, children: ['Alice'] }</code>). Instead of wiping <code>innerHTML</code> on every state change (destroying focus, typed input text, scroll position, and animations), <code>patch(oldVNode, newVNode)</code> computes the difference and applies targeted mutations directly to real DOM nodes.</p><p>The <b>crown jewel</b> of reconciliation is <b>keyed list diffing</b>: imagine rendering <code>[A, B]</code> and prepending <code>X</code> → <code>[X, A, B]</code>. Without keys (matching by index <code>0, 1</code>), the differ thinks <code>A → X</code>, <code>B → A</code>, and appends a brand-new <code>B</code> — <b>mutating every row and shifting user input state into the wrong item.</b> With <b>keys</b>, the differ builds <code>oldByKey</code> (<code>Map</code>), sees <code>A</code> and <code>B</code> already exist, <b>patches them in place</b>, mounts only <code>X</code>, and places each node at its exact new DOM slot via <code>parent.insertBefore(el, cursor)</code>.</p><p>Mention <b>one important bonus</b> to show senior depth: our clean <code>key</code> Map approach runs in <b><code>O(N)</code></b>, and frameworks like <b>Vue 3 / Inferno</b> add a <b>head/tail trim + Longest Increasing Subsequence (LIS)</b> pass on top so prepends/middle-shifts execute the <b>mathematical minimum</b> number of DOM moves.</p><h3>Step 1: Build <code>h(type, props, ...rawChildren)</code></h3>
+      <p><b>What:</b> Flatten nested arrays (<code>.flat(Infinity)</code>), strip <code>null</code>/<code>undefined</code>/<code>false</code>/<code>true</code> (while <b>keeping <code>0</code>!</b>), wrap primitive strings/numbers into text VNodes (<code>{ type: '#text', text: String(c) }</code>), and extract <code>key = props?.key ?? null</code>. <b>Why:</b> Matches what Babel/TypeScript JSX compiles down to (<code>React.createElement</code> / <code>jsx</code>).</p>
+      
+  
+  
+  
+  <h3>Step 2: Build <code>mount(vnode)</code> and attach <code>vnode.el</code></h3>
+      <p><b>What:</b> Text VNodes create <code>document.createTextNode(vnode.text)</code>. Element VNodes create <code>document.createElement(vnode.type)</code>, set props/listeners, recursively mount children, and store <b><code>vnode.el = el</code></b> so future patches know which real DOM node belongs to each VNode. <b>Why:</b> Never assign arbitrary user strings via <code>innerHTML</code> — always <code>createTextNode</code>!</p>
+      
+  
+  
+  
+  <h3>Step 3: Handle node replacement &amp; text patching in <code>patch(oldV, newV)</code></h3>
+      <p><b>What:</b> If <code>oldV.type !== newV.type</code> (or <code>oldV.key !== newV.key</code>), mount <code>newV</code> and call <code>oldV.el.replaceWith(newEl)</code>. If both are <code>'#text'</code>, update <code>el.nodeValue = newV.text</code> <b>only if it changed</b>. <b>Why:</b> Always copy <code>newV.el = el</code> so the <em>next</em> render has the live DOM reference.</p>
+      
+  
+  
+  
+  <h3>Step 4: Patch props &amp; <code>on*</code> event listeners cleanly</h3>
+      <p><b>What:</b> Remove props present in <code>oldProps</code> but missing in <code>newProps</code> (removing old listeners via <code>removeEventListener</code>!). Update changed props/listeners (<code>value</code>, <code>checked</code>, <code>disabled</code> set as DOM <b>properties</b>, attributes like <code>class</code>/<code>data-*</code> via <code>setAttribute</code>). <b>Why:</b> Skipping <code>key</code> inside <code>setProps</code> keeps DOM markup clean.</p>
+      
+  
+  
+  
+  <h3>Step 5: Implement keyed <code>patchChildren(parent, oldChildren, newChildren)</code></h3>
+      <p><b>What:</b> 1. Build <code>oldByKey = new Map()</code> for keyed old children (keeping an unkeyed queue fallback if needed). 2. Walk <code>newChildren</code> <b>backwards</b> (from <code>len - 1</code> down to <code>0</code>) keeping <code>nextAnchor</code> — reusing matched nodes via <code>patch()</code>, mounting new ones, and calling <b><code>parent.insertBefore(el, nextAnchor)</code> only when <code>el.nextSibling !== nextAnchor</code></b>. <b>Why:</b> 3. Remove every old child that wasn't claimed during the pass (<code>unmount</code> / <code>el.remove()</code>). Walking backwards makes <code>nextAnchor</code> trivial and exact.</p>
+      
+  
+  
+  
+  <h4>Unkeyed (Index) vs Keyed vs Vue 3 LIS</h4><div class="scroll" tabindex="0" role="region" aria-label="Unkeyed (Index) vs Keyed vs Vue 3 LIS"><table>
+  <thead><tr><th scope="col">Strategy</th><th scope="col">Prepend 1 item to <code>[A, B, C]</code></th><th scope="col">Input/Focus state</th><th scope="col">Complexity</th></tr></thead>
+  <tbody><tr><th scope="row">Index / unkeyed</th><td>Patches <code>A→X, B→A, C→B</code>, creates new <code>C</code> (<b>4 ops</b>)</td><td><b>Corrupted.</b></td><td><code>O(N)</code></td></tr><tr><th scope="row">Keyed Map (backward anchor)</th><td>Mounts <code>X</code>, <b>moves 0 existing nodes</b> (<code>nextSibling</code> matches)</td><td><b>Preserved.</b></td><td><code>O(N)</code></td></tr><tr><th scope="row">Head/tail trim + LIS (Vue 3)</th><td>Same optimal <b>1 insert, 0 moves</b> even on complex shuffles</td><td><b>Preserved.</b></td><td><code>O(N log N)</code> worst</td></tr></tbody></table></div>
+  <p>Check out how <b>walking backwards</b> with <code>el.nextSibling !== nextAnchor</code> makes prepending <code>X</code> execute <b>zero</b> moves on <code>A</code>, <code>B</code>, and <code>C</code>!</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate why <b>backward keyed diffing</b> executes <b>0 moves</b> on <code>[A, B, C] → [X, A, B, C]</code>:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> oldOrder = [<span class="s">'A'</span>, <span class="s">'B'</span>, <span class="s">'C'</span>];
+<span class="k">const</span> newOrder = [<span class="s">'X'</span>, <span class="s">'A'</span>, <span class="s">'B'</span>, <span class="s">'C'</span>];
+<span class="k">const</span> dom = [...oldOrder]; <span class="c">// live DOM simulation</span>
+<span class="k">let</span> moves = <span class="n">0</span>, mounts = <span class="n">0</span>;
+<span class="k">for</span> (<span class="k">let</span> i = newOrder.length - <span class="n">1</span>; i &gt;= <span class="n">0</span>; i--) {
+  <span class="k">const</span> key = newOrder[i];
+  <span class="k">const</span> anchor = i + <span class="n">1</span> &lt; newOrder.length ? newOrder[i + <span class="n">1</span>] : <span class="n">null</span>;
+  <span class="k">const</span> idx = dom.<span class="f">indexOf</span>(key);
+  <span class="k">if</span> (idx === -<span class="n">1</span>) {
+    mounts++;
+    dom.<span class="f">splice</span>(anchor ? dom.<span class="f">indexOf</span>(anchor) : dom.length, <span class="n">0</span>, key);
+  } <span class="k">else</span> {
+    <span class="k">const</span> nextSib = dom[idx + <span class="n">1</span>] ?? <span class="n">null</span>;
+    <span class="k">if</span> (nextSib !== anchor) { moves++; dom.<span class="f">splice</span>(idx, <span class="n">1</span>); dom.<span class="f">splice</span>(anchor ? dom.<span class="f">indexOf</span>(anchor) : dom.length, <span class="n">0</span>, key); }
+  }
+}
+console.<span class="f">log</span>(<span class="s">'DOM:'</span>, dom, <span class="s">'| mounts:'</span>, mounts, <span class="s">'| moves:'</span>, moves);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">DOM: [ 'X', 'A', 'B', 'C' ] | mounts: 1 | moves: 0</pre><p><b>1 mount (<code>X</code>), 0 moves</b> <code>A</code>, <code>B</code>, and <code>C</code> were never touched or moved — focus &amp; typed text stay 100% intact.</p></div>
+  <h3>Step 6: Discuss real-framework optimizations (LIS &amp; Fiber)</h3>
+      <p><b>What:</b> Our backward-anchor keyed diff runs in <b><code>O(N)</code></b> and skips already-positioned nodes (<code>el.nextSibling !== nextAnchor</code>). <b>Why:</b> Real engines go further: <b>React</b> uses single-pass <code>lastPlacedIndex</code> (forward move-right); <b>Vue 3 / Inferno</b> trim identical head/tail nodes and run <b>LIS</b> for minimum DOM moves.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Surgical <code>O(N)</code> DOM updates preserving <code>&lt;input&gt;</code> text, focus, scroll state and event listeners across reordered/prepended lists.</p><p><b>What it does not:</b> A tiny VDOM is <b>not</b> automatically faster than direct DOM updates — the real win is <b>declarative UI ergonomics</b> plus <b>safe minimal patching</b> when state changes.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why walking backwards makes prepending <code>0</code> moves</h3><p><b><code>h()</code> child normalization bug:</b> filtering with <code>.filter(Boolean)</code> silently deletes the number <b><code>0</code></b> (rendering <em>'0 items'</em> as <em>' items'</em>). Always check <code>c !== null &amp;&amp; c !== undefined &amp;&amp; typeof c !== 'boolean'</code>.</p><h3>DOM properties (<code>el.value</code>, <code>el.checked</code>) vs HTML attributes</h3><p><b>Props vs attributes in DOM:</b> setting <code>input.setAttribute('value', 'hi')</code> sets only the <em>initial</em> default value — once a user types, you must update the <b>DOM property</b> <code>el.value = 'hi'</code> (same for <code>checked</code> and <code>disabled</code>).</p><h3>Test your mini VDOM on 4 scenarios</h3><ul><li><b>Prepend item.</b> <code>[A, B]</code> → <code>[X, A, B]</code>: <code>elA</code> and <code>elB</code> are identical (<code>===</code>) DOM objects.</li><li><b>Reorder.</b> <code>[A, B, C]</code> → <code>[C, A, B]</code>: zero destroyed nodes, minimal <code>insertBefore</code>.</li><li><b>Delete middle.</b> <code>[A, B, C]</code> → <code>[A, C]</code>: only <code>B</code>'s DOM node removed.</li></ul><h3>Duplicate keys &amp; orphan DOM node bugs</h3><p><b>Never fall back silently to array index when mixing keyed + unkeyed:</b> if a dev passes duplicate keys, warn loudly in dev mode because <code>Map</code> overwrites the earlier entry and leaves an orphan DOM node.</p><h3>React's <code>lastPlacedIndex</code> vs Vue 3's LIS algorithm</h3><p><b>Why Virtual DOM ≠ 'faster than vanilla DOM':</b> Vanilla DOM with surgical refs is fastest; VDOM wins because you write simple declarative <code>render(state)</code> functions and let <code>patch()</code> keep updates cheap.</p>
+  <h4>Keyed VDOM architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Keyed VDOM architecture"><table>
+  <thead><tr><th scope="col">Piece</th><th scope="col">Responsibility</th></tr></thead>
+  <tbody><tr><th scope="row"><code>h()</code></th><td>Normalize children (keep <code>0</code>, strip <code>null/bool</code>), extract <code>key</code>, flatten arrays</td></tr><tr><th scope="row"><code>mount()</code></th><td>Create real DOM nodes (<code>createTextNode</code> for XSS safety), attach <code>vnode.el</code></td></tr><tr><th scope="row"><code>patch()</code></th><td>Replace on <code>type</code>/<code>key</code> mismatch; diff <code>nodeValue</code> or props/listeners in place</td></tr><tr><th scope="row"><code>patchChildren()</code></th><td>Keyed <code>Map</code> + <b>backward anchor loop</b> (<code>el.nextSibling !== anchor</code> skips no-op moves)</td></tr><tr><th scope="row">Cleanup</th><td>Remove unclaimed old keyed nodes (<code>oldChild.el.remove()</code>)</td></tr></tbody></table></div>
+  <p>Backward anchoring yields <b>0 moves</b> for prepends — something naive forward loops get wrong unless they track <code>lastPlacedIndex</code>.</p>
+  
+  <h3>Event listener diffing</h3><ul><li><b>Avoid duplicate listeners.</b> Always call <code>removeEventListener(ev, oldFn)</code> before <code>addEventListener(ev, newFn)</code> (or store an invoker wrapper so listeners never even re-attach).</li></ul>
+  <h3>What to measure</h3><ul><li><b>Invariant check:</b> assert <code>oldA.el === newA.el</code> after prepending/reordering — proves zero node recreation.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> filterChildren = (arr) =&gt; arr.<span class="f">flat</span>(<span class="n">Infinity</span>).<span class="f">filter</span>(c =&gt; c !== <span class="n">null</span> &amp;&amp; c !== <span class="n">undefined</span> &amp;&amp; <span class="k">typeof</span> c !== <span class="s">'boolean'</span>);
+console.<span class="f">log</span>(<span class="s">'kept 0:'</span>, <span class="f">filterChildren</span>([<span class="n">0</span>, <span class="n">false</span>, <span class="n">null</span>, <span class="s">'hi'</span>, <span class="n">undefined</span>, <span class="n">true</span>]));</code></pre></div><p><b>You should see:</b> <code>kept 0: [ 0, 'hi' ]</code> — never use <code>.filter(Boolean)</code> in a VDOM helper!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain <b>why keys preserve real DOM identity</b>, handle <b>number <code>0</code> safely</b>, distinguish <b>DOM properties vs attributes</b>, implement <b>backward-anchor keyed diffing (<code>el.nextSibling !== anchor</code>)</b>, and compare it with <b>React's <code>lastPlacedIndex</code></b> and <b>Vue 3's LIS</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/rendering-lists#why-does-react-need-keys" target="_blank" rel="noopener noreferrer">React Docs: Rendering Lists &amp; Why Keys Matter</a></li><li><a href="https://vuejs.org/guide/extras/rendering-mechanism.html" target="_blank" rel="noopener noreferrer">Vue 3 Docs: Rendering Mechanism (Virtual DOM &amp; Keyed Diff)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Node/insertBefore" target="_blank" rel="noopener noreferrer">MDN: <code>Node.insertBefore()</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Note how tiny the usage API is — just plain JS calls (identical to compiled JSX):</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Lightweight Virtual DOM with keyed diffing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">h</span>(<span class="k">type</span>, props = {}, ...rawChildren) {
+  <span class="k">const</span> { key = <span class="n">null</span>, ...rest } = props ?? {};
+  <span class="k">const</span> children = rawChildren
+    .<span class="f">flat</span>(<span class="n">Infinity</span>)
+    .<span class="f">filter</span>((c) =&gt; c !== <span class="n">null</span> &amp;&amp; c !== <span class="n">undefined</span> &amp;&amp; <span class="k">typeof</span> c !== <span class="s">'boolean'</span>) <span class="c">// KEEP 0!</span>
+    .<span class="f">map</span>((c) =&gt; (<span class="k">typeof</span> c === <span class="s">'object'</span> ? c : { <span class="k">type</span>: <span class="s">'#text'</span>, key: <span class="n">null</span>, props: {}, text: <span class="f">String</span>(c), children: [] }));
+  <span class="k">return</span> { <span class="k">type</span>, key, props: rest, children, el: <span class="n">null</span> };
+}
+
+<span class="k">function</span> <span class="f">setProp</span>(el, name, oldVal, newVal) {
+  <span class="k">if</span> (name.<span class="f">startsWith</span>(<span class="s">'on'</span>) &amp;&amp; name.length &gt; <span class="n">2</span>) {
+    <span class="k">const</span> evt = name.<span class="f">slice</span>(<span class="n">2</span>).<span class="f">toLowerCase</span>();
+    <span class="k">if</span> (oldVal) el.<span class="f">removeEventListener</span>(evt, oldVal);
+    <span class="k">if</span> (newVal) el.<span class="f">addEventListener</span>(evt, newVal);
+  } <span class="k">else</span> <span class="k">if</span> (name === <span class="s">'value'</span> || name === <span class="s">'checked'</span> || name === <span class="s">'disabled'</span>) {
+    el[name] = newVal ?? (name === <span class="s">'value'</span> ? <span class="s">''</span> : <span class="n">false</span>); <span class="c">// DOM property!</span>
+  } <span class="k">else</span> <span class="k">if</span> (newVal == <span class="n">null</span> || newVal === <span class="n">false</span>) {
+    el.<span class="f">removeAttribute</span>(name);
+  } <span class="k">else</span> {
+    el.<span class="f">setAttribute</span>(name, <span class="f">String</span>(newVal));
+  }
+}
+
+<span class="k">function</span> <span class="f">mount</span>(vnode) {
+  <span class="k">if</span> (vnode.<span class="k">type</span> === <span class="s">'#text'</span>) {
+    <span class="k">return</span> (vnode.el = document.<span class="f">createTextNode</span>(vnode.text));
+  }
+  <span class="k">const</span> el = document.<span class="f">createElement</span>(vnode.<span class="k">type</span>);
+  <span class="k">for</span> (<span class="k">const</span> [k, v] <span class="k">of</span> Object.<span class="f">entries</span>(vnode.props)) <span class="f">setProp</span>(el, k, <span class="n">null</span>, v);
+  <span class="k">for</span> (<span class="k">const</span> child <span class="k">of</span> vnode.children) el.<span class="f">append</span>(<span class="f">mount</span>(child));
+  <span class="k">return</span> (vnode.el = el);
+}
+
+<span class="k">function</span> <span class="f">patch</span>(oldV, newV) {
+  <span class="k">if</span> (oldV.<span class="k">type</span> !== newV.<span class="k">type</span> || oldV.key !== newV.key) {
+    <span class="k">const</span> nextEl = <span class="f">mount</span>(newV);
+    oldV.el.<span class="f">replaceWith</span>(nextEl);
+    <span class="k">return</span>;
+  }
+  <span class="k">const</span> el = (newV.el = oldV.el);
+  <span class="k">if</span> (newV.<span class="k">type</span> === <span class="s">'#text'</span>) {
+    <span class="k">if</span> (oldV.text !== newV.text) el.nodeValue = newV.text;
+    <span class="k">return</span>;
+  }
+  <span class="k">for</span> (<span class="k">const</span> k <span class="k">of</span> Object.<span class="f">keys</span>(oldV.props)) {
+    <span class="k">if</span> (!(k <span class="k">in</span> newV.props)) <span class="f">setProp</span>(el, k, oldV.props[k], <span class="n">null</span>);
+  }
+  <span class="k">for</span> (<span class="k">const</span> [k, v] <span class="k">of</span> Object.<span class="f">entries</span>(newV.props)) {
+    <span class="k">if</span> (oldV.props[k] !== v) <span class="f">setProp</span>(el, k, oldV.props[k], v);
+  }
+  <span class="f">patchChildren</span>(el, oldV.children, newV.children);
+}
+
+<span class="k">function</span> <span class="f">patchChildren</span>(parent, oldChildren, newChildren) {
+  <span class="k">const</span> oldByKey = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">const</span> unkeyed = [];
+  <span class="k">for</span> (<span class="k">const</span> old <span class="k">of</span> oldChildren) {
+    <span class="k">if</span> (old.key != <span class="n">null</span>) oldByKey.<span class="k">set</span>(old.key, old);
+    <span class="k">else</span> unkeyed.<span class="f">push</span>(old);
+  }
+  <span class="k">const</span> reused = <span class="k">new</span> <span class="f">Set</span>();
+
+  <span class="c">// Backward anchor loop: 0 moves on prepend!</span>
+  <span class="k">let</span> nextAnchor = <span class="n">null</span>;
+  <span class="k">for</span> (<span class="k">let</span> i = newChildren.length - <span class="n">1</span>; i &gt;= <span class="n">0</span>; i--) {
+    <span class="k">const</span> next = newChildren[i];
+    <span class="k">const</span> match = next.key != <span class="n">null</span> ? oldByKey.<span class="k">get</span>(next.key) : unkeyed.<span class="f">pop</span>();
+    <span class="k">if</span> (match) {
+      reused.<span class="f">add</span>(match);
+      <span class="f">patch</span>(match, next);
+    } <span class="k">else</span> {
+      <span class="f">mount</span>(next);
+    }
+    <span class="k">if</span> (next.el.nextSibling !== nextAnchor) {
+      parent.<span class="f">insertBefore</span>(next.el, nextAnchor);
+    }
+    nextAnchor = next.el;
+  }
+
+  <span class="k">for</span> (<span class="k">const</span> old <span class="k">of</span> oldChildren) {
+    <span class="k">if</span> (!reused.<span class="f">has</span>(old)) old.el.<span class="f">remove</span>();
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>h()</code> preserves numeric <code>0</code> (never <code>.filter(Boolean)</code>!) and wraps primitives into <code>'#text'</code> VNodes so text stays XSS-safe via <code>createTextNode</code>.</p><p><code>setProp()</code> handles <code>on*</code> events, DOM properties (<code>value</code>, <code>checked</code>, <code>disabled</code>), and HTML attributes cleanly.</p><p><code>patch()</code> replaces whole subtrees when <code>type</code> or <code>key</code> differs; otherwise updates only changed props and <code>nodeValue</code>.</p><p><code>patchChildren()</code> walks <b>backwards</b> with <code>nextAnchor</code>, reusing keyed nodes via <code>Map</code> and calling <code>insertBefore</code> <b>only</b> when <code>next.el.nextSibling !== nextAnchor</code> — zero moves on prepend.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Using h(), mount(), and patch()</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> tree = <span class="f">h</span>(<span class="s">'ul'</span>, {},
+  <span class="f">h</span>(<span class="s">'li'</span>, { key: <span class="s">'a'</span> }, <span class="s">'Alice'</span>),
+  <span class="f">h</span>(<span class="s">'li'</span>, { key: <span class="s">'b'</span> }, <span class="s">'Bob'</span>)
+);
+root.<span class="f">append</span>(<span class="f">mount</span>(tree));
+
+<span class="k">const</span> next = <span class="f">h</span>(<span class="s">'ul'</span>, {},
+  <span class="f">h</span>(<span class="s">'li'</span>, { key: <span class="s">'x'</span> }, <span class="s">'New Top'</span>),
+  <span class="f">h</span>(<span class="s">'li'</span>, { key: <span class="s">'a'</span> }, <span class="s">'Alice'</span>),
+  <span class="f">h</span>(<span class="s">'li'</span>, { key: <span class="s">'b'</span> }, <span class="s">'Bob'</span>)
+);
+<span class="f">patch</span>(tree, next); <span class="c">// mounts ONLY 'New Top'; Alice &amp; Bob stay untouched!</span>
+tree = next;</code></pre></div>
+    
+    <div class="notes"><p>Always reassign <code>tree = next</code> after <code>patch(tree, next)</code> so the subsequent update diffs against the <em>latest</em> VNode tree and live <code>el</code> references.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/lightweight-virtual-dom">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does <code>.filter(Boolean)</code> break <code>h()</code>?</h4><p><b>Task:</b> What does <code>h('span', {}, count, ' items')</code> render when <code>count === 0</code> if <code>h()</code> uses <code>.filter(Boolean)</code>?</p>
+      <details><summary>Show a hint</summary><p>Is <code>0</code> falsy in JavaScript?</p></details><details><summary>Show the answer</summary><p>Yes <code>.filter(Boolean)</code> drops <code>0</code>, rendering <b><code>' items'</code></b> instead of <b><code>'0 items'</code></b>.</p></details></div><div class="exercise"><h4>Exercise 2: Trace unkeyed prepend bug</h4><p><b>Task:</b> List renders <code>['A', 'B']</code> where row <code>A</code>'s <code>&lt;input&gt;</code> has <code>'hello'</code>. User prepends <code>'Z'</code> → <code>['Z', 'A', 'B']</code> with <b>index keys (<code>0, 1, 2</code>)</b>. Where does <code>'hello'</code> end up?</p>
+      <details><summary>Show a hint</summary><p>Which DOM node was key <code>0</code>?</p></details><details><summary>Show the answer</summary><p><code>'hello'</code> stays stuck on <b>row <code>'Z'</code></b> (index <code>0</code>!) because React/VDOM thought <code>'Z'</code> was just renamed <code>'A'</code>!</p></details></div><div class="exercise"><h4>Exercise 3: How does <code>el.nextSibling !== nextAnchor</code> save DOM work?</h4><p><b>Task:</b> Why check <code>if (next.el.nextSibling !== nextAnchor)</code> before calling <code>parent.insertBefore(next.el, nextAnchor)</code>?</p>
+      <details><summary>Show a hint</summary><p>What if the node is <em>already</em> in the exact right slot?</p></details><details><summary>Show the answer</summary><p>Calling <code>insertBefore</code> unnecessarily can still touch layout/selection/iframes/CSS transitions — skipping no-op moves keeps prepends at <b>0 DOM moves</b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Virtual DOM is always faster than vanilla DOM.</p><p><b>Reality:</b> Vanilla DOM with surgical updates is faster; VDOM wins on <b>declarative DX</b> + cheap-enough minimal patches.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Using array index as <code>key</code> is fine when you prepend or sort items.</p><p><b>Reality:</b> It binds stateful inputs/focus to the <b>position</b>, not the item — corrupting UI state.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>parent.insertBefore(el, ref)</code> destroys and recreates <code>el</code>.</p><p><b>Reality:</b> Moving an existing attached node preserves its exact DOM identity, typed input text, and focus.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>.filter(Boolean)</code> is safe for stripping empty JSX/VNode children.</p><p><b>Reality:</b> It silently strips <b><code>0</code></b>. Only strip <code>null</code>, <code>undefined</code>, and booleans.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>el.setAttribute('value', str)</code> updates a controlled <code>&lt;input&gt;</code> after typing.</p><p><b>Reality:</b> It updates only the default attribute — update the <b>DOM property <code>el.value</code></b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Using <code>.filter(Boolean)</code> inside <code>h()</code> and accidentally deleting <code>0</code>.</li><li>Not guarding <code>if (next.el.nextSibling !== nextAnchor)</code> (doing needless DOM moves).</li><li>Forgetting to update <code>el.value</code> / <code>el.checked</code> as properties instead of <code>setAttribute</code>.</li><li>Forgetting to remove old event listeners when handlers change (double-firing clicks).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>A lightweight Virtual DOM has three core pieces: h() builds plain VNode objects while preserving numeric zero and turning primitives into text nodes for XSS safety; mount() turns them into real DOM nodes and stores the reference on vnode.el; and patch() replaces nodes whose type or key changed, otherwise diffs props, event listeners and DOM properties like value and checked in place. For keyed lists, patchChildren builds a Map of old nodes by key and walks the new list backwards with a nextAnchor pointer, reusing matching nodes and calling insertBefore only when next.el.nextSibling differs from nextAnchor — which handles prepends with zero DOM moves and preserves input state and focus. Frameworks like Vue 3 extend this with head/tail trimming and Longest Increasing Subsequence.</p><p>I always warn against array index keys on reorderable lists because DOM state stays pinned to the slot index, and in real engines Vue 3 uses head/tail trim plus LIS while React uses a forward lastPlacedIndex pass.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why walk backwards in <code>patchChildren</code>?</summary><p><code>insertBefore(el, nextAnchor)</code> naturally places each item right before the already-placed next sibling — giving zero moves on prepends.</p></details><details><summary>Difference between <code>setAttribute('value', x)</code> and <code>el.value = x</code>?</summary><p><code>setAttribute</code> only changes the initial HTML attribute; <code>el.value</code> updates the live interactive value after the user types.</p></details><details><summary>What optimization does Vue 3 add on top of a keyed <code>Map</code>?</summary><p>Head/tail common-prefix/suffix trimming plus <b>Longest Increasing Subsequence (LIS)</b> to keep the longest ordered run still.</p></details><details><summary>Why avoid <code>.filter(Boolean)</code> inside <code>h()</code>?</summary><p>It drops numeric <code>0</code> — only strip <code>null</code>, <code>undefined</code>, and booleans.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why must a VDOM store <code>vnode.el</code> on each mounted VNode?</summary><h4>Answer</h4><p>So the next <code>patch()</code> knows the exact real DOM node to update, move or remove.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which DOM method moves an existing node to a new position without destroying it?</summary><h4>Answer</h4><p><code>parent.insertBefore(node, referenceNode)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How many DOM moves does our backward keyed diff perform when prepending <code>X</code> to <code>[A, B, C]</code>?</summary><h4>Answer</h4><p><b>0 moves</b> (only 1 mount for <code>X</code>!).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why must <code>h()</code> NOT use <code>.filter(Boolean)</code> to strip falsy children?</summary><h4>Answer</h4><p>It drops valid numeric <code>0</code> values.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens with duplicate keys in a <code>Map</code>-based keyed differ?</summary><h4>Answer</h4><p>The later entry overwrites the earlier one, leaving an orphaned/unpatched DOM node.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which classic algorithm does Vue 3 use to minimize DOM moves on complex reorders?</summary><h4>Answer</h4><p><b>Longest Increasing Subsequence (LIS)</b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>h()</code> keeps <b><code>0</code></b> (strip only <code>null</code>/<code>undefined</code>/booleans); <code>createTextNode</code> prevents XSS.</li><li>Store <b><code>vnode.el</code></b>, update <code>value</code>/<code>checked</code>/<code>disabled</code> as <b>DOM properties</b>, swap <code>on*</code> cleanly.</li><li>Keyed <code>Map</code> + <b>backward anchor loop</b> + <code>el.nextSibling !== nextAnchor</code> = <b>0 moves on prepend</b>.</li><li>Never use index keys for reorderable lists; Vue 3 adds <b>head/tail trim + LIS</b>.</li><li>Remember to reassign <code>tree = next</code> after each <code>patch(tree, next)</code> call.</li><li>A Virtual DOM trades raw vanilla speed for safe, simple declarative state rendering.</li></ul><p><b>The one rule to remember:</b> Match by stable <code>key</code>, patch in place, move only what actually shifted, and never drop <code>0</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../vanilla/custom-modal-overlay.html">Custom Modal Overlay (native DOM, accessible)</a> <span class="tag Medium">Medium</span></li><li><a href="../vanilla/event-delegation-helper.html">Event Delegation Helper</a> <span class="tag Easy">Easy</span></li><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/lightweight-virtual-dom">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../vanilla/pubsub-broker.html"><small>Previous</small>Pub/Sub Broker (wildcards, priority, sticky, AbortSignal)</a><a class="next" href="../react/props-vs-state.html"><small>Next</small>Props vs state, lifting state up, and keeping state where it belongs</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

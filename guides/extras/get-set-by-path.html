@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>get and set by path: lodash-style access with arrays and defaults · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/get-set-by-path">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">get-set-by-path</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">get-set-by-path</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/objects">objects</a><a class="tag chip concept-chip" href="../../index.html#/tag/parsing">parsing</a><a class="tag chip concept-chip" href="../../index.html#/tag/immutability">immutability</a><a class="tag chip concept-chip" href="../../index.html#/tag/utility-functions">utility functions</a></p>
+  <h1>get and set by path: lodash-style access with arrays and defaults</h1>
+  <p class="lede">You will be able to implement get(obj, path, default) and set(obj, path, value) that work with paths like 'user.addresses[0].city' or ['user', 'addresses', 0, 'city'], return a default for missing values, create missing objects or arrays when setting, offer an immutable version, and guard against prototype pollution.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement get(obj, 'a.b[0].c', defaultValue).</li><li>Implement set(obj, 'a.b[0].c', value), creating missing parts.</li><li>Should set mutate the object? How would you write an immutable version?</li><li>What is prototype pollution and how do you prevent it here?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers test parsing (dots and brackets), safe traversal (null and undefined), the difference between undefined values and missing paths, creating arrays for numeric keys, immutability for state updates, and security awareness (__proto__).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Path</dt><dd>A description of where a value lives inside nested data, as a string ('a.b[0].c') or an array (['a', 'b', 0, 'c']).</dd></div><div><dt>Tokenise</dt><dd>Split a path string into keys: 'a.b[0].c' → ['a', 'b', '0', 'c'].</dd></div><div><dt>Optional chaining</dt><dd>obj?.a?.b stops at null or undefined instead of throwing; get is a dynamic version of this.</dd></div><div><dt>Default value</dt><dd>Returned when the path leads to undefined.</dd></div><div><dt>Missing versus undefined</dt><dd>A key can exist with the value undefined, or not exist at all; most get implementations treat both the same.</dd></div><div><dt>Creating containers</dt><dd>When setting, missing parts are created: an array if the next key is a number, otherwise an object.</dd></div><div><dt>Mutation</dt><dd>Changing the original object in place.</dd></div><div><dt>Immutable set</dt><dd>Returning a new object with copies along the path, leaving the original untouched (needed for React state).</dd></div><div><dt>Structural sharing</dt><dd>Only objects on the changed path are copied; everything else is reused.</dd></div><div><dt>Prototype pollution</dt><dd>An attack where setting '__proto__.isAdmin' changes Object.prototype for every object.</dd></div><div><dt>Own property</dt><dd>A key on the object itself, checked with Object.hasOwn, not inherited.</dd></div><div><dt>Regular expression tokeniser</dt><dd>A pattern like /[^.[\]]+/g that extracts keys between dots and brackets.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Following directions in a building</h4><p>A path is directions: 'Building A, floor 2, room 0, desk c'. get follows the directions and, if a floor does not exist, says 'not found' (default) instead of falling down the stairs. set follows the directions and builds any missing floor or room on the way. The immutable version builds a new copy of only the corridors you walked through.</p>
+    <ul><li><b>Path tokens</b> Each step of the directions.</li><li><b>get with default</b> Saying 'not found' when a step is missing.</li><li><b>set creating containers</b> Building missing floors and rooms.</li><li><b>Prototype pollution</b> Directions that secretly rebuild the foundations of every building.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Normalise the path into an array of keys<small>tokenise</small></div><div><b>2</b> get: walk keys; stop at null/undefined; return default if result is undefined<small>safe walk</small></div><div><b>3</b> set: walk keys, creating {} or [] when missing; assign at the end<small>default</small></div><div><b>4</b> Immutable set: copy each level on the path<small>create containers</small></div><div><b>5</b> Block __proto__, prototype and constructor keys<small>block __proto__</small></div></div>
+    <figcaption>Turn the path into an array of keys, walk through the object stopping safely at null or undefined, and return the default if the result is undefined. For set, create an array when the next key is numeric and an object otherwise, assign the final key, and refuse dangerous keys like __proto__. For React state, use an immutable version that copies only the objects along the path.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start by normalising the path. Accept either an array of keys or a string. For strings, extract keys between dots and brackets: <code>'user.addresses[0].city'.match(/[^.[\]]+/g)</code> gives ['user', 'addresses', '0', 'city']. (A full parser would also handle quoted keys like a[&quot;b.c&quot;], which you can mention as a follow-up.)</p><p>get walks the keys: start with the object, and for each key, if the current value is null or undefined, stop and return the default; otherwise move to current[key]. At the end, return the default if the result is undefined, else the result. This is a dynamic version of optional chaining, which is useful when the path comes from configuration or user input.</p><p>set walks all keys except the last. For each, if the next level does not exist (or is not an object), create one: an array if the following key looks like an array index, otherwise an object. Then assign the last key. Mutating set is fine for local objects, but React state must not be mutated, so an immutable set copies each object or array along the path (spread or slice) and returns a new root, sharing everything else. Finally, security: if keys come from user input, a path like '__proto__.isAdmin' would modify Object.prototype and affect every object in the app. Reject the keys '__proto__', 'prototype' and 'constructor'.</p><h3>Step 1: Normalise paths</h3>
+      <p><b>What:</b> <code>const toKeys = (path) =&gt; Array.isArray(path) ? path : String(path).match(/[^.[\]]+/g) ?? [];</code> <b>Why:</b> Both 'a.b[0]' and ['a', 'b', 0] work.</p>
+      
+  
+  
+  
+  <h3>Step 2: get</h3>
+      <p><b>What:</b> <code>function get(obj, path, def) { let cur = obj; for (const k of toKeys(path)) { if (cur == null) return def; cur = cur[k]; } return cur === undefined ? def : cur; }</code> <b>Why:</b> == null catches both null and undefined.</p>
+      
+  
+  
+  
+  <h4>get examples</h4><div class="scroll" tabindex="0" role="region" aria-label="get examples"><table>
+  <thead><tr><th scope="col">Call</th><th scope="col">Result</th></tr></thead>
+  <tbody><tr><th scope="row">get(user, 'address.city')</th><td>'Pune'</td></tr><tr><th scope="row">get(user, 'orders[0].total')</th><td>120</td></tr><tr><th scope="row">get(user, 'orders[5].total', 0)</th><td>0 (missing)</td></tr><tr><th scope="row">get(null, 'a.b', 'none')</th><td>'none'</td></tr><tr><th scope="row">get(user, ['address', 'zip'], '—')</th><td>'—' if zip is undefined</td></tr></tbody></table></div>
+  <p>Return the default only for undefined, so null and 0 are preserved.</p><h3>Step 3: set (mutating)</h3>
+      <p><b>What:</b> Walk to the second-to-last key: <code>if (cur[k] == null || typeof cur[k] !== 'object') cur[k] = /^\d+$/.test(next) ? [] : {};</code> then <code>cur[last] = value</code>. <b>Why:</b> Numeric next keys create arrays.</p>
+      
+  
+  
+  
+  <h3>Step 4: Immutable set</h3>
+      <p><b>What:</b> Recursive: <code>function setIn(obj, [k, ...rest], value) { const base = obj ?? (/^\d+$/.test(k) ? [] : {}); const copy = Array.isArray(base) ? base.slice() : { ...base }; copy[k] = rest.length ? setIn(base[k], rest, value) : value; return copy; }</code> <b>Why:</b> Only the path is copied; React sees new references where it matters.</p>
+      
+  
+  
+  
+  <h4>Mutating versus immutable set</h4><div class="scroll" tabindex="0" role="region" aria-label="Mutating versus immutable set"><table>
+  <thead><tr><td></td><th scope="col">Mutating set</th><th scope="col">Immutable setIn</th></tr></thead>
+  <tbody><tr><th scope="row">Original object</th><td>Changed</td><td>Unchanged</td></tr><tr><th scope="row">Copies made</th><td>None</td><td>Each object on the path</td></tr><tr><th scope="row">React/Redux state</th><td>Unsafe</td><td>Safe</td></tr><tr><th scope="row">Performance</th><td>Fastest</td><td>Slightly more work, structural sharing</td></tr></tbody></table></div>
+  <p>Libraries like Immer let you write mutating code that produces immutable results.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>get, immutable setIn and the unchanged original:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> toKeys = (p) =&gt; (Array.<span class="f">isArray</span>(p) ? p : <span class="f">String</span>(p).<span class="f">match</span>(<span class="s">/[^.[\]]+/g</span>) ?? []);
+<span class="k">function</span> <span class="k">get</span>(obj, path, def) {
+  <span class="k">let</span> cur = obj;
+  <span class="k">for</span> (<span class="k">const</span> k <span class="k">of</span> <span class="f">toKeys</span>(path)) { <span class="k">if</span> (cur == <span class="n">null</span>) <span class="k">return</span> def; cur = cur[k]; }
+  <span class="k">return</span> cur === <span class="n">undefined</span> ? def : cur;
+}
+<span class="k">function</span> <span class="f">setIn</span>(obj, keys, value) {
+  <span class="k">const</span> [k, ...rest] = keys;
+  <span class="k">const</span> base = obj ?? (<span class="s">/^\d+$/</span>.<span class="f">test</span>(k) ? [] : {});
+  <span class="k">const</span> copy = Array.<span class="f">isArray</span>(base) ? base.<span class="f">slice</span>() : { ...base };
+  copy[k] = rest.length ? <span class="f">setIn</span>(base[k], rest, value) : value;
+  <span class="k">return</span> copy;
+}
+<span class="k">const</span> user = { name: <span class="s">'Ana'</span>, orders: [{ total: <span class="n">120</span> }] };
+<span class="k">const</span> next = <span class="f">setIn</span>(user, <span class="f">toKeys</span>(<span class="s">'orders[1].total'</span>), <span class="n">80</span>);
+console.<span class="f">log</span>(<span class="k">get</span>(user, <span class="s">'orders[0].total'</span>), <span class="k">get</span>(user, <span class="s">'orders[1].total'</span>, <span class="n">0</span>), <span class="k">get</span>(next, <span class="s">'orders[1].total'</span>));
+console.<span class="f">log</span>(<span class="s">'original unchanged:'</span>, user.orders.length, <span class="s">'| shared first order:'</span>, next.orders[<span class="n">0</span>] === user.orders[<span class="n">0</span>]);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">120 0 80
+original unchanged: 1 | shared first order: true</pre><p>The new object has the added order; the original is untouched and unchanged parts are shared.</p></div>
+  <h3>Step 5: Block dangerous keys</h3>
+      <p><b>What:</b> <code>const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor']); if (keys.some(k =&gt; FORBIDDEN.has(k))) throw new Error('Unsafe path');</code> <b>Why:</b> Prevents prototype pollution from user-controlled paths.</p>
+      
+  
+  
+  
+  <h3>Step 6: Edge cases</h3>
+      <p><b>What:</b> Empty path returns the object itself; get on primitives ('abc'.length works via get('abc', 'length')); set on a primitive root should throw or create a new object. <b>Why:</b> Decide and document behaviour.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Safe, flexible access to nested data from dynamic paths, reliable creation of missing structure, and immutable updates suitable for React and Redux state.</p><p><b>What it does not:</b> For static paths in your own code, optional chaining and normal property access are clearer than get with strings.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Typed paths in TypeScript</h3><p>Once you're comfortable with the helpers, prefer typed alternatives in TypeScript (template literal path types) or schema-based form libraries so paths are checked at compile time.</p><h3>Allow-lists for user-controlled paths</h3><p>Treat any user-controlled path as dangerous: validate against an allow-list of fields, not just a deny-list.</p><h3>Immer for complex updates</h3><p>Use Immer or structured updates for complex immutable state rather than many hand-written setIn calls.</p><h3>Path cases</h3><ul><li><b>get.</b> Missing path returns default; 0 and null preserved.</li><li><b>set.</b> Creates arrays for numeric keys.</li><li><b>Security.</b> __proto__ rejected.</li></ul><h3>Caching parsed paths</h3><p>Benchmark hot paths: parsing the same string path repeatedly can be cached.</p>
+  <h4>get/set pitfalls</h4><div class="scroll" tabindex="0" role="region" aria-label="get/set pitfalls"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Crash on missing nested value</th><td>No null check while walking</td><td>Stop at null/undefined</td></tr><tr><th scope="row">Default returned for 0 or null</th><td>Using || instead of === undefined</td><td>Default only for undefined</td></tr><tr><th scope="row">Object created where an array was expected</th><td>Not checking next key</td><td>Create [] for numeric next keys</td></tr><tr><th scope="row">React does not re-render</th><td>Mutating set on state</td><td>Immutable setIn</td></tr><tr><th scope="row">Every object suddenly has isAdmin</th><td>Prototype pollution via __proto__</td><td>Reject dangerous keys</td></tr></tbody></table></div>
+  <p>Walk safely, create smartly, never touch prototypes.</p>
+  
+  <h3>Tokenising</h3><ul><li><b>Simple.</b> /[^.[\]]+/g handles dots and brackets.</li><li><b>Full.</b> Handle quoted keys like a[&quot;b.c&quot;] with a small state-machine parser.</li></ul>
+  <h3>What to measure</h3><ul><li>Unit tests for missing paths, arrays, defaults and dangerous keys.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> keys = <span class="s">'a.b[0].c'</span>.<span class="f">match</span>(<span class="s">/[^.[\]]+/g</span>);
+console.<span class="f">log</span>(keys);</code></pre></div><p><b>You should see:</b> <code>[ 'a', 'b', '0', 'c' ]</code>. Dots and brackets become a list of keys.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer normalises paths, walks safely with defaults only for undefined, creates arrays or objects when setting, offers an immutable version with structural sharing, and blocks prototype pollution.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://lodash.com/docs/#get" target="_blank" rel="noopener noreferrer">Lodash: _.get and _.set</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Optional_chaining" target="_blank" rel="noopener noreferrer">MDN: Optional chaining</a></li><li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP: Prototype Pollution Prevention</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Try get, setIn and the unchanged original:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: get, mutating set, immutable setIn and prototype pollution guard</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> FORBIDDEN = <span class="k">new</span> <span class="f">Set</span>([<span class="s">'__proto__'</span>, <span class="s">'prototype'</span>, <span class="s">'constructor'</span>]);
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">toKeys</span>(path) {
+  <span class="k">const</span> keys = Array.<span class="f">isArray</span>(path) ? path.<span class="f">map</span>(String) : <span class="f">String</span>(path).<span class="f">match</span>(<span class="s">/[^.[\]]+/g</span>) ?? [];
+  <span class="k">if</span> (keys.<span class="f">some</span>((k) =&gt; FORBIDDEN.<span class="f">has</span>(k))) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`Unsafe path: ${path}`</span>);
+  <span class="k">return</span> keys;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="k">get</span>(obj, path, defaultValue) {
+  <span class="k">let</span> cur = obj;
+  <span class="k">for</span> (<span class="k">const</span> key <span class="k">of</span> <span class="f">toKeys</span>(path)) {
+    <span class="k">if</span> (cur == <span class="n">null</span>) <span class="k">return</span> defaultValue;      <span class="c">// null or undefined: stop safely</span>
+    cur = cur[key];
+  }
+  <span class="k">return</span> cur === <span class="n">undefined</span> ? defaultValue : cur;
+}
+
+<span class="c">// Mutating set: creates missing containers</span>
+<span class="k">export</span> <span class="k">function</span> <span class="k">set</span>(obj, path, value) {
+  <span class="k">const</span> keys = <span class="f">toKeys</span>(path);
+  <span class="k">let</span> cur = obj;
+  keys.<span class="f">forEach</span>((key, i) =&gt; {
+    <span class="k">if</span> (i === keys.length - <span class="n">1</span>) { cur[key] = value; <span class="k">return</span>; }
+    <span class="k">const</span> nextIsIndex = <span class="s">/^\d+$/</span>.<span class="f">test</span>(keys[i + <span class="n">1</span>]);
+    <span class="k">if</span> (cur[key] == <span class="n">null</span> || <span class="k">typeof</span> cur[key] !== <span class="s">'object'</span>) cur[key] = nextIsIndex ? [] : {};
+    cur = cur[key];
+  });
+  <span class="k">return</span> obj;
+}
+
+<span class="c">// Immutable set: copies only along the path (safe for React/Redux state)</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">setIn</span>(obj, path, value) {
+  <span class="k">const</span> keys = <span class="f">toKeys</span>(path);
+  <span class="k">const</span> step = (node, i) =&gt; {
+    <span class="k">const</span> key = keys[i];
+    <span class="k">const</span> base = node ?? (<span class="s">/^\d+$/</span>.<span class="f">test</span>(key) ? [] : {});
+    <span class="k">const</span> copy = Array.<span class="f">isArray</span>(base) ? base.<span class="f">slice</span>() : { ...base };
+    copy[key] = i === keys.length - <span class="n">1</span> ? value : <span class="f">step</span>(base[key], i + <span class="n">1</span>);
+    <span class="k">return</span> copy;
+  };
+  <span class="k">return</span> keys.length ? <span class="f">step</span>(obj, <span class="n">0</span>) : value;
+}
+
+<span class="c">// get(user, 'orders[0].total', 0)</span>
+<span class="c">// setState((s) =&gt; setIn(s, 'profile.address.city', 'Pune'))</span></code></pre></div>
+    
+    <div class="notes"><p><code>toKeys</code> accepts arrays or strings, extracts keys between dots and brackets, and rejects __proto__, prototype and constructor.</p><p><code>get</code> walks the keys, returning the default as soon as it meets null or undefined, and only uses the default when the final value is undefined.</p><p><code>set</code> creates an array when the next key is numeric and an object otherwise, then assigns the last key; it mutates and returns the object.</p><p><code>setIn</code> copies each container on the path and shares everything else, so the original is unchanged and React sees new references.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Safe reads and immutable writes</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> toKeys = (p) =&gt; (Array.<span class="f">isArray</span>(p) ? p : <span class="f">String</span>(p).<span class="f">match</span>(<span class="s">/[^.[\]]+/g</span>) ?? []);
+<span class="k">function</span> <span class="k">get</span>(obj, path, def) {
+  <span class="k">let</span> cur = obj;
+  <span class="k">for</span> (<span class="k">const</span> k <span class="k">of</span> <span class="f">toKeys</span>(path)) { <span class="k">if</span> (cur == <span class="n">null</span>) <span class="k">return</span> def; cur = cur[k]; }
+  <span class="k">return</span> cur === <span class="n">undefined</span> ? def : cur;
+}
+<span class="k">function</span> <span class="f">setIn</span>(obj, keys, value) {
+  <span class="k">const</span> [k, ...rest] = keys;
+  <span class="k">const</span> base = obj ?? (<span class="s">/^\d+$/</span>.<span class="f">test</span>(k) ? [] : {});
+  <span class="k">const</span> copy = Array.<span class="f">isArray</span>(base) ? base.<span class="f">slice</span>() : { ...base };
+  copy[k] = rest.length ? <span class="f">setIn</span>(base[k], rest, value) : value;
+  <span class="k">return</span> copy;
+}
+<span class="k">const</span> user = { name: <span class="s">'Ana'</span>, orders: [{ total: <span class="n">120</span> }] };
+<span class="k">const</span> next = <span class="f">setIn</span>(user, <span class="f">toKeys</span>(<span class="s">'orders[1].total'</span>), <span class="n">80</span>);
+console.<span class="f">log</span>(<span class="k">get</span>(user, <span class="s">'orders[0].total'</span>), <span class="k">get</span>(user, <span class="s">'orders[1].total'</span>, <span class="n">0</span>), <span class="k">get</span>(next, <span class="s">'orders[1].total'</span>));
+console.<span class="f">log</span>(<span class="s">'original unchanged:'</span>, user.orders.length, <span class="s">'| shared first order:'</span>, next.orders[<span class="n">0</span>] === user.orders[<span class="n">0</span>]);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>120 0 80
+original unchanged: 1 | shared first order: true</samp></pre>
+    <div class="notes"><p>Structural sharing: only objects on the changed path are new.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/get-set-by-path">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Default handling</h4><p><b>Task:</b> get({ count: 0 }, 'count', 10) returns 10 in a teammate's version. Why?</p>
+      <details><summary>Show a hint</summary><p>|| versus === undefined.</p></details><details><summary>Show the answer</summary><p>They used <code>value || defaultValue</code>, which treats 0 as missing. Return the default only when the value is undefined.</p></details></div><div class="exercise"><h4>Exercise 2: Array creation</h4><p><b>Task:</b> set({}, 'items[0].name', 'A') should produce what?</p>
+      <details><summary>Show a hint</summary><p>Look at the key after 'items'.</p></details><details><summary>Show the answer</summary><p>{ items: [{ name: 'A' }] }: the next key '0' is numeric, so items becomes an array.</p></details></div><div class="exercise"><h4>Exercise 3: Security</h4><p><b>Task:</b> A settings API calls set(config, req.body.path, req.body.value). What is the risk?</p>
+      <details><summary>Show a hint</summary><p>Think about '__proto__'.</p></details><details><summary>Show the answer</summary><p>Prototype pollution: a path like '__proto__.isAdmin' changes every object. Reject dangerous keys and use an allow-list of paths.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Optional chaining replaces get.</p><p><b>Reality:</b> It does for static paths; get handles dynamic, string-based paths.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Defaults should apply to any falsy value.</p><p><b>Reality:</b> Only to undefined, so 0, '' and null are preserved.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mutating set is fine for React state.</p><p><b>Reality:</b> Use an immutable version.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Prototype pollution is theoretical.</p><p><b>Reality:</b> It has caused real vulnerabilities in popular libraries.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A simple split('.') is enough.</p><p><b>Reality:</b> Brackets and array indexes need proper tokenising.</p></div><h3>Mistakes to avoid</h3><ul><li>Using || for defaults.</li><li>Crashing on null in the middle of a path.</li><li>Always creating objects, never arrays.</li><li>Mutating state.</li><li>No protection against __proto__.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I normalise the path into an array of keys, accepting arrays or strings like 'user.addresses[0].city' tokenised with a regex that splits on dots and brackets. get walks the keys and returns the default as soon as it hits null or undefined, and uses the default only when the final value is undefined, so 0 and null survive. set walks to the last key, creating an array when the next key is numeric and an object otherwise, then assigns. Because React and Redux state must not be mutated, I'd also write setIn, which copies each container along the path and shares the rest, returning a new root. For security I reject __proto__, prototype and constructor keys to prevent prototype pollution, ideally using an allow-list when paths come from users.</p><p>Close with: tokenise, walk safely, create smartly, copy the path, block prototypes.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you support quoted keys?</summary><p>Write a small parser that reads characters and handles [&quot;key.with.dots&quot;] segments.</p></details><details><summary>How do typed paths work in TypeScript?</summary><p>Template literal types can generate valid path strings for an object type, checked at compile time.</p></details><details><summary>What is Immer?</summary><p>A library that lets you write mutating code against a draft and produces an immutable result.</p></details><details><summary>How would you implement unset?</summary><p>Walk to the parent and delete the last key (or filter for arrays), immutably if needed.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> When should get return the default?</summary><h4>Answer</h4><p>When the path leads to undefined (or a missing segment).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does set create for a numeric next key?</summary><h4>Answer</h4><p>An array.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does 'a.b[0].c' tokenise to?</summary><h4>Answer</h4><p>['a', 'b', '0', 'c'].</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which keys should be rejected?</summary><h4>Answer</h4><p>__proto__, prototype and constructor.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does an immutable set copy?</summary><h4>Answer</h4><p>Each object or array along the path.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why use == null while walking?</summary><h4>Answer</h4><p>It catches both null and undefined.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Normalise paths; tokenise dots and brackets.</li><li>get: stop at null/undefined; default only for undefined.</li><li>set: create [] for numeric keys, {} otherwise.</li><li>Immutable setIn for state; block prototype pollution.</li><li>Allow-lists for user paths.</li><li>Immer for complex updates.</li></ul><p><b>The one rule to remember:</b> Follow the path carefully, build only what is missing, never touch the prototype.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../extras/lodash-style-helpers.html">groupBy, chunk, uniq, zip and other lodash-style helpers</a> <span class="tag Easy">Easy</span></li><li><a href="../js/shallow-deep-copy.html">Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</a> <span class="tag Easy">Easy</span></li><li><a href="../js/optional-chaining-edge-cases.html">Optional chaining edge cases: short-circuit scope, this, side effects, and transpiler divergence</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/get-set-by-path">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/memoize.html"><small>Previous</small>memoize: cache keys, limits and when memoising backfires</a><a class="next" href="../extras/lru-cache.html"><small>Next</small>LRU cache: a Map-based and a linked-list version</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

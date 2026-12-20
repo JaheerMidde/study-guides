@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design autosave for a long form: drafts, conflicts and lost connections · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/form-autosave-drafts-conflicts">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">form-autosave-drafts-conflicts</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">form-autosave-drafts-conflicts</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a><a class="tag chip concept-chip" href="../../index.html#/tag/storage">storage</a><a class="tag chip concept-chip" href="../../index.html#/tag/ux">ux</a></p>
+  <h1>Design autosave for a long form: drafts, conflicts and lost connections</h1>
+  <p class="lede">You will be able to design <b>bulletproof autosave for a long form</b> — <b>debounce + maxWait, single-flight serialized PATCHes, revision/ETag optimistic concurrency (409 conflicts), local IndexedDB/localStorage crash drafts, offline retry queues, and honest status UX (<code>Saving… / Saved / Offline</code>)</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design <b>autosave</b> for a 10-section long form (e.g., job application or article draft).</li><li>How do you prevent <b>an older slow save from overwriting newer edits</b>?</li><li>What happens when the <b>user goes offline</b> or edits the <b>same draft in two tabs</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Great senior-level product engineering prompt. Interviewers specifically watch for <b>out-of-order save overwrites (single-flight + dirty flag)</b>, <b>two-tab / two-device conflicts (<code>ETag</code> / <code>version</code> → <code>409 Conflict</code>)</b>, <b>local draft recovery</b>, <b><code>maxWait</code> during nonstop typing</b>, and <b>save-on-blur / <code>pagehide</code> flush</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Debounce + <code>maxWait</code></dt><dd>Wait <code>1.5s</code> after typing pauses — <b>AND</b> force a save every <code>10s</code> (<code>maxWait</code>) during nonstop typing.</dd></div><div><dt>Single-flight save loop</dt><dd>Never send two overlapping <code>PATCH</code> requests. Wait for #1 to finish, then save latest snapshot if <b>still dirty</b>.</dd></div><div><dt>Dirty flag (<code>isDirty</code>)</dt><dd>Boolean (or monotonic <code>localVersion &gt; savedVersion</code>) telling you whether unsaved edits arrived <em>while</em> saving.</dd></div><div><dt>Optimistic concurrency (<code>ETag</code> / <code>version</code>)</dt><dd>Sending <code>If-Match: 'v7'</code> (or <code>baseVersion: 7</code>) so the server rejects stale overwrites with <b><code>409 Conflict</code></b> / <b><code>412</code></b>.</dd></div><div><dt>Last-write-wins (LWW)</dt><dd>Simple overwrite — <b>dangerous</b> for long forms unless you warn the user or allow diff/recovery.</dd></div><div><dt>Local draft store</dt><dd>Writing immediately (<code>&lt; 300ms</code>) to <b><code>localStorage</code> / <code>IndexedDB</code></b> so a battery death or browser crash never loses work.</dd></div><div><dt>Partial <code>PATCH</code> vs full <code>PUT</code></dt><dd>Sending only changed fields reduces payload and avoids clobbering unrelated sections edited elsewhere.</dd></div><div><dt><code>pagehide</code> / <code>visibilitychange</code> flush</dt><dd>Flushing unsaved state synchronously / via <code>keepalive: true</code> (<code>navigator.sendBeacon</code>) when the user switches apps or closes the tab.</dd></div><div><dt><code>beforeunload</code> warning</dt><dd>Showing the native browser <em>'Leave site?'</em> prompt <b>only</b> when unsaved changes exist (never when already saved).</dd></div><div><dt>Honest status indicator</dt><dd>Explicit states: <b><code>Saved 2s ago</code></b>, <b><code>Saving…</code></b>, <b><code>Offline — saved locally</code></b>, <b><code>Conflict — review</code></b>, <b><code>Error · Retry</code></b>.</dd></div><div><dt>Draft vs Publish separation</dt><dd>Autosaving into a private <code>/draft</code> resource so half-typed sentences never go live to customers or trigger validation walls.</dd></div><div><dt>Validation timing</dt><dd>Autosave allows <b>incomplete/invalid</b> drafts; strict schema validation runs only on explicit <b>Submit / Publish</b>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Saving a manuscript with carbon copies and a notebook number</h4><p>Never let the slower courier drop off yesterday's chapter on top of today's.</p>
+    <ul><li><b>Local draft (<code>IndexedDB</code>)</b> A notepad <b>on your desk</b> — saves instantly even if the post office burns down.</li><li><b>Single-flight + <code>dirty</code> flag</b> Only <b>one courier</b> out on the road at a time; when they return, they grab your latest edits if you kept typing.</li><li><b><code>If-Match: v7</code> (<code>409</code>)</b> Stamping <em>'edited from page v7'</em> so the editor stops you if a coworker already filed <b>v8</b>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Every keystroke:</b> update UI → bump <b><code>localVersion++</code></b> → save <b>local draft</b> (fast <code>300ms</code> debounce)<small>Debounce + <code>maxWait</code></small></div><div><b>2</b> <b>Trigger remote save:</b> debounce <code>1.5s</code> (<b><code>maxWait: 10s</code></b>) + blur + <b><code>visibilitychange</code> / <code>pagehide</code></b><small>Single-flight loop</small></div><div><b>3</b> <b>Single-flight guard:</b> if <code>saving === true</code>, <b>wait</b> — don't fire a second overlapping <code>PATCH</code>!<small><code>If-Match</code> (<code>409</code>)</small></div><div><b>4</b> <b>Send <code>PATCH /drafts/42</code>:</b> include <b><code>If-Match: savedETag</code></b> (or <code>baseVersion</code>) + dirty fields<small>Local crash draft</small></div><div><b>5</b> <b>Handle outcome:</b> <code>200</code> → update <code>savedETag</code> (loop if <code>localVersion &gt; sentVersion</code>!). <code>409</code> → <b>Conflict UI.</b> Offline → keep <b>local draft + retry on <code>online</code></b>.<small><code>Draft ≠ Publish</code></small></div></div>
+    <figcaption>Always <b>persist locally fast</b>, run <b>at most one remote <code>PATCH</code> at a time</b>, guard overwrites with <b><code>If-Match</code>/versions</b>, and <b>never autosave directly into the published record</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Three classic bugs break naive autosave: <b>(1) Out-of-order writes</b> — <code>PATCH #1</code> takes 3 seconds and <code>PATCH #2</code> finishes in 200ms, so #1 overwrites newer edits. Fix it with a <b>single-flight save loop</b>: keep <code>localVersion</code> and <code>savedVersion</code>; only <b>one</b> <code>PATCH</code> flies at a time, and when it finishes, if <code>localVersion &gt; sentVersion</code>, immediately send the latest snapshot once more.</p><p><b>(2) Silent two-tab / two-device clobbering</b> — you open the draft on your laptop (<code>v5</code>) and phone (<code>v5</code>). Phone saves <code>v6</code>, then laptop saves with stale <code>v5</code>! Fix it with <b>optimistic concurrency</b>: send <b><code>If-Match: 'v5'</code></b> (or <code>baseVersion: 5</code>). The server returns <b><code>409 Conflict</code> / <code>412 Precondition Failed</code></b> along with the latest server copy so you can offer <b>Keep Mine / Load Theirs / Compare Side-by-Side</b>.</p><p><b>(3) Lost connections &amp; tab closes</b> — write fast local drafts to <b><code>localStorage</code> (small) / <code>IndexedDB</code> (big)</b> keyed by <code>(userId, formId, baseVersion)</code>, listen for <code>online</code> + <code>visibilitychange</code>/<code>pagehide</code> (with <code>fetch(..., { keepalive: true })</code>), and <b>show an honest status badge</b> (<em>'Saved offline — will sync'</em>). Always separate <b>incomplete Drafts</b> from strict <b>Publish</b> validation.</p><h3>Step 1: Separate <b>Draft</b> storage from <b>Published</b> state</h3>
+      <p><b>What:</b> Autosave targets a tolerant <code>/drafts/:id</code> resource accepting partial/incomplete fields; strict required checks run on <b>Publish</b> only. <b>Why:</b> Users never get slammed by red <em>'Email invalid'</em> banners mid-sentence while autosaving.</p>
+      
+  
+  
+  
+  <h3>Step 2: Save <b>locally fast</b> for crash/offline protection</h3>
+      <p><b>What:</b> Persist <code>{ data, baseVersion, updatedAt }</code> to <b>IndexedDB / <code>localStorage</code></b> after <code>~250ms</code>, scoped by <code>userId + formId</code>. <b>Why:</b> If Wi-Fi dies or the browser crashes, reloading restores <em>every sentence</em> (and offers Discard vs Restore).</p>
+      
+  
+  
+  
+  <h3>Step 3: Trigger remote save with <b>debounce + <code>maxWait</code> + blur</b></h3>
+      <p><b>What:</b> Debounce <code>1.5s</code> so you don't hammer the API per keystroke, add <b><code>maxWait: 10s</code></b> for nonstop typists, and flush on section blur. <b>Why:</b> Balanced request volume with worst-case data-loss window capped at seconds.</p>
+      
+  
+  
+  
+  <h3>Step 4: Serialize saves with a <b>single-flight loop</b></h3>
+      <p><b>What:</b> At most <b>1</b> remote <code>PATCH</code> in flight. Record <code>sentVersion = localVersion</code>; in <code>finally</code>, if <code>localVersion &gt; sentVersion</code>, trigger one more save. <b>Why:</b> Makes <b>out-of-order network overwrites mathematically impossible</b>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Run this <b>single-flight autosave state machine</b> proof — notice overlapping edits coalesce into <b>just 2 clean sequential saves</b>.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> localV = <span class="n">0</span>, savedV = <span class="n">0</span>, inFlight = <span class="n">false</span>, calls = <span class="n">0</span>;
+<span class="k">async</span> <span class="k">function</span> <span class="f">flush</span>() {
+  <span class="k">if</span> (inFlight) <span class="k">return</span>;
+  <span class="k">while</span> (localV &gt; savedV) {
+    inFlight = <span class="n">true</span>;
+    <span class="k">const</span> sending = localV;
+    calls++;
+    <span class="k">await</span> Promise.<span class="f">resolve</span>(); <span class="c">// simulated PATCH</span>
+    <span class="k">if</span> (calls === <span class="n">1</span>) localV++; <span class="c">// user typed WHILE save #1 was in flight!</span>
+    savedV = sending;
+    inFlight = <span class="n">false</span>;
+  }
+}
+localV = <span class="n">1</span>;
+<span class="f">flush</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>({ calls, localV, savedV }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">{ calls: 2, localV: 2, savedV: 2 }</pre><p>Save #1 sent <code>v1</code>; user typed <code>v2</code> mid-flight; loop sent <code>v2</code> right after — <b>zero overlap, zero stale overwrite.</b></p></div>
+  <p><b>Trade-off:</b> Coalesces 20 mid-flight keystrokes into 1 fresh trailing <code>PATCH</code>!</p><h3>Step 5: Protect against <b>multi-tab / multi-device conflicts (<code>409</code>)</b></h3>
+      <p><b>What:</b> Send <b><code>If-Match: savedETag</code></b> (or <code>baseVersion</code>). On <code>409</code>/<code>412</code>, pause autosave and offer <b>Keep mine / Use server / Merge fields</b>. <b>Why:</b> Even emit a <b><code>BroadcastChannel</code></b> warning when the same form opens in two tabs of the same browser.</p>
+      
+  
+  
+  
+  <h4>Autosave failure modes &amp; exact fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Autosave failure modes &amp; exact fixes"><table>
+  <thead><tr><th scope="col">Failure mode</th><th scope="col">What goes wrong</th><th scope="col">Production fix</th></tr></thead>
+  <tbody><tr><th scope="row">Nonstop typing (no pause)</th><td>Plain debounce <b>never fires</b> for 5 minutes.</td><td>Add <b><code>maxWait: 10s</code></b></td></tr><tr><th scope="row">Slow <code>PATCH #1</code> finishes late</th><td>Overwrites newer <code>PATCH #2</code>!</td><td><b>Single-flight loop</b> + <code>localVersion</code></td></tr><tr><th scope="row">Edited in 2 tabs / devices</th><td>Second tab silently wipes first tab's edits.</td><td><b><code>If-Match</code> / <code>409 Conflict</code></b> + <code>BroadcastChannel</code></td></tr><tr><th scope="row">Wi-Fi drops on train</th><td>Red toast + lost paragraphs</td><td><b>IndexedDB draft</b> + retry on <code>online</code></td></tr><tr><th scope="row">Tab closed before timer fires</th><td>Last 1.5 s vanishes</td><td><b><code>visibilitychange</code> / <code>pagehide</code></b> + <code>keepalive: true</code></td></tr></tbody></table></div>
+  <p>Remember <code>fetch(..., { keepalive: true })</code> and <code>navigator.sendBeacon()</code> both have a <b><code>~64 KB</code> payload cap</b>.</p><h3>Step 6: Flush on exit &amp; show <b>honest status + <code>beforeunload</code></b></h3>
+      <p><b>What:</b> Use <code>visibilitychange</code> / <code>pagehide</code> (<code>keepalive: true</code>, payload <code>&lt; 64 KB</code>), show <code>beforeunload</code> <b>only when dirty</b>, clear local draft after <code>2xx</code> confirm &amp; on logout. <b>Why:</b> Builds complete user trust — people close their laptop knowing whether their draft is truly safe.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero lost work across flaky Wi-Fi, crashes, nonstop typing, and multi-tab edits — with clean API load.</p><p><b>What it does not:</b> For real-time simultaneous multi-user co-editing of the same paragraph, use <b>CRDT/OT</b> (<code>Yjs</code>), not form autosave.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Optimistic concurrency: <code>ETag</code> + <code>If-Match</code> (<code>412</code>) vs <code>baseVersion</code> (<code>409</code>)</h3><p><b>Always verify server draft isn't <em>newer</em> on load:</b> when reopening a form with a local draft, compare <code>localDraft.updatedAt</code> &amp; <code>baseVersion</code> against server <code>draft.version</code> — ask <em>'Restore unsaved local changes?'</em> instead of blindly overwriting server data.</p><h3>Comparing <code>localDraft</code> vs server version on reopen (restore prompt)</h3><p><b>Don't run <code>beforeunload</code> unconditionally.</b> Only attach the exit prompt when <code>localVersion &gt; savedVersion</code> (and note mobile Safari ignores <code>beforeunload</code> — rely on <b><code>visibilitychange</code>/<code>pagehide</code></b>).</p><h3>5-point autosave architecture</h3><ul><li><b>Draft ≠ Publish.</b> Tolerant <code>/drafts</code> endpoint; strict checks only on Submit.</li><li><b>Local first.</b> Fast IndexedDB/<code>localStorage</code> draft keyed by <code>(userId, formId)</code>.</li><li><b>Single-flight + <code>If-Match</code>.</b> One <code>PATCH</code> at a time + <code>409</code> conflict prompt + honest status badge.</li></ul><h3><code>pagehide</code> / <code>visibilitychange</code> + <code>keepalive: true</code> (<code>64 KB</code> cap)</h3><p><b>Diff-based dirty fields:</b> tracking which top-level fields changed cuts bandwidth and enables <b>auto-merging</b> non-overlapping sections (Tab 1 edited Bio, Tab 2 edited Address).</p><h3>When autosave graduates to CRDT/OT collaborative editing</h3><p><b><code>keepalive</code> body limit (~64 KB):</b> if a giant form with base64 images exceeds 64 KB, save images separately via presigned uploads so <code>PATCH /draft</code> only sends lightweight JSON.</p>
+  <h4>Autosave pipeline</h4><div class="scroll" tabindex="0" role="region" aria-label="Autosave pipeline"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Mechanism</th><th scope="col">Guarantee</th></tr></thead>
+  <tbody><tr><th scope="row">Trigger</th><td>Debounce <code>1.5s</code> + <b><code>maxWait: 10s</code></b> + blur</td><td>Fresh saves even during nonstop typing</td></tr><tr><th scope="row">Ordering</th><td>Single-flight loop (<code>localV &gt; savedV</code>)</td><td>Zero out-of-order overwrites</td></tr><tr><th scope="row">Concurrency</th><td><code>If-Match: ETag</code> / <code>baseVersion</code> → <code>409</code></td><td>No silent two-tab data loss</td></tr><tr><th scope="row">Crash/Offline</th><td>IndexedDB draft + <code>online</code> retry</td><td>Survives dead Wi-Fi &amp; reloads</td></tr><tr><th scope="row">Tab exit</th><td><code>visibilitychange</code>/<code>pagehide</code> + <code>keepalive</code></td><td>Flushes trailing edits cleanly</td></tr></tbody></table></div>
+  <p>Clear local drafts only after server confirms <b><code>2xx</code> for the latest <code>localVersion</code></b> — and always on logout.</p>
+  
+  <h3>Non-obvious bug</h3><ul><li><b>Blind <code>localDraft</code> deletion after <code>200 OK</code>.</b> If the user typed <em>one more sentence</em> while <code>PATCH #1</code> was in flight, deleting the local draft on <code>PATCH #1</code>'s response <b>destroys that sentence</b>. Only clear when <code>savedV === localV</code>!</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> save failure rate, <b><code>409</code> conflict rate</b>, local-draft restore rate, median bytes per <code>PATCH</code>, and time-to-sync after reconnect.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">if</span> (res.status === <span class="n">409</span>) {
+  <span class="f">pauseAutosave</span>();
+  <span class="f">showConflictModal</span>({ local: draft, server: <span class="k">await</span> res.<span class="f">json</span>() });
+}</code></pre></div><p><b>You should see:</b> Never silently retry a <code>409 Conflict</code> — let the user resolve or merge!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers combine <b>debounce + <code>maxWait</code></b>, <b>single-flight <code>localV &gt; savedV</code> loops</b>, <b><code>If-Match</code>/<code>409</code> optimistic concurrency + <code>BroadcastChannel</code></b>, <b>local draft recovery (deleting ONLY when <code>savedV === localV</code>!)</b>, <b><code>visibilitychange</code>/<code>pagehide</code> <code>keepalive</code> flush</b>, and <b>Draft vs Publish validation split</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Conditional_requests" target="_blank" rel="noopener noreferrer">MDN: Conditional HTTP requests (<code>ETag</code> / <code>If-Match</code> / <code>412</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event" target="_blank" rel="noopener noreferrer">MDN: <code>Page Lifecycle</code> / <code>visibilitychange</code> &amp; <code>pagehide</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/RequestInit#keepalive" target="_blank" rel="noopener noreferrer">MDN: <code>fetch</code> <code>keepalive</code> option</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember why <b><code>localV === savedV</code></b> matters when deleting a local draft:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Versioned single-flight autosave controller</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Minimal versioned autosave controller (single-flight + debounce + maxWait aware)</span>
+<span class="k">function</span> <span class="f">createAutosaver</span>(saveFn, onStatus) {
+  <span class="k">let</span> localV = <span class="n">0</span>, savedV = <span class="n">0</span>, inFlight = <span class="n">false</span>, etag = <span class="s">&quot;v1&quot;</span>, dirty = <span class="n">null</span>;
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">flush</span>() {
+    <span class="k">if</span> (inFlight || !dirty) <span class="k">return</span>;
+    <span class="k">while</span> (localV &gt; savedV) {
+      inFlight = <span class="n">true</span>;
+      <span class="k">const</span> targetV = localV;
+      <span class="k">const</span> snapshot = dirty;
+      <span class="f">onStatus</span>(<span class="s">&quot;saving&quot;</span>);
+      <span class="k">try</span> {
+        <span class="k">const</span> res = <span class="k">await</span> <span class="f">saveFn</span>(snapshot, etag);
+        <span class="k">if</span> (res.conflict) { <span class="f">onStatus</span>(<span class="s">&quot;conflict&quot;</span>, res.server); <span class="k">return</span>; }
+        etag = res.etag;
+        savedV = targetV;
+        <span class="k">if</span> (savedV === localV) { dirty = <span class="n">null</span>; <span class="f">onStatus</span>(<span class="s">&quot;saved&quot;</span>, etag); }
+      } <span class="k">catch</span> {
+        <span class="f">onStatus</span>(<span class="s">&quot;offline&quot;</span>);
+        <span class="k">return</span>;
+      } <span class="k">finally</span> {
+        inFlight = <span class="n">false</span>;
+      }
+    }
+  }
+
+  <span class="k">return</span> {
+    <span class="f">edit</span>(data) { localV++; dirty = data; <span class="f">onStatus</span>(<span class="s">&quot;unsaved&quot;</span>); },
+    flush,
+  };
+}
+
+<span class="k">const</span> statuses = [];
+<span class="k">const</span> saver = <span class="f">createAutosaver</span>(<span class="k">async</span> (d, e) =&gt; ({ etag: e + <span class="s">&quot;x&quot;</span> }), s =&gt; statuses.<span class="f">push</span>(s));
+saver.<span class="f">edit</span>({ title: <span class="s">&quot;Hello&quot;</span> });
+saver.<span class="f">flush</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(statuses.<span class="f">join</span>(<span class="s">&quot; -&gt; &quot;</span>)));</code></pre></div>
+    
+    <div class="notes"><p><code>targetV = localV</code> captures <em>which</em> version this <code>PATCH</code> represents — clearing <code>dirty</code> <b>only if <code>savedV === localV</code></b>.</p><p><code>res.conflict</code> (<code>409</code>/<code>412</code>) pauses autosaving immediately and surfaces server state for user resolution.</p><p>In real apps, schedule <code>flush()</code> with <code>debounce(1500, { maxWait: 10000 })</code>, <code>blur</code>, <code>online</code>, and <code>pagehide</code>.</p><p>Write <code>snapshot</code> to <b>IndexedDB/<code>localStorage</code></b> on edit so even a crash mid-flight recovers everything.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Safe local-draft cleanup check</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> canClearLocalDraft = (savedV, localV, conflict) =&gt; !conflict &amp;&amp; savedV === localV;
+console.<span class="f">log</span>(<span class="s">'user typed more mid-flight:'</span>, <span class="f">canClearLocalDraft</span>(<span class="n">1</span>, <span class="n">2</span>, <span class="n">false</span>));
+console.<span class="f">log</span>(<span class="s">'fully synced:'</span>, <span class="f">canClearLocalDraft</span>(<span class="n">2</span>, <span class="n">2</span>, <span class="n">false</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>user typed more mid-flight: false
+fully synced: true</samp></pre>
+    <div class="notes"><p>Deleting the local draft when <code>savedV &lt; localV</code> silently loses whatever the user typed during the request.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/form-autosave-drafts-conflicts">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why isn't plain <code>debounce(save, 2000)</code> enough when someone writes nonstop for 3 minutes?</h4><p><b>Task:</b> When does plain debounce fire if the user never pauses for 2 seconds?</p>
+      <details><summary>Show a hint</summary><p>Never.</p></details><details><summary>Show the answer</summary><p>It resets indefinitely until they stop typing. Add <b><code>maxWait: 10000</code></b> so nonstop typists still save every 10 seconds.</p></details></div><div class="exercise"><h4>Exercise 2: User finishes saving <code>v3</code>, then types a word (<code>v4</code>) <em>while</em> <code>v3</code>'s request is in flight. Why must you NOT wipe the local draft on <code>v3</code>'s <code>200 OK</code>?</h4><p><b>Task:</b> Compare <code>sentVersion</code> vs <code>localVersion</code>.</p>
+      <details><summary>Show a hint</summary><p>Newer unsaved edits.</p></details><details><summary>Show the answer</summary><p><code>v4</code> isn't on the server yet. Only clear the local draft when <b><code>savedVersion === localVersion</code></b>.</p></details></div><div class="exercise"><h4>Exercise 3: How do you stop Tab 1 and Tab 2 from silently overwriting each other's long draft?</h4><p><b>Task:</b> What HTTP header detects stale versions?</p>
+      <details><summary>Show a hint</summary><p>Conditional request.</p></details><details><summary>Show the answer</summary><p>Send <b><code>If-Match: savedETag</code></b> (or <code>baseVersion</code>) — server rejects stale saves with <b><code>409 Conflict</code> / <code>412</code></b> so the UI asks the user to resolve.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Plain debounce stops all autosave bugs.</p><p><b>Reality:</b> False — nonstop typing starves it (needs <b><code>maxWait</code></b>) and slow requests still race (needs <b>single-flight</b>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Autosave should run full form submit validation every save.</p><p><b>Reality:</b> False — users mid-sentence haven't finished yet. Save lenient <b>drafts</b>; validate strictly on <b>Publish</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Last-write-wins is fine for long forms.</p><p><b>Reality:</b> False — silently erases paragraphs across two tabs/devices. Use <b><code>If-Match</code> / <code>409</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>beforeunload</code> reliably saves drafts on mobile Safari.</p><p><b>Reality:</b> False — mobile browsers kill tabs without firing it. Rely on <b><code>visibilitychange</code>/<code>pagehide</code></b> + fast local drafts.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Clear <code>localStorage</code> draft as soon as any <code>PATCH</code> returns <code>200 OK</code>.</p><p><b>Reality:</b> False — only clear when <b><code>savedVersion === localVersion</code></b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Firing overlapping <code>PATCH</code> requests on every debounce tick with no single-flight lock.</li><li>Auto-retrying a <code>409 Conflict</code> (blindly clobbering another tab's edits).</li><li>Showing fake <code>'Saved'</code> even while edits happened mid-flight or offline.</li><li>Using <code>fetch</code> <code>keepalive</code> on huge &gt;64 KB payloads containing inline base64 images.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I design autosave around five guarantees. First, I separate lenient Draft saves from strict Publish validation so incomplete forms always save cleanly. Second, every edit increments a localVersion and persists fast to IndexedDB or localStorage keyed by userId and formId so crashes or lost connections never wipe work. Third, remote saves trigger via debounce plus maxWait — so nonstop typists still save every 10 seconds — as well as blur and visibilitychange/pagehide using keepalive. Fourth, I run a single-flight save loop: at most one PATCH is in flight at a time, and when it finishes I only clear the local draft if savedVersion equals localVersion; otherwise I immediately coalesce newer edits into one trailing PATCH, eliminating out-of-order overwrites. Finally, every PATCH sends If-Match or baseVersion so multi-tab or multi-device edits return 409 Conflict for explicit user resolution, backed by an honest status badge.</p><p>For same-browser duplicate tabs I also broadcast a warning via BroadcastChannel so users catch the conflict before typing much, and remind them keepalive/sendBeacon cap at roughly 64 KB so images upload separately.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use <b><code>maxWait</code></b> alongside debounce?</summary><p>Plain debounce waits forever if a user types steadily without pausing; <code>maxWait</code> caps maximum unsaved exposure (e.g. 10s).</p></details><details><summary>How do you handle <b>offline reconnect</b>?</summary><p>Keep the local draft marked <code>'Offline — saved locally'</code>, listen for the <code>online</code> event, and trigger <code>flush()</code> sending the saved <code>baseVersion</code> so any remote conflict still triggers <code>409</code>.</p></details><details><summary>Why is <code>fetch</code> <code>keepalive</code> capped?</summary><p>Browsers cap <code>keepalive</code> / <code>sendBeacon</code> bodies around <b>64 KB</b> — never inline base64 attachments inside your autosave JSON.</p></details><details><summary>When should you switch from <b>form autosave</b> to <b>CRDT/OT</b>?</summary><p>When <b>multiple people co-edit the exact same paragraph simultaneously</b> in real time.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What prevents an <b>older slow <code>PATCH</code></b> from overwriting a newer edit?</summary><h4>Answer</h4><p>A <b>single-flight save loop</b> (max 1 <code>PATCH</code> in flight at a time + <code>localVersion &gt; savedVersion</code>).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What HTTP header stops two tabs from <b>silently overwriting</b> each other?</summary><h4>Answer</h4><p><b><code>If-Match</code></b> (ETag / <code>baseVersion</code> → <b><code>409 Conflict</code></b> / <b><code>412</code></b>).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What fixes plain debounce <b>never firing</b> during nonstop typing?</summary><h4>Answer</h4><p>Adding <b><code>maxWait</code></b> (e.g. <code>10s</code>).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When is it safe to <b>delete the local crash draft</b> after a <code>200 OK</code>?</summary><h4>Answer</h4><p>ONLY when <b><code>savedVersion === localVersion</code></b> (no edits arrived mid-flight).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which event is <b>more reliable than <code>beforeunload</code></b> on mobile browsers?</summary><h4>Answer</h4><p><b><code>visibilitychange</code></b> / <b><code>pagehide</code></b> (with <code>keepalive: true</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Should autosave fail with <code>'Required field missing'</code> mid-typing?</summary><h4>Answer</h4><p><b>No.</b> Autosave accepts lenient <b>drafts</b>; strict validation runs on <b>Publish/Submit</b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Debounce + <code>maxWait</code> + <code>pagehide</code> (<code>keepalive</code>)</b> — saves promptly without starving nonstop typists.</li><li><b>Single-flight loop</b> (<code>localV &gt; savedV</code>) — makes out-of-order overwrites impossible.</li><li><b><code>If-Match</code> / <code>baseVersion</code> → <code>409 Conflict</code></b> + <code>BroadcastChannel</code> warning across tabs.</li><li><b>Local IndexedDB draft</b> + honest status badge — clear <b>only when <code>savedV === localV</code></b>.</li><li>Keep <code>PATCH</code> payloads under 64 KB for <code>keepalive</code>/<code>sendBeacon</code> (upload images separately).</li><li>Never put strict Publish validation inside the autosave endpoint.</li></ul><p><b>The one rule to remember:</b> Persist locally fast, send one <code>PATCH</code> at a time with <code>If-Match</code>, and only mark saved when <code>savedVersion === localVersion</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/frontend-api-client.html">Design a frontend API client: timeouts, retries, errors and idempotency</a> <span class="tag Medium">Medium</span></li><li><a href="../design/browser-storage-options.html">Cookies, localStorage, sessionStorage and IndexedDB: what goes where</a> <span class="tag Easy">Easy</span></li><li><a href="../method/design-offline-first-app.html">Design an offline-first app with sync and conflict resolution</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/real-time-offline-and-sync">Real-time, offline and sync</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/form-autosave-drafts-conflicts">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/frontend-api-client.html"><small>Previous</small>Design a frontend API client: timeouts, retries, errors and idempotency</a><a class="next" href="../design/notification-bell-realtime-tabs.html"><small>Next</small>Design a notification bell: unread count, live updates and multiple tabs</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

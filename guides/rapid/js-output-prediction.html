@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>JS output prediction: 15 snippets (hoisting, this, closures, the event loop) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/js-output-prediction">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire</a></li><li aria-current="page">js-output-prediction</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">js-output-prediction</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/hoisting">hoisting</a><a class="tag chip concept-chip" href="../../index.html#/tag/closures">closures</a><a class="tag chip concept-chip" href="../../index.html#/tag/event-loop">event loop</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>JS output prediction: 15 snippets (hoisting, this, closures, the event loop)</h1>
+  <p class="lede">You will be able to read a short piece of JavaScript you have never seen, say what it prints, and explain why, using four simple questions instead of guessing.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does this print, and why?</li><li>In which order do these logs appear?</li><li>What is <code>this</code> in this call?</li><li>How would you change the code to get the expected result?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The explanation matters more than the answer. Think aloud, go line by line, and name the rule. A wrong answer with clear reasoning is often better than a lucky one.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Hoisting</dt><dd>Names are known from the start of their scope, before their line runs.</dd></div><div><dt>Temporal dead zone (TDZ)</dt><dd>The part of a block where a <code>let</code> or <code>const</code> name exists but cannot be used yet.</dd></div><div><dt>Closure</dt><dd>A function remembers the variables around the place where it was written.</dd></div><div><dt>this</dt><dd>The object a normal function was called on. Arrow functions take it from outside.</dd></div><div><dt>Call stack</dt><dd>The code that is running right now.</dd></div><div><dt>Microtask</dt><dd>Small work that runs right after the current code, such as a <code>then</code> callback.</dd></div><div><dt>Task (macrotask)</dt><dd>Work that waits for its turn, such as a <code>setTimeout</code> callback.</dd></div><div><dt>Coercion</dt><dd>JavaScript changing a value's type by itself, as in <code>'5' - 2</code>.</dd></div><div><dt>Reference</dt><dd>The address of an object. Two variables can hold the same one.</dd></div><div><dt>Primitive</dt><dd>A simple value, such as a number or a string. It is copied.</dd></div><div><dt>Strict mode</dt><dd>Safer rules. Modules and classes use them automatically.</dd></div><div><dt>Scope</dt><dd>The part of the code where a name can be used.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Following a recipe with your finger</h4><p>If you look at the finished photo and guess, you will often be wrong. If you put your finger on the first line and do exactly what it says, one line at a time, you always arrive at the right dish. Some steps say 'do this after the oven rings', so you write them on a list for later.</p>
+    <ul><li><b>Your finger</b> The line that is running now.</li><li><b>The ingredients on the table</b> The variables and their values.</li><li><b>'When the oven rings'</b> Callbacks that run later.</li><li><b>The list for later</b> First the microtasks, then the tasks.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Which names exist, and can they be used yet?<small>names</small></div><div><b>2</b> Which variable does each function see?<small>closures</small></div><div><b>3</b> How is each function called? That decides <code>this</code><small>this</small></div><div><b>4</b> What runs now, next (microtasks) and later (timers)?<small>now or later</small></div><div><b>5</b> Say each printed line aloud, with its reason<small>say it</small></div></div>
+    <figcaption>Ask these questions in order for each snippet. Nearly every trick question uses only one of them.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>These puzzles look like tricks, but they test four ideas: when names can be used, what functions remember, what <code>this</code> is, and in which order things run. If you know which idea a snippet is about, the answer follows.</p><p>Work like a slow computer. Write down the variables and their values. Move line by line. When you see a function being defined, don't run it. When you see it being called, go inside. When you see a promise callback, put it on the 'next' list. When you see a timer, put it on the 'later' list. After the last normal line, empty the 'next' list completely, and only then take one item from 'later'.</p><p>In an interview, speak while you do this. 'The function is only created here, so nothing prints yet.' The interviewer can follow you, and can help if you take a wrong turn. The fifteen snippets below go from easy to harder. Cover the output, answer, and then compare.</p><h3>Step 1: Names and hoisting (snippets 1–3)</h3>
+      <p><b>What:</b> Ask whether a name already has a value on this line. <b>Why:</b> <code>var</code> is <code>undefined</code>, a function declaration is ready, and <code>let</code> gives an error.</p>
+      
+  
+  
+  
+  <h4>Using a name before its line</h4><div class="scroll" tabindex="0" role="region" aria-label="Using a name before its line"><table>
+  <thead><tr><th scope="col">Declared with</th><th scope="col">Result before its line</th></tr></thead>
+  <tbody><tr><th scope="row"><code>function name() {}</code></th><td>Works: the whole function is ready</td></tr><tr><th scope="row"><code>var</code></th><td><code>undefined</code></td></tr><tr><th scope="row"><code>let</code>, <code>const</code>, <code>class</code></th><td>ReferenceError (temporal dead zone)</td></tr><tr><th scope="row"><code>var f = function () {}</code></th><td><code>f</code> is <code>undefined</code>, so calling it is a TypeError</td></tr></tbody></table></div>
+  <p>The last row combines two rules, and that is why interviewers like it.</p><h3>Step 2: Closures (snippets 4–6)</h3>
+      <p><b>What:</b> Ask which variable the function sees, not which value it saw. <b>Why:</b> Functions remember variables. The value is read when the function runs.</p>
+      
+  
+  
+  
+  <h3>Step 3: this (snippets 7–9)</h3>
+      <p><b>What:</b> Look at the call. What is to the left of the dot? <b>Why:</b> The same function can have a different <code>this</code> in each call.</p>
+      
+  
+  
+  
+  <h3>Step 4: Values and references (snippets 10–12)</h3>
+      <p><b>What:</b> Ask whether it is a copy or the same object, and whether a type is being changed. <b>Why:</b> Shared objects and automatic conversion cause many surprises.</p>
+      
+  
+  
+  
+  <h3>Step 5: Order (snippets 13–15)</h3>
+      <p><b>What:</b> Sort the work: now, next (microtasks), later (timers). <b>Why:</b> This is the most popular group in interviews.</p>
+      
+  
+  
+  
+  <h4>Now, next, later</h4><div class="scroll" tabindex="0" role="region" aria-label="Now, next, later"><table>
+  <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Examples</th></tr></thead>
+  <tbody><tr><th scope="row">Now</th><td>Normal code</td><td>Plain lines, the inside of <code>new Promise(...)</code>, an async function up to its first <code>await</code></td></tr><tr><th scope="row">Next</th><td>Microtasks, all of them</td><td><code>then</code>, code after <code>await</code>, <code>queueMicrotask</code></td></tr><tr><th scope="row">Later</th><td>Tasks, one at a time</td><td><code>setTimeout</code>, clicks, messages</td></tr></tbody></table></div>
+  <p>After each task, all waiting microtasks run before the next task.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The classic order question. Sort the letters into now, next and later first:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="s">'A'</span>);
+<span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'B'</span>), <span class="n">0</span>);
+Promise.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'C'</span>));
+(<span class="k">async</span> () =&gt; { console.<span class="f">log</span>(<span class="s">'D'</span>); <span class="k">await</span> <span class="n">null</span>; console.<span class="f">log</span>(<span class="s">'E'</span>); })();
+console.<span class="f">log</span>(<span class="s">'F'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">A
+D
+F
+C
+E
+B</pre><p>Now: A, D, F. Next: C, E. Later: B. An async function runs normally until its first <code>await</code>.</p></div>
+  <h3>Step 6: Explain the fix</h3>
+      <p><b>What:</b> Say how you would write the code so nobody has to puzzle over it. <b>Why:</b> It shows that you write clear code, not only solve riddles.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A repeatable method that works for snippets you have never seen.</p><p><b>What it does not:</b> Good production code should not need this skill. If a colleague has to guess, rewrite the line.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Puzzles that are real bugs</h3><p>Once you're comfortable with the method, use it for real bugs: an old value in a React effect is snippet 4, and a lost <code>this</code> in an event handler is snippet 7.</p><h3>Asking fair questions</h3><p>As an interviewer, choose snippets that look like real bugs, and give points for reasoning. Trick questions mostly measure who has seen them before.</p><h3>Letting tools remove the surprise</h3><p>Use tools so that your team does not need to know every rule: strict mode, TypeScript and lint rules remove most of these surprises.</p><h3>How to practise</h3><ul><li><b>Cover.</b> Hide the output and say each line aloud.</li><li><b>Change one thing.</b> Swap <code>var</code> for <code>let</code>, or remove an <code>await</code>, and predict again.</li><li><b>Run it.</b> Paste it into the Console. Trust the result, then find the rule.</li></ul>
+  <h4>Which idea is this snippet about?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which idea is this snippet about?"><table>
+  <thead><tr><th scope="col">You see</th><th scope="col">Think of</th><th scope="col">First question</th></tr></thead>
+  <tbody><tr><th scope="row">A name used above its line</th><td>Hoisting</td><td><code>var</code>, <code>let</code> or function?</td></tr><tr><th scope="row">A function created in a loop</th><td>Closures</td><td>One shared variable, or one for each turn?</td></tr><tr><th scope="row">A method stored in a variable</th><td><code>this</code></td><td>Is there still something left of the dot?</td></tr><tr><th scope="row"><code>==</code>, <code>+</code> or <code>[] + {}</code></th><td>Coercion</td><td>Which type will it become?</td></tr><tr><th scope="row">Promises and timers together</th><td>Event loop</td><td>Now, next or later?</td></tr></tbody></table></div>
+  <p>Saying this first sentence aloud already shows understanding.</p>
+  
+  <h3>The same ideas in real code</h3><ul><li><b>Closure.</b> A <code>setInterval</code> in an effect that always shows the first count.</li><li><b>this.</b> <code>onClick={this.save}</code> in an old class component.</li><li><b>Reference.</b> State edited directly, so React does not render again.</li></ul>
+  <h3>What to measure</h3><ul><li>How many of the fifteen you can explain, not only answer.</li><li>Which of the four ideas causes most of your mistakes.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> tasks = [];
+<span class="k">for</span> (<span class="k">var</span> i = <span class="n">0</span>; i &lt; <span class="n">2</span>; i++) tasks.<span class="f">push</span>(() =&gt; i);
+<span class="k">for</span> (<span class="k">let</span> j = <span class="n">0</span>; j &lt; <span class="n">2</span>; j++) tasks.<span class="f">push</span>(() =&gt; j);
+console.<span class="f">log</span>(tasks.<span class="f">map</span>((fn) =&gt; <span class="f">fn</span>()).<span class="f">join</span>(<span class="s">' '</span>));</code></pre></div><p><b>You should see:</b> <code>2 2 0 1</code>. The <code>var</code> functions share one <code>i</code>. Each <code>let</code> function has its own <code>j</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong candidate names the idea, walks through the lines aloud, gets the order right, and then offers a clearer way to write the code.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures" target="_blank" rel="noopener noreferrer">MDN: Closures</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this" target="_blank" rel="noopener noreferrer">MDN: this</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide" target="_blank" rel="noopener noreferrer">MDN: Using microtasks in JavaScript</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Cover the output first. Snippets 1–3 print <code>undefined function</code>, then <code>undefined</code>, then <code>ReferenceError</code>.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 5: Snippets 1–3: names and hoisting</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Snippet 1: hoisting</span>
+console.<span class="f">log</span>(<span class="k">typeof</span> a, <span class="k">typeof</span> b);
+<span class="k">var</span> a = <span class="n">1</span>;
+<span class="k">function</span> <span class="f">b</span>() {}
+
+<span class="c">// Snippet 2: the inner name hides the outer one</span>
+<span class="k">var</span> city = <span class="s">'Paris'</span>;
+<span class="k">function</span> <span class="f">show</span>() {
+  console.<span class="f">log</span>(city);
+  <span class="k">var</span> city = <span class="s">'Rome'</span>;
+}
+<span class="f">show</span>();
+
+<span class="c">// Snippet 3: the temporal dead zone</span>
+<span class="k">try</span> { console.<span class="f">log</span>(x); <span class="k">let</span> x = <span class="n">1</span>; } <span class="k">catch</span> (e) { console.<span class="f">log</span>(e.name); }</code></pre></div>
+    
+    <div class="notes"><p>1. <code>a</code> is known but has no value yet, so its type is 'undefined'. The function <code>b</code> is completely ready.</p><p>2. Inside <code>show</code> there is another <code>city</code>. It is known from the start of the function but still <code>undefined</code>, so 'Paris' is not used.</p><p>3. <code>x</code> exists in the block but cannot be used before its line, so reading it throws a ReferenceError.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 5: Snippets 4–6: closures</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 4. One shared variable</span>
+<span class="k">const</span> fns = [];
+<span class="k">for</span> (<span class="k">var</span> i = <span class="n">0</span>; i &lt; <span class="n">3</span>; i++) fns.<span class="f">push</span>(() =&gt; i);
+console.<span class="f">log</span>(fns.<span class="f">map</span>((f) =&gt; <span class="f">f</span>()).<span class="f">join</span>(<span class="s">' '</span>));
+
+<span class="c">// 5. Two counters</span>
+<span class="k">const</span> counter = () =&gt; { <span class="k">let</span> n = <span class="n">0</span>; <span class="k">return</span> () =&gt; ++n; };
+<span class="k">const</span> a = <span class="f">counter</span>(), b = <span class="f">counter</span>();
+<span class="f">a</span>(); <span class="f">a</span>();
+console.<span class="f">log</span>(<span class="f">a</span>(), <span class="f">b</span>());
+
+<span class="c">// 6. The variable, not the value</span>
+<span class="k">let</span> name = <span class="s">'Ana'</span>;
+<span class="k">const</span> hello = () =&gt; <span class="s">'Hi '</span> + name;
+name = <span class="s">'Bo'</span>;
+console.<span class="f">log</span>(<span class="f">hello</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>3 3 3
+3 1
+Hi Bo</samp></pre>
+    <div class="notes"><p>4: all three functions read the same <code>i</code>, which is 3 after the loop. With <code>let</code> the result is 0 1 2.</p><p>5: each call to <code>counter</code> creates its own <code>n</code>.</p><p>6: the function reads <code>name</code> when it runs, not when it is created.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 5: Snippets 7–9: this</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="s">'use strict'</span>;
+<span class="c">// 7. A method loses its object</span>
+<span class="k">const</span> user = { name: <span class="s">'Ana'</span>, <span class="f">hi</span>() { <span class="k">return</span> <span class="k">this</span>?.name; } };
+<span class="k">const</span> hi = user.hi;
+console.<span class="f">log</span>(user.<span class="f">hi</span>(), <span class="f">hi</span>());
+
+<span class="c">// 8. Arrow functions take this from outside</span>
+<span class="k">const</span> team = { lead: <span class="s">'Bo'</span>, names: [<span class="s">'x'</span>, <span class="s">'y'</span>], <span class="f">list</span>() { <span class="k">return</span> <span class="k">this</span>.names.<span class="f">map</span>((n) =&gt; n + <span class="k">this</span>.lead); } };
+console.<span class="f">log</span>(team.<span class="f">list</span>().<span class="f">join</span>(<span class="s">' '</span>));
+
+<span class="c">// 9. bind wins, and only the first time</span>
+<span class="k">function</span> <span class="f">who</span>() { <span class="k">return</span> <span class="k">this</span>.id; }
+<span class="k">const</span> bound = who.<span class="f">bind</span>({ id: <span class="n">1</span> });
+console.<span class="f">log</span>(bound.<span class="f">call</span>({ id: <span class="n">2</span> }), bound.<span class="f">bind</span>({ id: <span class="n">3</span> })());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>Ana undefined
+xBo yBo
+1 1</samp></pre>
+    <div class="notes"><p>7: <code>hi()</code> has nothing to the left of a dot, so <code>this</code> is <code>undefined</code> in strict mode.</p><p>8: the arrow function uses the <code>this</code> of <code>list</code>, which is <code>team</code>.</p><p>9: a bound function keeps its first <code>this</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">4 of 5: Snippets 10–12: values and references</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 10. Copy or same object?</span>
+<span class="k">const</span> first = { tags: [<span class="s">'a'</span>] };
+<span class="k">const</span> second = { ...first };
+second.tags.<span class="f">push</span>(<span class="s">'b'</span>);
+console.<span class="f">log</span>(first.tags.length, first === second);
+
+<span class="c">// 11. Plus and minus</span>
+console.<span class="f">log</span>(<span class="s">'5'</span> + <span class="n">2</span>, <span class="s">'5'</span> - <span class="n">2</span>, [] + [], <span class="n">true</span> + <span class="n">1</span>);
+
+<span class="c">// 12. Sorting numbers</span>
+console.<span class="f">log</span>([<span class="n">10</span>, <span class="n">9</span>, <span class="n">1</span>].<span class="f">sort</span>().<span class="f">join</span>(<span class="s">' '</span>), <span class="s">'|'</span>, [<span class="n">10</span>, <span class="n">9</span>, <span class="n">1</span>].<span class="f">sort</span>((x, y) =&gt; x - y).<span class="f">join</span>(<span class="s">' '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>2 false
+52 3  2
+1 10 9 | 1 9 10</samp></pre>
+    <div class="notes"><p>10: spread makes a shallow copy. The inner array is still shared.</p><p>11: <code>+</code> joins if one side is text, and <code>-</code> always calculates. <code>[] + []</code> is an empty string, so you see two spaces.</p><p>12: without a compare function, <code>sort</code> compares values as text.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">5 of 5: Snippets 13–15: order</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 13. Timer and promise</span>
+<span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'13 timer'</span>), <span class="n">0</span>);
+Promise.<span class="f">resolve</span>().<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'13 promise'</span>));
+
+<span class="c">// 14. The inside of new Promise runs now</span>
+<span class="k">new</span> <span class="f">Promise</span>((resolve) =&gt; { console.<span class="f">log</span>(<span class="s">'14 inside'</span>); <span class="f">resolve</span>(); console.<span class="f">log</span>(<span class="s">'14 still inside'</span>); })
+  .<span class="f">then</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'14 then'</span>));
+
+<span class="c">// 15. await splits a function in two</span>
+<span class="k">async</span> <span class="k">function</span> <span class="f">load</span>() { console.<span class="f">log</span>(<span class="s">'15 start'</span>); <span class="k">await</span> <span class="n">null</span>; console.<span class="f">log</span>(<span class="s">'15 after await'</span>); }
+<span class="f">load</span>();
+console.<span class="f">log</span>(<span class="s">'15 end of script'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>14 inside
+14 still inside
+15 start
+15 end of script
+13 promise
+14 then
+15 after await
+13 timer</samp></pre>
+    <div class="notes"><p>Now: the inside of <code>new Promise</code>, the first half of <code>load</code>, and the last line.</p><p>Next: the three microtasks, in the order they were added.</p><p>Later: the timer, although it was written first and waits 0 milliseconds.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/js-output-prediction">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Change one word</h4><p><b>Task:</b> In snippet 4, change <code>var</code> to <code>let</code>. What is printed, and why?</p>
+      <details><summary>Show a hint</summary><p>How many variables are there now?</p></details><details><summary>Show the answer</summary><p><code>0 1 2</code>. Each turn of the loop has its own <code>i</code>, and each function remembers its own.</p></details></div><div class="exercise"><h4>Exercise 2: Predict the error</h4><p><b>Task:</b> <code>greet(); var greet = () =&gt; console.log('hi');</code> What happens?</p>
+      <details><summary>Show a hint</summary><p>What is the value of <code>greet</code> on the first line?</p></details><details><summary>Show the answer</summary><p>A TypeError: <code>greet</code> is not a function. The name is known, but its value is still <code>undefined</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Order it</h4><p><b>Task:</b> <code>setTimeout(A, 0); Promise.resolve().then(B).then(C); D();</code> In which order do they run?</p>
+      <details><summary>Show a hint</summary><p>Now, next, later.</p></details><details><summary>Show the answer</summary><p>D, B, C, A. C is added when B finishes, but all microtasks run before the timer.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>setTimeout(fn, 0)</code> runs immediately.</p><p><b>Reality:</b> It runs after the current code and after all waiting microtasks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>await</code> stops the whole program.</p><p><b>Reality:</b> It pauses only that async function. The caller continues.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>this</code> depends on where a function is written.</p><p><b>Reality:</b> For normal functions it depends on how they are called. Only arrow functions take it from where they are written.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A closure saves the value.</p><p><b>Reality:</b> It keeps the variable, so later changes are visible.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The spread operator copies everything.</p><p><b>Reality:</b> It copies one level. Inner objects are shared.</p></div><h3>Mistakes to avoid</h3><ul><li>Guessing the output without following the lines.</li><li>Forgetting that the inside of <code>new Promise</code> runs immediately.</li><li>Treating a method in a variable as if it still belonged to its object.</li><li>Saying the answer without the reason.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I go through it like the computer would, and I say what I see. First I check the names: var exists as undefined before its line, function declarations are ready, and let or const throw an error if used early. Then closures: a function remembers the variable, not the value, so a var loop gives every callback the same i. Then this: I look at the call, and if nothing is to the left of the dot, strict mode gives undefined, while arrow functions use the this around them. For async code I make three lists. Now is all the plain code, including the inside of new Promise and an async function up to its first await. Next is the microtasks, such as then callbacks and code after await. Later is timers. So a promise callback always prints before a setTimeout with zero, if both are created in the same script. And finally I'd say how I'd rewrite it, because code shouldn't be a puzzle.</p><p>If you get stuck, say which idea you think it is about. That alone shows understanding.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What changes without strict mode in snippet 7?</summary><p><code>this</code> becomes the global object, so <code>this.name</code> reads a global value, often an empty string in a browser.</p></details><details><summary>Can microtasks block the page?</summary><p>Yes. If they keep adding more, timers, clicks and painting have to wait.</p></details><details><summary>Where does <code>requestAnimationFrame</code> fit?</summary><p>It runs before the next paint. It is neither a microtask nor a normal task.</p></details><details><summary>How do you avoid these surprises at work?</summary><p>Use <code>const</code> and <code>let</code>, arrow callbacks, <code>===</code>, TypeScript and lint rules.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><div class="card quiz-run" id="quiz-run"><h3>Quiz: 15 questions</h3><p>Choose an answer to see at once whether it is right, and why.</p><p><button data-quiz="start">Start the quiz</button></p></div><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which four ideas do these snippets test?</summary><h4>Answer</h4><p>Hoisting, closures, <code>this</code>, and the order of work. Values and references come on top.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> In which order do plain code, microtasks and timers run?</summary><h4>Answer</h4><p>Plain code, then all microtasks, then timers.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>console.log(typeof a); var a = 1;</code> print?</summary><h4>Answer</h4><p><code>undefined</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does code inside <code>new Promise(...)</code> run now or later?</summary><h4>Answer</h4><p>Now. Only the <code>then</code> callback waits.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is <code>this</code> when you call <code>const f = obj.method; f()</code> in strict mode?</summary><h4>Answer</h4><p><code>undefined</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What is <code>[10, 9, 1].sort()</code>?</summary><h4>Answer</h4><p><code>[1, 10, 9]</code>, because values are compared as text.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> What does <code>'5' - 2</code> give?</summary><h4>Answer</h4><p>The number 3.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Names, closures, <code>this</code>, order: ask them one by one.</li><li>Closures keep variables, not values.</li><li>Look left of the dot for <code>this</code>.</li><li>Now, next (microtasks), later (timers).</li><li>Explain while you go.</li><li>Good code should not be a puzzle.</li></ul><p><b>The one rule to remember:</b> Be a slow computer: one line at a time, and write down what must wait.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../rapid/let-var.html">var, let and const in one minute</a> <span class="tag Easy">Easy</span></li><li><a href="../rapid/js-rapid-fire.html">JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more)</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/rapid-fire-revision">Rapid-fire revision</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/js-output-prediction">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/html-css-browser-rapid-fire.html"><small>Previous</small>HTML, CSS and browser rapid-fire: 15 quick questions</a><a class="next" href="../rapid/js-rapid-fire.html"><small>Next</small>JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

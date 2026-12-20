@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Shallow vs deep copy: spread, Object.assign, JSON and structuredClone · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/shallow-deep-copy">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">shallow-deep-copy</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">shallow-deep-copy</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/immutability">immutability</a><a class="tag chip concept-chip" href="../../index.html#/tag/copying">copying</a><a class="tag chip concept-chip" href="../../index.html#/tag/structuredclone">structuredclone</a></p>
+  <h1>Shallow vs deep copy: spread, Object.assign, JSON and structuredClone</h1>
+  <p class="lede">You will be able to pick the exact right copy strategy among reference assignment, spread / <code>Object.assign</code>, <code>JSON.parse(JSON.stringify(...))</code> and <code>structuredClone</code>, explain every edge case each one drops or crashes on, and update nested React state cleanly without full deep clones. The running example is a user profile with nested preferences.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between copying by reference, shallow copy and deep copy?</li><li>Compare <code>{ ...obj }</code>, <code>Object.assign</code>, <code>JSON.parse(JSON.stringify(obj))</code> and <code>structuredClone</code>.</li><li>What breaks or gets lost in <code>JSON.parse(JSON.stringify(obj))</code>?</li><li>What can <code>structuredClone</code> NOT clone — and when shouldn't you deep clone in React?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want to know you understand <b>why</b> <code>{ ...obj }</code> shares nested objects, <b>what</b> <code>JSON.stringify</code> silently destroys (<code>Date</code>, <code>Map</code>, <code>Set</code>, <code>undefined</code>, functions, <code>NaN</code>, cycles), <b>what</b> <code>structuredClone</code> handles (and throws on), and <b>why</b> immutable updates in React use targeted shallow spreads rather than deep-cloning everything.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Value copy</dt><dd>Primitives (<code>number</code>, <code>string</code>, <code>boolean</code>, etc.) copy their actual value independently.</dd></div><div><dt>Reference alias</dt><dd><code>const b = a</code> on an object — both names point to the exact same object in memory.</dd></div><div><dt>Shallow copy</dt><dd>Copies only top-level properties; nested objects and arrays still share references.</dd></div><div><dt>Deep copy</dt><dd>Recursively creates fresh independent copies of every nested object and array.</dd></div><div><dt>Spread (<code>{ ...a }</code>, <code>[...arr]</code>)</dt><dd>Concise ES6 syntax producing a shallow copy of own enumerable properties.</dd></div><div><dt><code>Object.assign({}, a)</code></dt><dd>Copies own enumerable properties into a target object (shallow copy; mutates its first argument!).</dd></div><div><dt>JSON round-trip</dt><dd><code>JSON.parse(JSON.stringify(a))</code> — old deep-clone hack that loses non-JSON types.</dd></div><div><dt><code>structuredClone(a)</code></dt><dd>Built-in modern deep-cloning API supporting <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, typed arrays and cycles.</dd></div><div><dt>Circular reference</dt><dd>An object pointing back to itself (<code>a.self = a</code>), causing naive recursion and <code>JSON.stringify</code> to crash.</dd></div><div><dt><code>DataCloneError</code></dt><dd>The error <code>structuredClone</code> throws when handed a function, symbol or DOM node.</dd></div><div><dt>Structural sharing</dt><dd>React/Immer technique: copy <em>only</em> the changed path, sharing unchanged sibling branches cheaply.</dd></div><div><dt>Getters &amp; setters</dt><dd>Computed accessor properties — spread / <code>Object.assign</code> <em>invoke</em> them once and store plain values!</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Duplicating a folder full of paper receipts</h4><p>Imagine copying a binder with plastic sleeves inside.</p>
+    <ul><li><b><code>const b = a</code></b> is putting a second sticky note on the <b>same binder</b>.</li><li><b>Spread / <code>Object.assign</code></b> is buying a new binder shell and moving the <b>same plastic sleeves</b> inside — write on page 5 and both binders show it.</li><li><b>JSON round-trip</b> is reading everything out over a fax line — photos (<code>Map</code>/<code>Set</code>), dates and tools (functions) get mangled or vanish.</li><li><b><code>structuredClone</code></b> is running a smart 3D photocopier that duplicates every binder, sleeve, date stamp and self-reference — except living things (DOM nodes / functions).</li><li><b>Targeted React spread</b> is replacing <em>only</em> the one sleeve you edited while keeping every untouched sleeve shared.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Primitive? Already copied by value<small>automatic</small></div><div><b>2</b> Top-level edit only? Spread / <code>Object.assign</code><small>shallow</small></div><div><b>3</b> Nested React update? Structural sharing<small>fast &amp; idiomatic</small></div><div><b>4</b> True deep clone of data? <code>structuredClone</code><small>modern built-in</small></div><div><b>5</b> Functions/classes/DOM? Custom clone<small>edge case</small></div></div>
+    <figcaption>Do not reach for deep cloning blindly. Most UI updates only need a targeted shallow copy along the edited path — keeping unchanged subtrees shared for <code>React.memo</code> and speed.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Primitives copy by value; objects and arrays copy by <b>reference</b>. Shallow copy helpers (<code>{ ...obj }</code>, <code>[...arr]</code>, <code>Object.assign({}, obj)</code>, <code>arr.slice()</code>) allocate a new outer container while keeping every nested reference shared.</p><p>The classic <code>JSON.parse(JSON.stringify(x))</code> hack silently destroys <code>undefined</code>, functions, <code>Map</code>, <code>Set</code>, <code>RegExp</code>, <code>BigInt</code>, <code>NaN</code>/<code>Infinity</code>, turns <code>Date</code>s into ISO strings, and throws on circular references.</p><p>Modern JavaScript provides <b><code>structuredClone(x)</code></b>, which handles nested objects, <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, <code>ArrayBuffer</code>/typed arrays and circular references cleanly — though it throws <code>DataCloneError</code> on functions, DOM nodes and symbols, and strips class prototypes.</p><h3>Step 1: Recognise reference aliasing vs shallow copy</h3>
+      <p><b>What:</b> <code>const b = a</code> shares everything. <code>{ ...a }</code> copies top level only — <code>b.prefs.theme = 'dark'</code> still mutates <code>a.prefs.theme</code>! <b>Why:</b> Shallow copy is safe <em>only</em> when you copy every nested object you plan to edit.</p>
+      
+  
+  
+  
+  <h3>Step 2: Watch <code>Object.assign</code>'s first argument</h3>
+      <p><b>What:</b> Always write <code>Object.assign({}, a, b)</code> — calling <code>Object.assign(a, b)</code> mutates <code>a</code> in place! <b>Why:</b> Spread <code>{ ...a, ...b }</code> is shorter and makes accidental mutation of <code>a</code> impossible.</p>
+      
+  
+  
+  
+  <h3>Step 3: Stop using <code>JSON.parse(JSON.stringify(x))</code> blindly</h3>
+      <p><b>What:</b> Know every lossy conversion: <code>undefined</code>/functions vanish, <code>Date</code> becomes string, <code>Map</code>/<code>Set</code>/<code>RegExp</code> become <code>{}</code>, <code>NaN</code>/<code>Infinity</code> become <code>null</code>, <code>BigInt</code> and cycles throw. <b>Why:</b> Only safe when data is strictly pure JSON and has no cycles.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>See everything <code>JSON.stringify</code> mangles in one Node/Console command.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> x = { u: <span class="n">undefined</span>, d: <span class="k">new</span> <span class="f">Date</span>(<span class="n">0</span>), s: <span class="k">new</span> <span class="f">Set</span>([<span class="n">1</span>]), n: <span class="n">NaN</span> };
+console.<span class="f">log</span>(<span class="s">'JSON:'</span>, JSON.<span class="f">parse</span>(JSON.<span class="f">stringify</span>(x)));
+console.<span class="f">log</span>(<span class="s">'SC:  '</span>, <span class="f">structuredClone</span>(x));</code></pre>
+  <p><code>JSON</code> drops <code>u</code>, stringifies <code>d</code>, empties <code>s</code> to <code>{}</code> and turns <code>n</code> to <code>null</code>. <code>structuredClone</code> preserves every single one!</p></div>
+  <h3>Step 4: Use <code>structuredClone(x)</code> for real deep copies</h3>
+      <p><b>What:</b> Built directly into modern browsers and Node 17+. Preserves <code>Date</code>, <code>RegExp</code>, <code>Map</code>, <code>Set</code>, typed arrays, <code>Error</code> and circular references. <b>Why:</b> Still throws <code>DataCloneError</code> on functions, DOM nodes, <code>WeakMap</code>/<code>WeakSet</code> and symbols, and resets class prototypes to plain <code>Object</code>.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>{ ...a } / Object.assign</b><br><strong>Shallow</strong><small>Top-level only; fast, keeps nested refs.</small></div><div><b>JSON round-trip</b><br><strong>Lossy deep</strong><small>Breaks <code>Date</code>, <code>Map</code>, <code>Set</code>, <code>NaN</code>, cycles.</small></div><div><b>structuredClone(a)</b><br><strong>True data deep</strong><small>Keeps <code>Date</code>, <code>Map</code>, <code>Set</code>, cycles; no funcs/DOM.</small></div></div><figcaption>Notice why <b>React hates unnecessary deep clones</b>: they break reference equality for every unchanged sibling component!</figcaption></figure>
+  <h4>Copy methods side by side</h4><div class="scroll" tabindex="0" role="region" aria-label="Copy methods side by side"><table>
+  <thead><tr><th scope="col">Value / Feature</th><th scope="col">Spread <code>{...a}</code></th><th scope="col">JSON round-trip</th><th scope="col"><code>structuredClone</code></th></tr></thead>
+  <tbody><tr><th scope="row">Nested objects independent?</th><td>No (shared)</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row"><code>Date</code> preserved as <code>Date</code>?</th><td>Same ref</td><td>No (ISO string)</td><td><b>Yes</b></td></tr><tr><th scope="row"><code>Map</code>, <code>Set</code>, <code>RegExp</code>?</th><td>Same ref</td><td>No (<code>{}</code>)</td><td><b>Yes</b></td></tr><tr><th scope="row"><code>undefined</code> fields kept?</th><td>Yes</td><td><b>No (dropped)</b></td><td><b>Yes</b></td></tr><tr><th scope="row"><code>NaN</code> / <code>Infinity</code> kept?</th><td>Yes</td><td>No (<code>null</code>)</td><td><b>Yes</b></td></tr><tr><th scope="row">Circular references?</th><td>n/a</td><td>Throws <code>TypeError</code></td><td><b>Yes</b></td></tr><tr><th scope="row">Functions / DOM nodes?</th><td>Same ref</td><td>Dropped / <code>{}</code></td><td>Throws <code>DataCloneError</code></td></tr></tbody></table></div>
+  <p>For plain data backups/snapshots, <code>structuredClone</code> wins every row except functions and DOM nodes.</p><h3>Step 5: Use structural sharing in React/Redux</h3>
+      <p><b>What:</b> Instead of deep-cloning a 5,000-item state object to change one flag, copy <em>only</em> the edited branch: <code>{ ...state, user: { ...state.user, prefs: { ...state.user.prefs, theme: 'dark' } } }</code> (or use Immer). <b>Why:</b> Untouched branches keep the exact same reference so <code>React.memo</code> and selectors stay fast!</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Deep-cloning state breaks <code>prev.sidebar === next.sidebar</code> checks inside <code>React.memo</code>, triggering full-app re-renders for zero reason.</p><h3>Step 6: Watch getters, symbols and non-enumerables</h3>
+      <p><b>What:</b> Spread and <code>Object.assign</code> copy only <b>own enumerable</b> properties (invoking getters once as plain values). <code>Object.assign</code> also skips nothing on symbols, while <code>JSON.stringify</code> drops symbols completely. <b>Why:</b> When cloning class instances or functions matters, write an explicit copy method (<code>.clone()</code>).</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Choosing spread, structural sharing or <code>structuredClone</code> deliberately eliminates silent shared-mutation bugs and lossy JSON data corruption.</p><p><b>What it does not:</b> <code>structuredClone</code> does <b>not</b> preserve functions, class prototypes, DOM nodes or property descriptors.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why deep clones hurt React memoisation</h3><p>Knowing <b>when NOT to deep clone</b> is a senior signal: in React, Redux and Zustand, <b>structural sharing</b> (copying only the changed path or using Immer) keeps unchanged subtrees reference-equal so <code>memo</code>, <code>useMemo</code> and selectors skip wasted work.</p><h3><code>structuredClone</code> strips class prototypes</h3><p>Remember <b><code>structuredClone</code> also strips class prototypes</b> — cloning <code>new User('Sam')</code> gives back a plain object <code>{ name: 'Sam' }</code> with no <code>.greet()</code> method.</p><h3>Picking a copy helper fast</h3><ul><li><b>One level changed.</b> Use <code>{ ...obj, key: val }</code> or <code>[...arr, item]</code>.</li><li><b>Deeply nested UI state.</b> Targeted spreads or Immer (<code>produce</code>).</li><li><b>Full independent data snapshot.</b> <code>structuredClone(data)</code> — test for functions first.</li></ul><h3>Zero-copy transfer for Workers</h3><p>Be careful with <b>transferables</b> in <code>structuredClone(data, { transfer: [buf] })</code>: great for moving huge <code>ArrayBuffer</code>s cleanly across Web Workers with zero copy overhead.</p><h3>Custom deep clone uses a <code>WeakMap</code></h3><p>When implementing a custom deep clone for interviews or libraries, handle cycles with a <code>WeakMap</code> (mapping <code>orig → clone</code>) <em>before</em> recursing into properties.</p>
+  <h4>Copying mistakes in production</h4><div class="scroll" tabindex="0" role="region" aria-label="Copying mistakes in production"><table>
+  <thead><tr><th scope="col">Mistake</th><th scope="col">Symptom</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row"><code>const next = { ...state }; next.user.name = 'x'</code></th><td>Previous state silently corrupted</td><td>Spread <code>user</code> too: <code>{ ...state, user: { ...state.user, name: 'x' } }</code></td></tr><tr><th scope="row"><code>Object.assign(defaults, overrides)</code></th><td><code>defaults</code> mutated permanently for all users</td><td>Pass fresh <code>{}</code> first: <code>Object.assign({}, defaults, overrides)</code></td></tr><tr><th scope="row"><code>JSON.parse(JSON.stringify(obj))</code></th><td><code>Date</code> becomes string, <code>Set</code> becomes <code>{}</code>, <code>undefined</code> vanishes</td><td>Use <code>structuredClone(obj)</code></td></tr><tr><th scope="row"><code>structuredClone(configWithCallbacks)</code></th><td>Throws <code>DataCloneError</code></td><td>Separate pure data from functions before cloning</td></tr><tr><th scope="row"><code>structuredClone(state)</code> on every React edit</th><td>Every <code>React.memo</code> child re-renders unnecessarily</td><td>Use structural sharing / Immer</td></tr></tbody></table></div>
+  <p>Always ask: <em>do I really need a full deep clone, or just a new path to the one field that changed?</em></p>
+  
+  <h3>Handling <code>structuredClone</code> errors safely</h3><ul><li><b>Keep data serialisable.</b> Separating functions/handlers from plain state objects lets snapshots, caching and persistence all work seamlessly.</li></ul>
+  <h3>What to measure</h3><ul><li><b>React Profiler:</b> verify unchanged sibling panels do <em>not</em> re-render after updating one nested field.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> a = { name: <span class="s">'self'</span> }; a.self = a;
+<span class="k">const</span> b = <span class="f">structuredClone</span>(a);
+console.<span class="f">log</span>(b !== a, b.self === b, b.self !== a);</code></pre></div><p><b>You should see:</b> <code>true true true</code> — <code>structuredClone</code> preserved the circular link pointing to the <em>new</em> clone.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain all four copy mechanisms and their exact edge cases, catch <code>Object.assign(target)</code> mutating its first argument, know <code>structuredClone</code> drops prototypes and throws on functions/DOM nodes, and explain why React prefers structural sharing over deep cloning.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone" target="_blank" rel="noopener noreferrer">MDN: <code>structuredClone()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Glossary/Deep_copy" target="_blank" rel="noopener noreferrer">MDN: Deep copy vs Shallow copy</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/assign" target="_blank" rel="noopener noreferrer">MDN: <code>Object.assign()</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the main comparison, then verify <code>Object.assign</code> target mutation and targeted React structural sharing.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: shallow vs JSON vs structuredClone side by side</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> profile = {
+  name: <span class="s">'Sam'</span>,
+  prefs: { theme: <span class="s">'light'</span>, tags: [<span class="s">'js'</span>] },
+  joined: <span class="k">new</span> <span class="f">Date</span>(<span class="s">'2025-01-01'</span>),
+  note: <span class="n">undefined</span>
+};
+
+<span class="c">// 1. Shallow copy shares nested objects!</span>
+<span class="k">const</span> shallow = { ...profile };
+shallow.prefs.theme = <span class="s">'dark'</span>;
+console.<span class="f">log</span>(<span class="s">'orig after shallow:'</span>, profile.prefs.theme); <span class="c">// mutated!</span>
+
+<span class="c">// 2. JSON round-trip loses Date and undefined</span>
+<span class="k">const</span> jsonCopy = JSON.<span class="f">parse</span>(JSON.<span class="f">stringify</span>(profile));
+console.<span class="f">log</span>(<span class="s">'json joined is Date?'</span>, jsonCopy.joined <span class="k">instanceof</span> Date, <span class="s">'has note?'</span>, <span class="s">'note'</span> <span class="k">in</span> jsonCopy);
+
+<span class="c">// 3. structuredClone preserves Date, undefined, nested objects &amp; cycles</span>
+<span class="k">const</span> deep = <span class="f">structuredClone</span>(profile);
+deep.prefs.tags.<span class="f">push</span>(<span class="s">'react'</span>);
+console.<span class="f">log</span>(<span class="s">'orig tags:'</span>, profile.prefs.tags, <span class="s">'| deep joined is Date?'</span>, deep.joined <span class="k">instanceof</span> Date, <span class="s">'| has note?'</span>, <span class="s">'note'</span> <span class="k">in</span> deep);</code></pre></div>
+    
+    <div class="notes"><p>Modifying <code>shallow.prefs.theme</code> mutates <code>profile.prefs.theme</code> because <code>prefs</code> is shared.</p><p>The JSON round-trip converts <code>joined</code> into a plain string and drops <code>note: undefined</code> entirely.</p><p><code>structuredClone</code> keeps <code>profile.prefs.tags</code> untouched, preserves <code>Date</code> and keeps the <code>note</code> key.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: structural sharing (fast immutable nested update)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> state = {
+  user: { name: <span class="s">'Sam'</span>, prefs: { theme: <span class="s">'light'</span> } },
+  sidebar: { open: <span class="n">true</span> }
+};
+<span class="k">const</span> next = {
+  ...state,
+  user: { ...state.user, prefs: { ...state.user.prefs, theme: <span class="s">'dark'</span> } }
+};
+console.<span class="f">log</span>(<span class="s">'old theme:'</span>, state.user.prefs.theme, <span class="s">'| sidebar reused?'</span>, state.sidebar === next.sidebar);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>old theme: light | sidebar reused? true</samp></pre>
+    <div class="notes"><p>Only the modified path got new references; <code>sidebar</code> stayed identical (<code>===</code>), letting <code>React.memo</code> skip it.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/shallow-deep-copy">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix an <code>Object.assign</code> bug</h4><p><b>Task:</b> <code>const cfg = Object.assign(defaultCfg, userCfg);</code> mysteriously breaks future users with the first user's overrides. Why?</p>
+      <details><summary>Show a hint</summary><p>Which argument does <code>Object.assign</code> mutate?</p></details><details><summary>Show the answer</summary><p>It mutates its <b>first</b> argument (<code>defaultCfg</code>). Pass <code>{}</code> first: <code>Object.assign({}, defaultCfg, userCfg)</code> or <code>{ ...defaultCfg, ...userCfg }</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Predict <code>structuredClone</code> error</h4><p><b>Task:</b> You call <code>structuredClone({ count: 1, onClick: () =&gt; {} })</code>. What happens?</p>
+      <details><summary>Show a hint</summary><p>Can functions be structured-cloned?</p></details><details><summary>Show the answer</summary><p>It throws <code>DataCloneError</code> because functions cannot be cloned.</p></details></div><div class="exercise"><h4>Exercise 3: Update nested state safely</h4><p><b>Task:</b> Change <code>state.user.prefs.theme</code> to <code>'dark'</code> without mutating <code>state</code> and without cloning <code>state.sidebar</code>.</p>
+      <details><summary>Show a hint</summary><p>Spread only along the edited path.</p></details><details><summary>Show the answer</summary><p><code>const next = { ...state, user: { ...state.user, prefs: { ...state.user.prefs, theme: 'dark' } } };</code></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>{ ...obj }</code> and <code>Object.assign({}, obj)</code> create deep copies.</p><p><b>Reality:</b> Both are strictly shallow — nested objects stay shared references.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>JSON.parse(JSON.stringify(x))</code> is a safe universal deep clone.</p><p><b>Reality:</b> It silently destroys <code>Date</code>, <code>Map</code>, <code>Set</code>, <code>undefined</code>, <code>NaN</code> and throws on circular refs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>structuredClone</code> copies functions and class methods.</p><p><b>Reality:</b> It throws <code>DataCloneError</code> on functions/DOM nodes and strips class prototypes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Deep-cloning React state on every edit is good defensive practice.</p><p><b>Reality:</b> It breaks reference equality checks (<code>React.memo</code>, selectors) across unchanged branches.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>Object.assign(a, b)</code> leaves <code>a</code> untouched.</p><p><b>Reality:</b> It mutates <code>a</code> directly — pass an empty <code>{}</code> as the first argument.</p></div><h3>Mistakes to avoid</h3><ul><li>Mutating a nested object after shallow spread <code>{ ...state }</code>.</li><li>Calling <code>Object.assign(defaults, overrides)</code> without a leading <code>{}</code>.</li><li>Using JSON round-trip on objects containing <code>Date</code>, <code>Set</code>, <code>Map</code> or <code>undefined</code>.</li><li>Deep-cloning large state trees unnecessarily inside React updates.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Primitives copy by value while objects copy by reference. Spread and Object.assign({}, obj) make shallow copies — nested objects remain shared, and Object.assign mutates its first argument. A JSON round-trip deep-clones plain JSON only, dropping undefined and functions, turning Dates into strings, emptying Maps and Sets, and crashing on circular references. structuredClone fixes all of those for data, though it throws on functions and DOM nodes and strips class prototypes. In React I prefer structural sharing — copying only the edited path so unchanged siblings keep their references.</p><p>If I ever need a custom deep clone for an interview or library, I track visited objects in a WeakMap before recursing so circular references never blow the call stack, and preserve Date, RegExp, Map and Set explicitly.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>{ ...a }</code> and <code>Object.assign({}, a)</code>?</summary><p>Both make shallow copies of own enumerable properties; <code>Object.assign</code> mutates its first argument if you forget <code>{}</code>.</p></details><details><summary>What fails in <code>structuredClone</code>?</summary><p>Functions, DOM nodes, symbols, <code>WeakMap</code>/<code>WeakSet</code> (throws <code>DataCloneError</code>), and class prototypes are stripped.</p></details><details><summary>Why does React prefer shallow structural sharing over deep cloning?</summary><p>Unchanged subtrees keep the same reference (<code>===</code>), allowing <code>React.memo</code>, <code>useMemo</code> and selectors to skip unnecessary work.</p></details><details><summary>How does a custom deep clone handle circular references?</summary><p>Store each <code>original -&gt; cloned</code> pair in a <code>WeakMap</code> before recursing into nested keys.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Is <code>const copy = { ...user }</code> safe when editing <code>copy.prefs.theme</code>?</summary><h4>Answer</h4><p>No — <code>prefs</code> is still shared with <code>user</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Name three types broken by <code>JSON.parse(JSON.stringify(x))</code>.</summary><h4>Answer</h4><p><code>Date</code> (becomes string), <code>undefined</code>/functions (dropped), <code>Map</code>/<code>Set</code> (become <code>{}</code>), <code>NaN</code> (<code>null</code>), or circular refs (throws).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What error does <code>structuredClone({ fn: () =&gt; {} })</code> throw?</summary><h4>Answer</h4><p><code>DataCloneError</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does <code>structuredClone</code> handle circular references?</summary><h4>Answer</h4><p>Yes.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which argument of <code>Object.assign(a, b)</code> gets mutated?</summary><h4>Answer</h4><p>The first argument (<code>a</code>).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens to class methods after <code>structuredClone(new User())</code>?</summary><h4>Answer</h4><p>Lost — prototypes are stripped to plain <code>Object</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>b = a</code> aliases; <code>{ ...a }</code> / <code>Object.assign({}, a)</code> copy shallowly (top level only).</li><li>JSON round-trip loses <code>undefined</code>, functions, <code>Date</code>, <code>Map</code>, <code>Set</code>, <code>NaN</code> and cycles.</li><li><code>structuredClone</code> deep-clones data (incl. cycles), throws on functions/DOM, strips prototypes.</li><li>In React/Redux, copy <em>only</em> the edited path (structural sharing).</li><li>Always pass <code>{}</code> first to <code>Object.assign({}, a, b)</code>.</li><li>Custom deep clones handle circular references with a <code>WeakMap</code>.</li></ul><p><b>The one rule to remember:</b> Use shallow structural sharing along the path you edit, and <code>structuredClone</code> when you truly need an isolated data snapshot.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/js-objects-arrays.html">JavaScript basics: objects, arrays, destructuring, JSON and modules</a> <span class="tag Easy">Easy</span></li><li><a href="../js/prototypes-classes.html">Prototypal inheritance and what the class keyword really creates</a> <span class="tag Easy">Easy</span></li><li><a href="../js/var-let-const.html">var, let and const: scope, hoisting and the temporal dead zone</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-fundamentals">JavaScript fundamentals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/shallow-deep-copy">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/prototypes-classes.html"><small>Previous</small>Prototypal inheritance and what the class keyword really creates</a><a class="next" href="../js/js-dom-events.html"><small>Next</small>DOM events: capture, target and bubble phases, and event delegation</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

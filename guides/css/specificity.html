@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Why is my CSS rule not applying? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/specificity">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">specificity</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">specificity</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/cascade">cascade</a><a class="tag chip concept-chip" href="../../index.html#/tag/specificity">specificity</a><a class="tag chip concept-chip" href="../../index.html#/tag/debugging">debugging</a><a class="tag chip concept-chip" href="../../index.html#/tag/devtools">devtools</a></p>
+  <h1>Why is my CSS rule not applying?</h1>
+  <p class="lede">You will be able to debug a CSS rule that 'does nothing' step by step: check that the file loads and the selector matches, read the browser DevTools Styles panel, and understand the cascade (importance, layers, specificity, order), inheritance and invalid values, so you know exactly why another rule wins.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>A colour you set is not showing. What do you check, in what order?</li><li>How does the browser decide which of two conflicting rules wins?</li><li>Why is using !important usually the wrong fix?</li><li>What does a crossed-out rule or a warning icon in DevTools mean?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers ask this to see whether you debug systematically or guess and add !important. Describe a clear checklist using DevTools, explain the order the cascade uses to pick a winner, and suggest clean fixes instead of escalating specificity.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Cascade</dt><dd>The algorithm the browser uses to choose one value when several rules set the same property on the same element.</dd></div><div><dt>Selector</dt><dd>The part of a rule that picks elements, such as <code>.card .title</code> or <code>#cart</code>.</dd></div><div><dt>Specificity</dt><dd>A score for how precise a selector is: IDs beat classes, classes beat element names. Higher specificity wins when importance and layer are equal.</dd></div><div><dt>Source order</dt><dd>When everything else is equal, the rule that appears later in the CSS wins.</dd></div><div><dt>!important</dt><dd>A flag that moves a declaration to a higher-priority group. It beats normal rules regardless of specificity, which makes later overrides hard.</dd></div><div><dt>Cascade layers</dt><dd><code>@layer</code> groups rules into named layers; later layers win over earlier ones before specificity is even compared.</dd></div><div><dt>Inline style</dt><dd>A <code>style=&quot;...&quot;</code> attribute on the element. It beats normal stylesheet rules.</dd></div><div><dt>Inheritance</dt><dd>Some properties, like <code>color</code> and <code>font-family</code>, pass from parent to child if the child has no value of its own. Others, like <code>border</code> and <code>margin</code>, do not.</dd></div><div><dt>Invalid value</dt><dd>A value the browser does not understand, like <code>colour: red</code> or <code>width: 10 px</code>. The whole declaration is ignored.</dd></div><div><dt>Computed style</dt><dd>The final value the browser used for each property, shown in DevTools' Computed tab.</dd></div><div><dt>Styles panel</dt><dd>DevTools' list of every rule matching the selected element, with overridden declarations crossed out.</dd></div><div><dt>Media query</dt><dd>A condition like <code>@media (min-width: 768px)</code>. Rules inside only apply when it is true.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Several people giving instructions to the same worker</h4><p>Imagine three people telling a painter what colour to paint a door. The boss's urgent memo (important) beats normal requests; a request from the more specific team (higher specificity) beats a general one; if two equal requests arrive, the latest one wins. And if a request is written in a language the painter cannot read (invalid value), it is simply ignored.</p>
+    <ul><li><b>!important</b> An urgent memo from the boss: overrides normal requests.</li><li><b>Specificity</b> A detailed request from the team that owns this exact door.</li><li><b>Source order</b> The most recent of two equal requests.</li><li><b>Invalid value</b> A note in a language the painter cannot read: ignored.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Is the stylesheet loaded and the element really the one you think?<small>is it loaded</small></div><div><b>2</b> Does the selector match? (Rule missing from the Styles panel means no)<small>does it match</small></div><div><b>3</b> Is the declaration valid? (Warning icon means no)<small>is it valid</small></div><div><b>4</b> Is it crossed out? Find the winning rule: importance, layer, specificity, order<small>who wins</small></div><div><b>5</b> Fix at the source: match specificity, reorder, use layers; avoid !important<small>fix cleanly</small></div></div>
+    <figcaption>Open DevTools on the element. If your rule is missing, the selector does not match or the file did not load. If it has a warning, the value is invalid. If it is crossed out, another rule won the cascade by importance, layer, specificity or order. Fix the cause instead of adding !important.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>When a CSS rule 'does nothing', the browser is not ignoring you randomly; one of a few specific things is happening, and DevTools shows which. Right-click the element and choose Inspect. In the Styles panel you see every rule that matches the element. If your rule is not in the list at all, it is not matching: maybe the class name is misspelt, the element is not the one you think, the selector expects a parent that is not there, a media query is false, or the stylesheet did not load (check the Network tab). If your rule is there but has a yellow warning triangle, the value is invalid (for example <code>colour</code> instead of <code>color</code>, or <code>10 px</code> with a space), so the browser dropped it.</p><p>If your declaration is crossed out, another declaration won the cascade. The browser decides in a fixed order. First, importance: <code>!important</code> declarations beat normal ones. Then cascade layers: unlayered styles and later <code>@layer</code>s beat earlier layers. Then specificity: inline styles beat IDs, IDs beat classes, attributes and pseudo-classes, which beat element names. Finally, source order: if everything else ties, the later rule wins. Click the winning rule's file link in DevTools to see where it comes from.</p><p>Some 'not applying' problems are not conflicts at all. Inheritance only works for some properties: setting <code>color</code> on a parent colours the text inside, but setting <code>border</code> does not give children borders. Some properties only work in context: <code>z-index</code> needs positioning or a flex or grid item, <code>width</code> does nothing on inline elements like <code>&lt;span&gt;</code>, and <code>gap</code> only works in flex and grid containers. The clean fixes are to match the existing selector's specificity, put your rule later, organise third-party CSS into a lower <code>@layer</code>, or use a utility class designed to win, rather than stacking IDs or <code>!important</code>.</p><h3>Step 1: Inspect the element</h3>
+      <p><b>What:</b> Right-click it and choose Inspect. Make sure the highlighted element is the one you meant to style (often the text is in a child element). <b>Why:</b> Many bugs are just styling the wrong element.</p>
+      
+  
+  
+  
+  <h3>Step 2: Check whether your rule appears at all</h3>
+      <p><b>What:</b> Look for your selector in the Styles panel. Missing means it does not match: check spelling, the class actually on the element, parent selectors, media queries, and whether the CSS file loaded in the Network tab. <b>Why:</b> Use the <code>:hov</code> toggle to force states like :hover and :focus when debugging those.</p>
+      
+  
+  
+  
+  <h3>Step 3: Look for warnings on the declaration</h3>
+      <p><b>What:</b> A warning icon or struck-through text with a warning means the property or value is invalid. Fix typos and units; hover the icon for the reason. <b>Why:</b> One invalid declaration is dropped; the rest of the rule still applies.</p>
+      
+  
+  
+  
+  <h4>What DevTools tells you</h4><div class="scroll" tabindex="0" role="region" aria-label="What DevTools tells you"><table>
+  <thead><tr><th scope="col">You see</th><th scope="col">It means</th><th scope="col">Do this</th></tr></thead>
+  <tbody><tr><th scope="row">Your rule is not listed</th><td>Selector does not match or file not loaded</td><td>Check class names, parents, media queries, Network</td></tr><tr><th scope="row">Declaration with a warning icon</th><td>Invalid property or value</td><td>Fix the typo or unit</td></tr><tr><th scope="row">Declaration crossed out</th><td>Another declaration won</td><td>Find the active one above it</td></tr><tr><th scope="row">Property greyed out</th><td>Does not apply in this context</td><td>Check display, positioning or container type</td></tr></tbody></table></div>
+  <p>The Computed tab shows the final value and where it came from.</p><h3>Step 4: Find who wins the cascade</h3>
+      <p><b>What:</b> If your declaration is crossed out, the active one is higher in the list. Compare: is it !important? In a later layer? More specific? Later in the source? The Computed tab shows the final value and, when expanded, which rule set it. <b>Why:</b> Now you know the real cause instead of guessing.</p>
+      
+  
+  
+  
+  <h4>How the cascade picks a winner (in order)</h4><div class="scroll" tabindex="0" role="region" aria-label="How the cascade picks a winner (in order)"><table>
+  <thead><tr><th scope="col">Step</th><th scope="col">Higher priority wins</th><th scope="col">Example</th></tr></thead>
+  <tbody><tr><th scope="row">1. Importance</th><td>!important beats normal</td><td><code>color: red !important</code></td></tr><tr><th scope="row">2. Cascade layer</th><td>Unlayered and later layers beat earlier layers</td><td><code>@layer base, components;</code></td></tr><tr><th scope="row">3. Specificity</th><td>Inline &gt; ID &gt; class/attribute/pseudo-class &gt; element</td><td><code>#cart</code> beats <code>.cart</code></td></tr><tr><th scope="row">4. Source order</th><td>Later rule wins</td><td>Second <code>.btn</code> rule wins</td></tr></tbody></table></div>
+  <p>For !important declarations, the layer order is reversed, which is why layers are a cleaner tool than !important.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Specificity can be compared like a three-part score (IDs, classes, elements), left to right:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> score = (ids, classes, elements) =&gt; [ids, classes, elements];
+<span class="k">const</span> beats = (a, b) =&gt; {
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">3</span>; i++) <span class="k">if</span> (a[i] !== b[i]) <span class="k">return</span> a[i] &gt; b[i];
+  <span class="k">return</span> <span class="n">false</span>; <span class="c">// tie: source order decides</span>
+};
+console.<span class="f">log</span>(<span class="s">'#cart vs .header .cart .icon:'</span>, <span class="f">beats</span>(<span class="f">score</span>(<span class="n">1</span>, <span class="n">0</span>, <span class="n">0</span>), <span class="f">score</span>(<span class="n">0</span>, <span class="n">3</span>, <span class="n">0</span>)));
+console.<span class="f">log</span>(<span class="s">'.card p vs p:'</span>, <span class="f">beats</span>(<span class="f">score</span>(<span class="n">0</span>, <span class="n">1</span>, <span class="n">1</span>), <span class="f">score</span>(<span class="n">0</span>, <span class="n">0</span>, <span class="n">1</span>)));
+console.<span class="f">log</span>(<span class="s">'.btn vs .btn:'</span>, <span class="f">beats</span>(<span class="f">score</span>(<span class="n">0</span>, <span class="n">1</span>, <span class="n">0</span>), <span class="f">score</span>(<span class="n">0</span>, <span class="n">1</span>, <span class="n">0</span>)));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">#cart vs .header .cart .icon: true
+.card p vs p: true
+.btn vs .btn: false</pre><p>One ID beats any number of classes; equal scores fall back to source order.</p></div>
+  <h3>Step 5: Check inheritance and context</h3>
+      <p><b>What:</b> If no rule sets the property on the element, it may inherit from a parent (colour, fonts) or use the default (borders, margins do not inherit). Check context requirements: z-index needs positioning or a flex or grid item; width on inline elements needs display: inline-block or block. <b>Why:</b> The Computed tab with 'Show all' reveals inherited values.</p>
+      
+  
+  
+  
+  <h3>Step 6: Fix it cleanly</h3>
+      <p><b>What:</b> Prefer, in order: a selector with matching specificity placed later, restructuring classes, putting third-party or base styles in a lower <code>@layer</code>, or <code>:where()</code> to keep library selectors low. Use <code>!important</code> only for small, deliberate utility classes. <b>Why:</b> Each <code>!important</code> invites another one later; specificity wars make CSS fragile.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A repeatable way to find out why a style is not applied in a minute or two, and fixes that keep the stylesheet easy to change later.</p><p><b>What it does not:</b> Specificity is only one step of the cascade. Importance and layers are checked first, and many 'not applying' bugs are typos, invalid values or non-matching selectors.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Conventions that prevent specificity wars</h3><p>Once you're comfortable debugging, prevent specificity wars with conventions: mostly single-class selectors, no IDs for styling, and a ban on !important outside utilities.</p><h3>Organising everything with cascade layers</h3><p>Use cascade layers to organise the whole stylesheet: <code>@layer reset, base, vendor, components, utilities;</code> so third-party CSS can never accidentally win over your components.</p><h3>Zero-specificity base styles with :where()</h3><p>Wrap library or base selectors in <code>:where()</code> to give them zero specificity, making them easy to override.</p><h3>Debug checklist on a real page</h3><ul><li><b>Inspect.</b> Right element? Your rule listed?</li><li><b>Warnings.</b> Any invalid declarations?</li><li><b>Crossed out.</b> Which rule won, and by which cascade step?</li></ul><h3>Stylelint guardrails</h3><p>Add stylelint rules (for example max specificity and no !important) so problems are caught in review rather than in production.</p>
+  <h4>Why a rule does not apply</h4><div class="scroll" tabindex="0" role="region" aria-label="Why a rule does not apply"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Rule missing in Styles panel</th><td>Selector does not match or file not loaded</td><td>Fix selector or loading</td></tr><tr><th scope="row">Warning icon on declaration</th><td>Invalid property or value</td><td>Fix typo or unit</td></tr><tr><th scope="row">Crossed out by a library style</th><td>Library selector more specific or later</td><td>Put library in a lower @layer or match specificity</td></tr><tr><th scope="row">Crossed out by inline style</th><td>style attribute beats stylesheets</td><td>Remove the inline style or move it to a class</td></tr><tr><th scope="row">Child not affected by parent's border</th><td>Property not inherited</td><td>Style the child directly</td></tr><tr><th scope="row">z-index ignored</th><td>Element not positioned or in a different stacking context</td><td>position or flex/grid item; check stacking contexts</td></tr></tbody></table></div>
+  <p>Inspect first, then decide; guessing leads to !important.</p>
+  
+  <h3>Specificity quick reference</h3><ul><li><b>Count.</b> (IDs, classes/attributes/pseudo-classes, elements/pseudo-elements).</li><li><b>Zero.</b> :where() and the universal selector * add nothing.</li></ul>
+  <h3>What to measure</h3><ul><li>Count of !important and ID selectors in the codebase (aim downward).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> declarations = [<span class="s">'color: red'</span>, <span class="s">'colour: blue'</span>, <span class="s">'width: 10 px'</span>, <span class="s">'margin: 8px'</span>];
+<span class="k">const</span> valid = declarations.<span class="f">filter</span>((d) =&gt; <span class="s">/^(color|margin|width): [a-z0-9]+$/</span>.<span class="f">test</span>(d));
+console.<span class="f">log</span>(<span class="s">'applied:'</span>, valid.<span class="f">join</span>(<span class="s">'; '</span>));</code></pre></div><p><b>You should see:</b> <code>applied: color: red; margin: 8px</code>. Misspelt properties and bad units are dropped silently, which DevTools flags with warnings.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer debugs with DevTools in order (loaded, matching, valid, cascade winner), explains the cascade steps importance, layers, specificity and order, covers inheritance and context-dependent properties, and fixes with specificity, order or layers instead of !important.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade" target="_blank" rel="noopener noreferrer">MDN: Introducing the CSS Cascade</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Specificity" target="_blank" rel="noopener noreferrer">MDN: Specificity</a></li><li><a href="https://developer.chrome.com/docs/devtools/css" target="_blank" rel="noopener noreferrer">Chrome DevTools: View and change CSS</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare specificity like a three-part score:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Common reasons a rule does not apply, and clean fixes</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* Typo: the whole declaration is ignored (DevTools shows a warning) */</span>
+<span class="t">.price</span> { <span class="a">colour</span>: green; }        <span class="c">/* should be color */</span>
+
+<span class="c">/* Selector does not match: the element has class &quot;product-title&quot; */</span>
+<span class="t">.card</span> <span class="t">.title</span> { <span class="a">font-weight</span>: <span class="n">700</span>; }
+
+<span class="c">/* Specificity: the ID rule wins even though the class rule is later */</span>
+<span class="t">#featured</span> <span class="t">.title</span> { <span class="a">color</span>: navy; }   <span class="c">/* (1, 1, 0) */</span>
+<span class="t">.card</span> <span class="t">.title</span> { <span class="a">color</span>: crimson; }    <span class="c">/* (0, 2, 0) - crossed out */</span>
+
+<span class="c">/* Clean fix 1: match specificity and come later */</span>
+<span class="t">#featured</span> <span class="t">.title</span>.is-sale { <span class="a">color</span>: crimson; }
+
+<span class="c">/* Clean fix 2: organise with cascade layers
+   (in a real file, @layer order and @import go at the very top) */</span>
+<span class="k">@layer</span> vendor, components;
+<span class="k">@import</span> <span class="f">url</span>(<span class="s">'carousel.css'</span>) <span class="f">layer</span>(vendor);  <span class="c">/* library styles can never beat components */</span>
+<span class="k">@layer</span> components {
+  <span class="t">.card</span> <span class="t">.title</span> { <span class="a">color</span>: crimson; }
+}
+
+<span class="c">/* Clean fix 3: keep base styles at zero specificity */</span>
+<span class="t">:where</span>(.prose) h<span class="n">2</span> { <span class="a">margin-top</span>: <span class="n">2rem</span>; }   <span class="c">/* easy to override */</span>
+
+<span class="c">/* Not a conflict: border is not inherited */</span>
+<span class="t">.card</span> { <span class="a">border</span>: <span class="n">1px</span> solid <span class="n">#ddd</span>; }  <span class="c">/* children do NOT get borders */</span>
+
+<span class="c">/* Not a conflict: needs context */</span>
+<span class="t">.badge</span> { <span class="a">z-index</span>: <span class="n">10</span>; }            <span class="c">/* ignored unless positioned or a flex/grid item */</span></code></pre></div>
+    
+    <div class="notes"><p><code>.price</code> has a typo (<code>colour</code>), so the browser drops the declaration and DevTools shows a warning.</p><p><code>.card .title</code> does not match because the element's class is <code>product-title</code>; the rule will not appear in the Styles panel.</p><p><code>#featured .title</code> beats the later <code>.card .title</code> because one ID outweighs any number of classes.</p><p>The fixes show matching specificity, cascade layers that keep library CSS below your components, and <code>:where()</code> for zero-specificity base styles.</p><p>The last two rules are not cascade problems: border does not inherit, and z-index needs positioning or a flex or grid item.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Who wins on specificity?</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> score = (ids, classes, elements) =&gt; [ids, classes, elements];
+<span class="c">// Compare left to right: IDs first, then classes, then elements</span>
+<span class="k">const</span> beats = (a, b) =&gt; {
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">3</span>; i++) <span class="k">if</span> (a[i] !== b[i]) <span class="k">return</span> a[i] &gt; b[i];
+  <span class="k">return</span> <span class="n">false</span>; <span class="c">// tie: source order decides</span>
+};
+console.<span class="f">log</span>(<span class="s">'#cart vs .header .cart .icon:'</span>, <span class="f">beats</span>(<span class="f">score</span>(<span class="n">1</span>, <span class="n">0</span>, <span class="n">0</span>), <span class="f">score</span>(<span class="n">0</span>, <span class="n">3</span>, <span class="n">0</span>)));
+console.<span class="f">log</span>(<span class="s">'.card p vs p:'</span>, <span class="f">beats</span>(<span class="f">score</span>(<span class="n">0</span>, <span class="n">1</span>, <span class="n">1</span>), <span class="f">score</span>(<span class="n">0</span>, <span class="n">0</span>, <span class="n">1</span>)));
+console.<span class="f">log</span>(<span class="s">'.btn vs .btn:'</span>, <span class="f">beats</span>(<span class="f">score</span>(<span class="n">0</span>, <span class="n">1</span>, <span class="n">0</span>), <span class="f">score</span>(<span class="n">0</span>, <span class="n">1</span>, <span class="n">0</span>)));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>#cart vs .header .cart .icon: true
+.card p vs p: true
+.btn vs .btn: false</samp></pre>
+    <div class="notes"><p>Remember importance and layers are checked before specificity.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/specificity">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which wins?</h4><p><b>Task:</b> <code>.nav a { color: white }</code> and <code>a.active { color: yellow }</code> both match an active link. Which colour shows?</p>
+      <details><summary>Show a hint</summary><p>Count IDs, classes and elements.</p></details><details><summary>Show the answer</summary><p>Both are (0, 1, 1), a tie, so the one later in the stylesheet wins.</p></details></div><div class="exercise"><h4>Exercise 2: Nothing in the Styles panel</h4><p><b>Task:</b> Your <code>.btn-primary</code> rule does not appear in DevTools for a button. What are likely causes?</p>
+      <details><summary>Show a hint</summary><p>The selector is not matching.</p></details><details><summary>Show the answer</summary><p>The class is misspelt or missing on the element, a parent selector does not match, a media query is false, or the stylesheet did not load.</p></details></div><div class="exercise"><h4>Exercise 3: Fix without !important</h4><p><b>Task:</b> A third-party widget's <code>.widget .title</code> overrides your <code>.title</code>. How do you fix it cleanly?</p>
+      <details><summary>Show a hint</summary><p>Layers or specificity.</p></details><details><summary>Show the answer</summary><p>Put the vendor CSS in a lower @layer, or write a selector with at least equal specificity placed later, such as <code>.my-page .title</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Specificity is the first thing the cascade checks.</p><p><b>Reality:</b> Importance and cascade layers come first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> !important is a good quick fix.</p><p><b>Reality:</b> It escalates conflicts and makes later overrides harder.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Many classes can beat an ID.</p><p><b>Reality:</b> No number of classes beats one ID.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All properties inherit from the parent.</p><p><b>Reality:</b> Only some do, such as color and fonts; border and margin do not.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An invalid value breaks the whole stylesheet.</p><p><b>Reality:</b> Only that declaration is dropped.</p></div><h3>Mistakes to avoid</h3><ul><li>Adding !important before inspecting.</li><li>Styling with IDs, creating high specificity.</li><li>Not checking whether the stylesheet loaded.</li><li>Expecting non-inherited properties to pass to children.</li><li>Using z-index or width where they do not apply.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I debug in DevTools in a fixed order. First I inspect the element to make sure it is the right one. If my rule isn't listed in the Styles panel, the selector doesn't match or the file didn't load, so I check class names, parent selectors, media queries and the Network tab. If the declaration has a warning icon, the property or value is invalid and was dropped. If it is crossed out, another declaration won the cascade, which checks importance first, then cascade layers, then specificity, inline beats IDs beats classes and pseudo-classes beats elements, and finally source order; the Computed tab shows where the final value came from. I also check inheritance, since color inherits but border doesn't, and context, since z-index needs positioning and width doesn't apply to inline elements. To fix it I match specificity and order, restructure classes, put vendor CSS in a lower layer or use :where(), and avoid !important except in deliberate utilities.</p><p>Close with: inspect first, find which cascade step decided it, fix the cause.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do inline styles compare?</summary><p>They beat any stylesheet selector except !important declarations.</p></details><details><summary>What does :is() do to specificity?</summary><p>It takes the specificity of its most specific argument; :where() always contributes zero.</p></details><details><summary>How do you see inherited values?</summary><p>In the Styles panel under 'Inherited from', or the Computed tab with all properties shown.</p></details><details><summary>Why can't I override a style set by JavaScript?</summary><p>It is probably an inline style; change the code or use a class instead.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does a crossed-out declaration in DevTools mean?</summary><h4>Answer</h4><p>Another declaration won the cascade.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> In what order does the cascade decide?</summary><h4>Answer</h4><p>Importance, cascade layers, specificity, then source order.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens to <code>colour: red</code>?</summary><h4>Answer</h4><p>It is invalid and ignored.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Does one ID beat three classes?</summary><h4>Answer</h4><p>Yes.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Does border inherit from a parent?</summary><h4>Answer</h4><p>No.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What specificity does :where() add?</summary><h4>Answer</h4><p>Zero.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Inspect: is it loaded, matching and valid?</li><li>Crossed out means another rule won: importance, layer, specificity, order.</li><li>Check inheritance and context-dependent properties.</li><li>Fix with specificity, order or layers, not !important.</li><li>Use :where() for easy-to-override base styles.</li><li>Organise vendor CSS in lower layers.</li></ul><p><b>The one rule to remember:</b> Inspect, find the step that decided it, fix the cause.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/box-model.html">Box model: content-box vs border-box</a> <span class="tag Easy">Easy</span></li><li><a href="../css/semantic-html-landmarks.html">Semantic HTML5 landmarks, and button vs clickable div</a> <span class="tag Easy">Easy</span></li><li><a href="../web/css-basics.html">CSS basics: selectors, the cascade, units and colour</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/specificity">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/box-model.html"><small>Previous</small>Box model: content-box vs border-box</a><a class="next" href="../css/specificity-calculation.html"><small>Next</small>How CSS specificity is calculated</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

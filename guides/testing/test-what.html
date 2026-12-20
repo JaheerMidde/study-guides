@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>What should you test? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/test-what">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/testing">Testing Strategy</a></li><li aria-current="page">test-what</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">test-what</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/quality">quality</a></p>
+  <h1>What should you test?</h1>
+  <p class="lede">You will be able to decide <b>what deserves a test — and at which level</b> — judging by <b>user risk, change frequency, and maintenance cost</b> rather than chasing a vanity <b>100% code coverage</b> number.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you decide <b>what to test</b> — and what <b>NOT</b> to test?</li><li>Why isn't <b>100% code coverage</b> a good goal by itself?</li><li>What makes a test <b>brittle</b> or <b>flaky</b>, and how do you handle it?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want <b>pragmatic engineering judgment</b>. Show that you test <b>observable user behavior</b> (not implementation details), spend tests on <b>revenue/trust-critical journeys first</b>, write a <b>failing test for every bug fix</b>, and <b>quarantine flaky tests</b> quickly.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Unit test</dt><dd>Tests one <b>pure function or isolated rule</b> (fast, millisecond feedback, pinpoint failures).</dd></div><div><dt>Integration test</dt><dd>Tests <b>multiple components/modules together</b> with realistic user actions (highest confidence-per-dollar on UIs).</dd></div><div><dt>End-to-end (E2E) test</dt><dd>Drives the <b>real built app inside a real browser</b> (Playwright) — most realistic, slowest, highest flake risk.</dd></div><div><dt>Assertion</dt><dd>Exact condition that must hold true (<code>expect(total).toBe(11)</code>) — no assertions = useless test.</dd></div><div><dt>Regression</dt><dd>Something that <b>used to work</b> and broke after a later code change.</dd></div><div><dt>Code coverage</dt><dd>Measures which lines <b>executed</b> during tests — does <b>NOT</b> prove assertions actually checked correctness.</dd></div><div><dt>Implementation detail</dt><dd>Testing <em>private state names</em> or <em>internal helper calls</em> instead of <b>what the user sees</b> — breaks on harmless refactors.</dd></div><div><dt>Brittle test</dt><dd>A test that turns red during safe refactors even though <b>user behavior never broke</b>.</dd></div><div><dt>Flaky test</dt><dd>A test that passes and fails <b>randomly with zero code changes</b> (timeouts, animations, shared DB state, clocks).</dd></div><div><dt>Quarantine</dt><dd>Moving a flaky test out of the blocking CI gate immediately with an <b>owner + expiry date</b> so devs never learn to ignore red CI.</dd></div><div><dt>Risk-based testing</dt><dd>Prioritizing tests by <b>Impact × Likelihood</b> — auth, payments, data loss, and complex pricing rules come <b>first</b>.</dd></div><div><dt>Red-Green regression test</dt><dd>Reproducing a production bug in a <b>failing test first</b>, then fixing it — proving the test actually guards that bug.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Safety-checking a car before selling it</h4><p>You check the brakes before counting how many screws are inside the cupholder.</p>
+    <ul><li><b>Unit tests</b> Testing the <b>brake caliper math</b> on the workbench in 1 millisecond.</li><li><b>Integration tests</b> Pressing the <b>brake pedal</b> and verifying the wheels actually stop (<b>most confidence</b>).</li><li><b>End-to-end tests</b> Taking <b>3 key road drives</b> in a real car — convincing, yet too slow for every tiny bolt.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Follow money &amp; trust:</b> auth, checkout, permissions, data persistence, complex calculations first.<small>Risk × Value</small></div><div><b>2</b> <b>Pick the cheapest level that catches the bug:</b> pure math → <b>Unit</b> | UI + state + MSW → <b>Integration</b> | core flows → <b>E2E</b><small>Behavior &gt; internals</small></div><div><b>3</b> <b>Test from the outside:</b> click buttons, read screen text/roles — <b>never</b> test private <code>useState</code> names.<small>Lowest catching level</small></div><div><b>4</b> <b>Bug escaped?</b> Write a <b>failing test first</b> at the <b>lowest level</b> that would have caught it, then fix.<small>Fail-first bug fix</small></div><div><b>5</b> <b>Keep CI fast &amp; honest:</b> quarantine flaky tests immediately with an owner + fix deadline.<small>Quarantine flakes</small></div></div>
+    <figcaption><b>Tests buy confidence, not percentages</b> — test <b>what breaks trust or money</b>, assert <b>observable behavior</b>, and <b>keep CI fast &amp; flake-free</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Every test has <b>two prices</b>: the time to write it and the time spent maintaining it forever. So <b>never chase 100% coverage blindly</b> — hitting 100% on a static marketing footer wastes time, while <b>0% on discount math or auth redirects costs real money</b>. Instead, rank by <b>risk</b>: auth, checkout, permissions, saving drafts, complex date/currency rules, and tricky state transitions get tests first.</p><p>Always pick the <b>cheapest level that still gives real confidence</b>: pure business rules (tax math, URL parsing, validators) belong in <b>fast unit tests</b>. Most React screens shine in <b>integration tests</b> (React Testing Library + MSW mocking only the network edge). Reserve slow <b>Playwright E2E tests</b> for the <b>5–15 critical revenue/onboarding journeys</b> running against real browsers.</p><p>Two rules keep teams loving their test suite: <b>(1) Test behavior, not internals</b> — if renaming a private helper breaks 12 tests while the UI still works identically, the tests are brittle. <b>(2) Never tolerate flaky tests</b> — one random red CI run teaches engineers to blindly click <em>'Re-run'</em>, hiding real production bugs.</p><h3>Step 1: List <b>what must not break</b> (business risk first)</h3>
+      <p><b>What:</b> Payments, sign-in/permissions, saving user work, search/filtering, and accessibility basics deserve the very first tests. <b>Why:</b> Maximizes real confidence per hour invested instead of vanity coverage metrics.</p>
+      
+  
+  
+  
+  <h3>Step 2: Skip <b>low-value vanity tests</b></h3>
+      <p><b>What:</b> Don't unit-test trivial CSS classes, static constants, 3rd-party libraries (<code>react-router</code>), or simple one-line getters already covered by <b>TypeScript</b>. <b>Why:</b> Less noise to maintain means faster refactors and cleaner PR reviews.</p>
+      
+  
+  
+  
+  <h3>Step 3: Pick the <b>cheapest level</b> that would catch the failure</h3>
+      <p><b>What:</b> Static typos/shapes → <b>TS + ESLint</b>. Pure math/parsers → <b>Unit</b>. Interactive components/forms → <b>Integration (RTL + MSW)</b>. Full critical flows → <b>E2E (Playwright)</b>. <b>Why:</b> Lower-level tests run in milliseconds and point straight to the broken line.</p>
+      
+  
+  
+  
+  <h4>Choosing the right test level</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing the right test level"><table>
+  <thead><tr><th scope="col">Level</th><th scope="col">Speed</th><th scope="col">Catches best</th><th scope="col">Relative count</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Static (TS + ESLint)</b></th><td>Instant</td><td>Types, nulls, bad hooks, imports</td><td>100% of code</td></tr><tr><th scope="row"><b>Unit</b></th><td><code>~1 ms</code></td><td>Pure math, parsers, reducers, edge cases</td><td>Many</td></tr><tr><th scope="row"><b>Integration (RTL + MSW)</b></th><td><code>~50–300 ms</code></td><td>Forms, API error/loading states, UI flows</td><td><b>Most UI confidence.</b></td></tr><tr><th scope="row"><b>E2E (Playwright)</b></th><td><code>~2–10 s</code></td><td>Real auth, routing, CSS, browser quirks</td><td>Few critical journeys</td></tr></tbody></table></div>
+  <p>Whenever a bug escapes to production, ask: <b>'What is the LOWEST level that should have caught this?'</b></p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Press F12 (Inspect → Console) or run in Node — a crisp <b>behavior-focused unit check</b>:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> total = items =&gt; items.<span class="f">reduce</span>((sum, i) =&gt; sum + i.price * i.qty, <span class="n">0</span>);
+<span class="k">const</span> check = (name, got, want) =&gt; console.<span class="f">log</span>(got === want ? <span class="s">'pass'</span> : <span class="s">'FAIL'</span>, name);
+<span class="f">check</span>(<span class="s">'adds items'</span>, <span class="f">total</span>([{ price: <span class="n">5</span>, qty: <span class="n">2</span> }, { price: <span class="n">1</span>, qty: <span class="n">1</span> }]), <span class="n">11</span>);
+<span class="f">check</span>(<span class="s">'empty basket'</span>, <span class="f">total</span>([]), <span class="n">0</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">pass adds items
+pass empty basket</pre><p>Change <code>0</code> to <code>1</code> in <code>total</code> — a good test <b>fails loudly</b> when the rule breaks.</p></div>
+  <p><b>Trade-off:</b> Unit tests prove the formula right, NOT that the checkout button actually wires up to it (that's integration/E2E).</p><h3>Step 4: Test <b>observable user behavior</b> from the outside</h3>
+      <p><b>What:</b> Interact via accessible roles/labels (<code>getByRole('button', { name: 'Save' })</code>), assert visible UI &amp; side effects — <b>not</b> internal state variables. <b>Why:</b> Survives complete internal refactors with zero rewritten tests.</p>
+      
+  
+  
+  
+  <h3>Step 5: Use <b>Red → Green</b> for every escaped bug</h3>
+      <p><b>What:</b> Write the regression test <b>before</b> the fix and <b>watch it fail</b> — then apply the fix and watch it pass. <b>Why:</b> Guarantees the test <em>actually</em> reproduces the bug (never a false-green assertion).</p>
+      
+  
+  
+  
+  <h3>Step 6: Defend <b>suite speed &amp; zero-flake trust</b></h3>
+      <p><b>What:</b> Control clocks (<code>vi.useFakeTimers()</code>), avoid arbitrary <code>sleep(500)</code>, isolate state per test, and <b>quarantine</b> flaky tests immediately with an owner + SLA. <b>Why:</b> A 3-minute trusted suite gets run every PR; a 30-minute flaky suite gets ignored.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> High refactoring confidence, fast feedback loops, and real bugs caught before reaching customers.</p><p><b>What it does not:</b> Tests <b>never</b> prove zero bugs exist or that you built the right product — pair with <b>RUM, error monitoring, and manual/a11y checks</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Risk-based testing vs vanity <b>100% coverage</b></h3><p><b>Read code coverage backwards:</b> <code>95%</code> coverage can still have <b>zero real assertions</b> (or miss edge cases) — use coverage to spot <b>untested critical files</b>, never as a blind merge target.</p><h3>Testing <b>observable behavior</b> vs brittle implementation details</h3><p><b>Don't mock everything:</b> if you mock the child component, the hook, <em>and</em> the formatter, you only proved your mock returned what you hardcoded. Mock <b>only at system boundaries</b> (network via MSW, clock, randomness).</p><h3>How strong teams spend testing time</h3><ul><li><b>Follow money &amp; trust.</b> Auth, checkout, data saving, pricing rules, and error states first.</li><li><b>Watch it fail first.</b> Write a regression test <b>before</b> fixing the bug (proves it catches it).</li><li><b>Read coverage backwards.</b> High % proves little; <b>0% on a critical file</b> is a red flag.</li></ul><h3>Mocking <b>only system boundaries</b> (network via MSW, clock, random)</h3><p><b>Flaky tests are a team-trust tax:</b> quarantine flaky tests within 24 hours (with a ticket + owner) — <b>ignored red builds let real bugs ship straight to prod.</b></p><h3>Handling <b>flaky tests</b> without destroying CI trust</h3><p><b>Don't forget edge &amp; negative paths:</b> empty state, <code>500</code> server error, double-click submit, permission denied, and keyboard-only interaction often matter more than the happy path.</p>
+  <h4>High-ROI testing priorities</h4><div class="scroll" tabindex="0" role="region" aria-label="High-ROI testing priorities"><table>
+  <thead><tr><th scope="col">Priority</th><th scope="col">Test it?</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row">Checkout / auth / permissions</th><td><b>YES (Integration + E2E)</b></td><td>Highest business &amp; security blast radius</td></tr><tr><th scope="row">Complex pure rules (tax, dates)</th><td><b>YES (Unit)</b></td><td>Tiny fast tests catch subtle edges</td></tr><tr><th scope="row">Error, empty &amp; loading states</th><td><b>YES (Integration + MSW)</b></td><td>Where real prod bugs hide.</td></tr><tr><th scope="row">Static types / simple getters</th><td><b>Skip (TS covers it)</b></td><td>Low value, noisy maintenance</td></tr><tr><th scope="row">Private state / hook internals</th><td><b>NO (brittle)</b></td><td>Breaks on harmless refactors</td></tr></tbody></table></div>
+  <p>Quarantine flaky tests with an <b>owner &amp; deadline</b> — never teach devs to ignore red CI.</p>
+  
+  <h3>Non-obvious testing truth</h3><ul><li><b>Coverage ≠ confidence.</b> Executing every line with <code>expect(result).toBeDefined()</code> hits <b>100% coverage</b> while catching <b>almost zero logic bugs</b>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> CI wall-clock time (target <b><code>&lt; 5–10 min</code></b>), <b>flake rate (<code>&lt; 1%</code>)</b>, escaped prod bug count, and critical-journey coverage.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Test behavior, NOT internal variable names!</span>
+<span class="c">// GOOD: screen.getByRole('button', { name: 'Submit' }) -&gt; visible 'Saved'</span>
+<span class="c">// BAD:  expect(wrapper.state('isSubmitting')).toBe(false)</span></code></pre></div><p><b>You should see:</b> Refactoring state from <code>useState</code> to <code>useReducer</code> keeps the GOOD test green!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>judge tests by risk and cost</b>, reject <b>vanity 100% coverage</b>, pick the <b>cheapest effective level</b>, <b>test observable behavior</b>, <b>mock only boundaries (MSW/clock)</b>, require <b>Red→Green bug regression tests</b>, and <b>quarantine flakes aggressively</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://kentcdodds.com/blog/write-tests" target="_blank" rel="noopener noreferrer">Kent C. Dodds: Write tests. Not too many. Mostly integration.</a></li><li><a href="https://testing-library.com/docs/guiding-principles/" target="_blank" rel="noopener noreferrer">Testing Library: Guiding Principles</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare a <b>brittle test</b> vs a <b>refactor-proof behavior test</b>:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: High-value pure unit test with boundary cases</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Focused example: test pure rules &amp; edge cases (zero fluff!)</span>
+<span class="k">function</span> <span class="f">applyDiscount</span>(priceCents, pct) {
+  <span class="k">if</span> (pct &lt; <span class="n">0</span> || pct &gt; <span class="n">100</span>) <span class="k">throw</span> <span class="k">new</span> <span class="f">RangeError</span>(<span class="s">&quot;Invalid discount&quot;</span>);
+  <span class="k">return</span> Math.<span class="f">round</span>(priceCents * (<span class="n">1</span> - pct / <span class="n">100</span>));
+}
+
+<span class="k">function</span> <span class="f">assertEq</span>(label, got, want) {
+  <span class="k">if</span> (got !== want) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`FAIL ${label}: got ${got}, want ${want}`</span>);
+  console.<span class="f">log</span>(<span class="s">&quot;PASS:&quot;</span>, label);
+}
+
+<span class="f">assertEq</span>(<span class="s">&quot;20% off $10&quot;</span>, <span class="f">applyDiscount</span>(<span class="n">1000</span>, <span class="n">20</span>), <span class="n">800</span>);
+<span class="f">assertEq</span>(<span class="s">&quot;0% off&quot;</span>, <span class="f">applyDiscount</span>(<span class="n">999</span>, <span class="n">0</span>), <span class="n">999</span>);
+<span class="f">assertEq</span>(<span class="s">&quot;100% off&quot;</span>, <span class="f">applyDiscount</span>(<span class="n">500</span>, <span class="n">100</span>), <span class="n">0</span>);</code></pre></div>
+    
+    <div class="notes"><p>Tests <b>happy path + boundary edges (<code>0%</code>, <code>100%</code>)</b> in milliseconds — zero browser spin-up needed.</p><p>Pairs naturally with a negative check asserting <b><code>applyDiscount(100, 150)</code> throws <code>RangeError</code></b>.</p><p>Never asserts internal helper names — only the <b>observable contract (<code>input → output</code>)</b>.</p><p>When a UI uses this function, cover the <b>form interaction + error banner</b> in one integration test.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Brittle implementation test vs resilient user-behavior test</span><button data-copy>Copy</button></div><pre tabindex="0"><code>BAD:  expect(spyOnInternalSetter).toHaveBeenCalledWith(true)   # breaks on refactor!
+GOOD: expect(await screen.findByText('Order placed')).toBeVisible() # proves real UX!</code></pre></div>
+    
+    <div class="notes"><p>Good tests give you <b>freedom to refactor fearlessly</b>.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/test-what">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why can a repo have <b><code>98%</code> code coverage</b> and still ship a broken checkout coupon?</h4><p><b>Task:</b> What does coverage measure vs miss?</p>
+      <details><summary>Show a hint</summary><p>Execution ≠ verification.</p></details><details><summary>Show the answer</summary><p>Coverage only checks whether <b>lines ran</b>, NOT whether <b>assertions verified the math, edge cases (<code>0%</code>, <code>100%</code>, expired coupon), or error UI</b>.</p></details></div><div class="exercise"><h4>Exercise 2: A harmless refactor from <code>useState</code> to <code>useReducer</code> broke 18 tests even though the UI looks identical. Why?</h4><p><b>Task:</b> What were the tests coupled to?</p>
+      <details><summary>Show a hint</summary><p>Implementation details.</p></details><details><summary>Show the answer</summary><p>The tests asserted <b>internal state/hook details</b> instead of <b>observable user behavior</b> (roles, labels, visible text, network requests).</p></details></div><div class="exercise"><h4>Exercise 3: One E2E test fails randomly 1 out of 5 CI runs. Should you tell devs <em>'just re-run CI'</em>?</h4><p><b>Task:</b> What happens to team trust after 2 weeks?</p>
+      <details><summary>Show a hint</summary><p>Alarm fatigue.</p></details><details><summary>Show the answer</summary><p><b>No.</b> Engineers stop investigating <em>real</em> failures. <b>Quarantine it</b> with an owner + deadline, fix the root cause (timing/clock/shared state), and re-enable.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Aim for 100% code coverage on every frontend repo.</p><p><b>Reality:</b> False — wastes maintenance on trivial code while <b>still missing missing-assertion bugs</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Mock child components and internal hooks in every component test.</p><p><b>Reality:</b> False — proves only your mocks work. <b>Mock only at system boundaries</b> (network via MSW, clock).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Write mostly slow Playwright E2E tests for everything.</p><p><b>Reality:</b> False — slow, flaky, and hard to diagnose. Keep E2E strictly to <b>critical journeys</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Ignore occasional flaky tests — just hit Re-run CI.</p><p><b>Reality:</b> False — destroys team trust and hides real regressions. <b>Quarantine + fix root cause</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Happy-path tests are enough.</p><p><b>Reality:</b> False — real production outages hide in <b>error states, empty states, double submits, and permissions</b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing bug-fix tests <em>after</em> fixing (never watching the test actually fail).</li><li>Testing private state variable names or CSS class names.</li><li>Using arbitrary <code>setTimeout(500)</code> waits inside tests (instant flake factory).</li><li>Skipping TypeScript and trying to cover type shapes with unit tests.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I decide what to test based on user risk and maintenance cost, never chasing a vanity 100 percent coverage number — because coverage only tracks executed lines, not strong assertions. I put tests first where failures cost money or trust: authentication, checkout, permissions, saving user work, and tricky pricing or date rules, covering error, empty, and edge cases alongside the happy path. I pick the cheapest level that still catches the bug: TypeScript and lint for static shapes, fast unit tests for pure logic, integration tests with React Testing Library and MSW for most UI behavior, and a small set of Playwright E2E tests for critical user journeys. I test observable behavior rather than internal state so refactors stay painless, mock only at boundaries like the network or clock, always write a failing regression test before fixing an escaped bug, and quarantine flaky tests immediately so CI stays fast and trusted.</p><p>Whenever a bug does slip into production, I ask which is the lowest test level that would have caught it, and add the failing test there so the suite stays fast over time.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you handle <b>code coverage</b> usefully?</summary><p>Read it <b>backwards</b> — ignore chasing <code>100%</code>, and use it to spot <b>critical files stuck at <code>0%</code></b>.</p></details><details><summary>What is a <b>Red→Green</b> regression test?</summary><p>Write the test reproducing the bug <b>first</b>, watch it <b>fail</b>, then fix the code and watch it pass — proving the test really guards that exact bug.</p></details><details><summary>Should you mock <code>useCart()</code> in a checkout component test?</summary><p>Prefer rendering the <b>real provider/hook</b> and mocking only the <b>network boundary (MSW)</b> — far higher confidence.</p></details><details><summary>Why <b>quarantine</b> flaky tests right away?</summary><p>Keeps CI blocking gate trustworthy while giving the flaky test a clear <b>owner + fix deadline</b>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Should you test <b>internal React state names</b> or <b>observable user behavior</b>?</summary><h4>Answer</h4><p><b>Observable user behavior</b> (roles, labels, visible outcomes, network requests).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What should you do when a <b>bug escapes to production</b>?</summary><h4>Answer</h4><p>Add a <b>failing-first regression test</b> at the <b>lowest level</b> that would have caught it, then fix.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why isn't <b>100% code coverage</b> proof of bug-free code?</summary><h4>Answer</h4><p>Coverage tracks <b>lines executed</b>, NOT whether <b>assertions checked real behavior or edge cases</b>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should you <b>mock</b> in most frontend integration tests?</summary><h4>Answer</h4><p><b>Only system boundaries</b> (network via <b>MSW</b>, clock, randomness) — not child components/hooks.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why is telling devs to <em>'just re-run flaky CI'</em> dangerous?</summary><h4>Answer</h4><p>Causes <b>alarm fatigue</b> — teams start ignoring <em>real</em> regression failures.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which level usually gives the <b>best confidence-per-second</b> for React UIs?</summary><h4>Answer</h4><p><b>Integration tests</b> (React Testing Library + MSW).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Risk over vanity %:</b> test auth, checkout, permissions, edge/error states — <b>read coverage backwards</b>.</li><li><b>Lowest catching level:</b> TS/lint → <b>Unit</b> (pure) → <b>Integration</b> (RTL+MSW, best ROI) → <b>E2E</b> (few core flows).</li><li><b>Refactor-proof tests:</b> assert <b>observable behavior</b>, mock <b>only boundaries</b>, write <b>fail-first bug tests</b>.</li><li><b>Trust CI:</b> keep it fast and <b>quarantine flaky tests</b> immediately with an owner + SLA.</li><li>Avoid arbitrary <code>sleep(500)</code> waits — use deterministic async queries (<code>findBy*</code>, fake timers).</li><li>Skip testing trivial wrappers or third-party libraries themselves.</li></ul><p><b>The one rule to remember:</b> Test what would hurt your users, assert what they can see, and pick the cheapest level that proves it.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../testing/frontend-testing-strategy.html">A testing strategy for a frontend: pyramid, trophy and what to test where</a> <span class="tag Medium">Medium</span></li><li><a href="../testing/rtl-jest-vitest-behaviour.html">React Testing Library and Jest or Vitest: test behaviour the way a user sees it</a> <span class="tag Medium">Medium</span></li><li><a href="../testing/mock-network-msw.html">Mock the network with MSW instead of mocking fetch</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/testing-and-quality">Testing and quality</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/test-what">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../security/supply-chain-third-party-sri.html"><small>Previous</small>Supply-chain and third-party script risk: SRI, lockfiles, npm audit and sandboxing</a><a class="next" href="../testing/frontend-testing-strategy.html"><small>Next</small>A testing strategy for a frontend: pyramid, trophy and what to test where</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Design client-side feature flags with safe defaults and no flicker · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/client-feature-flags-no-flicker">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">client-feature-flags-no-flicker</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">client-feature-flags-no-flicker</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/experiments">experiments</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a></p>
+  <h1>Design client-side feature flags with safe defaults and no flicker</h1>
+  <p class="lede">You will be able to design <b>client-side feature flags &amp; A/B experiments</b> that <b>never flicker</b>, <b>fail closed safely</b>, <b>don't break SSR hydration</b>, <b>keep CDN caches clean</b>, and <b>track real exposure accurately</b> (plus kill-switches &amp; flag debt cleanup).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Design <b>client-side feature flags</b> with <b>no visual flicker</b> on page load.</li><li>How do you handle a <b>flag-service outage</b> or <b>SSR hydration mismatch</b>?</li><li>How do you prevent <b>A/B experiment flicker</b> from slowing LCP or poisoning a CDN cache?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Very popular modern frontend interview question. Interviewers watch for <b>why client-fetch causes FOUC/layout flicker</b>, <b>SSR bootstrap (<code>window.__FLAGS__</code> or Edge middleware)</b>, <b>deterministic bucketing (hash of <code>userId + flagKey</code>)</b>, <b>CDN cache poisoning with <code>Vary</code></b>, <b>safe defaults</b>, and <b>firing <code>exposure</code> only when the flag actually renders</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Feature flag</dt><dd>Runtime switch toggling UI/behavior <b>without redeploying code</b> (rollout, A/B test, or kill-switch).</dd></div><div><dt>Flag flicker (FOUC)</dt><dd>Rendering Variant A first, then jumping to Variant B <code>300ms</code> later when flags finish fetching — <b>terrible CLS &amp; broken A/B data</b>.</dd></div><div><dt>Bootstrap payload</dt><dd>Evaluating flags on the <b>server / edge</b> and embedding them inside the HTML (<code>window.__FLAGS__</code> / RSC props) before JS runs.</dd></div><div><dt>Safe default (fail-safe)</dt><dd>Hardcoded fallback (<code>false</code> for risky features) used whenever the flag service times out or errors.</dd></div><div><dt>Deterministic bucketing</dt><dd>Hashing <code>hash(userId + ':' + flagKey) % 100</code> so the same user <b>always</b> lands in the same bucket with zero DB lookup.</dd></div><div><dt>Sticky anonymous ID</dt><dd>First-party cookie (<code>anon_id</code>) generated at the edge for logged-out visitors so buckets don't flip on reload.</dd></div><div><dt>Exposure event</dt><dd>Logging <em>'user actually saw Variant B'</em> <b>only when the flagged component evaluates/renders</b> — NOT for every flag in the JSON.</dd></div><div><dt>Hydration mismatch</dt><dd>Server renders Variant A (<code>flag=false</code>), client boots reading <code>localStorage</code> (<code>flag=true</code>) → <b>React crash/re-render.</b></dd></div><div><dt>Edge / CDN cache split</dt><dd>Putting all logged-out variants behind one CDN cache serves Variant A to Variant B. Rewrite URL/key at the <b>edge</b>.</dd></div><div><dt>Kill-switch</dt><dd>Instant <code>false</code> flag shutting off a broken feature in seconds without a 20-minute rollback deploy.</dd></div><div><dt>Stale flag debt</dt><dd>Dead <code>if (flags.newNav2023)</code> branches left behind forever — assign an <b>owner + expiry date</b> to every flag.</dd></div><div><dt>Client-side security rule</dt><dd>Hidden UI behind a flag is <b>NOT authorization</b> — the user can flip any JS flag in DevTools. Enforce permissions on the server.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Pre-printing the right theater ticket before the curtain rises</h4><p>Never let the crowd sit down in Row A and then tell them halfway through Act 1 to move to Row Z.</p>
+    <ul><li><b>SSR / Edge bootstrap</b> Handing guests the <b>exact seat assignment at the door</b> — zero seat shuffling (<b>no flicker</b>).</li><li><b>Safe default</b> If the ticket printer jams, <b>default smoothly to the main tested show</b> (<code>false</code>).</li><li><b>Exposure logging</b> Only counting a vote for Movie B if the guest <b>actually walked into Screen B</b>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Server / Edge evaluates flags</b> using <code>userId</code>/<code>anon_id</code> cookie → hashes <b><code>userId:flagKey % 100</code></b><small>Server bootstrap</small></div><div><b>2</b> <b>Bootstrap into HTML</b> (<code>window.__FLAGS__</code> or RSC props) → <b>0 flicker, 0 hydration mismatch.</b><small>Safe defaults</small></div><div><b>3</b> <b>Client initializes SDK</b> synchronously from bootstrap (fallback = <b>hardcoded safe defaults</b>)<small>No mid-session jump</small></div><div><b>4</b> <b>Keep flag snapshot sticky</b> for the current view — apply live updates on <b>next navigation</b> (never jump buttons mid-click)<small>Log exposure</small></div><div><b>5</b> <b>On evaluation:</b> emit <b>deduped <code>exposure</code> event</b> (<code>flagKey + variant</code>) → server re-verifies <b>permissions</b>.<small>Flags ≠ Auth</small></div></div>
+    <figcaption><b>Evaluate before first paint</b> (server/edge bootstrap), <b>default safely to <code>false</code></b>, <b>never jump live UI mid-session</b>, <b>log exposure only when rendered</b>, and <b>never trust flags for security</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>Why do feature flags flicker?</b> Because naive SPAs paint <code>&lt;OldHeader /&gt;</code> immediately, fire <code>fetch('/flags')</code> in <code>useEffect</code>, and <code>300ms</code> later swap to <code>&lt;NewHeader /&gt;</code> — wrecking <b>CLS</b> and polluting A/B experiment results. The gold-standard fix is <b>zero-round-trip bootstrapping</b>: evaluate flags at the <b>server or CDN edge</b> (using <code>userId</code> or a first-party <code>anon_id</code> cookie) and embed the resolved JSON straight into the initial HTML/RSC payload. On SPA-only apps, evaluate from a <b>fast cached snapshot</b> <em>before</em> first paint and only swap on the <em>next</em> navigation.</p><p><b>Always design for outages and hydration safety</b>: give every flag an explicit <b>safe default</b> (typically <code>false</code> for new features, <code>true</code> for kill-switches disabling risky widgets) so if the flag service times out, the app degrades gracefully instead of white-screening. In SSR apps, the client <b>must</b> read the exact <b>same bootstrap object</b> the server rendered — never read a different <code>localStorage</code> flag during hydration.</p><p><b>Bonus senior details</b>: <b>(1) Deterministic bucketing</b> hashes <code>userId + flagKey</code> so users stay sticky with zero database writes. <b>(2) Log exposure lazily</b> only when the code branch actually executes (and dedupe once per session). <b>(3) Never cache personalized HTML blindly</b> on a CDN — use edge middleware / bucketed cache keys. <b>(4) Flags are NOT security</b> — enforce real access control server-side, and delete temporary rollout flags once at 100%.</p><h3>Step 1: Bootstrap resolved flags <b>before first paint</b></h3>
+      <p><b>What:</b> SSR/Edge evaluates flags and embeds <code>{ newCheckout: true }</code> into HTML/RSC props — client initializes <b>synchronously</b>. <b>Why:</b> Eliminates flag flicker, extra round trips, and React <b>hydration mismatches</b>.</p>
+      
+  
+  
+  
+  <h4>Where flags are evaluated: trade-offs</h4><div class="scroll" tabindex="0" role="region" aria-label="Where flags are evaluated: trade-offs"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col">Flicker?</th><th scope="col">LCP impact</th><th scope="col">CDN caching</th></tr></thead>
+  <tbody><tr><th scope="row">Client <code>fetch</code> after mount</th><td><b>Yes (bad CLS)</b></td><td>Poor (late swap)</td><td>Easy (static HTML)</td></tr><tr><th scope="row">Client wait/blank screen</th><td>None (shows spinner)</td><td><b>Very poor (blocks FCP/LCP)</b></td><td>Easy</td></tr><tr><th scope="row"><b>SSR / Edge bootstrap</b></th><td><b>None.</b></td><td><b>Best (0 ms client wait)</b></td><td>Split cache key by <b>bucket</b></td></tr><tr><th scope="row">Cached <code>localStorage</code> snapshot (SPA)</th><td>Only on very 1st visit</td><td>Good</td><td>Easy</td></tr></tbody></table></div>
+  <p>For <b>public marketing/PDP pages</b>, <b>Edge Middleware rewriting</b> to pre-built variant URLs keeps <b>0 flicker AND high CDN hit rate</b>.</p><h3>Step 2: Define explicit <b>hardcoded safe defaults</b> in code</h3>
+      <p><b>What:</b> Keep a typed registry: <code>DEFAULT_FLAGS = { newCheckout: false, recsEnabled: true }</code>. <b>Why:</b> If the flag vendor (LaunchDarkly/Statsig/custom) goes down, your app still boots cleanly.</p>
+      
+  
+  
+  
+  <h3>Step 3: Use <b>deterministic hashing</b> (<code>hash(id + ':' + flag) % 100</code>)</h3>
+      <p><b>What:</b> Logged-in → <code>userId</code>; anonymous → first-party <code>anon_id</code> cookie set at the edge. <b>Why:</b> Same user gets the exact same variant across devices/refreshes with <b>0 sticky DB lookups</b>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Test <b>deterministic hash bucketing</b> — same user + flag always maps to the exact same <code>0..99</code> bucket.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">bucket</span>(userId, flagKey) {
+  <span class="k">const</span> str = userId + <span class="s">':'</span> + flagKey;
+  <span class="k">let</span> h = <span class="n">2166136261</span>; <span class="c">// FNV-1a seed</span>
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; str.length; i++) h = Math.<span class="f">imul</span>(h ^ str.<span class="f">charCodeAt</span>(i), <span class="n">16777619</span>);
+  <span class="k">return</span> (h &gt;&gt;&gt; <span class="n">0</span>) % <span class="n">100</span>;
+}
+console.<span class="f">log</span>(<span class="s">'u1 checkout:'</span>, <span class="f">bucket</span>(<span class="s">'u1'</span>, <span class="s">'checkout'</span>), <span class="s">'again:'</span>, <span class="f">bucket</span>(<span class="s">'u1'</span>, <span class="s">'checkout'</span>));
+console.<span class="f">log</span>(<span class="s">'u1 banner:'</span>, <span class="f">bucket</span>(<span class="s">'u1'</span>, <span class="s">'banner'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">u1 checkout: 59 again: 59
+u1 banner: 61</pre><p>Including <b><code>flagKey</code></b> in the hash salt ensures users in the 10% bucket of Experiment A aren't trapped in the 10% bucket of Experiment B (<b>independent tests</b>).</p></div>
+  <p><b>Trade-off:</b> Zero database lookup needed; increasing rollout from <code>10% → 25%</code> smoothly keeps the original 10% users in <code>true</code>!</p><h3>Step 4: Don't <b>flip active UI mid-session</b> when live flags poll</h3>
+      <p><b>What:</b> Store refreshed flag updates for the <b>next route navigation / reload</b> (exception: <b>emergency kill-switch</b>). <b>Why:</b> Prevents buttons shifting or vanishing right as a user moves their mouse to click.</p>
+      
+  
+  
+  
+  <h3>Step 5: Emit <b>deduped <code>exposure</code> events</b> only on evaluation</h3>
+      <p><b>What:</b> Send <code>{ flagKey, variant }</code> <b>only when <code>useFlag('newCheckout')</code> actually runs</b> in the rendered tree (once per session). <b>Why:</b> Stops unvisited pages from diluting A/B conversion metrics (<b>SRM / dilution bugs</b>).</p>
+      
+  
+  
+  
+  <h3>Step 6: Enforce <b>CDN safety, server auth, and flag expiry</b></h3>
+      <p><b>What:</b> Vary/rewrite edge cache by variant bucket; check real permissions on the <b>backend</b>; assign every flag an <b>owner + removal date</b>. <b>Why:</b> Avoids cache poisoning, security bypasses, and rotting <code>if (flag)</code> spaghetti.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Flicker-free rollouts, trustworthy A/B data, instant kill-switches, and zero-outage fallbacks.</p><p><b>What it does not:</b> A client-side feature flag is <b>never</b> a security boundary — anyone can inspect or override JS memory in DevTools.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Deterministic FNV/Murmur bucketing salted with <code>flagKey</code></h3><p><b>Salt by <code>flagKey</code>!</b> If you hash <code>userId</code> alone, the exact same 10% of users get <b>every</b> experiment simultaneously (<b>correlation bias</b>). Always hash <b><code>userId + ':' + flagKey</code></b>.</p><h3>Edge middleware rewriting to preserve <b>CDN hit rate</b> across A/B tests</h3><p><b>Don't ship secret unreleased feature names in public JS bundles.</b> Wait — if you evaluate server-side, only send the <b>resolved booleans/variants</b> the user needs (never dump targeting rules or internal beta emails into client JSON).</p><h3>Flicker-free flag rules</h3><ul><li><b>Bootstrap at server/edge.</b> Embed resolved flags into HTML/RSC — <b>0 flicker, 0 hydration mismatch</b>.</li><li><b>Fail safe &amp; sticky.</b> Hardcoded defaults, apply live updates on <b>next route</b> (except kill-switches).</li><li><b>Log real exposure.</b> Fire <code>exposure</code> <b>only when rendered</b> + remember <b>flags ≠ authorization</b>.</li></ul><h3>Exposure logging vs payload logging (preventing metric dilution)</h3><p><b>Keep flag evaluation pure &amp; tiny:</b> never ship a 90 KB targeting engine to browsers just to read 5 booleans — evaluate rules at the edge/BFF and bootstrap resolved <code>{ key: variant }</code>.</p><h3>Kill-switches, SSR hydration parity, and retiring stale flags</h3><p><b>Flag debt kills velocity:</b> <code>N</code> permanent flags create <b><code>2^N</code> untested code paths</b>. Add CI alerts when a flag stays at <code>100%</code> for &gt; 30 days.</p>
+  <h4>Feature flag architecture</h4><div class="scroll" tabindex="0" role="region" aria-label="Feature flag architecture"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Design</th><th scope="col">Prevents</th></tr></thead>
+  <tbody><tr><th scope="row">Evaluation</th><td>Edge/SSR using <code>userId</code> or <code>anon_id</code> cookie</td><td>Flicker &amp; huge client SDKs</td></tr><tr><th scope="row">Bucketing</th><td><code>hash(userId + ':' + flagKey) % 100</code></td><td>Sticky drift &amp; experiment bias</td></tr><tr><th scope="row">Fallbacks</th><td>Typed <code>DEFAULT_FLAGS</code> map</td><td>Outage white-screens</td></tr><tr><th scope="row">Caching</th><td>Bucketed edge URL / <code>Vary</code> care</td><td>CDN cache poisoning</td></tr><tr><th scope="row">Analytics</th><td>Lazy deduped <code>exposure</code> event</td><td>Diluted A/B metrics</td></tr></tbody></table></div>
+  <p>Never leak internal targeting rules (e.g. <code>email endsWith @vip.com</code>) to browsers — send <b>resolved values only</b>.</p>
+  
+  <h3>Non-obvious security rule</h3><ul><li><b>Feature flag ≠ permission check.</b> Hiding an Admin button behind <code>flags.isAdmin</code> protects nothing — anyone can flip JS flags in DevTools. Enforce authorization <b>on the API server</b>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> Sample Ratio Mismatch (<b>SRM</b> — 50/50 split drifting to 52/48 flags a bug), flicker CLS, fallback-default rate, and stale flags &gt; 30 days.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> exposed = <span class="k">new</span> <span class="f">Set</span>();
+<span class="k">function</span> <span class="f">getFlag</span>(key, bootstrap, logExposure) {
+  <span class="k">const</span> val = key <span class="k">in</span> bootstrap ? bootstrap[key] : DEFAULT_FLAGS[key];
+  <span class="k">if</span> (!exposed.<span class="f">has</span>(key)) { exposed.<span class="f">add</span>(key); <span class="f">logExposure</span>(key, val); }
+  <span class="k">return</span> val;
+}</code></pre></div><p><b>You should see:</b> Reads synchronously (0 flicker!), falls back safely, and logs <b>exposure once when evaluated</b>!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers bootstrap <b>resolved flags at SSR/edge</b> (no flicker, no rule leaks, no hydration mismatch), <b>salt buckets by <code>flagKey</code></b>, keep <b>mid-session UI steady</b> (except kill-switches), <b>protect CDN cache keys</b>, <b>log exposure lazily</b>, enforce <b>auth server-side</b>, and <b>retire stale flags</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://martinfowler.com/articles/feature-toggles.html" target="_blank" rel="noopener noreferrer">Martin Fowler: Feature Toggles (aka Feature Flags)</a></li><li><a href="https://docs.statsig.com/client/javascript-sdk" target="_blank" rel="noopener noreferrer">LaunchDarkly / Statsig Architecture: Bootstrapping &amp; Exposure</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>And remember why <b>gradual rollouts (<code>10% → 25%</code>)</b> stay sticky with <code>% 100</code> hashing:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Flicker-free flag client with defaults &amp; deduped exposure</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Minimal flicker-free client flag reader with safe defaults + deduped exposure</span>
+<span class="k">const</span> DEFAULT_FLAGS = { newHeader: <span class="n">false</span>, smartSearch: <span class="n">false</span>, showBanner: <span class="n">true</span> };
+
+<span class="k">function</span> <span class="f">createFlagClient</span>(bootstrap = {}, onExposure = () =&gt; {}) {
+  <span class="k">const</span> flags = { ...DEFAULT_FLAGS, ...bootstrap };
+  <span class="k">const</span> logged = <span class="k">new</span> <span class="f">Set</span>();
+
+  <span class="k">return</span> {
+    <span class="f">isOn</span>(key) {
+      <span class="k">const</span> value = <span class="f">Boolean</span>(flags[key] ?? DEFAULT_FLAGS[key] ?? <span class="n">false</span>);
+      <span class="k">if</span> (!logged.<span class="f">has</span>(key)) {
+        logged.<span class="f">add</span>(key);
+        <span class="f">onExposure</span>({ flag: key, value });
+      }
+      <span class="k">return</span> value;
+    },
+  };
+}
+
+<span class="k">const</span> exposures = [];
+<span class="k">const</span> client = <span class="f">createFlagClient</span>({ newHeader: <span class="n">true</span> }, e =&gt; exposures.<span class="f">push</span>(e));
+console.<span class="f">log</span>(<span class="s">&quot;render 1:&quot;</span>, client.<span class="f">isOn</span>(<span class="s">&quot;newHeader&quot;</span>));
+console.<span class="f">log</span>(<span class="s">&quot;render 2:&quot;</span>, client.<span class="f">isOn</span>(<span class="s">&quot;newHeader&quot;</span>)); <span class="c">// deduped!</span>
+console.<span class="f">log</span>(<span class="s">&quot;fallback:&quot;</span>, client.<span class="f">isOn</span>(<span class="s">&quot;smartSearch&quot;</span>));
+console.<span class="f">log</span>(<span class="s">&quot;exposures sent:&quot;</span>, exposures.length);</code></pre></div>
+    
+    <div class="notes"><p><code>DEFAULT_FLAGS</code> guarantees <b>every flag resolves safely</b> even if <code>bootstrap</code> is empty (outage).</p><p><code>isOn</code> reads <b>synchronously</b> from the server/edge bootstrap — <b>0 ms wait, 0 flicker</b>.</p><p><code>logged</code> deduplicates <code>exposure</code> events so re-rendering a button 20 times logs <b>1</b> exposure.</p><p>Notice <code>smartSearch</code> fell back cleanly to <b><code>false</code></b> — never <code>undefined</code>!</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Monotonic rollout (10% users stay ON when expanding to 25%)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> isEnrolled = (bucketVal, pct) =&gt; bucketVal &lt; pct;
+console.<span class="f">log</span>(<span class="s">'bucket 7 at 10%:'</span>, <span class="f">isEnrolled</span>(<span class="n">7</span>, <span class="n">10</span>));
+console.<span class="f">log</span>(<span class="s">'bucket 7 at 25%:'</span>, <span class="f">isEnrolled</span>(<span class="n">7</span>, <span class="n">25</span>));
+console.<span class="f">log</span>(<span class="s">'bucket 18 at 10%:'</span>, <span class="f">isEnrolled</span>(<span class="n">18</span>, <span class="n">10</span>), <span class="s">'at 25%:'</span>, <span class="f">isEnrolled</span>(<span class="n">18</span>, <span class="n">25</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>bucket 7 at 10%: true
+bucket 7 at 25%: true
+bucket 18 at 10%: false at 25%: true</samp></pre>
+    <div class="notes"><p>Bucket <code>7</code> never flips back to <code>false</code> as you ramp <code>10% → 25% → 50% → 100%</code>!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/client-feature-flags-no-flicker">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why shouldn't you hash <b>only <code>userId</code></b> for A/B bucketing?</h4><p><b>Task:</b> What happens when you run 2 experiments at 10% rollout?</p>
+      <details><summary>Show a hint</summary><p>Correlation bias.</p></details><details><summary>Show the answer</summary><p>The <b>exact same 10% of users</b> land in <em>both</em> experiments. Salt with <b><code>flagKey</code></b> (<code>hash(userId + ':' + flagKey) % 100</code>).</p></details></div><div class="exercise"><h4>Exercise 2: Why does logging an <code>exposure</code> event for <b>every flag in <code>window.__FLAGS__</code></b> ruin A/B analysis?</h4><p><b>Task:</b> Suppose 80% of visitors never scroll to or visit <code>/checkout</code>.</p>
+      <details><summary>Show a hint</summary><p>Metric dilution.</p></details><details><summary>Show the answer</summary><p>Counting unexposed users flattens real conversion lifts. Log exposure <b>only when the flagged component actually evaluates/renders</b>.</p></details></div><div class="exercise"><h4>Exercise 3: A dev hides an Admin Dashboard button behind <code>if (flags.betaAdmin)</code>. Is that secure?</h4><p><b>Task:</b> Can users inspect and modify client JS?</p>
+      <details><summary>Show a hint</summary><p>Never trust the client.</p></details><details><summary>Show the answer</summary><p><b>No.</b> Flags are UX switches, <b>not authorization</b> — the backend API must independently verify the user's admin role.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Fetching flags in <code>useEffect</code> on mount is totally fine.</p><p><b>Reality:</b> False — causes <b>visible flicker / CLS</b> and corrupts A/B metrics. Bootstrap from server/edge.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Hiding a button behind a feature flag secures the feature.</p><p><b>Reality:</b> False — <b>flags ≠ authorization</b>. Always enforce permissions on the server.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Log every flag in the bootstrap JSON as 'exposed'.</p><p><b>Reality:</b> False — ruins experiment power via dilution. Log <b>only when actually evaluated/rendered</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Send raw targeting rules (e.g. beta customer emails) to browsers.</p><p><b>Reality:</b> False — leaks business/user data. Evaluate rules server-side and send <b>resolved values only</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Keep old rollout flags forever just in case.</p><p><b>Reality:</b> False — creates <b><code>2^N</code> untested code paths</b>. Set an owner + expiry date on every flag.</p></div><h3>Mistakes to avoid</h3><ul><li>Reading different flag values on SSR vs client hydration.</li><li>Flipping active page buttons mid-session when live flag polling returns.</li><li>Caching personalized Variant A HTML on a shared CDN without splitting the cache key.</li><li>Forgetting explicit hardcoded <code>DEFAULT_FLAGS</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>To deliver feature flags with zero flicker and safe defaults, I evaluate flags on the server or edge before first paint and bootstrap only the resolved boolean or variant values into the HTML or RSC payload — never leaking internal targeting rules to the browser. The client initializes synchronously from that exact snapshot so there's zero CLS and zero SSR hydration mismatch, backed by hardcoded DEFAULT_FLAGS so a flag-service outage degrades cleanly instead of crashing. For sticky gradual rollouts I use deterministic hashing salted by flagKey — hash(userId + ':' + flagKey) % 100 — with a first-party anon_id cookie for logged-out visitors. On the client I keep the current screen stable rather than flipping buttons mid-session (except emergency kill-switches), log deduped exposure events only when a flagged branch actually evaluates, protect CDN cache keys by variant bucket, enforce real authorization on the server, and track expiry dates to clean up dead flags.</p><p>For public high-traffic landing pages I rewrite requests at the edge middleware to distinct cached variant keys so we get zero flicker and near-100% CDN hit rate simultaneously.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you prevent <b>hydration mismatch</b> with flags in Next.js/SSR?</summary><p>Server renders from resolved flags and passes that <b>exact same snapshot</b> to the client provider — never override with <code>localStorage</code> during the first render.</p></details><details><summary>What is <b>SRM (Sample Ratio Mismatch)</b>?</summary><p>When a configured 50/50 test records e.g. 52/48 — usually a symptom of <b>caching, flicker, bot traffic, or premature exposure logging</b>.</p></details><details><summary>How do you handle a <b>live kill-switch</b>?</summary><p>Allow kill-switches to disable a broken feature immediately on next poll/SSE push — unlike cosmetic A/B tests that wait for next navigation.</p></details><details><summary>Why salt the hash with <b><code>flagKey</code></b>?</summary><p>Guarantees <b>statistically independent</b> experiments across overlapping rollouts.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> How do you eliminate <b>flag flicker</b> on initial page load?</summary><h4>Answer</h4><p>Evaluate flags at <b>SSR / Edge</b> and <b>bootstrap resolved values</b> before JS mounts.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why must you include <b><code>flagKey</code></b> inside the bucketing hash?</summary><h4>Answer</h4><p>Prevents the <b>same subset of users</b> from landing in every experiment (<b>independence</b>).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> When should an A/B <b>exposure event</b> fire?</summary><h4>Answer</h4><p><b>Only when the flagged code/component actually evaluates &amp; renders</b> (deduped once).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What protects the app if the <b>flag vendor API goes down</b>?</summary><h4>Answer</h4><p>Explicit hardcoded <b><code>DEFAULT_FLAGS</code></b> (fail-safe defaults).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Is hiding UI behind a client feature flag a <b>security boundary</b>?</summary><h4>Answer</h4><p><b>No.</b> Enforce real permissions on the <b>backend server</b>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why avoid flipping A/B test UI <b>mid-session</b> during polling?</summary><h4>Answer</h4><p>Causes jarring jumps (<b>CLS</b> / missed clicks) — apply on the <b>next route/reload</b>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Zero flicker:</b> <b>SSR/Edge bootstrap</b> resolved values only (no client <code>useEffect</code> wait, no leaked rules).</li><li><b>Safe &amp; sticky:</b> hardcoded <b><code>DEFAULT_FLAGS</code></b> + <b><code>hash(userId:flagKey) % 100</code></b>.</li><li><b>Accurate A/B data:</b> lazy deduped <b><code>exposure</code></b>, no mid-session flips, <b>split CDN cache key</b>.</li><li><b>Hygiene:</b> <b>flags ≠ auth</b> (check on server) + assign owner/expiry to kill dead flags.</li><li>Watch <b>SRM (Sample Ratio Mismatch)</b> as an early canary for flag/cache bugs.</li><li>Reserve instant mid-session switches strictly for <b>emergency kill-switches</b>.</li></ul><p><b>The one rule to remember:</b> Evaluate at the edge, default safely, log exposure only when seen, and never confuse a flag with a lock.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/cdn-cache-key.html">What a CDN does, and how the cache key decides what gets shared</a> <span class="tag Easy">Easy</span></li><li><a href="../design/design-csr-ssr-ssg-isr.html">CSR, SSR, SSG and ISR: what each one is and when to pick it</a> <span class="tag Easy">Easy</span></li><li><a href="../design/analytics-client-batching-beacon.html">Design a lightweight analytics client: batching, delivery on page exit, consent</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/more-system-design">More system design</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/client-feature-flags-no-flicker">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/service-worker-caching-strategies.html"><small>Previous</small>Add offline support with a service worker: which caching strategy for which request</a><a class="next" href="../design/analytics-client-batching-beacon.html"><small>Next</small>Design a lightweight analytics client: batching, delivery on page exit, consent</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

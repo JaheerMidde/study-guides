@@ -6,6 +6,7 @@ registerGuide("react19-forms-actions", {
   title: "React 19 forms: Actions, useActionState, useFormStatus and useOptimistic",
   concepts: ["react", "forms", "actions", "useActionState", "useFormStatus", "useOptimistic"],
   goal: "You will be able to build a form the React 19 way: pass a function to `<form action>`, keep its result and pending state with `useActionState`, let a submit button know the form is busy with `useFormStatus`, and show an instant preview with `useOptimistic`, explaining each piece in plain words.",
+  verified: "2026-12-20",
   expects: "The interviewer wants to see that you know what problem these hooks remove: hand-written `isLoading`, `error` and `onSubmit` boilerplate. Explain each hook's job in one sentence, show how they fit together, and mention that forms using actions can work before JavaScript loads.",
   ask: [
     "What is an Action in React 19, and what does `<form action={fn}>` do?",

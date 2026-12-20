@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Git and GitHub: commits, branches, merges and pull requests · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/git-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">git-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">git-basics</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/git">git</a><a class="tag chip concept-chip" href="../../index.html#/tag/github">github</a><a class="tag chip concept-chip" href="../../index.html#/tag/branches">branches</a><a class="tag chip concept-chip" href="../../index.html#/tag/review">review</a></p>
+  <h1>Git and GitHub: commits, branches, merges and pull requests</h1>
+  <p class="lede">You will be able to work safely with commits, branches, <code>fetch</code> vs <code>pull</code>, merge vs rebase, undoing mistakes (<code>revert</code> vs <code>reset</code>), merge conflicts and pull requests — without fearing lost work. The running example is a small branch fixing price rounding.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is the difference between <code>git fetch</code> and <code>git pull</code>?</li><li>When would you use <code>merge</code> vs <code>rebase</code>?</li><li>How do you safely undo a commit (local vs already pushed to <code>main</code>)?</li><li>What makes a great pull request and how do you handle a committed secret?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers check safe collaboration habits: knowing <code>fetch</code> vs <code>pull</code>, when to <code>revert</code> (shared) vs <code>reset</code> (local), understanding merge vs rebase trade-offs, resolving conflicts cleanly, and keeping pull requests small and reviewable.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Repository (repo)</dt><dd>A project folder plus its full history stored inside the hidden <code>.git/</code> directory.</dd></div><div><dt>Working tree</dt><dd>The actual files currently on your disk that you edit.</dd></div><div><dt>Staging area (index)</dt><dd>The draft tray (<code>git add</code>) where you pick exactly which changes go into the next commit.</dd></div><div><dt>Commit</dt><dd>A saved snapshot of the project with a unique hash ID, author, timestamp and message.</dd></div><div><dt>Branch</dt><dd>A lightweight movable pointer to a commit so you can work safely apart from <code>main</code>.</dd></div><div><dt><code>HEAD</code></dt><dd>A pointer indicating which branch or commit you currently have checked out.</dd></div><div><dt>Remote (<code>origin</code>)</dt><dd>The shared copy of the repository hosted on GitHub, GitLab or similar.</dd></div><div><dt><code>git fetch</code></dt><dd>Downloads new commits from the remote into your repo <em>without</em> modifying your working branch.</dd></div><div><dt><code>git pull</code></dt><dd>Runs <code>git fetch</code> followed by merging (or rebasing) those changes into your current branch.</dd></div><div><dt>Merge</dt><dd>Combines two branch histories, adding a merge commit if both sides diverged.</dd></div><div><dt>Rebase</dt><dd>Replays your commits one by one onto a new base commit, rewriting their commit hashes.</dd></div><div><dt>Merge conflict</dt><dd>Both branches edited the same lines, so Git pauses and asks a human which result is right.</dd></div><div><dt><code>git revert</code></dt><dd>Creates a <b>new</b> commit that reverses an older commit — safe for shared branches.</dd></div><div><dt><code>git reset</code></dt><dd>Moves the branch pointer backwards (rewriting history) — safe <em>only</em> for unshared local work.</dd></div><div><dt>Pull Request (PR)</dt><dd>A request to review and merge your branch into <code>main</code> on GitHub (Merge Request on GitLab).</dd></div><div><dt><code>git bisect</code></dt><dd>Binary-searches history to pinpoint the exact commit that introduced a bug.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Save points in a notebook with separate drafts</h4><p>Think of a team book where every chapter has version history.</p>
+    <ul><li><b>Staging (<code>git add</code>)</b> is selecting which edited pages to put into tonight's envelope.</li><li><b>Commit</b> is sealing that envelope with a date and clear note explaining <em>why</em>.</li><li><b>Branch</b> is photocopying the book onto your own desk so you can experiment without messing up the master copy (<code>main</code>).</li><li><b><code>fetch</code> vs <code>pull</code></b> <code>fetch</code> checks the post box and puts letters on your desk; <code>pull</code> also copies them straight into your draft.</li><li><b><code>revert</code> vs <code>reset</code></b> <code>revert</code> prints a correction page everyone sees; <code>reset</code> rips pages out of your private notebook.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Branch from latest <code>main</code><small>isolation</small></div><div><b>2</b> Edit &amp; stage (<code>git add -p</code>)<small>clean diff</small></div><div><b>3</b> Commit small snapshot<small>clear history</small></div><div><b>4</b> Sync &amp; push branch<small>shared remote</small></div><div><b>5</b> Open small PR → review → merge<small>team gate</small></div></div>
+    <figcaption>Keep branches short-lived and commits small. The further a branch drifts from <code>main</code>, the harder every merge conflict becomes.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Git stores a graph of <b>snapshots</b> (commits), not just diffs of individual files. A branch is simply a tiny movable sticky label pointing at one commit.</p><p>The golden safety rule for history rewriting: <b>never rewrite commits other people already have</b> (<code>rebase</code>, <code>reset --hard</code>, <code>push --force</code>). On shared branches, undo with <code>git revert</code>, which adds a new reverse commit everyone can pull cleanly.</p><p>On GitHub, a great Pull Request is small, focused on one task, explains <em>why</em> the change exists (not just what lines moved), and stays green against fast required CI checks.</p><h3>Step 1: Start from an up-to-date branch</h3>
+      <p><b>What:</b> Run <code>git switch main</code>, <code>git pull --ff-only</code>, then <code>git switch -c fix-price-rounding</code>. <b>Why:</b> Always isolating work on a short-lived feature branch keeps <code>main</code> clean and deployable.</p>
+      
+  
+  
+  
+  <h3>Step 2: Review and stage intentionally</h3>
+      <p><b>What:</b> Check <code>git diff</code>, then stage only related hunks with <code>git add -p</code> before running <code>git commit -m &quot;...&quot;</code>. <b>Why:</b> Keeps unrelated formatting tweaks or stray debug logs out of the commit, making reviews and <code>git revert</code> painless.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> <code>git add -p</code> takes 10 extra seconds and saves your reviewer from wading through accidental whitespace or debug changes.</p><h3>Step 3: Sync safely with <code>fetch</code> before <code>pull</code></h3>
+      <p><b>What:</b> <code>git fetch origin</code> downloads remote commits without touching your files. Then decide to merge (<code>git merge origin/main</code>) or rebase onto it. <b>Why:</b> Knowing <code>fetch</code> is always harmless takes the fear out of checking what teammates pushed.</p>
+      
+  
+  
+  
+  <h3>Step 4: Understand <code>merge</code> vs <code>rebase</code></h3>
+      <p><b>What:</b> <code>merge</code> joins two histories as they happened (non-destructive). <code>rebase</code> replays your local commits on top of the target branch for a linear history (changes commit hashes). <b>Why:</b> Rebasing your own unpushed feature branch keeps history crisp; <b>never rebase <code>main</code> or a shared branch</b>.</p>
+      <figure class="card parts diagram"><div><code>merge</code><b>Keeps true timeline</b><small>safe on shared branches</small></div><div><code>rebase</code><b>Linear history</b><small>rewrites hashes (private only)</small></div></figure>
+  
+  
+  
+  <h4>Merge vs Rebase</h4><div class="scroll" tabindex="0" role="region" aria-label="Merge vs Rebase"><table>
+  <thead><tr><td></td><th scope="col">Merge</th><th scope="col">Rebase</th></tr></thead>
+  <tbody><tr><th scope="row">History shape</th><td>Preserves parallel branches + merge commit</td><td>Straight linear line</td></tr><tr><th scope="row">Rewrites commit hashes?</th><td>No</td><td>Yes</td></tr><tr><th scope="row">Safe on shared branches?</th><td>Yes</td><td><b>No</b> (breaks teammates' branches)</td></tr><tr><th scope="row">Conflict handling</th><td>Resolve once for the merge</td><td>May resolve once per replayed commit</td></tr></tbody></table></div>
+  <p>Many teams rebase locally to keep a feature branch clean, then squash-merge or merge PRs into <code>main</code>.</p><h3>Step 5: Resolve conflicts calmly</h3>
+      <p><b>What:</b> Open each conflicted file, locate <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>, edit to the exact right code, remove the markers, run tests, <code>git add</code>, then commit/continue. <b>Why:</b> A conflict is not data loss — Git paused <em>specifically</em> to protect both edits from silent overwrite.</p>
+      <ol class="steps"><li>Between <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> and <code>=======</code> is <b>your</b> current branch; between <code>=======</code> and <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> is the incoming branch.</li><li>Always re-run your test suite after resolving a conflict — syntactically clean merges can still break logic!</li><li>Abandon a messy attempt cleanly anytime with <code>git merge --abort</code> or <code>git rebase --abort</code>.</li></ol>
+  
+  
+  
+  <h3>Step 6: Undo with <code>revert</code> (shared) vs <code>reset</code> (local)</h3>
+      <p><b>What:</b> Use <code>git revert &lt;hash&gt;</code> to undo a commit already pushed to <code>main</code> (creates a new opposite commit). Use <code>git reset</code> only on commits nobody else has pulled. <b>Why:</b> Even after a bad local <code>reset</code>, <code>git reflog</code> keeps recent commit positions for recovery.</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>git revert</b><br><strong>New commit</strong><small>Undoes a pushed/shared commit safely.</small></div><div><b>git reset --soft</b><br><strong>Local only</strong><small>Undoes commit, keeps changes staged.</small></div><div><b>git reset --hard</b><br><strong>Destructive</strong><small>Discards commit <em>and</em> uncommitted edits!</small></div><div><b>git restore &lt;file&gt;</b><br><strong>Working tree</strong><small>Throws away unsaved edits in one file.</small></div></div><figcaption>Rule of thumb: already pushed and shared? Use <b><code>revert</code></b>. Still only on your machine? <b><code>reset</code></b> is fine.</figcaption></figure>
+  <h4>Essential Git commands cheat sheet</h4><div class="scroll" tabindex="0" role="region" aria-label="Essential Git commands cheat sheet"><table>
+  <thead><tr><th scope="col">Task</th><th scope="col">Command</th></tr></thead>
+  <tbody><tr><th scope="row">Check status &amp; diff</th><td><code>git status</code>, <code>git diff</code>, <code>git diff --staged</code></td></tr><tr><th scope="row">Create &amp; switch branch</th><td><code>git switch -c feat/name</code></td></tr><tr><th scope="row">Save temporary edits</th><td><code>git stash push -m &quot;wip&quot;</code> / <code>git stash pop</code></td></tr><tr><th scope="row">Find bug-introducing commit</th><td><code>git bisect start</code> → <code>bad</code> / <code>good</code></td></tr><tr><th scope="row">Recover 'lost' local commit</th><td><code>git reflog</code></td></tr></tbody></table></div>
+  <p>If you ever force-push your own rebased branch, use <b><code>--force-with-lease</code></b> instead of <code>--force</code> so you don't overwrite someone else's push.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Inspect the last 5 commits as a clean compact graph in any git repo.</p>
+  <div class="codebar"><span>Terminal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">git</span> log <span class="a">--oneline</span> <span class="a">--graph</span> <span class="a">--decorate</span> <span class="a">-n</span> 5</code></pre>
+  <p>One line per commit showing branch labels (<code>HEAD -&gt; main</code>, <code>origin/main</code>) and merge lines.</p></div>
+  <h3>Step 7: Open a reviewable Pull Request</h3>
+      <p><b>What:</b> Push with <code>git push -u origin &lt;branch&gt;</code>, write a concise PR summary explaining <b>why</b>, attach screenshots for UI changes, and keep the diff small. <b>Why:</b> A 100-line PR gets a thorough review in 5 minutes; a 2,000-line PR gets rubber-stamped with 'LGTM'.</p>
+      
+  
+  
+  
+  <h3>Step 8: Handle leaked secrets immediately</h3>
+      <p><b>What:</b> If an API key or password is committed and pushed, <b>rotate/revoke the secret FIRST</b>, then remove it from git history. <b>Why:</b> The moment a secret hits a remote server, assume bots already copied it — rewriting history alone does not un-leak it.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Automated secret scanners (pre-commit hooks + GitHub push protection) catch keys before they ever reach history.</p><div class="card"><p><b>What this gives you:</b> Git gives you full offline history, safe parallel experimentation via branches, atomic reverts, binary-search bug finding (<code>bisect</code>) and auditable PR review.</p><p><b>What it does not:</b> Git does not automatically keep secrets safe once committed, nor does it guarantee merged code compiles without CI tests.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Short branches + feature flags</h3><p>Prefer <b>short-lived branches and feature flags</b> over long-running feature branches. Merge pain grows exponentially with time spent apart from <code>main</code> — shipping unfinished work safely behind a flag lets teams integrate daily.</p><h3>How high-performing teams use Git</h3><ul><li><b>Small PRs (&lt; 300 lines).</b> Small diffs get faster, sharper feedback, deploy safely and revert cleanly.</li><li><b>Squash-merge with clear titles.</b> Keeps <code>main</code> readable with one commit per PR while allowing messy WIP commits during development.</li><li><b>Use <code>--force-with-lease</code>.</b> Refuses to overwrite remote commits if a teammate pushed to the branch since your last fetch.</li></ul><h3>Rotate secrets first, clean second</h3><p>Treat any committed secret as <b>compromised immediately</b>. Step 1 is rotating/revoking it at the provider; step 2 is purging git history and adding push-protection scanning so it never repeats.</p><h3>Atomic commits unlock <code>git bisect</code></h3><p><code>git bisect</code> finds a regression across 1,000 commits in just <b>10 steps</b> (<code>log2(1000)</code>), which only works smoothly if the team keeps commits small, atomic and buildable.</p><h3>Fast, trusted branch protection</h3><p>Protect <code>main</code> with branch-protection rules and required CI checks — and keep those checks <b>fast</b> (&lt; 5–10 min). Slow, flaky checks push engineers into workarounds and <code>--no-verify</code>.</p>
+  <h4>Common Git emergencies and safe fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Common Git emergencies and safe fixes"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Wrong move</th><th scope="col">Safe fix</th></tr></thead>
+  <tbody><tr><th scope="row">Bad commit already on <code>main</code></th><td><code>git reset --hard</code> + <code>push --force</code></td><td><code>git revert &lt;hash&gt;</code> and push</td></tr><tr><th scope="row">API key accidentally pushed</th><td>Delete line in a new commit only</td><td><b>Rotate key first</b>, then scrub history</td></tr><tr><th scope="row">Wrongly ran <code>reset --hard</code> locally</th><td>Panic and re-clone</td><td>Find SHA in <code>git reflog</code> and switch/reset back</td></tr><tr><th scope="row">Need to force-push rebased branch</th><td><code>git push --force</code></td><td><code>git push --force-with-lease</code></td></tr><tr><th scope="row">Huge conflict after 3-week branch</th><td>Blindly pick 'Accept all theirs'</td><td>Rebase carefully, test, use smaller branches next time</td></tr><tr><th scope="row">Not sure which commit broke build</th><td>Read 50 PRs by hand</td><td><code>git bisect</code> with an automated test command</td></tr></tbody></table></div>
+  <p>Almost nothing committed in Git is truly gone for 30+ days — <code>git reflog</code> is your safety net for local history.</p>
+  
+  <h3>Pull request etiquette</h3><ul><li><b>Write the <em>why</em>.</b> Explain context, risk, rollout plan and how you verified it — the diff already shows the <em>what</em>.</li><li><b>Self-review first.</b> Read your own diff on GitHub before requesting reviewers to catch typos and leftovers.</li></ul>
+  <h3>What to measure</h3><ul><li><b>PR cycle time &amp; size:</b> track median diff lines and review wait time.</li><li><b>CI speed &amp; flake rate:</b> keep required checks fast so developers trust branch protection.</li><li><b>Secret scanning:</b> zero leaked tokens via pre-commit + remote push protection.</li></ul>
+  <div class="block code"><div class="codebar"><span>Shell</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">git</span> reflog <span class="a">-n</span> 5
+<span class="c"># Shows recent HEAD movements so you can recover from accidental local resets</span></code></pre></div><p><b>You should see:</b> A timestamped list of commits <code>HEAD</code> recently pointed to — even commits dropped by <code>reset</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers frame Git around team safety and speed: short-lived branches with feature flags, rotating leaked secrets immediately, atomic buildable commits that enable <code>git bisect</code>, and fast trusted branch protection on <code>main</code>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://git-scm.com/book/en/v2" target="_blank" rel="noopener noreferrer">Pro Git book (free official guide)</a></li><li><a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests" target="_blank" rel="noopener noreferrer">GitHub Docs: About pull requests</a></li><li><a href="https://git-scm.com/docs/git-revert" target="_blank" rel="noopener noreferrer">Git Docs: <code>git revert</code> vs <code>git reset</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Learn the safe daily workflow first, then keep these two emergency commands in your pocket.</p><div class="block code"><div class="codebar"><span>Shell</span><span class="what">1 of 3: everyday branch, commit, sync and revert flow</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c"># Start a small piece of work</span>
+<span class="k">git</span> switch main
+<span class="k">git</span> pull <span class="a">--ff-only</span>
+<span class="k">git</span> switch <span class="a">-c</span> fix-price-rounding
+
+<span class="c"># Review what changed, then commit it</span>
+<span class="k">git</span> diff
+<span class="k">git</span> add <span class="a">-p</span>
+<span class="k">git</span> commit <span class="a">-m</span> <span class="s">&quot;Round prices to whole pennies&quot;</span>
+
+<span class="c"># Bring in the latest main, then share the branch</span>
+<span class="k">git</span> fetch origin
+<span class="k">git</span> merge origin/main
+<span class="k">git</span> push <span class="a">-u</span> origin fix-price-rounding
+
+<span class="c"># Undo a commit other people already have (makes a new commit)</span>
+<span class="k">git</span> revert HEAD</code></pre></div>
+    
+    <div class="notes"><p><code>git pull --ff-only</code> refuses to create an accidental merge commit on <code>main</code> if local history diverged.</p><p><code>git switch -c</code> creates and moves to a focused branch for this one fix.</p><p><code>git diff</code> and <code>git add -p</code> let you stage only intended changes hunk by hunk.</p><p><code>git fetch</code> + <code>git merge origin/main</code> brings in teammates' changes safely before pushing.</p><p><code>git revert HEAD</code> creates a new reverse commit so shared history is never rewritten.</p></div><div class="block code"><div class="codebar"><span>Shell</span><span class="what">2 of 3: find a regression fast with git bisect</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">git</span> bisect start
+<span class="k">git</span> bisect bad HEAD          <span class="c"># broken right now</span>
+<span class="k">git</span> bisect good v1.4.0       <span class="c"># worked in release v1.4.0</span>
+<span class="c"># Git jumps to the midpoint each step until it prints the guilty commit</span>
+<span class="k">git</span> bisect reset</code></pre></div>
+    
+    <div class="notes"><p>Across 1,024 commits, binary search needs at most <b>10 checks</b> — and you can even run <code>git bisect run npm test</code> automatically.</p></div><div class="block code"><div class="codebar"><span>Shell</span><span class="what">3 of 3: push a rebased personal branch safely</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">git</span> fetch origin
+<span class="k">git</span> rebase origin/main
+<span class="k">git</span> push <span class="a">--force-with-lease</span></code></pre></div>
+    
+    <div class="notes"><p><code>--force-with-lease</code> fails safely if someone else pushed new commits to your branch in the meantime.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/git-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fetch vs pull</h4><p><b>Task:</b> You want to inspect whether teammates pushed to <code>main</code> without risking modifying your current files. Which command do you run?</p>
+      <details><summary>Show a hint</summary><p>Which command only downloads remote commits?</p></details><details><summary>Show the answer</summary><p><code>git fetch origin</code> (then inspect with <code>git log origin/main</code> or <code>git diff origin/main</code>).</p></details></div><div class="exercise"><h4>Exercise 2: Undo safely on <code>main</code></h4><p><b>Task:</b> A commit merged into <code>main</code> broke checkout 10 minutes ago and 6 teammates already pulled it. <code>reset --hard</code> or <code>revert</code>?</p>
+      <details><summary>Show a hint</summary><p>Never rewrite commits others already share.</p></details><details><summary>Show the answer</summary><p><code>git revert &lt;commit-sha&gt;</code> and push — it adds a clean reverse commit with zero force-push needed.</p></details></div><div class="exercise"><h4>Exercise 3: Spot the missing first step on a leaked secret</h4><p><b>Task:</b> Someone committed a Stripe secret key and pushes a second commit deleting the line. Is the repo safe?</p>
+      <details><summary>Show a hint</summary><p>Think about commit history and bots watching public remotes.</p></details><details><summary>Show the answer</summary><p>No! The key lives forever in the earlier commit and may already be stolen. <b>Rotate/revoke it immediately</b>, then purge history.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Deleting a secret in a follow-up commit removes it safely.</p><p><b>Reality:</b> The secret stays in the previous commit forever — always rotate/revoke it first.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>git pull</code> and <code>git fetch</code> do the same thing.</p><p><b>Reality:</b> <code>fetch</code> only downloads changes; <code>pull</code> downloads <em>and</em> integrates them into your current branch.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>git revert</code> rewrites git history.</p><p><b>Reality:</b> <code>revert</code> <em>adds</em> a brand-new commit cancelling the earlier one; history stays intact.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>git reset --hard</code> erases commits permanently with no recovery.</p><p><b>Reality:</b> Committed snapshots usually stay recoverable in <code>git reflog</code> for weeks (only <em>uncommitted</em> edits are truly lost).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Rebasing <code>main</code> is fine as long as you force-push quickly.</p><p><b>Reality:</b> Force-pushing a shared branch breaks every teammate's checkout and history.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Big pull requests are faster because you do only one review.</p><p><b>Reality:</b> Big PRs get slower, shallower reviews and hide bugs; small focused PRs merge far faster.</p></div><h3>Mistakes to avoid</h3><ul><li>Running <code>git push --force</code> instead of <code>--force-with-lease</code>.</li><li>Committing stray <code>.env</code>, <code>node_modules</code> or build outputs because <code>.gitignore</code> wasn't checked.</li><li>Committing unrelated refactors and bug fixes in one huge PR.</li><li>Skipping tests after resolving a merge conflict.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>A commit is a saved snapshot, and a branch is a movable pointer so I can work safely apart from main. Fetch downloads changes without touching my branch, while pull also brings them in. Merge keeps history as it happened, whereas rebase replays commits linearly — so I only rebase or reset unshared local work, and use revert to undo commits others already have. A conflict just means both sides edited the same lines, and good pull requests stay small and explain why.</p><p>On teams I prefer short-lived branches with feature flags over long-running branches that rot into painful merges. If a secret is ever committed I rotate it first before cleaning history, rely on atomic buildable commits so git bisect stays fast, and keep required branch-protection checks quick so nobody bypasses them.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>git fetch</code> and <code>git pull</code>?</summary><p><code>fetch</code> only downloads remote commits into tracking refs; <code>pull</code> fetches and then merges (or rebases) them into your current branch.</p></details><details><summary>When is <code>git reset</code> unsafe?</summary><p>Whenever the commits have already been pushed and pulled by teammates — use <code>git revert</code> instead.</p></details><details><summary>What does <code>git push --force-with-lease</code> protect against?</summary><p>It aborts the push if someone else added commits to the remote branch since your last fetch.</p></details><details><summary>How does <code>git bisect</code> help debug?</summary><p>It binary-searches between a known good and known bad commit to pinpoint the regression in <code>O(log n)</code> steps.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which command downloads remote changes without changing your branch?</summary><h4>Answer</h4><p><code>git fetch</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which command undoes a commit already shared on <code>main</code>?</summary><h4>Answer</h4><p><code>git revert &lt;commit&gt;</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is a branch in Git under the hood?</summary><h4>Answer</h4><p>A lightweight movable pointer to a single commit.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> If a secret key is committed and pushed, what must you do <em>first</em>?</summary><h4>Answer</h4><p>Revoke/rotate the secret immediately at the provider.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What tool helps recover a commit lost after a local <code>git reset --hard</code>?</summary><h4>Answer</h4><p><code>git reflog</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which merge strategy rewrites commit hashes?</summary><h4>Answer</h4><p><code>git rebase</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Commit = snapshot; Branch = movable pointer; keep PRs small and explain <em>why</em>.</li><li><code>fetch</code> downloads safely; <code>pull</code> downloads + integrates.</li><li><code>revert</code> for shared history; <code>reset</code> only for local unshared commits.</li><li>Merge preserves history; rebase replays it linearly (never on shared branches).</li><li>Short-lived branches + feature flags beat weeks-long branches.</li><li>Committed secret? Rotate it FIRST, then clean history.</li></ul><p><b>The one rule to remember:</b> Never rewrite commits other people share — use <code>revert</code> on <code>main</code>, small branches daily, and rotate any leaked secret first.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/npm-bundlers.html">npm, package.json, Node and bundlers</a> <span class="tag Easy">Easy</span></li><li><a href="../web/devtools.html">Browser DevTools: inspect, debug and measure</a> <span class="tag Easy">Easy</span></li><li><a href="../testing/test-what.html">What should you test?</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/git-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/devtools.html"><small>Previous</small>Browser DevTools: inspect, debug and measure</a><a class="next" href="../web/npm-bundlers.html"><small>Next</small>npm, package.json, Node and bundlers</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

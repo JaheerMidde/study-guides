@@ -10,17 +10,19 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<a class="skip" href="#app" data-skip>Skip to the content</a>
+<a class="skip" href="#main" data-skip>Skip to the content</a>
 <header class="bar">
   <button id="menu" aria-expanded="false" hidden>Menu</button>
   <a class="brand" href="#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline interview portal</small></span></a>
   <nav aria-label="Main"><a href="#/">All questions</a><a href="#/guides">Study guides</a><a href="#/concepts">Concepts</a>
     <span class="find"><input id="search" type="search" placeholder="Search questions, answers, code, tags…" aria-label="Search" autocomplete="off"><button id="clear" aria-label="Clear search" hidden>×</button></span></nav>
   <div class="tools"><span id="count" aria-live="polite"></span><button id="theme" aria-label="Switch to light theme" title="Toggle light or dark theme">Light</button><button data-open="1">Expand all</button><button data-open="">Collapse all</button></div>
+  <a class="ui-btn bar-home" href="#/guides" hidden>← Guides</a>
 </header>
 <div class="backdrop" data-close-menu></div>
 <main id="app" tabindex="-1"></main>
 <script src="data/tracks.js"></script>
+<script src="data/roadmaps.js"></script>
 <script src="data/manifest.js"></script>
 <script src="data/concepts.js"></script>
 <script src="highlight.js"></script>

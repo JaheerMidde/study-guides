@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Bring INP on a 5,000-product filter from 620 ms to under 200 ms · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/inp-5000-filter-optimization">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/react">React &amp; Performance</a></li><li aria-current="page">inp-5000-filter-optimization</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">inp-5000-filter-optimization</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/inp">inp</a><a class="tag chip concept-chip" href="../../index.html#/tag/concurrency">concurrency</a></p>
+  <h1>Bring INP on a 5,000-product filter from 620 ms to under 200 ms</h1>
+  <p class="lede">You will be able to diagnose and cut a <code>620 ms</code> INP down to under <code>200 ms</code> (Good) on a 5,000-product filter — splitting the time into its 3 INP sub-parts (input delay, processing, and presentation delay), applying <code>useTransition</code>/<code>useDeferredValue</code>, pre-indexing search strings, and capping the committed DOM. The running example is a storefront filter at <code>acme-audio.example/catalog</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does <b>debouncing alone</b> often FAIL to fix a <code>620 ms</code> INP on a 5,000-product filter?</li><li>Break down the <code>620 ms</code> into <b>Input Delay</b>, <b>Processing Duration</b>, and <b>Presentation Delay</b>.</li><li>How do <b><code>useTransition</code> / <code>useDeferredValue</code></b> keep typing snappy while filtering 5,000 items?</li><li>What exact data-structure, React, and DOM changes drop the filter itself from <code>420 ms</code> to <code>&lt; 30 ms</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a flagship performance filter. A weak answer says 'just add a 300 ms debounce' — missing that debouncing only delays work and still blocks the main thread when the task runs or when a user clicks a filter pill. A strong candidate splits the 620 ms into input delay, processing duration, and presentation delay using DevTools or <code>web-vitals/attribution</code>, separates urgent input paint from deferred list rendering, and shrinks the committed DOM.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>INP (Interaction to Next Paint)</dt><dd>Total ms from user tap/keystroke until the <b>next frame actually paints</b> on screen. Good: <b><code>≤ 200 ms</code></b>, Poor: <b><code>&gt; 500 ms</code></b>.</dd></div><div><dt>Input delay</dt><dd>Time from keypress/click until the event handler <em>even starts</em> running (blocked by prior long tasks or third-party scripts).</dd></div><div><dt>Processing duration</dt><dd>Time spent executing JS event handlers + React state updates + synchronous filter/sort work.</dd></div><div><dt>Presentation delay</dt><dd>Time after JS finishes for the browser to run <b>Recalculate Style → Layout → Paint → Composite</b> (exploded by 5,000 DOM nodes).</dd></div><div><dt>Why debounce ≠ INP fix</dt><dd>Debounce delays <em>when</em> the filter fires — it still fires a <b>single 500 ms blocking task</b> on the main thread when the timer expires.</dd></div><div><dt><code>useTransition</code> / <code>startTransition</code></dt><dd>Marks the expensive list re-render as <b>interruptible / low-priority</b>, letting the <b>urgent keystroke paint immediately</b> in <code>&lt; 16 ms</code>.</dd></div><div><dt><code>useDeferredValue(query)</code></dt><dd>Same concurrent priority trick when you only receive the fast value (no setter) — input updates instantly, heavy filtered list catches up right behind.</dd></div><div><dt>Pre-normalized search index</dt><dd>Computing <code>searchText = (title + brand + tags).toLowerCase()</code> <b>once on load</b> instead of allocating 20,000 lowercase strings + regexes on every keystroke.</dd></div><div><dt>Long Animation Frames (LoAF)</dt><dd>Chrome API (<code>PerformanceObserver</code> <code>'long-animation-frame'</code>) attributing exact slow <b>scripts + functions</b> blocking INP frames.</dd></div><div><dt><code>scheduler.yield()</code> / chunking</dt><dd>Breaking non-React heavy compute (&gt; 50 ms) into small cooperative slices so the browser can paint user input between chunks.</dd></div><div><dt>DOM cap (virtualisation / paging)</dt><dd>Slashes <b>Presentation Delay</b> from <code>220 ms</code> (layouting 5,000 cards) to <b><code>&lt; 8 ms</code></b> (layouting 30 cards).</dd></div><div><dt>Web Worker offload</dt><dd>Running truly heavy fuzzy search/scoring/faceting off the main thread when pure JS compute exceeds ~50 ms (keep transfer cheap).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A cashier typing your name while a giant stock-count blocks the counter</h4><p>This explains all 3 INP sub-parts AND why debounce alone fails.</p>
+    <ul><li><b>Input delay (<code>80 ms</code>)</b> Cashier can't even touch the keyboard because a previous task is hogging the register.</li><li><b>Processing (<code>310 ms</code>)</b> Re-reading &amp; lowercasing <b>5,000 full product boxes</b> just to see if <code>'ip'</code> matches.</li><li><b>Presentation (<code>230 ms</code>)</b> Rearranging <b>all 5,000 cardboard boxes on the shop floor</b> before letting you see the letter <code>'i'</code> appear in the search box.</li><li><b>The fix (<code>&lt; 90 ms</code> INP)</b> Show <code>'i'</code> immediately (<code>useTransition</code>), check a <b>pre-built index card</b>, and rearrange <b>only the 24 shelf boxes visible</b>.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Trace <code>620 ms</code> in Chrome Performance / LoAF: <b>Input (80) + Processing (310) + Presentation (230)</b><small>3 INP sub-parts</small></div><div><b>2</b> <b>Cut Input Delay:</b> remove/defer competing long tasks (analytics, 3P scripts)<small>debounce ≠ fix</small></div><div><b>3</b> <b>Cut Processing:</b> pre-normalize search index once + <code>useMemo</code> + optional <b>Worker</b> for fuzzy facets<small><code>useTransition</code></small></div><div><b>4</b> <b>Keep typing instant:</b> <b><code>useTransition</code> / <code>useDeferredValue</code></b> (urgent input paints first)<small>pre-built index</small></div><div><b>5</b> <b>Cut Presentation:</b> <b>virtualise / paginate</b> so browser lays out <b>24 cards</b>, NOT 5,000.<small>DOM cap (<code>24</code>)</small></div></div>
+    <figcaption>Attack <b>all 3 INP sub-parts</b> (<code>80 + 310 + 230 = 620 ms</code>): <b>urgent input paint via <code>useTransition</code>/<code>useDeferredValue</code></b>, <b>pre-normalized search index</b>, and <b>virtualised/paged DOM</b> so layout drops from <code>230 ms</code> to <code>&lt; 10 ms</code>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>First, <b>bust the knee-jerk trap</b>: <em>'just debounce the filter by 300 ms.'</em> Debouncing lowers <em>how many times</em> the filter runs, <b>NOT how long each run blocks the main thread</b> — if a user clicks a category checkbox or pauses typing, that single 620 ms interaction <b>still blocks the browser and fails INP.</b></p><p>Always <b>measure &amp; split the <code>620 ms</code></b> using Chrome DevTools Performance or <b><code>web-vitals/attribution</code> + LoAF</b>: e.g. <b>Input Delay <code>80 ms</code></b> (prior background script holding the main thread) + <b>Processing Duration <code>310 ms</code></b> (re-lowercasing/regexing 5,000 products + un-memoized React re-render) + <b>Presentation Delay <code>230 ms</code></b> (browser laying out &amp; painting 3,500 updated DOM cards).</p><p>Now slash <b>every</b> slice systematically: <b>(1) Split urgent vs non-urgent state</b> with <b><code>useTransition</code> / <code>useDeferredValue</code></b> so the typed character/checkbox toggles on the very next frame (<code>&lt; 20 ms</code>); <b>(2) Pre-normalize search text once on load</b> (or build a lightweight inverted token index / push heavy fuzzy scoring to a <b>Web Worker</b>); <b>(3) Cap the committed DOM</b> (row virtualisation or 48-card pagination + <code>contain: layout style paint</code>), cutting Presentation Delay from <code>230 ms</code> → <b><code>&lt; 10 ms</code></b>; <b>(4) Defer non-critical 3P analytics</b> so Input Delay stays near <code>0 ms</code>.</p><h3>Step 1: Profile first &amp; split <code>620 ms</code> into its 3 sub-parts</h3>
+      <p><b>What:</b> Record the exact filter interaction in <b>Chrome DevTools Performance</b> (with 4× CPU throttle) + inspect <b><code>web-vitals/attribution</code></b> (<code>inputDelay</code>, <code>processingDuration</code>, <code>presentationDelay</code>). <b>Why:</b> Never optimize blind — if Presentation Delay is <code>400 ms</code> (DOM/CSS), speeding up JS <code>.filter()</code> saves almost nothing.</p>
+      
+  
+  
+  
+  <h4>Decomposing <code>620 ms</code> INP → <code>&lt; 100 ms</code></h4><div class="scroll" tabindex="0" role="region" aria-label="Decomposing 620 ms INP → &lt; 100 ms"><table>
+  <thead><tr><th scope="col">INP Sub-part</th><th scope="col">Before</th><th scope="col">Root cause</th><th scope="col">Targeted fix</th><th scope="col">After</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Input delay</b></th><td><code>80 ms</code></td><td>3P scripts / long tasks blocking main thread</td><td>Defer 3P, break long tasks</td><td><b><code>~10 ms</code></b></td></tr><tr><th scope="row"><b>Processing</b></th><td><code>310 ms</code></td><td>Re-normalizing 5k items + sync render</td><td>Pre-built index + <b><code>startTransition</code></b></td><td><b><code>~18 ms</code></b></td></tr><tr><th scope="row"><b>Presentation</b></th><td><code>230 ms</code></td><td>Layout/paint of 3,500+ DOM cards</td><td>Virtualise/page to <b>24–36 cards</b> + <code>contain</code></td><td><b><code>~12 ms</code></b></td></tr><tr><th scope="row"><b>Total INP</b></th><td><b><code>620 ms</code> (Poor)</b></td><td>All 3 combined</td><td>End-to-end budget</td><td><b><code>~40–90 ms</code> (Good)</b></td></tr></tbody></table></div>
+  <p>Don't forget: <b><code>useTransition</code> / <code>useDeferredValue</code></b> lets the browser paint the keypress right away (first frame), while the smaller DOM keeps the <em>second</em> frame fast too.</p><h3>Step 2: Cut <b>Input Delay</b> (<code>80 ms → ~5 ms</code>)</h3>
+      <p><b>What:</b> Inspect blocking tasks right <em>before</em> the click/keypress (often GTM/analytics, hydration leftovers, or continuous timers). Move non-urgent background work off peak interaction paths (<code>requestIdleCallback</code> / <code>setTimeout</code>). <b>Why:</b> Keep event listeners fast and avoid heavy synchronous <code>useLayoutEffect</code>.</p>
+      
+  
+  
+  
+  <h3>Step 3: Keep UI input instant with <b><code>useTransition</code> / <code>useDeferredValue</code></b></h3>
+      <p><b>What:</b> Keep <code>&lt;input value={query} /&gt;</code> as an <b>urgent update</b>; wrap <code>setFilterQuery(next)</code> inside <b><code>startTransition(() =&gt; ...)</code></b> (or derive <code>deferredQuery = useDeferredValue(query)</code> inside a <b><code>React.memo</code> list</b>). <b>Why:</b> Critical subtlety: <b><code>useDeferredValue</code> MUST wrap a <code>memo()</code>-ized heavy child</b>, otherwise the urgent parent keystroke STILL re-renders the heavy list synchronously.</p>
+      
+  
+  
+  
+  <h3>Step 4: Cut <b>Processing Duration</b> (<code>310 ms → ~12 ms</code>)</h3>
+      <p><b>What:</b> Pre-compute normalized lowercase strings, numeric price buckets, and facet <code>Set</code>s <b>once when the catalog loads</b> — zero <code>.toLowerCase()</code>, regex compilation, or deep cloning per keystroke. <b>Why:</b> If doing complex fuzzy search/multi-facet ranking (&gt; 50 ms), offload to a <b>Web Worker</b> or use <b>server-side search</b> (Algolia/Typesense/Postgres).</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Benchmark pre-normalized substring matching vs repeated lowercasing across 5,000 products in Node JS:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> products = Array.<span class="k">from</span>({ length: <span class="n">5000</span> }, (_, i) =&gt; ({
+  id: i,
+  title: <span class="s">`Wireless Headphones Model ${i}`</span>,
+  brand: <span class="s">'AcmeAudio'</span>,
+  tags: [<span class="s">'bluetooth'</span>, <span class="s">'audio'</span>, <span class="s">'usb-c'</span>]
+}));
+<span class="c">// Pre-compute ONCE on load:</span>
+<span class="k">const</span> index = products.<span class="f">map</span>((p) =&gt; ({ ...p, searchKey: <span class="s">`${p.title} ${p.brand} ${p.tags.join(' ')}`</span>.<span class="f">toLowerCase</span>() }));
+<span class="k">const</span> q = <span class="s">'model 499'</span>;
+<span class="k">const</span> hits = index.<span class="f">filter</span>((p) =&gt; p.searchKey.<span class="f">includes</span>(q));
+console.<span class="f">log</span>(<span class="s">'Hits:'</span>, hits.length, <span class="s">'| Sample:'</span>, hits[<span class="n">0</span>].title);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Hits: 11 | Sample: Wireless Headphones Model 499</pre><p>One flat <code>.includes()</code> scan over pre-normalized <code>searchKey</code> — <b>zero</b> regex allocation, <b>zero</b> per-keystroke <code>.toLowerCase()</code> or <code>.join()</code>.</p></div>
+  <h3>Step 5: Cut <b>Presentation Delay</b> (<code>230 ms → ~8 ms</code>)</h3>
+      <p><b>What:</b> Render only <b>24–48 visible cards</b> (pagination or row-based virtualisation) with fixed <code>aspect-ratio</code> and <b><code>contain: layout style paint</code></b>, so style/layout/paint work shrinks <b>100×</b>. <b>Why:</b> Notice how Presentation Delay collapses the instant the DOM shrinks from 5,000 cards to 24.</p>
+      
+  
+  
+  
+  <h3>Step 6: Verify in <b>both Lab (DevTools) &amp; Field (p75 RUM)</b></h3>
+      <p><b>What:</b> Confirm throttled DevTools INP drops <b><code>620 ms → &lt; 120 ms</code></b>, then monitor <b>p75 field INP</b> via <code>web-vitals/attribution</code> segmented by <code>/catalog</code> and mobile vs desktop for 1–2 weeks post-deploy. <b>Why:</b> Your machine shows that the fix works. Only real visits show that it helped people.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Real, measured reduction from Poor (<code>620 ms</code>) to Good (<code>&lt; 120 ms</code> — huge margin under the <code>200 ms</code> bar) even on mid-range Android devices.</p><p><b>What it does not:</b> <b>Debouncing alone</b> is <b>not</b> an INP fix — it hides typing calls while leaving every checkbox/click filter freeze completely untouched.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why <code>useDeferredValue</code> does NOTHING without <code>React.memo</code> on the list</h3><p><b>Under the hood: <code>useDeferredValue</code> does nothing without <code>React.memo</code>.</b> If the heavy <code>&lt;ProductGrid /&gt;</code> on <code>acme-audio.example/catalog</code> is not wrapped in <code>React.memo</code>, typing updates the parent and re-renders the entire grid synchronously anyway — zero INP gain.</p><h3>Using Long Animation Frames (LoAF) to pinpoint slow scripts</h3><p><b>Trade-off: transitions keep input responsive, not compute faster.</b> Wrapping <code>setSelectedBrands(...)</code> in <code>startTransition</code> lets the checkbox paint on frame 1, but a slow filter still delays results. You still need a pre-normalized index and smaller DOM.</p><h3>INP triage order (never skip step 1)</h3><ul><li><b>1. Measure sub-parts.</b> <code>inputDelay</code> + <code>processingDuration</code> + <code>presentationDelay</code> (4× CPU throttle).</li><li><b>2. Shrink DOM first.</b> Virtualise/paginate to ~24–48 cards -&gt; crushes Presentation Delay.</li><li><b>3. Split priority + index.</b> <code>useTransition</code>/<code>useDeferredValue</code> (+ <code>memo</code>) + pre-normalized search key.</li></ul><h3>Why debouncing alone fails on checkbox &amp; click filters</h3><p><b>Long Animation Frames (<code>LoAF</code>) in RUM:</b> modern Chromium reports exact blocking script URLs and function names — wire it into your <code>web-vitals</code> beacon to catch regressions after deploys.</p><h3>Server-side search vs Web Worker fuzzy search</h3><p><b>Failure mode: client-side search ceiling.</b> Once catalogs exceed roughly 5k–10k items, downloading and indexing records on mid-range phones trades memory and startup cost for instant local filtering; move to server-side search (Typesense, Algolia, or Postgres).</p>
+  <h4>620 ms → &lt; 200 ms INP playbook</h4><div class="scroll" tabindex="0" role="region" aria-label="620 ms → &lt; 200 ms INP playbook"><table>
+  <thead><tr><th scope="col">Phase</th><th scope="col">Action</th></tr></thead>
+  <tbody><tr><th scope="row">Diagnose</th><td>Chrome Performance + <code>web-vitals/attribution</code> + LoAF (<code>input</code> + <code>processing</code> + <code>presentation</code>)</td></tr><tr><th scope="row">Input delay</th><td>Defer non-critical 3P/analytics scripts; eliminate main-thread stalls</td></tr><tr><th scope="row">Processing</th><td>Pre-normalize <code>searchKey</code> once + <b><code>useTransition</code> / <code>useDeferredValue</code> (+ <code>memo</code>!)</b> / Worker</td></tr><tr><th scope="row">Presentation</th><td>Virtualise or paginate to <b>24–36 cards</b> + <code>contain: layout style paint</code></td></tr><tr><th scope="row">Verify</th><td>4× CPU throttle lab test + <b>p75 field INP</b> per route/device</td></tr></tbody></table></div>
+  <p>Always explicitly reject <b>'just debounce it'</b> as a standalone answer — it misses single-click filters and still blocks on fire.</p>
+  
+  <h3>Non-obvious React trap</h3><ul><li><b>Forgetting <code>React.memo</code> with <code>useDeferredValue</code>.</b> <code>useDeferredValue</code> only skips synchronous re-rendering of the heavy child if that child is wrapped in <b><code>React.memo</code></b>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>KPI:</b> p75 mobile field INP drops <b><code>620 ms → &lt; 200 ms</code></b> (target <code>&lt; 120 ms</code> for headroom across slow Android phones).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> before = <span class="n">80</span> + <span class="n">310</span> + <span class="n">230</span>, after = <span class="n">10</span> + <span class="n">18</span> + <span class="n">12</span>;
+console.<span class="f">log</span>(<span class="s">'Before:'</span>, before + <span class="s">'ms (POOR) | After:'</span>, after + <span class="s">'ms (GOOD)'</span>);</code></pre></div><p><b>You should see:</b> <code>Before: 620ms (POOR) | After: 40ms (GOOD)</code> — breaking down every sub-part drives real engineering fixes.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior/Staff engineers <b>decompose <code>620 ms</code> into all 3 INP sub-parts</b>, explicitly explain <b>why debounce alone fails</b>, remember <b><code>React.memo</code> is required with <code>useDeferredValue</code></b>, use <b>pre-normalized indexing / Web Workers / server search</b>, cap <b>committed DOM</b>, and confirm via <b>LoAF + p75 mobile field RUM</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://web.dev/articles/optimize-inp" target="_blank" rel="noopener noreferrer">web.dev: Optimize Interaction to Next Paint (INP)</a></li><li><a href="https://react.dev/reference/react/useDeferredValue" target="_blank" rel="noopener noreferrer">React Docs: <code>useDeferredValue</code> (Keeping UI Responsive)</a></li><li><a href="https://react.dev/reference/react/useTransition" target="_blank" rel="noopener noreferrer">React Docs: <code>useTransition</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Remember the tiny <b><code>web-vitals/attribution</code></b> snippet to confirm which INP sub-part dominates in production:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: INP-optimized 5,000-product filter</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { memo, useDeferredValue, useMemo, useState, useTransition } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// MUST wrap in React.memo so urgent keystrokes skip re-rendering the list synchronously!</span>
+<span class="k">const</span> FilteredGrid = <span class="f">memo</span>(<span class="k">function</span> <span class="f">FilteredGrid</span>({ index, query, category }) {
+  <span class="c">// Fast scan against pre-normalized searchKey (zero .toLowerCase() per keystroke!)</span>
+  <span class="k">const</span> matches = <span class="f">useMemo</span>(() =&gt; {
+    <span class="k">const</span> q = query.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
+    <span class="k">return</span> index.<span class="f">filter</span>(
+      (p) =&gt; (!category || p.category === category) &amp;&amp; (!q || p.searchKey.<span class="f">includes</span>(q))
+    );
+  }, [index, query, category]);
+
+  <span class="c">// Cap Presentation Delay: render ONLY first page / virtual slice (NOT 5,000 cards!)</span>
+  <span class="k">const</span> visible = matches.<span class="f">slice</span>(<span class="n">0</span>, <span class="n">36</span>);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">style</span>={{ contain: <span class="s">'layout style paint'</span> }}&gt;
+      <span class="t">&lt;p</span>&gt;{matches.length} results&lt;/p&gt;
+      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;grid&quot;</span>&gt;
+        {visible.<span class="f">map</span>((p) =&gt; (
+          <span class="t">&lt;article</span> <span class="a">key</span>={p.id}&gt;{p.title}<span class="t">&lt;/article</span>&gt;
+        ))}
+      <span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+});
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">CatalogFilter</span>({ rawProducts }) {
+  <span class="k">const</span> [query, setQuery] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> [category, setCategory] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> [isPending, startTransition] = <span class="f">useTransition</span>();
+
+  <span class="c">// Pre-normalize ONCE when catalog loads!</span>
+  <span class="k">const</span> searchIndex = <span class="f">useMemo</span>(
+    () =&gt;
+      rawProducts.<span class="f">map</span>((p) =&gt; ({
+        ...p,
+        searchKey: <span class="s">`${p.title} ${p.brand} ${p.tags.join(' ')}`</span>.<span class="f">toLowerCase</span>(),
+      })),
+    [rawProducts]
+  );
+
+  <span class="c">// Urgent input updates immediately; heavy list trails via concurrent render!</span>
+  <span class="k">const</span> deferredQuery = <span class="f">useDeferredValue</span>(query);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;input</span>
+        <span class="a">value</span>={query}
+        <span class="a">onChange</span>={(e) =&gt; <span class="f">setQuery</span>(e.target.value)}
+        <span class="a">placeholder</span>=<span class="s">&quot;Search 5,000 products...&quot;</span>
+      /&gt;
+      <span class="t">&lt;button</span>
+        <span class="a">onClick</span>={() =&gt; <span class="f">startTransition</span>(() =&gt; <span class="f">setCategory</span>(<span class="s">'audio'</span>))}
+        <span class="a">aria-busy</span>={isPending}
+      &gt;
+        Audio only
+      <span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">style</span>={{ opacity: query !== deferredQuery || isPending ? <span class="n">0.75</span> : <span class="n">1</span> }}&gt;
+        <span class="t">&lt;FilteredGrid</span> <span class="a">index</span>={searchIndex} <span class="a">query</span>={deferredQuery} <span class="a">category</span>={category} /&gt;
+      <span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Pre-normalizes <b><code>searchKey</code></b> once via <code>useMemo</code> — eliminating thousands of <code>.toLowerCase()</code> + <code>.join()</code> allocations on every keystroke.</p><p><code>useDeferredValue(query)</code> + <b><code>memo(FilteredGrid)</code></b> paints the typed character <b>immediately</b> while filtering trails concurrently (interruptible if user types again).</p><p><code>startTransition(() =&gt; setCategory('audio'))</code> makes category checkbox/button clicks equally instant.</p><p>Slicing/virtualising to <b>36 cards</b> + <code>contain: 'layout style paint'</code> collapses <b>Presentation Delay</b> from <code>230 ms</code> to <code>&lt; 12 ms</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Inspect exact INP sub-parts in RUM</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { onINP } <span class="k">from</span> <span class="s">'web-vitals/attribution'</span>;
+<span class="f">onINP</span>(({ value, attribution }) =&gt; {
+  console.<span class="f">log</span>({
+    inp: value,
+    inputDelay: attribution.inputDelay,
+    processing: attribution.processingDuration,
+    presentation: attribution.presentationDelay,
+    target: attribution.interactionTarget,
+  });
+});</code></pre></div>
+    
+    <div class="notes"><p>Tells you immediately whether to cut <b>3P scripts</b> (<code>inputDelay</code>), <b>JS work</b> (<code>processing</code>), or <b>DOM/CSS</b> (<code>presentation</code>).</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/inp-5000-filter-optimization">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why isn't <code>debounce(300)</code> enough to fix <code>620 ms</code> INP?</h4><p><b>Task:</b> A candidate says <em>'Add a 300 ms debounce and ship it'</em>. Explain both flaws.</p>
+      <details><summary>Show a hint</summary><p>What happens when the debounce timer fires (and on checkbox clicks)?</p></details><details><summary>Show the answer</summary><p>1. When the timer fires, the <b>same blocking 500+ ms task still freezes the main thread</b> (poor INP). 2. Clicking a <b>checkbox/filter pill</b> isn't debounced and still freezes immediately.</p></details></div><div class="exercise"><h4>Exercise 2: Why did <code>useDeferredValue(query)</code> produce ZERO improvement?</h4><p><b>Task:</b> A dev added <code>const d = useDeferredValue(query);</code> and passed <code>d</code> to <code>&lt;ProductList query={d} /&gt;</code> — still lags. What single wrapper is missing?</p>
+      <details><summary>Show a hint</summary><p>What happens when the parent re-renders on keystroke?</p></details><details><summary>Show the answer</summary><p><b><code>React.memo</code> on <code>&lt;ProductList /&gt;</code>.</b> Without <code>memo</code>, the urgent keystroke re-renders <code>&lt;ProductList /&gt;</code> synchronously anyway.</p></details></div><div class="exercise"><h4>Exercise 3: Presentation Delay is <code>350 ms</code>, Processing is <code>20 ms</code>. Fix?</h4><p><b>Task:</b> Which optimization matters most when Presentation Delay dominates?</p>
+      <details><summary>Show a hint</summary><p>What runs during Presentation Delay?</p></details><details><summary>Show the answer</summary><p>Style, Layout, Paint. <b>Shrink the committed DOM</b> (virtualisation / pagination to 24–48 cards) and add <code>contain: layout style paint</code> — speeding up <code>.filter()</code> JS barely moves the needle.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Debouncing a filter input fixes a <code>620 ms</code> INP by itself.</p><p><b>Reality:</b> Debounce delays when work starts; it does <b>not</b> shorten the blocking frame once it runs (and doesn't help click filters).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>useDeferredValue</code> automatically skips child re-renders without <code>React.memo</code>.</p><p><b>Reality:</b> False — the heavy child <b>must</b> be wrapped in <code>React.memo</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> INP only measures JavaScript event handler duration.</p><p><b>Reality:</b> INP = <b>Input delay + Processing + Presentation delay</b> (layout/paint often dominates).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Running <code>useTransition</code> makes the filter computation itself faster.</p><p><b>Reality:</b> It doesn't speed up the loop — it <b>splits urgent paint</b> from <b>interruptible background work</b> (still optimize the index + DOM).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> If Lab INP is 140 ms on an M3 MacBook, users are fine.</p><p><b>Reality:</b> Real mid-range Android devices are <b>4–6× slower</b> — verify under 4× CPU throttle AND check <b>p75 field INP</b>.</p></div><h3>Mistakes to avoid</h3><ul><li>Shipping only <code>debounce(300)</code> without fixing the blocking render or DOM size.</li><li>Using <code>useDeferredValue</code> without wrapping the heavy list in <code>React.memo</code>.</li><li>Ignoring <b>Presentation Delay</b> (still committing 5,000 DOM nodes).</li><li>Measuring INP on an unthrottled desktop laptop instead of 4× throttle + p75 RUM.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Debouncing alone does not fix a 620 ms INP on <code>acme-audio.example/catalog</code>: when the timer fires — or when a user clicks a category pill — the same blocking work still freezes the frame. I split the 620 ms with DevTools (4× CPU throttle) and <code>web-vitals/attribution</code> into input delay, processing, and presentation delay. Then I defer competing third-party scripts, pre-normalize a search index once on load, keep input urgent with <code>useTransition</code> or <code>useDeferredValue</code> plus <code>React.memo</code> on the list, and virtualise or paginate down to 36 cards so layout stays tiny. Finally I confirm against p75 mobile field INP.</p><p>One subtle trap I always double-check is wrapping the heavy list in React.memo when using useDeferredValue — otherwise the urgent keystroke still re-renders the entire list synchronously and delivers zero gain.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>useTransition</code> and <code>useDeferredValue</code>?</summary><p><code>useTransition</code> wraps a <b>state setter</b> (<code>startTransition(() =&gt; setCategory(...))</code>); <code>useDeferredValue</code> wraps a <b>received value</b> (great when you don't own the setter).</p></details><details><summary>Why check <code>Presentation Delay</code> separately from <code>Processing</code>?</summary><p>If <code>Presentation</code> is 230+ ms, the browser is choking on layout/paint of too many DOM nodes — speeding up JS <code>.filter()</code> won't fix it.</p></details><details><summary>What browser API helps identify the exact slow script blocking INP in production?</summary><p><b>Long Animation Frames (LoAF)</b>.</p></details><details><summary>When should you move filtering from client JS to a backend search engine?</summary><p>When catalog size, multi-facet scoring, or mobile payload size pushes client download + filter past ~50 ms or bloated megabytes.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why does <code>debounce(300)</code> alone fail to bring <code>acme-audio.example/catalog</code> INP under <code>200 ms</code>?</summary><h4>Answer</h4><p>It only delays when filtering starts; the same blocking task still freezes the frame on fire and does nothing for single-click filter pills.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What breaks if you pass <code>useDeferredValue(query)</code> into <code>&lt;ProductGrid /&gt;</code> without wrapping the grid in <code>React.memo</code>?</summary><h4>Answer</h4><p>The urgent keystroke still re-renders <code>&lt;ProductGrid /&gt;</code> synchronously on every keypress, cancelling the priority benefit.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> If <code>acme-audio.example/catalog</code> has <code>20 ms</code> processing and <code>340 ms</code> presentation delay, which fix should you ship first?</summary><h4>Answer</h4><p>Shrink the committed DOM (virtualisation or pagination to 24–48 cards) with CSS containment — faster JS <code>.filter()</code> barely touches presentation delay.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> When should you choose <code>useTransition</code> over <code>useDeferredValue</code>?</summary><h4>Answer</h4><p>Use <code>useTransition</code> when you own the state setter (like category pill clicks); use <code>useDeferredValue</code> when you only receive a fast value from props or another hook.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How would you debug an INP regression where field p75 spikes only after a marketing deploy?</summary><h4>Answer</h4><p>Check <code>web-vitals/attribution</code> <code>inputDelay</code> and Long Animation Frames (LoAF) to identify the third-party script blocking the main thread before handlers even start.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When is client-side filtering the wrong trade-off for a product catalog?</summary><h4>Answer</h4><p>Once payload size or multi-facet scoring stalls mobile startup or search past ~50 ms, move filtering and ranking to a backend search API.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Split <code>620 ms</code> into <b>Input + Processing + Presentation</b> via Chrome Performance / LoAF.</li><li><b>Debounce alone fails</b> — the single blocking task still freezes frames.</li><li>Use <b><code>useTransition</code> / <code>useDeferredValue</code> (+ <code>React.memo</code>)</b> + <b>pre-normalized <code>searchKey</code></b>.</li><li>Shrink DOM (<b>24–36 cards</b> + <code>contain</code>) to crush <b>Presentation Delay</b>; verify <b>p75 mobile RUM</b>.</li><li>Check <code>useDeferredValue</code> + <code>React.memo</code> together — missing <code>memo</code> cancels the win.</li><li>Offload heavy fuzzy/faceted search to a Web Worker or server search API.</li></ul><p><b>The one rule to remember:</b> Decompose all three INP slices, paint the input first, pre-index the data, and shrink the DOM.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/catalog-5000-dom-gpu-heap.html">Render a 5,000-product catalog without drowning the DOM, the GPU or the heap</a> <span class="tag Hard">Hard</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../react/react-profiler-slow-device-list.html">Use the React Profiler to find and fix a slow, re-rendering device list</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/performance-and-core-web-vitals">Performance and Core Web Vitals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/inp-5000-filter-optimization">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../react/catalog-5000-dom-gpu-heap.html"><small>Previous</small>Render a 5,000-product catalog without drowning the DOM, the GPU or the heap</a><a class="next" href="../react/cls-regression-nextjs-catalog.html"><small>Next</small>Fix a CLS regression on a Next.js catalog route from 0.04 to 0.31</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

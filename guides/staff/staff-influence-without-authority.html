@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Influence across teams without authority: standards, migrations and adoption · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/staff-influence-without-authority">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/staff">Staff Skills</a></li><li aria-current="page">staff-influence-without-authority</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">staff-influence-without-authority</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/staff">staff</a><a class="tag chip concept-chip" href="../../index.html#/tag/leadership">leadership</a><a class="tag chip concept-chip" href="../../index.html#/tag/communication">communication</a><a class="tag chip concept-chip" href="../../index.html#/tag/dx">dx</a></p>
+  <h1>Influence across teams without authority: standards, migrations and adoption</h1>
+  <p class="lede">You will be able to <b>drive adoption of standards, libraries, and migrations across teams you don't manage</b> — <b>starting by listening to their pain, making the right path the easiest path (golden paths + codemods), winning 1 credible pilot team as proof, aligning incentives with EMs/PMs, and avoiding 'ivory-tower mandates'.</b></p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you <b>influence multiple teams to adopt a new standard or tool</b> when <b>none of them report to you</b>?</li><li>Why do <b>mandates and lint announcements</b> usually fail across engineering orgs?</li><li>What do you do when <b>one team refuses to adopt</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Signature Staff-engineer interview question. Interviewers listen for <b>zero 'I just told them to use it'</b> energy — instead showing <b>empathy for other teams' deadlines, golden-path DX (<code>1-command</code> setup), pilot proof with metrics, champions inside peer teams, executive sponsorship only as last-resort alignment, and crisp exit criteria</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Golden Path (Paved Road)</dt><dd>Making the <b>recommended way the <em>fastest, easiest</em> way</b> (templates, defaults, CI, monitoring wired free) — people choose it gladly.</dd></div><div><dt>Ivory-tower architecture</dt><dd>Mandating tools from an isolated platform room <b>without solving real product-team pain</b> — breeds resentment &amp; workarounds.</dd></div><div><dt>Early adopters / Pilot team</dt><dd>1–2 respected teams willing to try the standard first — turning theory into <b>hard proof + happy advocates</b>.</dd></div><div><dt>Peer champions</dt><dd>Respected engineers <em>inside</em> each adopting team who advocate &amp; answer local questions (scales way beyond 1 Staff dev).</dd></div><div><dt>Empathy / Listening tour</dt><dd>Starting with 1:1 chats asking <em>'What hurts most in your deploy/UI flow today?'</em> <b>before</b> pitching your solution.</dd></div><div><dt>Friction removal (codemods)</dt><dd>Doing the tedious migration grunt work yourself (scaffolds, <b>codemods</b>, docs, migration PRs) so teams say <em>yes</em> easily.</dd></div><div><dt>Incentive alignment</dt><dd>Connecting adoption straight to <b>what that team's EM &amp; PM already care about</b> (fewer pages, faster launches, hiring).</dd></div><div><dt>Ratchet (stop the bleeding)</dt><dd>Enforcing the standard on <b>new files/PRs only</b> while leaving old code untouched until touched — zero surprise roadblocks.</dd></div><div><dt>Opt-out escape hatch</dt><dd>Letting teams skip the Golden Path <em>if</em> they have a real constraint (while owning their own maintenance) — preserves trust.</dd></div><div><dt>Social proof (metrics)</dt><dd>Publishing concrete pilot wins (<em>'Team Checkout cut CI 18m → 4m &amp; zero a11y P1s'</em>) — pulls other teams in naturally.</dd></div><div><dt>Executive alignment</dt><dd>Getting <b>shared OKRs / leadership backing</b> <em>after</em> consensus &amp; proof — aligning competing Q3 priorities calmly (not weaponizing authority).</dd></div><div><dt>Adoption curve</dt><dd>Innovators (pilot) → Early majority (easy win) → Late majority (codemod + support) → Holdouts (1:1 understand real blocker).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Building a smooth paved highway next to a muddy dirt trail</h4><p>Never put up a 'No Dirt Road' sign before actually paving the highway.</p>
+    <ul><li><b>Listening tour</b> Asking drivers <b>where the potholes ruin their tires</b> before grabbing a shovel.</li><li><b>Golden Path + codemods</b> <b>Paving the road smoothly</b> with free lighting, drainage &amp; rest stops — drivers <em>choose</em> it.</li><li><b>Pilot team proof</b> Letting <b>one delivery fleet</b> shave 20 minutes off their route so the other 5 fleets <em>ask</em> for the map.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Listen first (zero pitch):</b> 1:1 tour asking teams what slows <em>them</em> down &amp; co-designing constraints<small>Listen first</small></div><div><b>2</b> <b>Solve a real pain w/ a Golden Path:</b> starter template, CI, defaults, docs — <b>10× easier than DIY</b>.<small>Golden Path DX</small></div><div><b>3</b> <b>Prove it on 1 respected Pilot team:</b> pair closely, fix sharp edges, capture <b>real before/after metrics</b>.<small>1 pilot + proof</small></div><div><b>4</b> <b>Lower switching cost:</b> ship <b>codemods</b>, office hours, starter PRs, and <b>peer champions</b> inside each team<small>Codemods + champions</small></div><div><b>5</b> <b>Align incentives &amp; ratchet:</b> enforce on <b>new code only</b> (stop bleeding), escalate <b>only priority conflicts</b> via shared OKRs.<small>Ratchet new code</small></div></div>
+    <figcaption><b>Influence comes from making <em>their</em> life measurably better, not quoting best practices</b> — <b>listen → build the easy Golden Path → prove on 1 pilot → lower switching cost → ratchet new code.</b></figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p><b>Why do cross-team mandates fail?</b> Because every product team is already drowning under their own Q3 OKRs — dropping a Slack message saying <em>'Everyone must switch to Tool X by Friday'</em> reads as <b>unfunded extra work from an ivory tower</b>. Teams silently stall, build half-baked exceptions, or resent the platform group.</p><p>Real influence without authority works like <b>product adoption</b>: <b>(1) Start with a listening tour</b> — ask each team's tech lead &amp; EM what hurts <em>them</em>, so your solution actually fixes their pain and carries their fingerprints. <b>(2) Build the Golden Path</b> — make doing the right thing <em>easier</em> than doing it wrong (pre-configured template, CI, observability, a11y built in). <b>(3) Prove it on 1–2 respected Pilot teams</b> — embed lightly, sand off rough edges, and publish <b>hard before/after metrics</b> (<em>social proof</em>).</p><p><b>(4) Remove switching friction aggressively:</b> don't hand teams a 10-page migration doc and walk away — ship <b>automated codemods</b>, open their <b>first starter PR</b>, hold calm <b>office hours</b>, and nurture <b>local champions</b> inside peer squads. <b>(5) When one team still refuses</b>, get curious before escalating: <em>usually</em> they have a <b>hidden constraint, deadline collision, or real edge case your standard missed</b>. Fix the gap or align timeline priorities transparently with their EM/PM — and enforce standards gently with a <b>ratchet (new code only)</b>.</p><h3>Step 1: Run a <b>listening tour</b> before writing the proposal</h3>
+      <p><b>What:</b> Ask 5 peer tech leads/EMs: <em>'What costs your team the most time/pages each week?'</em> Credit their ideas visibly inside the RFC. <b>Why:</b> People <b>back what they helped shape</b> — destroys 'not invented here' resistance immediately.</p>
+      
+  
+  
+  
+  <h3>Step 2: Build a <b>Golden Path</b> (easier than rolling their own)</h3>
+      <p><b>What:</b> Ship working defaults: template repo, TypeScript config, tests, telemetry, docs, and one-command setup — <b>not</b> just a slide deck of rules. <b>Why:</b> Adoption skyrockets when choosing the standard <b>saves</b> a team 2 days.</p>
+      
+  
+  
+  
+  <h3>Step 3: Win <b>1 credible Pilot team</b> &amp; publish hard proof</h3>
+      <p><b>What:</b> Pair directly with a respected product squad on a real production slice; share concrete numbers (<em>'LCP <code>-1.4s</code>', 'CI <code>19m → 4m</code>', '0 a11y P1s'</em>). <b>Why:</b> Nothing converts skeptical peers faster than <b>another product team's real win</b>.</p>
+      
+  
+  
+  
+  <h4>Why mandates stall vs why Golden Paths spread</h4><div class="scroll" tabindex="0" role="region" aria-label="Why mandates stall vs why Golden Paths spread"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col">Ivory-tower Mandate ❌</th><th scope="col"><b>Golden Path Influence ✅</b></th></tr></thead>
+  <tbody><tr><th scope="row">Starting move</th><td>Announce rule in <code>#engineering</code></td><td><b>1:1 listening tour</b> + co-design</td></tr><tr><th scope="row">Proof</th><td>'Industry best practice'</td><td><b>1 Pilot team's before/after metrics</b></td></tr><tr><th scope="row">Switching cost</th><td>Team does 100% grunt work</td><td><b>Codemods + starter PR + office hours</b></td></tr><tr><th scope="row">Rollout rule</th><td>Big-bang deadline for all</td><td><b>Ratchet (new code first)</b> + escape hatch</td></tr><tr><th scope="row">Holdout response</th><td>Escalate to VP immediately</td><td><b>Curiosity first</b> → align OKR priorities</td></tr></tbody></table></div>
+  <p>Always offer an <b>explicit opt-out</b> (<em>'Off the paved road means owning your own maintenance'</em>) — keeps trust rock solid.</p><h3>Step 4: Lower switching cost (<b>codemods, starter PRs, office hours</b>)</h3>
+      <p><b>What:</b> Automate 80% of tedious edits with AST <b>codemods</b>; send the first PR yourself; run short drop-in <b>office hours</b> + keep a crisp FAQ. <b>Why:</b> Turns a scary '2-week rewrite' into a calm '20-minute review'.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model a <b>gentle ratchet check</b> (stops <em>new</em> violations without blocking legacy files during adoption):</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">checkRatchet</span>(changedFiles, violationsByFile, legacyAllowlist) {
+  <span class="k">return</span> changedFiles.<span class="f">filter</span>(f =&gt; violationsByFile[f] &gt; <span class="n">0</span> &amp;&amp; !legacyAllowlist.<span class="f">has</span>(f));
+}
+console.<span class="f">log</span>(<span class="s">'blocking new:'</span>, <span class="f">checkRatchet</span>(
+  [<span class="s">'src/old-page.tsx'</span>, <span class="s">'src/new-card.tsx'</span>],
+  { <span class="s">'src/old-page.tsx'</span>: <span class="n">3</span>, <span class="s">'src/new-card.tsx'</span>: <span class="n">1</span> },
+  <span class="k">new</span> <span class="f">Set</span>([<span class="s">'src/old-page.tsx'</span>])
+));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">blocking new: [ 'src/new-card.tsx' ]</pre><p><b><code>old-page.tsx</code></b> doesn't block today's hotfix, while <b><code>new-card.tsx</code></b> immediately adopts the new standard.</p></div>
+  <p><b>Trade-off:</b> Pair with a <b>burn-down dashboard</b> so legacy allowlist shrinks cleanly quarter by quarter.</p><h3>Step 5: Invest in <b>local champions</b> &amp; a <b>ratchet</b></h3>
+      <p><b>What:</b> Grow 1 advocate inside each team (scales better than one Staff hero). Enforce lint/CI <b>only on new/modified code</b> first (<em>stop the bleeding</em>). <b>Why:</b> Stops new debt immediately without blowing up everyone's active sprint.</p>
+      
+  
+  
+  
+  <h3>Step 6: Handle <b>holdouts with curiosity</b>, then <b>align priorities</b></h3>
+      <p><b>What:</b> Ask <em>why</em> they're resisting — often it's a real missing feature or Q3 launch crunch. Adapt the standard OR negotiate timeline openly with EM/PM via <b>shared OKRs</b>. <b>Why:</b> Preserves trust and leaves <b>escape hatches</b> when a genuine exception exists.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Lasting voluntary adoption across 5–20 teams, cleaner org-wide standards, and high cross-team trust without pulling rank.</p><p><b>What it does not:</b> Influence without authority is <b>NOT</b> manipulation or endless politics — it's <b>genuine product thinking applied to internal teams</b>.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Building a <b>Golden Path (Paved Road)</b> people <em>want</em> to use</h3><p><b>Don't call a reluctant team 'stubborn' — 80% of holdouts found a REAL gap or deadline clash.</b> Listening first regularly turns your loudest skeptic into your strongest champion.</p><h3>Using <b>1 Pilot team + hard metrics</b> as social proof</h3><p><b>Keep the Golden Path <em>boring and supported</em>:</b> if a platform library breaks twice and has slow Slack support, teams abandon it fast — <b>DX reliability IS your authority.</b></p><h3>5-step influence playbook</h3><ul><li><b>Listen + Co-design.</b> 1:1 chats first — solve <b>their</b> real pain &amp; credit their feedback.</li><li><b>Prove + Lower cost.</b> <b>1 Pilot team + metrics</b>, <b>Golden Path</b>, <b>codemods + starter PR</b>.</li><li><b>Ratchet + Align.</b> Enforce on <b>new code only</b>; get curious about holdouts before OKR escalation.</li></ul><h3><b>Codemods, starter PRs &amp; peer champions</b> to slash switching cost</h3><p><b>Make adoption visible (friendly scoreboards, NOT shaming):</b> show <code>% migrated</code> &amp; celebrate teams crossing 100% publicly — never name-and-shame lagging teams in exec chats.</p><h3>Turning <b>holdouts into co-designers</b> (curiosity before escalation)</h3><p><b>Know when leadership alignment <em>is</em> right:</b> when two teams agree the migration matters yet genuinely lack Q3 bandwidth, calmly help their EMs/VPs trade <b>1 explicit roadmap item</b> for it.</p>
+  <h4>Cross-team adoption playbook</h4><div class="scroll" tabindex="0" role="region" aria-label="Cross-team adoption playbook"><table>
+  <thead><tr><th scope="col">Phase</th><th scope="col">Action</th><th scope="col">Key unlock</th></tr></thead>
+  <tbody><tr><th scope="row">1. Listen</th><td>1:1s w/ peer TLs/EMs</td><td>Co-ownership &amp; real requirements</td></tr><tr><th scope="row">2. Pave</th><td>Working Golden Path + defaults</td><td>Right way = <b>easiest way</b></td></tr><tr><th scope="row">3. Prove</th><td>1 Pilot team + <b>real metrics</b></td><td>Credible social proof</td></tr><tr><th scope="row">4. Scale</th><td><b>Codemods</b>, starter PR, champions</td><td>Tiny switching cost</td></tr><tr><th scope="row">5. Finish</th><td><b>Ratchet</b> + OKR alignment</td><td>Zero zombie dual-maintenance</td></tr></tbody></table></div>
+  <p>Keep a <b>transparent opt-out escape hatch</b> — prevents resentment when genuine constraints exist.</p>
+  
+  <h3>Non-obvious escalation rule</h3><ul><li><b>Escalate <b>priorities</b>, never <b>people</b>.</b> Go to leadership saying <em>'Team B agrees this matters, we just need to swap 1 Q3 item'</em>, <b>NOT</b> <em>'Team B won't obey.'</em></li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> <code>% new code</code> on Golden Path, pilot before/after KPIs, codemod automation %, migration burn-down, and developer satisfaction score.</li></ul>
+  <div class="block code"><div class="codebar"><span>Text</span><button data-copy>Copy</button></div><pre tabindex="0"><code>When a team says NO:
+  1. Ask privately: 'Deadline clash, missing capability, or unclear ROI?'
+  2. Fix missing capability (or trim scope to a ratchet!)
+  3. If pure priority conflict -&gt; align EMs/PMs on ONE traded item!</code></pre></div><p><b>You should see:</b> Zero ego, zero blame, steady org-wide adoption!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers <b>never mandate from an ivory tower</b> — they <b>run listening tours, co-design Golden Paths, prove value on 1 pilot w/ metrics, remove switching friction via codemods &amp; starter PRs, grow local champions, ratchet new code, handle holdouts with curiosity, and escalate <em>priorities</em> (never people)</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://staffeng.com/" target="_blank" rel="noopener noreferrer">Will Larson: Staff Engineer — Creating Alignment &amp; Driving Migrations</a></li><li><a href="https://engineering.atspotify.com/2020/08/how-we-use-golden-paths-to-solve-fragmentation-in-our-software-ecosystem/" target="_blank" rel="noopener noreferrer">Charity Majors / Spotify Engineering: Golden Paths (Paved Roads)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare how you <b>frame a holdout team</b> to leadership:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Non-shaming cross-team adoption tracker</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Simple adoption-curve readiness tracker (celebrate progress, never shame!)</span>
+<span class="k">function</span> <span class="f">adoptionSummary</span>(teams) {
+  <span class="k">const</span> done = teams.<span class="f">filter</span>(t =&gt; t.pct &gt;= <span class="n">100</span>).length;
+  <span class="k">const</span> active = teams.<span class="f">filter</span>(t =&gt; t.pct &gt; <span class="n">0</span> &amp;&amp; t.pct &lt; <span class="n">100</span>).length;
+  <span class="k">const</span> blocked = teams.<span class="f">filter</span>(t =&gt; t.blockedReason).<span class="f">map</span>(t =&gt; <span class="s">`${t.name}: ${t.blockedReason}`</span>);
+  <span class="k">return</span> { done, active, total: teams.length, blocked };
+}
+
+console.<span class="f">log</span>(<span class="f">adoptionSummary</span>([
+  { name: <span class="s">&quot;Checkout&quot;</span>, pct: <span class="n">100</span> },
+  { name: <span class="s">&quot;Search&quot;</span>, pct: <span class="n">65</span> },
+  { name: <span class="s">&quot;Billing&quot;</span>, pct: <span class="n">0</span>, blockedReason: <span class="s">&quot;PCI audit freeze until May&quot;</span> },
+]));</code></pre></div>
+    
+    <div class="notes"><p>Highlights <b>completed champions (<code>Checkout</code>)</b> for social proof instead of shaming lagging teams.</p><p>Surfaces <b><code>Billing</code>'s real constraint</b> (<code>PCI audit freeze</code>) so you adjust the timeline empathetically.</p><p>Keep a single visible burn-down chart tied to <b>real metrics</b> (not just vanity <code>%</code>!).</p><p>Celebrate completion and <b>delete the old path</b> so teams don't drift back.</p></div><div class="block code"><div class="codebar"><span>Text</span><span class="what">2 of 2: Blame escalation (destroys trust) vs Priority alignment (wins)</span><button data-copy>Copy</button></div><pre tabindex="0"><code>BAD:  'Team Billing refuses to adopt our new standard — make them do it!'
+GOOD: 'Team Billing supports the standard after their May PCI audit; we need
+       to confirm whether it slots into June or waits for Q3.'</code></pre></div>
+    
+    <div class="notes"><p>You gain <b>allies</b>, not quiet saboteurs.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/staff-influence-without-authority">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why do <b>engineering mandates</b> sent from a platform team usually stall or create workarounds?</h4><p><b>Task:</b> Who pays the migration cost?</p>
+      <details><summary>Show a hint</summary><p>Unfunded friction.</p></details><details><summary>Show the answer</summary><p>Teams already have full OKRs — a mandate dumps <b>unfunded effort</b> with no proof it solves <em>their</em> pain. Build a <b>Golden Path + pilot proof + codemods</b> first.</p></details></div><div class="exercise"><h4>Exercise 2: One respected team still <b>refuses</b> to adopt your new testing tool. What is your <b>very first</b> step?</h4><p><b>Task:</b> Escalate to VP right away?</p>
+      <details><summary>Show a hint</summary><p>1:1 curiosity.</p></details><details><summary>Show the answer</summary><p>Sit down <b>1:1 and listen</b>. Most holdouts have a <b>real missing capability, deadline crunch, or valid edge case</b> — solving it often turns them into your best champion.</p></details></div><div class="exercise"><h4>Exercise 3: How does a <b>ratchet</b> help drive adoption smoothly across 10 busy teams?</h4><p><b>Task:</b> What files must follow the new rule today?</p>
+      <details><summary>Show a hint</summary><p>New code only.</p></details><details><summary>Show the answer</summary><p>Allowlist existing legacy files so <b>active PRs stay unblocked</b>, while <b>every <em>new</em> file/module</b> must use the standard immediately — stops new debt effortlessly.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> With a strong VP mandate, teams adopt cleanly without friction.</p><p><b>Reality:</b> False — produces <b>malicious compliance</b> &amp; resentment. <b>Earn adoption</b> via real value + low DX cost.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Publish the RFC alone and let teams figure out their own migration.</p><p><b>Reality:</b> False — <b>codemods, starter PRs, and office hours</b> are what actually move the needle.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Holdouts are just lazy or resistant to change.</p><p><b>Reality:</b> False — <b>80% of the time they hit a real constraint or edge case</b> your design missed.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Ban all opt-outs from the Golden Path.</p><p><b>Reality:</b> False — a transparent <b>escape hatch</b> (with owned maintenance) protects trust &amp; innovation.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A Staff engineer should personally review every single migration PR.</p><p><b>Reality:</b> False — cultivate <b>local champions</b> inside peer teams so adoption scales without becoming a bottleneck.</p></div><h3>Mistakes to avoid</h3><ul><li>Designing standards in an isolated platform room with zero product-team input.</li><li>Naming-and-shaming lagging teams on exec dashboards.</li><li>Escalating <em>people</em> instead of calmly aligning <em>priorities &amp; OKRs</em>.</li><li>Abandoning the Golden Path once shipped (poor docs/support kills trust).</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 90 seconds at a calm pace. Use your own words, not these.</p><p>When I need teams who don't report to me to adopt a standard or migration, I never start with a mandate or an announcement — I treat adoption like a product. First, I run a 1:1 listening tour with peer tech leads and EMs to learn what actually slows them down, co-designing constraints so their fingerprints are on the proposal. Second, I build a Golden Path that makes the right way the easiest way — working templates, defaults, CI, and telemetry built in. Third, I partner with one or two respected pilot teams on a real slice, fix every rough edge, and publish hard before-and-after metrics as social proof. Fourth, I lower switching cost aggressively with automated codemods, starter PRs, office hours, and local peer champions inside each squad — enforcing the rule as a ratchet on new code first so active sprints aren't blocked. When a team still pushes back, I get curious 1:1 before ever escalating — and if it's purely a bandwidth clash, I align priorities calmly with their EM and PM around shared OKRs rather than blaming people.</p><p>I also keep an honest opt-out escape hatch: teams with a genuine constraint can step off the paved road as long as the trade-off is explicit and they own maintenance — which ironically keeps voluntary adoption high.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What is a <b>Golden Path / Paved Road</b>?</summary><p>An opinionated, <b>well-supported default</b> where CI, observability, security, and templates come pre-wired so choosing the standard <b>saves time immediately</b>.</p></details><details><summary>Why grow <b>local peer champions</b>?</summary><p>One Staff engineer can't answer 10 teams' daily questions — champions give each squad local ownership and feedback back to you.</p></details><details><summary>Difference between <b>escalating people</b> vs <b>escalating priorities</b>?</summary><p>'Make Team B obey' creates enemies; <em>'Team B agrees it matters after May — which item should we trade?'</em> solves the real constraint constructively.</p></details><details><summary>How do you know adoption is <b>actually working</b>?</summary><p>Teams <b>voluntarily ask</b> to onboard, new code follows the ratchet cleanly, and <b>before/after metrics</b> (speed, bugs, pages) genuinely improved.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is a <b>Golden Path (Paved Road)</b>?</summary><h4>Answer</h4><p>Making the <b>recommended standard the <em>fastest, easiest</em> default</b> (templates, defaults, CI &amp; docs wired free).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> When one team pushes back on adoption, what do you do <b>FIRST</b>?</summary><h4>Answer</h4><p>Have a <b>curious 1:1 conversation</b> to uncover hidden constraints, missing capabilities, or deadline clashes — <b>never</b> escalate blindly.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> How do you slash <b>switching cost</b> so busy teams say <em>yes</em> to a migration?</summary><h4>Answer</h4><p>Ship <b>automated codemods</b>, open their <b>first starter PR</b>, and host short <b>office hours</b>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What proves your standard <b>works in real life</b> before asking 8 more teams?</summary><h4>Answer</h4><p><b>1–2 respected Pilot teams</b> publishing concrete <b>before/after metrics</b>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What stops legacy files from <b>blocking active sprints</b> while still stopping new debt?</summary><h4>Answer</h4><p>A <b>ratchet</b> (enforce the new rule strictly on <b>new/changed code</b> first).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should you <b>escalate to leadership</b> when bandwidth truly conflicts?</summary><h4>Answer</h4><p><b>Priorities / OKR trade-offs</b> (<em>not</em> blaming teammates).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>Listen first &amp; co-design</b> — zero ivory-tower announcements; people back what they helped shape.</li><li><b>Golden Path DX + 1 Pilot team</b> — make the right way <em>easier</em> + prove it w/ <b>real metrics</b>.</li><li><b>Crush switching cost:</b> <b>codemods</b>, starter PRs, office hours, <b>local peer champions</b>, <b>new-code ratchet</b>.</li><li><b>Respect holdouts:</b> curiosity 1:1 first, escape hatch, <b>align priorities (never blame people)</b>.</li><li>DX reliability IS your authority — fast support keeps teams on the paved road.</li><li>Celebrate completed teams publicly; never shame lagging squads.</li></ul><p><b>The one rule to remember:</b> Pave the road before closing the dirt trail, prove it with one pilot, and carry the heavy boxes yourself.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../staff/staff-rfc-design-doc.html">Write an RFC or design doc that gets approved</a> <span class="tag Medium">Medium</span></li><li><a href="../staff/migration.html">How would you lead a large migration?</a> <span class="tag Hard">Hard</span></li><li><a href="../staff/staff-mentoring-code-review.html">Mentoring, code review and behavioural interview stories</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/staff-skills-and-leadership">Staff skills and leadership</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/staff-influence-without-authority">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../staff/staff-mentoring-code-review.html"><small>Previous</small>Mentoring, code review and behavioural interview stories</a><a class="next" href="../staff/staff-estimating-roadmapping.html"><small>Next</small>Estimating, scoping and roadmapping ambiguous frontend projects</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Who owns the URL? Routing in a federated Next.js platform · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/mfe-federated-nextjs-routing">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/design">System Design</a></li><li aria-current="page">mfe-federated-nextjs-routing</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">mfe-federated-nextjs-routing</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/microfrontends">microfrontends</a><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/routing">routing</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a></p>
+  <h1>Who owns the URL? Routing in a federated Next.js platform</h1>
+  <p class="lede">You will be able to design <b>clean, conflict-free URL ownership across a federated Next.js platform</b> — <b>single shell route table (Multi-Zones vs Runtime Federation), prefix exclusivity, active/canonical link contracts, soft vs hard nav boundaries, <code>basePath</code> / <code>assetPrefix</code> isolation, and preventing <code>404</code>/redirect loops</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li><b>Who owns the URL</b> in a federated Next.js platform with 5 product teams?</li><li>Compare <b>Next.js Multi-Zones</b> vs <b>runtime client-side federated routing</b>.</li><li>How do you prevent <b>route collisions, infinite redirect loops, and broken Back/Forward</b>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Nuanced Next.js platform architecture question. Interviewers expect you to know <b>Next.js Multi-Zones (<code>rewrites</code> + <code>assetPrefix</code>) vs runtime Module Federation</b>, <b>ONE owner per URL prefix (no overlapping regex fights)</b>, <b>why <code>&lt;Link&gt;</code> across zones needs <code>&lt;a&gt;</code> (hard nav) or a typed route helper</b>, <b>sharing query/locale params cleanly</b>, and <b>handling <code>404</code>/auth redirects at the shell/edge</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Single URL owner</dt><dd>Rule: <b>exactly ONE</b> team/app owns each path prefix (<code>/checkout/*</code>, <code>/search/*</code>, <code>/account/*</code>) — <b>zero overlapping ownership</b>.</dd></div><div><dt>Next.js Multi-Zones</dt><dd>Official Vercel pattern composing <b>independent Next.js apps</b> under one domain via <b>edge <code>rewrites</code> + unique <code>assetPrefix</code></b>.</dd></div><div><dt><code>assetPrefix</code> / <code>basePath</code></dt><dd>Stops Zone A's <code>/_next/static/*</code> assets from colliding with Zone B's <code>/_next/static/*</code> on the shared domain.</dd></div><div><dt>Shell-owned router</dt><dd>In runtime federation, the <b>Host owns <code>window.location</code> &amp; History API</b>; remotes receive a base path / sub-route and emit <code>navigate(to)</code> intents.</dd></div><div><dt>Cross-zone navigation</dt><dd>Navigating from Zone A → Zone B uses a standard <b><code>&lt;a&gt;</code> hard nav</b> (clean teardown, fresh SSR/JS) — NOT Next's internal <code>&lt;Link&gt;</code> (which <code>404</code>s locally).</dd></div><div><dt>Named route registry</dt><dd>Shared typed helper (<code>routes.product(slug)</code>) so teams never hardcode brittle string URLs across 5 repos.</dd></div><div><dt>Edge route manifest</dt><dd>CI-validated JSON config ensuring <b>no two zones claim overlapping paths</b> (reject duplicate prefixes in CI).</dd></div><div><dt>Trailing slash &amp; locale normalization</dt><dd>Handled <b>once</b> at the edge (<code>/fr/checkout</code> → normalized) so zones never ping-pong <code>308</code> redirects.</dd></div><div><dt>Auth / <code>404</code> ownership</dt><dd>Edge/Shell handles global <code>401 → /login?returnTo=</code> (same-origin allowlisted) and branded <code>404</code> fallback.</dd></div><div><dt><code>returnTo</code> open-redirect guard</dt><dd>Validating <code>returnTo</code> is a <b>relative same-origin path</b> (<code>/account</code>), rejecting <code>https://evil.com</code>!</dd></div><div><dt>Relative sub-router</dt><dd>Remote mounts sub-routes <em>relative</em> to its assigned prefix (<code>/settings</code> → <code>/settings/security</code>) — never hijacks root <code>/</code>!</dd></div><div><dt>Prefetch across zones</dt><dd>Opt-in <code>&lt;link rel='prefetch'&gt;</code> or speculation rules on high-value hops (e.g. Cart → Checkout) to make hard navs feel instant.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A single city post office assigning street ZIP codes to neighborhoods</h4><p>Two neighborhoods can't both claim '123 Main St' — mail loops forever.</p>
+    <ul><li><b>Edge route manifest</b> The <b>master ZIP code map</b> — CI rejects two teams claiming <code>/orders/*</code>!</li><li><b><code>assetPrefix</code></b> Putting <b><code>/checkout-assets/</code></b> on every parcel so trucks never deliver to the wrong depot.</li><li><b>Host-owned History</b> Only <b>one driver</b> holds the steering wheel (<code>window.history</code>); remotes request <em>'turn left to <code>/cart</code>'</em>, never grabbing the wheel.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <b>Edge / Gateway (single route owner):</b> normalizes locale + trailing slash → dispatches <b>exclusive prefix</b> (<code>/search/*</code> → Zone B)<small>1 owner / prefix</small></div><div><b>2</b> <b>Unique asset namespace:</b> each Next.js zone sets <b><code>assetPrefix: '/checkout-static'</code></b> (zero <code>/_next/static</code> collisions)<small>Multi-Zones + <code>assetPrefix</code></small></div><div><b>3</b> <b>Within a zone:</b> normal <b>Next.js App Router <code>&lt;Link&gt;</code></b> soft nav (instant SPA).<small>Shell owns History</small></div><div><b>4</b> <b>Across zones:</b> <b><code>&lt;a&gt;</code> hard nav</b> (+ Speculation Rules / prefetch for speed) OR <b>Shell-owned <code>navigate(path)</code></b> callback.<small><code>&lt;a&gt;</code> across zones</small></div><div><b>5</b> <b>Guard rails:</b> CI <b>overlap linter</b>, single <b><code>404</code>/auth redirect owner</b> (<code>returnTo</code> sanitized), and <b>typed route registry</b>.<small>CI overlap check</small></div></div>
+    <figcaption><b>One owner per URL prefix</b>, <b>one owner of <code>window.history</code></b>, unique <b><code>assetPrefix</code> per Next.js zone</b>, <b><code>&lt;a&gt;</code> across zones</b> (or shell <code>navigate()</code>), and <b>CI checks blocking overlapping routes</b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In any federated platform, the golden rule is simple: <b>only ONE system owns <code>window.location</code> and History, and only ONE team owns each URL prefix.</b> If two remotes both mutate <code>history.pushState</code> directly or claim overlapping wildcards (<code>/shop/*</code> vs <code>/shop/deals</code>), users hit broken Back buttons, duplicate fetches, and infinite <code>301</code>/<code>308</code> redirect loops.</p><p>For <b>Next.js specifically</b>, start by weighing <b>Multi-Zones</b> (Vercel's recommended, battle-tested default) against runtime <b>Module Federation</b>: with Multi-Zones, each team deploys its own clean standalone Next.js app behind an <b>edge rewrite layer</b> (Cloudflare/Vercel/Nginx), setting a unique <b><code>assetPrefix</code></b> (e.g. <code>/checkout-zone/_next/...</code>) so static chunks never collide. Inside one zone you get instant <code>&lt;Link&gt;</code> soft navigation; <b>between</b> zones you use a plain <b><code>&lt;a&gt;</code></b> (zero dual-React crashes, clean memory teardown) warmed with <b>Speculation Rules / prefetch</b> for snappy transitions.</p><p>When two teams <b>must</b> share one persistent shell with zero reload (e.g. persistent video/audio player), use <b>Shell-owned routing</b>: the Host owns the top-level router, mounts the remote at <code>/account/*</code>, and passes a <b><code>basePath</code> + <code>onNavigate(to)</code></b> contract — remotes <b>only</b> push relative sub-routes inside their prefix and emit intents for cross-domain jumps. Enforce <b>trailing-slash &amp; locale normalization once at the edge</b>, run a <b>CI overlap linter</b> on the route table, and sanitize <code>returnTo</code> redirects.</p><h3>Step 1: Choose <b>Multi-Zones</b> (default) vs <b>Shell-owned runtime routing</b></h3>
+      <p><b>What:</b> Multi-Zones when separate pages can hard-nav cleanly (e-commerce PDP → Cart → Checkout). Shell runtime routing <em>only</em> when a persistent header/player must never reload. <b>Why:</b> Multi-Zones avoids complex federated Next.js SSR/App Router internals while keeping full independent deploys.</p>
+      
+  
+  
+  
+  <h4>Next.js Multi-Zones vs Runtime Federated Routing</h4><div class="scroll" tabindex="0" role="region" aria-label="Next.js Multi-Zones vs Runtime Federated Routing"><table>
+  <thead><tr><th scope="col">Dimension</th><th scope="col"><b>Next.js Multi-Zones</b> (edge)</th><th scope="col">Runtime Federation (Shell router)</th></tr></thead>
+  <tbody><tr><th scope="row"><b>Next.js App Router fit</b></th><td><b>Native &amp; official.</b></td><td>Complex (SSR + hydration quirks)</td></tr><tr><th scope="row"><b>Cross-team nav</b></th><td>Hard nav <code>&lt;a&gt;</code> (+ prefetch)</td><td>Soft SPA nav (no shell reload)</td></tr><tr><th scope="row"><b>Isolation</b></th><td><b>Full</b> (separate JS/CSS/React)</td><td>Shared window/React/memory</td></tr><tr><th scope="row"><b>Setup complexity</b></th><td><b>Low–Medium</b> (<code>assetPrefix</code> + rewrites)</td><td><b>High</b> (shared router + contracts)</td></tr><tr><th scope="row"><b>Best for</b></th><td>Most web platforms (PDP/Cart/Account)</td><td>Persistent player/workspace shells</td></tr></tbody></table></div>
+  <p>Start with <b>Next.js Multi-Zones</b> — adopt runtime shell federation only when a persistent shell is a hard product requirement.</p><h3>Step 2: Assign <b>strictly exclusive URL prefixes</b> (CI-enforced)</h3>
+      <p><b>What:</b> Store one <code>routes.manifest.json</code> mapping <code>/search/*</code>, <code>/p/*</code>, <code>/cart/*</code>, <code>/account/*</code>. Run a <b>CI check rejecting overlaps or conflicting redirects</b>. <b>Why:</b> Stops Team A's catch-all <code>/:slug</code> from silently hijacking Team B's <code>/checkout</code>!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Run this <b>CI route-overlap &amp; prefix-collision validator</b> across all 5 teams' route manifests:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">findRouteConflicts</span>(entries) {
+  <span class="k">const</span> conflicts = [];
+  <span class="k">const</span> sorted = [...entries].<span class="f">sort</span>((a, b) =&gt; a.prefix.<span class="f">localeCompare</span>(b.prefix));
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; sorted.length; i++) {
+    <span class="k">for</span> (<span class="k">let</span> j = i + <span class="n">1</span>; j &lt; sorted.length; j++) {
+      <span class="k">if</span> (sorted[j].prefix.<span class="f">startsWith</span>(sorted[i].prefix)) {
+        conflicts.<span class="f">push</span>(<span class="s">`${sorted[i].owner}(${sorted[i].prefix}) overlaps ${sorted[j].owner}(${sorted[j].prefix})`</span>);
+      }
+    }
+  }
+  <span class="k">return</span> conflicts;
+}
+console.<span class="f">log</span>(<span class="f">findRouteConflicts</span>([
+  { owner: <span class="s">'catalog'</span>, prefix: <span class="s">'/shop'</span> },
+  { owner: <span class="s">'deals'</span>, prefix: <span class="s">'/shop/deals'</span> },
+  { owner: <span class="s">'cart'</span>, prefix: <span class="s">'/cart'</span> }
+]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">[ 'catalog(/shop) overlaps deals(/shop/deals)' ]</pre><p>One tiny CI gate blocks Team A's <code>/shop</code> wildcard from silently colliding with Team B's <code>/shop/deals</code> — unless explicitly carved out by <b>longest-prefix-wins</b> rule.</p></div>
+  <p><b>Trade-off:</b> Document explicit sub-prefix exceptions in the shared manifest instead of hiding them in Nginx regexes.</p><h3>Step 3: Isolate static assets with unique <b><code>assetPrefix</code></b></h3>
+      <p><b>What:</b> Configure <code>assetPrefix: '/checkout-assets'</code> (or zone subdomain) in each Next.js zone's <code>next.config.js</code>. <b>Why:</b> Without this, Zone A's HTML requests <code>/_next/static/...</code> which the edge routes to Zone B → <b><code>404</code> white screen.</b></p>
+      
+  
+  
+  
+  <h3>Step 4: Define <b>soft-nav vs hard-nav link rules</b> cleanly</h3>
+      <p><b>What:</b> Same zone → Next <code>&lt;Link&gt;</code>. Cross-zone → plain <b><code>&lt;a&gt;</code></b> (never Next <code>&lt;Link&gt;</code>, which tries client-fetching missing zone RSC payloads). <b>Why:</b> Wrap links in a typed <b><code>&lt;PlatformLink href={routes.cart()} /&gt;</code></b> so devs don't memorize which zone owns which route.</p>
+      
+  
+  
+  
+  <h3>Step 5: Normalize <b>trailing slashes, locales &amp; auth redirects</b> ONCE</h3>
+      <p><b>What:</b> Handle <code>/fr/</code>, trailing slashes, and <code>401 → /login?returnTo=&lt;safe-path&gt;</code> at the <b>single Edge/Shell layer</b>. <b>Why:</b> Prevents two zones ping-ponging <code>308 /checkout ↔ 308 /checkout/</code> redirect loops.</p>
+      
+  
+  
+  
+  <h3>Step 6: Make cross-zone transitions feel instant safely</h3>
+      <p><b>What:</b> Add <b>Speculation Rules</b> (<code>prerender</code>/<code>prefetch</code> on hover for top journeys like Cart → Checkout) and keep header/footer visually matched via shared design tokens. <b>Why:</b> Delivers near-SPA perceived speed with <b>100% clean runtime isolation</b>.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Zero route collisions, clean independent Next.js deploys, working Back/Forward, and isolated <code>/_next/static</code> assets.</p><p><b>What it does not:</b> Remotes must <b>never</b> call <code>window.history.pushState('/other-team/page')</code> directly or assume they control the root <code>/</code>!</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Next.js Multi-Zones: <code>assetPrefix</code>, <code>/_next/static</code> &amp; <code>&lt;PlatformLink&gt;</code></h3><p><b>Don't forget Next.js <code>&lt;Image&gt;</code> optimizer routes &amp; API paths.</b> Each zone's <code>/_next/image</code> or <code>/api/*</code> needs unique scoping (or shared gateway rule) just like <code>/_next/static</code>.</p><h3>CI route-conflict detection &amp; <b>longest-prefix-wins</b> routing</h3><p><b><code>&lt;PlatformLink&gt;</code> abstraction:</b> instead of asking devs to remember whether <code>/wishlist</code> is in their zone or another team's zone, ship a 15-line <code>&lt;PlatformLink&gt;</code> that checks the route manifest and renders <code>&lt;Link&gt;</code> (same zone) vs <code>&lt;a&gt;</code> (cross zone).</p><h3>URL-ownership rules</h3><ul><li><b>1 owner per prefix.</b> CI rejects overlapping routes; normalize slash/locale <b>once</b> at edge.</li><li><b>Isolate assets.</b> Unique <b><code>assetPrefix</code></b> per Next.js zone (no <code>/_next/static</code> fights).</li><li><b><code>&lt;PlatformLink&gt;</code>.</b> Auto-picks <code>&lt;Link&gt;</code> (same zone) vs <code>&lt;a&gt;</code> (cross zone) + <code>returnTo</code> sanitized.</li></ul><h3>Speculation Rules API to make cross-zone hard navs feel instant</h3><p><b>Preserve UTM / attribution / query params</b> on redirects at the edge — dropping <code>?gclid=</code> during a locale <code>308</code> redirect silently breaks marketing attribution.</p><h3>Preventing <code>308</code> redirect loops &amp; <code>returnTo</code> open-redirect bugs</h3><p><b>Validate <code>returnTo</code> on <code>/login</code> redirects:</b> only allow paths starting with single <code>/</code> (not <code>//evil.com</code> or <code>https://evil.com</code>) to prevent <b>open-redirect phishing</b>.</p>
+  <h4>Federated Next.js routing stack</h4><div class="scroll" tabindex="0" role="region" aria-label="Federated Next.js routing stack"><table>
+  <thead><tr><th scope="col">Layer</th><th scope="col">Owner</th><th scope="col">Prevents</th></tr></thead>
+  <tbody><tr><th scope="row">Slash / Locale / <code>returnTo</code></th><td>Edge Gateway (single)</td><td><code>308</code> loops &amp; open redirects</td></tr><tr><th scope="row">Prefix dispatch</th><td>Route manifest (CI-linted)</td><td>Team route hijacking</td></tr><tr><th scope="row">Static assets</th><td>Zone <b><code>assetPrefix</code></b></td><td><code>/_next/static</code> <code>404</code> collisions</td></tr><tr><th scope="row">Intra-zone links</th><td>Next.js <code>&lt;Link&gt;</code></td><td>Unnecessary full reloads</td></tr><tr><th scope="row">Cross-zone links</th><td><code>&lt;a&gt;</code> via <code>&lt;PlatformLink&gt;</code> (+ prefetch)</td><td>Broken RSC client fetches</td></tr></tbody></table></div>
+  <p>In runtime shell federation, remotes receive <b><code>basePath</code> + <code>onNavigate(to)</code></b> — only the <b>Host</b> touches <code>window.history</code>!</p>
+  
+  <h3>Non-obvious security bug</h3><ul><li><b><code>//evil.com</code> open redirect.</b> Checking <code>returnTo.startsWith('/')</code> is <b>not enough</b> — browsers treat <b><code>//evil.com</code></b> as protocol-relative external redirect. Reject <code>//</code> too.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Track:</b> cross-zone <code>404</code> rate, <code>308</code> redirect chains (<code>&gt; 1</code> hop), <code>/_next/static</code> <code>404</code>s, and cross-zone LCP/INP.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">safeReturnTo</span>(path) {
+  <span class="k">return</span> <span class="k">typeof</span> path === <span class="s">'string'</span> &amp;&amp; path.<span class="f">startsWith</span>(<span class="s">'/'</span>) &amp;&amp; !path.<span class="f">startsWith</span>(<span class="s">'//'</span>) ? path : <span class="s">'/'</span>;
+}</code></pre></div><p><b>You should see:</b> Blocks <code>https://evil.com</code> <b>and</b> protocol-relative <code>//evil.com</code> open redirects!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers default to <b>Next.js Multi-Zones (<code>assetPrefix</code> + edge rewrites)</b> over fragile federated App Router internals, enforce <b>1 owner per URL prefix via CI lint</b>, wrap links in <b><code>&lt;PlatformLink&gt;</code></b>, normalize <b>slashes/locales once at the edge</b>, warm hops with <b>Speculation Rules</b>, and guard <b><code>//evil.com</code> open redirects</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nextjs.org/docs/app/guides/multi-zones" target="_blank" rel="noopener noreferrer">Next.js Official Docs: Multi-Zones</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Speculation_Rules_API" target="_blank" rel="noopener noreferrer">MDN: Speculation Rules API (prefetch / prerender)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Compare the required <code>next.config.js</code> <b><code>assetPrefix</code></b> isolation for every zone:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Zone resolver &amp; &lt;PlatformLink&gt; mode picker</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Shared &lt;PlatformLink&gt; decision logic + safe returnTo validator</span>
+<span class="k">const</span> ZONES = [
+  { prefix: <span class="s">&quot;/checkout&quot;</span>, zone: <span class="s">&quot;checkout&quot;</span> },
+  { prefix: <span class="s">&quot;/account&quot;</span>, zone: <span class="s">&quot;account&quot;</span> },
+  { prefix: <span class="s">&quot;/&quot;</span>, zone: <span class="s">&quot;storefront&quot;</span> },
+];
+
+<span class="k">function</span> <span class="f">resolveZone</span>(pathname) {
+  <span class="c">// Longest-prefix wins so /checkout/review beats /</span>
+  <span class="k">const</span> match = [...ZONES]
+    .<span class="f">sort</span>((a, b) =&gt; b.prefix.length - a.prefix.length)
+    .<span class="f">find</span>(z =&gt; pathname.<span class="f">startsWith</span>(z.prefix));
+  <span class="k">return</span> match?.zone ?? <span class="s">&quot;storefront&quot;</span>;
+}
+
+<span class="k">function</span> <span class="f">linkMode</span>(currentZone, targetPath) {
+  <span class="k">return</span> <span class="f">resolveZone</span>(targetPath) === currentZone ? <span class="s">&quot;soft-next-link&quot;</span> : <span class="s">&quot;hard-anchor-a&quot;</span>;
+}
+
+console.<span class="f">log</span>(<span class="s">&quot;same zone:&quot;</span>, <span class="f">linkMode</span>(<span class="s">&quot;checkout&quot;</span>, <span class="s">&quot;/checkout/shipping&quot;</span>));
+console.<span class="f">log</span>(<span class="s">&quot;cross zone:&quot;</span>, <span class="f">linkMode</span>(<span class="s">&quot;storefront&quot;</span>, <span class="s">&quot;/checkout/cart&quot;</span>));</code></pre></div>
+    
+    <div class="notes"><p><code>resolveZone</code> sorts longest-prefix-first so <code>/checkout/review</code> cleanly beats <code>/</code>.</p><p><code>linkMode</code> tells <code>&lt;PlatformLink&gt;</code> whether to render Next's <b><code>&lt;Link&gt;</code></b> (same zone) or a plain <b><code>&lt;a&gt;</code></b> (cross zone).</p><p>Eliminates the classic Multi-Zone bug where Next <code>&lt;Link&gt;</code> tries to client-navigate into another team's app and fails.</p><p>Pair with <b><code>Speculation Rules</code></b> on high-intent links so hard navs still feel instantaneous.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Zone next.config.js preventing /_next/static collisions</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// apps/checkout/next.config.js</span>
+<span class="k">const</span> nextConfig = {
+  assetPrefix: <span class="s">'/checkout-static'</span>,
+  <span class="c">// Edge routes /checkout-static/_next/* straight to checkout zone!</span>
+};
+console.<span class="f">log</span>(<span class="s">'isolated prefix:'</span>, nextConfig.assetPrefix);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>isolated prefix: /checkout-static</samp></pre>
+    <div class="notes"><p>Without unique <b><code>assetPrefix</code></b>, Zone B's browser requests hit Zone A's server and return <b><code>404</code> for JS/CSS chunks.</b></p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/mfe-federated-nextjs-routing">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Two Next.js zones share <code>example.com</code>, and <code>/checkout</code> loads broken CSS with <code>/_next/static/... 404</code>. What config is missing?</h4><p><b>Task:</b> How do you namespace each zone's static bundle URLs?</p>
+      <details><summary>Show a hint</summary><p>Unique prefix.</p></details><details><summary>Show the answer</summary><p>Each zone needs its own <b><code>assetPrefix</code></b> (e.g. <code>/checkout-static</code>) wired at the edge so <code>/_next/static/*</code> requests route to the owning zone.</p></details></div><div class="exercise"><h4>Exercise 2: Why shouldn't Zone A link to Zone B using Next.js <code>&lt;Link href='/checkout'&gt;</code>?</h4><p><b>Task:</b> What does <code>&lt;Link&gt;</code> try to fetch on hover/click?</p>
+      <details><summary>Show a hint</summary><p>RSC payload.</p></details><details><summary>Show the answer</summary><p>Zone A's client router doesn't have Zone B's route manifest or RSC handler — use a plain <b><code>&lt;a&gt;</code></b> (via <b><code>&lt;PlatformLink&gt;</code></b>) for cross-zone jumps.</p></details></div><div class="exercise"><h4>Exercise 3: Why is <code>if (returnTo.startsWith('/'))</code> vulnerable to an open redirect?</h4><p><b>Task:</b> Try <code>returnTo='//evil.com'</code>.</p>
+      <details><summary>Show a hint</summary><p>Protocol-relative URL.</p></details><details><summary>Show the answer</summary><p>Browsers treat <b><code>//evil.com</code></b> as <code>https://evil.com</code>! Also require <b><code>!returnTo.startsWith('//')</code></b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Let every remote call <code>window.history.pushState('/anywhere')</code> directly.</p><p><b>Reality:</b> False — causes <b>fighting routers &amp; broken Back buttons</b>. Only the <b>Host/Edge</b> owns global routing.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Use Next.js <code>&lt;Link&gt;</code> everywhere across Multi-Zones.</p><p><b>Reality:</b> False — cross-zone links must use <b><code>&lt;a&gt;</code></b> (or <code>&lt;PlatformLink&gt;</code> wrapper).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Default <code>/_next/static</code> works fine when composing multiple Next.js apps.</p><p><b>Reality:</b> False — chunks collide across zones unless each sets a unique <b><code>assetPrefix</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Always start with runtime federated Next.js App Router over Multi-Zones.</p><p><b>Reality:</b> False — <b>Multi-Zones</b> is dramatically simpler and officially supported; only federate runtime if a persistent shell demands it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Each zone should handle trailing-slash redirects itself.</p><p><b>Reality:</b> False — conflicting rules trigger infinite <b><code>308</code> ping-pong loops</b>. Normalize <b>once at the edge</b>.</p></div><h3>Mistakes to avoid</h3><ul><li>No CI conflict check on the shared route ownership manifest.</li><li>Forgetting <code>assetPrefix</code> on secondary Next.js zones.</li><li>Dropping query params (<code>?gclid=</code>, <code>?utm_source=</code>) during edge locale/slash redirects.</li><li>Allowing <code>//evil.com</code> in <code>/login?returnTo=</code> redirects.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>In a federated Next.js platform my golden rule is single ownership: one team owns each URL prefix, and one layer — the edge or shell — owns window.history and global normalization. I default to Next.js Multi-Zones over runtime federated App Router internals because Multi-Zones gives full JS, CSS, and React isolation with independent deploys. Each zone sets a unique assetPrefix so /_next/static chunks never collide, and a shared CI-linted route manifest rejects overlapping prefixes. Inside one zone, links use Next's soft Link; across zones, links use a plain anchor tag — wrapped in a tiny PlatformLink helper so devs never have to guess — warmed with Speculation Rules prefetch for instant feel. Only when a persistent shell like a media player must never reload do I use Shell-owned runtime routing where remotes receive a basePath and emit onNavigate intents. Finally, trailing slashes, locales, 404s, and sanitized returnTo auth redirects live in one edge layer to prevent redirect loops and open redirects.</p><p>I also remember to scope /_next/image and /api/* paths per zone and preserve marketing query params like utm_source or gclid during any edge 308 normalization redirect.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use a <b><code>&lt;PlatformLink&gt;</code></b> helper?</summary><p>Checks the shared route manifest automatically — renders <code>&lt;Link&gt;</code> within the same zone and <b><code>&lt;a&gt;</code></b> across zones, eliminating developer guesswork.</p></details><details><summary>How do you stop <b><code>308</code> redirect ping-pong loops</b> between zones?</summary><p>Disable conflicting per-zone slash/locale redirects and handle normalization <b>once at the single Edge layer</b>.</p></details><details><summary>When is <b>runtime shell routing</b> better than Multi-Zones?</summary><p>When a <b>persistent media player, WebSocket chat bar, or shell state</b> must survive transitions with zero reload.</p></details><details><summary>How do you prevent <b><code>//evil.com</code></b> in login <code>returnTo</code>?</summary><p>Require <code>path.startsWith('/') &amp;&amp; !path.startsWith('//')</code> (and optionally parse against <code>location.origin</code>).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What Next.js config prevents <code>/_next/static/*</code> <b>collisions across Multi-Zones</b>?</summary><h4>Answer</h4><p>A unique <b><code>assetPrefix</code></b> per zone.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Should a <b>cross-zone</b> link use Next's <b><code>&lt;Link&gt;</code></b> or a plain <b><code>&lt;a&gt;</code></b>?</summary><h4>Answer</h4><p>A plain <b><code>&lt;a&gt;</code></b> (automated cleanly via a shared <b><code>&lt;PlatformLink&gt;</code></b> helper).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What prevents two teams from accidentally claiming <code>/shop</code> and <code>/shop/deals</code>?</summary><h4>Answer</h4><p>A <b>single CI-linted route ownership manifest</b> (longest-prefix-wins where intended).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Who should normalize <b>trailing slashes and locales</b>?</summary><h4>Answer</h4><p><b>One</b> edge/gateway layer — never every zone independently (<code>308</code> loops).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What check blocks protocol-relative <b><code>//evil.com</code></b> open redirects?</summary><h4>Answer</h4><p><code>startsWith('/') &amp;&amp; !startsWith('//')</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What browser API warms cross-zone <code>&lt;a&gt;</code> navigations so they feel instant?</summary><h4>Answer</h4><p><b>Speculation Rules API</b> (<code>prefetch</code> / <code>prerender</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>1 owner / URL prefix</b> (CI-linted) + <b>1 owner of <code>window.history</code></b> + single edge normalization.</li><li><b>Default to Next.js Multi-Zones</b> + unique <b><code>assetPrefix</code></b> (avoid <code>/_next/static</code> <code>404</code>s).</li><li><b><code>&lt;PlatformLink&gt;</code>:</b> <code>&lt;Link&gt;</code> inside same zone; <b><code>&lt;a&gt;</code></b> (+ Speculation Rules) across zones.</li><li><b>Guard edge cases:</b> preserve <code>utm_</code>/<code>gclid</code>, sanitize <code>returnTo</code> (block <code>//evil.com</code>), scope <code>/api/*</code>.</li><li>In runtime shell routing, pass remotes <code>basePath</code> + <code>onNavigate(to)</code> — never let them mutate root history.</li><li>Match header/footer design tokens so cross-zone hard navs look visually seamless.</li></ul><p><b>The one rule to remember:</b> One owner per URL prefix, one owner of History, unique <code>assetPrefix</code> per zone, and <code>&lt;a&gt;</code> across zone walls.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../design/mfe-remote-entry-contracts.html">Orchestrate remote-entry contracts across 6 independently deployed repos</a> <span class="tag Hard">Hard</span></li><li><a href="../design/mfe-cross-communication.html">Design cross-micro-frontend communication that survives independent deploys</a> <span class="tag Hard">Hard</span></li><li><a href="../design/migrate-monolith-to-mfe.html">Migrate a legacy monolith to micro-frontends incrementally, and know when not to</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/micro-frontends">Micro-frontends</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/mfe-federated-nextjs-routing">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../design/mfe-remote-entry-contracts.html"><small>Previous</small>Orchestrate remote-entry contracts across 6 independently deployed repos</a><a class="next" href="../design/mfe-cross-communication.html"><small>Next</small>Design cross-micro-frontend communication that survives independent deploys</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

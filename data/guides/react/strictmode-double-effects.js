@@ -6,6 +6,7 @@ registerGuide("strictmode-double-effects", {
   title: "Why StrictMode runs effects twice in development, and what it is telling you",
   concepts: ["react", "hooks", "debugging", "strictmode"],
   goal: "You will know **exactly why `<StrictMode>` runs effects (and renders) twice in development**, **confirm it NEVER runs twice in production**, recognize the **exact bugs it catches** (missing cleanup, duplicate listeners/sockets, non-idempotent POSTs, impure renders), and **fix them the right way instead of deleting `<StrictMode>`**.",
+  verified: "2026-12-20",
   expects: "Classic Easy React interview trap. Interviewers hear juniors say *'I deleted StrictMode because my API ran twice'* — the exact wrong answer. They want to hear: **dev-only stress test** (`mount → cleanup → remount`), **verifies effect resiliency** (future React features like Offscreen/`<Activity>`), and **how to fix each symptom properly**.",
   ask: [
     "Why does `useEffect(() => ..., [])` run twice in development in React 18+?",

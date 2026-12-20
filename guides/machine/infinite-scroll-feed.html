@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Infinite Scroll Feed with IntersectionObserver · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/infinite-scroll-feed">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">infinite-scroll-feed</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">infinite-scroll-feed</span><span class="tag chip">About 21 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/intersectionobserver">IntersectionObserver</a><a class="tag chip concept-chip" href="../../index.html#/tag/pagination">pagination</a><a class="tag chip concept-chip" href="../../index.html#/tag/performance">performance</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Infinite Scroll Feed with IntersectionObserver</h1>
+  <p class="lede">You will be able to build a feed that loads more items as the user nears the bottom, using an IntersectionObserver on a sentinel element, cursor-based pagination, protection against duplicate and out-of-order requests, loading, error and end states, scroll restoration, and an accessible 'Load more' fallback.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="block scene callout callout-warn"><h4>The situation: scrolling down fires page 2 four times and shows duplicate posts</h4><p>Your activity feed fetches the next page whenever the bottom sentinel enters view. On a fast flick, <code>IntersectionObserver</code> fires twice before page 2 resolves, sending duplicate requests. Even worse, while the user reads page 1, a new post is inserted at the top of the database — so offset-based <code>?page=2</code> shifts every row down and shows post #20 a second time.</p>
+  </div><div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>observer.<span class="f">observe</span>(sentinel);
+<span class="c">// Inside callback: no in-flight guard, uses page++ offset instead of cursor,</span>
+<span class="c">// no dedupe, no error retry button, no AbortController on filter change.</span></code></pre></div><div class="block scene callout callout-warn"><p><b>You are asked:</b></p><ol><li>Why does <code>rootMargin: '0px 0px 600px 0px'</code> make scrolling feel instant?</li><li>Why is cursor pagination better than <code>?page=2</code> for live feeds?</li><li>Why should you keep a 'Load more' button fallback even with IntersectionObserver?</li></ol></div><div class="card question-box"><ol class="steps"><li>Build an infinite feed that loads 20 items at a time.</li><li>Why use IntersectionObserver rather than a scroll event?</li><li>How do you avoid loading the same page twice?</li><li>What accessibility problems does infinite scroll cause, and how do you mitigate them?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers look for IntersectionObserver instead of scroll listeners, a sentinel with rootMargin to prefetch, guards so only one page loads at a time, cursor pagination that does not duplicate items, deduplication by id, error retry, end-of-feed handling, keeping memory in check (virtualisation for long feeds), and accessibility concerns of infinite scroll.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul><li><a href="../design/offset-vs-cursor-pagination.html">Offset vs cursor pagination, and which one a feed needs</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/virtualized-list-dynamic-heights.html">Virtualized List with Dynamic Row Heights</a> <span class="tag Hard">Hard</span></li><li><a href="../design/feed.html">Design an infinite news feed</a> <span class="tag Medium">Medium</span></li></ul></div><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Infinite scroll</dt><dd>Loading more content automatically as the user scrolls near the end.</dd></div><div><dt>Sentinel</dt><dd>An empty element placed after the last item; when it becomes visible, load the next page.</dd></div><div><dt>IntersectionObserver</dt><dd>A browser API that notifies you when an element enters or leaves the viewport, without running code on every scroll.</dd></div><div><dt>rootMargin</dt><dd>Extends the viewport for observation, such as '600px', so loading starts before the user reaches the end.</dd></div><div><dt>Cursor pagination</dt><dd>The API returns a cursor (for example the last item's id or timestamp) to fetch the next page; stable when new items are added.</dd></div><div><dt>Offset pagination</dt><dd>?page=3&amp;limit=20; can duplicate or skip items when the list changes.</dd></div><div><dt>In-flight guard</dt><dd>A flag that stops another request while one is loading.</dd></div><div><dt>Deduplication</dt><dd>Ignoring items whose id is already in the list.</dd></div><div><dt>hasMore</dt><dd>Whether more pages exist; when false, stop observing and show an end message.</dd></div><div><dt>Scroll restoration</dt><dd>Returning users to the same position after navigating to an item and back.</dd></div><div><dt>Virtualisation</dt><dd>Rendering only visible items to keep the DOM small in very long feeds.</dd></div><div><dt>Load more button</dt><dd>An accessible alternative to automatic loading, also helping users reach the footer.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A conveyor belt sushi restaurant</h4><p>New plates are added to the belt shortly before you reach the end of what is there (rootMargin), the kitchen does not send a second batch while the first is still being prepared (in-flight guard), and when the kitchen closes, a sign says 'that's all for today' (end of feed).</p>
+    <ul><li><b>Sentinel</b> The marker near the end of the belt that tells the kitchen to send more.</li><li><b>rootMargin</b> Ordering before the belt runs empty.</li><li><b>In-flight guard</b> One batch at a time.</li><li><b>End state</b> 'That's all for today.'</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Render items and a sentinel after them<small>sentinel + observer</small></div><div><b>2</b> Observe the sentinel with rootMargin; on intersect, load next page<small>rootMargin prefetch</small></div><div><b>3</b> Guard: skip if loading or no more pages; use the cursor<small>one request at a time</small></div><div><b>4</b> Append deduplicated items; update cursor and hasMore<small>cursor + dedupe</small></div><div><b>5</b> Show loading, error (retry) and end states; keep a Load more button<small>states and fallback</small></div></div>
+    <figcaption>Place a sentinel after the list and observe it with IntersectionObserver and a generous rootMargin. When it intersects and nothing is loading and more pages exist, fetch the next page by cursor, append items deduplicated by id, and update the cursor. Show loading, retryable error and end states, offer a Load more button, restore scroll, and virtualise very long feeds.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Older implementations listened to the scroll event and measured positions on every scroll, which is expensive and easy to get wrong. IntersectionObserver is designed for this: you observe a sentinel element placed after the last item, and the browser tells you when it enters the viewport. A <code>rootMargin</code> like <code>'0px 0px 600px 0px'</code> makes it fire 600px early, so the next page is often loaded before the user notices.</p><p>The data side needs care. Use cursor-based pagination: each response includes items and a <code>nextCursor</code> (or null at the end). Keep <code>items</code>, <code>cursor</code>, <code>hasMore</code>, <code>status</code> (idle, loading, error). When the sentinel intersects, return early if a request is already in flight or there is nothing more; otherwise fetch with the cursor, append items while skipping any ids you already have (feeds change while you scroll), and save the new cursor. Abort the request if the component unmounts. With offset pagination, new posts at the top would shift pages and cause duplicates or missed items, which is why feeds prefer cursors.</p><p>Then handle the human side. Show a loading indicator at the bottom, an error message with a Retry button (and do not auto-retry endlessly), and an end message when hasMore is false. Infinite scroll can trap keyboard users and make footers unreachable, so also render a 'Load more' button (or use it instead of auto-loading), announce new items politely ('20 more posts loaded'), and keep focus where it was. For long sessions, virtualise the list to limit DOM size, and save the scroll position and loaded pages so Back from a post returns users to the same place.</p><h3>Step 1: State</h3>
+      <p><b>What:</b> <code>items</code>, <code>cursor</code>, <code>hasMore</code>, <code>status</code> ('idle' | 'loading' | 'error'). Keep a ref <code>loadingRef</code> for an immediate in-flight guard. <b>Why:</b> A ref updates synchronously, preventing double triggers between renders.</p>
+      
+  
+  
+  
+  <h3>Step 2: Load function</h3>
+      <p><b>What:</b> <code>async function loadMore() { if (loadingRef.current || !hasMore) return; loadingRef.current = true; setStatus('loading'); try { const { items: next, nextCursor } = await fetchPage(cursor); setItems(prev =&gt; dedupe(prev, next)); setCursor(nextCursor); setHasMore(nextCursor !== null); setStatus('idle'); } catch { setStatus('error'); } finally { loadingRef.current = false; } }</code> <b>Why:</b> One request at a time, deduplicated, cursor-based.</p>
+      
+  
+  
+  
+  <h4>Cursor versus offset pagination</h4><div class="scroll" tabindex="0" role="region" aria-label="Cursor versus offset pagination"><table>
+  <thead><tr><td></td><th scope="col">Offset (?page=3)</th><th scope="col">Cursor (?after=abc)</th></tr></thead>
+  <tbody><tr><th scope="row">New items added at top</th><td>Duplicates or skipped items</td><td>Stable</td></tr><tr><th scope="row">Jump to page 10</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Large tables</th><td>Slower (database skips rows)</td><td>Fast with an index</td></tr><tr><th scope="row">Best for</th><td>Numbered pages</td><td>Feeds and infinite scroll</td></tr></tbody></table></div>
+  <p>Deduplicate by id anyway; real feeds are messy.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model the guard, cursor and deduplication:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> pages = { start: { items: [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], next: <span class="s">'c1'</span> }, c1: { items: [<span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>], next: <span class="s">'c2'</span> }, c2: { items: [<span class="n">6</span>], next: <span class="n">null</span> } };
+<span class="k">let</span> items = [], cursor = <span class="s">'start'</span>, hasMore = <span class="n">true</span>, loading = <span class="n">false</span>, requests = <span class="n">0</span>;
+<span class="k">function</span> <span class="f">loadMore</span>() {
+  <span class="k">if</span> (loading || !hasMore) <span class="k">return</span>;
+  loading = <span class="n">true</span>; requests++;
+  <span class="k">const</span> page = pages[cursor];
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(items);
+  items = [...items, ...page.items.<span class="f">filter</span>((i) =&gt; !seen.<span class="f">has</span>(i))];
+  cursor = page.next; hasMore = cursor !== <span class="n">null</span>; loading = <span class="n">false</span>;
+}
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">5</span>; i++) <span class="f">loadMore</span>();   <span class="c">// sentinel fires repeatedly</span>
+console.<span class="f">log</span>(<span class="s">'items:'</span>, items.<span class="f">join</span>(<span class="s">','</span>), <span class="s">'| requests:'</span>, requests, <span class="s">'| hasMore:'</span>, hasMore);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">items: 1,2,3,4,5,6 | requests: 3 | hasMore: false</pre><p>Duplicate item 3 is skipped, and once hasMore is false extra triggers do nothing.</p></div>
+  <h3>Step 3: Observe the sentinel</h3>
+      <p><b>What:</b> <code>useEffect(() =&gt; { const io = new IntersectionObserver(([e]) =&gt; { if (e.isIntersecting) loadMore(); }, { rootMargin: '0px 0px 600px 0px' }); io.observe(sentinelRef.current); return () =&gt; io.disconnect(); }, [cursor, hasMore]);</code> <b>Why:</b> Re-creating with fresh values avoids stale closures; disconnect on cleanup.</p>
+      
+  
+  
+  
+  <figure class="card stepper"><b>Safe cursor-based infinite load cycle</b>
+  <div class="frame"><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 966 164" style="min-width:560px;max-width:1110.8999999999999px" aria-hidden="true">
+    <defs><marker id="tip-0" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">Sentinel enters</text><text x="79" y="144">margin</text></g></svg></div><p><b>1 of 5.</b> The observer watches an empty sentinel <code>&lt;div&gt;</code> after the last post with <code>rootMargin: '0px 0px 600px 0px'</code>, so fetching starts before the user hits the bottom.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 966 164" style="min-width:560px;max-width:1110.8999999999999px" aria-hidden="true">
+    <defs><marker id="tip-1" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-1)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">Sentinel enters</text><text x="79" y="144">margin</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">!loading &amp;&amp; hasMore</text></g></svg></div><p><b>2 of 5.</b> A ref guard (<code>inFlightRef.current</code>) blocks double-firing immediately — React state alone is too slow inside rapid observer callbacks.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 966 164" style="min-width:560px;max-width:1110.8999999999999px" aria-hidden="true">
+    <defs><marker id="tip-2" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-2)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-2)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">Sentinel enters</text><text x="79" y="144">margin</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">!loading &amp;&amp; hasMore</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">fetch(?cursor=c1)</text></g></svg></div><p><b>3 of 5.</b> Pass the server's opaque <code>nextCursor</code> (plus an <code>AbortSignal</code> tied to the active filter) so changing tabs cancels stale page loads.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 966 164" style="min-width:560px;max-width:1110.8999999999999px" aria-hidden="true">
+    <defs><marker id="tip-3" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-3)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-3)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-3)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">Sentinel enters</text><text x="79" y="144">margin</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">!loading &amp;&amp; hasMore</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">fetch(?cursor=c1)</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="136">Dedupe by id</text></g></svg></div><p><b>4 of 5.</b> Merge incoming rows by unique <code>id</code> using a <code>Set</code>, preventing duplicate React keys if items moved between fetches.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 966 164" style="min-width:560px;max-width:1110.8999999999999px" aria-hidden="true">
+    <defs><marker id="tip-4" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-4)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-4)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-4)"/><line x1="760" y1="131" x2="806" y2="131" marker-end="url(#tip-4)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">Sentinel enters</text><text x="79" y="144">margin</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">!loading &amp;&amp; hasMore</text></g><g class="box"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">fetch(?cursor=c1)</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="136">Dedupe by id</text></g><g class="box on"><rect x="812" y="102" width="150" height="58" rx="9"/><text x="887" y="128">Set cursor=c2 /</text><text x="887" y="144">error</text></g></svg></div><p><b>5 of 5.</b> Update <code>nextCursor</code> (<code>null</code> stops observing). On error, pause auto-loading and show a Retry button so scrolling cannot trigger an infinite retry storm.</p></div>
+  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
+  <p class="sr" aria-live="polite"></p></figure><h4>Scroll event versus IntersectionObserver</h4><div class="scroll" tabindex="0" role="region" aria-label="Scroll event versus IntersectionObserver"><table>
+  <thead><tr><td></td><th scope="col">scroll listener</th><th scope="col">IntersectionObserver</th></tr></thead>
+  <tbody><tr><th scope="row">Runs on every scroll</th><td>Yes (needs throttling)</td><td>No, only on visibility changes</td></tr><tr><th scope="row">Layout reads</th><td>getBoundingClientRect often</td><td>Handled by the browser</td></tr><tr><th scope="row">Prefetch distance</th><td>Manual maths</td><td>rootMargin</td></tr><tr><th scope="row">Code size</th><td>More</td><td>Less</td></tr></tbody></table></div>
+  <p>IntersectionObserver is the standard approach for lazy loading and infinite lists.</p><h3>Step 4: States and fallback</h3>
+      <p><b>What:</b> Below the list: spinner while loading, 'Couldn't load more. Retry' on error, 'You're all caught up' at the end, and a Load more button for keyboard users. <b>Why:</b> Users always know what is happening.</p>
+      
+  
+  
+  
+  <h3>Step 5: Accessibility</h3>
+      <p><b>What:</b> Use a list (<code>&lt;ul&gt;</code> or <code>role=&quot;feed&quot;</code> with articles), announce new batches in a polite live region, keep focus stable, and ensure the footer is reachable (button mode or footer outside the feed area). <b>Why:</b> role=&quot;feed&quot; with aria-busy while loading follows the WAI feed pattern.</p>
+      
+  
+  
+  
+  <h3>Step 6: Long sessions</h3>
+      <p><b>What:</b> Virtualise when items exceed a few hundred; cache loaded pages (TanStack Query's useInfiniteQuery) and restore scroll on Back. <b>Why:</b> Memory and DOM size stay under control.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A smooth feed that loads ahead of the user, never duplicates or skips items, recovers from errors, stays accessible and performs well in long sessions.</p><p><b>What it does not:</b> Infinite scroll is not always better than pagination; for goal-oriented browsing (search results, comparing products), numbered pages or Load more often work better.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>useInfiniteQuery for caching and restoration</h3><p>Once you're comfortable with the mechanics, use a data library (useInfiniteQuery) for caching, refetching, deduplicated requests and scroll restoration support.</p><h3>Virtualising long feeds</h3><p>Combine with virtualisation for long feeds and measure memory over long sessions.</p><h3>Cursor APIs with stable sort keys</h3><p>Design APIs with cursor pagination and stable sort keys (created_at plus id) to avoid duplicates and gaps.</p><h3>Auto-load versus Load more</h3><p>Decide per product whether auto-loading or a Load more button serves users better; measure engagement and footer access.</p><h3>Feed checklist</h3><ul><li><b>Observer.</b> Sentinel with rootMargin; disconnect on cleanup.</li><li><b>Data.</b> One request at a time, cursor, dedupe by id.</li><li><b>States.</b> Loading, error with retry, end message, Load more button.</li></ul>
+  <h4>Infinite scroll problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Infinite scroll problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Same page loaded twice</th><td>No in-flight guard</td><td>loadingRef guard</td></tr><tr><th scope="row">Duplicate posts</th><td>Offset pagination with new items, or no dedupe</td><td>Cursor pagination + dedupe by id</td></tr><tr><th scope="row">Janky scrolling</th><td>Scroll listener doing layout reads</td><td>IntersectionObserver</td></tr><tr><th scope="row">Footer unreachable</th><td>Content keeps loading</td><td>Load more button or footer outside the feed</td></tr><tr><th scope="row">Page slows after long use</th><td>Thousands of DOM nodes</td><td>Virtualise</td></tr></tbody></table></div>
+  <p>Observer for triggering, cursor for correctness, states for people.</p>
+  <h3>Edge cases you may be asked about</h3><details class="edge"><summary>The first page only has 4 items, so the sentinel is still visible on a tall 1440 px screen. What happens?</summary><p>The observer does not always fire again for an element that never left the viewport. Either re-attach/check after <code>items.length</code> updates (with a max auto-fill cap so broken endpoints don't spin forever), or show the 'Load more' button.</p></details><details class="edge"><summary>Why does infinite scroll make the footer unreachable?</summary><p>Every time the user scrolls near the footer, more content pushes it further down. If your page needs an important footer (legal links, contact), prefer a 'Load more' button after 2–3 auto-loads.</p></details><details class="edge"><summary>Why do <code>inFlight</code> checks using <code>useState</code> sometimes still fire twice?</summary><p>State updates are asynchronous and closures in the observer callback can see the previous render's <code>false</code>. Use a <code>useRef</code> lock set synchronously right before <code>await fetch(...)</code>.</p></details><details class="edge"><summary>A user clicks into a post from item #85 and hits Back. What ruins the experience?</summary><p>Losing the loaded pages and landing back at item #1. Keep loaded pages cached (for example TanStack Query <code>useInfiniteQuery</code>) and restore scroll position so returning puts the user right where they left off.</p></details><details class="edge"><summary>What should happen when a page request fails?</summary><p>Stop automatic observer triggers right away. Display an inline error message and an explicit Retry button so the user isn't hammered by silent failing requests on every scroll nudge.</p></details>
+  <h3>WAI feed pattern</h3><ul><li><b>Markup.</b> role=&quot;feed&quot; containing role=&quot;article&quot; items with labels.</li><li><b>Loading.</b> aria-busy=&quot;true&quot; on the feed while adding items.</li></ul>
+  <h3>What to measure</h3><ul><li>Requests per session, duplicate rate, memory after long scrolling, footer reachability.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> rootMarginPx = <span class="n">600</span>;
+<span class="k">const</span> scrollSpeed = <span class="n">1500</span>; <span class="c">// px per second</span>
+console.<span class="f">log</span>(<span class="s">'head start before the end:'</span>, rootMarginPx / scrollSpeed, <span class="s">'s'</span>);</code></pre></div><p><b>You should see:</b> <code>head start before the end: 0.4 s</code>. Increase rootMargin for fast scrollers or slow APIs.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer observes a sentinel with rootMargin, guards in-flight requests, uses cursor pagination with deduplication, handles loading, error and end states, offers a Load more fallback and announcements, restores scroll, and virtualises long feeds.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API" target="_blank" rel="noopener noreferrer">MDN: Intersection Observer API</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/feed/" target="_blank" rel="noopener noreferrer">W3C WAI: Feed Pattern</a></li><li><a href="https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries" target="_blank" rel="noopener noreferrer">TanStack Query: Infinite Queries</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Guarding, cursors and deduplication in a small model:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Infinite feed with sentinel observer, cursor, dedupe and states</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useCallback, useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Feed</span>({ fetchPage }) {         <span class="c">// fetchPage(cursor) -&gt; { items, nextCursor }</span>
+  <span class="k">const</span> [items, setItems] = <span class="f">useState</span>([]);
+  <span class="k">const</span> [cursor, setCursor] = <span class="f">useState</span>(<span class="n">null</span>);
+  <span class="k">const</span> [hasMore, setHasMore] = <span class="f">useState</span>(<span class="n">true</span>);
+  <span class="k">const</span> [status, setStatus] = <span class="f">useState</span>(<span class="s">'idle'</span>); <span class="c">// idle | loading | error</span>
+  <span class="k">const</span> [announce, setAnnounce] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> loadingRef = <span class="f">useRef</span>(<span class="n">false</span>);
+  <span class="k">const</span> sentinelRef = <span class="f">useRef</span>(<span class="n">null</span>);
+
+  <span class="k">const</span> loadMore = <span class="f">useCallback</span>(<span class="k">async</span> () =&gt; {
+    <span class="k">if</span> (loadingRef.current || !hasMore) <span class="k">return</span>;  <span class="c">// one request at a time</span>
+    loadingRef.current = <span class="n">true</span>;
+    <span class="f">setStatus</span>(<span class="s">'loading'</span>);
+    <span class="k">try</span> {
+      <span class="k">const</span> { items: next, nextCursor } = <span class="k">await</span> <span class="f">fetchPage</span>(cursor);
+      <span class="f">setItems</span>((prev) =&gt; {
+        <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(prev.<span class="f">map</span>((p) =&gt; p.id));
+        <span class="k">return</span> [...prev, ...next.<span class="f">filter</span>((n) =&gt; !seen.<span class="f">has</span>(n.id))];   <span class="c">// dedupe</span>
+      });
+      <span class="f">setCursor</span>(nextCursor);
+      <span class="f">setHasMore</span>(nextCursor !== <span class="n">null</span>);
+      <span class="f">setAnnounce</span>(<span class="s">`${next.length} more posts loaded`</span>);
+      <span class="f">setStatus</span>(<span class="s">'idle'</span>);
+    } <span class="k">catch</span> {
+      <span class="f">setStatus</span>(<span class="s">'error'</span>);
+    } <span class="k">finally</span> {
+      loadingRef.current = <span class="n">false</span>;
+    }
+  }, [cursor, hasMore, fetchPage]);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> el = sentinelRef.current;
+    <span class="k">if</span> (!el || !hasMore || status === <span class="s">'error'</span>) <span class="k">return</span>;
+    <span class="k">const</span> io = <span class="k">new</span> <span class="f">IntersectionObserver</span>(
+      ([entry]) =&gt; { <span class="k">if</span> (entry.isIntersecting) <span class="f">loadMore</span>(); },
+      { rootMargin: <span class="s">'0px 0px 600px 0px'</span> }        <span class="c">// start loading 600px early</span>
+    );
+    io.<span class="f">observe</span>(el);
+    <span class="k">return</span> () =&gt; io.<span class="f">disconnect</span>();
+  }, [loadMore, hasMore, status]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;feed&quot;</span> <span class="a">aria-busy</span>={status === <span class="s">'loading'</span>} <span class="a">aria-label</span>=<span class="s">&quot;Latest posts&quot;</span>&gt;
+        {items.<span class="f">map</span>((post, i) =&gt; (
+          <span class="t">&lt;article</span> <span class="a">key</span>={post.id} <span class="a">aria-posinset</span>={i + <span class="n">1</span>} <span class="a">aria-setsize</span>={hasMore ? -<span class="n">1</span> : items.length} <span class="a">aria-label</span>={post.title}&gt;
+            <span class="t">&lt;h3</span>&gt;{post.title}<span class="t">&lt;/h3</span>&gt;
+            <span class="t">&lt;p</span>&gt;{post.body}<span class="t">&lt;/p</span>&gt;
+          <span class="t">&lt;/article</span>&gt;
+        ))}
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">ref</span>={sentinelRef} <span class="a">aria-hidden</span>=<span class="s">&quot;true&quot;</span> /&gt;
+      {status === <span class="s">'loading'</span> &amp;&amp; <span class="t">&lt;p</span>&gt;Loading more…<span class="t">&lt;/p</span>&gt;}
+      {status === <span class="s">'error'</span> &amp;&amp; <span class="t">&lt;p</span>&gt;Couldn<span class="s">'t load more posts. &lt;button type=&quot;button&quot; onClick={() =&gt; { setStatus('</span>idle'); <span class="f">loadMore</span>(); }}&gt;Retry&lt;/button&gt;<span class="t">&lt;/p</span>&gt;}
+      {!hasMore &amp;&amp; <span class="t">&lt;p</span>&gt;You're all caught up.&lt;/p&gt;}
+      {hasMore &amp;&amp; status === <span class="s">'idle'</span> &amp;&amp; <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={loadMore}&gt;Load more&lt;/button&gt;}
+      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{announce}<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;/section</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>State holds items, the cursor, whether more exist and the request status; a ref provides an immediate in-flight guard.</p><p><code>loadMore</code> fetches the next page by cursor, appends items skipping known ids, and updates cursor and hasMore.</p><p>An IntersectionObserver watches the sentinel with a 600px bottom margin, so pages load before the user reaches the end; it disconnects on cleanup and pauses on error or end.</p><p>The feed uses role=&quot;feed&quot; with articles, aria-busy while loading, and announces new batches politely.</p><p>Loading, error with Retry and 'all caught up' states are shown, and a Load more button remains for keyboard users.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Repeated triggers, correct results</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> pages = { start: { items: [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>], next: <span class="s">'c1'</span> }, c1: { items: [<span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>], next: <span class="s">'c2'</span> }, c2: { items: [<span class="n">6</span>], next: <span class="n">null</span> } };
+<span class="k">let</span> items = [], cursor = <span class="s">'start'</span>, hasMore = <span class="n">true</span>, loading = <span class="n">false</span>, requests = <span class="n">0</span>;
+<span class="k">function</span> <span class="f">loadMore</span>() {
+  <span class="k">if</span> (loading || !hasMore) <span class="k">return</span>;
+  loading = <span class="n">true</span>; requests++;
+  <span class="k">const</span> page = pages[cursor];
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(items);
+  items = [...items, ...page.items.<span class="f">filter</span>((i) =&gt; !seen.<span class="f">has</span>(i))];
+  cursor = page.next; hasMore = cursor !== <span class="n">null</span>; loading = <span class="n">false</span>;
+}
+<span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">5</span>; i++) <span class="f">loadMore</span>();   <span class="c">// sentinel fires repeatedly</span>
+console.<span class="f">log</span>(<span class="s">'items:'</span>, items.<span class="f">join</span>(<span class="s">','</span>), <span class="s">'| requests:'</span>, requests, <span class="s">'| hasMore:'</span>, hasMore);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>items: 1,2,3,4,5,6 | requests: 3 | hasMore: false</samp></pre>
+    <div class="notes"><p>In real code the request is async, which is exactly why the in-flight guard matters.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: deduping cursor-paginated merge with synchronous in-flight guard (runnable)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">mergePage</span>(existing, incoming) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(existing.<span class="f">map</span>((item) =&gt; item.id));
+  <span class="k">const</span> fresh = incoming.<span class="f">filter</span>((item) =&gt; {
+    <span class="k">if</span> (seen.<span class="f">has</span>(item.id)) <span class="k">return</span> <span class="n">false</span>;
+    seen.<span class="f">add</span>(item.id);
+    <span class="k">return</span> <span class="n">true</span>;
+  });
+  <span class="k">return</span> [...existing, ...fresh];
+}
+
+<span class="k">function</span> <span class="f">createFeedLoader</span>(fetchPage) {
+  <span class="k">let</span> items = [];
+  <span class="k">let</span> cursor = <span class="n">null</span>;
+  <span class="k">let</span> hasMore = <span class="n">true</span>;
+  <span class="k">let</span> inFlight = <span class="n">false</span>;
+  <span class="k">let</span> calls = <span class="n">0</span>;
+
+  <span class="k">return</span> {
+    <span class="k">async</span> <span class="f">loadMore</span>() {
+      <span class="k">if</span> (inFlight || !hasMore) <span class="k">return</span> <span class="n">false</span>;
+      inFlight = <span class="n">true</span>;
+      calls++;
+      <span class="k">try</span> {
+        <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetchPage</span>(cursor);
+        items = <span class="f">mergePage</span>(items, res.items);
+        cursor = res.nextCursor;
+        hasMore = cursor !== <span class="n">null</span>;
+        <span class="k">return</span> <span class="n">true</span>;
+      } <span class="k">finally</span> {
+        inFlight = <span class="n">false</span>;
+      }
+    },
+    state: () =&gt; ({ ids: items.<span class="f">map</span>((x) =&gt; x.id), cursor, hasMore, calls }),
+  };
+}
+
+<span class="k">const</span> loader = <span class="f">createFeedLoader</span>(<span class="k">async</span> (cursor) =&gt; {
+  <span class="k">await</span> <span class="k">new</span> <span class="f">Promise</span>((r) =&gt; <span class="f">setTimeout</span>(r, <span class="n">10</span>));
+  <span class="k">if</span> (!cursor) <span class="k">return</span> { items: [{ id: <span class="n">1</span> }, { id: <span class="n">2</span> }], nextCursor: <span class="s">'c2'</span> };
+  <span class="k">return</span> { items: [{ id: <span class="n">2</span> }, { id: <span class="n">3</span> }], nextCursor: <span class="n">null</span> }; <span class="c">// id 2 overlaps!</span>
+});
+
+Promise.<span class="f">all</span>([loader.<span class="f">loadMore</span>(), loader.<span class="f">loadMore</span>()]).<span class="f">then</span>(<span class="k">async</span> () =&gt; {
+  <span class="k">await</span> loader.<span class="f">loadMore</span>();
+  console.<span class="f">log</span>(loader.<span class="f">state</span>());
+});</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>{ ids: [ 1, 2, 3 ], cursor: null, hasMore: false, calls: 2 }</samp></pre>
+    <div class="notes"><p>Two simultaneous <code>loadMore()</code> calls hit the synchronous <code>inFlight</code> lock, so only 1 network request fires for page 1.</p><p>Item <code>2</code> appeared in both pages because a new item shifted the feed; <code>mergePage</code> keeps only one copy.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/infinite-scroll-feed">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why not scroll events?</h4><p><b>Task:</b> What is wrong with checking <code>window.scrollY + innerHeight &gt;= document.body.offsetHeight</code> on every scroll?</p>
+      <details><summary>Show a hint</summary><p>Cost and complexity.</p></details><details><summary>Show the answer</summary><p>It runs constantly, forces layout reads and needs throttling; IntersectionObserver notifies only when the sentinel's visibility changes.</p></details></div><div class="exercise"><h4>Exercise 2: Duplicates</h4><p><b>Task:</b> Users see the same post twice after new posts are published while they scroll. Why, and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Offset pagination shifts.</p></details><details><summary>Show the answer</summary><p>Offsets shift when items are added at the top. Use cursor pagination and deduplicate by id.</p></details></div><div class="exercise"><h4>Exercise 3: Unreachable footer</h4><p><b>Task:</b> Users cannot reach the site footer because content keeps loading. Options?</p>
+      <details><summary>Show a hint</summary><p>Give users control.</p></details><details><summary>Show the answer</summary><p>Use a Load more button (or switch to it after a few pages), or move essential footer links elsewhere.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Scroll listeners are fine with throttling.</p><p><b>Reality:</b> IntersectionObserver is cheaper and simpler.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Offset pagination works for feeds.</p><p><b>Reality:</b> New items shift pages; use cursors.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Infinite scroll is always better UX.</p><p><b>Reality:</b> It can hurt goal-oriented tasks and accessibility; consider Load more.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> The DOM can grow forever.</p><p><b>Reality:</b> Long feeds need virtualisation.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Errors can be retried automatically forever.</p><p><b>Reality:</b> Show an error with a Retry button.</p></div><h3>Mistakes to avoid</h3><ul><li>No in-flight guard.</li><li>Offset pagination without dedupe.</li><li>Never disconnecting the observer.</li><li>No error or end states.</li><li>No keyboard-friendly fallback.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I render the items followed by a sentinel element and observe it with IntersectionObserver, using a bottom rootMargin of a few hundred pixels so the next page loads before the user reaches the end; scroll listeners would run constantly and force layout reads. loadMore returns early if a request is in flight, using a ref so it's immediate, or if there are no more pages; it fetches by cursor, appends items while skipping ids I already have, and stores the next cursor, with hasMore false when it's null. Cursor pagination avoids the duplicates and gaps offsets cause when new posts arrive. The observer is recreated when its inputs change and disconnected on cleanup. Below the list I show loading, an error with Retry, an 'all caught up' message and a Load more button for keyboard users; the list uses the WAI feed pattern with aria-busy and a polite announcement of new posts. For long sessions I'd virtualise and use useInfiniteQuery for caching and scroll restoration.</p><p>Close with: observe a sentinel, guard and dedupe, show every state, give users control.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you restore scroll after navigating back?</summary><p>Cache loaded pages (for example in a query cache) and restore the scroll offset or the anchor item when returning.</p></details><details><summary>How does useInfiniteQuery help?</summary><p>It manages pages, cursors, fetching state and caching, with fetchNextPage and hasNextPage.</p></details><details><summary>What about bidirectional feeds (chat)?</summary><p>Use sentinels at both ends and preserve scroll position when prepending older messages.</p></details><details><summary>Can the observer root be a container?</summary><p>Yes, pass root: containerRef.current for scrollable panels instead of the window.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What triggers loading in this design?</summary><h4>Answer</h4><p>The sentinel entering the (extended) viewport, reported by IntersectionObserver.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why use cursor pagination?</summary><h4>Answer</h4><p>It stays stable when items are added, avoiding duplicates and gaps.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does rootMargin do here?</summary><h4>Answer</h4><p>Starts loading before the sentinel is actually visible.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you prevent duplicate requests?</summary><h4>Answer</h4><p>An in-flight guard (ref) checked before fetching.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should happen when nextCursor is null?</summary><h4>Answer</h4><p>Set hasMore false, stop observing and show an end message.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which ARIA pattern fits feeds?</summary><h4>Answer</h4><p>role=&quot;feed&quot; with role=&quot;article&quot; items and aria-busy.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Sentinel + IntersectionObserver with rootMargin.</li><li>In-flight guard; cursor pagination; dedupe by id.</li><li>Loading, error/retry, end states and Load more.</li><li>Feed pattern, announcements, virtualisation and scroll restoration.</li><li>Disconnect observers on cleanup.</li><li>Consider Load more instead of auto-loading.</li></ul><p><b>The one rule to remember:</b> Watch the edge, load once, never repeat, always tell the user.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/virtualisation.html">How do you render a list of 10,000 rows?</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/virtualized-list-dynamic-heights.html">Virtualized List with Dynamic Row Heights</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/pagination-ellipsis.html">Pagination with Ellipsis</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/infinite-scroll-feed">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/toast-notification-system.html"><small>Previous</small>Toast Notification System (queue, pause-on-hover, live regions)</a><a class="next" href="../machine/virtualized-list-dynamic-heights.html"><small>Next</small>Virtualized List with Dynamic Row Heights</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

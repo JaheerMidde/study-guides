@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Rendering in the App Router: static, dynamic and streaming, and what decides which · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/app-router-rendering">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/next">Next.js</a></li><li aria-current="page">app-router-rendering</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">app-router-rendering</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/nextjs">nextjs</a><a class="tag chip concept-chip" href="../../index.html#/tag/app-router">app router</a><a class="tag chip concept-chip" href="../../index.html#/tag/rendering">rendering</a><a class="tag chip concept-chip" href="../../index.html#/tag/streaming">streaming</a><a class="tag chip concept-chip" href="../../index.html#/tag/suspense">suspense</a><a class="tag chip concept-chip" href="../../index.html#/tag/partial-prerendering">partial prerendering</a></p>
+  <h1>Rendering in the App Router: static, dynamic and streaming, and what decides which</h1>
+  <p class="lede">You will be able to explain how the App Router decides whether a route is rendered once ahead of time (static) or on every request (dynamic), which lines of code tip it one way or the other, and how streaming with <code>loading.js</code> and Suspense sends a page in pieces so users see content sooner.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How does Next.js decide whether a route is static or dynamic?</li><li>Name code that makes a route dynamic.</li><li>What does streaming mean, and how do <code>loading.js</code> and Suspense enable it?</li><li>How can one page have a static shell and dynamic parts?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to know you can predict and control rendering, not just describe it. Name the things that make a route dynamic, explain why that matters for speed and cost, and show how streaming and a static shell with dynamic parts give you the best of both.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Static rendering</dt><dd>The route is rendered ahead of time (at build or after revalidation) and the same HTML is served to everyone from a cache.</dd></div><div><dt>Dynamic rendering</dt><dd>The route is rendered on the server for each request, because it needs request-specific information.</dd></div><div><dt>Dynamic APIs</dt><dd>Functions that read the incoming request: <code>cookies()</code>, <code>headers()</code>, <code>draftMode()</code>, the <code>searchParams</code> prop and <code>connection()</code>. Using them makes rendering dynamic.</dd></div><div><dt>Uncached data</dt><dd>Data loaded without caching, such as <code>fetch(url, { cache: 'no-store' })</code>. It must be fetched per request.</dd></div><div><dt>Route segment config</dt><dd>Exports in a page or layout, such as <code>export const dynamic = 'force-dynamic'</code> or <code>export const revalidate = 60</code>, that override the automatic choice.</dd></div><div><dt>Streaming</dt><dd>Sending HTML in pieces: the server sends what is ready first and the rest as it finishes, in the same response.</dd></div><div><dt>loading.js</dt><dd>A file that wraps a route in a Suspense boundary with an instant loading UI.</dd></div><div><dt>Suspense boundary</dt><dd><code>&lt;Suspense fallback={...}&gt;</code> around a slow component, so the rest of the page does not wait for it.</dd></div><div><dt>Static shell</dt><dd>The parts of a page that are the same for everyone (header, layout, product text), which can be prerendered and sent instantly.</dd></div><div><dt>Partial Prerendering (PPR)</dt><dd>Serving a prerendered static shell immediately and streaming dynamic holes into it. In Next.js 16 this comes with the Cache Components model.</dd></div><div><dt>Cache Components</dt><dd>A Next.js 16 option (<code>cacheComponents: true</code>) where data is dynamic by default and you mark cacheable parts with <code>'use cache'</code>; dynamic parts go inside Suspense.</dd></div><div><dt>next build output</dt><dd>The summary after building that marks each route as static or dynamic, the fastest way to check what Next.js decided.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A printed newspaper with a live scoreboard</h4><p>Most of the paper is printed once in the morning (static). One box shows live football scores, updated whenever you look (dynamic). Streaming is the delivery person handing you the paper straight away and then sliding in the scoreboard page as soon as the match data arrives.</p>
+    <ul><li><b>Static route</b> The printed pages: made once, handed to everyone.</li><li><b>Dynamic API like cookies()</b> Writing your name on the front page, so it must be printed just for you.</li><li><b>Streaming with Suspense</b> Getting the paper now and the scoreboard page a moment later.</li><li><b>Partial Prerendering</b> A printed paper with a gap where the live scoreboard is slotted in.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> By default, Next.js tries to render each route statically<small>static by default</small></div><div><b>2</b> Dynamic APIs (cookies, headers, searchParams, connection) or uncached data make it dynamic<small>dynamic APIs</small></div><div><b>3</b> Route segment config can force static or dynamic<small>uncached data</small></div><div><b>4</b> Suspense boundaries and loading.js stream slow parts after the fast parts<small>streaming</small></div><div><b>5</b> With Cache Components, a static shell is served instantly and dynamic parts stream into it<small>static shell + holes</small></div></div>
+    <figcaption>Routes are static unless they read the request (cookies, headers, searchParams, connection) or use uncached data, which makes them dynamic. Streaming with loading.js and Suspense sends fast parts first. Newer Next.js combines both: a prerendered static shell with dynamic parts streamed in.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>In the App Router you do not usually say 'make this page SSR'. Next.js looks at what your route does. If it only uses data that can be cached and never looks at the incoming request, the route can be rendered once and the same HTML served to everyone. That is static rendering, and it is the fastest and cheapest option. As soon as your code reads something request-specific, such as <code>cookies()</code>, <code>headers()</code>, the <code>searchParams</code> prop, or data fetched with <code>cache: 'no-store'</code>, Next.js cannot reuse one HTML for everyone, so the route becomes dynamic and is rendered on every request.</p><p>You can see the result in <code>next build</code>, which lists each route as static or dynamic. You can also override the automatic choice with route segment config: <code>export const dynamic = 'force-dynamic'</code> to always render per request, or <code>export const revalidate = 60</code> for a static page refreshed every minute. A common surprise: reading <code>cookies()</code> in a shared layout, for example to show the user's name in the header, makes every page under that layout dynamic.</p><p>Dynamic does not have to mean slow. With streaming, the server sends HTML in pieces. <code>loading.js</code> wraps the page in a Suspense boundary, so a loading UI appears instantly, and individual <code>&lt;Suspense&gt;</code> boundaries let fast parts render while slow parts (reviews, recommendations) arrive later in the same response. Next.js 16's Cache Components model goes a step further: it prerenders a static shell for the route, serves it instantly, and streams the dynamic parts, which must sit inside Suspense, into the holes. The page is mostly static and partly personal.</p><h3>Step 1: Check what Next.js decided</h3>
+      <p><b>What:</b> Run <code>next build</code> and read the route list. Static routes are marked as prerendered; dynamic ones as rendered on demand. <b>Why:</b> Do this before optimising anything; your assumptions about which pages are static may be wrong.</p>
+      
+  
+  
+  
+  <h3>Step 2: Find what makes a route dynamic</h3>
+      <p><b>What:</b> Search the route, its layouts and the components they render for <code>cookies()</code>, <code>headers()</code>, <code>draftMode()</code>, <code>searchParams</code>, <code>connection()</code> and <code>cache: 'no-store'</code> fetches. <b>Why:</b> One of these in a shared layout makes everything below it dynamic.</p>
+      
+  
+  
+  
+  <h4>What tips a route to dynamic</h4><div class="scroll" tabindex="0" role="region" aria-label="What tips a route to dynamic"><table>
+  <thead><tr><th scope="col">Code</th><th scope="col">Why it is dynamic</th></tr></thead>
+  <tbody><tr><th scope="row"><code>cookies()</code></th><td>Depends on the visitor's cookies</td></tr><tr><th scope="row"><code>headers()</code></th><td>Depends on request headers</td></tr><tr><th scope="row"><code>searchParams</code> prop</th><td>Depends on the query string</td></tr><tr><th scope="row"><code>connection()</code></th><td>Explicitly waits for a real request</td></tr><tr><th scope="row"><code>fetch(url, { cache: 'no-store' })</code></th><td>Data must be fetched per request</td></tr><tr><th scope="row"><code>export const dynamic = 'force-dynamic'</code></th><td>Forced by configuration</td></tr></tbody></table></div>
+  <p>Anything in a layout affects every page below it.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>A small model of how Next.js classifies a route:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> dynamicApis = [<span class="s">'cookies'</span>, <span class="s">'headers'</span>, <span class="s">'searchParams'</span>, <span class="s">'connection'</span>, <span class="s">'no-store'</span>];
+<span class="k">function</span> <span class="f">classify</span>(usedInRouteAndLayouts) {
+  <span class="k">return</span> usedInRouteAndLayouts.<span class="f">some</span>((x) =&gt; dynamicApis.<span class="f">includes</span>(x)) ? <span class="s">'dynamic'</span> : <span class="s">'static'</span>;
+}
+console.<span class="f">log</span>(<span class="s">'/blog:'</span>, <span class="f">classify</span>([<span class="s">'cached fetch'</span>]));
+console.<span class="f">log</span>(<span class="s">'/account:'</span>, <span class="f">classify</span>([<span class="s">'cookies'</span>]));
+console.<span class="f">log</span>(<span class="s">'/search:'</span>, <span class="f">classify</span>([<span class="s">'searchParams'</span>, <span class="s">'cached fetch'</span>]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">/blog: static
+/account: dynamic
+/search: dynamic</pre><p>Using any request-specific API anywhere in the route or its layouts makes the whole route dynamic.</p></div>
+  <h3>Step 3: Move personal parts down the tree</h3>
+      <p><b>What:</b> Instead of reading cookies in the root layout for a greeting, render a small <code>&lt;UserGreeting /&gt;</code> component that reads them, wrapped in Suspense, or load the name in a Client Component. The rest of the layout stays static. <b>Why:</b> Why: the smaller the dynamic part, the more of the page can be prerendered.</p>
+      
+  
+  
+  
+  <h3>Step 4: Stream slow sections</h3>
+      <p><b>What:</b> Add <code>loading.js</code> for an instant route-level loading state, and wrap slow components (reviews, recommendations) in <code>&lt;Suspense fallback={&lt;Skeleton /&gt;}&gt;</code> so the title and price appear first. <b>Why:</b> Put the LCP element (main image or heading) outside slow boundaries so it is not delayed.</p>
+      
+  
+  
+  
+  <h4>Without and with streaming</h4><div class="scroll" tabindex="0" role="region" aria-label="Without and with streaming"><table>
+  <thead><tr><th scope="col">Section</th><th scope="col">Ready after</th><th scope="col">Visible without streaming</th><th scope="col">Visible with streaming</th></tr></thead>
+  <tbody><tr><th scope="row">Header and title</th><td>50 ms</td><td>1200 ms</td><td>50 ms</td></tr><tr><th scope="row">Price</th><td>200 ms</td><td>1200 ms</td><td>200 ms</td></tr><tr><th scope="row">Reviews</th><td>1200 ms</td><td>1200 ms</td><td>1200 ms (skeleton until then)</td></tr></tbody></table></div>
+  <p>Total time is the same; what changes is how soon users see useful content.</p><h3>Step 5: Use segment config deliberately</h3>
+      <p><b>What:</b> <code>export const revalidate = 300</code> for content that can be a few minutes old; <code>export const dynamic = 'force-dynamic'</code> only when you truly need per-request rendering and cannot use dynamic APIs to signal it. <b>Why:</b> Prefer letting your code's behaviour decide; forcing modes hides the reason from the next developer.</p>
+      
+  
+  
+  
+  <h3>Step 6: Adopt the static shell model where available</h3>
+      <p><b>What:</b> In Next.js 16, enabling Cache Components (<code>cacheComponents: true</code>) gives you prerendered shells with dynamic holes. Mark cacheable functions or components with <code>'use cache'</code>, and wrap request-specific parts in Suspense; the build tells you if uncached data is read outside a boundary. <b>Why:</b> This combines the speed of static pages with personal content, without choosing one mode per route.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Routes that are static wherever possible, dynamic only where they must be, and stream so that users see the important content first.</p><p><b>What it does not:</b> Streaming does not make slow data faster; it stops slow data from delaying everything else.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Guarding static routes in CI</h3><p>Once you're comfortable with the rules, add a CI check on <code>next build</code> output: fail or warn when a route expected to be static becomes dynamic, because that often means a costly accidental regression.</p><h3>Static shell plus dynamic islands as a design approach</h3><p>Design pages as a static shell plus small dynamic islands, and agree with product which parts may appear slightly later; boundary placement is a UX decision.</p><h3>Keeping personalisation out of shared layouts</h3><p>Keep personalisation out of shared layouts. Common culprits are auth checks, A/B test cookies and locale detection added at the root.</p><h3>Predict static or dynamic</h3><ul><li><b>Blog post with cached fetch.</b> Static.</li><li><b>Search results reading searchParams.</b> Dynamic.</li><li><b>Home page whose root layout reads cookies().</b> Dynamic, and so is every other page.</li></ul><h3>Migrating route by route to Cache Components</h3><p>When adopting Cache Components in Next.js 16, migrate route by route: the model changes the default from cached to dynamic, so audit each route's data calls and add 'use cache' where content is shared.</p>
+  <h4>Rendering surprises</h4><div class="scroll" tabindex="0" role="region" aria-label="Rendering surprises"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Every route is dynamic</th><td>cookies() or headers() in the root layout</td><td>Move personal UI into a small Suspense-wrapped component</td></tr><tr><th scope="row">Page waits for the slowest data</th><td>No Suspense boundaries</td><td>loading.js and Suspense around slow parts</td></tr><tr><th scope="row">LCP is late on a streamed page</th><td>Main image inside a slow boundary</td><td>Render the LCP element outside it</td></tr><tr><th scope="row">Content is stale</th><td>Static with no revalidation</td><td>revalidate or on-demand revalidateTag</td></tr><tr><th scope="row">Build error about uncached data outside Suspense</th><td>Cache Components enabled, dynamic data not wrapped</td><td>Wrap in Suspense or mark with 'use cache'</td></tr></tbody></table></div>
+  <p>Find what made a route dynamic before trying to optimise it.</p>
+  
+  <h3>Controls you have</h3><ul><li><b>Automatic.</b> Dynamic APIs and uncached fetches.</li><li><b>Explicit.</b> Route segment config: dynamic, revalidate; 'use cache' with Cache Components.</li></ul>
+  <h3>What to measure</h3><ul><li>next build: static versus dynamic route list.</li><li>TTFB and LCP per route; server renders per minute for dynamic routes.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> routes = { <span class="s">'/'</span>: <span class="s">'static'</span>, <span class="s">'/laptops'</span>: <span class="s">'static'</span>, <span class="s">'/account'</span>: <span class="s">'dynamic'</span>, <span class="s">'/search'</span>: <span class="s">'dynamic'</span> };
+<span class="k">const</span> staticShare = Object.<span class="f">values</span>(routes).<span class="f">filter</span>((r) =&gt; r === <span class="s">'static'</span>).length / Object.<span class="f">keys</span>(routes).length;
+console.<span class="f">log</span>(<span class="s">'static routes:'</span>, staticShare * <span class="n">100</span> + <span class="s">'%'</span>);</code></pre></div><p><b>You should see:</b> <code>static routes: 50%</code>. Tracking this share over time catches accidental dynamic routes.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains static by default, the dynamic APIs and uncached data that switch a route to dynamic, how layouts spread that choice, streaming with loading.js and Suspense, and the static shell with dynamic holes model in newer Next.js.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://nextjs.org/docs/app/getting-started/server-and-client-components" target="_blank" rel="noopener noreferrer">Next.js Docs: Server and Client Components / Rendering</a></li><li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/route-segment-config" target="_blank" rel="noopener noreferrer">Next.js Docs: Route Segment Config</a></li><li><a href="https://nextjs.org/docs/app/getting-started/cache-components" target="_blank" rel="noopener noreferrer">Next.js Docs: Cache Components</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Model how the presence of request-specific APIs decides the rendering:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Static layout with a small dynamic greeting, static product page with streamed reviews</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/layout.js — keep it static: no cookies() here</span>
+<span class="k">import</span> { Suspense } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { UserGreeting } <span class="k">from</span> <span class="s">'./UserGreeting'</span>;
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">RootLayout</span>({ children }) {
+  <span class="k">return</span> (
+    <span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">&quot;en&quot;</span>&gt;
+      <span class="t">&lt;body</span>&gt;
+        <span class="t">&lt;header</span>&gt;
+          My Shop
+          <span class="t">&lt;Suspense</span> <span class="a">fallback</span>={<span class="t">&lt;span</span>&gt;Hello&lt;/span&gt;}&gt;
+            <span class="t">&lt;UserGreeting</span> /&gt;        {<span class="c">/* only this small part is dynamic */</span>}
+          <span class="t">&lt;/Suspense</span>&gt;
+        <span class="t">&lt;/header</span>&gt;
+        {children}
+      <span class="t">&lt;/body</span>&gt;
+    <span class="t">&lt;/html</span>&gt;
+  );
+}
+
+<span class="c">// app/UserGreeting.js — reads the request, so it renders per request</span>
+<span class="k">import</span> { cookies } <span class="k">from</span> <span class="s">'next/headers'</span>;
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">UserGreeting</span>() {
+  <span class="k">const</span> name = (<span class="k">await</span> <span class="f">cookies</span>()).<span class="k">get</span>(<span class="s">'name'</span>)?.value ?? <span class="s">'there'</span>;
+  <span class="k">return</span> &lt;span&gt;Hello, {name}<span class="t">&lt;/span</span>&gt;;
+}
+
+<span class="c">// app/laptops/[id]/page.js — static product, streamed reviews</span>
+<span class="k">import</span> { Suspense } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">export</span> <span class="k">const</span> revalidate = <span class="n">300</span>;   <span class="c">// static, refreshed at most every 5 minutes</span>
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">Laptop</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="k">const</span> laptop = <span class="k">await</span> <span class="f">getLaptop</span>(id);          <span class="c">// cached data</span>
+  <span class="k">return</span> (
+    <span class="t">&lt;main</span>&gt;
+      <span class="t">&lt;h1</span>&gt;{laptop.name}<span class="t">&lt;/h1</span>&gt;                       {<span class="c">/* LCP: outside slow boundary */</span>}
+      <span class="t">&lt;Suspense</span> <span class="a">fallback</span>={<span class="t">&lt;p</span>&gt;Loading reviews…<span class="t">&lt;/p</span>&gt;}&gt;
+        <span class="t">&lt;Reviews</span> <span class="a">id</span>={id} <span class="s">/&gt;                        {/</span>* streams <span class="k">in</span> later */}
+      <span class="t">&lt;/Suspense</span>&gt;
+    <span class="t">&lt;/main</span>&gt;
+  );
+}
+
+<span class="c">// app/laptops/[id]/loading.js — instant UI during navigation</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">function</span> <span class="f">Loading</span>() {
+  <span class="k">return</span> &lt;p&gt;Loading laptop…<span class="t">&lt;/p</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>The root layout does not read cookies, so it does not force every page to be dynamic.</p><p><code>UserGreeting</code> reads <code>cookies()</code> and sits inside Suspense, so only that small piece depends on the request; with Partial Prerendering the rest of the layout can be part of the static shell.</p><p>The laptop page uses cached data and <code>revalidate = 300</code>, so it is static and refreshed at most every 5 minutes.</p><p>The heading is outside the reviews boundary, so the main content appears first and reviews stream in afterwards.</p><p><code>loading.js</code> gives an instant loading state when navigating to a laptop.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Static or dynamic?</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> dynamicApis = [<span class="s">'cookies'</span>, <span class="s">'headers'</span>, <span class="s">'searchParams'</span>, <span class="s">'connection'</span>, <span class="s">'no-store'</span>];
+<span class="c">// A route is dynamic if it, or any layout above it, uses one of these</span>
+<span class="k">function</span> <span class="f">classify</span>(usedInRouteAndLayouts) {
+  <span class="k">return</span> usedInRouteAndLayouts.<span class="f">some</span>((x) =&gt; dynamicApis.<span class="f">includes</span>(x)) ? <span class="s">'dynamic'</span> : <span class="s">'static'</span>;
+}
+console.<span class="f">log</span>(<span class="s">'/blog:'</span>, <span class="f">classify</span>([<span class="s">'cached fetch'</span>]));
+console.<span class="f">log</span>(<span class="s">'/account:'</span>, <span class="f">classify</span>([<span class="s">'cookies'</span>]));
+console.<span class="f">log</span>(<span class="s">'/search:'</span>, <span class="f">classify</span>([<span class="s">'searchParams'</span>, <span class="s">'cached fetch'</span>]));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>/blog: static
+/account: dynamic
+/search: dynamic</samp></pre>
+    <div class="notes"><p>Remember to include layouts: a cookies() call at the root counts for every route.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">3 of 3: The layout mistake</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/layout.js</span>
+<span class="k">import</span> { cookies } <span class="k">from</span> <span class="s">'next/headers'</span>;
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">RootLayout</span>({ children }) {
+  <span class="k">const</span> name = (<span class="k">await</span> <span class="f">cookies</span>()).<span class="k">get</span>(<span class="s">'name'</span>)?.value; <span class="c">// makes EVERY route dynamic</span>
+  <span class="k">return</span> &lt;html&gt;<span class="t">&lt;body</span>&gt;<span class="t">&lt;header</span>&gt;Hello {name}<span class="t">&lt;/header</span>&gt;{children}<span class="t">&lt;/body</span>&gt;<span class="t">&lt;/html</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Move the greeting into its own component wrapped in Suspense, as in the main example.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/app-router-rendering">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why did the whole site go dynamic?</h4><p><b>Task:</b> After adding a personalised greeting to the header, <code>next build</code> shows every route as dynamic. What happened and how do you fix it?</p>
+      <details><summary>Show a hint</summary><p>Where is the greeting?</p></details><details><summary>Show the answer</summary><p>The greeting reads cookies() in the root layout, which makes everything dynamic. Move it into a small component inside Suspense (or load it client-side).</p></details></div><div class="exercise"><h4>Exercise 2: Speed up a dynamic page</h4><p><b>Task:</b> A dynamic product page waits 1.5 s for recommendations before showing anything. What do you change?</p>
+      <details><summary>Show a hint</summary><p>Streaming.</p></details><details><summary>Show the answer</summary><p>Wrap recommendations in Suspense with a skeleton (and add loading.js), keeping the title, image and price outside the boundary.</p></details></div><div class="exercise"><h4>Exercise 3: Static or dynamic?</h4><p><b>Task:</b> A search page reads <code>searchParams.q</code> and fetches results with a cached fetch. Static or dynamic?</p>
+      <details><summary>Show a hint</summary><p>Does it depend on the request?</p></details><details><summary>Show the answer</summary><p>Dynamic, because searchParams depends on each request's query string.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You choose SSR or SSG per page with a setting.</p><p><b>Reality:</b> Next.js decides from what your code uses; settings are overrides.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Dynamic pages cannot be fast.</p><p><b>Reality:</b> Streaming and a static shell make dynamic pages show content quickly.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Streaming makes slow data faster.</p><p><b>Reality:</b> It stops slow data from blocking the rest of the page.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A cookies() call only affects the component that makes it.</p><p><b>Reality:</b> It makes the whole route dynamic, and in a layout, every route below it (unless isolated in a Suspense boundary under Partial Prerendering).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> loading.js is just a spinner.</p><p><b>Reality:</b> It creates a Suspense boundary that enables instant navigation and streaming for the route.</p></div><h3>Mistakes to avoid</h3><ul><li>Reading cookies or headers in shared layouts.</li><li>Putting the LCP element inside a slow Suspense boundary.</li><li>Forcing dynamic rendering instead of finding the real cause.</li><li>No loading.js on routes with slow data.</li><li>Never checking next build output.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>In the App Router, routes are static by default: if a route and its layouts only use cacheable data, Next.js renders it once and serves the same HTML to everyone. Reading the request with cookies(), headers(), draftMode(), connection() or the searchParams prop, or using uncached data like fetch with no-store, makes the route dynamic, rendered per request. I check the next build output to see what was decided, and watch for request APIs in shared layouts, which make every route below dynamic. Route segment config like revalidate or dynamic can override the choice. To keep dynamic routes fast I stream: loading.js gives an instant boundary, and Suspense around slow sections lets fast parts arrive first, with the LCP element outside slow boundaries. In Next.js 16, Cache Components combine both: a prerendered static shell served instantly with dynamic parts, wrapped in Suspense, streamed into it, and 'use cache' marking shared data.</p><p>Close with: static by default, dynamic only where the request matters, and stream the slow parts.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>What does connection() do?</summary><p>It tells Next.js to wait for a real request before rendering, making that part dynamic without reading cookies or headers.</p></details><details><summary>What does generateStaticParams change?</summary><p>It lists dynamic segment values to prerender at build time.</p></details><details><summary>What does 'use cache' do?</summary><p>With Cache Components, it marks a function or component as cacheable so its result can be part of the static shell.</p></details><details><summary>Does streaming hurt SEO?</summary><p>No; crawlers receive the full streamed HTML in the same response.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Name two things that make an App Router route dynamic.</summary><h4>Answer</h4><p>Any two of: cookies(), headers(), searchParams, connection(), draftMode(), fetch with cache: 'no-store'.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What does loading.js do?</summary><h4>Answer</h4><p>Creates a Suspense boundary with an instant loading UI for the route.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Where can you see whether each route is static or dynamic?</summary><h4>Answer</h4><p>In the next build output.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why can a cookies() call in the root layout be costly?</summary><h4>Answer</h4><p>It makes every route under that layout dynamic.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is a static shell?</summary><h4>Answer</h4><p>The prerendered parts of a page that are the same for everyone, served instantly.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Where should the LCP element be relative to slow Suspense boundaries?</summary><h4>Answer</h4><p>Outside them, so it is not delayed.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Routes are static unless they read the request or use uncached data.</li><li>Request APIs in layouts make every route below dynamic.</li><li>Stream with loading.js and Suspense; keep LCP content outside slow boundaries.</li><li>Newer Next.js serves a static shell and streams dynamic holes.</li><li>Check next build output first.</li><li>Use segment config deliberately, not as a fix for unknown causes.</li></ul><p><b>The one rule to remember:</b> Static shell first, dynamic only where the request matters, stream the slow parts.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../next/rendering-modes.html">CSR, SSR, SSG and ISR: which and when?</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/use-hook-suspense.html">The use() hook, Suspense data fetching and streaming</a> <span class="tag Medium">Medium</span></li><li><a href="../react/gssp-to-app-router.html">Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/next-js">Next.js</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/app-router-rendering">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../next/rendering-modes.html"><small>Previous</small>CSR, SSR, SSG and ISR: which and when?</a><a class="next" href="../next/routing-and-proxy.html"><small>Next</small>Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

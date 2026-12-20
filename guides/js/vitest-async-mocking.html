@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Test async code with Vitest: fake timers, mocked fetch, and module mocks · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/vitest-async-mocking">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">vitest-async-mocking</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">vitest-async-mocking</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/testing">testing</a><a class="tag chip concept-chip" href="../../index.html#/tag/vitest">vitest</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/mocking">mocking</a></p>
+  <h1>Test async code with Vitest: fake timers, mocked fetch, and module mocks</h1>
+  <p class="lede">You will be able to write fast, deterministic async tests in Vitest using <code>vi.useFakeTimers()</code> (including <code>advanceTimersByTimeAsync</code>!), safe <code>fetch</code> mocking (and when MSW wins), clean module mocks (<code>vi.mock</code> hoisting + <code>vi.restoreAllMocks</code>), and zero flaky unhandled-rejection tests.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you test debounce/retry timers cleanly in Vitest without <code>sleep()</code>?</li><li>How do you test rejected promises cleanly with <code>expect(...).rejects</code>?</li><li>Why is <code>vi.mock()</code> hoisted, and how do you avoid leaking mocks between tests?</li><li>When should you mock <code>fetch</code> directly vs use MSW?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers check whether you actually know <b>how async Vitest tests break</b>: forgetting <code>vi.useRealTimers()</code> in <code>afterEach</code>, advancing sync timers when promises are queued (needing <code>advanceTimersByTimeAsync</code>!), <b>not awaiting</b> <code>expect(...).rejects</code>, leaking mocks across tests, and knowing <b>MSW</b> beats hand-stubbing <code>fetch</code> for integration tests.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Vitest</dt><dd>Fast Vite-native test runner sharing your app's Vite config, TS/ESM transform and Jest-like API (<code>vi</code>).</dd></div><div><dt>Fake timers</dt><dd><code>vi.useFakeTimers()</code> replaces <code>setTimeout</code>, <code>setInterval</code> and <code>Date.now</code> with a controllable virtual clock.</dd></div><div><dt><code>advanceTimersByTimeAsync</code></dt><dd>Advances the fake clock <em>and</em> flushes queued Promise microtasks between ticks (essential for async retry/fetch!).</dd></div><div><dt><code>vi.fn()</code></dt><dd>A spy/mock function recording every call's arguments, count and return value.</dd></div><div><dt><code>vi.spyOn(obj, 'method')</code></dt><dd>Wraps an existing method so you can observe or temporarily override it (restored by <code>vi.restoreAllMocks()</code>).</dd></div><div><dt><code>vi.stubGlobal('fetch', fn)</code></dt><dd>Safely replaces global <code>fetch</code> for a test (reverted by <code>vi.unstubAllGlobals()</code>).</dd></div><div><dt><code>vi.mock(path, factory)</code></dt><dd>Replaces an entire imported module — Vitest <b>hoists</b> it to the top of the file before imports!</dd></div><div><dt><code>vi.hoisted()</code></dt><dd>Lets you create variables <em>before</em> hoisted <code>vi.mock()</code> factories run.</dd></div><div><dt>MSW (Mock Service Worker)</dt><dd>Intercepts real HTTP requests at the network layer so <code>fetch</code>, headers, <code>res.ok</code> and parsing all run for real.</dd></div><div><dt><code>restoreMocks</code> / cleanup</dt><dd>Resetting spies, fake timers and global stubs in <code>afterEach</code> so tests never leak state into each other.</dd></div><div><dt><code>expect().rejects</code></dt><dd>Vitest assertion waiting for a promise to reject (must always be <code>await</code>ed!).</dd></div><div><dt>Test isolation</dt><dd>Guaranteeing every test passes identically whether run alone, repeated or in random order.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A movie set with a controllable clock</h4><p>You wouldn't wait 30 real seconds in a test just to watch a retry backoff timer tick.</p>
+    <ul><li><b>Fake timers (<code>vi.useFakeTimers()</code>)</b> is a <b>fast-forward remote</b> jumping straight 300 ms ahead in 0.1 ms of real time.</li><li><b><code>advanceTimersByTimeAsync</code></b> is pressing fast-forward <em>and</em> letting queued promises finish before the next beep.</li><li><b><code>vi.restoreAllMocks()</code> / <code>afterEach</code></b> is resetting every prop back to neutral between takes so Scene 2 doesn't start with Scene 1's broken window.</li><li><b>MSW</b> is setting up a <b>real-looking post office down the street</b> instead of replacing your own envelope-opening code.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Setup fake timers / mocks cleanly<small><code>beforeEach</code></small></div><div><b>2</b> Trigger async code under test<small>act</small></div><div><b>3</b> Advance async clock or resolve mock<small>flush microtasks</small></div><div><b>4</b> <code>await</code> every <code>.rejects</code> / assertion<small>no false greens</small></div><div><b>5</b> Restore timers, stubs &amp; mocks in <code>afterEach</code><small>full isolation</small></div></div>
+    <figcaption>The #1 Vitest async bug: <b><code>expect(fn()).rejects.toThrow()</code> WITHOUT <code>await</code></b> — the test exits green before the assertion even runs!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Testing async JavaScript with real waits makes suites slow and flaky. Vitest lets you replace time (<code>vi.useFakeTimers()</code>), stub globals (<code>vi.stubGlobal('fetch', ...)</code>), or mock modules (<code>vi.mock(...)</code>) so a 5-second retry backoff test runs in <b>2 milliseconds</b> deterministically.</p><p>Three traps hit almost every team: (1) using sync <code>advanceTimersByTime</code> when a retry loop mixes timers <em>and</em> <code>await</code> (fix: <b><code>await vi.advanceTimersByTimeAsync(ms)</code></b>!), (2) forgetting to reset fake timers/globals in <code>afterEach</code>, leaking broken state to unrelated test files, and (3) referencing a local variable inside a hoisted <code>vi.mock()</code> factory without <b><code>vi.hoisted()</code></b>.</p><p>For HTTP calls in integration tests, prefer <b>MSW</b> over stubbing <code>global.fetch</code> directly — MSW intercepts real <code>fetch</code> calls cleanly, catches broken URLs/headers and avoids hand-coding fake <code>Response</code> objects.</p><h3>Step 1: Test timers instantaneously with fake timers</h3>
+      <p><b>What:</b> Call <code>vi.useFakeTimers()</code> in <code>beforeEach</code> and <code>vi.useRealTimers()</code> in <code>afterEach</code>. <b>Why:</b> Prefer <code>await vi.advanceTimersByTimeAsync(ms)</code> whenever timers interact with <code>Promise</code> / <code>async</code> code so microtasks flush between each timer tick!</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>vi.advanceTimersByTime(ms)</b><br><strong>Sync only</strong><small>Misses Promises queued <em>between</em> timer ticks (retries!).</small></div><div><b>await vi.advanceTimersByTimeAsync(ms)</b><br><strong>Async-safe</strong><small>Flushes microtasks cleanly after every timer tick!</small></div></div><figcaption>For retry-with-backoff tests, <code>advanceTimersByTimeAsync</code> is the difference between passing cleanly and mysterious hangs.</figcaption></figure>
+  <h3>Step 2: Test rejected promises with <code>await expect(...).rejects</code></h3>
+      <p><b>What:</b> Always write <code>await expect(load()).rejects.toThrow('HTTP 500')</code> — never drop <code>await</code>! <b>Why:</b> Combine fake timers + <code>.rejects</code> carefully: attach the <code>.rejects</code> assertion <b>before</b> advancing the timer so Node never flags a temporary unhandled rejection!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Order for timer + rejection tests: attach the assertion <b>before</b> advancing the clock!</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// const promise = retryFetch();</span>
+<span class="c">// const check = expect(promise).rejects.toThrow('fail'); // attach FIRST!</span>
+<span class="c">// await vi.advanceTimersByTimeAsync(1000);</span>
+<span class="c">// await check;</span></code></pre>
+  <p>Attaching <code>expect(...).rejects</code> first prevents spurious Node <code>UnhandledPromiseRejection</code> errors during the tick!</p></div>
+  <h3>Step 3: Stub <code>fetch</code> safely (or prefer MSW)</h3>
+      <p><b>What:</b> For tiny unit tests, use <code>vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(...), { status: 200 })))</code> and call <code>vi.unstubAllGlobals()</code> in <code>afterEach</code>. <b>Why:</b> Returning a real <code>new Response(...)</code> tests <code>res.ok</code> and <code>res.json()</code> faithfully — unlike fake <code>{ json: async () =&gt; ... }</code> objects!</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> <code>new Response(body, { status: 404 })</code> tests real <code>res.ok</code> and headers; for multi-endpoint integration tests, MSW scales far better.</p><h3>Step 4: Understand <code>vi.mock()</code> hoisting &amp; <code>vi.hoisted()</code></h3>
+      <p><b>What:</b> Vitest hoists every top-level <code>vi.mock('./mod', () =&gt; ...)</code> <em>above</em> all <code>import</code> lines. Any helper variable referenced inside that factory must be wrapped in <code>vi.hoisted(() =&gt; ...)</code>. <b>Why:</b> Using a plain <code>const mockFn = vi.fn()</code> above <code>vi.mock</code> throws <code>Cannot access 'mockFn' before initialization</code> (TDZ!).</p>
+      
+  
+  
+  
+  <h3>Step 5: Reset cleanly between every test</h3>
+      <p><b>What:</b> Use <code>afterEach(() =&gt; { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); })</code> — or enable <code>restoreMocks: true</code> / <code>unstubGlobals: true</code> in <code>vitest.config.ts</code>. <b>Why:</b> Guarantees zero order-dependent flaky tests.</p>
+      
+  
+  
+  
+  <h4><code>clearAllMocks</code> vs <code>resetAllMocks</code> vs <code>restoreAllMocks</code></h4><div class="scroll" tabindex="0" role="region" aria-label="clearAllMocks vs resetAllMocks vs restoreAllMocks"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">Clears call history?</th><th scope="col">Wipes mock implementation?</th><th scope="col">Restores original <code>spyOn</code>?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>vi.clearAllMocks()</code></th><td>Yes</td><td>No</td><td>No</td></tr><tr><th scope="row"><code>vi.resetAllMocks()</code></th><td>Yes</td><td><b>Yes</b> (returns <code>undefined</code>)</td><td>No</td></tr><tr><th scope="row"><code>vi.restoreAllMocks()</code></th><td>Yes</td><td>Yes (for spies)</td><td><b>Yes</b></td></tr></tbody></table></div>
+  <p>The #1 Vitest surprise: <code>clearAllMocks</code> keeps your <code>mockResolvedValue</code> from test 1, leaking it into test 2!</p><h3>Step 6: Avoid over-mocking your own modules</h3>
+      <p><b>What:</b> Mock external boundaries (HTTP via MSW, clock, randomness, payment SDK) — keep your own helpers, parsers and child components real. <b>Why:</b> Tests that mock everything pass even when the real app is broken.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fake async timers, real <code>Response</code> / MSW stubs, <code>vi.hoisted</code> and automatic <code>afterEach</code> cleanup keep async tests running in milliseconds with zero flake.</p><p><b>What it does not:</b> Fake timers do <b>not</b> simulate real browser layout timing or network jitter — keep critical journeys covered by Playwright E2E tests.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Automate cleanup in <code>vitest.config.ts</code></h3><p>Set global safety defaults inside <b><code>vitest.config.ts</code></b> (<code>restoreMocks: true</code>, <code>clearMocks: true</code>, <code>unstubGlobals: true</code>) so clean isolation happens automatically across hundreds of test files instead of relying on every engineer remembering <code>afterEach</code>.</p><h3>Test failure paths &amp; out-of-order replies</h3><p>Always verify <b>negative paths</b> too: <code>404</code>/<code>500</code> (testing <code>res.ok</code>), timeouts (<code>AbortError</code>), retry exhaustion, and stale responses arriving out of order.</p><h3>Async Vitest checklist</h3><ul><li><b>Always <code>await</code> async assertions.</b> <code>await expect(p).rejects...</code> and <code>await findByRole(...)</code>.</li><li><b>Attach <code>.rejects</code> before advancing timers.</b> Avoids spurious unhandled rejections.</li><li><b>Use real <code>new Response(...)</code> or MSW.</b> Never hand-fake <code>{ ok: true, json: () =&gt; {} }</code> when <code>Response</code> is built in.</li></ul><h3>Per-test overrides vs hoisted <code>vi.mock</code></h3><p>Watch out for <b><code>vi.mock</code> inside <code>it()</code></b> — <code>vi.mock</code> is hoisted to file top and applies to the whole module file; for per-test overrides use <code>vi.mocked(fn).mockResolvedValueOnce(...)</code> or <code>vi.doMock</code> + <code>vi.resetModules()</code>.</p><h3>Scale with MSW for integration tests</h3><p>Prefer <b>MSW</b> for frontend integration suites so <code>fetch</code>, headers, JSON parsing and error statuses execute through the real network pipeline, keeping Playwright E2E free for real-browser journeys.</p>
+  <h4>Most common Vitest async failures</h4><div class="scroll" tabindex="0" role="region" aria-label="Most common Vitest async failures"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Test passes even when promise never throws</th><td>Missing <code>await</code> before <code>expect(fn()).rejects</code></td><td>Add <code>await</code> (enable lint rule)</td></tr><tr><th scope="row">Retry backoff test hangs forever</th><td>Used sync <code>advanceTimersByTime</code> with Promises</td><td>Use <code>await vi.advanceTimersByTimeAsync(ms)</code></td></tr><tr><th scope="row"><code>Cannot access 'mockX' before init</code> in <code>vi.mock</code></th><td><code>vi.mock</code> hoisted above <code>const mockX</code></td><td>Wrap setup in <code>vi.hoisted(() =&gt; ...)</code></td></tr><tr><th scope="row">Spurious <code>UnhandledPromiseRejection</code></th><td>Timer rejected before <code>expect().rejects</code> attached</td><td>Create <code>const p = expect(...).rejects...</code> <em>before</em> advancing clock</td></tr><tr><th scope="row">Test 2 fails only when run after Test 1</th><td>Leaked fake timers or global <code>fetch</code> stub</td><td>Clean up in <code>afterEach</code> + <code>vitest.config.ts</code></td></tr></tbody></table></div>
+  <p>Enabling ESLint <code>@vitest/valid-expect</code> + <code>no-floating-promises</code> catches forgotten <code>await</code>s on <code>.rejects</code> automatically.</p>
+  
+  <h3>Clean <code>vitest.config.ts</code> defaults</h3><ul><li><b>Automate reset.</b> <code>test: { restoreMocks: true, unstubGlobals: true, clearMocks: true }</code> prevents cross-test contamination.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Test stability:</b> run <code>vitest run --shuffle</code> occasionally to prove zero hidden order dependencies.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Real Response works identically in Node 18+ and browsers</span>
+<span class="k">const</span> res404 = <span class="k">new</span> <span class="f">Response</span>(JSON.<span class="f">stringify</span>({ error: <span class="s">'missing'</span> }), { status: <span class="n">404</span> });
+console.<span class="f">log</span>(<span class="s">'ok:'</span>, res404.ok, <span class="s">'| status:'</span>, res404.status);</code></pre></div><p><b>You should see:</b> <code>ok: false | status: 404</code> — tests real <code>fetch</code> status handling with zero brittle fake objects.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers understand Vitest's async mechanics deeply: <code>advanceTimersByTimeAsync</code> vs sync ticks, attaching <code>.rejects</code> before advancing timers, <code>vi.hoisted</code> for <code>vi.mock</code> factories, <code>clear</code> vs <code>reset</code> vs <code>restore</code>, real <code>Response</code>/MSW over fake objects, and running <code>--shuffle</code> to verify isolation.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://vitest.dev/guide/mocking.html" target="_blank" rel="noopener noreferrer">Vitest Docs: Mocking &amp; Fake Timers</a></li><li><a href="https://vitest.dev/api/vi.html" target="_blank" rel="noopener noreferrer">Vitest Docs: <code>vi</code> API (<code>hoisted</code>, <code>stubGlobal</code>)</a></li><li><a href="https://mswjs.io/docs/getting-started" target="_blank" rel="noopener noreferrer">MSW: Official Getting Started</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Keep this template handy for async Vitest suites — then check the ordering trick for timer rejections.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Vitest async test template: hoisted mock, fake timers &amp; Response</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Example Vitest file: search.test.ts</span>
+<span class="k">import</span> { afterEach, beforeEach, describe, expect, it, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+
+<span class="k">const</span> mockFn = vi.<span class="f">hoisted</span>(() =&gt; vi.<span class="f">fn</span>());
+vi.<span class="f">mock</span>(<span class="s">'./analytics'</span>, () =&gt; ({ track: mockFn }));
+
+<span class="f">describe</span>(<span class="s">'async fetch &amp; timer helpers'</span>, () =&gt; {
+  <span class="f">beforeEach</span>(() =&gt; vi.<span class="f">useFakeTimers</span>());
+  <span class="f">afterEach</span>(() =&gt; {
+    vi.<span class="f">useRealTimers</span>();
+    vi.<span class="f">unstubAllGlobals</span>();
+    vi.<span class="f">restoreAllMocks</span>();
+  });
+
+  <span class="f">it</span>(<span class="s">'handles HTTP 404 cleanly with real Response'</span>, <span class="k">async</span> () =&gt; {
+    vi.<span class="f">stubGlobal</span>(<span class="s">'fetch'</span>, vi.<span class="f">fn</span>().<span class="f">mockResolvedValue</span>(
+      <span class="k">new</span> <span class="f">Response</span>(<span class="s">'Not Found'</span>, { status: <span class="n">404</span> })
+    ));
+    <span class="c">// Always await expect(...).rejects!</span>
+    <span class="k">await</span> <span class="f">expect</span>(<span class="f">fetch</span>(<span class="s">'/missing'</span>).<span class="f">then</span>(r =&gt; {
+      <span class="k">if</span> (!r.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'HTTP '</span> + r.status);
+    })).rejects.<span class="f">toThrow</span>(<span class="s">'HTTP 404'</span>);
+  });
+
+  <span class="f">it</span>(<span class="s">'advances fake timers AND flushes promises'</span>, <span class="k">async</span> () =&gt; {
+    <span class="k">const</span> delayed = () =&gt; <span class="k">new</span> <span class="f">Promise</span>(r =&gt; <span class="f">setTimeout</span>(() =&gt; <span class="f">r</span>(<span class="s">'done'</span>), <span class="n">300</span>));
+    <span class="k">const</span> p = <span class="f">delayed</span>();
+    <span class="k">await</span> vi.<span class="f">advanceTimersByTimeAsync</span>(<span class="n">300</span>);
+    <span class="k">await</span> <span class="f">expect</span>(p).resolves.<span class="f">toBe</span>(<span class="s">'done'</span>);
+  });
+});</code></pre></div>
+    
+    <div class="notes"><p><code>vi.hoisted()</code> lets <code>mockFn</code> exist <em>before</em> the hoisted <code>vi.mock('./analytics', ...)</code> factory runs.</p><p><code>afterEach</code> restores real timers, unstubs globals and restores spies so tests stay completely isolated.</p><p>Using a real <code>new Response(..., { status: 404 })</code> validates <code>r.ok === false</code> accurately.</p><p><code>await vi.advanceTimersByTimeAsync(300)</code> advances the clock AND flushes queued Promise microtasks.</p><p>Every <code>.rejects</code> / <code>.resolves</code> assertion is <code>await</code>ed so nothing escapes silently.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: attach .rejects BEFORE advancing fake timers</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Prevent temporary UnhandledPromiseRejection warning:</span>
+<span class="c">// const p = timeoutAfter(500);</span>
+<span class="c">// const assertion = expect(p).rejects.toThrow('Timeout');</span>
+<span class="c">// await vi.advanceTimersByTimeAsync(500);</span>
+<span class="c">// await assertion;</span></code></pre></div>
+    
+    <div class="notes"><p>Starting the <code>expect(p).rejects</code> handler before ticking the clock ensures Node sees a rejection handler immediately.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/vitest-async-mocking">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix the hoisted <code>vi.mock</code> TDZ error</h4><p><b>Task:</b> Why does <code>const track = vi.fn(); vi.mock('./a', () =&gt; ({ track }));</code> throw <code>ReferenceError</code>?</p>
+      <details><summary>Show a hint</summary><p>Where does Vitest move <code>vi.mock</code>?</p></details><details><summary>Show the answer</summary><p><code>vi.mock</code> is hoisted to the top <em>above</em> <code>const track</code>. Fix with <code>const track = vi.hoisted(() =&gt; vi.fn());</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Spot the false-green test</h4><p><b>Task:</b> <code>it('fails', () =&gt; { expect(Promise.reject(new Error('x'))).rejects.toThrow('x'); });</code> — what is missing?</p>
+      <details><summary>Show a hint</summary><p>Make the test async and wait.</p></details><details><summary>Show the answer</summary><p><code>async</code> + <code>await</code> (or <code>return</code>) before <code>expect(...).rejects.toThrow(...)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Pick <code>clearAllMocks</code> vs <code>restoreAllMocks</code></h4><p><b>Task:</b> Which resets <code>vi.spyOn(Date, 'now').mockReturnValue(0)</code> back to the real <code>Date.now</code>?</p>
+      <details><summary>Show a hint</summary><p><code>clear</code> only clears call history.</p></details><details><summary>Show the answer</summary><p><code>vi.restoreAllMocks()</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>vi.advanceTimersByTime(ms)</code> flushes awaited Promises too.</p><p><b>Reality:</b> Only <code>await vi.advanceTimersByTimeAsync(ms)</code> flushes Promise microtasks between timer ticks.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>vi.clearAllMocks()</code> resets <code>mockResolvedValue</code>.</p><p><b>Reality:</b> It only clears call counts/args; use <code>resetAllMocks</code> / <code>restoreAllMocks</code> (or <code>mockResolvedValueOnce</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>vi.mock</code> runs where it appears in the file.</p><p><b>Reality:</b> Top-level <code>vi.mock()</code> is hoisted <em>above</em> all imports.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Fake <code>{ json: async () =&gt; ... }</code> is as good as <code>new Response(...)</code>.</p><p><b>Reality:</b> Real <code>Response</code> checks <code>status</code>, <code>ok</code>, headers and body consumption accurately.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>expect(p).rejects.toThrow()</code> works without <code>await</code>.</p><p><b>Reality:</b> Without <code>await</code> or <code>return</code>, Vitest finishes the test before checking the rejection!</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>vi.useRealTimers()</code> in <code>afterEach</code>.</li><li>Forgetting <code>await</code> on <code>expect(...).rejects</code>.</li><li>Using <code>advanceTimersByTime</code> instead of <code>advanceTimersByTimeAsync</code> on async retries.</li><li>Leaking stubbed <code>global.fetch</code> across unrelated tests.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>To test async code deterministically in Vitest, I replace real waits with vi.useFakeTimers and advance using await vi.advanceTimersByTimeAsync so Promise microtasks flush between ticks — always attaching expect(p).rejects before ticking so no spurious unhandled rejections fire, and always awaiting every rejects assertion. For HTTP I prefer MSW in integration tests or vi.stubGlobal with a real Response in small unit tests. And because Vitest hoists vi.mock above imports, I declare factory variables with vi.hoisted and enforce automatic restoreMocks, unstubGlobals and useRealTimers in afterEach or vitest.config.ts.</p><p>I also distinguish clearAllMocks — which wipes only call history — from resetAllMocks and restoreAllMocks, and periodically run vitest --shuffle to verify no hidden test-order dependencies slipped in.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>clearAllMocks</code>, <code>resetAllMocks</code> and <code>restoreAllMocks</code>?</summary><p><code>clear</code> wipes call history only; <code>reset</code> also clears mock implementations; <code>restore</code> additionally restores original <code>spyOn</code> implementations.</p></details><details><summary>Why do you need <code>vi.hoisted()</code>?</summary><p>Vitest hoists <code>vi.mock()</code> above imports, so normal <code>const</code> declarations sit in the TDZ when the factory runs.</p></details><details><summary>Why use <code>advanceTimersByTimeAsync</code> instead of <code>advanceTimersByTime</code>?</summary><p>Async code like retries chains Promises across timer ticks; the async variant flushes microtasks cleanly between ticks.</p></details><details><summary>Why use MSW over stubbing <code>global.fetch</code> in integration tests?</summary><p>MSW intercepts at the network layer so real <code>fetch</code>, headers, status codes and parsing run end to end.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What must you put before <code>expect(fn()).rejects.toThrow()</code>?</summary><h4>Answer</h4><p><code>await</code> (or <code>return</code>).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which fake-timer method flushes Promises between ticks?</summary><h4>Answer</h4><p><code>await vi.advanceTimersByTimeAsync(ms)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which helper declares variables accessible inside hoisted <code>vi.mock</code> factories?</summary><h4>Answer</h4><p><code>vi.hoisted()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which method restores a <code>vi.spyOn</code> back to the real function?</summary><h4>Answer</h4><p><code>vi.restoreAllMocks()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> When testing a timer that rejects, should you attach <code>expect().rejects</code> before or after advancing the clock?</summary><h4>Answer</h4><p><b>Before</b>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What Vitest CLI flag helps catch tests leaking state into later tests?</summary><h4>Answer</h4><p><code>--sequence.shuffle</code> (or <code>--shuffle</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>vi.useFakeTimers()</code> + <code>await vi.advanceTimersByTimeAsync(ms)</code> for async timers.</li><li>Always <code>await expect(p).rejects...</code> — attach before advancing rejecting timers.</li><li>Use <code>vi.hoisted()</code> for variables read inside hoisted <code>vi.mock()</code> factories.</li><li>Always clean up (<code>restoreMocks</code>, <code>unstubGlobals</code>, <code>useRealTimers</code>) per test.</li><li>Prefer MSW (or real <code>new Response(...)</code>) over hand-faked fetch objects.</li><li><code>clear</code> keeps mock behaviour; <code>reset</code> wipes it; <code>restore</code> puts originals back.</li></ul><p><b>The one rule to remember:</b> Mock only external boundaries, await every async assertion, flush timers asynchronously, and reset everything after every test.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/testing-basics.html">Testing basics: unit, integration and end-to-end tests</a> <span class="tag Easy">Easy</span></li><li><a href="../js/promise-combinators.html">Promise.all, allSettled, race and any: pick the right one, then implement promiseAll</a> <span class="tag Medium">Medium</span></li><li><a href="../js/debounce-throttle-full.html">Implement debounce and throttle, with cancel, flush and leading/trailing options</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/testing-and-quality">Testing and quality</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/vitest-async-mocking">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/find-memory-leak.html"><small>Previous</small>Find and fix a memory leak: listeners, detached DOM nodes and caches</a><a class="next" href="../js/execution-context-tdz.html"><small>Next</small>Execution contexts, this, the TDZ and Annex B hoisting: why a script-to-module migration broke</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

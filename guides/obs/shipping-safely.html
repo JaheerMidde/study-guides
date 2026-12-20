@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/shipping-safely">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/obs">Observability &amp; Tooling</a></li><li aria-current="page">shipping-safely</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">shipping-safely</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/deployment">deployment</a><a class="tag chip concept-chip" href="../../index.html#/tag/feature-flags">feature flags</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a><a class="tag chip concept-chip" href="../../index.html#/tag/slo">slo</a></p>
+  <h1>Shipping safely: feature flags, staged rollouts, frontend SLOs, deploy skew and fast rollback</h1>
+  <p class="lede">You will be able to describe how to release often without fear: separate deployment from release, show a change to a few people first, define when it is bad enough to stop, handle old tabs, and go back in minutes.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you release a risky change?</li><li>What is the difference between deploying and releasing?</li><li>What happens to users who have an old tab open when you deploy?</li><li>When do you roll back, and who decides?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want a process with numbers, not 'we test well'. Deploy skew is the topic where frontend experience shows: old pages in open tabs meet new files and new APIs.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Deploy</dt><dd>Putting new code on the servers.</dd></div><div><dt>Release</dt><dd>Letting users see the new behaviour.</dd></div><div><dt>Feature flag</dt><dd>A switch in the code that turns a feature on or off without a deployment.</dd></div><div><dt>Staged rollout</dt><dd>Giving a change to more and more people: 1%, 10%, 50%, 100%.</dd></div><div><dt>Canary</dt><dd>The first small group that gets the new version.</dd></div><div><dt>Kill switch</dt><dd>A flag for turning something off at once in an emergency.</dd></div><div><dt>SLI</dt><dd>Service level indicator: a number that describes quality, such as the share of successful payments.</dd></div><div><dt>SLO</dt><dd>Service level objective: the target for it, such as 99.5% in 28 days.</dd></div><div><dt>Error budget</dt><dd>How much failure the target allows. With 99.5%, it is 0.5%.</dd></div><div><dt>Deploy skew</dt><dd>Old and new versions running at the same time, for example old tabs with a new API.</dd></div><div><dt>Rollback</dt><dd>Going back to the last good version.</dd></div><div><dt>Backward compatible</dt><dd>New code still works with old users of it.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Opening a new bridge</h4><p>The new bridge is finished, but the barrier stays down. First a few cars may cross while engineers watch the sensors. Then more. If a number is bad, the barrier goes down, and traffic takes the old bridge, which is still there. Nobody tears down the old bridge on opening day.</p>
+    <ul><li><b>The finished bridge, still closed</b> Deployed, but not released.</li><li><b>The barrier</b> The feature flag.</li><li><b>A few cars first</b> Staged rollout.</li><li><b>Sensors with limits</b> SLOs and alerts.</li><li><b>The old bridge is still there</b> Fast rollback.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Deploy the code with the flag off<small>deploy dark</small></div><div><b>2</b> Turn it on for the team, then for 1%<small>1%</small></div><div><b>3</b> Compare errors, speed and success with everyone else<small>compare</small></div><div><b>4</b> Good: more people. Bad: turn it off<small>grow or stop</small></div><div><b>5</b> At 100%, remove the flag and the old code<small>clean up</small></div></div>
+    <figcaption>The decision in step 4 is made before you start. If you choose the limits while something is burning, you will choose badly.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Deploying and releasing are two different things. Deploying puts the code on the servers. Releasing lets people see it. With a feature flag you can deploy a half-finished feature safely, because it is off. Then you release it without a deployment, and stop it with one click. This makes small, frequent deployments possible, and small changes are much easier to understand when something breaks.</p><p>A staged rollout limits the damage. You start with your own team, then 1%, then 10%. A person must always stay in the same group, so calculate the group from the user's id and don't roll a dice on each visit. Compare the group with the others: errors, speed, and above all the success of the action you changed. To decide calmly, define targets in advance. An SLO such as '99.5% of payment attempts succeed over 28 days' gives you an error budget. While there is budget left, you release quickly. When it is used up, you work on stability first.</p><p>Frontend releases have a special problem. When you deploy, people still have the old page open, sometimes for days. That old page asks for files that may be gone, and talks to an API that may have changed. This is called deploy skew. The answers are simple, but you have to plan them: keep old files available for a while, change APIs only in ways that old clients understand, and let the page notice a new version and reload at a good moment. Rollback should be boring: the last build is still there, and you switch back to it in minutes. Practise it, because an untested rollback is only a hope.</p><h3>Step 1: Make changes small</h3>
+      <p><b>What:</b> Several small deployments a day, unfinished work behind flags. <b>Why:</b> When something breaks, the list of suspects is short.</p>
+      
+  
+  
+  
+  <h3>Step 2: Write down the limits</h3>
+      <p><b>What:</b> What do we watch, what is normal, when do we stop, and who decides? <b>Why:</b> During an incident nobody wants to discuss.</p>
+      
+  
+  
+  
+  <h3>Step 3: Roll out in stages</h3>
+      <p><b>What:</b> Team → 1% → 10% → 50% → 100%, with enough time and traffic in each stage. <b>Why:</b> A mistake reaches a few people, not everyone.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>A person must stay in the same group, and the group must only grow:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">bucket</span>(userId, flag) {                    <span class="c">// always the same number from 0 to 99</span>
+  <span class="k">let</span> h = <span class="n">2166136261</span>;
+  <span class="k">for</span> (<span class="k">const</span> c <span class="k">of</span> flag + <span class="s">':'</span> + userId) h = Math.<span class="f">imul</span>(h ^ c.<span class="f">charCodeAt</span>(<span class="n">0</span>), <span class="n">16777619</span>) &gt;&gt;&gt; <span class="n">0</span>;
+  <span class="k">return</span> h % <span class="n">100</span>;
+}
+<span class="k">const</span> isOn = (userId, flag, percent) =&gt; <span class="f">bucket</span>(userId, flag) &lt; percent;
+<span class="k">const</span> users = Array.<span class="k">from</span>({ length: <span class="n">10000</span> }, (_, i) =&gt; <span class="s">'user'</span> + i);
+<span class="k">const</span> ten = users.<span class="f">filter</span>((u) =&gt; <span class="f">isOn</span>(u, <span class="s">'new-checkout'</span>, <span class="n">10</span>));
+<span class="k">const</span> fifty = <span class="k">new</span> <span class="f">Set</span>(users.<span class="f">filter</span>((u) =&gt; <span class="f">isOn</span>(u, <span class="s">'new-checkout'</span>, <span class="n">50</span>)));
+console.<span class="f">log</span>(<span class="s">'about 10%:'</span>, Math.<span class="f">abs</span>(ten.length / <span class="n">100</span> - <span class="n">10</span>) &lt; <span class="n">2</span>);
+console.<span class="f">log</span>(<span class="s">'everyone from the 10% is also in the 50%:'</span>, ten.<span class="f">every</span>((u) =&gt; fifty.<span class="f">has</span>(u)));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">about 10%: true
+everyone from the 10% is also in the 50%: true</pre><p>No list of users is stored. The flag's name is part of the calculation, so it is not always the same people who get new things first.</p></div>
+  <h3>Step 4: Compare groups</h3>
+      <p><b>What:</b> Error rate, success rate and p75 of new and old at the same time. <b>Why:</b> The time of day or a campaign changes both groups, so the comparison stays fair.</p>
+      
+  
+  
+  
+  <h3>Step 5: Plan for old tabs</h3>
+      <p><b>What:</b> Keep old files, compatible APIs, a version check and one safe reload. <b>Why:</b> Every deployment has users on the old version.</p>
+      
+  
+  
+  
+  <h4>Deploy skew: what can break</h4><div class="scroll" tabindex="0" role="region" aria-label="Deploy skew: what can break"><table>
+  <thead><tr><th scope="col">Old tab meets…</th><th scope="col">Result</th><th scope="col">Protection</th></tr></thead>
+  <tbody><tr><th scope="row">Deleted files</th><td><code>ChunkLoadError</code> on the next page change</td><td>Keep files for days, reload once</td></tr><tr><th scope="row">A changed API</th><td>Wrong data or an error on saving</td><td>Only add fields, or use versions</td></tr><tr><th scope="row">A new data format in storage</th><td>The old code can't read it</td><td>A version number in the data</td></tr><tr><th scope="row">A new version in a second tab</th><td>Two versions write to the same storage</td><td>Formats that both understand</td></tr><tr><th scope="row">Server Actions from another build</th><td>Action not found</td><td>Skew protection of the platform, or a reload</td></tr></tbody></table></div>
+  <p>Some platforms offer skew protection: requests from an old page go to the matching old deployment.</p><h3>Step 6: Be able to go back, and clean up</h3>
+      <p><b>What:</b> Flag off first, then the last build. Remove flags when they are finished. <b>Why:</b> Old flags are hidden paths through your code.</p>
+      
+  
+  
+  
+  <h4>Ways to stop a bad change</h4><div class="scroll" tabindex="0" role="region" aria-label="Ways to stop a bad change"><table>
+  <thead><tr><th scope="col">Way</th><th scope="col">How fast</th><th scope="col">Good when</th></tr></thead>
+  <tbody><tr><th scope="row">Turn the flag off</th><td>Seconds to a minute</td><td>The change is behind a flag</td></tr><tr><th scope="row">Switch to the last build</th><td>A few minutes</td><td>The whole deployment is bad</td></tr><tr><th scope="row">Revert and deploy again</th><td>As long as your pipeline</td><td>There is no stored build, or only one change is bad</td></tr><tr><th scope="row">Fix forward</th><td>Unknown</td><td>Going back is impossible, for example after a data change</td></tr></tbody></table></div>
+  <p>Stop the damage first, and look for the cause afterwards.</p><div class="card"><p><b>What this gives you:</b> Frequent releases with little risk, and calm decisions when something fails.</p><p><b>What it does not:</b> Flags do not replace tests. And some things cannot be rolled back, such as deleted data or emails that have been sent. Those need a plan of their own.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Automatic decisions</h3><p>Once you're comfortable with rollouts, let the system decide: if the new group is clearly worse, it goes back by itself and informs the team.</p><h3>Error budgets as an agreement</h3><p>Use the error budget as an agreement between product and engineering. It replaces the argument 'features or stability?' with a number.</p><h3>Flags with an end date</h3><p>Set an end date for each flag, and let CI complain when it has passed. Fifty old flags mean countless untested combinations.</p><h3>Write a release plan on one page</h3><ul><li><b>Watch.</b> Completed payments, errors in the checkout, p75 of INP.</li><li><b>Stop if.</b> Success is 1 point lower than in the old group for 15 minutes.</li><li><b>Back.</b> Turn off <code>new-checkout</code>. Everyone on call may do it, without asking.</li></ul><h3>Learning after incidents</h3><p>After an incident, write a review without blame: what happened, why was it possible, and what will we change? Follow up on the actions.</p>
+  <h4>What goes wrong in releases</h4><div class="scroll" tabindex="0" role="region" aria-label="What goes wrong in releases"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Users see the new page, then the old one</th><td>The flag is loaded after the first view</td><td>Decide on the server or at the edge</td></tr><tr><th scope="row">People jump between both versions</th><td>A random number on each visit</td><td>Calculate the group from a stable id</td></tr><tr><th scope="row">The rollback makes it worse</th><td>New data that the old code can't read</td><td>First read both formats, then write the new one</td></tr><tr><th scope="row">Errors rise after every deployment</th><td>Old tabs ask for deleted files</td><td>Keep old files, reload once</td></tr><tr><th scope="row">The canary looked good, and 100% failed</th><td>1% had too little traffic, or the wrong people</td><td>Enough time and cases in each stage</td></tr><tr><th scope="row">The flag service is down, and the page is empty</th><td>No default value</td><td>A safe default in the code</td></tr></tbody></table></div>
+  <p>Flags in the browser are visible to everyone. Check permissions on the server.</p>
+  
+  <h3>Good SLOs for a frontend</h3><ul><li><b>Success.</b> 99.5% of started payments finish without a technical error.</li><li><b>Speed.</b> 75% of visits to the product page have an LCP of 2.5 s or less.</li><li><b>Stability.</b> 99.9% of visits have no uncaught error.</li><li><b>Rule.</b> Few, close to what users feel, and measured over about 28 days.</li></ul>
+  <h3>What to measure</h3><ul><li>How often you deploy, and how many deployments cause a problem.</li><li>Time from a problem until it is stopped.</li><li>Remaining error budget.</li><li>Number and age of flags.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> budget = (slo, total, failed) =&gt; { <span class="k">const</span> allowed = Math.<span class="f">round</span>(total * (<span class="n">1</span> - slo)); <span class="k">return</span> { allowed, left: Math.<span class="f">round</span>((<span class="n">1</span> - failed / allowed) * <span class="n">100</span>) + <span class="s">'%'</span> }; };
+console.<span class="f">log</span>(<span class="f">budget</span>(<span class="n">0.995</span>, <span class="n">200000</span>, <span class="n">650</span>));</code></pre></div><p><b>You should see:</b> <code>{ allowed: 1000, left: '35%' }</code>. With 200,000 payments, 1,000 may fail in this period. 650 already have, so be careful with risky releases.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates deploy from release, uses stable groups and limits set in advance, explains deploy skew with concrete protections, rolls back first and analyses later, and cleans up flags.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://martinfowler.com/articles/feature-toggles.html" target="_blank" rel="noopener noreferrer">Martin Fowler: Feature Toggles</a></li><li><a href="https://sre.google/workbook/implementing-slos/" target="_blank" rel="noopener noreferrer">Google SRE Workbook: Implementing SLOs</a></li><li><a href="https://vercel.com/docs/skew-protection" target="_blank" rel="noopener noreferrer">Vercel: Skew Protection</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Change an API without breaking old tabs:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Flags, comparison of groups, and protection for old tabs</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 1. Flags are decided on the server, with a safe default</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">getFlags</span>(user) {
+  <span class="k">const</span> config = <span class="k">await</span> <span class="f">loadFlagConfig</span>().<span class="k">catch</span>(() =&gt; ({}));          <span class="c">// service down: use defaults</span>
+  <span class="k">const</span> on = (name) =&gt; {
+    <span class="k">const</span> flag = config[name];
+    <span class="k">if</span> (!flag || flag.killed) <span class="k">return</span> <span class="n">false</span>;                         <span class="c">// off is the safe state</span>
+    <span class="k">if</span> (flag.team &amp;&amp; user.isStaff) <span class="k">return</span> <span class="n">true</span>;                     <span class="c">// our own team first</span>
+    <span class="k">return</span> <span class="f">bucket</span>(user.id, name) &lt; flag.percent;                    <span class="c">// stable group, see above</span>
+  };
+  <span class="k">return</span> { newCheckout: <span class="f">on</span>(<span class="s">'new-checkout'</span>) };
+}
+
+<span class="c">// 2. Both versions live next to each other until the rollout is finished</span>
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">CheckoutPage</span>() {
+  <span class="k">const</span> flags = <span class="k">await</span> <span class="f">getFlags</span>(<span class="k">await</span> <span class="f">getUser</span>());
+  <span class="k">return</span> flags.newCheckout
+    ? <span class="t">&lt;NewCheckout</span> <span class="a">data-variant</span>=<span class="s">&quot;new&quot;</span> /&gt;
+    : <span class="t">&lt;OldCheckout</span> <span class="a">data-variant</span>=<span class="s">&quot;old&quot;</span> /&gt;;                           <span class="c">// also sent with every metric</span>
+}
+
+<span class="c">// 3. A decision with limits that were set in advance</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">decide</span>({ oldGroup, newGroup }) {
+  <span class="k">const</span> rate = (g) =&gt; g.completed / g.started;
+  <span class="k">if</span> (newGroup.started &lt; <span class="n">1000</span>) <span class="k">return</span> <span class="s">'wait'</span>;                       <span class="c">// not enough data yet</span>
+  <span class="k">if</span> (<span class="f">rate</span>(newGroup) &lt; <span class="f">rate</span>(oldGroup) - <span class="n">0.01</span>) <span class="k">return</span> <span class="s">'roll back'</span>;   <span class="c">// 1 point worse</span>
+  <span class="k">return</span> <span class="s">'continue'</span>;
+}
+
+<span class="c">// 4. Old tabs: notice a new version, and reload at a quiet moment</span>
+<span class="k">let</span> outdated = <span class="n">false</span>;
+<span class="k">async</span> <span class="k">function</span> <span class="f">checkVersion</span>() {
+  <span class="k">const</span> { release } = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/version.json'</span>, { cache: <span class="s">'no-store'</span> }).<span class="f">then</span>((r) =&gt; r.<span class="f">json</span>());
+  outdated = release !== window.__RELEASE__;
+}
+document.<span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, () =&gt; {
+  <span class="k">if</span> (document.visibilityState === <span class="s">'visible'</span>) <span class="f">checkVersion</span>().<span class="k">catch</span>(() =&gt; {});
+});
+<span class="k">export</span> <span class="k">function</span> <span class="f">navigate</span>(url, router) {
+  <span class="k">if</span> (outdated) location.<span class="f">assign</span>(url);                               <span class="c">// a full load gets the new version</span>
+  <span class="k">else</span> router.<span class="f">push</span>(url);
+}</code></pre></div>
+    
+    <div class="notes"><p>Flags are calculated on the server, so nobody sees the page change. If the service fails, everything new is off.</p><p>The old version stays until the end. Each metric also contains the variant, so the groups can be compared.</p><p><code>decide</code> uses limits from the release plan. With too little data the answer is 'wait'.</p><p>The page checks for a new version when the user returns to the tab. It does not reload at once, because the user could lose what they typed.</p><p>At the next page change, an outdated app makes a full load. This is a good moment, and nothing is lost.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Expand, move, then remove</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Goal: 'name' becomes 'firstName' and 'lastName'</span>
+<span class="c">// Step 1: the API sends both, and accepts both</span>
+<span class="k">const</span> send = (u) =&gt; ({ firstName: u.first, lastName: u.last, name: u.first + <span class="s">' '</span> + u.last });
+<span class="k">const</span> receive = (body) =&gt; {
+  <span class="k">if</span> (body.firstName !== <span class="n">undefined</span>) <span class="k">return</span> { first: body.firstName, last: body.lastName };
+  <span class="k">const</span> [first, ...rest] = body.name.<span class="f">split</span>(<span class="s">' '</span>);       <span class="c">// an old tab</span>
+  <span class="k">return</span> { first, last: rest.<span class="f">join</span>(<span class="s">' '</span>) };
+};
+console.<span class="f">log</span>(<span class="f">send</span>({ first: <span class="s">'Ana'</span>, last: <span class="s">'Silva'</span> }).name);
+console.<span class="f">log</span>(<span class="f">receive</span>({ name: <span class="s">'Ana Silva'</span> }).last, <span class="s">'|'</span>, <span class="f">receive</span>({ firstName: <span class="s">'Ana'</span>, lastName: <span class="s">'Silva'</span> }).last);
+<span class="c">// Step 2: new clients use the new fields</span>
+<span class="c">// Step 3: remove 'name' when the logs show that nobody sends it</span></code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>Ana Silva
+Silva | Silva</samp></pre>
+    <div class="notes"><p>Every step can be rolled back alone. Never change both sides in one step.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/shipping-safely">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Choose the way back</h4><p><b>Task:</b> The new search is behind a flag and shows wrong results. The same deployment also contains ten other changes. What do you do?</p>
+      <details><summary>Show a hint</summary><p>What is the smallest step?</p></details><details><summary>Show the answer</summary><p>Turn off the search flag. The other changes stay. Then look for the cause without pressure.</p></details></div><div class="exercise"><h4>Exercise 2: Explain the peak</h4><p><b>Task:</b> After every deployment, errors rise for an hour and then fall by themselves. Why?</p>
+      <details><summary>Show a hint</summary><p>Who has the old page?</p></details><details><summary>Show the answer</summary><p>Old tabs ask for files that no longer exist. Keep old files for some days, and reload once when a chunk is missing.</p></details></div><div class="exercise"><h4>Exercise 3: Is the budget used up?</h4><p><b>Task:</b> The target is 99.9% of 1,000,000 visits without an error. There have been 1,200 visits with errors. What follows?</p>
+      <details><summary>Show a hint</summary><p>How many are allowed?</p></details><details><summary>Show the answer</summary><p>1,000 are allowed, so the budget is exceeded. Stability has priority until the number is better, and risky releases wait.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Fewer deployments are safer.</p><p><b>Reality:</b> They become larger, and large changes are harder to understand and to undo.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> With good tests you don't need a staged rollout.</p><p><b>Reality:</b> Real devices, data and traffic show things that tests do not.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A rollback is an embarrassment.</p><p><b>Reality:</b> It is the fastest way to help users. Find the cause afterwards.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> 100% is a good target.</p><p><b>Reality:</b> It stops all change. Choose a target that users notice, and use the rest to move fast.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Everyone gets the new version after a deployment.</p><p><b>Reality:</b> Open tabs keep the old one, sometimes for days.</p></div><h3>Mistakes to avoid</h3><ul><li>Deciding about limits during the incident.</li><li>Deleting the files of the last version right away.</li><li>Changing the API and the client in one step.</li><li>Never removing flags.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 85 seconds at a calm pace. Use your own words, not these.</p><p>I separate deploying from releasing. Code goes out in small steps behind a flag that's off. Then I turn it on for the team, for one percent, ten, fifty and everyone. The group is calculated from the user's id, so people don't jump between versions, and flags are decided on the server, so nothing flickers. Before I start, I write down what we watch, when we stop and who decides. I compare the new group with the old one at the same time: success rate, errors and p75. Targets come from SLOs, like 99.5 percent of payments succeed in 28 days, and the error budget tells us whether to go fast or work on stability. In the frontend I also plan for deploy skew. Old tabs stay open, so I keep old files for some days, change APIs in compatible steps, reload once when a chunk is missing, and load the new version at the next page change. If something goes wrong, I turn off the flag or switch to the last build first, and look for the cause later. In the end I remove the flag and the old code.</p><p>Use one concrete example, such as a new checkout, and go through all stages with it.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How long does each stage last?</summary><p>Until there is enough traffic to see a difference, often at least some hours and one busy period.</p></details><details><summary>What is the difference between a canary and an A/B test?</summary><p>A canary asks 'is it broken?' An A/B test asks 'is it better?' and needs more time and statistics.</p></details><details><summary>What can't you roll back?</summary><p>Data changes, emails, payments and cached files on devices. Use compatible steps for those.</p></details><details><summary>What about a Service Worker?</summary><p>It can keep old files for a long time. Plan its updates, and keep a way to remove it.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the difference between deploy and release?</summary><h4>Answer</h4><p>Deploy puts code on the servers. Release lets users see the change.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is deploy skew?</summary><h4>Answer</h4><p>Old and new versions work at the same time, for example an old tab with a new API.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why calculate the group from the user's id?</summary><h4>Answer</h4><p>People stay in the same version, and the group only grows.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What is an error budget?</summary><h4>Answer</h4><p>The amount of failure that the target still allows.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What do you do first when a release is bad?</summary><h4>Answer</h4><p>Stop the damage: flag off or last build. Then look for the cause.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you change an API safely?</summary><h4>Answer</h4><p>Add the new form, move the clients, then remove the old one.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Deploy dark, release in stages.</li><li>Limits before the start, groups compared at the same time.</li><li>Old tabs exist: keep files and compatible APIs.</li><li>Go back first, explain later.</li><li>An error budget decides between speed and stability.</li><li>Every flag needs an end date.</li></ul><p><b>The one rule to remember:</b> Open the bridge slowly, watch the sensors, and keep the old one standing.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../obs/frontend-error-monitoring.html">Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/real-user-monitoring.html">Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/frontend-observability.html">What observability means for a frontend: logs, errors, metrics and traces, and why users cannot tell you what broke</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/tooling-git-and-delivery">Tooling, Git and delivery</a><a class="tag" href="../../index.html#/concepts/observability-and-monitoring">Observability and monitoring</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/shipping-safely">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../obs/monorepos.html"><small>Previous</small>Monorepos: workspaces, task graphs, remote caching and keeping boundaries clean</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

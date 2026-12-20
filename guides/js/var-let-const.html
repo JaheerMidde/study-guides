@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>var, let and const: scope, hoisting and the temporal dead zone · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/var-let-const">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">var-let-const</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">var-let-const</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/scope">scope</a><a class="tag chip concept-chip" href="../../index.html#/tag/hoisting">hoisting</a><a class="tag chip concept-chip" href="../../index.html#/tag/tdz">tdz</a></p>
+  <h1>var, let and const: scope, hoisting and the temporal dead zone</h1>
+  <p class="lede">You will be able to explain exactly how <code>var</code>, <code>let</code> and <code>const</code> differ on scope, hoisting, redeclaration and the temporal dead zone (TDZ) — and predict tricky snippet outputs without guessing. The running example is a greeting function and a loop of buttons.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do <code>var</code>, <code>let</code> and <code>const</code> differ in scope and reassignment?</li><li>Are <code>let</code> and <code>const</code> hoisted, and what is the temporal dead zone (TDZ)?</li><li>Why does <code>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i), 0)</code> print <code>3 3 3</code>?</li><li>Does <code>const</code> make an object or array immutable?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is one of the most common JS warm-ups. Hiring teams want more than 'use <code>const</code>'. They check whether you know <b>function vs block scope</b>, understand that <code>let</code>/<code>const</code> <em>are</em> hoisted into the TDZ (not 'not hoisted'), can explain the classic <code>for (var i = 0; ...)</code> bug, and know <code>const</code> prevents reassignment rather than mutation.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Binding</dt><dd>The named link connecting a variable name (like <code>count</code>) to a value or object reference.</dd></div><div><dt>Scope</dt><dd>The region of code where a variable can be seen and used.</dd></div><div><dt>Global scope</dt><dd>Top-level scope visible everywhere (and <code>var</code> there attaches to <code>window</code> in non-module scripts!).</dd></div><div><dt>Function scope</dt><dd>Everything inside a <code>function { ... }</code> body — ignores <code>if</code> and <code>for</code> braces (<code>var</code>).</dd></div><div><dt>Block scope</dt><dd>Everything inside any pair of <code>{ ... }</code> braces — <code>if</code>, <code>for</code>, <code>try</code> or standalone blocks (<code>let</code>, <code>const</code>).</dd></div><div><dt>Hoisting</dt><dd>JavaScript scanning a scope and registering its declarations <em>before</em> running the first line inside it.</dd></div><div><dt>Temporal dead zone (TDZ)</dt><dd>The time from entering a block until a <code>let</code>/<code>const</code> declaration line runs; touching it throws <code>ReferenceError</code>.</dd></div><div><dt>Shadowing</dt><dd>Declaring a variable in an inner scope with the exact same name as one in an outer scope.</dd></div><div><dt>Reassignment</dt><dd>Pointing a variable name at a brand-new value (<code>x = 2</code>).</dd></div><div><dt>Mutation</dt><dd>Changing a property inside an existing object or array (<code>obj.a = 2</code>) without reassigning the variable.</dd></div><div><dt>Redeclaration</dt><dd>Writing <code>var x = 1; var x = 2;</code> in the same scope (allowed for <code>var</code>, SyntaxError for <code>let</code>/<code>const</code>).</dd></div><div><dt>Lexical environment</dt><dd>The hidden internal record JS creates for each scope to store its variable bindings.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Notice boards in different rooms of a school</h4><p>Think of each <code>{ ... }</code> block as a room inside a building.</p>
+    <ul><li><b><code>var</code></b> is pinning a sticky note on the <b>hallway board</b> for the whole floor (function) — an <code>if</code> room cannot hide it.</li><li><b><code>let</code> and <code>const</code></b> keep the note strictly inside the <b>exact room (<code>{ ... }</code>)</b> where you wrote it.</li><li><b>Hoisting</b> is the caretaker writing <em>every</em> student's name on the attendance sheet before class starts.</li><li><b>TDZ</b> is calling a <code>let</code>/<code>const</code> student's name before they sit down at their desk — JS says 'Wait! Not initialised yet' (<code>ReferenceError</code>) instead of guessing <code>undefined</code>.</li><li><b><code>const</code></b> glues the nametag to one locker; you cannot move the tag to another locker, yet you can still swap the books <em>inside</em> it.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Enter function or block<small>scope created</small></div><div><b>2</b> Engine registers all names (hoisting)<small>creation phase</small></div><div><b>3</b> <code>var</code> starts as <code>undefined</code>; <code>let</code>/<code>const</code> sit in TDZ<small>TDZ guard</small></div><div><b>4</b> Code runs line by line until declaration<small>execution phase</small></div><div><b>5</b> Bindings initialise; access succeeds<small>safe read</small></div></div>
+    <figcaption>All three keywords are hoisted — the difference is <b>what happens before their line runs</b>: <code>var</code> returns <code>undefined</code>, while <code>let</code>/<code>const</code> throw a <code>ReferenceError</code>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Before JavaScript runs the first statement inside a function or block, it runs a quick <b>creation pass</b> to register every declared name in that scope. That is hoisting.</p><p><code>var</code> is function-scoped, silently initialised to <code>undefined</code>, allows redeclaration, and leaks out of <code>if</code>/<code>for</code> blocks (even onto <code>window</code> at top level in classic scripts). Those loose rules hid bugs for two decades.</p><p><code>let</code> and <code>const</code> fixed every one of those traps: both are <b>block-scoped</b>, forbid redeclaration in the same scope, stay uninitialised inside the <b>TDZ</b> until their declaration line executes (failing loud with <code>ReferenceError</code>), and give each <code>for</code> loop iteration its own fresh binding.</p><h3>Step 1: Compare scope boundaries</h3>
+      <p><b>What:</b> <code>var</code> escapes <code>if</code>, <code>for</code> and <code>while</code> blocks into the enclosing function. <code>let</code> and <code>const</code> stay locked strictly inside <code>{ ... }</code>. <b>Why:</b> Block scoping keeps temporary helper variables from leaking across a whole function and colliding.</p>
+      
+  
+  
+  
+  <h4><code>var</code> vs <code>let</code> vs <code>const</code> complete comparison</h4><div class="scroll" tabindex="0" role="region" aria-label="var vs let vs const complete comparison"><table>
+  <thead><tr><th scope="col">Property</th><th scope="col"><code>var</code></th><th scope="col"><code>let</code></th><th scope="col"><code>const</code></th></tr></thead>
+  <tbody><tr><th scope="row">Scope</th><td>Function (or global)</td><td>Block <code>{ ... }</code></td><td>Block <code>{ ... }</code></td></tr><tr><th scope="row">Hoisted?</th><td>Yes (init <code>undefined</code>)</td><td>Yes (TDZ until line runs)</td><td>Yes (TDZ until line runs)</td></tr><tr><th scope="row">Redeclare in same scope?</th><td>Yes (dangerous)</td><td>No (<code>SyntaxError</code>)</td><td>No (<code>SyntaxError</code>)</td></tr><tr><th scope="row">Reassign?</th><td>Yes</td><td>Yes</td><td>No (<code>TypeError</code>)</td></tr><tr><th scope="row">Must initialise immediately?</th><td>No</td><td>No</td><td><b>Yes</b> (<code>SyntaxError</code>)</td></tr><tr><th scope="row">Global script creates <code>window.x</code>?</th><td><b>Yes</b></td><td>No</td><td>No</td></tr><tr><th scope="row">Per-iteration loop binding?</th><td>No (shared!)</td><td><b>Yes</b></td><td>Yes (in <code>for..of</code>/<code>for..in</code>)</td></tr></tbody></table></div>
+  <p>In ES modules (<code>type=&quot;module&quot;</code>), even top-level <code>var</code> stays scoped to the module rather than polluting <code>window</code>.</p><h3>Step 2: Compare hoisting behaviour accurately</h3>
+      <p><b>What:</b> Function declarations hoist with their entire body. <code>var</code> hoists and starts as <code>undefined</code>. <code>let</code> and <code>const</code> <b>do hoist</b> too, yet remain uninitialised in the TDZ. <b>Why:</b> How can you <em>prove</em> <code>let</code> is hoisted? If an outer <code>let x = 1</code> exists and an inner block logs <code>x</code> before its own <code>let x = 2</code>, it throws <code>ReferenceError</code> instead of logging <code>1</code>!</p>
+      
+  
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> x = <span class="s">'outer'</span>;
+{
+  <span class="c">// Proof let IS hoisted: inner `x` shadows outer `x` right from `{`!</span>
+  <span class="c">// console.log(x); // ReferenceError: Cannot access 'x' before initialization</span>
+  <span class="k">let</span> x = <span class="s">'inner'</span>;
+  console.<span class="f">log</span>(x);
+}</code></pre></div>
+  <figure class="card diagram"><div class="flow plain"><div><b>function f() {}</b><br><strong>Hoisted + body</strong><small>Callable anywhere in its scope.</small></div><div><b>var a = 1</b><br><strong>Hoisted → undefined</strong><small>Readable early as <code>undefined</code> (silent bug!).</small></div><div><b>let / const b = 1</b><br><strong>Hoisted → TDZ</strong><small>Throws <code>ReferenceError</code> until declaration line runs.</small></div></div><figcaption>Notice all three are registered during the creation pass — <code>let</code>/<code>const</code> just guard against reading too early.</figcaption></figure>
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Run this proof of <code>let</code> hoisting in Node or Console.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> x = <span class="s">'outer'</span>;
+<span class="k">try</span> { { console.<span class="f">log</span>(x); <span class="k">let</span> x = <span class="s">'inner'</span>; } } <span class="k">catch</span> (e) { console.<span class="f">log</span>(e.name + <span class="s">':'</span>, e.message); }</code></pre>
+  <p class="muted">You should see:</p><pre class="result">ReferenceError: Cannot access 'x' before initialization</pre><p>If <code>let x</code> were not hoisted, this would have printed <code>'outer'</code>!</p></div>
+  <h3>Step 3: Watch the temporal dead zone (TDZ)</h3>
+      <p><b>What:</b> The TDZ is measured in <em>time</em> (execution order), not just line position — a function declared <em>above</em> <code>let x = 10</code> can read <code>x</code> safely as long as it is <em>called after</em> <code>let x = 10</code> runs. <b>Why:</b> Calling it <em>before</em> the line throws <code>ReferenceError: Cannot access 'x' before initialization</code>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Fix the classic <code>for</code> loop + <code>setTimeout</code> bug</h3>
+      <p><b>What:</b> With <code>var i</code>, all three timer callbacks share <b>one</b> <code>i</code> that ends at <code>3</code> (<code>3 3 3</code>). Switching <code>var</code> to <code>let</code> creates a fresh <code>i</code> binding per iteration (<code>0 1 2</code>). <b>Why:</b> This single interview snippet separates candidates who know scope mechanics from those who guess.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare <code>var</code> vs <code>let</code> with timers directly in Console.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">for</span> (<span class="k">var</span> a = <span class="n">0</span>; a &lt; <span class="n">3</span>; a++) <span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'var:'</span>, a), <span class="n">0</span>);
+<span class="k">for</span> (<span class="k">let</span> b = <span class="n">0</span>; b &lt; <span class="n">3</span>; b++) <span class="f">setTimeout</span>(() =&gt; console.<span class="f">log</span>(<span class="s">'let:'</span>, b), <span class="n">0</span>);</code></pre>
+  <p><code>var</code> prints <code>3, 3, 3</code>; <code>let</code> prints <code>0, 1, 2</code>.</p></div>
+  <h3>Step 5: Separate <code>const</code> reassignment from mutation</h3>
+      <p><b>What:</b> <code>const user = { name: 'Sam' };</code> stops <code>user = {}</code>, yet allows <code>user.name = 'Ava'</code>. <b>Why:</b> Use <code>Object.freeze(obj)</code> for shallow immutability (or copy with spread) when you actually want read-only data.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Calling <code>Object.freeze()</code> stops <em>top-level</em> mutations (throwing in strict mode), though nested objects inside remain mutable unless deep-frozen.</p><h3>Step 6: Choose <code>const</code> → <code>let</code> → never <code>var</code></h3>
+      <p><b>What:</b> Default to <code>const</code>. Switch to <code>let</code> only when you reassign the binding (counters, loop indexes). Ban <code>var</code> in ESLint (<code>no-var</code>). <b>Why:</b> Makes mutability intent obvious at a glance during code reviews.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Using <code>const</code> and <code>let</code> gives you predictable block scoping, early loud errors via the TDZ, fresh bindings per loop iteration and zero accidental redeclarations.</p><p><b>What it does not:</b> <code>const</code> does <b>not</b> freeze object properties or array items, and does not prevent nested mutation.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>TDZ explains ESM circular-import crashes</h3><p>Knowing <code>let</code>/<code>const</code> are hoisted into the TDZ explains a famous <b>production bundler bug</b>: circular ES module imports (<code>a.js</code> imports <code>b.js</code> which imports <code>a.js</code>) throw <code>'Cannot access X before initialization'</code> when one module reads a <code>const</code> export before the other module finishes evaluating.</p><h3>Temporal means execution time, not line</h3><p>Remember TDZ is <b>temporal</b>, not lexical line order: functions referencing a <code>const</code> declared below them work <em>if invoked after</em> initialisation — and fail if called synchronously during module load.</p><h3>How to spot scope bugs instantly</h3><ul><li><b>Watch function expressions.</b> <code>const fn = () =&gt; {}</code> is in the TDZ before its line; <code>function fn() {}</code> is hoisted with its body.</li><li><b>Keep scopes tight.</b> Declare variables right where they are first used — no top-of-function <code>var</code> lists from 2005.</li><li><b>Watch <code>default</code> switch cases.</b> Wrap <code>case</code> blocks in <code>{ ... }</code> if two cases both declare <code>const result = ...</code> — a <code>switch</code> shares one block scope!</li></ul><h3>Strict mode prevents accidental globals</h3><p>In strict mode (and ES modules, which are always strict), accidental undeclared assignments (<code>x = 5</code>) throw a <code>ReferenceError</code> instead of silently creating a global variable on <code>window</code>.</p><h3>Enforce with ESLint automatically</h3><p>Enforce <code>no-var</code> and <code>prefer-const</code> in ESLint so teams spend zero review cycles talking about declarations.</p>
+  <h4>Scope, hoisting &amp; TDZ failures</h4><div class="scroll" tabindex="0" role="region" aria-label="Scope, hoisting &amp; TDZ failures"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Root cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Loop callbacks all print final number</th><td>Shared <code>var i</code> across iterations</td><td>Use <code>let i</code> (creates per-iteration binding)</td></tr><tr><th scope="row"><code>Cannot access X before initialization</code></th><td>Read <code>let</code>/<code>const</code> or circular ESM export in TDZ</td><td>Reorder init or break circular import</td></tr><tr><th scope="row"><code>SyntaxError: Identifier already declared</code></th><td>Two <code>const</code> in same <code>switch</code> block</td><td>Wrap each <code>case</code> body in <code>{ ... }</code></td></tr><tr><th scope="row"><code>TypeError: Assignment to constant</code></th><td>Reassigned <code>const</code> binding</td><td>Change to <code>let</code> only if reassignment is intended</td></tr><tr><th scope="row">Library collides with <code>window.name</code></th><td>Top-level <code>var</code> in classic non-module script</td><td>Use ES modules (<code>type=&quot;module&quot;</code>) + <code>const</code>/<code>let</code></td></tr></tbody></table></div>
+  <p>The <code>switch</code> block trap catches even experienced devs: all <code>case</code> labels share <b>one</b> <code>{ ... }</code> block unless you add braces.</p>
+  
+  <h3>Switch-case block gotcha</h3><ul><li><b>Always brace <code>case</code> with <code>const</code>/<code>let</code>.</b> <code>case 'a': { const v = 1; break; }</code> isolates <code>v</code> cleanly from <code>case 'b'</code>.</li></ul>
+  <h3>What to measure</h3><ul><li><b>ESLint rules:</b> <code>no-var: 'error'</code>, <code>prefer-const: 'error'</code>, <code>no-shadow: 'warn'</code>.</li><li><b>Circular dep check:</b> tools like <code>madge</code> / bundler warnings catch TDZ-causing ESM cycles before runtime.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// TDZ is temporal: reading `msg` inside `say` works when called AFTER declaration</span>
+<span class="k">const</span> say = () =&gt; msg;
+<span class="k">const</span> msg = <span class="s">'ready'</span>;
+console.<span class="f">log</span>(<span class="f">say</span>());</code></pre></div><p><b>You should see:</b> <code>ready</code> — <code>say</code> is defined above <code>msg</code>, yet executes after <code>msg</code> has been initialised.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers go beyond 'prefer const': they prove <code>let</code>/<code>const</code> hoist via shadowing + TDZ, explain temporal vs textual order, connect TDZ crashes to circular ES module imports, and flag the shared <code>switch</code>-statement block trap.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/let" target="_blank" rel="noopener noreferrer">MDN: <code>let</code> (and Temporal Dead Zone)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/const" target="_blank" rel="noopener noreferrer">MDN: <code>const</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Glossary/Hoisting" target="_blank" rel="noopener noreferrer">MDN: Hoisting</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the main comparison first, then verify the proof of <code>let</code> hoisting and <code>const</code> object mutation.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 3: block scope vs function scope + loop closures</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// 1. Block scope vs function scope</span>
+<span class="k">if</span> (<span class="n">true</span>) {
+  <span class="k">var</span> leaked = <span class="s">'visible outside if'</span>;
+  <span class="k">let</span> trapped = <span class="s">'only inside if'</span>;
+}
+console.<span class="f">log</span>(leaked);
+<span class="c">// console.log(trapped); // ReferenceError</span>
+
+<span class="c">// 2. Classic loop binding difference</span>
+<span class="k">const</span> varResults = [];
+<span class="k">for</span> (<span class="k">var</span> i = <span class="n">0</span>; i &lt; <span class="n">3</span>; i++) varResults.<span class="f">push</span>(() =&gt; i);
+<span class="k">const</span> letResults = [];
+<span class="k">for</span> (<span class="k">let</span> j = <span class="n">0</span>; j &lt; <span class="n">3</span>; j++) letResults.<span class="f">push</span>(() =&gt; j);
+
+console.<span class="f">log</span>(<span class="s">'var:'</span>, varResults.<span class="f">map</span>(fn =&gt; <span class="f">fn</span>()));
+console.<span class="f">log</span>(<span class="s">'let:'</span>, letResults.<span class="f">map</span>(fn =&gt; <span class="f">fn</span>()));</code></pre></div>
+    
+    <div class="notes"><p><code>var leaked</code> escapes the <code>if</code> block into the enclosing scope; <code>let trapped</code> stays locked inside <code>{ ... }</code>.</p><p>All three closures pushed in the <code>var i</code> loop share the <b>single</b> <code>i</code> binding, returning <code>[3, 3, 3]</code> once the loop finishes.</p><p>Each iteration of the <code>let j</code> loop creates a <b>new</b> <code>j</code> binding, so the closures return <code>[0, 1, 2]</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: hoisted function declaration vs const arrow expression</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="f">decl</span>());
+<span class="k">function</span> <span class="f">decl</span>() { <span class="k">return</span> <span class="s">'works above definition'</span>; }
+
+<span class="c">// console.log(expr()); // ReferenceError (TDZ!)</span>
+<span class="k">const</span> expr = () =&gt; <span class="s">'only works after this line'</span>;
+console.<span class="f">log</span>(<span class="f">expr</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>works above definition
+only works after this line</samp></pre>
+    <div class="notes"><p>Function declarations hoist with their body; <code>const</code> function expressions obey the TDZ just like any <code>const</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: const protects the binding, not object properties</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cart = [<span class="s">'tea'</span>];
+cart.<span class="f">push</span>(<span class="s">'cake'</span>);
+console.<span class="f">log</span>(cart);
+<span class="c">// cart = ['soup']; // TypeError</span></code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>[ 'tea', 'cake' ]</samp></pre>
+    <div class="notes"><p><code>cart</code> still points to the same array in memory; <code>Object.freeze</code> stops top-level property edits.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/var-let-const">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Predict the output</h4><p><b>Task:</b> What happens when you run <code>const x = 1; { console.log(x); const x = 2; }</code>?</p>
+      <details><summary>Show a hint</summary><p>Is the inner <code>const x</code> hoisted inside <code>{ ... }</code>?</p></details><details><summary>Show the answer</summary><p>It throws <b><code>ReferenceError: Cannot access 'x' before initialization</code></b> — because the inner <code>const x</code> shadows the outer one right from the opening <code>{</code> and sits in the TDZ!</p></details></div><div class="exercise"><h4>Exercise 2: Fix a switch-case SyntaxError</h4><p><b>Task:</b> Why does <code>switch (k) { case 1: const msg = 'a'; break; case 2: const msg = 'b'; break; }</code> fail to parse?</p>
+      <details><summary>Show a hint</summary><p>How many blocks does a <code>switch</code> body have?</p></details><details><summary>Show the answer</summary><p>All <code>case</code> clauses share <b>one</b> block scope. Fix by wrapping each case in <code>{ ... }</code>: <code>case 1: { const msg = 'a'; break; }</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Fix the loop output</h4><p><b>Task:</b> Change <code>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i), 0)</code> to print <code>0 1 2</code>.</p>
+      <details><summary>Show a hint</summary><p>One keyword change gives each iteration its own binding.</p></details><details><summary>Show the answer</summary><p>Replace <code>var</code> with <code>let</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>let</code> and <code>const</code> are NOT hoisted.</p><p><b>Reality:</b> They <em>are</em> hoisted into their block scope; they simply stay uninitialised inside the TDZ until their line runs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>const</code> makes arrays and objects read-only/immutable.</p><p><b>Reality:</b> <code>const</code> only prevents reassigning the variable name — properties and array elements can still mutate.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> TDZ means 'cannot appear above the line in the file'.</p><p><b>Reality:</b> It means <em>before the declaration executes</em> in time. A function defined above can read it safely if called later.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Function expressions (<code>const f = () =&gt; {}</code>) hoist like <code>function f() {}</code>.</p><p><b>Reality:</b> Only <code>function</code> declarations hoist their body; <code>const</code> expressions hit the TDZ.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>for (var i ...)</code> works fine for async callbacks inside loops.</p><p><b>Reality:</b> All callbacks close over the same <code>i</code> and see its final value (<code>3</code>). Use <code>let i</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>switch</code> cases each have their own block scope.</p><p><b>Reality:</b> All cases share one block — wrap cases in <code>{ ... }</code> if declaring duplicate <code>const</code>/<code>let</code> names.</p></div><h3>Mistakes to avoid</h3><ul><li>Claiming <code>let</code>/<code>const</code> aren't hoisted in interviews (instead of explaining TDZ).</li><li>Assuming <code>const obj = {}</code> freezes <code>obj</code>'s properties.</li><li>Declaring <code>let</code>/<code>const</code> in two <code>switch</code> cases without braces.</li><li>Leaving <code>var</code> inside new code or loop headers.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>var is function-scoped, hoisted and initialised to undefined, allows redeclaration, and shares one binding across loop iterations. let and const are block-scoped, forbid redeclaration, and create a fresh binding per loop iteration. Both let and const are still hoisted, but sit in the temporal dead zone until their line executes, throwing a ReferenceError if read early. const prevents reassignment of the binding, not mutation of an object's properties, so I default to const, use let when reassigning, and avoid var.</p><p>That TDZ behavior also explains a classic production bug: circular ES module imports throwing 'Cannot access X before initialization' when one file reads another's const export before it finishes evaluating. I enforce no-var and prefer-const in ESLint and wrap switch cases in braces whenever declaring local constants.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you prove <code>let</code> is hoisted?</summary><p>Declare <code>const x = 1</code> outside a block, then inside <code>{ console.log(x); let x = 2; }</code> — it throws a <code>ReferenceError</code> instead of logging <code>1</code>, proving the inner <code>x</code> already exists in the block's TDZ.</p></details><details><summary>Why does <code>for (let i = 0; i &lt; 3; i++)</code> fix <code>setTimeout</code>?</summary><p>The spec creates a fresh lexical binding for <code>i</code> on every iteration, so each callback closes over its own number.</p></details><details><summary>How do you make a <code>const</code> object truly read-only?</summary><p><code>Object.freeze(obj)</code> prevents top-level changes (or deep-freeze recursively for nested objects).</p></details><details><summary>What is the <code>switch</code> block trap?</summary><p>All <code>case</code> branches share one block scope, so declaring <code>const x</code> in two cases causes a <code>SyntaxError</code> unless wrapped in <code>{ ... }</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What error does reading a <code>let</code> or <code>const</code> inside the TDZ throw?</summary><h4>Answer</h4><p><code>ReferenceError</code> (specifically 'Cannot access X before initialization').</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why does <code>const a = [1]; a.push(2);</code> succeed?</summary><h4>Answer</h4><p><code>const</code> locks the binding reference, not the array's internal elements.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Does <code>var</code> respect <code>if { ... }</code> block boundaries?</summary><h4>Answer</h4><p>No — <code>var</code> is function-scoped (or global in non-module scripts).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does <code>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i), 0)</code> print?</summary><h4>Answer</h4><p><code>3</code>, <code>3</code>, <code>3</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Are <code>const</code> arrow functions callable before their declaration line?</summary><h4>Answer</h4><p>No — they obey the TDZ like any <code>const</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> In classic non-module browser scripts, what happens to top-level <code>var x = 1</code>?</summary><h4>Answer</h4><p>It becomes a property on the global <code>window</code> object (<code>window.x === 1</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><code>var</code> = function scope, hoisted as <code>undefined</code>, leaks out of <code>if</code>/<code>for</code>.</li><li><code>let</code>/<code>const</code> = block scope, hoisted into TDZ (<code>ReferenceError</code> if read early).</li><li><code>for (let i ...)</code> creates a fresh binding per iteration; <code>var</code> shares one.</li><li><code>const</code> prevents reassignment, NOT object/array mutation.</li><li>TDZ is temporal (execution order), explaining circular ESM import crashes.</li><li>Wrap <code>switch</code> cases in <code>{ ... }</code> when declaring <code>const</code>/<code>let</code> inside them.</li></ul><p><b>The one rule to remember:</b> Default to <code>const</code>, use <code>let</code> only when reassigning, and remember <code>let</code>/<code>const</code> <em>are</em> hoisted — into the TDZ.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../rapid/let-var.html">var, let and const in one minute</a> <span class="tag Easy">Easy</span></li><li><a href="../js/closures.html">What a closure is, with three practical uses</a> <span class="tag Easy">Easy</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-fundamentals">JavaScript fundamentals</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/var-let-const">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/big-o-basics.html"><small>Previous</small>Big-O and the data structures every frontend engineer uses</a><a class="next" href="../js/equality-coercion.html"><small>Next</small>== vs ===, type coercion, and the equality results that surprise people</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

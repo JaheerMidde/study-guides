@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>LRU cache: a Map-based and a linked-list version · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/lru-cache">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">lru-cache</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">lru-cache</span><span class="tag chip">About 18 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-structures">data-structures</a><a class="tag chip concept-chip" href="../../index.html#/tag/caching">caching</a><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a></p>
+  <h1>LRU cache: a Map-based and a linked-list version</h1>
+  <p class="lede">You will be able to implement an <b>O(1) LRU (Least Recently Used) Cache</b> two ways — <b>concise JS <code>Map</code> insertion-order version</b> and the <b>classic Doubly Linked List + Hash Map version</b> (with dummy head/tail sentinels) — handling <b><code>get(key)</code></b>, <b><code>put(key, val)</code></b>, <b>updating an existing key</b>, <b><code>capacity &lt;= 0</code></b>, <b><code>undefined</code> values</b>, and optional <b>TTL expiry</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement an LRU Cache with <code>O(1)</code> <code>get(key)</code> and <code>put(key, value)</code>.</li><li>How does JavaScript's built-in <code>Map</code> make an <code>O(1)</code> LRU cache possible without a linked list?</li><li>Walk through the <b>Doubly Linked List + Hash Map</b> version (why dummy <code>head</code>/<code>tail</code> sentinels?).</li><li>What edge cases trip people up (<code>put</code> on existing key, <code>undefined</code> values, <code>capacity = 0</code>, TTL)?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>One of the most famous Medium algorithm + frontend utility questions (LeetCode 146). Interviewers LOVE candidates who show <b>both</b>: the <b>15-line JS <code>Map</code> solution</b> (explaining why JS <code>Map</code> guarantees insertion order in <code>O(1)</code>!) AND the <b>language-agnostic Doubly Linked List + Map</b> (showing dummy sentinel nodes so <code>add</code>/<code>remove</code> have zero <code>null</code> edge cases).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>LRU (Least Recently Used)</dt><dd>Eviction policy that discards whichever cached item was <b>accessed longest ago</b> when the cache hits <code>capacity</code>.</dd></div><div><dt><code>O(1)</code> time complexity</dt><dd>Both <code>get</code> and <code>put</code> run in constant time regardless of whether capacity is <code>10</code> or <code>1,000,000</code>!</dd></div><div><dt>JS <code>Map</code> insertion order</dt><dd>ES2015 guarantees <code>Map</code> iterates keys strictly in <b>insertion order</b> — <code>map.keys().next().value</code> is always the <b>oldest</b> key in <code>O(1)</code>!</dd></div><div><dt>Doubly linked list (DLL)</dt><dd>Chain of <code>{ key, value, prev, next }</code> nodes allowing <b><code>O(1)</code> remove from middle</b> and <b><code>O(1)</code> insert at head/tail</b>.</dd></div><div><dt>Dummy sentinel nodes</dt><dd>Permanent empty <code>head</code> and <code>tail</code> boundary nodes so <code>remove(node)</code> and <code>insert(node)</code> <b>never need <code>if (!head)</code> or <code>if (!tail)</code> checks</b>.</dd></div><div><dt>Recency refresh</dt><dd>On every <code>get(key)</code> <b>or</b> <code>put(existingKey)</code>, move that node to the <b>most-recently-used</b> end.</dd></div><div><dt><code>has()</code> vs <code>get() !== undefined</code></dt><dd>Check <code>map.has(key)</code> so storing <b><code>undefined</code></b>, <code>0</code>, <code>false</code>, or <code>''</code> as a cached value counts as a real hit.</dd></div><div><dt>Storing <code>key</code> on DLL node</dt><dd>Why each linked-list node holds <em>both</em> <code>key</code> AND <code>value</code>: when evicting <code>head.next</code>, you need <code>node.key</code> to call <code>map.delete(node.key)</code> in <code>O(1)</code>!</dd></div><div><dt><code>capacity &lt;= 0</code> edge case</dt><dd>Guard <code>if (this.capacity &lt;= 0) return;</code> inside <code>put()</code> — otherwise you insert then accidentally crash or retain 1 item.</dd></div><div><dt>TTL (Time To Live)</dt><dd>Optional expiration timestamp (<code>expiresAt = Date.now() + ttlMs</code>) checked lazily on <code>get()</code> (plus optional periodic sweep).</dd></div><div><dt>LFU vs LRU</dt><dd><b>LRU</b> evicts oldest <em>access time</em>; <b>LFU</b> (Least Frequently Used) evicts lowest <em>access count</em> (harder, needs frequency buckets).</dd></div><div><dt>Array-based <code>indexOf</code> trap</dt><dd>Tracking recency in a plain JS Array with <code>indexOf</code> + <code>splice</code> silently turns <code>get</code>/<code>put</code> into <b><code>O(N)</code></b> — fails large interview inputs.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A narrow bookshelf holding only 3 books at a time</h4><p>This makes both <code>Map</code> and Doubly Linked List click forever.</p>
+    <ul><li><b>Reading a book (<code>get</code>)</b> Pull it out from the middle and put it on the <b>rightmost (newest)</b> slot.</li><li><b>Adding a 4th book (<code>put</code> when full)</b> Push the <b>leftmost (oldest/dustiest)</b> book off the shelf to make room on the right.</li><li><b>Dummy sentinels (<code>head</code> / <code>tail</code>)</b> Permanent wooden bookends on both sides — so pulling a book out never knocks over an empty end.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>get(key)</code>: missing (<code>!map.has(key)</code>)? return <code>undefined</code> (<code>-1</code> on LeetCode)<small><code>O(1)</code> get/put</small></div><div><b>2</b> Hit -&gt; <b>move entry to MRU (newest)</b> end, return <code>value</code><small><code>Map</code> order trick</small></div><div><b>3</b> <code>put(key, val)</code>: if <code>capacity &lt;= 0</code> -&gt; return immediately<small>DLL + sentinels</small></div><div><b>4</b> Existing key? Update <code>val</code> &amp; <b>move to MRU</b> (size unchanged)<small>store <code>key</code> on node</small></div><div><b>5</b> New key &amp; at <code>capacity</code>? <b>Evict LRU (<code>head.next</code>)</b> from BOTH list &amp; <code>map</code>, then insert new MRU.<small><code>has()</code> for <code>undefined</code></small></div></div>
+    <figcaption>Combine <b>hash lookup (<code>Map</code>)</b> with <b>ordered recency</b> (<code>Map</code> insertion order in JS, or <b>DLL with dummy sentinels</b> anywhere) — always store <b><code>key</code> on DLL nodes</b> and guard <b><code>has()</code> + <code>capacity &lt;= 0</code></b>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>An <b>LRU cache</b> keeps memory bounded by evicting whichever item hasn't been used for the longest time — powering memoized helpers, API response caches, image thumbnail caches, and OS page tables. Naive arrays (<code>push</code>/<code>splice</code>) run in <code>O(N)</code>; achieving true <b><code>O(1)</code></b> requires <b>two capabilities at once</b>: instant lookup by key (<code>Map</code>) <b>AND</b> instant reorder/evict by recency.</p><p>In <b>JavaScript</b>, ES2015 <b><code>Map</code></b> gives you both built in. Because <code>Map</code> preserves <b>exact insertion order</b>, deleting and re-setting a key moves it to the <b>newest (MRU)</b> end in <code>O(1)</code>, and <code>this.map.keys().next().value</code> reads the <b>oldest (LRU)</b> key in <code>O(1)</code>!</p><p>Interviewers often follow up with <em>'now write it <b>without</b> relying on <code>Map</code>'s insertion order'</em> — that's the <b>classic Doubly Linked List + Hash Map</b>. Put two dummy sentinel nodes (<code>head</code> = oldest side, <code>tail</code> = newest side), store <code>{ key, value, prev, next }</code> inside each node (<b>storing <code>key</code></b> is critical so evicting <code>head.next</code> can delete from <code>map</code> in <code>O(1)</code>!), and wire tiny 3-line <code>_remove(node)</code> and <code>_append(node)</code> helpers with <b>zero null checks</b>.</p><h3>Step 1: Build the 18-line JS <code>Map</code> LRU first</h3>
+      <p><b>What:</b> On <code>get(key)</code>: if <code>!this.map.has(key)</code> return <code>undefined</code>; read <code>val</code>, <b><code>delete(key)</code> then <code>set(key, val)</code></b> to move it to the back (MRU), return <code>val</code>. <b>Why:</b> On <code>put(key, val)</code>: if <code>this.map.has(key)</code> delete first (so size stays accurate), <code>set(key, val)</code>, and if <code>size &gt; capacity</code>, delete <b><code>this.map.keys().next().value</code></b>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify exact eviction order (capacity = 2) on <code>get</code>, update <code>put</code>, and overflow <code>put</code>:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> MapLRU {
+  <span class="f">constructor</span>(cap) { <span class="k">this</span>.cap = cap; <span class="k">this</span>.map = <span class="k">new</span> <span class="f">Map</span>(); }
+  <span class="k">get</span>(k) {
+    <span class="k">if</span> (!<span class="k">this</span>.map.<span class="f">has</span>(k)) <span class="k">return</span> <span class="n">undefined</span>;
+    <span class="k">const</span> v = <span class="k">this</span>.map.<span class="k">get</span>(k); <span class="k">this</span>.map.<span class="k">delete</span>(k); <span class="k">this</span>.map.<span class="k">set</span>(k, v); <span class="k">return</span> v;
+  }
+  <span class="f">put</span>(k, v) {
+    <span class="k">if</span> (<span class="k">this</span>.cap &lt;= <span class="n">0</span>) <span class="k">return</span>;
+    <span class="k">if</span> (<span class="k">this</span>.map.<span class="f">has</span>(k)) <span class="k">this</span>.map.<span class="k">delete</span>(k);
+    <span class="k">this</span>.map.<span class="k">set</span>(k, v);
+    <span class="k">if</span> (<span class="k">this</span>.map.size &gt; <span class="k">this</span>.cap) <span class="k">this</span>.map.<span class="k">delete</span>(<span class="k">this</span>.map.<span class="f">keys</span>().<span class="f">next</span>().value);
+  }
+}
+<span class="k">const</span> c = <span class="k">new</span> <span class="f">MapLRU</span>(<span class="n">2</span>);
+c.<span class="f">put</span>(<span class="s">'a'</span>, <span class="n">1</span>); c.<span class="f">put</span>(<span class="s">'b'</span>, <span class="n">2</span>); c.<span class="k">get</span>(<span class="s">'a'</span>); c.<span class="f">put</span>(<span class="s">'c'</span>, <span class="n">3</span>); <span class="c">// evicts 'b'!</span>
+console.<span class="f">log</span>(<span class="s">'has a:'</span>, c.map.<span class="f">has</span>(<span class="s">'a'</span>), <span class="s">'| has b:'</span>, c.map.<span class="f">has</span>(<span class="s">'b'</span>), <span class="s">'| has c:'</span>, c.map.<span class="f">has</span>(<span class="s">'c'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">has a: true | has b: false | has c: true</pre><p><code>c.get('a')</code> refreshed <code>'a'</code> to MRU, so inserting <code>'c'</code> evicted <b><code>'b'</code></b> (the true least-recently-used key).</p></div>
+  <h3>Step 2: Know the <code>put(existingKey)</code> subtle trap</h3>
+      <p><b>What:</b> If cache capacity is <code>2</code> (<code>{ a, b }</code>) and you call <code>put('a', 99)</code>: you <b>must refresh <code>'a'</code> to MRU</b> and <b>must NOT evict <code>'b'</code></b>. Deleting <code>'a'</code> first (before checking <code>size &gt; capacity</code>) nails both automatically. <b>Why:</b> Updating an item doesn't make the cache bigger, so nothing should be removed.</p>
+      
+  
+  
+  
+  <h3>Step 3: Design the Doubly Linked List + Hash Map (language-agnostic)</h3>
+      <p><b>What:</b> Create dummy sentinels <code>this.head</code> (<code>LRU</code> side) ↔ <code>this.tail</code> (<code>MRU</code> side). Map stores <b><code>key → node</code></b>. Each node stores <b><code>{ key, value, prev, next }</code></b>. <b>Why:</b> Without dummy sentinels, you drown in <code>if (node === head)</code> / <code>if (size === 1)</code> edge-case bugs.</p>
+      
+  
+  
+  
+  <h4>3 LRU cache implementations compared</h4><div class="scroll" tabindex="0" role="region" aria-label="3 LRU cache implementations compared"><table>
+  <thead><tr><th scope="col">Approach</th><th scope="col"><code>get</code> / <code>put</code></th><th scope="col">Code size</th><th scope="col">Interview note</th></tr></thead>
+  <tbody><tr><th scope="row">Array (<code>indexOf</code> + <code>splice</code>)</th><td><code>O(N)</code> (slow)</td><td>~15 lines</td><td><b>Avoid</b> — fails scale follow-up</td></tr><tr><th scope="row"><b>JS <code>Map</code> insertion order</b></th><td><b><code>O(1)</code></b></td><td><b>~18 lines</b></td><td>Cleanest idiomatic JS.</td></tr><tr><th scope="row"><b>DLL + <code>Map</code> (sentinels)</b></th><td><b><code>O(1)</code></b></td><td>~40 lines</td><td><b>Classic LeetCode 146</b> (works in any language)</td></tr></tbody></table></div>
+  <p>Show the JS <code>Map</code> version <b>and</b> mention/implement the DLL + sentinels version — covers 100% of interviewer preferences.</p><h3>Step 4: Write the two tiny <code>O(1)</code> pointer helpers</h3>
+      <p><b>What:</b> <code>_remove(node)</code>: <code>node.prev.next = node.next; node.next.prev = node.prev;</code>. <code>_insertBeforeTail(node)</code>: wire 4 pointers between <code>tail.prev</code> and <code>tail</code>. <b>Why:</b> Every <code>get</code>, <code>put</code>, and eviction simply composes those two 2-line helpers.</p>
+      
+  
+  
+  
+  <h3>Step 5: Watch all 4 classic interview edge cases</h3>
+      <p><b>What:</b> 1. <b><code>capacity &lt;= 0</code></b>: return early in <code>put</code>. 2. <b>Cached <code>undefined</code> / <code>0</code> / <code>false</code></b>: check <b><code>map.has(key)</code></b>, never <code>if (map.get(key))</code>! 3. <b><code>key</code> missing from DLL node</b>: needed for <code>map.delete(lru.key)</code> on eviction. 4. <b>Optional TTL</b>: store <code>expiresAt</code> and lazily evict expired entries on <code>get()</code>. <b>Why:</b> Interviewers test exactly these, because the simple version passes all the easy examples.</p>
+      
+  
+  
+  
+  <h3>Step 6: Compare LRU vs <code>memoize</code> vs WeakMap vs LFU</h3>
+      <p><b>What:</b> LRU bounds memory by <em>recency</em>; <code>WeakMap</code> auto-evicts unreachable <em>object</em> keys via GC (no numeric capacity); <b>LFU</b> evicts <em>least frequently</em> accessed keys (requires frequency-bucket DLLs). <b>Why:</b> It shows that you choose a cache by how the data is used, not by habit.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Guaranteed <code>O(1)</code> <code>get</code> &amp; <code>put</code>, strictly bounded memory, and both idiomatic JS (<code>Map</code>) and language-agnostic (DLL + <code>Map</code>) mastery.</p><p><b>What it does not:</b> LRU eviction does <b>not</b> guarantee fresh server data — add a <b>TTL</b> (or explicit invalidation) whenever cached values can go stale.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Why JS <code>Map</code> is effectively a built-in hash table + linked list</h3><p><b>Don't forget <code>map.keys().next().value</code> is <code>O(1)</code></b> — JS engines store <code>Map</code> entries as a hash table threaded with an ordered list internally (literally the exact same data structure under the hood).</p><h3>Dummy sentinels eliminating every linked-list <code>null</code> branch</h3><p><b>Watching TTL + memory in kiosks/servers:</b> lazy expiry on <code>get()</code> alone leaves <em>never-read-again</em> expired entries taking up slots until evicted by capacity — that's actually fine when capacity is bounded, or add a light periodic sweep on servers.</p><h3>Exact trace to run mentally in interviews</h3><ul><li><b>Capacity 2: <code>put(1,1), put(2,2), get(1), put(3,3)</code>.</b> Evicts <b><code>2</code></b>, keeps <b><code>1</code> and <code>3</code></b>.</li><li><b>Update existing: <code>put(1,10)</code> when full.</b> Moves <code>1</code> to MRU with value <code>10</code>; <b>evicts nothing</b>.</li><li><b>Cached falsy value: <code>put('x', undefined)</code>.</b> <code>get('x')</code> is a hit (moves <code>'x'</code> to MRU) — check with <b><code>has()</code></b>.</li></ul><h3>Lazy TTL expiry vs background sweep</h3><p><b>Caching <code>Promise</code>s in async LRUs:</b> remember to delete rejected promises from the cache (<code>promise.catch(() =&gt; lru.delete(key))</code>) so transient errors don't stick in the cache.</p><h3>How LRU pairs cleanly with <code>memoize()</code></h3><p><b>Consider <code>WeakMap</code> vs LRU:</b> when keys are live DOM nodes or user objects you want GC'd automatically, <code>WeakMap</code> needs zero capacity limit — though it doesn't accept primitive string keys.</p>
+  <h4>DLL + Hash Map pointer invariants</h4><div class="scroll" tabindex="0" role="region" aria-label="DLL + Hash Map pointer invariants"><table>
+  <thead><tr><th scope="col">Invariant</th><th scope="col">Guaranteed by</th></tr></thead>
+  <tbody><tr><th scope="row"><code>head.next</code> = LRU (oldest)</th><td>Always evict <code>this.head.next</code> when <code>map.size &gt; capacity</code></td></tr><tr><th scope="row"><code>tail.prev</code> = MRU (newest)</th><td>Always append hits/writes right before <code>this.tail</code></td></tr><tr><th scope="row">Zero <code>null</code> checks</th><td>Dummy sentinel <code>head</code> &amp; <code>tail</code> nodes permanently linked</td></tr><tr><th scope="row"><code>O(1)</code> eviction from Map</th><td>Each DLL node stores <b><code>key</code></b> alongside <code>value</code></td></tr><tr><th scope="row">Falsy / <code>undefined</code> safe</th><td><code>map.has(key)</code> instead of truthy <code>get()</code></td></tr></tbody></table></div>
+  <p>Both <code>MapLRU</code> and <code>DLLLRU</code> produce <b>100% identical</b> eviction sequences in <b><code>O(1)</code></b> time and <b><code>O(capacity)</code></b> space.</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Forgetting <code>node.key</code>.</b> When <code>this.head.next</code> is evicted, without <code>node.key</code> you'd have to scan the entire <code>Map</code> in <code>O(N)</code> to delete it.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify:</b> confirm <code>MapLRU</code> and <code>DLLLRU</code> match identically across <code>get</code>, update-<code>put</code>, <code>capacity=0</code>, and cached <code>undefined</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> m = <span class="k">new</span> <span class="f">Map</span>([[<span class="s">'old'</span>, <span class="n">1</span>], [<span class="s">'mid'</span>, <span class="n">2</span>], [<span class="s">'new'</span>, <span class="n">3</span>]]);
+console.<span class="f">log</span>(<span class="s">'Oldest (O(1)):'</span>, m.<span class="f">keys</span>().<span class="f">next</span>().value);</code></pre></div><p><b>You should see:</b> <code>Oldest (O(1)): old</code> — ES2015 <code>Map</code> preserves exact insertion order!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers show <b>both</b> the concise <b>JS <code>Map</code> version</b> and the <b>DLL + sentinel version</b>, explain <b>why <code>node.key</code> is stored</b>, guard <b><code>capacity &lt;= 0</code> and <code>has()</code></b>, and note <b>TTL + async rejection eviction</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" target="_blank" rel="noopener noreferrer">MDN: <code>Map</code> (Guaranteed Insertion Order)</a></li><li><a href="https://leetcode.com/problems/lru-cache/" target="_blank" rel="noopener noreferrer">LeetCode 146: LRU Cache</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap" target="_blank" rel="noopener noreferrer">MDN: <code>WeakMap</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Verify both implementations produce the exact same cache state across tricky edge cases:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Both O(1) LRU Cache implementations (Map + DLL)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Version 1: Idiomatic JS O(1) LRU using Map insertion order</span>
+<span class="k">class</span> MapLRUCache {
+  <span class="f">constructor</span>(capacity) {
+    <span class="k">this</span>.capacity = capacity;
+    <span class="k">this</span>.map = <span class="k">new</span> <span class="f">Map</span>();
+  }
+
+  <span class="k">get</span>(key) {
+    <span class="k">if</span> (!<span class="k">this</span>.map.<span class="f">has</span>(key)) <span class="k">return</span> <span class="n">undefined</span>;
+    <span class="k">const</span> value = <span class="k">this</span>.map.<span class="k">get</span>(key);
+    <span class="k">this</span>.map.<span class="k">delete</span>(key);
+    <span class="k">this</span>.map.<span class="k">set</span>(key, value); <span class="c">// moves to MRU (newest) end</span>
+    <span class="k">return</span> value;
+  }
+
+  <span class="f">put</span>(key, value) {
+    <span class="k">if</span> (<span class="k">this</span>.capacity &lt;= <span class="n">0</span>) <span class="k">return</span>;
+    <span class="k">if</span> (<span class="k">this</span>.map.<span class="f">has</span>(key)) <span class="k">this</span>.map.<span class="k">delete</span>(key);
+    <span class="k">this</span>.map.<span class="k">set</span>(key, value);
+    <span class="k">if</span> (<span class="k">this</span>.map.size &gt; <span class="k">this</span>.capacity) {
+      <span class="k">const</span> oldestKey = <span class="k">this</span>.map.<span class="f">keys</span>().<span class="f">next</span>().value; <span class="c">// O(1)!</span>
+      <span class="k">this</span>.map.<span class="k">delete</span>(oldestKey);
+    }
+  }
+}
+
+<span class="c">// Version 2: Classic Doubly Linked List + Map (dummy sentinels -&gt; zero null checks!)</span>
+<span class="k">class</span> LRUCache {
+  <span class="f">constructor</span>(capacity) {
+    <span class="k">this</span>.capacity = capacity;
+    <span class="k">this</span>.map = <span class="k">new</span> <span class="f">Map</span>(); <span class="c">// key -&gt; node</span>
+    <span class="k">this</span>.head = { key: <span class="n">null</span>, value: <span class="n">null</span>, prev: <span class="n">null</span>, next: <span class="n">null</span> }; <span class="c">// LRU side</span>
+    <span class="k">this</span>.tail = { key: <span class="n">null</span>, value: <span class="n">null</span>, prev: <span class="n">null</span>, next: <span class="n">null</span> }; <span class="c">// MRU side</span>
+    <span class="k">this</span>.head.next = <span class="k">this</span>.tail;
+    <span class="k">this</span>.tail.prev = <span class="k">this</span>.head;
+  }
+
+  <span class="f">_remove</span>(node) {
+    node.prev.next = node.next;
+    node.next.prev = node.prev;
+  }
+
+  <span class="f">_insertMRU</span>(node) {
+    <span class="k">const</span> prev = <span class="k">this</span>.tail.prev;
+    prev.next = node;
+    node.prev = prev;
+    node.next = <span class="k">this</span>.tail;
+    <span class="k">this</span>.tail.prev = node;
+  }
+
+  <span class="k">get</span>(key) {
+    <span class="k">const</span> node = <span class="k">this</span>.map.<span class="k">get</span>(key);
+    <span class="k">if</span> (!node) <span class="k">return</span> <span class="n">undefined</span>;
+    <span class="k">this</span>.<span class="f">_remove</span>(node);
+    <span class="k">this</span>.<span class="f">_insertMRU</span>(node);
+    <span class="k">return</span> node.value;
+  }
+
+  <span class="f">put</span>(key, value) {
+    <span class="k">if</span> (<span class="k">this</span>.capacity &lt;= <span class="n">0</span>) <span class="k">return</span>;
+    <span class="k">if</span> (<span class="k">this</span>.map.<span class="f">has</span>(key)) {
+      <span class="k">const</span> existing = <span class="k">this</span>.map.<span class="k">get</span>(key);
+      existing.value = value;
+      <span class="k">this</span>.<span class="f">_remove</span>(existing);
+      <span class="k">this</span>.<span class="f">_insertMRU</span>(existing);
+      <span class="k">return</span>;
+    }
+    <span class="k">const</span> node = { key, value, prev: <span class="n">null</span>, next: <span class="n">null</span> }; <span class="c">// store key for O(1) delete!</span>
+    <span class="k">this</span>.map.<span class="k">set</span>(key, node);
+    <span class="k">this</span>.<span class="f">_insertMRU</span>(node);
+    <span class="k">if</span> (<span class="k">this</span>.map.size &gt; <span class="k">this</span>.capacity) {
+      <span class="k">const</span> lru = <span class="k">this</span>.head.next;
+      <span class="k">this</span>.<span class="f">_remove</span>(lru);
+      <span class="k">this</span>.map.<span class="k">delete</span>(lru.key);
+    }
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>MapLRUCache</code> uses ES2015 guaranteed insertion order: <code>delete</code> + <code>set</code> moves a hit to the MRU end in <code>O(1)</code>, and <code>keys().next().value</code> finds the LRU key in <code>O(1)</code>.</p><p><code>LRUCache</code> builds the classic <b>Doubly Linked List + Hash Map</b> with permanent dummy <code>head</code>/<code>tail</code> sentinels so <code>_remove</code> and <code>_insertMRU</code> need <b>zero <code>null</code> branches</b>.</p><p>Storing <code>key</code> on every DLL node allows <code>this.map.delete(lru.key)</code> in <code>O(1)</code> when evicting.</p><p>Both guard <code>capacity &lt;= 0</code> and handle cached <code>undefined</code>/<code>0</code>/<code>false</code> values safely via <code>map.has(key)</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Verify MapLRU &amp; DLL LRU match identically (incl. undefined + update)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">for</span> (<span class="k">const</span> Ctor <span class="k">of</span> [MapLRUCache, LRUCache]) {
+  <span class="k">const</span> cache = <span class="k">new</span> <span class="f">Ctor</span>(<span class="n">2</span>);
+  cache.<span class="f">put</span>(<span class="s">'a'</span>, <span class="n">undefined</span>); <span class="c">// falsy/undefined value!</span>
+  cache.<span class="f">put</span>(<span class="s">'b'</span>, <span class="n">2</span>);
+  cache.<span class="k">get</span>(<span class="s">'a'</span>);            <span class="c">// refreshes 'a' to MRU!</span>
+  cache.<span class="f">put</span>(<span class="s">'b'</span>, <span class="n">20</span>);        <span class="c">// update existing -&gt; refreshes 'b' (evicts NOTHING!)</span>
+  cache.<span class="f">put</span>(<span class="s">'c'</span>, <span class="n">3</span>);         <span class="c">// now evicts 'a'!</span>
+  console.<span class="f">log</span>(Ctor.name, <span class="s">'-&gt; a:'</span>, cache.<span class="k">get</span>(<span class="s">'a'</span>), <span class="s">'b:'</span>, cache.<span class="k">get</span>(<span class="s">'b'</span>), <span class="s">'c:'</span>, cache.<span class="k">get</span>(<span class="s">'c'</span>));
+}</code></pre></div>
+    <p class="muted">This block needs the one above it.</p><p><b>Output:</b></p><pre class="result"><samp>MapLRUCache -&gt; a: undefined b: 20 c: 3
+LRUCache -&gt; a: undefined b: 20 c: 3</samp></pre>
+    <div class="notes"><p>Both return <b><code>a: undefined, b: 20, c: 3</code></b> — <code>put('b', 20)</code> refreshed <code>'b'</code> without evicting <code>'a'</code>, then <code>put('c', 3)</code> evicted <code>'a'</code>!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/lru-cache">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Trace LeetCode 146 example</h4><p><b>Task:</b> Capacity = <code>2</code>. Calls: <code>put(1,1)</code>, <code>put(2,2)</code>, <code>get(1)</code>, <code>put(3,3)</code>, <code>get(2)</code>. What does <code>get(2)</code> return?</p>
+      <details><summary>Show a hint</summary><p><code>get(1)</code> refreshed key <code>1</code>!</p></details><details><summary>Show the answer</summary><p><b><code>undefined</code> / <code>-1</code> (evicted)</b> — <code>get(1)</code> moved <code>1</code> to MRU, so <code>put(3,3)</code> evicted key <code>2</code>!</p></details></div><div class="exercise"><h4>Exercise 2: Why must each DLL node store <code>key</code> AND <code>value</code>?</h4><p><b>Task:</b> If a node only stored <code>{ value, prev, next }</code>, what breaks on eviction?</p>
+      <details><summary>Show a hint</summary><p>Removing from the <code>Map</code>.</p></details><details><summary>Show the answer</summary><p>You know <code>lru = this.head.next</code>, but without <code>lru.key</code> you <b>cannot call <code>this.map.delete(lru.key)</code></b> in <code>O(1)</code>!</p></details></div><div class="exercise"><h4>Exercise 3: Spot the <code>put(existingKey)</code> bug</h4><p><b>Task:</b> A dev writes <code>if (this.map.size &gt;= this.capacity) evictLRU();</code> <em>before</em> checking if <code>key</code> already exists. What breaks when <code>capacity = 2</code>, cache has <code>{ a, b }</code>, and you call <code>put('a', 99)</code>?</p>
+      <details><summary>Show a hint</summary><p>Does updating <code>'a'</code> grow the cache?</p></details><details><summary>Show the answer</summary><p>It wrongly <b>evicts <code>'a'</code> or <code>'b'</code></b> even though the cache only has 2 keys. Always check <code>if (this.map.has(key))</code> <b>first</b>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> You can't build an <code>O(1)</code> LRU cache using only JS <code>Map</code>.</p><p><b>Reality:</b> ES2015 <code>Map</code> preserves insertion order — <code>delete</code> + <code>set</code> + <code>keys().next().value</code> is strictly <code>O(1)</code>!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Tracking recency in a plain Array with <code>indexOf</code> + <code>splice</code> is <code>O(1)</code>.</p><p><b>Reality:</b> It's <b><code>O(N)</code></b> per operation — slow at large capacities.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>get(key)</code> doesn't count as 'using' an item for eviction order.</p><p><b>Reality:</b> Yes it does. Every <code>get</code> hit <b>must</b> refresh the key to MRU.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Updating an existing key via <code>put(k, newVal)</code> can trigger an eviction.</p><p><b>Reality:</b> Never — size doesn't increase. Update in place and move to MRU.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> LRU automatically prevents serving stale data from a backend.</p><p><b>Reality:</b> LRU bounds <b>memory</b>, not <b>freshness</b> — add TTL or invalidation when values change over time.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting to move an item to MRU on <code>get()</code> (turning LRU into FIFO).</li><li>Checking <code>this.map.get(key) !== undefined</code> instead of <code>this.map.has(key)</code>.</li><li>Forgetting to store <code>key</code> inside Doubly Linked List nodes.</li><li>Skipping the <code>capacity &lt;= 0</code> guard in <code>put()</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>An LRU cache keeps get and put O(1) while evicting whichever entry was accessed longest ago when full. In JavaScript I first show the clean Map solution: ES2015 guarantees Map iterates in insertion order, so deleting and re-setting on a hit moves a key to the newest end in O(1), and map.keys().next().value gives the oldest key to evict. Then for the language-agnostic version I use a Doubly Linked List plus a Map with dummy head and tail sentinels so remove and insertMRU need zero null checks — storing key alongside value on each node so eviction deletes from the Map in O(1). I always check edge cases: updating an existing key refreshes it without evicting, map.has handles cached undefined values, capacity &lt;= 0 returns safely, and optional TTL handles freshness.</p><p>In an async memoized cache, I also delete rejected promises immediately on .catch so transient network errors are never stuck inside the LRU cache.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why use dummy <code>head</code> and <code>tail</code> sentinel nodes in the Doubly Linked List?</summary><p>Eliminates every <code>if (node === head)</code> and empty-list <code>null</code> branch from <code>_remove</code> and <code>_insertMRU</code>.</p></details><details><summary>Difference between LRU and FIFO?</summary><p>FIFO ignores <code>get()</code> hits and evicts by insertion time; LRU refreshes an entry to MRU on <b>both</b> <code>get()</code> and <code>put()</code>.</p></details><details><summary>How do you add TTL expiration to an LRU cache?</summary><p>Store <code>expiresAt = Date.now() + ttlMs</code> on each entry and treat <code>Date.now() &gt; entry.expiresAt</code> as a miss (deleting it lazily).</p></details><details><summary>Difference between <b>LRU</b> and <b>LFU</b>?</summary><p>LRU evicts oldest <em>access time</em>; LFU evicts lowest <em>access frequency</em> (needs frequency buckets).</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What does <code>map.keys().next().value</code> return on a JS <code>Map</code>?</summary><h4>Answer</h4><p>The <b>oldest (least recently inserted/refreshed)</b> key in <b><code>O(1)</code></b> time.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Does a <code>get(key)</code> hit move the entry to the MRU end?</summary><h4>Answer</h4><p><b>Yes</b> — otherwise it's FIFO, not LRU.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why store <code>key</code> on each Doubly Linked List node?</summary><h4>Answer</h4><p>So evicting <code>head.next</code> can call <code>map.delete(lru.key)</code> in <b><code>O(1)</code></b> time.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why use <code>map.has(key)</code> instead of <code>map.get(key) !== undefined</code>?</summary><h4>Answer</h4><p>Allows caching explicit <code>undefined</code> (and <code>0</code>, <code>false</code>, <code>''</code>) as valid hits.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What is the time complexity of an Array-based LRU using <code>indexOf</code> + <code>splice</code>?</summary><h4>Answer</h4><p><b><code>O(N)</code></b> per operation (not <code>O(1)</code>!).</p></details><details class="quiz"><summary><b class="q-num">Q6</b> When updating an existing key in a full LRU cache, should anything be evicted?</summary><h4>Answer</h4><p><b>No</b> — update the value and refresh it to MRU; size stays the same.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li><b>JS <code>Map</code> version:</b> <code>delete</code> + <code>set</code> refreshes MRU; <code>keys().next().value</code> evicts LRU (<code>O(1)</code>!).</li><li><b>DLL + <code>Map</code> version:</b> dummy <b><code>head</code>/<code>tail</code> sentinels</b>, store <b><code>key</code> on every node</b>.</li><li>Refresh on <b>both <code>get()</code> and update-<code>put()</code></b>; check <b><code>map.has()</code></b>; guard <b><code>capacity &lt;= 0</code></b>.</li><li>LRU bounds <b>memory</b>, NOT freshness — pair with <b>TTL</b> or invalidation if data changes.</li><li>Array <code>indexOf</code>+<code>splice</code> is <code>O(N)</code> — avoid it.</li><li>Pair with <code>memoize()</code> to bound memory on hot caches cleanly.</li></ul><p><b>The one rule to remember:</b> Hash for lookup, order for recency — refresh on every hit, and evict from the oldest end in <code>O(1)</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../extras/memoize.html">memoize: cache keys, limits and when memoising backfires</a> <span class="tag Easy">Easy</span></li><li><a href="../js/find-memory-leak.html">Find and fix a memory leak: listeners, detached DOM nodes and caches</a> <span class="tag Medium">Medium</span></li><li><a href="../web/big-o-basics.html">Big-O and the data structures every frontend engineer uses</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/caching-cdns-and-offline">Caching, CDNs and offline</a><a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/lru-cache">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/get-set-by-path.html"><small>Previous</small>get and set by path: lodash-style access with arrays and defaults</a><a class="next" href="../extras/retry-backoff-jitter.html"><small>Next</small>retry with exponential backoff, jitter and abort</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

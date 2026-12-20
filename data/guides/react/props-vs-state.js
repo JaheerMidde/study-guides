@@ -5,8 +5,9 @@ registerGuide("props-vs-state", {
   level: "Easy",
   title: "Props vs state, lifting state up, and keeping state where it belongs",
   concepts: ["react", "state", "architecture"],
-  goal: "You will know the exact boundary between **props** (inputs passed down) and **state** (memory owned inside), how to **lift state up** when two siblings must stay in sync, when to **derive** values instead of storing duplicate state, and why **keeping state local (colocated)** prevents unnecessary re-renders across the whole app.",
-  expects: "Interviewers ask this first to check whether your React mental model is solid: one-way data flow, immutability of props, single source of truth, avoiding redundant derived state, and knowing *not* to hoist everything into global Context/Redux.",
+  goal: "You will know the exact boundary between props (inputs passed down) and state (memory owned inside), how to lift state up when two siblings must stay in sync, when to derive values instead of duplicating state, and why keeping state colocated prevents needless re-renders. The running example is a storefront filter page at `shop.example/catalog`.",
+  verified: "2026-12-20",
+  expects: "This is a React mental-model filter. A weak answer repeats definitions without spotting derived-state duplication or `useState(props.value)` stale mirroring, or lifts everything into global Context. A strong candidate derives first, colocates low, lifts only to the closest common parent, prefers `children` composition over premature Context, and resets prop-seeded forms with `key={id}`.",
   ask: [
     "What is the difference between props and state in React?",
     "When should you lift state up — and when should you *not*?",
@@ -19,7 +20,7 @@ registerGuide("props-vs-state", {
     ["One-way data flow", "Data flows **down** via props; user actions notify **up** via callback props (`onChange`, `onSave`)."],
     ["Lifting state up", "Moving shared state into the **closest common parent** so two sibling components stay perfectly synchronized."],
     ["Single source of truth", "Every piece of dynamic data lives in **exactly one** place — everything else reads or computes from it."],
-    ["Derived state", "A value you can calculate during render (`const total = items.length;`) — do **not** put it in `useState`!"],
+    ["Derived state", "A value you can calculate during render (`const total = items.length;`) — do **not** put it in `useState`."],
     ["State colocation", "Keeping state as **close to where it is used** as possible (minimizes re-renders and cognitive overhead)."],
     ["Prop drilling", "Passing props down through several intermediate components just so a deep child can read them."],
     ["State push-down", "Moving state *down* into a smaller child wrapper so heavy siblings stop re-rendering on every keystroke."],
@@ -49,7 +50,7 @@ registerGuide("props-vs-state", {
   explain: [
     "Think of a React component as a JavaScript function: **props** are the arguments passed in (read-only), and **state** is the component's own persistent memory across calls (`useState`). Changing state schedules a re-render of that component and its descendants.",
     "The golden rule for clean React apps is **single source of truth + lowest common owner**. Start every value **local** (`colocated`) — if only `<SearchInput />` needs the typed text, keep it there. If `<FilterBar />` and `<ProductGrid />` both need `query`, **lift** `query` up to their closest shared parent `<CatalogPage />` and pass `query` + `onQueryChange` down.",
-    "Equally important is knowing what should **NOT** be state: anything computable (`fullName = first + ' ' + last`, `filteredItems = items.filter(...)`, `isValid = email.includes('@')`) is **derived state** — compute it right during render. And avoid copying a prop into `useState(prop)` unless you *intentionally* want an uncontrolled initial value (name it `initialValue`!)."
+    "Equally important is knowing what should **NOT** be state: anything computable (`fullName = first + ' ' + last`, `filteredItems = items.filter(...)`, `isValid = email.includes('@')`) is **derived state** — compute it right during render. And avoid copying a prop into `useState(prop)` unless you *intentionally* want an uncontrolled initial value (name it `initialValue`)."
   ],
   steps: [
     [
@@ -110,10 +111,10 @@ registerGuide("props-vs-state", {
     }
   },
   staff: [
-    "**State colocation is your #1 free performance optimization.** Most apps reaching for `useMemo`/`React.memo` everywhere really just lifted modal/form/hover state too high.",
-    "**Resetting local state on entity switch:** pass **`key={user.id}`** to `<ProfileForm key={user.id} initialName={user.name} />` instead of writing a messy `useEffect(() => setName(user.name), [user.name])`!",
-    "**Minimize impossible states:** instead of three booleans (`isLoading`, `isError`, `isSuccess`), model a single union (`status: 'idle' | 'loading' | 'error' | 'success'`).",
-    "**Reach for Context/Zustand last** — first try colocation, then lifting 1–2 levels, then `children` composition."
+    "**Trade-off: state colocation is your cheapest performance win.** On `shop.example/catalog`, apps reaching for `useMemo` and `React.memo` everywhere usually just lifted modal, draft, or hover state too high.",
+    "**Failure mode: mirroring props in `useState` plus `useEffect`.** Pass `key={doc.id}` to `<Editor key={doc.id} initialText={doc.body} />` so React resets state cleanly in one render without stale flashes.",
+    "**Minimize impossible states:** replace three booleans (`isLoading`, `isError`, `isSuccess`) with one discriminated union (`status: 'idle' | 'loading' | 'error' | 'success'`).",
+    "**Escalate gently:** try colocation, then lifting 1–2 levels, then `children` composition, and only then Context or an external store."
   ],
   deeper: {
     titles: [
@@ -231,12 +232,13 @@ function ProductGrid({ items }) {
     ]
   },
   demo: {
+    read: "Before adjusting the toggles for `shop.example/catalog`, predict whether a computed total or a shared filter query belongs in `useState`.",
     controls: [
       { id: "needSync", label: "Need to stay in sync? (1=2 siblings, 0=1 widget)", min: 0, max: 1, value: 1 },
       { id: "derivable", label: "Computable from existing state? (1=yes, 0=no)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.derivable) return "Recommendation: <b>Derived variable during render</b> — do NOT use <code>useState</code>!";
+      if (v.derivable) return "Recommendation: <b>Derived variable during render</b> — do NOT use <code>useState</code>.";
       if (!v.needSync) return "Recommendation: <b>Colocated local <code>useState</code></b> inside the single component.";
       return "Recommendation: <b>Lift state up</b> to the closest common parent (pass value down, callback up).";
     }
@@ -246,7 +248,7 @@ function ProductGrid({ items }) {
       "Spot the redundant state",
       "A component has `const [first, setFirst] = useState('')`, `const [last, setLast] = useState('')`, and `const [full, setFull] = useState('')` updated in a `useEffect`. Fix it.",
       "Can `full` be computed?",
-      "Delete `full` state and the `useEffect`! Write **`const full = `${first} ${last}`.trim();`** right during render."
+      "Delete `full` state and the `useEffect`. Write **`const full = `${first} ${last}`.trim();`** right during render."
     ],
     [
       "Fix stale `useState(props.user.email)`",
@@ -274,7 +276,7 @@ function ProductGrid({ items }) {
     "Lifting input/modal state to `<App />` and slowing down the entire tree.",
     "Using three separate booleans (`loading`, `error`, `done`) instead of one `status` union."
   ],
-  say: "Props are read-only inputs passed from parent to child, while state is private mutable memory owned by a component whose updates trigger a re-render. My rule for placing state is simple: first, if a value can be computed from existing props or state, derive it during render instead of storing it. Second, keep state colocated as low as possible so typing or toggling only re-renders a small subtree. Third, when two siblings need to stay in sync, lift state up to their closest common parent — one single source of truth passing data down via props and actions up via callbacks. Before jumping to Context for prop drilling, I prefer children composition, and to reset prop-seeded forms I pass a key instead of syncing with useEffect.",
+  say: "On `shop.example/catalog`, props are read-only inputs passed down while state is owned memory that triggers re-renders. First, anything computable — like filtered products or cart totals — gets derived during render rather than stored. Second, I colocate state as low as possible so typing only re-renders a tiny subtree. Third, when two siblings must stay in sync, I lift state to their closest common parent, passing data down and callbacks up. I reach for `children` composition before Context, and reset prop-seeded forms with `key={id}` instead of `useEffect`.",
   follow: [
     "For UI state like active tabs, search queries, filters and pagination, I also consider storing it in the URL search params instead of useState so links are shareable and Back/Forward works automatically.",
     ["Why is `useState(props.value)` a common bug?", "`useState` only uses its initial value on mount; later prop changes from the parent won't update the child's state."],
@@ -283,14 +285,14 @@ function ProductGrid({ items }) {
     ["When should you NOT lift state up?", "When only one component reads/writes it — pushing state down is the easiest free performance win in React."]
   ],
   check: [
-    ["Can a child component mutate its `props`?", "**No** — props are strictly read-only inputs from the parent."],
-    ["Should `filteredItems = items.filter(...)` be stored in `useState`?", "**No** — compute it as a derived value during render (single source of truth)."]
+    ["What goes wrong if a child component writes `useState(props.user.email)` on `shop.example/catalog` and the user switches accounts?", "`useState` reads its initial argument only on mount, so the child ignores later prop updates forever and shows the previous user's email."],
+    ["Why should `filteredProducts` never live in a second `useState` updated inside `useEffect`?", "It duplicates a single source of truth, risks drifting out of sync, and forces a wasted extra render; derive it directly during render."]
   ],
   quiz: [
-    ["What happens when `props.name` changes in a child that wrote `useState(props.name)`?", "Nothing — `useState` ignores the initial argument after mount."],
-    ["Where do you move state when two sibling components must stay synchronized?", "To their **closest common parent** (lifting state up)."],
-    ["How do you cleanly reset a child form's local state when `user.id` changes?", "Give it **`key={user.id}`**."],
-    ["Which trick reduces re-renders of a huge page when typing in a tiny input?", "**State colocation** — push the input state down into its own small component."]
+    ["How would you fix typing lag caused by a tiny newsletter input sitting at the top of `<App />` without adding `React.memo`?", "Colocate the input state down inside its own `<NewsletterForm />` component so keystrokes stop re-rendering the rest of the page."],
+    ["When should you choose `children` composition over React Context to pass `user` through two layout wrappers?", "When the intermediate shells do not need `user` themselves — pass `<UserMenu user={user} />` as a prop directly from the parent that owns it."],
+    ["How would you reset an editor's local draft when switching from Doc 1 to Doc 2 without a `useEffect`?", "Pass `key={doc.id}` to `<Editor key={doc.id} initialText={doc.body} />` so React mounts a fresh instance in one render."],
+    ["Why is storing filters and sort order in URL search params often better than `useState` on `shop.example/catalog`?", "URL state survives page reloads, works with browser Back/Forward, and lets users share exact filtered views as links."]
   ],
   keys: [
     "**Props** = read-only inputs down; **State** = owned memory triggering re-renders.",

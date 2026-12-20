@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>CSS basics: selectors, the cascade, units and colour · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/css-basics">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">css-basics</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">css-basics</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/styling">styling</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a></p>
+  <h1>CSS basics: selectors, the cascade, units and colour</h1>
+  <p class="lede">You will be able to read any CSS rule, trace which declaration wins when rules clash, pick the right unit (<code>px</code>, <code>rem</code>, <code>em</code>, <code>%</code>), and keep colours accessible with custom properties. The running example is styling a readable article card.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How does the browser decide which CSS rule wins when two clash?</li><li>Which CSS properties are inherited and which are not?</li><li>How do <code>px</code>, <code>rem</code>, <code>em</code> and <code>%</code> differ, and when do you use each?</li><li>How do custom properties (CSS variables) and contrast rules work?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want to know you actually understand <em>how</em> CSS resolves conflicts (cascade, inheritance, specificity, layers and order) rather than guessing and reaching for <code>!important</code>. They also check practical habits around <code>rem</code>, tokens and colour contrast.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>CSS</dt><dd>Cascading Style Sheets: the language that controls colours, fonts, spacing and layout of HTML.</dd></div><div><dt>Rule</dt><dd>A selector followed by <code>{ ... }</code> containing one or more declarations.</dd></div><div><dt>Selector</dt><dd>The pattern deciding which elements a rule targets, such as <code>.card</code> or <code>nav a</code>.</dd></div><div><dt>Declaration</dt><dd>One <code>property: value;</code> pair, such as <code>color: #1f2937;</code>.</dd></div><div><dt>Cascade</dt><dd>The algorithm browsers follow to pick one winning value when multiple declarations match.</dd></div><div><dt>Origin and importance</dt><dd>Who wrote the rule (browser, user, author) and whether it uses <code>!important</code>.</dd></div><div><dt>Cascade layer</dt><dd>A named priority group declared with <code>@layer</code> that settles conflicts <em>before</em> specificity runs.</dd></div><div><dt>Specificity</dt><dd>A three-column score <code>(ids, classes/attrs/pseudo-classes, elements)</code> measuring selector precision.</dd></div><div><dt>Source order</dt><dd>When earlier checks tie, whichever declaration appears later in the stylesheet wins.</dd></div><div><dt>Inheritance</dt><dd>Child elements automatically receiving certain parent properties (mostly text styles like <code>color</code> and <code>font-family</code>).</dd></div><div><dt>Custom property</dt><dd>A reusable value like <code>--accent: #0f766e;</code> read with <code>var(--accent)</code> that can change dynamically at runtime.</dd></div><div><dt><code>rem</code> unit</dt><dd>Relative to the root (<code>&lt;html&gt;</code>) font size — usually <code>16px</code> unless the user adjusts browser text size.</dd></div><div><dt><code>em</code> unit</dt><dd>Relative to the <em>current element's</em> own font size (or parent's font size when used on <code>font-size</code>).</dd></div><div><dt>Contrast ratio</dt><dd>The brightness difference between foreground text and its background; <code>4.5:1</code> is the minimum for normal text.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A household rulebook with tie-breakers</h4><p>Suppose several people leave sticky notes about what colour to paint the living room.</p>
+    <ul><li><b>Origin &amp; <code>!important</code></b> is who signed the note: an emergency notice overrides an everyday preference.</li><li><b><code>@layer</code></b> is sorting notes into official folders (Base → Components → Utilities). Later folders beat earlier ones automatically.</li><li><b>Specificity</b> is how exact the note is: 'paint the north window frame' beats 'paint walls'.</li><li><b>Source order</b> is simply checking which note was written most recently when everything else ties.</li><li><b>Inheritance</b> is children copying the room's theme unless they bring their own paint.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Match rules with selectors<small>DOM match</small></div><div><b>2</b> Sort by origin &amp; <code>!important</code><small>browser vs author</small></div><div><b>3</b> Compare <code>@layer</code> order<small>architecture</small></div><div><b>4</b> Compare specificity (I, C, E)<small>score columns</small></div><div><b>5</b> Last rule in file wins ties<small>tie-breaker</small></div></div>
+    <figcaption>Move left to right and stop as soon as one declaration beats the others. Specificity is only checked if origin, importance and layer all tie.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>CSS conflicts rarely feel random once you follow the cascade in order. The browser collects every matching declaration for an element's property and runs a fixed checklist until one wins.</p><p>Not every property needs to be repeated on every tag: text styles (<code>color</code>, <code>font-family</code>, <code>line-height</code>) <b>inherit</b> automatically from parent to child, while box styles (<code>margin</code>, <code>padding</code>, <code>border</code>, <code>background</code>) do <b>not</b> — otherwise adding one border would draw boxes around every word.</p><p>Modern CSS also gives you two superpowers for large apps: <code>@layer</code> for predictable architecture and custom properties (<code>--surface</code>, <code>--ink</code>) for live theming without editing components.</p><h3>Step 1: Read a rule's anatomy</h3>
+      <p><b>What:</b> Every rule pairs a selector with declarations inside braces. <b>Why:</b> Knowing the exact words (selector, property, value, declaration) keeps debugging clear when reading DevTools.</p>
+      <figure class="card parts diagram"><div><code>.card h2</code><b>Selector</b><small>which elements match</small></div><div><code>color:</code><b>Property</b><small>what to change</small></div><div><code>var(--ink);</code><b>Value</b><small>what to set it to</small></div></figure>
+  
+  
+  
+  <h3>Step 2: Know what inherits by default</h3>
+      <p><b>What:</b> Typography properties flow down automatically from <code>body</code>; box geometry properties stay on the element where you set them. <b>Why:</b> Set base <code>font-family</code>, <code>line-height</code> and <code>color</code> once on <code>body</code> instead of repeating them on every component. Use <code>inherit</code> explicitly when a form control like <code>&lt;button&gt;</code> ignores your font.</p>
+      
+  
+  
+  
+  <h3>Step 3: Check importance and layers first</h3>
+      <p><b>What:</b> Normal author rules lose to inline styles and <code>!important</code> — and inside <code>@layer</code>, rules in later layers beat rules in earlier layers regardless of specificity. <b>Why:</b> One <code>@layer utilities</code> rule <code>.p-4</code> beats an <code>@layer base</code> <code>#header .box</code> rule cleanly, eliminating specificity wars.</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> <code>!important</code> solves one clash today by starting an arms race tomorrow; reserve it for rare utility overrides or third-party widget fixes.</p><h3>Step 4: Score specificity in three columns</h3>
+      <p><b>What:</b> Count <code>(IDs, classes/attributes/pseudo-classes, elements/pseudo-elements)</code>. Compare column 1 first; only move right on a tie. <b>Why:</b> Ten classes <code>(0, 10, 0)</code> never beat a single ID <code>(1, 0, 0)</code>. They are columns, not base-10 digits.</p>
+      <ol class="steps"><li>Inline <code>style=&quot;...&quot;</code> sits above normal stylesheet rules (equivalent to a hidden extra column before IDs).</li><li><code>:where(...)</code> always contributes <code>(0, 0, 0)</code> — ideal for reset defaults meant to be easy to override.</li><li><code>:is(...)</code> and <code>:not(...)</code> take the score of their <em>highest</em> argument.</li></ol>
+  
+  
+  
+  <h4>Specificity score examples</h4><div class="scroll" tabindex="0" role="region" aria-label="Specificity score examples"><table>
+  <thead><tr><th scope="col">Selector</th><th scope="col">Score (I, C, E)</th><th scope="col">Notes</th></tr></thead>
+  <tbody><tr><th scope="row"><code>*</code> or <code>:where(.card)</code></th><td><code>0, 0, 0</code></td><td>Zero specificity; easiest to override</td></tr><tr><th scope="row"><code>article p</code></th><td><code>0, 0, 2</code></td><td>Two element names</td></tr><tr><th scope="row"><code>.card a:hover</code></th><td><code>0, 2, 1</code></td><td>1 class + 1 pseudo-class + 1 element</td></tr><tr><th scope="row"><code>#nav .link</code></th><td><code>1, 1, 0</code></td><td>Beats any number of classes alone</td></tr><tr><th scope="row"><code>style=&quot;color: red&quot;</code></th><td>Inline</td><td>Beats ID selectors (unless <code>!important</code>)</td></tr></tbody></table></div>
+  <p>Note that rules <b>outside</b> any <code>@layer</code> beat normal rules <b>inside</b> a <code>@layer</code> — a common surprise during gradual adoption.</p><h3>Step 5: Break ties with source order</h3>
+      <p><b>What:</b> When two rules share the same origin, layer and specificity, whichever appears <b>later</b> in the CSS wins (not later in the HTML <code>class=&quot;b a&quot;</code> attribute). <b>Why:</b> The order of class names in <code>class=&quot;btn primary&quot;</code> does <b>nothing</b>; only the order inside the stylesheet matters.</p>
+      
+  
+  
+  
+  <h3>Step 6: Choose responsive, accessible units</h3>
+      <p><b>What:</b> Use <code>rem</code> for font sizes and consistent spacing, <code>em</code> for component-proportional padding (like a button's horizontal gap), <code>%</code> relative to the parent, and <code>px</code> for crisp hairline borders. <b>Why:</b> Setting <code>font-size</code> in <code>px</code> can fight a user's browser default text-size setting; <code>rem</code> scales smoothly with it.</p>
+      
+  
+  
+  
+  <h4>CSS units compared</h4><div class="scroll" tabindex="0" role="region" aria-label="CSS units compared"><table>
+  <thead><tr><th scope="col">Unit</th><th scope="col">Relative to</th><th scope="col">Best for</th></tr></thead>
+  <tbody><tr><th scope="row"><code>px</code></th><td>CSS pixel</td><td>1 px borders, shadows, crisp icons</td></tr><tr><th scope="row"><code>rem</code></th><td>Root <code>&lt;html&gt;</code> font size</td><td>Font sizes, spacing scale, max widths</td></tr><tr><th scope="row"><code>em</code></th><td>Element's own font size</td><td>Button padding scaling with button text</td></tr><tr><th scope="row"><code>%</code></th><td>Usually parent's size</td><td>Fluid widths inside a container</td></tr><tr><th scope="row"><code>vw</code> / <code>vh</code> (<code>dvh</code>)</th><td>Viewport size</td><td>Full-height hero sections (<code>dvh</code> handles mobile bars)</td></tr><tr><th scope="row"><code>ch</code></th><td>Width of the <code>0</code> glyph</td><td>Readable paragraph line lengths (<code>max-width: 65ch</code>)</td></tr></tbody></table></div>
+  <p>Prefer unitless <code>line-height: 1.5</code> over <code>1.5em</code> so children recalculate line spacing from their <em>own</em> font size instead of inheriting a fixed pixel height.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>In DevTools Console, inspect the root font size that drives every <code>rem</code> value on this page.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>console.<span class="f">log</span>(<span class="f">getComputedStyle</span>(document.documentElement).fontSize);</code></pre>
+  <p>Usually <code>16px</code> — unless you increased your browser's default font size.</p></div>
+  <h3>Step 7: Store shared values in custom properties</h3>
+      <p><b>What:</b> Declare tokens on <code>:root</code> (<code>--surface</code>, <code>--ink</code>, <code>--accent</code>) and reference them with <code>var(--accent)</code>. <b>Why:</b> Unlike Sass variables, CSS custom properties survive into the browser, inherit down the DOM, and swap live for dark mode or brand themes with zero JS rebuild.</p>
+      
+  
+  <div class="block code"><div class="codebar"><span>CSS</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">:root</span> {
+  <span class="a">--surface</span>: <span class="n">#ffffff</span>;
+  <span class="a">--ink</span>: <span class="n">#111827</span>;
+  <span class="a">--accent</span>: <span class="n">#0f766e</span>;
+}
+<span class="k">@media</span> (<span class="a">prefers-color-scheme</span>: dark) {
+  <span class="t">:root</span> { <span class="a">--surface</span>: <span class="n">#0f172a</span>; <span class="a">--ink</span>: <span class="n">#f8fafc</span>; <span class="a">--accent</span>: <span class="n">#2dd4bf</span>; }
+}
+body { <span class="a">background</span>: <span class="f">var</span>(<span class="a">--surface</span>); <span class="a">color</span>: <span class="f">var</span>(<span class="a">--ink</span>); }</code></pre></div>
+  
+  
+  <p><b>Trade-off:</b> Naming tokens by <em>purpose</em> (<code>--surface</code>, <code>--text-muted</code>) lets themes swap cleanly; naming them by <em>colour</em> (<code>--blue-500</code>) forces edits everywhere when a brand refreshes.</p><h3>Step 8: Check colour contrast and preferences</h3>
+      <p><b>What:</b> Ensure normal text meets at least <code>4.5:1</code> contrast (<code>3:1</code> for large text / UI borders) and respect <code>prefers-color-scheme</code> and <code>prefers-reduced-motion</code>. <b>Why:</b> Colour is also never the <em>only</em> indicator — pair red error borders with text or an icon so colour-blind users can spot errors.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Understanding the cascade, <code>rem</code> units and custom properties lets you predict styles without trial and error and theme an entire app by changing a few variables.</p><p><b>What it does not:</b> CSS does not enforce semantic HTML structure, and specificity cannot fix a missing <code>@layer</code> architecture when stylesheets grow across teams.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Fix wars with architecture, not willpower</h3><p>Specificity wars are an architecture symptom, not a developer discipline issue. Introducing <code>@layer reset, base, components, utilities;</code> (or CSS Modules / scoped styles) fixes the cause so teams stop writing <code>#app .page .card .btn</code>.</p><h3>How teams keep CSS predictable</h3><ul><li><b>Flat single-class selectors.</b> Prefer <code>.card-title</code> over <code>.sidebar div ul li h3</code> so overrides stay simple and survive HTML refactors.</li><li><b>Keep resets at zero weight.</b> Wrap element resets in <code>@layer base</code> or <code>:where(...)</code> so components override them effortlessly.</li><li><b>Automate contrast checks.</b> Run axe or Lighthouse colour-contrast rules in CI so low-contrast grey-on-grey text never ships silently.</li></ul><h3>Semantic design tokens over raw colours</h3><p>Build a two-tier design-token system: raw primitive palette tokens (<code>--teal-600</code>) mapped to semantic purpose tokens (<code>--action-bg</code>). Components read only semantic tokens, making dark mode, high-contrast mode and white-label brands effortless.</p><h3>Stop stylesheets growing forever</h3><p>Stylesheets are append-only by nature — people add rules freely and fear deleting old ones. Track bundle size, duplicate declarations and unused CSS in CI.</p><h3>Support user preferences at the root</h3><p>Bake user preferences right into base styles: <code>prefers-color-scheme</code>, <code>prefers-reduced-motion</code>, <code>forced-colors</code> and zoom-safe <code>rem</code> typography.</p>
+  <h4>Why a CSS rule behaves unexpectedly</h4><div class="scroll" tabindex="0" role="region" aria-label="Why a CSS rule behaves unexpectedly"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Likely cause</th><th scope="col">First check</th></tr></thead>
+  <tbody><tr><th scope="row">Rule crossed out in DevTools</th><td>Lost on importance, layer, specificity or order</td><td>Read the winning rule above it in Styles</td></tr><tr><th scope="row">Font wrong inside <code>&lt;button&gt;</code>/<code>&lt;input&gt;</code></th><td>Form controls do not inherit <code>font</code> by default</td><td>Add <code>font: inherit</code> in base reset</td></tr><tr><th scope="row">Unlayered CSS overrides <code>@layer</code></th><td>Unlayered normal rules beat layered rules</td><td>Wrap legacy styles or check layer order</td></tr><tr><th scope="row">Text too cramped on big headings</th><td><code>line-height</code> set in <code>em</code> or <code>px</code> inherited awkwardly</td><td>Switch to unitless <code>line-height: 1.5</code></td></tr><tr><th scope="row">Dark mode breaks contrast</th><td>Hard-coded hex colour ignored theme token</td><td>Replace hex with semantic <code>var(--...)</code></td></tr><tr><th scope="row">Class order in HTML has no effect</th><td>Tie-breaking uses <em>CSS file</em> order, not HTML order</td><td>Check declaration order in Styles pane</td></tr></tbody></table></div>
+  <p>Always inspect the <b>Computed</b> tab in DevTools when a property looks wrong — it links straight to the winning line of CSS.</p>
+  
+  <h3>Token naming that survives redesigns</h3><ul><li><b>Role over hue.</b> Use <code>--danger</code> instead of <code>--red</code>, <code>--surface</code> instead of <code>--white</code>.</li><li><b>Scoped overrides.</b> Set a custom property inside <code>.theme-promo</code> to restyle an entire subtree without new selectors.</li></ul><h3>Modern colour hygiene</h3><ul><li><b>Pair contrast with meaning.</b> Meet WCAG AA <code>4.5:1</code> for body text and <code>3:1</code> for large text (<code>≥24px</code> or <code>≥18.66px</code> bold) and input borders.</li><li><b>Test forced-colors / zoom.</b> Resize text to 200% in browser settings; layouts must reflow cleanly without clipping.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Contrast ratios:</b> automated check ensuring <code>≥4.5:1</code> for normal text in both light and dark themes.</li><li><b>Specificity &amp; <code>!important</code> count:</b> trend downward via Stylelint rules.</li><li><b>Stylesheet weight:</b> gzipped CSS payload kept small with unused/duplicate rule tracking.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> s = <span class="f">getComputedStyle</span>(document.body);
+console.<span class="f">log</span>(<span class="s">'font:'</span>, s.fontSize, <span class="s">'lineHeight:'</span>, s.lineHeight, <span class="s">'color:'</span>, s.color);</code></pre></div><p><b>You should see:</b> The final resolved pixel font size, line height and <code>rgb(...)</code> colour after the cascade and inheritance finish.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers explain CSS as a predictable system — origin, layers, specificity, order and inheritance — and prevent messiness structurally with layers, low-specificity defaults, semantic tokens and automated contrast checks.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Cascade" target="_blank" rel="noopener noreferrer">MDN: The cascade, specificity and inheritance</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Values_and_units" target="_blank" rel="noopener noreferrer">MDN: CSS values and units</a></li><li><a href="https://web.dev/learn/css" target="_blank" rel="noopener noreferrer">web.dev: Learn CSS</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>First inspect the layered stylesheet, then check two classic interview snippets: source-order traps and <code>var()</code> inheritance.</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 3: layers, tokens and accessible units</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">@layer</span> base, components;
+
+<span class="t">:root</span> {
+  <span class="a">--surface</span>: <span class="n">#ffffff</span>;
+  <span class="a">--ink</span>: <span class="n">#111827</span>;
+  <span class="a">--accent</span>: <span class="n">#0f766e</span>;
+}
+
+<span class="k">@layer</span> base {
+  body {
+    <span class="a">font-family</span>: system-ui, sans-serif;
+    <span class="a">line-height</span>: <span class="n">1.5</span>;
+    <span class="a">color</span>: <span class="f">var</span>(<span class="a">--ink</span>);
+    <span class="a">background</span>: <span class="f">var</span>(<span class="a">--surface</span>);
+  }
+}
+
+<span class="k">@layer</span> components {
+  <span class="t">.badge</span> {
+    <span class="a">padding</span>: <span class="n">0.25em</span> <span class="n">0.65em</span>;
+    <span class="a">font-size</span>: <span class="n">0.875rem</span>;
+    <span class="a">background</span>: <span class="f">var</span>(<span class="a">--accent</span>);
+    <span class="a">color</span>: <span class="n">#ffffff</span>;
+    <span class="a">border-radius</span>: <span class="n">999px</span>;
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>@layer base, components;</code> sets layer order upfront: anything in <code>components</code> beats anything in <code>base</code> for normal declarations.</p><p><code>:root</code> defines semantic custom properties once so light/dark themes swap values without touching <code>.badge</code>.</p><p><code>body</code> sets inherited typography (<code>font-family</code>, unitless <code>line-height</code>, <code>color</code>) in one place.</p><p><code>.badge</code> uses <code>rem</code> for text size (respects browser preference) and <code>em</code> for padding (scales automatically if text grows).</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">2 of 3: HTML class order does NOT break ties</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.primary</span> { <span class="a">color</span>: blue; }
+<span class="t">.danger</span>  { <span class="a">color</span>: red; }
+
+<span class="c">/* &lt;button class=&quot;danger primary&quot;&gt; is RED,
+   because .danger appears later in this CSS file. */</span></code></pre></div>
+    
+    <div class="notes"><p>Both selectors have specificity <code>(0, 1, 0)</code>.</p><p>Switching to <code>class=&quot;primary danger&quot;</code> changes nothing — only the stylesheet order matters.</p></div><div class="block code"><div class="codebar"><span>CSS</span><span class="what">3 of 3: custom property fallbacks and local overrides</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">.card</span> {
+  <span class="a">border</span>: <span class="n">1px</span> solid <span class="f">var</span>(<span class="a">--border</span>, <span class="n">#d1d5db</span>);
+}
+<span class="t">.card</span>.highlight {
+  <span class="a">--border</span>: <span class="n">#0f766e</span>; <span class="c">/* overrides just this subtree */</span>
+}</code></pre></div>
+    
+    <div class="notes"><p>The second value inside <code>var(--border, #d1d5db)</code> is used when <code>--border</code> is unset.</p><p>Updating <code>--border</code> avoids duplicating the whole <code>border</code> declaration.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/css-basics">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    <div class="card"><h3>Unit calculator (px, rem and em)</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo1"><p class="static-note"><a href="../../index.html#/guide/css-basics">Open the interactive view</a> to try this demo.</p></div><p class="muted">Change the user's browser root font size to see why <code>rem</code> respects accessibility settings while <code>px</code> stays frozen.</p></div>
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Trace the winning colour</h4><p><b>Task:</b> Given <code>.a .b { color: green }</code> and <code>#x { color: orange }</code> (both unlayered), which colour wins on <code>&lt;div id=&quot;x&quot; class=&quot;a&quot;&gt;&lt;span class=&quot;b&quot;&gt;</code>? What about <code>&lt;span id=&quot;x&quot; class=&quot;a b&quot;&gt;</code>?</p>
+      <details><summary>Show a hint</summary><p>Check which element matches each selector before comparing specificity.</p></details><details><summary>Show the answer</summary><p>On the child <code>&lt;span&gt;</code>, <code>#x</code> targets the parent <code>&lt;div&gt;</code>, so <code>green</code> is the only direct rule (<code>orange</code> is inherited and loses). On <code>&lt;span id=&quot;x&quot; class=&quot;a b&quot;&gt;</code>, <code>#x</code> scores <code>(1,0,0)</code> and beats <code>.a .b</code> <code>(0,2,0)</code>, so <code>orange</code> wins.</p></details></div><div class="exercise"><h4>Exercise 2: Pick the right unit</h4><p><b>Task:</b> You want body text to respect browser zoom preferences, button horizontal padding to grow if a button uses larger text, and a subtle card border to stay crisp at 1 pixel. Which three units do you pick?</p>
+      <details><summary>Show a hint</summary><p>One scales from root, one from element, one stays fixed.</p></details><details><summary>Show the answer</summary><p><code>rem</code> for body text, <code>em</code> for button padding, and <code>px</code> for the 1 px border.</p></details></div><div class="exercise"><h4>Exercise 3: Spot the token flaw</h4><p><b>Task:</b> A team names variables <code>--navy: #0f172a</code> and uses <code>--navy</code> as the page background everywhere. What breaks when dark mode ships?</p>
+      <details><summary>Show a hint</summary><p>Think about what the name promises versus what it does.</p></details><details><summary>Show the answer</summary><p>In dark mode <code>--navy</code> might become light grey — making the name lie! Rename tokens by purpose (<code>--surface</code>, <code>--ink</code>, <code>--accent</code>).</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Putting a class second in <code>class=&quot;a b&quot;</code> makes <code>b</code> win.</p><p><b>Reality:</b> Source order is the order inside the CSS file, never the HTML <code>class</code> attribute.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Ten classes beat one ID.</p><p><b>Reality:</b> Specificity compares columns independently: <code>(0, 10, 0)</code> still loses to <code>(1, 0, 0)</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All CSS properties inherit from parent to child.</p><p><b>Reality:</b> Only text/typography styles usually inherit; box properties like <code>margin</code>, <code>padding</code> and <code>border</code> do not.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Unlayered rules lose to <code>@layer</code> rules.</p><p><b>Reality:</b> Normal unlayered rules actually sit <em>above</em> all <code>@layer</code> rules (the reverse happens only with <code>!important</code>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>rem</code> and <code>em</code> are basically the same.</p><p><b>Reality:</b> <code>rem</code> always reads the root <code>&lt;html&gt;</code> size; <code>em</code> reads the element's own size and compounds when nested.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>!important</code> is the highest specificity.</p><p><b>Reality:</b> <code>!important</code> is a separate cascade tier evaluated <em>before</em> specificity, which is why it breaks normal overrides.</p></div><h3>Mistakes to avoid</h3><ul><li>Writing <code>line-height: 1.5em</code> on <code>body</code> instead of unitless <code>line-height: 1.5</code>.</li><li>Using <code>px</code> everywhere for typography, ignoring user root font-size preferences.</li><li>Mixing unlayered rules with <code>@layer</code> unexpectedly during refactors.</li><li>Choosing grey body text like <code>#999</code> on white that fails the <code>4.5:1</code> contrast ratio.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>When two CSS rules conflict, the browser follows the cascade in order: origin and importance first, then cascade layers, then specificity scored in three columns — IDs, classes and elements — and finally source order in the stylesheet. Text properties like color and font inherit, while box properties do not. I use rem for typography so browser preferences work, em for proportional component padding, semantic custom properties for theming, and check text contrast at 4.5 to 1.</p><p>On larger codebases I prevent specificity wars structurally with <code>@layer</code> or scoped CSS instead of reaching for <code>!important</code>. I separate raw colour values from semantic tokens like <code>--surface</code> and <code>--ink</code> so dark mode works without rewriting components, and automate contrast and unused CSS checks in CI.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does a <code>&lt;button&gt;</code> sometimes show the wrong font?</summary><p>Browsers apply user-agent stylesheets to form controls that override inherited font properties. Add <code>font: inherit</code> in your base reset.</p></details><details><summary>What does <code>:where()</code> do to specificity?</summary><p>It always scores <code>(0, 0, 0)</code>, making it ideal for base defaults that any component class can easily override.</p></details><details><summary>Why use unitless <code>line-height</code>?</summary><p>With <code>line-height: 1.5</code>, child elements multiply <code>1.5</code> by their <em>own</em> font size. With <code>1.5em</code>, they inherit the parent's calculated pixel height.</p></details><details><summary>What is the minimum WCAG AA contrast ratio?</summary><p><code>4.5:1</code> for normal body text and <code>3:1</code> for large text and essential UI boundaries/icons.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Which column matters more in specificity: 1 ID or 20 classes?</summary><h4>Answer</h4><p>1 ID — <code>(1, 0, 0)</code> always beats <code>(0, 20, 0)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Do <code>margin</code> and <code>border</code> inherit from parent to child?</summary><h4>Answer</h4><p>No. Mostly text properties (<code>color</code>, <code>font-family</code>, <code>line-height</code>) inherit.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What breaks a tie when two rules have the same origin, layer and specificity?</summary><h4>Answer</h4><p>Source order in the stylesheet — the declaration written later wins.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do <code>rem</code> and <code>em</code> differ?</summary><h4>Answer</h4><p><code>rem</code> scales from the root <code>&lt;html&gt;</code> font size; <code>em</code> scales from the element's own font size.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which beats which for normal declarations: an unlayered rule or a rule in <code>@layer base</code>?</summary><h4>Answer</h4><p>The unlayered rule wins because unlayered styles sit above all layers for normal declarations.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why name a token <code>--surface</code> instead of <code>--white</code>?</summary><h4>Answer</h4><p>Purpose-based names remain accurate when dark mode or a rebrand changes the actual colour.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Cascade order: origin &amp; <code>!important</code> → <code>@layer</code> → specificity <code>(I, C, E)</code> → stylesheet order.</li><li>Text styles inherit; box styles (<code>margin</code>, <code>padding</code>, <code>border</code>) do not.</li><li>Use <code>rem</code> for font sizes, <code>em</code> for font-proportional spacing and unitless <code>line-height</code>.</li><li>Use semantic custom properties (<code>--surface</code>, <code>--ink</code>) and keep normal text at <code>≥4.5:1</code> contrast.</li><li>HTML class-list order never breaks ties — only CSS source order does.</li><li>Fix specificity fights with layers and flat selectors, not <code>!important</code>.</li></ul><p><b>The one rule to remember:</b> Predict a clash by walking the cascade from top to bottom — and fix messy overrides with structure, not <code>!important</code>.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/css-layout.html">CSS layout: normal flow, position, Flexbox and Grid</a> <span class="tag Easy">Easy</span></li><li><a href="../styling/container-queries.html">Media queries or container queries?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/css-basics">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/accessibility-basics.html"><small>Previous</small>Accessibility: pages everyone can use</a><a class="next" href="../web/css-layout.html"><small>Next</small>CSS layout: normal flow, position, Flexbox and Grid</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

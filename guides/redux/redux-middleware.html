@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Middleware internals: write one, and thunks versus sagas · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/redux-middleware">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/redux">Redux &amp; React Router</a></li><li aria-current="page">redux-middleware</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">redux-middleware</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/redux">redux</a><a class="tag chip concept-chip" href="../../index.html#/tag/middleware">middleware</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/functions">functions</a></p>
+  <h1>Middleware internals: write one, and thunks versus sagas</h1>
+  <p class="lede">You will be able to write a Redux middleware from memory, explain why it is three functions inside each other, follow an action through a chain of them, and compare thunks, listeners and sagas for async work.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Write a logging middleware.</li><li>What is the difference between next(action) and store.dispatch(action)?</li><li>How does the thunk middleware work?</li><li>When would you choose sagas over thunks?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants you to write <code>store =&gt; next =&gt; action =&gt; {}</code> and explain each part. They also want the difference between <code>next</code> and <code>dispatch</code>, and a sensible opinion about sagas today.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Middleware</dt><dd>Code that sits between dispatching an action and the reducer. It can look at, change, delay or stop an action.</dd></div><div><dt>Side effect</dt><dd>Anything that reaches outside a function, such as a network call, a timer or logging.</dd></div><div><dt>next</dt><dd>Passes the action to the following middleware, or to the reducer if there is none.</dd></div><div><dt>dispatch</dt><dd>Sends an action from the very beginning, through all middleware again.</dd></div><div><dt>Currying</dt><dd>A function that returns a function, so it receives its arguments in steps.</dd></div><div><dt>Closure</dt><dd>An inner function remembering variables from the function around it.</dd></div><div><dt>Thunk</dt><dd>A function you dispatch. The thunk middleware calls it with <code>dispatch</code> and <code>getState</code>.</dd></div><div><dt>Saga</dt><dd>A generator function that describes async steps, run by the redux-saga library.</dd></div><div><dt>Generator</dt><dd>A function that can pause with <code>yield</code> and continue later.</dd></div><div><dt>Effect (in sagas)</dt><dd>A plain object that describes work, such as 'call this function'.</dd></div><div><dt>Listener middleware</dt><dd>Redux Toolkit's way to run code when a certain action happens.</dd></div><div><dt>Debounce</dt><dd>Waiting until the user stops for a moment before doing the work.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Security checks at an airport</h4><p>Your suitcase goes from desk to desk before it reaches the plane. Each desk can write something down, open it, hold it back, or pass it on. Sending it back to check-in means it goes through every desk again.</p>
+    <ul><li><b>The suitcase</b> The action.</li><li><b>Each desk</b> One middleware.</li><li><b>Passing it on</b> <code>next(action)</code>.</li><li><b>Back to check-in</b> <code>store.dispatch(action)</code>.</li><li><b>The plane</b> The reducer.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> <code>dispatch(action)</code> enters the first middleware<small>before</small></div><div><b>2</b> It does something before<small>next</small></div><div><b>3</b> <code>next(action)</code> passes it along the chain<small>reducer</small></div><div><b>4</b> The reducer updates the state<small>after</small></div><div><b>5</b> Control returns back through the chain, so each one can do something after<small>dispatch restarts</small></div></div>
+    <figcaption>An action passes inwards through each middleware to the reducer, and then control comes back outwards. <code>next</code> moves one step in. <code>dispatch</code> starts again from outside.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Reducers must be pure, so API calls, logging and timers need another home. Middleware is that home. It wraps the store's dispatch, so every action passes through it first. A middleware can log an action, change it, hold it, replace it, or not pass it on at all.</p><p>The shape looks strange: <code>store =&gt; next =&gt; action =&gt; { … }</code>. Each step happens at a different time. The first function runs once, when the store is created, and receives <code>getState</code> and <code>dispatch</code>. The second also runs once, when the chain is built, and receives <code>next</code>, which is simply the following link. The third runs for every action. Because of closures, the inner function remembers <code>store</code> and <code>next</code>. Redux builds the chain from right to left, so each link holds a reference to the one after it.</p><p>The thunk middleware is famous for being tiny. If the 'action' is a function, it calls it with <code>dispatch</code> and <code>getState</code>. Otherwise it passes the action on. This lets you write ordinary async functions. Sagas take another approach. They use generators that yield descriptions of work, which makes it easy to cancel, to race two tasks, or to run only the latest request. But they add a library and a new way of thinking. Today, the Redux team recommends RTK Query for data fetching, thunks for simple logic, and the listener middleware for 'when this happens, do that'. The listener middleware can also cancel and debounce. Sagas remain in many existing codebases, so it helps to be able to read them.</p><h3>Step 1: Write the outer shape</h3>
+      <p><b>What:</b> <code>const mw = (store) =&gt; (next) =&gt; (action) =&gt; { }</code>. <b>Why:</b> Three arrows: once for the store, once for the chain, then for every action.</p>
+      
+  
+  
+  
+  <h3>Step 2: Pass the action on</h3>
+      <p><b>What:</b> <code>return next(action);</code> <b>Why:</b> If you forget it, the action disappears and never reaches the reducer.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Middleware wraps like layers of an onion:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> make = (name) =&gt; () =&gt; (next) =&gt; (action) =&gt; {
+  console.<span class="f">log</span>(name + <span class="s">' before'</span>);
+  <span class="k">const</span> result = <span class="f">next</span>(action);
+  console.<span class="f">log</span>(name + <span class="s">' after'</span>);
+  <span class="k">return</span> result;
+};
+<span class="k">const</span> reducerStep = () =&gt; console.<span class="f">log</span>(<span class="s">'   reducer'</span>);
+<span class="k">const</span> chain = [<span class="f">make</span>(<span class="s">'A'</span>), <span class="f">make</span>(<span class="s">'B'</span>)].<span class="f">map</span>((m) =&gt; <span class="f">m</span>({}));
+<span class="k">const</span> dispatch = chain.<span class="f">reduceRight</span>((next, link) =&gt; <span class="f">link</span>(next), reducerStep);
+<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'x'</span> });</code></pre>
+  <p class="muted">You should see:</p><pre class="result">A before
+B before
+   reducer
+B after
+A after</pre><p>The first middleware is the outermost layer: first in and last out.</p></div>
+  <h3>Step 3: Add work around it</h3>
+      <p><b>What:</b> Code before <code>next</code> sees the old state, and code after it sees the new state. <b>Why:</b> This is how a logger prints 'before' and 'after'.</p>
+      
+  
+  
+  
+  <h3>Step 4: Return the result</h3>
+      <p><b>What:</b> Return what <code>next</code> gives you. <b>Why:</b> Otherwise <code>await dispatch(thunk)</code> stops working.</p>
+      
+  
+  
+  
+  <h3>Step 5: Handle only what you need</h3>
+      <p><b>What:</b> Check <code>action.type</code>, and pass everything else straight on. <b>Why:</b> Middleware runs for every action, so it must be quick.</p>
+      
+  
+  
+  
+  <h3>Step 6: Register it</h3>
+      <p><b>What:</b> <code>configureStore({ middleware: (getDefault) =&gt; getDefault().concat(mw) })</code>. <b>Why:</b> Adding to the defaults keeps thunks and the safety checks.</p>
+      
+  
+  
+  
+  <h4>Which tool for side effects?</h4><div class="scroll" tabindex="0" role="region" aria-label="Which tool for side effects?"><table>
+  <thead><tr><th scope="col">Tool</th><th scope="col">Good for</th><th scope="col">Cost</th></tr></thead>
+  <tbody><tr><th scope="row">RTK Query</th><td>Loading, caching and refreshing server data</td><td>Little code, part of RTK</td></tr><tr><th scope="row">Thunk</th><td>One async flow started by a user action</td><td>Plain async functions, built in</td></tr><tr><th scope="row">Listener middleware</th><td>Reacting to actions, cancelling, debouncing</td><td>A small API, part of RTK</td></tr><tr><th scope="row">Saga</th><td>Long flows with many steps that run together, or an existing saga codebase</td><td>An extra library, generators, more to learn</td></tr></tbody></table></div>
+  <p>Choose the highest row that solves your problem.</p><div class="card"><p><b>What this gives you:</b> One place for work that concerns many actions, such as logging, analytics or saving to storage.</p><p><b>What it does not:</b> Middleware is not a place for all business logic. Too much hidden behaviour there makes an app hard to follow.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Order and independence</h3><p>Once you're comfortable writing middleware, keep them small and independent of order where you can, and write down the order when it matters.</p><h3>Cross-feature concerns only</h3><p>Use middleware for concerns that cross features, such as error reporting. Keep feature logic in the feature's own files.</p><h3>Moving away from sagas</h3><p>When you remove sagas, go one flow at a time: data loading moves to RTK Query first, then the rest moves to listeners.</p><h3>Testing with a fake next</h3><p>Test middleware by giving it a fake store and a fake <code>next</code>, and checking what it passed on.</p><h3>Write it three times from memory</h3><ul><li><b>Logger.</b> Print the type, then the new state.</li><li><b>Thunk.</b> Call it if it is a function, otherwise pass it on.</li><li><b>Blocker.</b> Stop actions while the app is offline.</li></ul>
+  <h4>Middleware problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Middleware problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">An action never reaches the reducer</th><td><code>next(action)</code> was not called</td><td>Pass on everything you do not handle</td></tr><tr><th scope="row">Maximum call stack error</th><td><code>store.dispatch(action)</code> with the same action</td><td>Use <code>next(action)</code></td></tr><tr><th scope="row"><code>await dispatch(...)</code> gives undefined</th><td>The result of <code>next</code> is not returned</td><td><code>return next(action)</code></td></tr><tr><th scope="row">Thunks stopped working</th><td>The default middleware was replaced</td><td><code>getDefaultMiddleware().concat(mine)</code></td></tr></tbody></table></div>
+  <p>Three of the four are about <code>next</code>.</p>
+  
+  <h3>Sagas in one minute</h3><ul><li><b><code>takeLatest</code>.</b> Runs a task for the newest action and cancels the older one.</li><li><b><code>call</code> and <code>put</code>.</b> Describe 'call this function' and 'dispatch this action'.</li><li><b>Testing.</b> You compare the yielded descriptions, so no real request is needed.</li></ul>
+  <h3>What to measure</h3><ul><li>Redux DevTools shows actions that middleware added or stopped.</li><li>Time spent in middleware for each action. It should be close to zero.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> thunk = ({ dispatch, getState }) =&gt; (next) =&gt; (action) =&gt;
+  <span class="k">typeof</span> action === <span class="s">'function'</span> ? <span class="f">action</span>(dispatch, getState) : <span class="f">next</span>(action);
+<span class="k">const</span> run = <span class="f">thunk</span>({ dispatch: (a) =&gt; <span class="s">'dispatched '</span> + a.<span class="k">type</span>, getState: () =&gt; ({}) })((a) =&gt; <span class="s">'passed on '</span> + a.<span class="k">type</span>);
+console.<span class="f">log</span>(<span class="f">run</span>({ <span class="k">type</span>: <span class="s">'plain'</span> }));
+console.<span class="f">log</span>(<span class="f">run</span>((dispatch) =&gt; <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'fromThunk'</span> })));</code></pre></div><p><b>You should see:</b> <code>passed on plain</code>, then <code>dispatched fromThunk</code>. This is almost the whole redux-thunk library.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer writes the curried shape and explains when each part runs, separates <code>next</code> from <code>dispatch</code>, shows the thunk middleware, and recommends RTK Query, thunks or listeners before sagas.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://redux.js.org/understanding/history-and-design/middleware" target="_blank" rel="noopener noreferrer">Redux: Middleware</a></li><li><a href="https://redux.js.org/usage/side-effects-approaches" target="_blank" rel="noopener noreferrer">Redux: Side Effects Approaches</a></li><li><a href="https://redux-toolkit.js.org/api/createListenerMiddleware" target="_blank" rel="noopener noreferrer">Redux Toolkit: createListenerMiddleware</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Build the chain yourself to see how it works:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: A logger, an error reporter and a debounced listener</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { configureStore, createListenerMiddleware } <span class="k">from</span> <span class="s">'@reduxjs/toolkit'</span>;
+
+<span class="c">// 1. Logger: before and after the reducer</span>
+<span class="k">const</span> logger = (store) =&gt; (next) =&gt; (action) =&gt; {
+  <span class="k">const</span> before = store.<span class="f">getState</span>();
+  <span class="k">const</span> result = <span class="f">next</span>(action);              <span class="c">// go on to the reducer</span>
+  console.<span class="f">log</span>(action.<span class="k">type</span>, { before, after: store.<span class="f">getState</span>() });
+  <span class="k">return</span> result;                            <span class="c">// keep the return value</span>
+};
+
+<span class="c">// 2. Error reporter: one place for every reducer error</span>
+<span class="k">const</span> reportErrors = () =&gt; (next) =&gt; (action) =&gt; {
+  <span class="k">try</span> {
+    <span class="k">return</span> <span class="f">next</span>(action);
+  } <span class="k">catch</span> (error) {
+    <span class="f">sendToMonitoring</span>(error, { action: action.<span class="k">type</span> });
+    <span class="k">throw</span> error;                            <span class="c">// do not hide the problem</span>
+  }
+};
+
+<span class="c">// 3. Listener: search only when the user stops typing</span>
+<span class="k">const</span> listener = <span class="f">createListenerMiddleware</span>();
+listener.<span class="f">startListening</span>({
+  actionCreator: queryChanged,
+  effect: <span class="k">async</span> (action, api) =&gt; {
+    api.<span class="f">cancelActiveListeners</span>();            <span class="c">// forget the previous search</span>
+    <span class="k">await</span> api.<span class="f">delay</span>(<span class="n">300</span>);                   <span class="c">// debounce</span>
+    <span class="k">const</span> results = <span class="k">await</span> <span class="f">search</span>(action.payload, { signal: api.signal });
+    api.<span class="f">dispatch</span>(<span class="f">resultsLoaded</span>(results));
+  },
+});
+
+<span class="k">export</span> <span class="k">const</span> store = <span class="f">configureStore</span>({
+  reducer,
+  middleware: (getDefault) =&gt;
+    <span class="f">getDefault</span>().<span class="f">prepend</span>(listener.middleware).<span class="f">concat</span>(reportErrors, logger),
+});
+
+<span class="c">/* The same search as a saga:
+function* onSearch(action) {
+  yield delay(300);
+  const results = yield call(search, action.payload);
+  yield put(resultsLoaded(results));
+}
+function* root() { yield takeLatest(queryChanged.type, onSearch); } */</span></code></pre></div>
+    
+    <div class="notes"><p>The logger reads the state before and after <code>next</code>, and returns the result.</p><p>The reporter wraps <code>next</code> in try/catch, reports the error and throws it again.</p><p>The listener cancels the earlier search, waits 300 ms, then loads results. This is debounce plus 'latest only'.</p><p>The store keeps the default middleware and adds the new ones.</p><p>The comment shows the same flow as a saga, where <code>takeLatest</code> does the cancelling.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: applyMiddleware in a few lines</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createStore</span>(reducer, state, middleware) {
+  <span class="k">let</span> dispatch;
+  <span class="k">const</span> store = { getState: () =&gt; state, dispatch: (a) =&gt; <span class="f">dispatch</span>(a) };
+  <span class="k">const</span> base = (action) =&gt; { state = <span class="f">reducer</span>(state, action); <span class="k">return</span> action; };
+  <span class="k">const</span> links = middleware.<span class="f">map</span>((m) =&gt; <span class="f">m</span>(store));               <span class="c">// give each one the store</span>
+  dispatch = links.<span class="f">reduceRight</span>((next, link) =&gt; <span class="f">link</span>(next), base); <span class="c">// connect them</span>
+  <span class="k">return</span> store;
+}
+<span class="k">const</span> thunk = ({ dispatch, getState }) =&gt; (next) =&gt; (a) =&gt; (<span class="k">typeof</span> a === <span class="s">'function'</span> ? <span class="f">a</span>(dispatch, getState) : <span class="f">next</span>(a));
+<span class="k">const</span> logger = (store) =&gt; (next) =&gt; (a) =&gt; { <span class="k">const</span> r = <span class="f">next</span>(a); console.<span class="f">log</span>(a.<span class="k">type</span>, <span class="s">'-&gt;'</span>, store.<span class="f">getState</span>()); <span class="k">return</span> r; };
+<span class="k">const</span> store = <span class="f">createStore</span>((n, a) =&gt; (a.<span class="k">type</span> === <span class="s">'add'</span> ? n + a.by : n), <span class="n">0</span>, [thunk, logger]);
+store.<span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'add'</span>, by: <span class="n">2</span> });
+store.<span class="f">dispatch</span>((dispatch, getState) =&gt; { <span class="k">if</span> (<span class="f">getState</span>() &lt; <span class="n">5</span>) <span class="f">dispatch</span>({ <span class="k">type</span>: <span class="s">'add'</span>, by: <span class="n">10</span> }); });</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>add -&gt; 2
+add -&gt; 12</samp></pre>
+    <div class="notes"><p>The thunk itself is never logged. Only the plain action it dispatches goes through the whole chain.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/redux-middleware">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Write a blocker</h4><p><b>Task:</b> Write a middleware that stops every action while <code>getState().offline</code> is true, except 'net/online'.</p>
+      <details><summary>Show a hint</summary><p>When do you call next?</p></details><details><summary>Show the answer</summary><p><code>(s) =&gt; (next) =&gt; (a) =&gt; s.getState().offline &amp;&amp; a.type !== 'net/online' ? undefined : next(a)</code></p></details></div><div class="exercise"><h4>Exercise 2: Find the loop</h4><p><b>Task:</b> <code>store =&gt; next =&gt; action =&gt; { store.dispatch(action); }</code> crashes. Why?</p>
+      <details><summary>Show a hint</summary><p>Where does dispatch start?</p></details><details><summary>Show the answer</summary><p>It sends the same action from the beginning, so it reaches this middleware again, forever. Use <code>next(action)</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Choose the tool</h4><p><b>Task:</b> Save the cart to localStorage one second after the last change. Which tool?</p>
+      <details><summary>Show a hint</summary><p>React to actions, with a delay.</p></details><details><summary>Show the answer</summary><p>The listener middleware: cancel earlier listeners, wait one second, then save.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>next</code> and <code>dispatch</code> are the same.</p><p><b>Reality:</b> <code>next</code> goes one step further. <code>dispatch</code> starts from the beginning.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Middleware is only for async work.</p><p><b>Reality:</b> Logging, checking and changing actions are also common uses.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Thunk is a complicated library.</p><p><b>Reality:</b> It is one condition: if it is a function, call it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Serious apps need sagas.</p><p><b>Reality:</b> RTK Query, thunks and listeners cover most needs today.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Middleware order does not matter.</p><p><b>Reality:</b> The first one is the outer layer. It sees actions first and results last.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting to call or return <code>next(action)</code>.</li><li>Dispatching the same action inside its own middleware.</li><li>Replacing the default middleware by accident.</li><li>Hiding important business rules in middleware.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>A Redux middleware sits between dispatch and the reducer. Its shape is store, next, action: three functions inside each other. The first runs once and receives getState and dispatch, the second runs once when the chain is built and receives next, and the third runs for every action. Thanks to closures, the inner one remembers the others. next passes the action to the following middleware or the reducer, while dispatch starts again from the beginning, so dispatching the same action would loop forever. Code before next sees the old state, and code after it sees the new one, which is how a logger works. The thunk middleware is one condition: if the action is a function, call it with dispatch and getState, otherwise pass it on. Sagas use generators that describe steps, which is powerful for cancelling and combining tasks, but they cost an extra library and more learning. Today I'd use RTK Query for data, thunks for simple flows, and the listener middleware for reactions, and keep sagas where they already exist.</p><p>If you are asked to write one, begin with the three arrows, then write <code>return next(action)</code>.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why is it curried?</summary><p>Each part receives its input at a different time: the store at creation, next when the chain is built, and actions later.</p></details><details><summary>How do you cancel work in a thunk?</summary><p>Keep the returned promise and call <code>abort()</code>, then use the <code>signal</code> in fetch.</p></details><details><summary>How are sagas tested?</summary><p>You step through the generator and compare the described effects.</p></details><details><summary>Where should analytics go?</summary><p>A small middleware or listener that looks for chosen action types.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is the shape of a middleware?</summary><h4>Answer</h4><p><code>store =&gt; next =&gt; action =&gt; { … }</code></p></details><details class="quiz"><summary><b class="q-num">Q2</b> What happens if you do not call next?</summary><h4>Answer</h4><p>The action never reaches the reducer.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which call starts again from the first middleware?</summary><h4>Answer</h4><p><code>store.dispatch(action)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What does the thunk middleware check?</summary><h4>Answer</h4><p>Whether the action is a function.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does <code>takeLatest</code> do in sagas?</summary><h4>Answer</h4><p>It runs the newest task and cancels the older one.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How do you add middleware without losing the defaults?</summary><h4>Answer</h4><p><code>getDefaultMiddleware().concat(mine)</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Shape: store, next, action. Return <code>next(action)</code>.</li><li><code>next</code> goes forward. <code>dispatch</code> starts again.</li><li>Thunk: if it is a function, call it.</li><li>RTK Query, thunks and listeners first. Sagas for special cases.</li><li>Before next is the old state, after it is the new one.</li><li>Keep the default middleware.</li></ul><p><b>The one rule to remember:</b> Look at it, pass it on, and return what comes back.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../redux/redux-toolkit.html">Redux Toolkit: createSlice, Immer and createAsyncThunk</a> <span class="tag Medium">Medium</span></li><li><a href="../redux/redux-flow.html">How does data flow in Redux?</a> <span class="tag Easy">Easy</span></li><li><a href="../js/curry-compose-pipe.html">Implement curry, compose and pipe, and know when they help</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/state-management-and-data-fetching">State management and data fetching</a><a class="tag" href="../../index.html#/concepts/redux-and-routing">Redux and routing</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/redux-middleware">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../redux/react-router-v6.html"><small>Previous</small>React Router v6: nested routes, loaders and actions, protected routes and lazy routes</a><a class="next" href="../lld/event-emitter.html"><small>Next</small>Design an event emitter</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>The use() hook, Suspense data fetching and streaming · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/use-hook-suspense">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/modern-react">Modern React</a></li><li aria-current="page">use-hook-suspense</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">use-hook-suspense</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/use">use</a><a class="tag chip concept-chip" href="../../index.html#/tag/suspense">suspense</a><a class="tag chip concept-chip" href="../../index.html#/tag/streaming">streaming</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-fetching">data fetching</a></p>
+  <h1>The use() hook, Suspense data fetching and streaming</h1>
+  <p class="lede">You will be able to explain what <code>use()</code> does when you give it a promise, how <code>&lt;Suspense&gt;</code> shows a fallback while data loads, how errors reach an error boundary, and how a server can stream the fast parts of a page first and the slow parts later.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What happens when a component calls <code>use(promise)</code> and the promise is still pending?</li><li>Why does creating the promise inside a client component cause an endless loading state?</li><li>How do you handle errors from a promise read with <code>use()</code>?</li><li>How do Suspense boundaries let the server stream a page in pieces?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to know that you understand the idea of suspending: a component says 'I am not ready yet', and React shows the nearest fallback instead. Explain it in plain words, show the one big rule (the promise must be stable, not created on every render), and connect it to streaming.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Promise</dt><dd>A JavaScript object for a value that will arrive later, such as the result of a network request. It is pending, then fulfilled or rejected.</dd></div><div><dt>use()</dt><dd>A React API that reads the value of a promise (or a context). If the promise is not ready, the component suspends.</dd></div><div><dt>Suspend</dt><dd>A component telling React 'I cannot render yet'. React pauses it and shows the nearest Suspense fallback instead.</dd></div><div><dt>Suspense boundary</dt><dd><code>&lt;Suspense fallback={&lt;Spinner /&gt;}&gt;...&lt;/Suspense&gt;</code>: a wrapper that shows the fallback while anything inside is suspended.</dd></div><div><dt>Fallback</dt><dd>What a Suspense boundary shows while waiting, usually a skeleton or spinner.</dd></div><div><dt>Error boundary</dt><dd>A component that catches errors from its children and shows an error screen. A rejected promise read with <code>use()</code> goes here.</dd></div><div><dt>Stable promise</dt><dd>The same promise object on every render, for example created once on the server or stored in a cache, rather than a new one each time.</dd></div><div><dt>Streaming</dt><dd>The server sends HTML in pieces: the page shell and fast parts first, then each slow section when its data is ready.</dd></div><div><dt>Server Component</dt><dd>A component that runs on the server. It can start a data request and pass the promise to a Client Component.</dd></div><div><dt>Waterfall</dt><dd>Requests that start one after another because each component only starts loading after its parent finished.</dd></div><div><dt>Skeleton</dt><dd>A grey placeholder shaped like the content that will appear, which avoids layout jumps.</dd></div><div><dt>Context with use()</dt><dd><code>use(ThemeContext)</code> reads context like <code>useContext</code>, but can be called inside <code>if</code> statements and loops.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A restaurant that brings dishes as they are ready</h4><p>Instead of waiting until every dish is cooked and bringing them all at once, the waiter brings the bread straight away, then the soup, then the main course. Each empty plate on the table has a small card saying 'coming soon'.</p>
+    <ul><li><b>use(promise)</b> A dish saying 'I am not ready yet'.</li><li><b>Suspense fallback</b> The 'coming soon' card in that place on the table.</li><li><b>Streaming</b> The waiter bringing each dish as soon as it is ready.</li><li><b>Error boundary</b> The waiter explaining that the kitchen ran out of that dish.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Start the data request early (in a Server Component or a cache)<small>use(promise)</small></div><div><b>2</b> Pass the promise down to the component that needs the data<small>suspend</small></div><div><b>3</b> That component calls <code>use(promise)</code>; if pending, it suspends<small>Suspense fallback</small></div><div><b>4</b> The nearest <code>&lt;Suspense&gt;</code> shows its fallback; the rest of the page renders<small>stable promise</small></div><div><b>5</b> When the promise resolves, React renders the real content (streamed from the server if SSR)<small>streaming</small></div></div>
+    <figcaption>Start the request early, pass the promise down, and read it with <code>use()</code> inside a <code>&lt;Suspense&gt;</code> boundary. While it is pending, React shows the fallback and renders everything else; errors go to the nearest error boundary. On the server, each boundary can stream in when its data is ready.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Before Suspense, every component that loaded data needed its own loading state: <code>const [data, setData] = useState(null)</code>, a <code>useEffect</code> to fetch, and <code>if (!data) return &lt;Spinner /&gt;</code>. That is a lot of repeated code, and it often creates waterfalls because a child only starts fetching after its parent has finished. React's newer model is simpler. A component reads data with <code>use(promise)</code>. If the promise is ready, it gets the value. If not, the component suspends, which means React stops rendering it and shows the nearest <code>&lt;Suspense&gt;</code> fallback instead.</p><p>There is one rule that trips everyone up: the promise must be stable. If a Client Component does <code>use(fetch('/api/user').then(r =&gt; r.json()))</code>, a new promise is created on every render. It suspends, React tries again later, which creates another new promise, and the component never finishes. The fix is to create the promise somewhere that does not re-run on every render: in a Server Component (which then passes it to a Client Component as a prop), in a framework loader, or in a cache that returns the same promise for the same key. Libraries like TanStack Query handle this for you.</p><p>Suspense also makes streaming possible. When React renders on the server, it sends the HTML for everything that is ready, with the fallback HTML in place of anything still suspended. When a slow piece of data arrives, the server sends that section's HTML in the same response, and React swaps it in. So the page header and product title can appear immediately while reviews stream in later. If a promise rejects, <code>use()</code> throws the error to the nearest error boundary, so you wrap risky sections in both an error boundary and a Suspense boundary.</p><h3>Step 1: Start the request as early and as high as possible</h3>
+      <p><b>What:</b> In a Server Component (or route loader), call <code>const reviewsPromise = getReviews(id)</code> without <code>await</code>. Starting it early means it loads in parallel with everything else. <b>Why:</b> Why: the earlier a request starts, the sooner it finishes, and you avoid waterfalls.</p>
+      
+  
+  
+  
+  <h3>Step 2: Pass the promise down as a prop</h3>
+      <p><b>What:</b> Render <code>&lt;Reviews reviewsPromise={reviewsPromise} /&gt;</code>. Promises can be passed from Server Components to Client Components, and React serialises them for you. <b>Why:</b> The component that needs the data reads it; the components above do not have to wait.</p>
+      
+  
+  
+  
+  <h3>Step 3: Read it with use() inside Suspense</h3>
+      <p><b>What:</b> In <code>Reviews</code>, write <code>const reviews = use(reviewsPromise)</code>. Wrap it where it is rendered: <code>&lt;Suspense fallback={&lt;ReviewsSkeleton /&gt;}&gt;&lt;Reviews ... /&gt;&lt;/Suspense&gt;</code>. <b>Why:</b> <code>use()</code> can be called inside <code>if</code> statements and loops, unlike other hooks, but not inside try/catch.</p>
+      
+  
+  
+  
+  <h4>Old pattern versus use() with Suspense</h4><div class="scroll" tabindex="0" role="region" aria-label="Old pattern versus use() with Suspense"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">useEffect + useState</th><th scope="col">use() + Suspense</th></tr></thead>
+  <tbody><tr><th scope="row">Loading state</th><td>Written in every component</td><td>One fallback per boundary</td></tr><tr><th scope="row">When the request starts</th><td>After the component renders (often a waterfall)</td><td>Early, before rendering, passed down</td></tr><tr><th scope="row">Error handling</th><td>Manual error state in each component</td><td>Nearest error boundary</td></tr><tr><th scope="row">Server streaming</th><td>Not possible</td><td>Each boundary streams when ready</td></tr></tbody></table></div>
+  <p>The biggest win is usually starting requests earlier, not the shorter code.</p><h3>Step 4: Add an error boundary for rejected promises</h3>
+      <p><b>What:</b> Wrap the same section in an error boundary (for example <code>react-error-boundary</code>, or <code>error.js</code> in Next.js). If the promise rejects, the boundary shows 'Could not load reviews' instead of breaking the whole page. <b>Why:</b> Place error and Suspense boundaries around independent sections so one failure or slow request does not affect the rest.</p>
+      
+  
+  
+  
+  <h3>Step 5: Choose boundary positions carefully</h3>
+      <p><b>What:</b> Put boundaries around sections that load independently: reviews, recommendations, comments. Avoid one giant boundary around the page (everything waits for the slowest part) and avoid dozens of tiny ones (the page pops in piece by piece). <b>Why:</b> Use skeletons the same size as the final content to avoid layout shift.</p>
+      
+  
+  
+  
+  <h3>Step 6: Never create the promise during a client render</h3>
+      <p><b>What:</b> If you must start a request in a Client Component, use a library or a cache that returns the same promise for the same key, or start it in an event handler and store it in state. Do not call <code>use(fetchSomething())</code> directly in render. <b>Why:</b> A quick check: would this line create a new promise every time the component renders? If yes, move it.</p>
+      
+  
+  
+  
+  <h4>Where the promise comes from</h4><div class="scroll" tabindex="0" role="region" aria-label="Where the promise comes from"><table>
+  <thead><tr><th scope="col">Source</th><th scope="col">Stable?</th><th scope="col">OK with use()?</th></tr></thead>
+  <tbody><tr><th scope="row">Created in a Server Component and passed as a prop</th><td>Yes</td><td>Yes</td></tr><tr><th scope="row">Returned by a cache or library for the same key</th><td>Yes</td><td>Yes</td></tr><tr><th scope="row"><code>use(fetch(...))</code> written directly in a Client Component</th><td>No, new each render</td><td>No, endless suspense</td></tr><tr><th scope="row">Created in an event handler and stored in state</th><td>Yes</td><td>Yes</td></tr></tbody></table></div>
+  <p>React warns in development when a component suspends on an uncached promise.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>See the difference between a cached promise and one created on every render:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+<span class="k">function</span> <span class="f">getUser</span>(id) {
+  <span class="k">if</span> (!cache.<span class="f">has</span>(id)) cache.<span class="k">set</span>(id, Promise.<span class="f">resolve</span>({ id, name: <span class="s">'Ana'</span> }));
+  <span class="k">return</span> cache.<span class="k">get</span>(id);
+}
+console.<span class="f">log</span>(<span class="s">'same promise each render?'</span>, <span class="f">getUser</span>(<span class="n">1</span>) === <span class="f">getUser</span>(<span class="n">1</span>));
+<span class="k">const</span> fresh = () =&gt; Promise.<span class="f">resolve</span>({ id: <span class="n">1</span> });
+console.<span class="f">log</span>(<span class="s">'new promise each render?'</span>, <span class="f">fresh</span>() === <span class="f">fresh</span>());</code></pre>
+  <p class="muted">You should see:</p><pre class="result">same promise each render? true
+new promise each render? false</pre><p>React can wait for the cached promise. The fresh one is a different object every render, so React never sees it finish.</p></div>
+  <div class="card"><p><b>What this gives you:</b> Less loading-state code, requests that start in parallel, pages whose fast parts appear immediately, and errors contained to the section that failed.</p><p><b>What it does not:</b> <code>use()</code> is not a data-fetching library. It does not cache, retry or refresh data. You still need a framework, a cache or a library for that.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Boundary placement is a product decision</h3><p>Once you're comfortable with the basics, design boundaries with the product team: decide which sections may appear late and what their skeletons look like, because boundary placement is a user experience decision.</p><h3>Starting all route requests in parallel</h3><p>Start data requests in parallel at the route level and pass promises down. This removes most waterfalls without changing component structure.</p><h3>Suspense with transitions avoids fallback flashes</h3><p>Pair Suspense with transitions: when navigating, <code>startTransition</code> keeps the old page visible instead of flashing the fallback for content that was already on screen.</p><h3>Measuring streaming with TTFB and LCP</h3><p>Measure streaming benefits with real metrics. Time to First Byte and LCP should improve when the shell streams first; if LCP content is inside a late boundary, move it out.</p><h3>Spot the endless spinner</h3><ul><li><b>Find use(...) calls.</b> Is the promise created in render? Move it.</li><li><b>Check boundaries.</b> Is there a Suspense boundary above every use(promise)?</li><li><b>Check errors.</b> Is there an error boundary for each risky section?</li></ul>
+  <h4>Suspense problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Suspense problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Spinner never goes away</th><td>New promise created on each client render</td><td>Create it on the server or in a cache</td></tr><tr><th scope="row">Whole page waits for reviews</th><td>One boundary around everything</td><td>Separate boundary around reviews</td></tr><tr><th scope="row">Page breaks when reviews fail</th><td>No error boundary</td><td>Error boundary around the section</td></tr><tr><th scope="row">Content flashes back to skeleton on navigation</th><td>Update not in a transition</td><td>Navigate with startTransition</td></tr><tr><th scope="row">Requests start one after another</th><td>Each child starts its own fetch after its parent</td><td>Start requests early at the route level</td></tr></tbody></table></div>
+  <p>Most Suspense bugs are about where promises are created and where boundaries are placed.</p>
+  
+  <h3>use() versus other hooks</h3><ul><li><b>Can be conditional.</b> <code>use()</code> may be called in <code>if</code> statements and loops.</li><li><b>Cannot be in try/catch.</b> Use an error boundary instead.</li></ul>
+  <h3>What to measure</h3><ul><li>LCP and Time to First Byte on streamed pages.</li><li>Network waterfall: requests should start together, not in a staircase.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> sections = { header: <span class="n">50</span>, product: <span class="n">300</span>, reviews: <span class="n">1200</span> };
+console.<span class="f">log</span>(<span class="s">'without streaming, first HTML after'</span>, Math.<span class="f">max</span>(...Object.<span class="f">values</span>(sections)), <span class="s">'ms'</span>);
+console.<span class="f">log</span>(<span class="s">'with streaming, shell after'</span>, sections.header, <span class="s">'ms'</span>);</code></pre></div><p><b>You should see:</b> <code>without streaming, first HTML after 1200 ms</code> and <code>with streaming, shell after 50 ms</code>.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains suspending, insists on stable promises started early, places Suspense and error boundaries around independent sections, uses transitions to avoid fallback flashes, and connects boundaries to streaming and LCP.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://react.dev/reference/react/use" target="_blank" rel="noopener noreferrer">React Docs: use</a></li><li><a href="https://react.dev/reference/react/Suspense" target="_blank" rel="noopener noreferrer">React Docs: Suspense</a></li><li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/loading" target="_blank" rel="noopener noreferrer">Next.js Docs: Loading UI and Streaming</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The most common bug, and how to check promise stability:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Start on the server, read with use() inside Suspense and an error boundary</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// app/products/[id]/page.jsx (Server Component)</span>
+<span class="k">import</span> { Suspense } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { ErrorBoundary } <span class="k">from</span> <span class="s">'react-error-boundary'</span>;
+<span class="k">import</span> { Reviews } <span class="k">from</span> <span class="s">'./Reviews'</span>;
+
+<span class="k">export</span> <span class="k">default</span> <span class="k">async</span> <span class="k">function</span> <span class="f">ProductPage</span>({ params }) {
+  <span class="k">const</span> { id } = <span class="k">await</span> params;
+  <span class="k">const</span> product = <span class="k">await</span> <span class="f">getProduct</span>(id);   <span class="c">// needed for the title: wait for it</span>
+  <span class="k">const</span> reviewsPromise = <span class="f">getReviews</span>(id);  <span class="c">// slow: start it, do NOT await</span>
+
+  <span class="k">return</span> (
+    <span class="t">&lt;main</span>&gt;
+      <span class="t">&lt;h1</span>&gt;{product.title}<span class="t">&lt;/h1</span>&gt;
+      <span class="t">&lt;ErrorBoundary</span> <span class="a">fallback</span>={<span class="t">&lt;p</span>&gt;Could not load reviews.&lt;/p&gt;}&gt;
+        <span class="t">&lt;Suspense</span> <span class="a">fallback</span>={<span class="t">&lt;p</span>&gt;Loading reviews…<span class="t">&lt;/p</span>&gt;}&gt;
+          <span class="t">&lt;Reviews</span> <span class="a">reviewsPromise</span>={reviewsPromise} /&gt;
+        <span class="t">&lt;/Suspense</span>&gt;
+      <span class="t">&lt;/ErrorBoundary</span>&gt;
+    <span class="t">&lt;/main</span>&gt;
+  );
+}
+
+<span class="c">// app/products/[id]/Reviews.jsx</span>
+<span class="s">'use client'</span>;
+<span class="k">import</span> { use } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Reviews</span>({ reviewsPromise }) {
+  <span class="k">const</span> reviews = <span class="f">use</span>(reviewsPromise); <span class="c">// suspends until the promise resolves</span>
+  <span class="k">return</span> (
+    <span class="t">&lt;ul</span>&gt;
+      {reviews.<span class="f">map</span>((r) =&gt; <span class="t">&lt;li</span> <span class="a">key</span>={r.id}&gt;{r.text}<span class="t">&lt;/li</span>&gt;)}
+    <span class="t">&lt;/ul</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>The page awaits the product because the title is needed immediately, but only starts the reviews request without awaiting it.</p><p>The promise is passed to the <code>Reviews</code> Client Component as a prop. It was created once on the server, so it is stable.</p><p><code>use(reviewsPromise)</code> suspends <code>Reviews</code> until the data arrives. Meanwhile the Suspense fallback is shown and the title is already visible.</p><p>On the server, the title HTML is sent first and the reviews HTML streams in when the promise resolves.</p><p>If the reviews request fails, the error boundary shows a message for that section only.</p></div><div class="block code"><div class="codebar"><span>JSX</span><span class="what">2 of 3: The endless loading bug</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="s">'use client'</span>;
+<span class="k">export</span> <span class="k">function</span> <span class="f">Profile</span>() {
+  <span class="c">// WRONG: a brand-new promise on every render, so it never settles from React's view</span>
+  <span class="k">const</span> user = <span class="f">use</span>(<span class="f">fetch</span>(<span class="s">'/api/me'</span>).<span class="f">then</span>((r) =&gt; r.<span class="f">json</span>()));
+  <span class="k">return</span> &lt;p&gt;{user.name}<span class="t">&lt;/p</span>&gt;;
+}</code></pre></div>
+    
+    <div class="notes"><p>Create the promise in a Server Component, a cache or a library such as TanStack Query instead.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: Stable versus fresh promises</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> cache = <span class="k">new</span> <span class="f">Map</span>();
+<span class="c">// Returns the SAME promise for the same id</span>
+<span class="k">function</span> <span class="f">getUser</span>(id) {
+  <span class="k">if</span> (!cache.<span class="f">has</span>(id)) cache.<span class="k">set</span>(id, Promise.<span class="f">resolve</span>({ id, name: <span class="s">'Ana'</span> }));
+  <span class="k">return</span> cache.<span class="k">get</span>(id);
+}
+console.<span class="f">log</span>(<span class="s">'same promise each render?'</span>, <span class="f">getUser</span>(<span class="n">1</span>) === <span class="f">getUser</span>(<span class="n">1</span>));
+<span class="k">const</span> fresh = () =&gt; Promise.<span class="f">resolve</span>({ id: <span class="n">1</span> });
+console.<span class="f">log</span>(<span class="s">'new promise each render?'</span>, <span class="f">fresh</span>() === <span class="f">fresh</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>same promise each render? true
+new promise each render? false</samp></pre>
+    <div class="notes"><p>React needs the same promise each time it retries the render.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/use-hook-suspense">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why does it never load?</h4><p><b>Task:</b> A Client Component calls <code>use(getData())</code>, where <code>getData</code> calls fetch. The fallback shows forever. Why?</p>
+      <details><summary>Show a hint</summary><p>How many promises are created?</p></details><details><summary>Show the answer</summary><p>Each render creates a new promise, so the one React was waiting for is replaced every retry. Create the promise once (server, cache or library) and pass it in.</p></details></div><div class="exercise"><h4>Exercise 2: Place the boundaries</h4><p><b>Task:</b> A product page has a title (fast), price (fast), reviews (slow) and recommendations (slow, sometimes fails). Where do you put Suspense and error boundaries?</p>
+      <details><summary>Show a hint</summary><p>Which parts are independent?</p></details><details><summary>Show the answer</summary><p>Render title and price directly. Wrap reviews in its own Suspense boundary, and recommendations in its own error boundary plus Suspense boundary.</p></details></div><div class="exercise"><h4>Exercise 3: Conditional use</h4><p><b>Task:</b> Can you write <code>if (showDetails) { const d = use(detailsPromise); }</code>?</p>
+      <details><summary>Show a hint</summary><p>Is use() like other hooks?</p></details><details><summary>Show the answer</summary><p>Yes. <code>use()</code> is allowed inside conditions and loops, unlike <code>useState</code> or <code>useEffect</code>. It cannot be inside try/catch.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> use() fetches data for you.</p><p><b>Reality:</b> It only reads a promise you provide. Caching and fetching come from elsewhere.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You can create the promise anywhere.</p><p><b>Reality:</b> In a Client Component it must be stable; creating it during render causes endless suspense.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> use() follows the same rules as other hooks.</p><p><b>Reality:</b> It can be called conditionally and in loops, but not inside try/catch.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> One Suspense boundary around the app is enough.</p><p><b>Reality:</b> Then everything waits for the slowest part. Use boundaries around independent sections.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Suspense handles errors.</p><p><b>Reality:</b> Suspense handles waiting; error boundaries handle failures.</p></div><h3>Mistakes to avoid</h3><ul><li>Calling <code>use(fetch(...))</code> directly in a Client Component.</li><li>Awaiting slow data at the top of the page instead of passing the promise down.</li><li>Forgetting an error boundary around sections that can fail.</li><li>Using skeletons of the wrong size, causing layout shift.</li><li>Wrapping <code>use()</code> in try/catch.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>use() reads the value of a promise. If the promise is still pending, the component suspends, and React shows the nearest Suspense fallback while rendering everything else. If it rejects, the error goes to the nearest error boundary. The key rule is that the promise must be stable: if a Client Component creates it during render, every retry creates a new one and it never finishes, so I start requests in a Server Component, a route loader or a cache and pass the promise down as a prop. That also removes waterfalls, because requests start early and in parallel. I place Suspense and error boundaries around independent sections like reviews and recommendations, with skeletons that match the final size. On the server, this enables streaming: the shell and fast parts are sent first, and each boundary's HTML streams in when its data resolves.</p><p>Close with: start early, pass the promise, suspend near where data is used.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Can use() read context?</summary><p>Yes, <code>use(MyContext)</code> works like useContext and can be called conditionally.</p></details><details><summary>What does React show during navigation if new content suspends?</summary><p>If the navigation is in a transition, the old content stays visible; otherwise the fallback appears.</p></details><details><summary>How does streaming improve LCP?</summary><p>The shell and above-the-fold content arrive without waiting for slow sections, as long as the LCP element is not inside a late boundary.</p></details><details><summary>Why not await everything in the Server Component?</summary><p>Awaiting slow data blocks the whole page. Passing the promise lets fast parts render and stream first.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What happens when use() receives a pending promise?</summary><h4>Answer</h4><p>The component suspends and the nearest Suspense boundary shows its fallback.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Where does a rejected promise from use() go?</summary><h4>Answer</h4><p>To the nearest error boundary.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why must the promise passed to use() be stable?</summary><h4>Answer</h4><p>A new promise each render means React never sees the one it waited for resolve.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Can use() be called inside an if statement?</summary><h4>Answer</h4><p>Yes.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you pass data loading from a Server Component to a Client Component without blocking?</summary><h4>Answer</h4><p>Start the request, pass the promise as a prop, and read it with use() in the client.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does streaming send first?</summary><h4>Answer</h4><p>HTML for everything ready, with fallbacks for suspended sections.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>use(promise) suspends until ready; Suspense shows the fallback meanwhile.</li><li>The promise must be stable: create it on the server, in a cache or a library.</li><li>Start requests early and pass promises down to avoid waterfalls.</li><li>Place Suspense and error boundaries around independent sections; the server streams each when ready.</li><li>use() can be conditional but not inside try/catch.</li><li>Use transitions to avoid flashing fallbacks during navigation.</li></ul><p><b>The one rule to remember:</b> Start early, pass the promise, suspend close to the data.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../react/error-boundaries-suspense.html">Compose Error Boundaries and Suspense so one broken widget does not blank the page</a> <span class="tag Medium">Medium</span></li><li><a href="../react/gssp-to-app-router.html">Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes</a> <span class="tag Hard">Hard</span></li><li><a href="../modern-react/use-transition-deferred.html">useTransition and useDeferredValue: keeping typing responsive</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/how-pages-load-and-render">How pages load and render</a><a class="tag" href="../../index.html#/concepts/server-rendering-and-next-js">Server rendering and Next.js</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/use-hook-suspense">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../modern-react/use-transition-deferred.html"><small>Previous</small>useTransition and useDeferredValue: keeping typing responsive</a><a class="next" href="../modern-react/react19-forms-actions.html"><small>Next</small>React 19 forms: Actions, useActionState, useFormStatus and useOptimistic</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

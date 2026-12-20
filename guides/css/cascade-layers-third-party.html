@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Taming third-party CSS with cascade layers (@layer) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/cascade-layers-third-party">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/css">HTML &amp; CSS</a></li><li aria-current="page">cascade-layers-third-party</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">cascade-layers-third-party</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/cascade-layers">cascade layers</a><a class="tag chip concept-chip" href="../../index.html#/tag/%40layer">@layer</a><a class="tag chip concept-chip" href="../../index.html#/tag/third-party-css">third-party css</a><a class="tag chip concept-chip" href="../../index.html#/tag/architecture">architecture</a><a class="tag chip concept-chip" href="../../index.html#/tag/specificity">specificity</a></p>
+  <h1>Taming third-party CSS with cascade layers (@layer)</h1>
+  <p class="lede">You will be able to explain cascade layers in plain words, order your stylesheet into layers such as reset, vendor, components and utilities, put a third-party library's CSS into a low layer so your own styles always win without specificity hacks, and understand the tricky rules for unlayered styles and <code>!important</code>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>A UI library's <code>.lib-modal .lib-title</code> keeps beating your <code>.title</code>. How do cascade layers fix this without raising specificity?</li><li>Where do layers sit in the cascade compared with specificity?</li><li>Why do unlayered styles beat layered ones, and how does <code>!important</code> interact with layers?</li><li>How would you introduce layers into an existing codebase?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a senior CSS architecture question. The interviewer wants to hear that layers are compared before specificity, how to import vendor CSS into a layer, why unlayered styles beat layered ones, how !important reverses layer order, and how you would migrate a real codebase.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Cascade layer</dt><dd>A named group of CSS rules. Layers are ordered, and a later layer beats an earlier one regardless of selector specificity.</dd></div><div><dt>@layer statement</dt><dd><code>@layer reset, vendor, components, utilities;</code> declares the layers and their order up front.</dd></div><div><dt>@layer block</dt><dd><code>@layer components { ... }</code> puts rules into a layer.</dd></div><div><dt>Layered import</dt><dd><code>@import url('library.css') layer(vendor);</code> loads a whole stylesheet into a layer.</dd></div><div><dt>Unlayered styles</dt><dd>Rules not inside any layer. For normal declarations they beat all layered rules.</dd></div><div><dt>Layer order</dt><dd>The order layers were first declared. It matters more than specificity: a simple selector in a later layer beats a complex one in an earlier layer.</dd></div><div><dt>!important reversal</dt><dd>For !important declarations, earlier layers win over later ones, and layered !important beats unlayered !important. This protects low layers like resets.</dd></div><div><dt>Nested layers</dt><dd>Layers inside layers, such as <code>@layer vendor.carousel</code>, for finer organisation.</dd></div><div><dt>revert-layer</dt><dd>A keyword that rolls a property back to the value from the previous layers, useful for undoing a layer's style.</dd></div><div><dt>Third-party CSS</dt><dd>Styles you do not control: UI libraries, widgets, embedded components.</dd></div><div><dt>Specificity war</dt><dd>Writing longer selectors or !important to beat other selectors, which escalates over time.</dd></div><div><dt>CSS architecture</dt><dd>The overall organisation of styles so they stay predictable as a project grows.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Floors of a building</h4><p>Think of each layer as a floor. Whoever stands on a higher floor is always above someone on a lower floor, however tall the person below is. Specificity is a person's height: it only matters between people on the same floor. Put the third-party library on a low floor and your components on a higher one, and your styles are above it without anyone needing to stand on tiptoe.</p>
+    <ul><li><b>Layer order</b> Which floor you are on.</li><li><b>Specificity</b> Height, compared only on the same floor.</li><li><b>Vendor layer</b> The library on a lower floor.</li><li><b>!important reversal</b> Emergency rules on the ground floor that the upper floors cannot override.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Declare the order first: @layer reset, vendor, base, components, utilities;<small>layers before specificity</small></div><div><b>2</b> Import third-party CSS into the vendor layer<small>vendor low</small></div><div><b>3</b> Put your own styles into base, components and utilities<small>declare order first</small></div><div><b>4</b> Know that unlayered CSS beats all layers, and !important reverses order<small>unlayered wins</small></div><div><b>5</b> Migrate gradually: wrap existing styles, then remove specificity hacks<small>!important reverses</small></div></div>
+    <figcaption>Cascade layers are compared before specificity, so a later layer always beats an earlier one. Declare an order such as reset, vendor, components, utilities, import third-party CSS into the vendor layer, and your simple component selectors will win without hacks. Remember unlayered styles beat all layers, and !important reverses the layer order.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Third-party CSS is a classic source of pain. A UI library ships rules like <code>.lib-dialog .lib-dialog__title h2</code>, and to change the title colour you write an even longer selector or reach for <code>!important</code>. Over time the stylesheet becomes a specificity arms race. Cascade layers solve this structurally. The cascade checks importance, then layers, then specificity, then source order. Because layers come before specificity, a plain <code>.title</code> in a later layer beats a long library selector in an earlier layer.</p><p>In practice you declare all layers once, at the very top: <code>@layer reset, vendor, base, components, utilities;</code>. That statement fixes their order, even if the rules come later in different files. Then import the library into a low layer with <code>@import url('library.css') layer(vendor);</code> (or wrap its rules in <code>@layer vendor { ... }</code>), and write your own styles inside the higher layers. Now any component style beats any vendor style, and utilities beat components, regardless of how specific their selectors are.</p><p>Two rules surprise people. First, styles that are not in any layer beat all layered styles. That is useful during migration (your old unlayered CSS keeps winning), but it also means a stray unlayered library stylesheet will override everything; make sure all third-party CSS is layered. Second, <code>!important</code> reverses the order: an !important declaration in an early layer (like reset) beats !important declarations in later layers, and layered !important beats unlayered !important. That lets low layers protect essential rules, like accessibility utilities, from being overridden. Layers are supported in all modern browsers since 2022.</p><h3>Step 1: Declare the layer order at the top</h3>
+      <p><b>What:</b> The first lines of your main stylesheet: <code>@layer reset, vendor, base, components, utilities;</code>. <b>Why:</b> Declaring early means the order is fixed even if files load in a different order later.</p>
+      
+  
+  
+  
+  <h4>Where layers sit in the cascade</h4><div class="scroll" tabindex="0" role="region" aria-label="Where layers sit in the cascade"><table>
+  <thead><tr><th scope="col">Order of checks</th><th scope="col">Winner</th></tr></thead>
+  <tbody><tr><th scope="row">1. Importance</th><td>!important beats normal</td></tr><tr><th scope="row">2. Layers (normal declarations)</th><td>Unlayered &gt; later layers &gt; earlier layers</td></tr><tr><th scope="row">3. Specificity</th><td>Higher specificity, within the same layer</td></tr><tr><th scope="row">4. Source order</th><td>Later rule</td></tr></tbody></table></div>
+  <p>Because layers come before specificity, layer placement decides most conflicts.</p><h3>Step 2: Put third-party CSS into the vendor layer</h3>
+      <p><b>What:</b> <code>@import url('carousel.css') layer(vendor);</code> (imports must come right after the <code>@layer</code> order statement). If your bundler imports the library's CSS for you, use its layer option or copy the rules inside <code>@layer vendor { ... }</code>. <b>Why:</b> Every vendor rule now loses to your components, however specific it is.</p>
+      
+  
+  
+  
+  <h3>Step 3: Move your styles into layers</h3>
+      <p><b>What:</b> Reset/normalize into <code>reset</code>, element defaults into <code>base</code>, component classes into <code>components</code>, single-purpose helpers (<code>.visually-hidden</code>, <code>.mt-4</code>) into <code>utilities</code>. <b>Why:</b> Utilities last means a helper class always wins over a component's default.</p>
+      
+  
+  
+  
+  <h3>Step 4: Delete the specificity hacks</h3>
+      <p><b>What:</b> Replace <code>.page .content .lib-dialog .title { ... !important }</code> with <code>@layer components { .dialog-title { ... } }</code>. <b>Why:</b> The simpler selectors are easier to read and to override later.</p>
+      
+  
+  
+  
+  <h3>Step 5: Watch unlayered styles and !important</h3>
+      <p><b>What:</b> During migration, existing unlayered CSS still wins over everything layered, which is safe. Once migrated, keep everything in a layer. Reserve !important for rare protective rules, remembering earlier layers' !important wins. <b>Why:</b> Use DevTools: Chrome shows each rule's layer in the Styles panel.</p>
+      
+  
+  
+  
+  <h4>Normal versus !important across layers</h4><div class="scroll" tabindex="0" role="region" aria-label="Normal versus !important across layers"><table>
+  <thead><tr><th scope="col">Declaration type</th><th scope="col">Strongest</th><th scope="col">Weakest</th></tr></thead>
+  <tbody><tr><th scope="row">Normal</th><td>Unlayered, then the last declared layer</td><td>First declared layer (reset)</td></tr><tr><th scope="row">!important</th><td>First declared layer (reset)</td><td>Unlayered !important</td></tr></tbody></table></div>
+  <p>The reversal lets low layers protect critical rules.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model how the cascade compares two declarations using layer order before specificity:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> order = [<span class="s">'reset'</span>, <span class="s">'vendor'</span>, <span class="s">'components'</span>, <span class="s">'utilities'</span>];
+<span class="k">const</span> rank = (layer) =&gt; (layer === <span class="n">null</span> ? order.length : order.<span class="f">indexOf</span>(layer)); <span class="c">// unlayered is strongest</span>
+<span class="k">function</span> <span class="f">winner</span>(a, b) {
+  <span class="k">if</span> (<span class="f">rank</span>(a.layer) !== <span class="f">rank</span>(b.layer)) <span class="k">return</span> <span class="f">rank</span>(a.layer) &gt; <span class="f">rank</span>(b.layer) ? a : b;
+  <span class="k">return</span> a.specificity &gt;= b.specificity ? a : b;
+}
+<span class="k">const</span> vendor = { name: <span class="s">'.lib-dialog .lib-title h2'</span>, layer: <span class="s">'vendor'</span>, specificity: <span class="n">21</span> };
+<span class="k">const</span> mine = { name: <span class="s">'.title'</span>, layer: <span class="s">'components'</span>, specificity: <span class="n">10</span> };
+console.<span class="f">log</span>(<span class="s">'winner:'</span>, <span class="f">winner</span>(vendor, mine).name);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">winner: .title</pre><p>The simple component selector wins because its layer is later, even though the vendor selector is more specific.</p></div>
+  <h3>Step 6: Use revert-layer for targeted undo</h3>
+      <p><b>What:</b> <code>@layer components { .plain-button { all: revert-layer; } }</code> drops the component layer's styles for that element back to whatever earlier layers set. <b>Why:</b> Handy for opting a specific element out of a layer's styling.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A stylesheet where third-party CSS can never accidentally beat your styles, simple selectors win where they should, and the order of concerns is explicit.</p><p><b>What it does not:</b> Layers do not isolate styles like Shadow DOM. Vendor rules still apply to your elements if their selectors match; they just lose conflicts.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>A standard layer list for the design system</h3><p>Once you're comfortable with layers, standardise the layer list in the design system and document which kinds of rules go where, so every team uses the same order.</p><h3>Catching unlayered vendor CSS</h3><p>Make sure every third-party stylesheet enters through a layer, including CSS injected by components at runtime; an unlayered vendor sheet beats everything.</p><h3>Incremental migration plan</h3><p>Migrate incrementally: start by layering only vendor CSS, leaving your own CSS unlayered so it keeps winning, then move your styles into layers area by area.</p><h3>Layer a messy stylesheet</h3><ul><li><b>Declare.</b> @layer reset, vendor, base, components, utilities;</li><li><b>Import.</b> Library CSS with layer(vendor).</li><li><b>Clean up.</b> Remove !important and long selectors written only to beat the library.</li></ul><h3>Layers plus :where() inside each layer</h3><p>Combine layers with low-specificity techniques (<code>:where()</code>) inside each layer, so conflicts within a layer stay easy to resolve too.</p>
+  <h4>Cascade layer pitfalls</h4><div class="scroll" tabindex="0" role="region" aria-label="Cascade layer pitfalls"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Library still beats your components</th><td>Library CSS loaded unlayered</td><td>Import it with layer(vendor)</td></tr><tr><th scope="row">Layer order not what you expected</th><td>Layers first declared in a different order in some file</td><td>One @layer order statement at the very top</td></tr><tr><th scope="row">Your new layered styles lose to old CSS</th><td>Old CSS is unlayered (beats all layers)</td><td>Expected during migration; move old CSS into layers</td></tr><tr><th scope="row">!important in utilities loses to reset</th><td>!important reverses layer order</td><td>Avoid !important, or place protective rules deliberately</td></tr><tr><th scope="row">Vendor styles still apply to your elements</th><td>Layers resolve conflicts, not isolation</td><td>Use specific class names or Shadow DOM for isolation</td></tr></tbody></table></div>
+  <p>Declare order once, layer every vendor sheet, and keep your own styles layered too.</p>
+  
+  <h3>Syntax reminders</h3><ul><li><b>Order.</b> @layer reset, vendor, components;</li><li><b>Import into a layer.</b> @import url('x.css') layer(vendor);</li></ul>
+  <h3>What to measure</h3><ul><li>Count of !important and selectors over (0,3,0) before and after migration.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> layers = [<span class="s">'reset'</span>, <span class="s">'vendor'</span>, <span class="s">'components'</span>, <span class="s">'utilities'</span>];
+console.<span class="f">log</span>(<span class="s">'normal wins:'</span>, layers.<span class="f">at</span>(-<span class="n">1</span>), <span class="s">'| !important wins:'</span>, layers[<span class="n">0</span>]);</code></pre></div><p><b>You should see:</b> <code>normal wins: utilities | !important wins: reset</code>. The reversal for important declarations.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer places layers before specificity in the cascade, declares an explicit order, imports vendor CSS into a low layer, explains unlayered precedence and the !important reversal, and migrates incrementally while removing specificity hacks.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@layer" target="_blank" rel="noopener noreferrer">MDN: @layer</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Cascade_layers" target="_blank" rel="noopener noreferrer">MDN: Cascade layers</a></li><li><a href="https://css-tricks.com/css-cascade-layers/" target="_blank" rel="noopener noreferrer">CSS-Tricks: A Complete Guide to CSS Cascade Layers</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>See layer order decide before specificity:</p><div class="block code"><div class="codebar"><span>CSS</span><span class="what">1 of 2: Layer order, vendor imports, and styles in reset, base, components and utilities</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">/* 1. Declare the order once, at the very top of the main stylesheet */</span>
+<span class="k">@layer</span> reset, vendor, base, components, utilities;
+
+<span class="c">/* 2. Third-party CSS goes into a low layer */</span>
+<span class="k">@import</span> <span class="f">url</span>(<span class="s">'https://cdn.example/ui-library.css'</span>) <span class="f">layer</span>(vendor);
+<span class="k">@import</span> <span class="f">url</span>(<span class="s">'./carousel.css'</span>) <span class="f">layer</span>(vendor);
+
+<span class="c">/* 3. Your own styles in higher layers */</span>
+<span class="k">@layer</span> reset {
+  *, *::before, *::after { <span class="a">box-sizing</span>: border-box; }
+  body { <span class="a">margin</span>: <span class="n">0</span>; }
+}
+
+<span class="k">@layer</span> base {
+  a { <span class="a">color</span>: <span class="n">#2563eb</span>; }
+  h<span class="n">1</span>, h<span class="n">2</span>, h<span class="n">3</span> { <span class="a">line-height</span>: <span class="n">1.2</span>; }
+}
+
+<span class="k">@layer</span> components {
+  <span class="c">/* Beats the library's .lib-dialog .lib-dialog__title h2, even though it is simpler */</span>
+  <span class="t">.dialog-title</span> { <span class="a">color</span>: <span class="n">#111</span>; <span class="a">font-size</span>: <span class="n">1.25rem</span>; }
+  <span class="t">.card</span> { <span class="a">border</span>: <span class="n">1px</span> solid <span class="n">#e5e7eb</span>; <span class="a">border-radius</span>: <span class="n">12px</span>; }
+}
+
+<span class="k">@layer</span> utilities {
+  <span class="t">.visually-hidden</span> {
+    <span class="a">position</span>: absolute; <span class="a">width</span>: <span class="n">1px</span>; <span class="a">height</span>: <span class="n">1px</span>;
+    <span class="a">overflow</span>: hidden; <span class="a">clip-path</span>: <span class="f">inset</span>(<span class="n">50</span>%); <span class="a">white-space</span>: nowrap;
+  }
+  <span class="t">.text-center</span> { <span class="a">text-align</span>: center; }   <span class="c">/* beats any component default */</span>
+}
+
+<span class="c">/* Opt one element out of the component layer */</span>
+<span class="k">@layer</span> components {
+  <span class="t">.plain</span> { <span class="a">all</span>: revert-layer; }
+}</code></pre></div>
+    
+    <div class="notes"><p>The first line fixes the layer order, from weakest (reset) to strongest (utilities).</p><p>The UI library and carousel CSS are imported into the vendor layer, so they lose every conflict with base, components and utilities.</p><p><code>.dialog-title</code> in components beats the library's much longer selector because components is a later layer.</p><p>Utilities come last, so <code>.text-center</code> overrides any component's text alignment.</p><p><code>all: revert-layer</code> rolls an element back to what earlier layers set, removing component styling for it.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Layer first, specificity second</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> order = [<span class="s">'reset'</span>, <span class="s">'vendor'</span>, <span class="s">'components'</span>, <span class="s">'utilities'</span>];
+<span class="k">const</span> rank = (layer) =&gt; (layer === <span class="n">null</span> ? order.length : order.<span class="f">indexOf</span>(layer)); <span class="c">// unlayered is strongest</span>
+<span class="k">function</span> <span class="f">winner</span>(a, b) {
+  <span class="k">if</span> (<span class="f">rank</span>(a.layer) !== <span class="f">rank</span>(b.layer)) <span class="k">return</span> <span class="f">rank</span>(a.layer) &gt; <span class="f">rank</span>(b.layer) ? a : b;
+  <span class="k">return</span> a.specificity &gt;= b.specificity ? a : b;
+}
+<span class="k">const</span> vendor = { name: <span class="s">'.lib-dialog .lib-title h2'</span>, layer: <span class="s">'vendor'</span>, specificity: <span class="n">21</span> };
+<span class="k">const</span> mine = { name: <span class="s">'.title'</span>, layer: <span class="s">'components'</span>, specificity: <span class="n">10</span> };
+<span class="k">const</span> stray = { name: <span class="s">'unlayered .lib-title'</span>, layer: <span class="n">null</span>, specificity: <span class="n">10</span> };
+console.<span class="f">log</span>(<span class="s">'vendor vs mine:'</span>, <span class="f">winner</span>(vendor, mine).name);
+console.<span class="f">log</span>(<span class="s">'mine vs stray unlayered:'</span>, <span class="f">winner</span>(mine, stray).name);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>vendor vs mine: .title
+mine vs stray unlayered: unlayered .lib-title</samp></pre>
+    <div class="notes"><p>The second line shows why every vendor sheet must be layered: unlayered CSS beats all layers.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/cascade-layers-third-party">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix it without hacks</h4><p><b>Task:</b> A library's <code>.lib-btn.lib-btn--primary</code> overrides your <code>.btn</code> background. How do you make yours win using layers?</p>
+      <details><summary>Show a hint</summary><p>Where should the library live?</p></details><details><summary>Show the answer</summary><p>Declare <code>@layer vendor, components;</code>, import the library with <code>layer(vendor)</code>, and put <code>.btn</code> in <code>@layer components</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Why do my layered styles lose?</h4><p><b>Task:</b> You moved your component CSS into <code>@layer components</code>, and now old global styles beat it. Why?</p>
+      <details><summary>Show a hint</summary><p>What beats all layers?</p></details><details><summary>Show the answer</summary><p>The old global styles are unlayered, and unlayered normal declarations beat all layered ones. Move them into a layer (for example base).</p></details></div><div class="exercise"><h4>Exercise 3: Important reversal</h4><p><b>Task:</b> A reset layer has <code>[hidden] { display: none !important; }</code> and a utilities layer has <code>.flex { display: flex !important; }</code>. Which wins on <code>&lt;div hidden class=&quot;flex&quot;&gt;</code>?</p>
+      <details><summary>Show a hint</summary><p>!important reverses layer order.</p></details><details><summary>Show the answer</summary><p>The reset's !important wins, because earlier layers win for important declarations. The element stays hidden.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Specificity is checked before layers.</p><p><b>Reality:</b> Layers are checked first; specificity only matters within the same layer.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Layered styles beat unlayered ones.</p><p><b>Reality:</b> Unlayered normal styles beat all layers.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> !important works the same with layers.</p><p><b>Reality:</b> Its layer order is reversed: earlier layers win.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Layers isolate third-party CSS.</p><p><b>Reality:</b> They resolve conflicts; vendor rules still apply where they match and nothing of yours overrides them.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Layers need a build tool.</p><p><b>Reality:</b> They are native CSS, supported in all modern browsers.</p></div><h3>Mistakes to avoid</h3><ul><li>Leaving some third-party CSS unlayered.</li><li>Declaring layer order in multiple places.</li><li>Continuing to write specificity hacks after adopting layers.</li><li>Using !important in utilities without understanding the reversal.</li><li>Expecting layers to stop vendor styles applying at all.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Cascade layers group CSS rules into ordered layers, and the cascade compares layers before specificity: after importance, a later layer beats an earlier one regardless of how specific the selectors are. So I declare an order once at the top, like reset, vendor, base, components, utilities, import third-party CSS into the vendor layer with @import url(...) layer(vendor), and put my own styles in the higher layers. A simple .title in components then beats a library's long selector, and utilities beat component defaults, so I can delete specificity hacks and !important. Two subtleties: unlayered normal styles beat all layers, which is handy during migration but means every vendor sheet must be layered; and !important reverses the order, so earlier layers' important rules win, which lets a reset protect things like [hidden]. Layers resolve conflicts but don't isolate styles; for true isolation you need Shadow DOM.</p><p>Close with: put vendors low, declare the order once, and let layers end specificity wars.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do layers work with frameworks like Tailwind?</summary><p>Tailwind v4 uses native cascade layers (theme, base, components, utilities), so your layered styles slot into the same scheme.</p></details><details><summary>Can you add a layer later?</summary><p>Yes, but a layer's position is set when it is first named, so declare all names up front.</p></details><details><summary>What does revert-layer do?</summary><p>Rolls a property back to the value from earlier layers.</p></details><details><summary>How do you see layers in DevTools?</summary><p>Chrome shows the layer name above each rule in the Styles panel.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Are layers compared before or after specificity?</summary><h4>Answer</h4><p>Before.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you import a stylesheet into a layer?</summary><h4>Answer</h4><p>@import url('file.css') layer(vendor);</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which wins for normal declarations: unlayered or the last layer?</summary><h4>Answer</h4><p>Unlayered.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which layer's !important wins?</summary><h4>Answer</h4><p>The earliest declared layer.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Where should third-party CSS go?</summary><h4>Answer</h4><p>A low layer, such as vendor.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Do layers stop vendor rules from applying?</summary><h4>Answer</h4><p>No, they only decide conflicts.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Layers come before specificity in the cascade.</li><li>Declare order once; vendor low, utilities high.</li><li>Unlayered beats layered for normal declarations.</li><li>!important reverses layer order.</li><li>Import vendor CSS with layer(vendor).</li><li>Migrate gradually, then remove specificity hacks.</li></ul><p><b>The one rule to remember:</b> Put vendors on a low floor; your styles live upstairs.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../css/specificity.html">Why is my CSS rule not applying?</a> <span class="tag Easy">Easy</span></li><li><a href="../css/specificity-calculation.html">How CSS specificity is calculated</a> <span class="tag Easy">Easy</span></li><li><a href="../css/container-queries-product-card.html">Container queries for a reusable product card</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/css-layout-and-styling">CSS layout and styling</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/cascade-layers-third-party">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../css/keyboard-navigation-focus.html"><small>Previous</small>Keyboard navigation: skip links, focus order and :focus-visible</a><a class="next" href="../css/flex-sizing-intrinsic-subgrid.html"><small>Next</small>How Flexbox resolves sizes, intrinsic sizing, and subgrid</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

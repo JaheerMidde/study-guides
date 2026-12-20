@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>How do you store dates and time zones? · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/dates-time-zones">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/i18n">Internationalisation</a></li><li aria-current="page">dates-time-zones</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">dates-time-zones</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/internationalisation">internationalisation</a><a class="tag chip concept-chip" href="../../index.html#/tag/time-zones">time zones</a><a class="tag chip concept-chip" href="../../index.html#/tag/data-modelling">data modelling</a></p>
+  <h1>How do you store dates and time zones?</h1>
+  <p class="lede">You will be able to choose the right way to store a birthday, a payment and next year's meeting, explain why 'always store UTC' is only half of the truth, and avoid the bugs that come with clock changes.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you store dates?</li><li>Is UTC always the right choice?</li><li>What is the difference between an offset and a time zone?</li><li>Why does a date sometimes appear one day early?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The expected first answer is 'UTC'. The good answer continues: that is right for things that have happened, but a future local event needs its local time and time zone, and a birthday needs neither.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>UTC</dt><dd>The world's common clock. All local times are measured from it.</dd></div><div><dt>Instant</dt><dd>One exact moment, the same for everybody in the world.</dd></div><div><dt>Offset</dt><dd>The difference to UTC at one moment, such as +02:00.</dd></div><div><dt>Time zone</dt><dd>A region with its own clock rules, such as <code>Europe/Berlin</code>. Its offset can change.</dd></div><div><dt>IANA name</dt><dd>The official name of a time zone, such as <code>America/New_York</code>.</dd></div><div><dt>Daylight saving time (DST)</dt><dd>Moving clocks forward and back during the year.</dd></div><div><dt>ISO 8601</dt><dd>The standard way to write dates: <code>2026-03-04T09:00:00Z</code>. Z means UTC.</dd></div><div><dt>Calendar date</dt><dd>A day without a time, such as a birthday.</dd></div><div><dt>Local date and time</dt><dd>What the clock on the wall shows, without saying where.</dd></div><div><dt>Gap</dt><dd>Local times that do not exist, because clocks jump forward.</dd></div><div><dt>Overlap</dt><dd>Local times that happen twice, because clocks go back.</dd></div><div><dt>Temporal</dt><dd>JavaScript's newer date API with separate types for these cases.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Three kinds of notes</h4><p>'The parcel arrived at this exact second' is the same moment for everyone. 'My birthday is 4 March' is a square in the calendar, wherever you are. 'We meet at 9 in the Berlin office next summer' belongs to the clock on the wall in Berlin, even if the clock rules change before then.</p>
+    <ul><li><b>The parcel</b> An instant: store UTC.</li><li><b>The birthday</b> A calendar date: store only the day.</li><li><b>The meeting in Berlin</b> Local time plus time zone.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Ask: is it a moment, a day, or a time on someone's clock?<small>which kind?</small></div><div><b>2</b> Moment: store it in UTC<small>moment</small></div><div><b>3</b> Day: store <code>YYYY-MM-DD</code> only<small>day</small></div><div><b>4</b> Future local time: store local time and the zone name<small>wall clock</small></div><div><b>5</b> Format in the reader's zone, only when showing it<small>show late</small></div></div>
+    <figcaption>The first question decides everything. Most date bugs come from storing one kind as if it were another.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>'Store everything in UTC' is a good rule for things that have happened: a payment, a login, a sent message. These are exact moments. Save them as <code>2026-03-04T08:00:00Z</code>, and show them in each reader's own time zone.</p><p>But some dates are not moments. A birthday is a square in the calendar. If you save it as midnight UTC, it becomes the evening before in New York, and the user sees the wrong day. Save <code>2026-03-04</code> as a plain date and never convert it.</p><p>Future events on a local clock are the third kind. 'Every Monday at 9:00 in Berlin' is a promise about the wall clock there. In UTC this is 8:00 in winter and 7:00 in summer. Governments also change clock rules, sometimes with short notice. If you saved only UTC, the meeting moves by an hour. So save the local time and the zone's name, <code>Europe/Berlin</code>, and calculate the moment from them. An offset such as <code>+01:00</code> is not enough, because it describes one moment and not the rules of the region.</p><h3>Step 1: Name the kind</h3>
+      <p><b>What:</b> Moment, calendar day, or wall clock? <b>Why:</b> Each one needs different fields in the database.</p>
+      
+  
+  
+  
+  <h4>What to store</h4><div class="scroll" tabindex="0" role="region" aria-label="What to store"><table>
+  <thead><tr><th scope="col">Example</th><th scope="col">Kind</th><th scope="col">Store</th><th scope="col">Show</th></tr></thead>
+  <tbody><tr><th scope="row">Payment, log entry, message</th><td>Moment</td><td>UTC</td><td>In the reader's zone</td></tr><tr><th scope="row">Birthday, public holiday</th><td>Calendar day</td><td><code>2026-03-04</code></td><td>The same for everyone</td></tr><tr><th scope="row">Meeting, shop opening time</th><td>Wall clock</td><td>Local time and zone name</td><td>In the event's zone, maybe also the reader's</td></tr><tr><th scope="row">Countdown to a worldwide release</th><td>Moment</td><td>UTC</td><td>As remaining time</td></tr><tr><th scope="row">Alarm at 7:00 wherever I am</th><td>Floating time</td><td><code>07:00</code> only</td><td>On the device's clock</td></tr></tbody></table></div>
+  <p>If you are not sure, ask: 'If the user flies to Tokyo, should this change?'</p><h3>Step 2: Store moments in UTC</h3>
+      <p><b>What:</b> A <code>timestamptz</code> column, or ISO text ending in Z. <b>Why:</b> Sorting and comparing then work everywhere.</p>
+      
+  
+  
+  
+  <h3>Step 3: Store days as days</h3>
+      <p><b>What:</b> A <code>date</code> column, or text like <code>2026-03-04</code>. <b>Why:</b> Without a time there is nothing that could move.</p>
+      
+  
+  
+  
+  <h3>Step 4: Store future local events with their zone</h3>
+      <p><b>What:</b> <code>2026-07-06T09:00</code> and <code>Europe/Berlin</code>. Keep the calculated UTC time as well, for searching. <b>Why:</b> You can calculate it again when the rules change.</p>
+      
+  
+  
+  
+  <h4>Offset and time zone</h4><div class="scroll" tabindex="0" role="region" aria-label="Offset and time zone"><table>
+  <thead><tr><td></td><th scope="col">Offset <code>+01:00</code></th><th scope="col">Zone <code>Europe/Berlin</code></th></tr></thead>
+  <tbody><tr><th scope="row">Describes</th><td>One moment</td><td>All rules of a region</td></tr><tr><th scope="row">Knows about summer time</th><td>No</td><td>Yes</td></tr><tr><th scope="row">Right for future events</th><td>No</td><td>Yes</td></tr><tr><th scope="row">Changes with new laws</th><td>No</td><td>Yes, through data updates</td></tr></tbody></table></div>
+  <p>Short names such as 'CST' are unclear: it can be Chicago or China.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The same 9:00 in Berlin is a different moment in winter and summer:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> inBerlin = (iso) =&gt; <span class="k">new</span> Intl.<span class="f">DateTimeFormat</span>(<span class="s">'en-GB'</span>, { timeZone: <span class="s">'Europe/Berlin'</span>, hour: <span class="s">'2-digit'</span>, minute: <span class="s">'2-digit'</span> }).<span class="f">format</span>(<span class="k">new</span> <span class="f">Date</span>(iso));
+console.<span class="f">log</span>(<span class="s">'winter, 08:00 UTC is'</span>, <span class="f">inBerlin</span>(<span class="s">'2026-01-05T08:00:00Z'</span>));
+console.<span class="f">log</span>(<span class="s">'summer, 08:00 UTC is'</span>, <span class="f">inBerlin</span>(<span class="s">'2026-07-06T08:00:00Z'</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">winter, 08:00 UTC is 09:00
+summer, 08:00 UTC is 10:00</pre><p>A weekly meeting stored as '08:00 UTC' moves to 10:00 in summer.</p></div>
+  <h3>Step 5: Convert only for display</h3>
+      <p><b>What:</b> Use <code>Intl.DateTimeFormat</code> with the reader's zone, and show the zone when it matters. <b>Why:</b> '9:00' without a zone confuses people in other places.</p>
+      
+  
+  
+  
+  <h3>Step 6: Test the difficult days</h3>
+      <p><b>What:</b> Clock changes in both directions, the 31st, 29 February, and a server in another zone. <b>Why:</b> Most bugs appear only on these days.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Dates that stay correct across countries, seasons and changes in the law.</p><p><b>What it does not:</b> UTC does not remember where the user was. If you need 'the local day of the sale', save the zone as well.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Types that show the kind</h3><p>Once you're comfortable with the three kinds, make them visible in names and types: <code>paidAt</code> for a moment, <code>birthDate</code> for a day, <code>startsAtLocal</code> with <code>timeZone</code> for a wall clock.</p><h3>Gaps and overlaps</h3><p>Plan what happens in gaps and overlaps. If 02:30 does not exist, move forward, and if it happens twice, usually take the first. Write the rule down.</p><h3>Which kind is it?</h3><ul><li><b>'Order placed'.</b> Moment: UTC.</li><li><b>'Passport valid until'.</b> Calendar day.</li><li><b>'Yoga every Tuesday at 18:00'.</b> Wall clock with a zone.</li></ul><h3>Updating zone data</h3><p>Keep time zone data current on servers. Old data gives wrong results when a country changes its rules.</p><h3>Whose day is it?</h3><p>Reports need a decision: whose day is it? Sales 'per day' are different in UTC and in the shop's zone.</p>
+  <h4>Date bugs and their causes</h4><div class="scroll" tabindex="0" role="region" aria-label="Date bugs and their causes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">A birthday appears one day early</th><td>Saved or read as midnight UTC</td><td>A plain date, formatted with <code>timeZone: 'UTC'</code></td></tr><tr><th scope="row">A meeting moves by an hour in March</th><td>Only UTC or an offset was saved</td><td>Local time and zone name</td></tr><tr><th scope="row">'Add one day' gives 23 or 25 hours</th><td>86,400 seconds were added</td><td>Calculate with calendar days in the zone</td></tr><tr><th scope="row">Tests fail only on the server</th><td>It runs in UTC, and laptops do not</td><td>Set <code>TZ</code> in tests, and try two zones</td></tr><tr><th scope="row"><code>new Date('2026-03-04 10:00')</code> differs</th><td>No zone in the text, so the local one is used</td><td>Always write Z or an offset</td></tr></tbody></table></div>
+  <p>In JavaScript a date without a time is read as UTC, but a date with a time and no zone is read as local.</p>
+  
+  <h3>Date and Temporal</h3><ul><li><b><code>Date</code>.</b> Knows only a moment. It cannot describe a day or a zone, months start at 0, and it can be changed by accident.</li><li><b><code>Temporal.Instant</code>.</b> A moment.</li><li><b><code>Temporal.PlainDate</code>.</b> A calendar day.</li><li><b><code>Temporal.ZonedDateTime</code>.</b> A wall clock in a zone.</li></ul>
+  <h3>What to measure</h3><ul><li>Support tickets on the days after a clock change.</li><li>Date columns without a clear kind.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> day = <span class="k">new</span> <span class="f">Date</span>(<span class="s">'2026-03-04'</span>);
+<span class="k">const</span> show = (timeZone) =&gt; <span class="k">new</span> Intl.<span class="f">DateTimeFormat</span>(<span class="s">'en-GB'</span>, { timeZone, day: <span class="s">'numeric'</span>, month: <span class="s">'short'</span> }).<span class="f">format</span>(day);
+console.<span class="f">log</span>(<span class="s">'New York:'</span>, <span class="f">show</span>(<span class="s">'America/New_York'</span>), <span class="s">'| UTC:'</span>, <span class="f">show</span>(<span class="s">'UTC'</span>));</code></pre></div><p><b>You should see:</b> <code>New York: 3 Mar | UTC: 4 Mar</code>. This is the famous birthday bug.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer sorts dates into moment, day and wall clock, explains offset and zone, gives the summer-time example, and tests the difficult days.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.w3.org/TR/timezone/" target="_blank" rel="noopener noreferrer">W3C: Working with Time and Timezones</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date" target="_blank" rel="noopener noreferrer">MDN: Date</a></li><li><a href="https://tc39.es/proposal-temporal/docs/" target="_blank" rel="noopener noreferrer">Temporal documentation</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>What happens at a clock change:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: Storing and showing three kinds of dates</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Three kinds of dates, three kinds of fields</span>
+<span class="k">const</span> payment = { paidAt: <span class="s">'2026-03-04T08:15:00Z'</span> };                       <span class="c">// a moment: UTC</span>
+<span class="k">const</span> person  = { birthDate: <span class="s">'1990-03-04'</span> };                              <span class="c">// a day, no time</span>
+<span class="k">const</span> meeting = { startsAtLocal: <span class="s">'2026-07-06T09:00'</span>, timeZone: <span class="s">'Europe/Berlin'</span> }; <span class="c">// a wall clock</span>
+
+<span class="c">// A moment: the reader's zone</span>
+<span class="k">const</span> showMoment = (iso, locale, timeZone) =&gt;
+  <span class="k">new</span> Intl.<span class="f">DateTimeFormat</span>(locale, { dateStyle: <span class="s">'medium'</span>, timeStyle: <span class="s">'short'</span>, timeZone }).<span class="f">format</span>(<span class="k">new</span> <span class="f">Date</span>(iso));
+
+<span class="c">// A day: format in UTC, so it never moves</span>
+<span class="k">const</span> showDay = (day, locale) =&gt;
+  <span class="k">new</span> Intl.<span class="f">DateTimeFormat</span>(locale, { dateStyle: <span class="s">'long'</span>, timeZone: <span class="s">'UTC'</span> }).<span class="f">format</span>(<span class="k">new</span> <span class="f">Date</span>(day));
+
+<span class="c">// A wall clock -&gt; a moment, with the rules of that zone</span>
+<span class="k">function</span> <span class="f">toInstant</span>(local, timeZone) {
+  <span class="k">const</span> wanted = Date.<span class="f">parse</span>(local + <span class="s">':00Z'</span>);            <span class="c">// read it as if it were UTC</span>
+  <span class="k">const</span> offsetAt = (ms) =&gt; {
+    <span class="k">const</span> p = Object.<span class="f">fromEntries</span>(<span class="k">new</span> Intl.<span class="f">DateTimeFormat</span>(<span class="s">'en-US'</span>, {
+      timeZone, hourCycle: <span class="s">'h23'</span>, year: <span class="s">'numeric'</span>, month: <span class="s">'numeric'</span>, day: <span class="s">'numeric'</span>,
+      hour: <span class="s">'numeric'</span>, minute: <span class="s">'numeric'</span>, second: <span class="s">'numeric'</span>,
+    }).<span class="f">formatToParts</span>(ms).<span class="f">map</span>((x) =&gt; [x.<span class="k">type</span>, <span class="f">Number</span>(x.value)]));
+    <span class="k">return</span> Date.<span class="f">UTC</span>(p.year, p.month - <span class="n">1</span>, p.day, p.hour, p.minute, p.second) - ms;
+  };
+  <span class="k">const</span> guess = wanted - <span class="f">offsetAt</span>(wanted);
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Date</span>(wanted - <span class="f">offsetAt</span>(guess)).<span class="f">toISOString</span>();   <span class="c">// second step handles clock changes</span>
+}
+
+console.<span class="f">log</span>(<span class="f">showMoment</span>(payment.paidAt, <span class="s">'en-GB'</span>, <span class="s">'Asia/Tokyo'</span>));
+console.<span class="f">log</span>(<span class="f">showDay</span>(person.birthDate, <span class="s">'en-GB'</span>));
+console.<span class="f">log</span>(<span class="f">toInstant</span>(meeting.startsAtLocal, meeting.timeZone));
+console.<span class="f">log</span>(<span class="f">toInstant</span>(<span class="s">'2026-01-05T09:00'</span>, <span class="s">'Europe/Berlin'</span>));
+
+<span class="c">// With Temporal the last function is one line:</span>
+<span class="c">// Temporal.PlainDateTime.from(local).toZonedDateTime(timeZone).toInstant().toString()</span></code></pre></div>
+    
+    <div class="notes"><p>The field names already say which kind of date it is.</p><p><code>showMoment</code> needs the reader's zone. The payment at 08:15 UTC is 17:15 in Tokyo.</p><p><code>showDay</code> formats in UTC, because the text was read as midnight UTC. Both sides fit together.</p><p><code>toInstant</code> finds the offset of the zone at that time. It shows what a library does. In a real project use Temporal or a tested library.</p><p>The last two lines print 07:00Z in July and 08:00Z in January, for the same 9:00 on the wall.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: The night with a missing hour</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ny = (iso) =&gt; <span class="k">new</span> Intl.<span class="f">DateTimeFormat</span>(<span class="s">'en-GB'</span>, { timeZone: <span class="s">'America/New_York'</span>, hour: <span class="s">'2-digit'</span>, minute: <span class="s">'2-digit'</span> }).<span class="f">format</span>(<span class="k">new</span> <span class="f">Date</span>(iso));
+console.<span class="f">log</span>(<span class="f">ny</span>(<span class="s">'2026-03-08T06:59:00Z'</span>));
+console.<span class="f">log</span>(<span class="f">ny</span>(<span class="s">'2026-03-08T07:00:00Z'</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>01:59
+03:00</samp></pre>
+    <div class="notes"><p>One minute later the clock shows 03:00. On this night, 02:30 does not exist in New York.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/dates-time-zones">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Design the fields</h4><p><b>Task:</b> A hotel booking has an arrival day, a departure day, and the time when it was paid. What do you store?</p>
+      <details><summary>Show a hint</summary><p>Which are days and which is a moment?</p></details><details><summary>Show the answer</summary><p>Two plain dates for the stay, which belong to the hotel's place, and a UTC moment for the payment.</p></details></div><div class="exercise"><h4>Exercise 2: Explain the bug</h4><p><b>Task:</b> A reminder is set for '24 hours before the event'. After the clock change it arrives an hour early or late on the wall clock. Is this a bug?</p>
+      <details><summary>Show a hint</summary><p>Is it 24 hours or one day?</p></details><details><summary>Show the answer</summary><p>It depends on the meaning. '24 hours' is a duration. 'The day before at the same time' is a calendar calculation in the zone. Ask which is wanted.</p></details></div><div class="exercise"><h4>Exercise 3: Offset or zone?</h4><p><b>Task:</b> A form saves <code>2026-11-10T09:00+02:00</code> for an event in Berlin, entered in July. What is wrong?</p>
+      <details><summary>Show a hint</summary><p>What is the offset in November?</p></details><details><summary>Show the answer</summary><p>In November Berlin has +01:00, so the event is an hour off. Save the local time with <code>Europe/Berlin</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Always store UTC, and you are safe.</p><p><b>Reality:</b> It is right for moments. Days and future local events need something else.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An offset is a time zone.</p><p><b>Reality:</b> An offset is one number at one moment. A zone contains all rules.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every day has 24 hours.</p><p><b>Reality:</b> With clock changes, a day can have 23 or 25.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Time zones differ by whole hours.</p><p><b>Reality:</b> India has +05:30, and Nepal has +05:45.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> JavaScript's Date stores a time zone.</p><p><b>Reality:</b> It stores only a moment. The zone is used for display.</p></div><h3>Mistakes to avoid</h3><ul><li>Saving a birthday as a timestamp.</li><li>Adding 86,400,000 milliseconds to get 'tomorrow'.</li><li>Saving only an offset for a future event.</li><li>Showing a time without its zone to people in several places.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I first ask what kind of date it is. If it's a moment that has happened, like a payment, I store UTC and show it in the reader's time zone. If it's a calendar day, like a birthday, I store only the day. As midnight UTC it would show up a day early in America. And if it's a future time on a local clock, like a meeting at nine in Berlin, I store the local time and the zone name, Europe/Berlin. UTC alone isn't enough there, because nine o'clock in Berlin is eight in winter and seven in summer, and countries can change their rules. An offset like plus one isn't enough either, because it describes one moment and not the region's rules. I keep a calculated UTC value next to it for searching. For display I use Intl with an explicit zone. I add calendar days, not 24 hours, and I test the nights when clocks change, with the server in another zone. Temporal makes this easier, because it has separate types for each kind.</p><p>Say 'UTC for moments' first, then add 'but'. The second half is what impresses.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you find the user's time zone?</summary><p><code>Intl.DateTimeFormat().resolvedOptions().timeZone</code>. Save it in the profile and let people change it.</p></details><details><summary>What if a local time doesn't exist?</summary><p>Choose a rule, usually moving forward to the next valid time, and tell the user.</p></details><details><summary>How do you store 'every weekday at 9'?</summary><p>Save the rule (for example as an RRULE) with the local time and the zone, and calculate the next dates from it.</p></details><details><summary>Which database type fits?</summary><p>In PostgreSQL <code>timestamptz</code> for moments, <code>date</code> for days, and <code>timestamp</code> plus a text column with the zone for wall-clock times.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What do you store for a past event?</summary><h4>Answer</h4><p>The moment in UTC.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What do you store for a future meeting at a place?</summary><h4>Answer</h4><p>The local time and the name of the time zone.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why is <code>+01:00</code> not enough for a meeting next summer?</summary><h4>Answer</h4><p>The offset changes with summer time and new laws. A zone name contains the rules.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you store a birthday?</summary><h4>Answer</h4><p>As a plain date, such as <code>1990-03-04</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How many hours can a day have?</summary><h4>Answer</h4><p>23, 24 or 25, because of clock changes.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How does JavaScript read <code>'2026-03-04'</code>?</summary><h4>Answer</h4><p>As midnight UTC.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Moment, day, or wall clock: ask first.</li><li>UTC for moments, plain dates for days.</li><li>Local time plus zone name for the future.</li><li>Convert only for display.</li><li>An offset is not a zone.</li><li>Test the nights when clocks change.</li></ul><p><b>The one rule to remember:</b> Store what it means, not only when it is.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../i18n/intl-apis.html">The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a> <span class="tag Medium">Medium</span></li><li><a href="../i18n/intl.html">How do you format numbers and dates for any language?</a> <span class="tag Easy">Easy</span></li><li><a href="../i18n/i18n-basics.html">Internationalisation basics: locales, language tags, Unicode and why you cannot just translate strings</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/internationalisation-and-localisation">Internationalisation and localisation</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/dates-time-zones">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../i18n/intl-apis.html"><small>Previous</small>The Intl APIs: formatting dates, numbers, plurals, lists and sorting correctly</a><a class="next" href="../i18n/translating-react-app.html"><small>Next</small>Translating a React app: message catalogs, ICU MessageFormat, loading locales and fallbacks</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

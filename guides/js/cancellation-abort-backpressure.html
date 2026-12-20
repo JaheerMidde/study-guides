@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/cancellation-abort-backpressure">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">cancellation-abort-backpressure</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">cancellation-abort-backpressure</span><span class="tag chip">About 21 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/streams">streams</a><a class="tag chip concept-chip" href="../../index.html#/tag/abortcontroller">abortcontroller</a></p>
+  <h1>Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</h1>
+  <p class="lede">You will be able to design <b>real</b> cancellation (not just ignoring stale UI replies!) using <code>AbortSignal.any()</code> / <code>AbortSignal.timeout()</code>, <code>for await...of</code> async generators with <code>return()</code> cleanup, and <b>backpressure</b> so fast producers never exhaust browser memory when consumers are slow.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="block scene callout callout-warn"><h4>The situation: the search page that never stops working</h4><p>A shop has a search box, and an 'Export all orders' button that loads 400 pages of data. Support reports two problems. Typing fast sometimes shows results for an older word. And after leaving the export page, the laptop fan keeps running.</p><p>The Network panel shows why: 12 search requests run to the end, although only the last one matters. The export keeps loading pages for a screen that is gone. A teammate suggests an <code>isCancelled</code> flag.</p>
+  </div><div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> isCancelled = <span class="n">false</span>;
+<span class="k">async</span> <span class="k">function</span> <span class="f">exportOrders</span>() {
+  <span class="k">for</span> (<span class="k">let</span> page = <span class="n">1</span>; page &lt;= <span class="n">400</span>; page++) {
+    <span class="k">const</span> rows = <span class="k">await</span> (<span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/api/orders?page='</span> + page)).<span class="f">json</span>();
+    <span class="k">if</span> (!isCancelled) <span class="f">addRows</span>(rows);   <span class="c">// hides the result, the work goes on</span>
+  }
+}</code></pre></div><div class="block scene callout callout-warn"><p><b>You are asked:</b></p><ol><li>What does the flag fix, and what does it not fix?</li><li>How do you stop the request, the loop and the listeners with one signal?</li><li>The table can't draw rows as fast as they arrive. How do you slow the loading down?</li></ol></div><div class="card question-box"><ol class="steps"><li>Why is 'ignoring the stale response' weaker than real cancellation with <code>AbortSignal</code>?</li><li>How do you combine a user-cancel signal and a timeout signal cleanly?</li><li>What happens inside an <code>async function*</code> generator when a <code>for await</code> loop executes <code>break</code>?</li><li>What is backpressure, and how do pull-based async streams prevent OOM crashes?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Senior interviews distinguish <em>ignoring</em> a result from <em>actually freeing work, sockets and memory</em>. Expect concrete mastery of <code>AbortController</code>, combining signals with <code>AbortSignal.any</code>, cleaning up inside async generators' <code>finally</code> blocks when <code>break</code> invokes <code>.return()</code>, and pull-based <b>backpressure</b>.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li><li><a href="../js/event-loop.html">What is the event loop?</a> <span class="tag Medium">Medium</span></li><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li></ul></div><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>True cancellation</dt><dd>Stopping upstream sockets, timers, loops and listeners so resources are actually released — not just ignoring the answer.</dd></div><div><dt><code>AbortController</code> / <code>AbortSignal</code></dt><dd>The standard JS cancellation pair: controller calls <code>.abort(reason)</code>; signal notifies listeners &amp; APIs.</dd></div><div><dt><code>AbortSignal.timeout(ms)</code></dt><dd>Creates a signal that aborts automatically with <code>TimeoutError</code> after <code>ms</code> milliseconds.</dd></div><div><dt><code>AbortSignal.any([s1, s2])</code></dt><dd>Combines multiple signals into one that aborts as soon as <em>any</em> input aborts (propagating its reason!).</dd></div><div><dt><code>signal.throwIfAborted()</code></dt><dd>Throws <code>signal.reason</code> immediately inside loops/steps when already cancelled.</dd></div><div><dt><code>{ once: true }</code> abort listener</dt><dd>Attaching abort listeners cleanly and removing them on completion to avoid leaking signals!</dd></div><div><dt>Async generator (<code>async function*</code>)</dt><dd>Produces values asynchronously one chunk at a time via <code>yield</code> (consumed with <code>for await...of</code>).</dd></div><div><dt>Generator <code>.return()</code></dt><dd>Called automatically when a <code>for await</code> loop runs <code>break</code> or <code>return</code>, running the generator's <code>finally</code> cleanup!</dd></div><div><dt>Backpressure</dt><dd>Letting a slow consumer slow down a fast producer so unread chunks don't pile up in RAM.</dd></div><div><dt>Push vs Pull</dt><dd>Push (<code>EventEmitter</code>/sockets) floods consumers regardless of speed; Pull (<code>for await</code> / <code>ReadableStream</code>) asks for the next chunk only when ready.</dd></div><div><dt><code>ReadableStream</code> / <code>reader.cancel()</code></dt><dd>Standard web stream API exposing built-in backpressure and cancellation down to the network layer.</dd></div><div><dt>Leak on long-lived signal</dt><dd>Attaching listeners to a global <code>AbortSignal</code> without removing them when each request finishes leaks memory forever!</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A conveyor belt with a pause button and a stop cord</h4><p>Think of streaming a giant log or AI response into a slow laptop.</p>
+    <ul><li><b>Ignoring stale result</b> is letting the truck keep driving to your house and dumping parcels in the bin when it arrives.</li><li><b><code>AbortSignal</code></b> is calling the driver to <b>turn around right now</b> and save fuel + bandwidth.</li><li><b>Async generator <code>finally</code></b> is shutting off the water tap automatically when you step out (<code>break</code> calls <code>.return()</code>).</li><li><b>Backpressure (pull)</b> is asking the baker for <b>one tray at a time</b> only after your shelf has space — instead of letting trays bury the kitchen floor!</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Create controller + <code>AbortSignal.any([user, timeout])</code><small>single standard</small></div><div><b>2</b> Pass <code>signal</code> straight down every layer<small>no lost link</small></div><div><b>3</b> Check <code>throwIfAborted()</code> &amp; detach abort listeners<small>zero signal leaks</small></div><div><b>4</b> Pull chunks lazily (<code>for await</code> / streams)<small>built-in backpressure</small></div><div><b>5</b> On <code>break</code> → <code>.return()</code> runs <code>finally</code> cleanup<small>real release</small></div></div>
+    <figcaption>Cancellation must be <b>cooperative end-to-end</b>: pass the same <code>signal</code> from the UI button through <code>fetch</code>, timers, streams and async loops — and always detach abort listeners once work finishes!</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Simply checking <code>if (!isCancelled) setData(res)</code> only hides stale UI — the browser still wastes TCP connections, downloads 10 MB of JSON, parses it, and leaves background loops running. <b>Real cancellation</b> threads <b><code>AbortSignal</code></b> through <code>fetch</code>, <code>addEventListener</code>, streams and custom async helpers so sockets abort immediately.</p><p><b>Async generators (<code>async function*</code>)</b> naturally give you <b>pull-based backpressure</b>: the producer <em>pauses</em> at each <code>yield</code> until the consumer's <code>for await</code> loop finishes processing the previous chunk — so memory stays bounded! And when the consumer exits early with <code>break</code>, JS calls <b><code>gen.return()</code></b>, running the generator's <code>finally</code> block to close readers/sockets cleanly.</p><p>One sneaky leak seniors always watch: attaching <code>signal.addEventListener('abort', onAbort)</code> onto a <b>long-lived app-wide signal</b> without removing it when an operation succeeds pins every completed request closure in RAM forever!</p><h3>Step 1: Thread one <code>AbortSignal</code> through every layer</h3>
+      <p><b>What:</b> Pass <code>{ signal }</code> to <code>fetch()</code>, <code>addEventListener()</code> and custom async helpers. Check <code>signal.throwIfAborted()</code> before expensive work. <b>Why:</b> Always pass an explicit reason (<code>controller.abort(new DOMException('Cancelled', 'AbortError'))</code> or custom reason) for clear debugging.</p>
+      
+  
+  
+  
+  <h3>Step 2: Compose user-cancel + timeout with <code>AbortSignal.any()</code></h3>
+      <p><b>What:</b> <code>const signal = AbortSignal.any([userController.signal, AbortSignal.timeout(5000)]);</code> <b>Why:</b> Whichever fires first aborts the request with its exact reason (<code>AbortError</code> vs <code>TimeoutError</code>).</p>
+      
+  
+  
+  
+  <figure class="card stepper"><b>One signal stops everything</b>
+  <div class="frame"><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-0" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="356" y1="131" x2="402" y2="33" marker-end="url(#tip-0)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-0)"/><line x1="356" y1="131" x2="402" y2="229" marker-end="url(#tip-0)"/><line x1="558" y1="33" x2="604" y2="33" marker-end="url(#tip-0)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">User leaves the</text><text x="79" y="144">page</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">AbortController</text></g><g class="box"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">fetch</text></g><g class="box"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Export loop</text></g><g class="box"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="234">Retry timer</text></g><g class="box"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="38">Server</text></g></svg></div><p><b>1 of 6.</b> All three jobs receive the same <code>signal</code>. Nobody needs to know the others.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-1" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-1)"/><line x1="356" y1="131" x2="402" y2="33" marker-end="url(#tip-1)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-1)"/><line x1="356" y1="131" x2="402" y2="229" marker-end="url(#tip-1)"/><line x1="558" y1="33" x2="604" y2="33" marker-end="url(#tip-1)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">User leaves the</text><text x="79" y="144">page</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">AbortController</text></g><g class="box"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">fetch</text></g><g class="box"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Export loop</text></g><g class="box"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="234">Retry timer</text></g><g class="box"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="38">Server</text></g></svg></div><p><b>2 of 6.</b> The user leaves, and the page calls <code>controller.abort()</code> once.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-2" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="356" y1="131" x2="402" y2="33" marker-end="url(#tip-2)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-2)"/><line x1="356" y1="131" x2="402" y2="229" marker-end="url(#tip-2)"/><line x1="558" y1="33" x2="604" y2="33" marker-end="url(#tip-2)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">User leaves the</text><text x="79" y="144">page</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">AbortController</text></g><g class="box on gone"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">fetch</text></g><g class="box"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Export loop</text></g><g class="box"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="234">Retry timer</text></g><g class="box"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="38">Server</text></g></svg></div><p><b>3 of 6.</b> <code>fetch</code> rejects with an AbortError, and the browser closes the download. An answer that is still on its way is thrown away.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-3" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="356" y1="131" x2="402" y2="33" marker-end="url(#tip-3)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-3)"/><line x1="356" y1="131" x2="402" y2="229" marker-end="url(#tip-3)"/><line x1="558" y1="33" x2="604" y2="33" marker-end="url(#tip-3)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">User leaves the</text><text x="79" y="144">page</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">AbortController</text></g><g class="box gone"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">fetch</text></g><g class="box on gone"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Export loop</text></g><g class="box"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="234">Retry timer</text></g><g class="box"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="38">Server</text></g></svg></div><p><b>4 of 6.</b> The loop checks <code>signal.throwIfAborted()</code> before the next page, so page 38 is never requested.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-4" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="356" y1="131" x2="402" y2="33" marker-end="url(#tip-4)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-4)"/><line x1="356" y1="131" x2="402" y2="229" marker-end="url(#tip-4)"/><line x1="558" y1="33" x2="604" y2="33" marker-end="url(#tip-4)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">User leaves the</text><text x="79" y="144">page</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">AbortController</text></g><g class="box gone"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">fetch</text></g><g class="box gone"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Export loop</text></g><g class="box on gone"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="234">Retry timer</text></g><g class="box"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="38">Server</text></g></svg></div><p><b>5 of 6.</b> The retry timer is cleared by its own abort listener. Nothing is left running in the browser.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-5" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="356" y1="131" x2="402" y2="33" marker-end="url(#tip-5)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-5)"/><line x1="356" y1="131" x2="402" y2="229" marker-end="url(#tip-5)"/><line x1="558" y1="33" x2="604" y2="33" marker-end="url(#tip-5)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="128">User leaves the</text><text x="79" y="144">page</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="136">AbortController</text></g><g class="box gone"><rect x="408" y="4" width="150" height="58" rx="9"/><text x="483" y="38">fetch</text></g><g class="box gone"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Export loop</text></g><g class="box gone"><rect x="408" y="200" width="150" height="58" rx="9"/><text x="483" y="234">Retry timer</text></g><g class="box on"><rect x="610" y="4" width="150" height="58" rx="9"/><text x="685" y="38">Server</text></g></svg></div><p><b>6 of 6.</b> The server may still finish what it started. Aborting stops waiting for the answer. It does not undo the work.</p></div>
+  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
+  <p class="sr" aria-live="polite"></p></figure><h3>Step 3: Remove abort listeners on completion (prevent leaks!)</h3>
+      <p><b>What:</b> When wrapping a timer or custom promise with <code>signal</code>, remove the <code>'abort'</code> listener inside <code>finally</code> / <code>onDone</code> — otherwise a long-lived signal leaks every completed promise forever! <b>Why:</b> A classic subtle bug in shared cancellation tokens.</p>
+      
+  
+  
+  
+  <h3>Step 4: Use async generators (<code>async function*</code>) with <code>finally</code></h3>
+      <p><b>What:</b> Yield chunks lazily (<code>yield chunk</code>). Wrap setup/reader locks inside <code>try { ... } finally { await reader.cancel(); }</code>. <b>Why:</b> When the consumer calls <code>break</code>, JS calls <code>.return()</code>, guaranteeing <code>finally</code> releases the underlying stream immediately!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Verify <code>break</code> automatically runs <code>finally</code> inside an async generator!</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">async</span> <span class="k">function</span>* <span class="f">gen</span>() {
+  <span class="k">try</span> { <span class="k">yield</span> <span class="n">1</span>; <span class="k">yield</span> <span class="n">2</span>; <span class="k">yield</span> <span class="n">3</span>; }
+  <span class="k">finally</span> { console.<span class="f">log</span>(<span class="s">'CLEANUP RAN ON BREAK'</span>); }
+}
+(<span class="k">async</span> () =&gt; {
+  <span class="k">for</span> <span class="k">await</span> (<span class="k">const</span> v <span class="k">of</span> <span class="f">gen</span>()) { console.<span class="f">log</span>(<span class="s">'got:'</span>, v); <span class="k">break</span>; }
+})();</code></pre>
+  <p><code>got: 1</code> followed immediately by <code>CLEANUP RAN ON BREAK</code> — JS invoked <code>.return()</code> automatically!</p></div>
+  <h3>Step 5: Apply pull-based backpressure</h3>
+      <p><b>What:</b> With <code>for await (const chunk of stream)</code>, the producer pauses at <code>yield</code> until the consumer finishes the current chunk and asks for the next. <b>Why:</b> Unlike push-based <code>EventEmitter</code> (which fires 10,000 events into RAM even if UI renders at 60 fps), pull keeps memory flat.</p>
+      
+  
+  
+  
+  <h4>Push vs Pull streams (Backpressure)</h4><div class="scroll" tabindex="0" role="region" aria-label="Push vs Pull streams (Backpressure)"><table>
+  <thead><tr><td></td><th scope="col">Push (<code>EventEmitter</code> / raw WS)</th><th scope="col">Pull (<code>for await</code> / <code>ReadableStream</code>)</th></tr></thead>
+  <tbody><tr><th scope="row">Who sets the pace?</th><td>Producer (fast!)</td><td><b>Consumer (safe!)</b></td></tr><tr><th scope="row">Slow UI / fast server</th><td>Chunks pile up in RAM → lag/OOM</td><td>Producer pauses at <code>yield</code> until requested</td></tr><tr><th scope="row">Early exit cleanup</th><td>Manual <code>off()</code> easy to forget</td><td><code>break</code> triggers <code>.return()</code> → <code>finally</code></td></tr><tr><th scope="row">Best for</th><td>Small discrete UI events</td><td>Large downloads, AI token streams, pagination</td></tr></tbody></table></div>
+  <p>Think of pull-based streaming as <em>natural flow control</em> — zero manual queue throttling needed for single consumers.</p><h3>Step 6: Still guard UI updates right before committing state</h3>
+      <p><b>What:</b> Even after <code>abort()</code>, a response already buffered in the browser can resolve one microtask later — check <code>if (!signal.aborted) setState(data)</code> right before updating UI. <b>Why:</b> Combines real resource cancellation with race-free React state.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Cooperative <code>AbortSignal</code> + <code>for await</code> async generators + pull backpressure actually close sockets, stop timers, free memory and survive early <code>break</code> cleanly.</p><p><b>What it does not:</b> Calling <code>controller.abort()</code> does <b>not</b> magically interrupt a synchronous <code>while (true)</code> loop — your code must check <code>signal.aborted</code> / <code>throwIfAborted()</code> cooperatively.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Prevent leaks on long-lived <code>AbortSignal</code>s</h3><p>Always watch <b>listener leaks on long-lived <code>AbortSignal</code>s</b> (e.g. a page-wide shutdown signal passed into 5,000 fetches). Always call <code>signal.removeEventListener('abort', onAbort)</code> when each fetch finishes!</p><h3>Client abort doesn't undo server writes</h3><p>Remember <b><code>AbortSignal.abort()</code> cannot undo server side effects already sent</b> (like a <code>POST /charge</code> that already reached Stripe). Cancellation protects the <em>client</em> and stops extra work; idempotency keys and server checks protect state.</p><h3>Cancellation checklist</h3><ul><li><b>Pass <code>{ signal }</code> everywhere.</b> <code>fetch</code>, <code>addEventListener</code>, custom sleep/retry helpers.</li><li><b>Clean up custom abort listeners.</b> Always remove listener inside <code>finally</code> when wrapping a signal.</li><li><b>Use <code>try/finally</code> in async generators.</b> So <code>break</code> releases underlying readers/sockets cleanly.</li></ul><h3>Separate <code>AbortError</code> vs <code>TimeoutError</code></h3><p>Distinguish <b><code>AbortError</code></b> (user navigated away / typed again — silent) from <b><code>TimeoutError</code></b> (server too slow — show Retry!). Checking <code>err.name</code> or <code>signal.reason</code> lets telemetry ignore harmless cancels.</p><h3>Batch fast stream updates per frame</h3><p>For huge AI/file streams where <em>even one</em> chunk arrives faster than rendering, batch UI updates with <code>requestAnimationFrame</code> on top of pull backpressure.</p>
+  <h4>Cancellation &amp; streaming failures</h4><div class="scroll" tabindex="0" role="region" aria-label="Cancellation &amp; streaming failures"><table>
+  <thead><tr><th scope="col">Bug</th><th scope="col">Effect</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Boolean <code>let cancelled = true</code> only</th><td>Browser still downloads &amp; parses 10 MB</td><td>Pass <code>AbortSignal</code> to <code>fetch</code> + readers</td></tr><tr><th scope="row">No <code>removeEventListener</code> on shared signal</th><td>Every completed call leaks in memory</td><td>Clean up abort listener in <code>finally</code></td></tr><tr><th scope="row">No <code>try/finally</code> inside <code>async function*</code></th><td>Breaking <code>for await</code> leaks open stream lock</td><td>Wrap <code>yield</code> loop in <code>try/finally</code></td></tr><tr><th scope="row">Push buffer with no cap on fast stream</th><td>Tab memory balloons to GBs</td><td>Use pull (<code>for await</code> / <code>ReadableStream</code>)</td></tr><tr><th scope="row"><code>AbortError</code> logged as P1 outage</th><td>Monitoring spammed by normal navigation</td><td>Filter expected <code>AbortError</code> vs <code>TimeoutError</code></td></tr></tbody></table></div>
+  <p>A custom <code>cancellableSleep(ms, signal)</code> that forgets <code>signal.removeEventListener</code> is one of the most common interview bugs.</p>
+  <h3>Edge cases you may be asked about</h3><details class="edge"><summary>How do you tell a timeout from a user who cancelled?</summary><p>By the name of the error. <code>AbortSignal.timeout()</code> gives a <code>TimeoutError</code>, and a plain <code>abort()</code> gives an <code>AbortError</code>. Show a message for the first and stay silent for the second.</p><div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> wait = (signal) =&gt; <span class="k">new</span> <span class="f">Promise</span>((_, reject) =&gt; signal.<span class="f">addEventListener</span>(<span class="s">'abort'</span>, () =&gt; <span class="f">reject</span>(signal.reason)));
+<span class="k">const</span> user = <span class="k">new</span> <span class="f">AbortController</span>();
+<span class="f">wait</span>(AbortSignal.<span class="f">any</span>([user.signal, AbortSignal.<span class="f">timeout</span>(<span class="n">5</span>)])).<span class="k">catch</span>((e) =&gt; console.<span class="f">log</span>(e.name));
+<span class="k">const</span> other = <span class="k">new</span> <span class="f">AbortController</span>();
+<span class="f">wait</span>(AbortSignal.<span class="f">any</span>([other.signal, AbortSignal.<span class="f">timeout</span>(<span class="n">5000</span>)])).<span class="k">catch</span>((e) =&gt; { console.<span class="f">log</span>(e.name); process.<span class="f">exit</span>(); });
+<span class="f">setTimeout</span>(() =&gt; other.<span class="f">abort</span>(), <span class="n">20</span>);</code></pre></div><p><b>Output:</b></p><pre class="result"><samp>TimeoutError
+AbortError</samp></pre></details><details class="edge"><summary>The headers have arrived, then you abort. What happens?</summary><p><code>fetch</code> itself has already succeeded, but reading the body fails: <code>await res.json()</code> rejects with the abort error. So put both lines inside the same <code>try</code>.</p></details><details class="edge"><summary>You cancel a POST that creates an order. Is the order gone?</summary><p>You can't know. The server may have received it. Send an idempotency key with the request, so that a second try does not create a second order, and ask the server for the state before you tell the user anything.</p></details><details class="edge"><summary>What happens to a generator when the consumer uses <code>break</code>?</summary><p>JavaScript calls its <code>return()</code> method, and the <code>finally</code> block runs. That is the right place to release things. If you step through a generator by hand with <code>next()</code>, you must call <code>return()</code> yourself.</p><div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">async</span> <span class="k">function</span>* <span class="f">rows</span>() {
+  <span class="k">try</span> { <span class="k">yield</span> <span class="n">1</span>; <span class="k">yield</span> <span class="n">2</span>; <span class="k">yield</span> <span class="n">3</span>; } <span class="k">finally</span> { console.<span class="f">log</span>(<span class="s">'released'</span>); }
+}
+(<span class="k">async</span> () =&gt; {
+  <span class="k">for</span> <span class="k">await</span> (<span class="k">const</span> row <span class="k">of</span> <span class="f">rows</span>()) { console.<span class="f">log</span>(row); <span class="k">if</span> (row === <span class="n">2</span>) <span class="k">break</span>; }
+})();</code></pre></div><p><b>Output:</b></p><pre class="result"><samp>1
+2
+released</samp></pre></details><details class="edge"><summary>Why can an app-wide signal leak memory?</summary><p>Each <code>addEventListener('abort', fn)</code> stays in its list until the signal aborts. If the signal lives as long as the app, thousands of finished jobs stay in memory. Remove the listener when the job is done, or give each job its own controller.</p></details>
+  <h3>Checking <code>signal.aborted</code> before starting</h3><ul><li><b>Guard upfront.</b> Call <code>signal?.throwIfAborted()</code> at function entry so already-cancelled work exits immediately without allocating timers.</li></ul>
+  <h3>What to measure</h3><ul><li><b>DevTools Network tab:</b> confirm aborted fetches show red <code>(canceled)</code> instead of downloading full bodies.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">sleep</span>(ms, signal) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">if</span> (signal?.aborted) <span class="k">return</span> <span class="f">reject</span>(signal.reason);
+    <span class="k">const</span> onAbort = () =&gt; { <span class="f">clearTimeout</span>(id); <span class="f">reject</span>(signal.reason); };
+    <span class="k">const</span> id = <span class="f">setTimeout</span>(() =&gt; { signal?.<span class="f">removeEventListener</span>(<span class="s">'abort'</span>, onAbort); <span class="f">resolve</span>(); }, ms);
+    signal?.<span class="f">addEventListener</span>(<span class="s">'abort'</span>, onAbort, { once: <span class="n">true</span> });
+  });
+}
+<span class="k">const</span> ac = <span class="k">new</span> <span class="f">AbortController</span>(); ac.<span class="f">abort</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'stopped'</span>));
+<span class="f">sleep</span>(<span class="n">1000</span>, ac.signal).<span class="k">catch</span>(e =&gt; console.<span class="f">log</span>(<span class="s">'cancelled:'</span>, e.message));</code></pre></div><p><b>You should see:</b> <code>cancelled: stopped</code> — zero leaked timer and zero leaked abort listener!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers deliver <em>real</em> cooperative cancellation: composing <code>AbortSignal.any</code> + <code>timeout</code>, detaching abort listeners to prevent leaks on long-lived signals, using <code>try/finally</code> inside async generators so <code>break</code> invokes <code>.return()</code>, and applying pull-based backpressure.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static" target="_blank" rel="noopener noreferrer">MDN: <code>AbortSignal.any()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function*" target="_blank" rel="noopener noreferrer">MDN: <code>async function*</code> &amp; <code>return()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Concepts#backpressure" target="_blank" rel="noopener noreferrer">MDN: Streams API &amp; Backpressure</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Study the async generator pattern above, then inspect leak-free <code>cancellableDelay</code>.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 4: cancellable async generator with backpressure &amp; finally cleanup</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Cancellable async generator with automatic finally cleanup + pull backpressure</span>
+<span class="k">async</span> <span class="k">function</span>* <span class="f">pagedItems</span>(fetchPage, { signal } = {}) {
+  <span class="k">let</span> cursor = <span class="n">null</span>;
+  <span class="k">try</span> {
+    <span class="k">do</span> {
+      signal?.<span class="f">throwIfAborted</span>();
+      <span class="k">const</span> page = <span class="k">await</span> <span class="f">fetchPage</span>(cursor, signal);
+      <span class="k">for</span> (<span class="k">const</span> item <span class="k">of</span> page.items) {
+        signal?.<span class="f">throwIfAborted</span>();
+        <span class="k">yield</span> item; <span class="c">// PAUSES here until consumer asks for the next item (backpressure!)</span>
+      }
+      cursor = page.nextCursor;
+    } <span class="k">while</span> (cursor);
+  } <span class="k">finally</span> {
+    <span class="c">// Runs on normal end, thrown error, OR consumer 'break' (via generator.return()!)</span>
+    console.<span class="f">log</span>(<span class="s">'stream resources released'</span>);
+  }
+}
+
+<span class="c">// Combining user cancellation + timeout cleanly:</span>
+<span class="c">// const signal = AbortSignal.any([userController.signal, AbortSignal.timeout(5000)]);</span></code></pre></div>
+    
+    <div class="notes"><p><code>signal?.throwIfAborted()</code> short-circuits immediately if already aborted before fetching or yielding.</p><p><code>yield item</code> pauses the producer completely until the consumer finishes the current item (natural pull backpressure!).</p><p><code>finally</code> runs automatically even if the consumer exits halfway via <code>break</code> (JS invokes <code>.return()</code>).</p><p><code>AbortSignal.any([user, timeout])</code> merges manual cancellation and timeout into one clean signal.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 4: leak-free AbortSignal timer wrapper</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">delay</span>(ms, signal) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">if</span> (signal?.aborted) <span class="k">return</span> <span class="f">reject</span>(signal.reason);
+    <span class="k">const</span> onAbort = () =&gt; { <span class="f">clearTimeout</span>(timer); <span class="f">reject</span>(signal.reason); };
+    <span class="k">const</span> timer = <span class="f">setTimeout</span>(() =&gt; {
+      signal?.<span class="f">removeEventListener</span>(<span class="s">'abort'</span>, onAbort); <span class="c">// CRITICAL: prevents signal leak!</span>
+      <span class="f">resolve</span>(<span class="s">'ok'</span>);
+    }, ms);
+    signal?.<span class="f">addEventListener</span>(<span class="s">'abort'</span>, onAbort, { once: <span class="n">true</span> });
+  });
+}
+<span class="k">const</span> ac = <span class="k">new</span> <span class="f">AbortController</span>();
+ac.<span class="f">abort</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'user left'</span>));
+<span class="f">delay</span>(<span class="n">5000</span>, ac.signal).<span class="k">catch</span>(e =&gt; console.<span class="f">log</span>(<span class="s">'clean cancel:'</span>, e.message));</code></pre></div>
+    
+    <div class="notes"><p>Always remove the <code>'abort'</code> listener when the timer finishes normally, or a shared signal pins every completed timer closure forever.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 4: a request helper for real projects</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">export</span> <span class="k">class</span> HttpError <span class="k">extends</span> Error {
+  <span class="f">constructor</span>(status, url) {
+    <span class="k">super</span>(<span class="s">'Request failed with '</span> + status);
+    <span class="k">this</span>.name = <span class="s">'HttpError'</span>;
+    <span class="k">this</span>.status = status;
+    <span class="k">this</span>.url = url;
+  }
+}
+
+<span class="c">// One place decides about timeouts, cancelling and status codes</span>
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">getJson</span>(url, { signal, timeout = <span class="n">8000</span>, ...options } = {}) {
+  <span class="k">const</span> limit = AbortSignal.<span class="f">timeout</span>(timeout);
+  <span class="k">const</span> both = signal ? AbortSignal.<span class="f">any</span>([signal, limit]) : limit;
+  <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(url, { ...options, signal: both });
+  <span class="k">if</span> (!res.ok) <span class="k">throw</span> <span class="k">new</span> <span class="f">HttpError</span>(res.status, url);
+  <span class="k">return</span> res.<span class="f">json</span>();                 <span class="c">// still inside the same signal</span>
+}
+
+<span class="c">// What should the user see?</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">explain</span>(error) {
+  <span class="k">if</span> (error.name === <span class="s">'AbortError'</span>) <span class="k">return</span> <span class="n">null</span>;             <span class="c">// they asked for it: say nothing</span>
+  <span class="k">if</span> (error.name === <span class="s">'TimeoutError'</span>) <span class="k">return</span> <span class="s">'This takes longer than usual. Try again.'</span>;
+  <span class="k">if</span> (error <span class="k">instanceof</span> HttpError &amp;&amp; error.status &gt;= <span class="n">500</span>) <span class="k">return</span> <span class="s">'We have a problem. Try again in a minute.'</span>;
+  <span class="k">return</span> <span class="s">'Could not load this. Check your connection.'</span>;
+}
+
+<span class="c">// React: a new search cancels the one before it, and so does leaving the page</span>
+<span class="k">function</span> <span class="f">useSearch</span>(query) {
+  <span class="k">const</span> [state, setState] = <span class="f">useState</span>({ items: [], message: <span class="n">null</span> });
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>();
+    <span class="f">getJson</span>(<span class="s">'/api/search?q='</span> + <span class="f">encodeURIComponent</span>(query), { signal: controller.signal })
+      .<span class="f">then</span>((items) =&gt; <span class="f">setState</span>({ items, message: <span class="n">null</span> }))
+      .<span class="k">catch</span>((error) =&gt; {
+        <span class="k">const</span> message = <span class="f">explain</span>(error);
+        <span class="k">if</span> (message) <span class="f">setState</span>((old) =&gt; ({ ...old, message }));
+      });
+    <span class="k">return</span> () =&gt; controller.<span class="f">abort</span>();
+  }, [query]);
+  <span class="k">return</span> state;
+}</code></pre></div>
+    
+    <div class="notes"><p>The caller's signal and the time limit are joined with <code>AbortSignal.any</code>. Whichever comes first wins.</p><p>A cancelled request is not an error for the user, so <code>explain</code> returns nothing.</p><p>The effect's cleanup cancels the old search before the next one starts. This fixes both the wrong results and the wasted work.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">4 of 4: backpressure you can count</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> pause = (ms) =&gt; <span class="k">new</span> <span class="f">Promise</span>((r) =&gt; <span class="f">setTimeout</span>(r, ms));
+<span class="k">let</span> loaded = <span class="n">0</span>, shown = <span class="n">0</span>, most = <span class="n">0</span>;
+
+<span class="k">async</span> <span class="k">function</span>* <span class="f">pages</span>(total) {
+  <span class="k">for</span> (<span class="k">let</span> page = <span class="n">1</span>; page &lt;= total; page++) {
+    <span class="k">await</span> <span class="f">pause</span>(<span class="n">1</span>);                       <span class="c">// a fast server</span>
+    loaded++;
+    most = Math.<span class="f">max</span>(most, loaded - shown);
+    <span class="k">yield</span> page;                           <span class="c">// waits here until the consumer wants more</span>
+  }
+}
+
+(<span class="k">async</span> () =&gt; {
+  <span class="k">for</span> <span class="k">await</span> (<span class="k">const</span> page <span class="k">of</span> <span class="f">pages</span>(<span class="n">20</span>)) {
+    <span class="k">await</span> <span class="f">pause</span>(<span class="n">4</span>);                       <span class="c">// a slow table</span>
+    shown++;
+  }
+  console.<span class="f">log</span>(<span class="s">'pull, one at a time: at most'</span>, most, <span class="s">'page waiting'</span>);
+
+  loaded = shown = most = <span class="n">0</span>;
+  <span class="k">const</span> queue = [];
+  <span class="k">const</span> producer = (<span class="k">async</span> () =&gt; {         <span class="c">// push: loads without asking</span>
+    <span class="k">for</span> (<span class="k">let</span> page = <span class="n">1</span>; page &lt;= <span class="n">20</span>; page++) { <span class="k">await</span> <span class="f">pause</span>(<span class="n">1</span>); loaded++; queue.<span class="f">push</span>(page); most = Math.<span class="f">max</span>(most, queue.length); }
+  })();
+  <span class="k">while</span> (shown &lt; <span class="n">20</span>) { <span class="k">if</span> (queue.length) { queue.<span class="f">shift</span>(); shown++; } <span class="k">await</span> <span class="f">pause</span>(<span class="n">4</span>); }
+  <span class="k">await</span> producer;
+  console.<span class="f">log</span>(<span class="s">'push without limit: more than 8 pages waiting:'</span>, most &gt; <span class="n">8</span>);
+})();</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>pull, one at a time: at most 1 page waiting
+push without limit: more than 8 pages waiting: true</samp></pre>
+    <div class="notes"><p>With a generator, the slow side sets the speed. Memory stays flat, whether there are 20 pages or 20,000.</p><p>The price is that nothing is prepared in advance. A small buffer of two or three pages is a good middle way.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/cancellation-abort-backpressure">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why isn't <code>let ignore = false</code> real cancellation?</h4><p><b>Task:</b> If a user leaves a slow report download, what keeps wasting resources with only a boolean flag?</p>
+      <details><summary>Show a hint</summary><p>Think network socket, JSON parsing and memory.</p></details><details><summary>Show the answer</summary><p>The browser keeps the HTTP connection open, downloads the full payload, parses it and burns CPU/RAM before discarding the result. Pass an <code>AbortSignal</code> to <code>fetch</code> instead.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the signal memory leak</h4><p><b>Task:</b> Inside <code>delay(ms, signal)</code>, what happens if 10,000 requests finish normally without <code>signal.removeEventListener('abort', onAbort)</code>?</p>
+      <details><summary>Show a hint</summary><p>Where does <code>onAbort</code> stay stored?</p></details><details><summary>Show the answer</summary><p>A long-lived shared <code>signal</code> retains all 10,000 <code>onAbort</code> closures in memory! Remove the listener when the timer resolves.</p></details></div><div class="exercise"><h4>Exercise 3: Combine cancel + timeout</h4><p><b>Task:</b> Write one line combining <code>userAc.signal</code> and a 3-second timeout.</p>
+      <details><summary>Show a hint</summary><p>Static helper on <code>AbortSignal</code>.</p></details><details><summary>Show the answer</summary><p><code>const signal = AbortSignal.any([userAc.signal, AbortSignal.timeout(3000)]);</code></p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Checking <code>if (!cancelled)</code> in React <code>useEffect</code> cancels the <code>fetch</code>.</p><p><b>Reality:</b> It only skips <code>setState</code>; pass <code>AbortController.signal</code> to actually abort the network request.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>AbortController.abort()</code> rolls back a <code>POST</code> request on the server.</p><p><b>Reality:</b> If the server already processed it, aborting only drops the client connection — use idempotency keys for writes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>break</code> inside <code>for await</code> skips the async generator's <code>finally</code> block.</p><p><b>Reality:</b> JS invokes <code>generator.return()</code>, running <code>finally</code> automatically so resources release.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Attaching <code>{ once: true }</code> to a shared <code>AbortSignal</code> prevents all leaks.</p><p><b>Reality:</b> If the operation succeeds <em>without</em> aborting, the listener still stays attached until explicitly removed!</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>AbortSignal</code> can forcibly kill a synchronous <code>while (true)</code> loop.</p><p><b>Reality:</b> JS cancellation is cooperative — your loop must poll <code>signal.aborted</code> / <code>throwIfAborted()</code>.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>signal.removeEventListener('abort', onAbort)</code> when operations finish normally.</li><li>Not guarding <code>if (!signal.aborted)</code> before committing final UI state.</li><li>Treating <code>AbortError</code> and <code>TimeoutError</code> identically in error banners and alerts.</li><li>Using push-based buffers with no cap on huge streaming responses.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>Real cancellation stops work and releases sockets, timers and memory rather than just ignoring stale replies. I thread one AbortSignal through fetch, listeners and custom helpers — composing user cancels and timeouts with AbortSignal.any and AbortSignal.timeout — and always remove abort listeners when work succeeds so long-lived signals don't leak closures. For streams, async generators with for await give natural pull-based backpressure because yield pauses the producer until the consumer is ready, and breaking out calls .return() automatically so finally cleans up readers and locks.</p><p>I also keep two practical nuances in mind: JS cancellation is cooperative and cannot undo a POST write the server already processed, and I separate silent AbortError user cancels from actionable TimeoutError alerts in monitoring.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>{ once: true }</code> and <code>removeEventListener</code> on a shared signal?</summary><p><code>once</code> removes the listener only if the signal <em>aborts</em>. If the operation finishes normally, you must call <code>removeEventListener</code> explicitly or it leaks.</p></details><details><summary>What does <code>break</code> inside <code>for await</code> call on an async generator?</summary><p><code>generator.return()</code>, which executes the generator's <code>finally</code> cleanup block.</p></details><details><summary>What is backpressure?</summary><p>A slow consumer pacing a fast producer so unread chunks don't accumulate endlessly in memory.</p></details><details><summary>How do you combine a manual abort and a timeout?</summary><p><code>AbortSignal.any([controller.signal, AbortSignal.timeout(ms)])</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Does <code>controller.abort()</code> cancel a synchronous <code>while</code> loop automatically?</summary><h4>Answer</h4><p>No — cancellation is cooperative; code must check <code>signal.aborted</code> or call <code>signal.throwIfAborted()</code>.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which static method combines multiple <code>AbortSignal</code>s?</summary><h4>Answer</h4><p><code>AbortSignal.any([s1, s2])</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What runs when you <code>break</code> out of a <code>for await</code> loop over an async generator?</summary><h4>Answer</h4><p><code>.return()</code> triggers the generator's <code>finally</code> block.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which error name indicates <code>AbortSignal.timeout()</code> fired?</summary><h4>Answer</h4><p><code>TimeoutError</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Why do push-based streams risk OOM when consumers are slow?</summary><h4>Answer</h4><p>Fast producers keep pushing chunks into memory without waiting.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Must you remove an abort listener even when <code>{ once: true }</code> was passed?</summary><h4>Answer</h4><p>Yes — if the task finishes without aborting, the listener remains attached to the signal.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Real cancellation aborts work via <code>AbortSignal</code> (not just ignoring stale results).</li><li>Combine manual cancel + timeout with <code>AbortSignal.any([s, AbortSignal.timeout(ms)])</code>.</li><li>Always remove <code>'abort'</code> listeners on normal completion (prevents signal leaks!).</li><li><code>async function*</code> + <code>for await</code>: pull backpressure + <code>break</code> calls <code>.return()</code> → <code>finally</code>.</li><li>Separate silent <code>AbortError</code> from alertable <code>TimeoutError</code>.</li><li>Client abort cannot undo writes already processed by the server.</li></ul><p><b>The one rule to remember:</b> Thread one <code>AbortSignal</code> end to end, detach listeners on completion, and let pull streams pace memory.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li><li><a href="../js/async-errors-boundaries.html">Errors across async boundaries: lost stack traces, swallowed failures and finally overrides</a> <span class="tag Hard">Hard</span></li><li><a href="../ai/streaming.html">How do you stream a model’s reply into the page?</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/cancellation-abort-backpressure">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/async-errors-boundaries.html"><small>Previous</small>Errors across async boundaries: lost stack traces, swallowed failures and finally overrides</a><a class="next" href="../js/esm-cycles-tdz-prod.html"><small>Next</small>&quot;Cannot access X before initialization&quot; only in the production build: ESM cycles and evaluation order</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

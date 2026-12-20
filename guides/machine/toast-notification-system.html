@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Toast Notification System (queue, pause-on-hover, live regions) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/toast-notification-system">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">toast-notification-system</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">toast-notification-system</span><span class="tag chip">About 20 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/context">context</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/live-regions">live regions</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Toast Notification System (queue, pause-on-hover, live regions)</h1>
+  <p class="lede">You will be able to build an app-wide toast system: a <code>toast()</code> function callable from anywhere, a provider that keeps a queue, shows a limited number at once, auto-dismisses after a timeout that pauses on hover and focus, supports actions like Undo, and announces messages to screen readers through live regions without stealing focus.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="block scene callout callout-warn"><h4>The situation: 20 toasts stack off-screen and vanish before anyone can read them</h4><p>A bulk import fails for 20 rows. Your app calls <code>toast.error(...)</code> inside the loop, spawning 20 stacked banners that cover the whole viewport and auto-dismiss after 3 seconds — right while the user hovers to copy an error message.</p><p>A screen reader user hears only 'toast' once and misses the critical failure completely.</p>
+  </div><div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">showToast</span>(msg) {
+  <span class="f">setToasts</span>((t) =&gt; [...t, { id: Date.<span class="f">now</span>(), msg }]);  <span class="c">// duplicate IDs in same ms!</span>
+  <span class="f">setTimeout</span>(() =&gt; <span class="f">dismiss</span>(msg), <span class="n">3000</span>);               <span class="c">// never pauses on hover</span>
+}</code></pre></div><div class="block scene callout callout-warn"><p><b>You are asked:</b></p><ol><li>How do you make <code>toast.error(...)</code> callable from outside React (such as an API interceptor)?</li><li>How do you pause a toast's timer on hover/focus and resume with only the remaining time?</li><li>Which <code>aria-live</code> politeness should success vs error toasts use?</li></ol></div><div class="card question-box"><ol class="steps"><li>Design a toast system usable from any component.</li><li>How do you pause the auto-dismiss timer on hover?</li><li>How do screen reader users hear toasts?</li><li>What happens when 20 toasts are triggered at once?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers want an API design (context or a small store with a toast() function), queue and limits, per-toast timers that pause and resume with remaining time, correct live region use (status vs alert), keyboard access to actions, deduplication and cleanup.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul><li><a href="../machine/accessible-modal-component.html">Accessible Modal Dialog (focus trap, inert background, stacking)</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li></ul></div><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Toast</dt><dd>A brief, non-blocking message such as 'Saved' or 'Item removed — Undo'.</dd></div><div><dt>Provider</dt><dd>A component near the root that holds the toast list and renders the toast area.</dd></div><div><dt>toast() function</dt><dd>An API like <code>toast.success('Saved')</code> that any code can call.</dd></div><div><dt>Queue</dt><dd>Pending toasts waiting because the visible limit is reached.</dd></div><div><dt>Visible limit</dt><dd>Showing at most, say, 3 toasts at once.</dd></div><div><dt>Auto-dismiss</dt><dd>Removing a toast after a duration, typically 4–6 seconds (longer for longer text or actions).</dd></div><div><dt>Pause on hover/focus</dt><dd>Stopping the timer while the user reads or interacts, resuming with the remaining time.</dd></div><div><dt>role=&quot;status&quot; / aria-live=&quot;polite&quot;</dt><dd>Announces non-urgent messages when the screen reader is idle.</dd></div><div><dt>role=&quot;alert&quot; / aria-live=&quot;assertive&quot;</dt><dd>Announces urgent errors immediately; use sparingly.</dd></div><div><dt>Persistent live region</dt><dd>A container present from page load; messages are inserted into it so they get announced.</dd></div><div><dt>Deduplication</dt><dd>Not showing the same message repeatedly, for example by id.</dd></div><div><dt>WCAG 2.2.1 Timing Adjustable</dt><dd>Users need enough time; pause on hover/focus and avoid very short timeouts for toasts with actions.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Notes on a reception desk</h4><p>The receptionist places short notes on the desk for you ('Your parcel arrived'). Only three fit at a time; others wait in a tray. Each note is removed after a while, but not while you are reading it. Urgent notes are read out loud immediately; normal ones are mentioned when you are free.</p>
+    <ul><li><b>Queue</b> The tray of notes waiting for space.</li><li><b>Visible limit</b> Only three notes fit on the desk.</li><li><b>Pause on hover</b> Not removing a note while you are reading it.</li><li><b>status vs alert</b> Mentioned when free versus announced immediately.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Provider holds toasts; toast() adds with id, type, message, duration<small>global toast()</small></div><div><b>2</b> Show up to N; the rest wait in a queue<small>queue + limit</small></div><div><b>3</b> Each toast has a timer with remaining time; pause on hover/focus<small>pausable timers</small></div><div><b>4</b> Announce via persistent polite (and assertive for errors) live regions<small>live regions</small></div><div><b>5</b> Dismiss on timeout, close button or action; clean up timers<small>actions and cleanup</small></div></div>
+    <figcaption>Expose a toast() function backed by a provider. Keep a list of toasts, show only a few and queue the rest, give each a timer that pauses on hover and focus and resumes with the remaining time, announce messages through persistent polite or assertive live regions without moving focus, make action buttons keyboard reachable, and clean up timers on dismiss.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with the API. Components should not manage toast markup; they call <code>toast('Saved')</code> or <code>toast.error('Payment failed')</code>. Implement this with a provider at the root that holds the toast list in state (or a tiny external store with useSyncExternalStore so it can be called outside React, for example from an API client). Each toast gets an id, a type, a message, an optional action ({ label: 'Undo', onClick }), and a duration.</p><p>Rendering shows only the first few toasts (for example 3), newest at the bottom, and keeps the rest queued; when one is dismissed, the next appears. Each visible toast manages its own timer. To pause on hover or focus, store the remaining time: on start, remember <code>startedAt</code> and set a timeout for <code>remaining</code>; on pause, clear the timeout and subtract the elapsed time; on resume, start again with what is left. Pausing also when the window loses focus is a nice touch. Longer messages and toasts with actions deserve longer durations; error toasts may stay until dismissed.</p><p>Accessibility relies on live regions. Screen readers only announce changes inside live regions that already exist in the page, so render an always-present container with <code>role=&quot;status&quot;</code> (polite) and insert toasts into it; for urgent errors use a separate <code>role=&quot;alert&quot;</code> region. Do not move focus to toasts, which would interrupt users, but make action buttons reachable (for example with a keyboard shortcut to jump to the toast area) and give every toast a close button with a label. Deduplicate repeated messages, cap the queue, and clean up timers when toasts unmount.</p><h3>Step 1: Store and API</h3>
+      <p><b>What:</b> A provider with <code>const [toasts, setToasts] = useState([])</code> and context value <code>{ toast, dismiss }</code>; <code>toast(message, { type, action, duration })</code> adds <code>{ id: crypto.randomUUID(), ... }</code>. <b>Why:</b> For calls outside React, use a small subscribe/notify store.</p>
+      
+  
+  
+  
+  <h3>Step 2: Queue and limit</h3>
+      <p><b>What:</b> Render <code>toasts.slice(0, MAX_VISIBLE)</code>; the rest wait. Optionally drop or merge duplicates by message or a caller-provided id. <b>Why:</b> Bursts of 20 toasts do not cover the screen.</p>
+      
+  
+  
+  
+  <h3>Step 3: Pausable timers</h3>
+      <p><b>What:</b> In each Toast: refs for <code>remaining</code> and <code>startedAt</code>; <code>start()</code> sets a timeout for remaining; <code>pause()</code> clears it and reduces remaining by elapsed time. Call pause on pointerenter and focus, resume on pointerleave and blur. <b>Why:</b> Users get time to read and act.</p>
+      
+  
+  
+  
+  <figure class="card stepper"><b>Pausable toast timer math</b>
+  <div class="frame"><div class="lanes"><div><b>State</b><span>open</span></div><div><b>Remaining ms</b><span>4000</span></div><div><b>Timer</b><span>running</span></div></div><p><b>1 of 5.</b> A toast starts at <code>t = 0</code> with <code>duration = 4000 ms</code>. We record <code>startedAt = 0</code> and schedule a single timeout.</p></div><div class="frame" hidden><div class="lanes"><div><b>State</b><span>paused</span></div><div><b>Remaining ms</b><span>2500</span></div><div><b>Timer</b><span>cleared</span></div></div><p><b>2 of 5.</b> At <code>t = 1500 ms</code>, the user hovers over the toast. We compute <code>elapsed = 1500</code>, save <code>remaining = 2500</code>, and clear the timeout.</p></div><div class="frame" hidden><div class="lanes"><div><b>State</b><span>paused</span></div><div><b>Remaining ms</b><span>2500</span></div><div><b>Timer</b><span>idle</span></div></div><p><b>3 of 5.</b> The user reads the message for 10 seconds. Because the timer is cleared, the toast stays put.</p></div><div class="frame" hidden><div class="lanes"><div><b>State</b><span>open</span></div><div><b>Remaining ms</b><span>2500</span></div><div><b>Timer</b><span>running</span></div></div><p><b>4 of 5.</b> The pointer leaves (and no child has focus). Resume records a new <code>startedAt</code> and schedules a timeout for only <code>2500 ms</code>.</p></div><div class="frame" hidden><div class="lanes"><div><b>State</b><span>dismissed</span></div><div><b>Remaining ms</b><span>0</span></div><div><b>Timer</b><span>done</span></div></div><p><b>5 of 5.</b> 2.5 seconds later it dismisses cleanly — never abruptly disappearing on mouse leave.</p></div>
+  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
+  <p class="sr" aria-live="polite"></p></figure><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Model a pausable timer with remaining time:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">timer</span>(duration) {
+  <span class="k">let</span> remaining = duration, startedAt = <span class="n">null</span>;
+  <span class="k">return</span> {
+    <span class="f">start</span>(t) { startedAt = t; },
+    <span class="f">pause</span>(t) { remaining -= t - startedAt; startedAt = <span class="n">null</span>; },
+    <span class="f">left</span>(t) { <span class="k">return</span> startedAt === <span class="n">null</span> ? remaining : remaining - (t - startedAt); },
+  };
+}
+<span class="k">const</span> tm = <span class="f">timer</span>(<span class="n">5000</span>);
+tm.<span class="f">start</span>(<span class="n">0</span>);
+tm.<span class="f">pause</span>(<span class="n">2000</span>);              <span class="c">// hovered after 2 s</span>
+console.<span class="f">log</span>(<span class="s">'while paused:'</span>, tm.<span class="f">left</span>(<span class="n">9000</span>), <span class="s">'ms left'</span>);
+tm.<span class="f">start</span>(<span class="n">9000</span>);              <span class="c">// pointer left at 9 s</span>
+console.<span class="f">log</span>(<span class="s">'at 10 s:'</span>, tm.<span class="f">left</span>(<span class="n">10000</span>), <span class="s">'ms left'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">while paused: 3000 ms left
+at 10 s: 2000 ms left</pre><p>The 7 seconds of hovering did not count; the toast resumes with the time it had left.</p></div>
+  <h3>Step 4: Live regions</h3>
+      <p><b>What:</b> Render <code>&lt;div role=&quot;status&quot; aria-live=&quot;polite&quot;&gt;</code> (and a role=&quot;alert&quot; region for errors) from the start, and put toast content inside. <b>Why:</b> Inserting into an existing region is what triggers announcements.</p>
+      
+  
+  
+  
+  <h4>Choosing announcement urgency</h4><div class="scroll" tabindex="0" role="region" aria-label="Choosing announcement urgency"><table>
+  <thead><tr><th scope="col">Message</th><th scope="col">Region</th><th scope="col">Duration</th></tr></thead>
+  <tbody><tr><th scope="row">Saved</th><td>role=status (polite)</td><td>~4 s</td></tr><tr><th scope="row">Item removed — Undo</th><td>role=status (polite)</td><td>~8 s, pause on hover/focus</td></tr><tr><th scope="row">Payment failed</th><td>role=alert (assertive)</td><td>Until dismissed</td></tr><tr><th scope="row">Background sync complete</th><td>role=status (polite)</td><td>~4 s</td></tr></tbody></table></div>
+  <p>Assertive announcements interrupt users; reserve them for real errors.</p><h3>Step 5: Actions and dismissal</h3>
+      <p><b>What:</b> Each toast has a close button labelled 'Dismiss notification' and optional action button. Actions run, then dismiss. Provide a shortcut (for example F8) to move focus to the toast region. <b>Why:</b> Keyboard users can reach Undo without hunting.</p>
+      
+  
+  
+  
+  <h3>Step 6: Cleanup and edge cases</h3>
+      <p><b>What:</b> Clear timeouts on unmount; cap the queue; respect reduced motion for enter/exit animations; keep toasts out of the way of key UI on mobile. <b>Why:</b> No leaked timers or endless stacks.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A consistent, app-wide notification system that is easy to call, readable for everyone, accessible to screen readers and never overwhelms the screen.</p><p><b>What it does not:</b> Toasts are not for critical information users must act on; use inline errors or dialogs for those.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>toast() outside React</h3><p>Once you're comfortable with the system, make toast() usable outside React via a store, so API clients and error boundaries can report problems consistently.</p><h3>Product rules for toasts</h3><p>Define product rules: which events deserve toasts, standard wording, durations by type and maximum visible count.</p><h3>Merging and rate-limiting messages</h3><p>Avoid toast spam: merge repeated messages ('3 items removed') and rate-limit background notifications.</p><h3>Screen reader announcement testing</h3><p>Test with screen readers to confirm announcements happen once and are not cut off by rapid updates.</p><h3>Toast checklist</h3><ul><li><b>API.</b> toast() from anywhere; ids and types.</li><li><b>Timing.</b> Pause on hover/focus; resume with remaining.</li><li><b>A11y.</b> Persistent live regions; actions reachable; no focus stealing.</li></ul>
+  <h4>Toast system problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Toast system problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Screen readers announce nothing</th><td>Live region created together with the message</td><td>Persistent region present from load</td></tr><tr><th scope="row">Toast vanishes while reading</th><td>No pause on hover/focus</td><td>Pausable timer with remaining time</td></tr><tr><th scope="row">Screen covered by toasts</th><td>No limit or queue</td><td>Show N, queue the rest, merge duplicates</td></tr><tr><th scope="row">Users interrupted constantly</th><td>Everything assertive</td><td>Polite for most, assertive for errors only</td></tr><tr><th scope="row">Timers fire after unmount</th><td>No cleanup</td><td>Clear timeouts in effect cleanup</td></tr></tbody></table></div>
+  <p>API, queue, timers and live regions are the four pillars.</p>
+  <h3>Edge cases you may be asked about</h3><details class="edge"><summary>Why shouldn't errors auto-dismiss on the same 3-second timer as 'Copied'?</summary><p>Users may need time to read an error, copy a request ID, or press Undo. Keep success/info toasts short (3–5 s), make warnings longer or sticky, and make actionable errors persistent (or generous with a visible Close button).</p></details><details class="edge"><summary>What happens when 20 identical 'Network error' toasts fire at once?</summary><p>Support a <code>dedupeKey</code> (or match message + type) to update/refresh the existing toast instead of flooding the screen, and cap visible toasts (for example <code>MAX_VISIBLE = 3</code>) while queueing the rest.</p></details><details class="edge"><summary>Why is <code>Date.now()</code> a bug for toast IDs?</summary><p>Two calls inside the same millisecond loop produce the same key, causing React key collisions and dismissing the wrong toast. Use <code>crypto.randomUUID()</code> or an incrementing module counter.</p></details><details class="edge"><summary>Why do screen readers sometimes stay silent when a toast renders inside a new <code>aria-live</code> div?</summary><p>The live region container must already exist in the DOM before the text is inserted. Render empty <code>role=&quot;status&quot;</code> (polite) and <code>role=&quot;alert&quot;</code> (assertive, for urgent errors) regions up front, then mount toast messages inside them.</p></details><details class="edge"><summary>What if the user pauses by focusing an Undo button with Tab, not hovering with a mouse?</summary><p>Pause on both <code>onMouseEnter</code>/<code>onFocus</code> and resume only when the mouse has left AND <code>!container.contains(document.activeElement)</code> so keyboard users get the same breathing room.</p></details>
+  <h3>Do not</h3><ul><li><b>Steal focus.</b> Moving focus to toasts interrupts work.</li><li><b>Hide critical info.</b> Use inline messages or dialogs instead.</li></ul>
+  <h3>What to measure</h3><ul><li>Screen reader testing; counts of toasts per session to spot spam.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> all = [<span class="s">'Saved'</span>, <span class="s">'Saved'</span>, <span class="s">'Removed'</span>, <span class="s">'Copied'</span>, <span class="s">'Saved'</span>];
+<span class="k">const</span> unique = [...<span class="k">new</span> <span class="f">Set</span>(all)];
+console.<span class="f">log</span>(<span class="s">'visible:'</span>, unique.<span class="f">slice</span>(<span class="n">0</span>, <span class="n">3</span>).<span class="f">join</span>(<span class="s">', '</span>), <span class="s">'| queued:'</span>, Math.<span class="f">max</span>(<span class="n">0</span>, unique.length - <span class="n">3</span>));</code></pre></div><p><b>You should see:</b> <code>visible: Saved, Removed, Copied | queued: 0</code>. Deduplicate, then limit.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer offers a global toast() backed by a provider or store, queues with a visible limit and deduplication, uses pausable timers with remaining time, announces through persistent polite or assertive live regions without stealing focus, makes actions reachable and cleans up timers.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions" target="_blank" rel="noopener noreferrer">MDN: ARIA live regions</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role" target="_blank" rel="noopener noreferrer">MDN: ARIA status role</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html" target="_blank" rel="noopener noreferrer">W3C: Understanding WCAG 2.2.1 Timing Adjustable</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>How pausing keeps the remaining time:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Toast provider with queue, dedupe, live regions and pausable timers</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { createContext, useCallback, useContext, useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> ToastContext = <span class="f">createContext</span>(<span class="n">null</span>);
+<span class="k">const</span> MAX_VISIBLE = <span class="n">3</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">ToastProvider</span>({ children }) {
+  <span class="k">const</span> [toasts, setToasts] = <span class="f">useState</span>([]);
+  <span class="k">const</span> dismiss = <span class="f">useCallback</span>((id) =&gt; <span class="f">setToasts</span>((t) =&gt; t.<span class="f">filter</span>((x) =&gt; x.id !== id)), []);
+  <span class="k">const</span> toast = <span class="f">useCallback</span>((message, { <span class="k">type</span> = <span class="s">'info'</span>, action, duration } = {}) =&gt; {
+    <span class="f">setToasts</span>((t) =&gt; {
+      <span class="k">if</span> (t.<span class="f">some</span>((x) =&gt; x.message === message &amp;&amp; x.<span class="k">type</span> === <span class="k">type</span>)) <span class="k">return</span> t;   <span class="c">// dedupe</span>
+      <span class="k">return</span> [...t, { id: crypto.<span class="f">randomUUID</span>(), message, <span class="k">type</span>, action,
+        duration: duration ?? (<span class="k">type</span> === <span class="s">'error'</span> ? <span class="n">Infinity</span> : action ? <span class="n">8000</span> : <span class="n">4000</span>) }];
+    });
+  }, []);
+
+  <span class="k">const</span> visible = toasts.<span class="f">slice</span>(<span class="n">0</span>, MAX_VISIBLE);
+  <span class="k">return</span> (
+    <span class="t">&lt;ToastContext.Provider</span> <span class="a">value</span>={{ toast, dismiss }}&gt;
+      {children}
+      {<span class="c">/* Persistent live regions: present from first render */</span>}
+      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span> <span class="a">className</span>=<span class="s">&quot;toasts&quot;</span>&gt;
+        {visible.<span class="f">filter</span>((t) =&gt; t.<span class="k">type</span> !== <span class="s">'error'</span>).<span class="f">map</span>((t) =&gt; <span class="t">&lt;Toast</span> <span class="a">key</span>={t.id} {...t} <span class="a">onDismiss</span>={dismiss} /&gt;)}
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;alert&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;assertive&quot;</span> <span class="a">className</span>=<span class="s">&quot;toasts&quot;</span>&gt;
+        {visible.<span class="f">filter</span>((t) =&gt; t.<span class="k">type</span> === <span class="s">'error'</span>).<span class="f">map</span>((t) =&gt; <span class="t">&lt;Toast</span> <span class="a">key</span>={t.id} {...t} <span class="a">onDismiss</span>={dismiss} /&gt;)}
+      <span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;/ToastContext.Provider</span>&gt;
+  );
+}
+
+<span class="k">export</span> <span class="k">const</span> useToast = () =&gt; <span class="f">useContext</span>(ToastContext);
+
+<span class="k">function</span> <span class="f">Toast</span>({ id, message, action, duration, onDismiss }) {
+  <span class="k">const</span> remaining = <span class="f">useRef</span>(duration);
+  <span class="k">const</span> startedAt = <span class="f">useRef</span>(<span class="n">0</span>);
+  <span class="k">const</span> timer = <span class="f">useRef</span>(<span class="n">0</span>);
+
+  <span class="k">const</span> start = () =&gt; {
+    <span class="k">if</span> (remaining.current === <span class="n">Infinity</span>) <span class="k">return</span>;
+    <span class="f">clearTimeout</span>(timer.current);                 <span class="c">// never run two timers at once</span>
+    startedAt.current = Date.<span class="f">now</span>();
+    timer.current = <span class="f">setTimeout</span>(() =&gt; <span class="f">onDismiss</span>(id), remaining.current);
+  };
+  <span class="k">const</span> pause = () =&gt; {
+    <span class="f">clearTimeout</span>(timer.current);
+    remaining.current -= Date.<span class="f">now</span>() - startedAt.current;
+  };
+
+  <span class="f">useEffect</span>(() =&gt; { <span class="f">start</span>(); <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(timer.current); }, []);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;toast&quot;</span> <span class="a">onPointerEnter</span>={pause} <span class="a">onPointerLeave</span>={start} <span class="a">onFocus</span>={pause} <span class="a">onBlur</span>={start}&gt;
+      <span class="t">&lt;span</span>&gt;{message}<span class="t">&lt;/span</span>&gt;
+      {action &amp;&amp; (
+        <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={() =&gt; { action.<span class="f">onClick</span>(); <span class="f">onDismiss</span>(id); }}&gt;{action.label}<span class="t">&lt;/button</span>&gt;
+      )}
+      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>=<span class="s">&quot;Dismiss notification&quot;</span> <span class="a">onClick</span>={() =&gt; <span class="f">onDismiss</span>(id)}&gt;×<span class="t">&lt;/button</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">// Usage anywhere under the provider:</span>
+<span class="c">// const { toast } = useToast();</span>
+<span class="c">// toast('Item removed', { action: { label: 'Undo', onClick: restoreItem } });</span>
+<span class="c">// toast('Payment failed. Please try again.', { type: 'error' });</span></code></pre></div>
+    
+    <div class="notes"><p>The provider stores toasts, exposes toast() and dismiss() through context, deduplicates identical messages and picks durations by type (errors stay until dismissed, toasts with actions get longer).</p><p>Only MAX_VISIBLE toasts render; the rest wait in the queue until earlier ones are dismissed.</p><p>Two live regions exist from the first render: polite for normal messages, assertive for errors, so insertions are announced.</p><p>Each Toast runs a timer for its remaining time, pausing on hover and focus and resuming on leave and blur.</p><p>Actions and the labelled close button are real buttons; focus is never moved to the toast automatically.</p><p>Timers are cleared on unmount.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Pausable timer</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">timer</span>(duration) {
+  <span class="k">let</span> remaining = duration, startedAt = <span class="n">null</span>;
+  <span class="k">return</span> {
+    <span class="f">start</span>(t) { startedAt = t; },
+    <span class="f">pause</span>(t) { remaining -= t - startedAt; startedAt = <span class="n">null</span>; },
+    <span class="f">left</span>(t) { <span class="k">return</span> startedAt === <span class="n">null</span> ? remaining : remaining - (t - startedAt); },
+  };
+}
+<span class="k">const</span> tm = <span class="f">timer</span>(<span class="n">5000</span>);
+tm.<span class="f">start</span>(<span class="n">0</span>);
+tm.<span class="f">pause</span>(<span class="n">2000</span>);              <span class="c">// hovered after 2 s</span>
+console.<span class="f">log</span>(<span class="s">'while paused:'</span>, tm.<span class="f">left</span>(<span class="n">9000</span>), <span class="s">'ms left'</span>);
+tm.<span class="f">start</span>(<span class="n">9000</span>);              <span class="c">// pointer left at 9 s</span>
+console.<span class="f">log</span>(<span class="s">'at 10 s:'</span>, tm.<span class="f">left</span>(<span class="n">10000</span>), <span class="s">'ms left'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>while paused: 3000 ms left
+at 10 s: 2000 ms left</samp></pre>
+    <div class="notes"><p>The component does the same with Date.now() and setTimeout.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: external toast store with max visible cap and dedupe (pure JS)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">createToastStore</span>(maxVisible = <span class="n">3</span>) {
+  <span class="k">let</span> seq = <span class="n">0</span>;
+  <span class="k">let</span> visible = [];
+  <span class="k">let</span> queue = [];
+  <span class="k">const</span> subs = <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">const</span> emit = () =&gt; subs.<span class="f">forEach</span>((fn) =&gt; <span class="f">fn</span>(visible));
+
+  <span class="k">const</span> promote = () =&gt; {
+    <span class="k">while</span> (visible.length &lt; maxVisible &amp;&amp; queue.length) visible.<span class="f">push</span>(queue.<span class="f">shift</span>());
+  };
+
+  <span class="k">return</span> {
+    <span class="f">push</span>(msg, { <span class="k">type</span> = <span class="s">'info'</span>, dedupeKey = <span class="k">type</span> + <span class="s">':'</span> + msg } = {}) {
+      <span class="k">if</span> (visible.<span class="f">some</span>((t) =&gt; t.key === dedupeKey) || queue.<span class="f">some</span>((t) =&gt; t.key === dedupeKey)) <span class="k">return</span> <span class="n">null</span>;
+      <span class="k">const</span> item = { id: ++seq, key: dedupeKey, <span class="k">type</span>, msg };
+      <span class="k">if</span> (visible.length &lt; maxVisible) visible = [...visible, item];
+      <span class="k">else</span> queue = [...queue, item];
+      <span class="f">emit</span>();
+      <span class="k">return</span> item.id;
+    },
+    <span class="f">dismiss</span>(id) {
+      visible = visible.<span class="f">filter</span>((t) =&gt; t.id !== id);
+      queue = queue.<span class="f">filter</span>((t) =&gt; t.id !== id);
+      <span class="f">promote</span>();
+      <span class="f">emit</span>();
+    },
+    <span class="f">getSnapshot</span>() { <span class="k">return</span> visible; },
+    <span class="f">getQueueLength</span>() { <span class="k">return</span> queue.length; },
+  };
+}
+
+<span class="k">const</span> store = <span class="f">createToastStore</span>(<span class="n">2</span>);
+<span class="k">const</span> a = store.<span class="f">push</span>(<span class="s">'Saved'</span>);
+store.<span class="f">push</span>(<span class="s">'Saved'</span>);                          <span class="c">// deduped</span>
+store.<span class="f">push</span>(<span class="s">'Uploaded'</span>);
+store.<span class="f">push</span>(<span class="s">'Exported'</span>);                       <span class="c">// waits in queue</span>
+console.<span class="f">log</span>(<span class="s">'visible:'</span>, store.<span class="f">getSnapshot</span>().<span class="f">map</span>((t) =&gt; t.msg), <span class="s">'queued:'</span>, store.<span class="f">getQueueLength</span>());
+store.<span class="f">dismiss</span>(a);
+console.<span class="f">log</span>(<span class="s">'after dismiss:'</span>, store.<span class="f">getSnapshot</span>().<span class="f">map</span>((t) =&gt; t.msg), <span class="s">'queued:'</span>, store.<span class="f">getQueueLength</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>visible: [ 'Saved', 'Uploaded' ] queued: 1
+after dismiss: [ 'Uploaded', 'Exported' ] queued: 0</samp></pre>
+    <div class="notes"><p>Deduplicating against both <code>visible</code> and <code>queue</code> stops a failing retry loop from stacking 20 identical alerts.</p><p>With <code>useSyncExternalStore(store.subscribe, store.getSnapshot)</code>, any API helper can call <code>toast.error(...)</code> without prop drilling or Context.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/toast-notification-system">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Silent toasts</h4><p><b>Task:</b> Screen reader users hear nothing when toasts appear. The toast container is rendered only when a toast exists. Why?</p>
+      <details><summary>Show a hint</summary><p>Live regions must exist first.</p></details><details><summary>Show the answer</summary><p>Live regions announce changes to content inside an already-present region. Render the region from page load and insert toasts into it.</p></details></div><div class="exercise"><h4>Exercise 2: Reading time</h4><p><b>Task:</b> A toast with an Undo button disappears while users move the mouse to click it. Fix?</p>
+      <details><summary>Show a hint</summary><p>Timer behaviour.</p></details><details><summary>Show the answer</summary><p>Pause the timer on hover and focus, resume with the remaining time, and give action toasts a longer duration.</p></details></div><div class="exercise"><h4>Exercise 3: Too many</h4><p><b>Task:</b> A bulk delete triggers 50 'Item removed' toasts. What do you do?</p>
+      <details><summary>Show a hint</summary><p>Limit and merge.</p></details><details><summary>Show the answer</summary><p>Deduplicate or merge into '50 items removed', show at most a few at once and queue or drop the rest.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Adding role=alert to a new element always announces it.</p><p><b>Reality:</b> Live regions are most reliable when present before content changes.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Toasts should take focus so users notice them.</p><p><b>Reality:</b> That interrupts work; announce via live regions instead.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every message should be assertive.</p><p><b>Reality:</b> Use polite for most; assertive only for urgent errors.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A fixed 3-second timeout fits all.</p><p><b>Reality:</b> Longer text and actions need longer, pausable timeouts.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Toasts are fine for critical errors.</p><p><b>Reality:</b> Critical information belongs inline or in a dialog.</p></div><h3>Mistakes to avoid</h3><ul><li>Creating live regions on demand.</li><li>No pause on hover/focus.</li><li>No limit or deduplication.</li><li>Moving focus to toasts.</li><li>Leaking timers.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I expose a toast() function through a provider at the root, or a small external store if it must be called outside React, holding a list of toasts with id, type, message, optional action and a duration chosen by type: errors stay until dismissed and toasts with actions last longer. Only the first few render; the rest queue, and duplicates are merged. Each toast runs its own timer with a remaining-time ref, pausing on hover and focus and resuming with what's left, so users can read and press Undo. For accessibility, a polite role=status region and an assertive role=alert region exist from the first render and toasts are inserted into them, so screen readers announce them without focus moving; action and close buttons are labelled and reachable, optionally via a shortcut. Timers are cleaned up on unmount, and critical information stays out of toasts.</p><p>Close with: global API, queue, pausable timers, persistent live regions.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you call toast() from an API client?</summary><p>Use a module store with subscribe and notify, read by the provider via useSyncExternalStore.</p></details><details><summary>Where should toasts appear?</summary><p>Consistently (often bottom), avoiding covering key actions; on mobile, above bottom navigation.</p></details><details><summary>How do you animate them?</summary><p>Transform and opacity enter/exit transitions, disabled for reduced motion.</p></details><details><summary>What about the native Popover API?</summary><p>Popover with popover=&quot;manual&quot; can place toasts in the top layer above modals.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why must live regions exist before toasts appear?</summary><h4>Answer</h4><p>Screen readers announce changes within existing live regions most reliably.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How does pause-on-hover work?</summary><h4>Answer</h4><p>Clear the timeout and subtract elapsed time; on resume, set a new timeout for the remaining time.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which role suits non-urgent messages?</summary><h4>Answer</h4><p>status (aria-live=polite).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which role suits urgent errors?</summary><h4>Answer</h4><p>alert (aria-live=assertive).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How many toasts should be visible at once?</summary><h4>Answer</h4><p>A small number such as 3; queue the rest.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Should toasts receive focus automatically?</summary><h4>Answer</h4><p>No.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Global toast() via provider or store.</li><li>Queue with visible limit and deduplication.</li><li>Pausable timers with remaining time; longer for actions.</li><li>Persistent polite/assertive live regions; no focus stealing.</li><li>Labelled close and action buttons.</li><li>Clean up timers.</li></ul><p><b>The one rule to remember:</b> Easy to call, polite to hear, patient to read, never in the way.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/accessible-modal-component.html">Accessible Modal Dialog (focus trap, inert background, stacking)</a> <span class="tag Hard">Hard</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/accessibility">Accessibility</a><a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/toast-notification-system">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/accessible-modal-component.html"><small>Previous</small>Accessible Modal Dialog (focus trap, inert background, stacking)</a><a class="next" href="../machine/infinite-scroll-feed.html"><small>Next</small>Infinite Scroll Feed with IntersectionObserver</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

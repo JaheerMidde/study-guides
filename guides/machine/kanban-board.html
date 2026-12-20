@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Custom Drag-and-Drop Kanban Board (pointer + keyboard) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/kanban-board">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">kanban-board</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Hard">Hard</span><span class="tag chip id-chip">kanban-board</span><span class="tag chip">About 24 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/drag-and-drop">drag and drop</a><a class="tag chip concept-chip" href="../../index.html#/tag/pointer-events">pointer events</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/state">state</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Custom Drag-and-Drop Kanban Board (pointer + keyboard)</h1>
+  <p class="lede">You will be able to build a Kanban board with columns and cards that can be moved by dragging with mouse, touch or pen (pointer events) and by keyboard, with a normalized state model, a clear drop indicator, announcements for screen reader users, optimistic persistence and sensible performance.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="block scene callout callout-warn"><h4>The situation: dragging a card down inside the same column drops it one slot too low</h4><p>Your team built a custom Kanban board with HTML5 drag-and-drop. On desktop it mostly works — except dragging card #1 down to slot #2 lands it in slot #3 instead, touch screens cannot drag at all, and keyboard users have no way to move a card from To Do to Doing.</p>
+  </div><div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">moveSameCol</span>(ids, <span class="k">from</span>, to) {
+  <span class="k">const</span> next = [...ids];
+  <span class="k">const</span> [moved] = next.<span class="f">splice</span>(<span class="k">from</span>, <span class="n">1</span>);   <span class="c">// indices after 'from' shift LEFT by 1!</span>
+  next.<span class="f">splice</span>(to, <span class="n">0</span>, moved);              <span class="c">// inserts one slot off when from &lt; to</span>
+  <span class="k">return</span> next;
+}</code></pre></div><div class="block scene callout callout-warn"><p><b>You are asked:</b></p><ol><li>Why is storing <code>cards</code> by ID and <code>columns[colId].cardIds</code> better than nesting card objects inside columns?</li><li>Why do Pointer Events (<code>pointerdown</code>/<code>pointermove</code>/<code>pointerup</code> + <code>setPointerCapture</code>) beat HTML5 drag-and-drop?</li><li>How should a keyboard user pick up, move, drop and cancel a card?</li></ol></div><div class="card question-box"><ol class="steps"><li>Build a Kanban board where cards can be dragged between columns and reordered.</li><li>How do you model the state, and what does a move look like?</li><li>Why not just use the HTML5 drag-and-drop API?</li><li>How does a keyboard or screen reader user move a card?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a top-level machine-coding challenge. Interviewers look for a clean data model (columns hold ordered card ids), a pure move function, pointer-event dragging (not just the HTML5 drag API, which does not work on touch), hit testing for drop positions, keyboard alternatives (pick up with Space, move with arrows, drop with Space, cancel with Escape), live-region announcements, and persistence with rollback.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="block"><h4>Builds on</h4><p>Easier if you know these first:</p><ul><li><a href="../machine/nested-comments.html">Multi-level Nested Comments (reply, edit, delete, collapse)</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/tic-tac-toe-nxn.html">Tic-Tac-Toe (N x N, history, keyboard)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li></ul></div><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Kanban board</dt><dd>Columns (To do, In progress, Done) containing cards that move between them.</dd></div><div><dt>Normalized state</dt><dd>cards: id → card data; columns: id → { title, cardIds: [...] } in display order.</dd></div><div><dt>Move function</dt><dd>A pure function move(state, cardId, toColumn, toIndex) returning new state.</dd></div><div><dt>Pointer events</dt><dd>pointerdown/move/up with setPointerCapture: one API for mouse, touch and pen.</dd></div><div><dt>HTML5 drag and drop</dt><dd>The draggable attribute and drag events; does not work on most touch devices and is hard to style.</dd></div><div><dt>Drag preview / ghost</dt><dd>The element following the pointer while dragging.</dd></div><div><dt>Drop indicator</dt><dd>A line or placeholder showing where the card will land.</dd></div><div><dt>Hit testing</dt><dd>Working out the column and index under the pointer, using column rectangles and card midpoints.</dd></div><div><dt>Keyboard drag</dt><dd>Space or Enter picks up a card, arrow keys move it, Space drops, Escape cancels.</dd></div><div><dt>Live region announcements</dt><dd>'Picked up Fix login bug. Column To do, position 2 of 5.' then 'Moved to In progress, position 1.'</dd></div><div><dt>Optimistic persistence</dt><dd>Update the UI immediately, save to the server, roll back on failure.</dd></div><div><dt>Fractional indexing</dt><dd>Storing order as sortable keys between neighbours so a move updates only one card on the server.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Moving sticky notes on a whiteboard</h4><p>You pick up a sticky note, carry it across the board, and a gap opens where it will go (drop indicator). A colleague who cannot reach the board can tell you 'move note 3 right one column, up one place' (keyboard moves), and you say out loud where it ended up (announcements). The board's list of notes per column is the real record (state).</p>
+    <ul><li><b>Columns' cardIds</b> The order of notes in each column.</li><li><b>Pointer drag</b> Carrying a note with your hand.</li><li><b>Keyboard moves</b> Instructions 'right one column, up one place'.</li><li><b>Announcements</b> Saying out loud where the note went.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> State: cards by id; columns with ordered cardIds<small>normalized columns</small></div><div><b>2</b> Pure move(state, cardId, toCol, toIndex)<small>pure move</small></div><div><b>3</b> Pointer drag: capture pointer, follow with a preview, hit-test for target, drop → move<small>pointer events</small></div><div><b>4</b> Keyboard drag: Space pick up, arrows move, Space drop, Escape cancel<small>keyboard moves</small></div><div><b>5</b> Announce each step; persist optimistically with rollback<small>announce and persist</small></div></div>
+    <figcaption>Model columns as ordered lists of card ids and write one pure move function. Drag with pointer events (capture the pointer, show a preview, hit-test columns and card midpoints for the drop index), provide a full keyboard alternative (Space to pick up, arrows to move, Space to drop, Escape to cancel), announce every step in a live region, and save optimistically with rollback.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Start with the model, which makes everything else easy. Store <code>cards</code> as a map from id to card data and <code>columns</code> as a map from id to <code>{ title, cardIds }</code>, plus an ordered list of column ids. A move is then a pure function: remove the card id from its current column's cardIds and insert it into the target column at the target index. Both mouse dragging and keyboard moves call this same function, and it is trivial to unit test.</p><p>For dragging, use pointer events rather than the HTML5 drag-and-drop API, which does not work on most touch devices, is awkward to style and has accessibility gaps. On pointerdown on a card (or its handle), call setPointerCapture so you keep receiving events, and after a small movement threshold start dragging: render a floating preview that follows the pointer with transform, and on each pointermove hit-test. Find the column whose rectangle contains the pointer, then the index by comparing the pointer's y with the midpoints of that column's cards. Show a drop indicator at that position. On pointerup, call move; on Escape or pointercancel, abort. Auto-scroll columns when dragging near their edges.</p><p>Dragging must not be the only way. Give each card a focusable handle (a button). Space or Enter picks the card up; arrow Up and Down move it within the column, Left and Right move it to neighbouring columns; Space drops; Escape cancels and restores the original position. After each step, announce the result in a polite live region ('Fix login bug, column In progress, position 2 of 4'). Persist moves optimistically: update state immediately, send the change, and roll back with a message if it fails. Libraries such as dnd-kit implement all of this, but interviews expect you to understand the pieces.</p><h3>Step 1: State and move</h3>
+      <p><b>What:</b> <code>function move(state, cardId, toCol, toIndex) { const fromCol = findColumn(state, cardId); const from = state.columns[fromCol].cardIds.filter(id =&gt; id !== cardId); const to = fromCol === toCol ? from : [...state.columns[toCol].cardIds]; to.splice(toIndex, 0, cardId); return { ...state, columns: { ...state.columns, [fromCol]: { ...state.columns[fromCol], cardIds: from }, [toCol]: { ...state.columns[toCol], cardIds: to } } }; }</code> <b>Why:</b> One pure function for every kind of move.</p>
+      
+  
+  
+  
+  <figure class="card stepper"><b>Moving card B inside one column safely</b>
+  <div class="frame"><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-0" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g></svg></div><p><b>1 of 5.</b> We start with <code>[A, B, C, D]</code> and want to place B <em>before</em> D (target index 3 in the original list, or index 2 after removal).</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-1" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-1)"/>
+    <g class="box on"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g></svg></div><p><b>2 of 5.</b> Step 1: Remove B from <code>fromIndex = 1</code>. Every item after it (<code>C</code>, <code>D</code>) shifts left by 1.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-2" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-2)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-2)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box on"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Insert at index 2</text></g></svg></div><p><b>3 of 5.</b> If dragging inside the same column and <code>fromIndex &lt; toIndex</code>, subtract 1 from <code>toIndex</code> (<code>3 -&gt; 2</code>) so B lands right where the preview line showed.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-3" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-3)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-3)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-3)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g><g class="box on"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Insert at index 2</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="136">[A, C, B, D]</text></g></svg></div><p><b>4 of 5.</b> Step 2: Insert B at the adjusted index. Result: <code>[A, C, B, D]</code> — the exact position shown during drag.</p></div><div class="frame" hidden><div class="scroll plain" tabindex="0" role="group" aria-label="Diagram"><svg viewBox="0 0 764 262" style="min-width:560px;max-width:878.5999999999999px" aria-hidden="true">
+    <defs><marker id="tip-4" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></defs>
+    <line x1="154" y1="131" x2="200" y2="131" marker-end="url(#tip-4)"/><line x1="356" y1="131" x2="402" y2="131" marker-end="url(#tip-4)"/><line x1="558" y1="131" x2="604" y2="131" marker-end="url(#tip-4)"/><line x1="685" y1="160" x2="685" y2="194" marker-end="url(#tip-4)"/>
+    <g class="box"><rect x="4" y="102" width="150" height="58" rx="9"/><text x="79" y="136">[A, B, C, D]</text></g><g class="box"><rect x="206" y="102" width="150" height="58" rx="9"/><text x="281" y="128">Remove B -&gt; [A, C,</text><text x="281" y="144">D]</text></g><g class="box"><rect x="408" y="102" width="150" height="58" rx="9"/><text x="483" y="136">Insert at index 2</text></g><g class="box on"><rect x="610" y="102" width="150" height="58" rx="9"/><text x="685" y="136">[A, C, B, D]</text></g><g class="box on"><rect x="610" y="200" width="150" height="58" rx="9"/><text x="685" y="234">aria-live announce</text></g></svg></div><p><b>5 of 5.</b> Both pointer drops and keyboard Space/Arrow moves call this same pure <code>moveCard</code> function, then announce the new position via <code>aria-live=&quot;polite&quot;</code>.</p></div>
+  <div class="controls"><button data-step="-1" disabled>Previous</button><button data-step="1">Next</button><button data-step="0" disabled>Restart</button></div>
+  <p class="sr" aria-live="polite"></p></figure><div class="block try code callout callout-tip"><h4>Try it now</h4><p>The pure move function and drop-index calculation:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> state = { columns: { todo: [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>], doing: [<span class="s">'d'</span>], done: [] } };
+<span class="k">function</span> <span class="f">move</span>(s, card, toCol, toIndex) {
+  <span class="k">const</span> cols = Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(s.columns).<span class="f">map</span>(([k, ids]) =&gt; [k, ids.<span class="f">filter</span>((id) =&gt; id !== card)]));
+  cols[toCol].<span class="f">splice</span>(toIndex, <span class="n">0</span>, card);
+  <span class="k">return</span> { columns: cols };
+}
+<span class="k">const</span> dropIndex = (pointerY, midpoints) =&gt; midpoints.<span class="f">filter</span>((m) =&gt; m &lt; pointerY).length;
+<span class="k">const</span> idx = <span class="f">dropIndex</span>(<span class="n">130</span>, [<span class="n">40</span>, <span class="n">100</span>, <span class="n">160</span>]);          <span class="c">// pointer between 2nd and 3rd card</span>
+<span class="k">const</span> next = <span class="f">move</span>(state, <span class="s">'a'</span>, <span class="s">'doing'</span>, <span class="n">0</span>);
+console.<span class="f">log</span>(<span class="s">'drop index:'</span>, idx, <span class="s">'| doing:'</span>, next.columns.doing.<span class="f">join</span>(<span class="s">','</span>), <span class="s">'| todo:'</span>, next.columns.todo.<span class="f">join</span>(<span class="s">','</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">drop index: 2 | doing: a,d | todo: b,c</pre><p>Hit testing counts card midpoints above the pointer; move removes the card everywhere and inserts it at the target.</p></div>
+  <h3>Step 2: Pointer drag start</h3>
+      <p><b>What:</b> onPointerDown on the handle: <code>e.currentTarget.setPointerCapture(e.pointerId)</code>, store the start point and card id; start dragging after moving more than ~5px. <b>Why:</b> The threshold keeps clicks from becoming drags.</p>
+      
+  
+  
+  
+  <h4>HTML5 drag and drop versus pointer events</h4><div class="scroll" tabindex="0" role="region" aria-label="HTML5 drag and drop versus pointer events"><table>
+  <thead><tr><td></td><th scope="col">HTML5 DnD (draggable)</th><th scope="col">Pointer events</th></tr></thead>
+  <tbody><tr><th scope="row">Touch devices</th><td>Poor or no support</td><td>Works</td></tr><tr><th scope="row">Custom preview and indicator</th><td>Limited</td><td>Full control</td></tr><tr><th scope="row">File drops from the OS</th><td>Yes</td><td>No (use DnD API for files)</td></tr><tr><th scope="row">Keyboard support</th><td>None built in</td><td>None built in (add your own)</td></tr></tbody></table></div>
+  <p>Either way you must add keyboard moves and announcements yourself.</p><h3>Step 3: Hit testing</h3>
+      <p><b>What:</b> On pointermove: find the column whose getBoundingClientRect contains the pointer; within it, index = number of cards whose vertical midpoint is above the pointer (skipping the dragged card). Update a drop indicator state { col, index }. <b>Why:</b> Midpoints make insertion feel natural.</p>
+      
+  
+  
+  
+  <h3>Step 4: Drop and cancel</h3>
+      <p><b>What:</b> On pointerup: <code>setState(s =&gt; move(s, cardId, target.col, target.index))</code>; on Escape or pointercancel: clear drag state without moving. Release capture. <b>Why:</b> Always leave the board in a valid state.</p>
+      
+  
+  
+  
+  <h3>Step 5: Keyboard moves</h3>
+      <p><b>What:</b> Handle button onKeyDown: Space/Enter toggles 'grabbed'; when grabbed, ArrowUp/Down change index, ArrowLeft/Right change column (clamping index), Space drops, Escape restores the saved original position. Keep focus on the moved card's handle. <b>Why:</b> The same move function powers keyboard moves.</p>
+      
+  
+  
+  
+  <h4>Keyboard controls</h4><div class="scroll" tabindex="0" role="region" aria-label="Keyboard controls"><table>
+  <thead><tr><th scope="col">Key</th><th scope="col">Not grabbed</th><th scope="col">Grabbed</th></tr></thead>
+  <tbody><tr><th scope="row">Space / Enter</th><td>Pick up card</td><td>Drop card</td></tr><tr><th scope="row">Arrow Up / Down</th><td>Move focus between cards</td><td>Move card within column</td></tr><tr><th scope="row">Arrow Left / Right</th><td>Move focus between columns</td><td>Move card to adjacent column</td></tr><tr><th scope="row">Escape</th><td>-</td><td>Cancel, return to original position</td></tr></tbody></table></div>
+  <p>Announce each change: column name and position 'n of total'.</p><h3>Step 6: Announce and persist</h3>
+      <p><b>What:</b> Polite live region messages for pick up, each move, drop and cancel. Save optimistically: <code>api.moveCard(cardId, toCol, toIndex).catch(() =&gt; { setState(previous); announce('Move failed, card returned.'); })</code>. <b>Why:</b> Screen reader users always know where the card is; failures are visible.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A board that works with mouse, touch, pen and keyboard, keeps state consistent through a single move function, tells assistive technology users what is happening and survives server failures.</p><p><b>What it does not:</b> Drag and drop is not inherently accessible; without the keyboard path and announcements, many users cannot use the board.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>dnd-kit and sensors</h3><p>Once you're comfortable with the mechanics, use a library such as dnd-kit in production (sensors, collision detection, keyboard and screen reader support) and focus on product behaviour.</p><h3>Fractional indexing for order</h3><p>Persist order with fractional indexing (keys like 'a0', 'a0V') so a move updates one card row instead of renumbering a whole column, and resolve concurrent edits.</p><h3>Performance in long columns</h3><p>Virtualise long columns and keep drag hit-testing cheap by caching rectangles at drag start.</p><h3>Real-time collaboration</h3><p>Support real-time collaboration carefully: apply remote moves without yanking a card out from under a user who is dragging it.</p><h3>Board checklist</h3><ul><li><b>Model.</b> Columns with ordered cardIds; pure move.</li><li><b>Input.</b> Pointer drag with indicator; keyboard pick-move-drop.</li><li><b>Feedback.</b> Announcements and optimistic save with rollback.</li></ul>
+  <h4>Kanban problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Kanban problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Drag does nothing on phones</th><td>HTML5 drag API</td><td>Pointer events with capture</td></tr><tr><th scope="row">Cards end up in two columns</th><td>Move not removing from source</td><td>Pure move: remove everywhere, then insert</td></tr><tr><th scope="row">Keyboard users cannot move cards</th><td>Drag-only interaction</td><td>Space/arrows/Space/Escape handle</td></tr><tr><th scope="row">Screen reader users lost</th><td>No announcements</td><td>Polite live region messages</td></tr><tr><th scope="row">Order lost after save failure</th><td>No rollback</td><td>Keep previous state, restore on error</td></tr></tbody></table></div>
+  <p>One move function, two input methods, constant feedback.</p>
+  <h3>Edge cases you may be asked about</h3><details class="edge"><summary>How do you avoid accidental drags when the user just meant to click a card?</summary><p>Track the initial <code>(startX, startY)</code> on <code>pointerdown</code> and only enter dragging mode once pointer movement exceeds a small threshold (typically <code>5 px</code>).</p></details><details class="edge"><summary>The user drags fast outside the column or browser window and releases the mouse. What happens?</summary><p>Call <code>el.setPointerCapture(event.pointerId)</code> on drag start so <code>pointermove</code>/<code>pointerup</code> keep firing even outside the card. Also cancel cleanly on <code>Escape</code> and <code>pointercancel</code> (for example, OS gestures on mobile).</p></details><details class="edge"><summary>Why does hitting <code>elementFromPoint(x, y)</code> keep returning the dragged card itself?</summary><p>The floating ghost sits right under the pointer. Give the drag preview <code>pointer-events: none</code> so <code>elementFromPoint</code> sees the column and drop slot underneath it.</p></details><details class="edge"><summary>What if the optimistic server reorder fails with a 500 or conflict?</summary><p>Keep the previous <code>columns</code> snapshot before applying <code>moveCard</code>. If the request fails, roll back to the snapshot and show an error toast (or refetch canonical order on a 409 conflict).</p></details><details class="edge"><summary>How should keyboard drag-and-drop work?</summary><p>Press Space/Enter on a card's move handle to pick it up (<code>grabbed</code>), ArrowUp/Down to reorder within the column, ArrowLeft/Right to jump columns, Space/Enter to drop, and Escape to cancel and restore the original column and index.</p></details>
+  <h3>Hit testing</h3><ul><li><b>Column.</b> Pointer inside the column's rectangle.</li><li><b>Index.</b> Count of card midpoints above the pointer (excluding the dragged card).</li></ul>
+  <h3>What to measure</h3><ul><li>Drag frame rate on low-end phones; failed move rate; keyboard task completion.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> columns = [<span class="s">'To do'</span>, <span class="s">'In progress'</span>, <span class="s">'Done'</span>];
+<span class="k">let</span> col = <span class="n">0</span>, pos = <span class="n">2</span>;
+col = Math.<span class="f">min</span>(columns.length - <span class="n">1</span>, col + <span class="n">1</span>); <span class="c">// ArrowRight while grabbed</span>
+console.<span class="f">log</span>(<span class="s">'Moved to'</span>, columns[col] + <span class="s">', position'</span>, pos + <span class="n">1</span>);</code></pre></div><p><b>You should see:</b> <code>Moved to In progress, position 3</code>. The kind of message announced after each keyboard move.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer models columns as ordered id lists with a pure move function, drags with pointer events, capture, a preview, threshold and midpoint hit testing, offers a full keyboard path with announcements, and persists optimistically with rollback, mentioning dnd-kit and fractional indexing.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>20 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture" target="_blank" rel="noopener noreferrer">MDN: Pointer events and setPointerCapture</a></li><li><a href="https://docs.dndkit.com/guides/accessibility" target="_blank" rel="noopener noreferrer">dnd-kit documentation (accessibility)</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/" target="_blank" rel="noopener noreferrer">W3C WAI: Grid and keyboard interaction guidance</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The core logic without the DOM:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 3: Kanban board with a pure move function, pointer dragging, keyboard moves and announcements</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> <span class="f">move</span>(columns, cardId, toCol, toIndex) {
+  <span class="k">const</span> next = Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(columns).<span class="f">map</span>(([k, ids]) =&gt; [k, ids.<span class="f">filter</span>((id) =&gt; id !== cardId)]));
+  next[toCol].<span class="f">splice</span>(Math.<span class="f">min</span>(toIndex, next[toCol].length), <span class="n">0</span>, cardId);
+  <span class="k">return</span> next;
+}
+<span class="k">const</span> where = (columns, cardId) =&gt; {
+  <span class="k">for</span> (<span class="k">const</span> [col, ids] <span class="k">of</span> Object.<span class="f">entries</span>(columns)) { <span class="k">const</span> i = ids.<span class="f">indexOf</span>(cardId); <span class="k">if</span> (i &gt;= <span class="n">0</span>) <span class="k">return</span> { col, i }; }
+};
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">Board</span>({ cards, initialColumns, order, titles, api }) {
+  <span class="k">const</span> [columns, setColumns] = <span class="f">useState</span>(initialColumns);    <span class="c">// { todo: ['c1', ...], ... }</span>
+  <span class="k">const</span> [drag, setDrag] = <span class="f">useState</span>(<span class="n">null</span>);                    <span class="c">// { cardId, x, y, target }</span>
+  <span class="k">const</span> [grabbed, setGrabbed] = <span class="f">useState</span>(<span class="n">null</span>);              <span class="c">// keyboard: { cardId, original }</span>
+  <span class="k">const</span> [message, setMessage] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> colRefs = <span class="f">useRef</span>({});
+
+  <span class="k">async</span> <span class="k">function</span> <span class="f">commit</span>(next, prev, cardId) {
+    <span class="f">setColumns</span>(next);
+    <span class="k">const</span> { col, i } = <span class="f">where</span>(next, cardId);
+    <span class="k">try</span> { <span class="k">await</span> api.<span class="f">moveCard</span>(cardId, col, i); }
+    <span class="k">catch</span> { <span class="f">setColumns</span>(prev); <span class="f">setMessage</span>(<span class="s">'Move failed. The card was returned.'</span>); }
+  }
+
+  <span class="k">function</span> <span class="f">hitTest</span>(x, y, cardId) {
+    <span class="k">for</span> (<span class="k">const</span> col <span class="k">of</span> order) {
+      <span class="k">const</span> r = colRefs.current[col]?.<span class="f">getBoundingClientRect</span>();
+      <span class="k">if</span> (r &amp;&amp; x &gt;= r.left &amp;&amp; x &lt;= r.right &amp;&amp; y &gt;= r.top &amp;&amp; y &lt;= r.bottom) {
+        <span class="k">const</span> mids = [...colRefs.current[col].<span class="f">querySelectorAll</span>(<span class="s">'[data-card]'</span>)]
+          .<span class="f">filter</span>((el) =&gt; el.dataset.card !== cardId)
+          .<span class="f">map</span>((el) =&gt; { <span class="k">const</span> b = el.<span class="f">getBoundingClientRect</span>(); <span class="k">return</span> b.top + b.height / <span class="n">2</span>; });
+        <span class="k">return</span> { col, index: mids.<span class="f">filter</span>((m) =&gt; m &lt; y).length };
+      }
+    }
+    <span class="k">return</span> <span class="n">null</span>;
+  }
+
+  <span class="c">// Pointer dragging (mouse, touch, pen)</span>
+  <span class="k">const</span> onPointerDown = (e, cardId) =&gt; {
+    e.currentTarget.<span class="f">setPointerCapture</span>(e.pointerId);
+    <span class="f">setDrag</span>({ cardId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: <span class="n">false</span>, target: <span class="n">null</span> });
+  };
+  <span class="k">const</span> onPointerMove = (e) =&gt; {
+    <span class="k">if</span> (!drag) <span class="k">return</span>;
+    <span class="k">const</span> active = drag.active || Math.<span class="f">hypot</span>(e.clientX - drag.startX, e.clientY - drag.startY) &gt; <span class="n">5</span>;
+    <span class="f">setDrag</span>({ ...drag, active, x: e.clientX, y: e.clientY, target: active ? <span class="f">hitTest</span>(e.clientX, e.clientY, drag.cardId) : <span class="n">null</span> });
+  };
+  <span class="k">const</span> onPointerUp = () =&gt; {
+    <span class="k">if</span> (drag?.active &amp;&amp; drag.target) <span class="f">commit</span>(<span class="f">move</span>(columns, drag.cardId, drag.target.col, drag.target.index), columns, drag.cardId);
+    <span class="f">setDrag</span>(<span class="n">null</span>);
+  };
+
+  <span class="c">// Keyboard moving</span>
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e, cardId) {
+    <span class="k">const</span> pos = <span class="f">where</span>(columns, cardId);
+    <span class="k">if</span> (e.key === <span class="s">' '</span> || e.key === <span class="s">'Enter'</span>) {
+      e.<span class="f">preventDefault</span>();
+      <span class="k">if</span> (!grabbed) { <span class="f">setGrabbed</span>({ cardId, original: columns }); <span class="f">setMessage</span>(<span class="s">`Picked up ${cards[cardId].title}. ${titles[pos.col]}, position ${pos.i + 1} of ${columns[pos.col].length}.`</span>); }
+      <span class="k">else</span> { <span class="k">const</span> original = grabbed.original; <span class="f">setGrabbed</span>(<span class="n">null</span>); <span class="f">commit</span>(columns, original, cardId); <span class="f">setMessage</span>(<span class="s">`Dropped in ${titles[pos.col]}, position ${pos.i + 1}.`</span>); }
+      <span class="k">return</span>;
+    }
+    <span class="k">if</span> (!grabbed) <span class="k">return</span>;
+    <span class="k">if</span> (e.key === <span class="s">'Escape'</span>) { <span class="f">setColumns</span>(grabbed.original); <span class="f">setGrabbed</span>(<span class="n">null</span>); <span class="f">setMessage</span>(<span class="s">'Move cancelled.'</span>); <span class="k">return</span>; }
+    <span class="k">const</span> c = order.<span class="f">indexOf</span>(pos.col);
+    <span class="k">let</span> toCol = pos.col, toIndex = pos.i;
+    <span class="k">if</span> (e.key === <span class="s">'ArrowUp'</span>) toIndex = Math.<span class="f">max</span>(<span class="n">0</span>, pos.i - <span class="n">1</span>);
+    <span class="k">if</span> (e.key === <span class="s">'ArrowDown'</span>) toIndex = Math.<span class="f">min</span>(columns[pos.col].length - <span class="n">1</span>, pos.i + <span class="n">1</span>);
+    <span class="k">if</span> (e.key === <span class="s">'ArrowLeft'</span> &amp;&amp; c &gt; <span class="n">0</span>) toCol = order[c - <span class="n">1</span>];
+    <span class="k">if</span> (e.key === <span class="s">'ArrowRight'</span> &amp;&amp; c &lt; order.length - <span class="n">1</span>) toCol = order[c + <span class="n">1</span>];
+    <span class="k">if</span> (toCol !== pos.col || toIndex !== pos.i) {
+      e.<span class="f">preventDefault</span>();
+      <span class="k">const</span> next = <span class="f">move</span>(columns, cardId, toCol, toIndex);
+      <span class="f">setColumns</span>(next);                                  <span class="c">// preview move; saved on drop</span>
+      <span class="k">const</span> p = <span class="f">where</span>(next, cardId);
+      <span class="f">setMessage</span>(<span class="s">`${titles[p.col]}, position ${p.i + 1} of ${next[p.col].length}.`</span>);
+    }
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;board&quot;</span> <span class="a">onPointerMove</span>={onPointerMove} <span class="a">onPointerUp</span>={onPointerUp}
+      <span class="a">onPointerCancel</span>={() =&gt; <span class="f">setDrag</span>(<span class="n">null</span>)}&gt;
+      {order.<span class="f">map</span>((col) =&gt; (
+        <span class="t">&lt;section</span> <span class="a">key</span>={col} <span class="a">ref</span>={(el) =&gt; (colRefs.current[col] = el)} <span class="a">aria-labelledby</span>={<span class="s">`h-${col}`</span>} <span class="a">className</span>=<span class="s">&quot;column&quot;</span>&gt;
+          <span class="t">&lt;h2</span> <span class="a">id</span>={<span class="s">`h-${col}`</span>}&gt;{titles[col]} ({columns[col].length})&lt;/h2&gt;
+          <span class="t">&lt;ul</span>&gt;
+            {columns[col].<span class="f">map</span>((id, i) =&gt; (
+              <span class="t">&lt;li</span> <span class="a">key</span>={id} <span class="a">data-card</span>={id} <span class="a">className</span>={drag?.cardId === id &amp;&amp; drag.active ? <span class="s">'card dragging'</span> : <span class="s">'card'</span>}&gt;
+                {drag?.target?.col === col &amp;&amp; drag.target.index === i &amp;&amp; <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;drop-indicator&quot;</span> /&gt;}
+                <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">className</span>=<span class="s">&quot;handle&quot;</span> <span class="a">aria-pressed</span>={grabbed?.cardId === id}
+                  <span class="a">aria-describedby</span>=<span class="s">&quot;kanban-help&quot;</span>
+                  <span class="a">onPointerDown</span>={(e) =&gt; <span class="f">onPointerDown</span>(e, id)} <span class="a">onKeyDown</span>={(e) =&gt; <span class="f">onKeyDown</span>(e, id)}&gt;
+                  {cards[id].title}
+                <span class="t">&lt;/button</span>&gt;
+              <span class="t">&lt;/li</span>&gt;
+            ))}
+          <span class="t">&lt;/ul</span>&gt;
+        <span class="t">&lt;/section</span>&gt;
+      ))}
+      <span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">&quot;kanban-help&quot;</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span>&gt;Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.&lt;/p&gt;
+      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{message}<span class="t">&lt;/p</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Columns hold ordered card ids; <code>move</code> removes the card from every column and inserts it at the target index, used by both pointer and keyboard paths.</p><p>Pointer dragging captures the pointer on the handle, starts after a 5px threshold, and hit-tests columns and card midpoints to compute the drop target shown by an indicator.</p><p>On pointerup the move is committed optimistically: state updates, the server is called, and on failure the previous columns are restored with a message.</p><p>Keyboard: Space or Enter picks up, arrows preview moves within and between columns, Space drops and saves, Escape restores the original layout.</p><p>Each step is announced in a polite live region, and instructions are linked to each handle with aria-describedby.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: Move and drop index</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> state = { columns: { todo: [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>], doing: [<span class="s">'d'</span>], done: [] } };
+<span class="k">function</span> <span class="f">move</span>(s, card, toCol, toIndex) {
+  <span class="k">const</span> cols = Object.<span class="f">fromEntries</span>(Object.<span class="f">entries</span>(s.columns).<span class="f">map</span>(([k, ids]) =&gt; [k, ids.<span class="f">filter</span>((id) =&gt; id !== card)]));
+  cols[toCol].<span class="f">splice</span>(toIndex, <span class="n">0</span>, card);
+  <span class="k">return</span> { columns: cols };
+}
+<span class="k">const</span> dropIndex = (pointerY, midpoints) =&gt; midpoints.<span class="f">filter</span>((m) =&gt; m &lt; pointerY).length;
+<span class="k">const</span> idx = <span class="f">dropIndex</span>(<span class="n">130</span>, [<span class="n">40</span>, <span class="n">100</span>, <span class="n">160</span>]);          <span class="c">// pointer between 2nd and 3rd card</span>
+<span class="k">const</span> next = <span class="f">move</span>(state, <span class="s">'a'</span>, <span class="s">'doing'</span>, <span class="n">0</span>);
+console.<span class="f">log</span>(<span class="s">'drop index:'</span>, idx, <span class="s">'| doing:'</span>, next.columns.doing.<span class="f">join</span>(<span class="s">','</span>), <span class="s">'| todo:'</span>, next.columns.todo.<span class="f">join</span>(<span class="s">','</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>drop index: 2 | doing: a,d | todo: b,c</samp></pre>
+    <div class="notes"><p>Pure functions like these are easy to unit test before wiring the UI.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: pure immutable moveCard for same-column &amp; cross-column drops (runnable)</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">moveCard</span>(columns, cardId, fromCol, toCol, targetIndex) {
+  <span class="k">const</span> sourceIds = columns[fromCol].cardIds;
+  <span class="k">const</span> fromIndex = sourceIds.<span class="f">indexOf</span>(cardId);
+  <span class="k">if</span> (fromIndex === -<span class="n">1</span>) <span class="k">return</span> columns;
+
+  <span class="k">if</span> (fromCol === toCol) {
+    <span class="k">const</span> next = sourceIds.<span class="f">filter</span>((id) =&gt; id !== cardId);
+    <span class="k">const</span> adjusted = fromIndex &lt; targetIndex ? targetIndex - <span class="n">1</span> : targetIndex;
+    <span class="k">const</span> clamped = Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">min</span>(adjusted, next.length));
+    next.<span class="f">splice</span>(clamped, <span class="n">0</span>, cardId);
+    <span class="k">return</span> { ...columns, [fromCol]: { ...columns[fromCol], cardIds: next } };
+  }
+
+  <span class="k">const</span> nextSource = sourceIds.<span class="f">filter</span>((id) =&gt; id !== cardId);
+  <span class="k">const</span> nextTarget = [...columns[toCol].cardIds];
+  <span class="k">const</span> clamped = Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">min</span>(targetIndex, nextTarget.length));
+  nextTarget.<span class="f">splice</span>(clamped, <span class="n">0</span>, cardId);
+  <span class="k">return</span> {
+    ...columns,
+    [fromCol]: { ...columns[fromCol], cardIds: nextSource },
+    [toCol]: { ...columns[toCol], cardIds: nextTarget },
+  };
+}
+
+<span class="k">const</span> cols = {
+  todo: { cardIds: [<span class="s">'A'</span>, <span class="s">'B'</span>, <span class="s">'C'</span>, <span class="s">'D'</span>] },
+  doing: { cardIds: [<span class="s">'E'</span>] },
+};
+console.<span class="f">log</span>(<span class="s">'same col B before D:'</span>, <span class="f">moveCard</span>(cols, <span class="s">'B'</span>, <span class="s">'todo'</span>, <span class="s">'todo'</span>, <span class="n">3</span>).todo.cardIds);
+console.<span class="f">log</span>(<span class="s">'cross col A to end :'</span>, <span class="f">moveCard</span>(cols, <span class="s">'A'</span>, <span class="s">'todo'</span>, <span class="s">'doing'</span>, <span class="n">99</span>).doing.cardIds);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>same col B before D: [ 'A', 'C', 'B', 'D' ]
+cross col A to end : [ 'E', 'A' ]</samp></pre>
+    <div class="notes"><p>Clamping <code>targetIndex</code> guarantees a stale drop index can never create holes or throw.</p><p>Because untouched columns keep the exact same object reference, <code>React.memo(Column)</code> skips re-rendering columns that did not change.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/kanban-board">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Model</h4><p><b>Task:</b> How would you store the board so moving a card is one simple operation?</p>
+      <details><summary>Show a hint</summary><p>Ordered ids per column.</p></details><details><summary>Show the answer</summary><p>cards by id, and columns with ordered cardIds; move removes the id from its column and splices it into the target column at the index.</p></details></div><div class="exercise"><h4>Exercise 2: Touch support</h4><p><b>Task:</b> The board uses draggable and dragstart; it does not work on phones. What do you change?</p>
+      <details><summary>Show a hint</summary><p>Which events cover all pointer types?</p></details><details><summary>Show the answer</summary><p>Use pointer events with setPointerCapture (or a library like dnd-kit) instead of the HTML5 drag API.</p></details></div><div class="exercise"><h4>Exercise 3: Keyboard path</h4><p><b>Task:</b> Describe how a keyboard user moves a card from To do to Done.</p>
+      <details><summary>Show a hint</summary><p>Pick up, move, drop.</p></details><details><summary>Show the answer</summary><p>Tab to the card handle, press Space to pick up, ArrowRight twice to move to Done, adjust position with arrows, Space to drop; each step is announced.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> HTML5 drag and drop works everywhere.</p><p><b>Reality:</b> It is poorly supported on touch devices.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Drag and drop is accessible if cards are focusable.</p><p><b>Reality:</b> You need keyboard moves and announcements.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Each input method needs its own move logic.</p><p><b>Reality:</b> One pure move function serves both.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Server order can be an index per card.</p><p><b>Reality:</b> Moves would renumber many cards; fractional indexing updates one.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Optimistic updates need no rollback.</p><p><b>Reality:</b> Save failures must restore the previous state.</p></div><h3>Mistakes to avoid</h3><ul><li>Relying on HTML5 DnD only.</li><li>No movement threshold (clicks become drags).</li><li>No keyboard alternative.</li><li>No announcements.</li><li>No rollback on failed saves.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 75 seconds at a calm pace. Use your own words, not these.</p><p>I model the board with cards by id and columns holding ordered arrays of card ids, and write one pure move function that removes the card id everywhere and splices it into the target column at the target index; both input methods use it and it's easy to test. For dragging I use pointer events rather than the HTML5 drag API, which fails on most touch devices: pointerdown on a handle captures the pointer, a 5px threshold separates clicks from drags, a preview follows the pointer, and on each move I hit-test column rectangles and count card midpoints above the pointer to get the drop index for an indicator. Pointerup commits the move; Escape or pointercancel aborts. For keyboard users each card has a handle button: Space picks up, arrows move within and across columns, Space drops and Escape restores; every step is announced in a polite live region with column and position. Saves are optimistic with rollback, and in production I'd use dnd-kit and fractional indexing for order.</p><p>Close with: one move function, pointer and keyboard inputs, constant announcements, safe persistence.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you auto-scroll while dragging?</summary><p>When the pointer nears a column's or the window's edge, scroll it in a requestAnimationFrame loop.</p></details><details><summary>How does fractional indexing work?</summary><p>Each card stores a sortable key between its neighbours' keys, so inserting computes a new key without renumbering others.</p></details><details><summary>How do you avoid layout thrashing during drag?</summary><p>Cache card and column rectangles at drag start and update the preview with transform only.</p></details><details><summary>How do you reorder columns too?</summary><p>Treat columns as draggable items in an ordered list with the same move pattern.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why use pointer events instead of HTML5 drag and drop?</summary><h4>Answer</h4><p>They work for mouse, touch and pen and give full control of previews and indicators.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How is the drop index computed?</summary><h4>Answer</h4><p>Count the card midpoints above the pointer in the target column (excluding the dragged card).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What keeps a drag working when the pointer leaves the card?</summary><h4>Answer</h4><p>setPointerCapture.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Which keys move a grabbed card between columns?</summary><h4>Answer</h4><p>ArrowLeft and ArrowRight.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What should Escape do while grabbed?</summary><h4>Answer</h4><p>Cancel and restore the original position.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens if saving a move fails?</summary><h4>Answer</h4><p>Restore the previous state and announce the failure.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Columns with ordered card ids; one pure move function.</li><li>Pointer events with capture, threshold and midpoint hit testing.</li><li>Keyboard pick up, move, drop and cancel.</li><li>Live-region announcements; optimistic save with rollback.</li><li>dnd-kit in production.</li><li>Fractional indexing for persisted order.</li></ul><p><b>The one rule to remember:</b> One move function, every input, always say where the card went.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/nested-comments.html">Multi-level Nested Comments (reply, edit, delete, collapse)</a> <span class="tag Hard">Hard</span></li><li><a href="../machine/tic-tac-toe-nxn.html">Tic-Tac-Toe (N x N, history, keyboard)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/optimistic-add-to-cart-server-actions.html">Optimistic add-to-cart with Server Actions: races, rollback and double submits</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/machine-coding-patterns">Machine-coding patterns</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/kanban-board">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/file-uploader.html"><small>Previous</small>File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)</a><a class="next" href="../extras/two-sum.html"><small>Next</small>Two Sum, and what a hash map buys you</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -5,8 +5,9 @@ registerGuide("react-profiler-slow-device-list", {
   level: "Medium",
   title: "Use the React Profiler to find and fix a slow, re-rendering device list",
   concepts: ["react", "performance", "devtools", "profiling"],
-  goal: "You will be able to **run a systematic React Profiler investigation** — **recording in a production/profiling build**, reading **Flamegraph & Ranked charts**, enabling **'Record why each component rendered'**, spotting **the exact 4 usual suspects** (state too high, inline Provider/props, un-memoized sort, missing `memo`), and **proving the win with before/after commit durations**.",
-  expects: "Practical Medium debugging interview. Interviewers don't want blind guesses (*'add `useMemo` everywhere'*) — they want a **repeatable measure → diagnose → fix → verify loop** using **React DevTools Profiler** AND Chrome Performance panel (**why React time ≠ total frame time**).",
+  goal: "You will be able to run a systematic React Profiler investigation — recording in a production profiling build, reading Flamegraph and Ranked charts, enabling 'Record why each component rendered', spotting the top 4 re-render culprits, and proving the win with before/after commit durations. The running example is a fleet console at `fleet.example/devices` with 500 rows.",
+  verified: "2026-12-20",
+  expects: "This is a practical debugging filter. A weak answer skips measurement and scatters `useMemo` and `React.memo` everywhere blindly. A strong candidate profiles in a production profiling build, isolates one slow action, reads Ranked Self time and 'why rendered' clues, spots inline `.map()` arrows breaking `memo`, and verifies with before/after commit durations plus Chrome Performance for non-React work.",
   ask: [
     "Walk through how you use the **React DevTools Profiler** to debug a slow device list.",
     "How do you tell the difference between **'rendered needlessly'** and **'actually slow to render'**?",
@@ -21,7 +22,7 @@ registerGuide("react-profiler-slow-device-list", {
     ["'Record why each component rendered'", "Profiler setting revealing the exact trigger: *'Props changed: onSelect'*, *'Context changed'*, *'Parent component rendered'*, or *'Hook 1 changed'*."],
     ["Production profiling build", "`vite build --mode production` with `react-dom/profiling` alias — strips dev warnings & StrictMode double-renders so timings match real users."],
     ["False-positive dev timings", "`vite dev` runs extra checks + StrictMode double-invocations, making components appear **2–5× slower** than production."],
-    ["Self time vs total time", "**Total time** includes children; **Self time** is how slow *that component itself* is (finds the real culprit instead of blaming `<App />`!)."],
+    ["Self time vs total time", "**Total time** includes children; **Self time** is how slow *that component itself* is (finds the real culprit instead of blaming `<App />`)."],
     ["Re-render cascade", "Typing 1 character in a filter input or toggling a live ticker badge re-rendering all 500 `<DeviceRow />` cards every second."],
     ["Chrome Performance panel", "Complements React Profiler by showing **non-React bottlenecks** too: layout thrash, huge images, paint, GC pauses, and third-party scripts."],
     ["`<Profiler id='...' onRender={...}>`", "Built-in React component letting you record commit durations programmatically in tests or RUM telemetry."],
@@ -32,7 +33,7 @@ registerGuide("react-profiler-slow-device-list", {
     "This explains why **measure → fix → verify** beats guessing every single time.",
     [
       ["Without Profiler", "Randomly stuffing `useMemo` and `React.memo` into every wall hoping the heating bill drops."],
-      ["React Profiler Ranked chart", "Thermal camera lighting up the **one uninsulated window** (`42 ms` spent in `DeviceList` sorting + recreating `onSelect`!)."],
+      ["React Profiler Ranked chart", "Thermal camera lighting up the **one uninsulated window** (`42 ms` spent in `DeviceList` sorting + recreating `onSelect`)."],
       ["'Why did this render?'", "Sticky note directly on that window saying *'Props changed: filterOptions'*."]
     ]
   ],
@@ -47,7 +48,7 @@ registerGuide("react-profiler-slow-device-list", {
   read: "Always **profile in a prod profiling build**, read **Ranked chart + 'why did this render'**, fix **the single hottest bottleneck**, and **re-record** to prove the win.",
   explain: [
     "When a 500-device list feels sluggish, **never guess with random `useMemo` calls**. Open **React DevTools Profiler** on a **production profiling build** (`react-dom/profiling`, optionally with Chrome 4× CPU throttling) so dev-mode warnings and StrictMode double-renders don't lie to you.",
-    "Turn on **'Record why each component rendered'**, record **one crisp interaction** (e.g. clicking a star/status toggle on 1 device, or typing 1 letter in the search box), and stop. Check the **Ranked chart** first (slowest component floats right to the top), inspecting **Self time** vs Total time so you don't falsely blame `<App />`. Then click the hot component to read **exact reason**: *'Props changed: onToggle'* (inline callback broke `React.memo`!), *'Parent component rendered'* (state lifted too high), or *'Context changed'* (inline Provider `value={{}}`!).",
+    "Turn on **'Record why each component rendered'**, record **one crisp interaction** (e.g. clicking a star/status toggle on 1 device, or typing 1 letter in the search box), and stop. Check the **Ranked chart** first (slowest component floats right to the top), inspecting **Self time** vs Total time so you don't falsely blame `<App />`. Then click the hot component to read **exact reason**: *'Props changed: onToggle'* (inline callback broke `React.memo`), *'Parent component rendered'* (state lifted too high), or *'Context changed'* (inline Provider `value={{}}`).",
     "Fix the **one structural cause first** (push state down, pass `children`, split Context, stabilize prop refs, memoize heavy filter/sort, or virtualise if DOM count is huge), then **re-record the exact same interaction** and report the before/after numbers (e.g. **`148 ms → 7 ms`, 500 rows → 1 row**). Remember: if React Profiler shows only `4 ms` yet the click still lags 300 ms, jump to **Chrome DevTools Performance** — the culprit is **layout/paint/third-party JS**, NOT React."
   ],
   steps: [
@@ -107,14 +108,14 @@ registerGuide("react-profiler-slow-device-list", {
       lang: "js",
       code: "const rows = 500, msPerRow = 0.28, frameBudgetMs = 16.6;\nconst totalMs = rows * msPerRow;\nconsole.log(`Total commit: ${totalMs.toFixed(0)}ms (${(totalMs / frameBudgetMs).toFixed(1)}× over 60fps budget!)`);\nconsole.log(`After memo (1 row changed): ${(1 * msPerRow).toFixed(2)}ms`);",
       out: "Total commit: 140ms (8.4× over 60fps budget!)\nAfter memo (1 row changed): 0.28ms",
-      see: "`0.28 ms` looks innocent in isolation — **× 500 rows = `140 ms` jank.** After fixing the broken prop, toggling 1 device drops to **`0.28 ms`!**"
+      see: "`0.28 ms` looks innocent in isolation — **× 500 rows = `140 ms` jank.** After fixing the broken prop, toggling 1 device drops to **`0.28 ms`.**"
     }
   },
   staff: [
-    "**`onToggle={(id) => ...}` inside `items.map()` trap:** writing `onToggle={() => toggle(d.id)}` inside `.map()` passes a **brand-new closure to all 500 `<DeviceRow />` cards** on every render — destroying `React.memo`! Instead pass **`onToggle={stableToggle}`** and **`id={d.id}`**, letting `<DeviceRow>` call `onToggle(id)` internally.",
-    "**Don't forget `<Profiler id='DeviceList' onRender={cb}>`** — you can log slow commits (`actualDuration > 16`) in automated perf tests or staging RUM.",
-    "**Always verify `grey` bars after fixing** — many engineers wrap `<DeviceRow>` in `memo()`, forget the inline `style={{}}` or `() => toggle(d.id)` prop, and ship a **completely broken optimization**.",
-    "**Check commit count too:** sometimes one click fires **3–4 cascading commits** from chained `useEffect(() => setState(...))` — look at the top-right commit bar chart."
+    "**Under the hood: inline `.map()` closures defeat `React.memo`.** On `fleet.example/devices`, writing `onToggle={() => toggle(d.id)}` inside `.map()` passes a brand-new function reference to all 500 `<DeviceRow />` cards every render — shallow `Object.is` fails on every row. Instead pass `onToggle={stableToggle}` and `id={d.id}`, letting `<DeviceRow>` invoke `onToggle(id)` internally.",
+    "**Trade-off: profiling overhead vs visibility.** `<Profiler id='DeviceList' onRender={cb}>` lets you catch slow commits (`actualDuration > 16`) in staging RUM, but adds minor overhead — keep it scoped to hot subtrees rather than every leaf.",
+    "**Failure mode: shipping unverified `memo()`.** Many engineers wrap `<DeviceRow>` in `memo()`, forget one inline `style={{}}` prop, never re-record to verify grey bars, and ship zero gain with extra comparison cost.",
+    "**Multiple cascading commits:** one click firing 3–4 back-to-back tall bars in the Profiler timeline usually exposes chained `useEffect(() => setState(...))` calls — collapse them into derived state or event handlers."
   ],
   deeper: {
     titles: [
@@ -161,7 +162,7 @@ registerGuide("react-profiler-slow-device-list", {
     code: {
       lang: "js",
       src: "const before = 140, after = 0.8;\nconsole.log('Speedup:', Math.round(before / after) + 'x faster commit!');",
-      see: "`Speedup: 175x faster commit!` — concrete proof instead of guessing."
+      see: "`Speedup: 175x faster commit` — concrete proof instead of guessing."
     },
     add: "Senior engineers **never guess before profiling**, use a **prod profiling build**, catch **`.map()` inline arrow closures** breaking `React.memo`, check **multiple cascading commits** (effect chains), verify **grey bars after fixing**, and switch to **Chrome Performance** when layout/paint is the real culprit."
   },
@@ -242,6 +243,7 @@ export function DeviceList({ devices }) {
     ]
   },
   demo: {
+    read: "Before flipping the fix switch, predict how many rows re-render and whether a 500-device toggle stays inside the `16.6 ms` frame budget.",
     controls: [
       { id: "rows", label: "Devices in list", min: 50, max: 2000, step: 50, value: 500 },
       { id: "fixed", label: "Fixed inline .map() arrow + memo? (1=yes, 0=no)", min: 0, max: 1, value: 0 }
@@ -251,8 +253,8 @@ export function DeviceList({ devices }) {
       const rendered = v.fixed ? 1 : v.rows;
       const total = rendered * perRow;
       return `Toggle 1 device in <b>${v.rows}</b>-row list:<br>
-        • Rows rendered: <b>${rendered}</b> (${v.rows - rendered} grey/skipped!)<br>
-        • Est. commit duration: <b style="color:${total > 16 ? "#f87171" : "#4ade80"}">${total.toFixed(1)} ms</b> ${total > 16 ? "(janky — drops frames!)" : "(smooth 60 fps!)"}`;
+        • Rows rendered: <b>${rendered}</b> (${v.rows - rendered} grey/skipped)<br>
+        • Est. commit duration: <b class="${total > 16 ? "is-bad" : "is-good"}">${total.toFixed(1)} ms</b> ${total > 16 ? "(janky — drops frames)" : "(smooth 60 fps)"}`;
     }
   },
   exercises: [
@@ -269,7 +271,7 @@ export function DeviceList({ devices }) {
       "Remove `onToggle={() => handleToggle(d.id)}` from `.map()`. Pass **`id={d.id}` + `onToggle={handleToggle}`** (wrapped in `useCallback` with functional updater)."
     ],
     [
-      "React Profiler says `3 ms`, click still freezes `250 ms`!",
+      "React Profiler says `3 ms`, click still freezes `250 ms`",
       "Where do you look next?",
       "What is outside React?",
       "**Chrome DevTools Performance panel**. React doesn't measure CSS layout thrashing, huge image decode, GC pauses, or third-party scripts."
@@ -280,7 +282,7 @@ export function DeviceList({ devices }) {
     ["Wrapping `<DeviceRow />` in `React.memo` automatically stops `.map()` re-renders.", "Inline `onToggle={() => fn(d.id)}` or `style={{}}` breaks `memo` on every single row."],
     ["React Profiler shows **all** causes of slow clicks/scrolls.", "It only measures React JS render/commit — NOT CSS layout, paint, image decode, or third-party scripts."],
     ["A single commit taking `0.3 ms` per row doesn't matter.", "Times 500 rows = **`150 ms`** — 9× over the 16.6 ms frame budget."],
-    ["Only look at the Flamegraph's Total time bar.", "Check **Self time** + **Ranked chart** so you find the actual slow component instead of blaming `<App />`!"]
+    ["Only look at the Flamegraph's Total time bar.", "Check **Self time** + **Ranked chart** so you find the actual slow component instead of blaming `<App />`."]
   ],
   mistakes: [
     "Optimizing blindly without recording a before/after baseline in Profiler.",
@@ -288,7 +290,7 @@ export function DeviceList({ devices }) {
     "Passing `onToggle={() => toggle(d.id)}` inside `.map()` to memoized row components.",
     "Stopping after wrapping `memo()` without re-recording to confirm bars turned grey."
   ],
-  say: "I never guess at React performance — I follow measure, diagnose, fix, verify. First I run a production profiling build with react-dom/profiling and optional 4× CPU throttling so dev warnings and StrictMode don't skew numbers. In React DevTools Profiler I enable 'Record why each component rendered', record one slow interaction, and open the Ranked chart to find the highest Self time. Usually one of four clues appears immediately: parent rendered, inline callback or object props like onToggle={() => toggle(d.id)} inside .map() breaking React.memo, Context value changing, or an un-memoized filter/sort. After fixing the root cause — for instance passing id and one stable useCallback handler — I re-record to prove 499 rows turned grey and commit time dropped below 16 ms. If React looks fast yet the click still lags, I jump to Chrome's Performance panel for layout, paint or third-party JS.",
+  say: "On `fleet.example/devices`, I never guess before profiling. I build with `react-dom/profiling` and 4× CPU throttling so dev checks and StrictMode do not skew timings. In React DevTools Profiler I enable 'Record why each component rendered', capture one slow click, and check Ranked Self time. Usually the culprit is state lifted too high, an inline `.map()` arrow breaking `React.memo`, an unstable Context value, or an un-memoized sort. After fixing it — passing `id` and one stable `useCallback` — I re-record to confirm 499 rows turn grey. If React takes 4 ms while clicks still lag, I switch to Chrome Performance.",
   follow: [
     "I also check the top-right commit bar chart for multiple cascading commits from a single click — which usually exposes chained useEffects calling setState back to back.",
     ["Why does `onToggle={() => handleToggle(d.id)}` inside `.map()` break `React.memo`?", "Each render creates a new closure per row, failing shallow `Object.is` equality. Pass `id={d.id}` + `onToggle={handleToggle}` instead."],
@@ -297,17 +299,17 @@ export function DeviceList({ devices }) {
     ["Why alias `react-dom/profiling` instead of profiling `vite dev`?", "Dev builds include StrictMode double-renders and dev checks that heavily inflate timings."]
   ],
   check: [
-    ["Which Profiler chart sorts components **slowest-first** for a commit?", "The **Ranked chart**."],
-    ["Which Profiler setting reveals *why* each component re-rendered?", "**'Record why each component rendered'** (in Profiler settings)."]
+    ["Why should you avoid trusting `vite dev` Profiler timings when diagnosing `fleet.example/devices`?", "Dev builds run StrictMode double-renders and extra checks that inflate timings 2–5× compared to production."],
+    ["How would you debug a click on `fleet.example/devices` when React Profiler reports a `4 ms` commit yet the screen freezes for `250 ms`?", "Open Chrome DevTools Performance — the bottleneck is outside React (layout thrash, paint, image decode, GC, or third-party scripts)."]
   ],
   quiz: [
-    ["Why pass `id={d.id}` + `onToggle={stableFn}` instead of `onToggle={() => stableFn(d.id)}` in `.map()`?", "Avoids allocating a brand-new arrow closure per row that defeats `React.memo`."],
-    ["If React Profiler shows `4 ms` commit but click lags `300 ms`, which tool do you open?", "**Chrome DevTools Performance** panel (checks layout, paint, GC, third-party JS)."],
-    ["What color bar in React Profiler indicates a component was **skipped**?", "**Grey**."],
-    ["What target commit duration keeps interactions smooth at 60 fps?", "Under **`16 ms`** (ideally `< 8 ms`)."]
+    ["What breaks if you wrap `<DeviceRow />` in `React.memo` but keep `onToggle={() => handleToggle(d.id)}` inside `.map()`?", "Every render allocates 500 fresh arrow functions, so shallow prop comparison fails on every row and `memo` saves nothing."],
+    ["When reading the Flamegraph on `fleet.example/devices`, why compare Self time against Total time?", "Total time blames parents like `<App />` for their children's work; Self time isolates the component actually burning CPU."],
+    ["What bug is likely when a single device toggle creates 3 back-to-back tall bars in the Profiler commit chart?", "Chained `useEffect` hooks calling `setState`, triggering unnecessary cascading commits."],
+    ["Why must you re-record the exact same interaction after shipping a `memo` or `useMemo` fix?", "To verify the previously hot rows actually turned grey (skipped) and total commit duration dropped below `16 ms`."]
   ],
   keys: [
-    "**Measure → Diagnose → Fix → Verify** on a **production profiling build** (NOT `vite dev`!).",
+    "**Measure → Diagnose → Fix → Verify** on a **production profiling build** (NOT `vite dev`).",
     "Enable **'Record why each component rendered'**; read **Ranked chart + Self time**.",
     "Fix `.map()` inline arrows (`onToggle={stable}` + `id={d.id}`), colocate, split Context, `useMemo`.",
     "Re-record to confirm **grey bars**; use **Chrome Performance** for non-React layout/paint/3P JS."

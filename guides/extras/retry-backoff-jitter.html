@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>retry with exponential backoff, jitter and abort · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/retry-backoff-jitter">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/extras">Coding Extras</a></li><li aria-current="page">retry-backoff-jitter</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">retry-backoff-jitter</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/async">async</a><a class="tag chip concept-chip" href="../../index.html#/tag/reliability">reliability</a><a class="tag chip concept-chip" href="../../index.html#/tag/networking">networking</a><a class="tag chip concept-chip" href="../../index.html#/tag/algorithms">algorithms</a></p>
+  <h1>retry with exponential backoff, jitter and abort</h1>
+  <p class="lede">You will be able to write a <b>production-safe <code>retry(fn, opts)</code> utility</b> with <b>exponential backoff</b> (<code>base * 2^attempt</code> capped at <code>maxDelay</code>), <b>full jitter</b> (preventing thundering-herd retry storms), <b><code>AbortSignal</code> cancellation <em>during the sleep too</em></b>, <b><code>shouldRetry</code> filtering</b> (retry <code>5xx</code>/<code>429</code>/network, <b>never</b> <code>400</code>/<code>401</code>/<code>404</code>!), and <b><code>Retry-After</code> header awareness</b>.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Write a <code>retry(fn, { retries, baseDelay, maxDelay, signal, shouldRetry })</code> helper.</li><li>Why is <b>jitter</b> critical on top of exponential backoff?</li><li>How do you make <code>sleep(ms, signal)</code> <b>cancel immediately</b> and clean up its timer/listener?</li><li>Which HTTP errors should you <b>retry</b>, and which should you <b>never retry</b> (and what about <code>POST</code>)?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Very common Medium async-utility question (frontend API clients, uploads, microservices). Interviewers immediately check <b>4 traps</b>: (1) retrying <b>400/401/403/404</b> client errors, (2) forgetting <b>jitter</b> (thundering herd), (3) <b>not waking up <code>sleep(delay)</code> on <code>abort</code></b> (leaks timers &amp; hangs UI), and (4) <b>retrying non-idempotent <code>POST</code>s</b> without an idempotency key.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Exponential backoff</dt><dd>Doubling the wait after each failure: <code>base * 2^attempt</code> (<code>200 → 400 → 800 → 1600 ms</code>), capped at <code>maxDelay</code>.</dd></div><div><dt>Jitter (full jitter)</dt><dd>Randomizing backoff (<code>Math.random() * cap</code>) so 10,000 failed clients don't all hammer the recovering server at the <b>exact same millisecond</b>.</dd></div><div><dt>Thundering herd</dt><dd>Synchronized retry spike from thousands of clients retrying on identical backoff intervals — knocks a recovering server straight back down.</dd></div><div><dt>Idempotent operation</dt><dd>Safe to run multiple times with the same outcome (<code>GET</code>, <code>PUT</code>, <code>DELETE</code>, or <code>POST</code> with an <b><code>Idempotency-Key</code></b> header).</dd></div><div><dt>Retryable status codes</dt><dd>Transient failures worth retrying: network errors, <b><code>429</code> (Rate Limit)</b>, <b><code>502</code> / <code>503</code> / <code>504</code></b>, and timeouts.</dd></div><div><dt>Non-retryable status codes</dt><dd>Permanent client/auth bugs: <b><code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>422</code></b> — retrying them just wastes bandwidth and delays error UX.</dd></div><div><dt><code>Retry-After</code> header</dt><dd>HTTP response header on <code>429</code> / <code>503</code> telling the client <em>exact</em> seconds (or HTTP date) to wait before retrying.</dd></div><div><dt>Abortable <code>sleep(ms, signal)</code></dt><dd>Timer Promise listening to <code>signal</code> <code>'abort'</code> — clears <code>setTimeout</code> immediately, removes <code>'abort'</code> listener on normal resolve, and rejects with <code>AbortError</code>!</dd></div><div><dt><code>maxDelay</code> cap</dt><dd>Upper ceiling (e.g. <code>10_000 ms</code>) stopping exponential backoff from exploding to hours on large retry counts.</dd></div><div><dt>Already-aborted check</dt><dd>Checking <code>signal?.throwIfAborted?.()</code> before attempt 0 so cancelled calls never fire a wasted request.</dd></div><div><dt>Retry budget / circuit breaker</dt><dd>System-level safeguard limiting total retries (e.g. max 10–20% of traffic) so retries don't amplify an outage into a meltdown.</dd></div><div><dt><code>DOMException('Aborted', 'AbortError')</code></dt><dd>Standard Web error shape returned when <code>AbortSignal</code> cancels <code>retry</code> (never retried).</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Redialing a busy restaurant phone line with 500 hungry callers</h4><p>This explains exponential backoff AND full jitter instantly.</p>
+    <ul><li><b>Fixed retry every 1 s</b> All 500 callers slam redial at <code>t = 1 s, 2 s, 3 s</code> — the phone line stays jammed forever (<b>thundering herd</b>).</li><li><b>Exponential backoff + <b>full jitter</b></b> Each caller waits a <b>random</b> window inside <code>0..2s</code>, then <code>0..4s</code>, then <code>0..8s</code> — spreading calls smoothly so everyone gets through.</li><li><b>Abortable <code>sleep</code></b> Hanging up immediately if the user closes the page — instead of holding the line asleep for 8 seconds.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Check <code>signal?.throwIfAborted()</code> before each attempt<small><code>2^attempt</code> + cap</small></div><div><b>2</b> Run <code>await fn(attempt, signal)</code><small><b>full jitter</b></small></div><div><b>3</b> Succeeded? Return result immediately.<small>abortable <code>sleep</code></small></div><div><b>4</b> Failed -&gt; aborted OR <code>attempt === retries</code> OR <code>!shouldRetry(err)</code>? <b>Re-throw immediately.</b><small>no <code>4xx</code> retry</small></div><div><b>5</b> Wait <b><code>sleep(jitteredDelay, signal)</code></b> (capped at <code>maxDelay</code>, honoring <code>Retry-After</code>) -&gt; loop.<small>idempotency key</small></div></div>
+    <figcaption>Retry <b>only transient idempotent failures</b> with <b>capped exponential backoff + full jitter</b>, and make <b><code>sleep()</code> abort immediately</b> with clean timer + listener cleanup.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>Retrying immediately in a <code>while</code> loop turns a brief 2-second hiccup into a self-inflicted DDoS. <b>Exponential backoff</b> (<code>Math.min(maxDelay, baseDelay * 2 ** attempt)</code>) gives the server breathing room; <b>full jitter</b> (<code>Math.random() * cap</code>) spreads thousands of clients smoothly across time so they never synchronize into a <b>thundering herd</b>.</p><p>Equally important is knowing <b>what NOT to retry</b>: never retry <b><code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>422</code></b> (they won't magically succeed), <b>never retry <code>AbortError</code></b>, and <b>never blindly retry non-idempotent <code>POST</code> requests</b> (like charging a credit card) without an <b><code>Idempotency-Key</code></b> header. When a server responds <code>429</code> or <code>503</code> with a <b><code>Retry-After</code></b> header, respect it instead of guessing.</p><p>Finally, make <b><code>sleep(ms, signal)</code> truly abortable</b>: (1) reject immediately if <code>signal.aborted</code>; (2) attach an <code>'abort'</code> listener that calls <code>clearTimeout(id)</code> and rejects with <code>signal.reason</code>; (3) <b>remove the <code>'abort'</code> listener</b> when the timer finishes normally so a long-lived <code>AbortSignal</code> never leaks memory.</p><h3>Step 1: Check <code>signal?.aborted</code> upfront (fail fast)</h3>
+      <p><b>What:</b> Throw <code>signal.reason ?? abortError()</code> before running attempt <code>0</code> so already-cancelled actions make zero network calls. <b>Why:</b> Pass <code>signal</code> straight through to <code>fn(attempt, signal)</code> so callers wire it to <code>fetch()</code>!</p>
+      
+  
+  
+  
+  <h3>Step 2: Distinguish retryable vs non-retryable errors via <code>shouldRetry</code></h3>
+      <p><b>What:</b> Retry: network failures, <code>429</code>, <code>502</code>, <code>503</code>, <code>504</code>, <code>408</code>. Do <b>NOT</b> retry: <code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>422</code>, or <b><code>AbortError</code></b>. <b>Why:</b> Always re-throw immediately if <code>signal?.aborted</code> or <code>!shouldRetry(err, attempt)</code>.</p>
+      
+  
+  
+  
+  <h4>What to retry vs what NOT to retry</h4><div class="scroll" tabindex="0" role="region" aria-label="What to retry vs what NOT to retry"><table>
+  <thead><tr><th scope="col">Error / Status</th><th scope="col">Retry?</th><th scope="col">Note</th></tr></thead>
+  <tbody><tr><th scope="row">Network error / timeout</th><td><b>Yes</b> (if idempotent)</td><td>Brief Wi-Fi/packet blip</td></tr><tr><th scope="row"><code>429 Too Many Requests</code></th><td><b>Yes</b></td><td>Respect <b><code>Retry-After</code></b> header.</td></tr><tr><th scope="row"><code>502</code> / <code>503</code> / <code>504</code></th><td><b>Yes</b></td><td>Transient gateway/upstream outage</td></tr><tr><th scope="row"><code>400</code> / <code>403</code> / <code>404</code> / <code>422</code></th><td><b>No.</b></td><td>Permanent client/validation bug</td></tr><tr><th scope="row"><code>401 Unauthorized</code></th><td><b>No</b> (refresh token once instead)</td><td>Not a transient blip</td></tr><tr><th scope="row"><code>AbortError</code> / <code>signal.aborted</code></th><td><b>No.</b></td><td>User intentionally cancelled.</td></tr></tbody></table></div>
+  <p>For <code>POST</code> mutations, always attach one <b><code>Idempotency-Key</code></b> UUID generated <em>before</em> attempt 0.</p><h3>Step 3: Compute capped exponential backoff + <b>full jitter</b></h3>
+      <p><b>What:</b> <code>const cap = Math.min(maxDelay, baseDelay * 2 ** attempt);</code> → <b><code>const delay = Math.random() * cap;</code></b> (AWS's classic 'Full Jitter' formula — proven in simulations to cut peak load drastically over unjittered backoff). <b>Why:</b> If <code>err.retryAfterMs</code> is provided from a <code>Retry-After</code> header, clamp to <code>Math.min(maxDelay, Math.max(delay, err.retryAfterMs))</code>.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Compare unjittered backoff vs Full Jitter ranges across attempts 0–4:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> base = <span class="n">200</span>, max = <span class="n">3000</span>;
+<span class="k">for</span> (<span class="k">let</span> a = <span class="n">0</span>; a &lt; <span class="n">5</span>; a++) {
+  <span class="k">const</span> cap = Math.<span class="f">min</span>(max, base * <span class="n">2</span> ** a);
+  console.<span class="f">log</span>(<span class="s">`attempt ${a}: cap=${cap}ms | full-jitter range=[0, ${cap}]ms`</span>);
+}</code></pre>
+  <p class="muted">You should see:</p><pre class="result">attempt 0: cap=200ms | full-jitter range=[0, 200]ms
+attempt 1: cap=400ms | full-jitter range=[0, 400]ms
+attempt 2: cap=800ms | full-jitter range=[0, 800]ms
+attempt 3: cap=1600ms | full-jitter range=[0, 1600]ms
+attempt 4: cap=3000ms | full-jitter range=[0, 3000]ms</pre><p><code>maxDelay = 3000 ms</code> clamps exponential growth cleanly while randomizing each client smoothly across <code>[0, cap]</code>!</p></div>
+  <h3>Step 4: Write a leak-free abortable <code>sleep(ms, signal)</code></h3>
+      <p><b>What:</b> Clear <code>setTimeout</code> if <code>abort</code> fires, AND call <code>signal.removeEventListener('abort', onAbort)</code> inside <code>setTimeout</code>'s resolve callback. <b>Why:</b> Zero dangling timers, zero leaked listeners on long-lived signals.</p>
+      
+  
+  
+  
+  <h3>Step 5: Beware retrying <b>non-idempotent</b> writes (<code>POST</code>)</h3>
+      <p><b>What:</b> If <code>POST /orders</code> succeeded on the server right before the Wi-Fi dropped, retrying <b>charges the customer twice</b>. Require an <b><code>Idempotency-Key</code></b> UUID generated once before the retry loop (so the server deduplicates retries). <b>Why:</b> The browser can't know whether a lost answer means 'not done' or 'done, but you didn't hear it'.</p>
+      
+  
+  
+  
+  <h3>Step 6: Protect the whole system with sensible caps</h3>
+      <p><b>What:</b> Default small budgets for interactive UI (<code>retries: 2–3</code>, <code>baseDelay: 200 ms</code>, <code>maxDelay: 5_000 ms</code>) — don't leave a user staring at a spinner for 60 seconds. Surface clear error + manual Retry button once exhausted. <b>Why:</b> Retries help with short problems. With long ones, they only make people wait and add load.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Resilient API recovery against transient network blips and <code>429</code>/<code>503</code> spikes — with zero thundering herd, zero double-charges, and instant abort.</p><p><b>What it does not:</b> Retries are <b>not</b> a substitute for timeouts or fixing overloaded backends — combining <b>per-attempt timeout + bounded retries + jitter</b> is the real production pattern.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>AWS Full Jitter vs Equal Jitter vs unjittered backoff</h3><p><b><code>Full Jitter</code> vs <code>Equal Jitter</code>:</b> AWS Architecture Blog showed <b>Full Jitter (<code>random(0, cap)</code>)</b> produces dramatically lower peak contention on recovering servers than unjittered backoff or constant backoff.</p><h3>Retry amplification across browser → BFF → microservice layers</h3><p><b>Never wait silently on a <code>60 s</code> <code>Retry-After</code> inside a button click.</b> Cap wait to your UI timeout budget (e.g. <code>maxDelay: 5_000</code>) and return an actionable error if <code>Retry-After</code> exceeds it.</p><h3>Safe retry defaults for frontend fetches</h3><ul><li><b>Small budget.</b> <code>retries: 2</code>, <code>baseDelay: 200 ms</code>, <code>maxDelay: 4_000 ms</code>, full jitter.</li><li><b>Strict <code>shouldRetry</code>.</b> Skip <code>4xx</code> (except <code>429</code>), skip <code>AbortError</code>, skip non-idempotent <code>POST</code>s.</li><li><b>Abortable <code>sleep</code>.</b> Cancels timer immediately and removes <code>'abort'</code> listener on resolve.</li></ul><h3><code>Idempotency-Key</code> headers for safe <code>POST</code> retries</h3><p><b>Combine with per-attempt <code>AbortSignal.timeout()</code></b> (<code>AbortSignal.any([userSignal, AbortSignal.timeout(5000)])</code>) so a hung socket times out cleanly <em>and</em> respects user cancel.</p><h3>Combining user cancel + per-attempt timeout with <code>AbortSignal.any</code></h3><p><b>Don't forget retry amplification:</b> 3 layers each retrying 3× (<code>browser → BFF → API → DB</code>) multiplies <b>1 blip into <code>3 × 3 × 3 = 27</code> requests</b>. Retry mostly at one well-chosen layer.</p>
+  <h4>Production <code>retry()</code> checklist</h4><div class="scroll" tabindex="0" role="region" aria-label="Production retry() checklist"><table>
+  <thead><tr><th scope="col">Concern</th><th scope="col">Implementation</th></tr></thead>
+  <tbody><tr><th scope="row">Backoff formula</th><td><code>cap = Math.min(maxDelay, baseDelay * 2 ** attempt)</code></td></tr><tr><th scope="row">Jitter</th><td>Full jitter: <code>Math.random() * cap</code> (prevents thundering herd)</td></tr><tr><th scope="row">Cancellation</th><td><code>signal.throwIfAborted()</code> + abortable <code>sleep</code> (clears timer + listener)</td></tr><tr><th scope="row">Status filter</th><td>Retry <code>429</code>/<code>502</code>/<code>503</code>/<code>504</code>/network; <b>never</b> <code>400</code>/<code>401</code>/<code>403</code>/<code>404</code>/<code>AbortError</code></td></tr><tr><th scope="row">Mutations</th><td>Require <b><code>Idempotency-Key</code></b> UUID before retrying <code>POST</code></td></tr><tr><th scope="row"><code>Retry-After</code></th><td>Parse seconds / HTTP date and respect up to <code>maxDelay</code></td></tr></tbody></table></div>
+  <p>Don't multiply retries across layers (<code>browser × BFF × backend = 27× storm</code>!).</p>
+  
+  <h3>Non-obvious gotcha</h3><ul><li><b>Timer leak on normal <code>sleep</code> resolve.</b> If <code>sleep()</code> resolves normally and forgets <code>signal.removeEventListener('abort', onAbort)</code>, a shared long-lived <code>AbortSignal</code> leaks every resolved retry closure.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Verify with fake timers:</b> test retries count, exponential ceiling, immediate abort during sleep, and zero retry on <code>400</code> / <code>AbortError</code>.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> calcCap = (a, base = <span class="n">200</span>, max = <span class="n">3000</span>) =&gt; Math.<span class="f">min</span>(max, base * <span class="n">2</span> ** a);
+console.<span class="f">log</span>([<span class="n">0</span>, <span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>, <span class="n">5</span>].<span class="f">map</span>(a =&gt; <span class="f">calcCap</span>(a)));</code></pre></div><p><b>You should see:</b> <code>[ 200, 400, 800, 1600, 3000, 3000 ]</code> — clean exponential growth capped at <code>maxDelay</code>!</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers include <b>full jitter</b>, write a <b>leak-free abortable <code>sleep</code></b>, never retry <b><code>4xx</code> / <code>AbortError</code></b>, require <b><code>Idempotency-Key</code> for <code>POST</code></b>, honor <b><code>Retry-After</code></b>, and warn about <b>multi-layer retry amplification</b>.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/" target="_blank" rel="noopener noreferrer">AWS Architecture Blog: Exponential Backoff And Jitter</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/any_static" target="_blank" rel="noopener noreferrer">MDN: <code>AbortSignal.any()</code> &amp; <code>AbortSignal.timeout()</code></a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After" target="_blank" rel="noopener noreferrer">MDN: HTTP <code>Retry-After</code> Header</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Note how clean combining user cancel + per-attempt timeout is in modern JS:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: retry() with exponential backoff, full jitter &amp; abortable sleep</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">makeAbortError</span>(signal) {
+  <span class="k">return</span> signal?.reason ?? <span class="k">new</span> <span class="f">DOMException</span>(<span class="s">'Aborted'</span>, <span class="s">'AbortError'</span>);
+}
+
+<span class="c">// Abortable sleep with ZERO timer or AbortSignal listener leaks!</span>
+<span class="k">function</span> <span class="f">sleep</span>(ms, signal) {
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">if</span> (signal?.aborted) <span class="k">return</span> <span class="f">reject</span>(<span class="f">makeAbortError</span>(signal));
+
+    <span class="k">const</span> onAbort = () =&gt; {
+      <span class="f">clearTimeout</span>(timer);
+      <span class="f">reject</span>(<span class="f">makeAbortError</span>(signal));
+    };
+
+    <span class="k">const</span> timer = <span class="f">setTimeout</span>(() =&gt; {
+      signal?.<span class="f">removeEventListener</span>(<span class="s">'abort'</span>, onAbort); <span class="c">// cleanup!</span>
+      <span class="f">resolve</span>();
+    }, ms);
+
+    signal?.<span class="f">addEventListener</span>(<span class="s">'abort'</span>, onAbort, { once: <span class="n">true</span> });
+  });
+}
+
+<span class="k">function</span> <span class="f">defaultShouldRetry</span>(err) {
+  <span class="k">if</span> (!err || err.name === <span class="s">'AbortError'</span>) <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">if</span> (<span class="k">typeof</span> err.status === <span class="s">'number'</span>) {
+    <span class="k">return</span> err.status === <span class="n">429</span> || err.status &gt;= <span class="n">500</span>; <span class="c">// NEVER 400/401/403/404!</span>
+  }
+  <span class="k">return</span> <span class="n">true</span>; <span class="c">// transient network error</span>
+}
+
+<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">retry</span>(
+  fn,
+  { retries = <span class="n">3</span>, baseDelay = <span class="n">200</span>, maxDelay = <span class="n">5000</span>, signal, shouldRetry = defaultShouldRetry } = {}
+) {
+  <span class="k">for</span> (<span class="k">let</span> attempt = <span class="n">0</span>; attempt &lt;= retries; attempt++) {
+    <span class="k">if</span> (signal?.aborted) <span class="k">throw</span> <span class="f">makeAbortError</span>(signal);
+    <span class="k">try</span> {
+      <span class="k">return</span> <span class="k">await</span> <span class="f">fn</span>(attempt, signal);
+    } <span class="k">catch</span> (err) {
+      <span class="k">const</span> canRetry = attempt &lt; retries &amp;&amp; !signal?.aborted &amp;&amp; <span class="f">shouldRetry</span>(err, attempt);
+      <span class="k">if</span> (!canRetry) <span class="k">throw</span> err;
+
+      <span class="k">const</span> cap = Math.<span class="f">min</span>(maxDelay, baseDelay * <span class="n">2</span> ** attempt);
+      <span class="k">const</span> jittered = Math.<span class="f">random</span>() * cap; <span class="c">// Full Jitter!</span>
+      <span class="k">const</span> waitMs = err.retryAfterMs
+        ? Math.<span class="f">min</span>(maxDelay, Math.<span class="f">max</span>(jittered, err.retryAfterMs))
+        : jittered;
+
+      <span class="k">await</span> <span class="f">sleep</span>(waitMs, signal);
+    }
+  }
+}</code></pre></div>
+    
+    <div class="notes"><p><code>for (let attempt = 0; attempt &lt;= retries; attempt++)</code> executes <b>1 initial attempt + up to <code>retries</code> retries</b> cleanly without recursion.</p><p><code>sleep(ms, signal)</code> rejects immediately if aborted, clears <code>setTimeout</code> on abort, and calls <code>removeEventListener('abort', onAbort)</code> on normal resolve (zero leaks).</p><p><code>defaultShouldRetry</code> refuses <code>AbortError</code> and <code>4xx</code> client errors (except <code>429</code>), retrying only transient network / <code>5xx</code> / <code>429</code> failures.</p><p><b>Full Jitter (<code>Math.random() * cap</code>)</b> prevents thundering-herd spikes, while honoring optional <code>err.retryAfterMs</code> clamped to <code>maxDelay</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Combining user cancel + 5s per-attempt timeout with AbortSignal.any</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> data = <span class="k">await</span> <span class="f">retry</span>(
+  (attempt, sig) =&gt; <span class="f">fetch</span>(<span class="s">'/api/items'</span>, {
+    signal: AbortSignal.<span class="f">any</span>([sig, AbortSignal.<span class="f">timeout</span>(<span class="n">5000</span>)])
+  }).<span class="f">then</span>(r =&gt; { <span class="k">if</span> (!r.ok) <span class="k">throw</span> Object.<span class="f">assign</span>(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'HTTP '</span> + r.status), { status: r.status }); <span class="k">return</span> r.<span class="f">json</span>(); }),
+  { retries: <span class="n">3</span>, signal: userController.signal }
+);</code></pre></div>
+    
+    <div class="notes"><p>One timed-out attempt retries cleanly; if the <em>user</em> cancels <code>userController</code>, <code>retry</code> exits immediately.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/retry-backoff-jitter">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Why add <b>jitter</b> to exponential backoff?</h4><p><b>Task:</b> 10,000 clients all fail at <code>12:00:00</code> and use pure <code>200 * 2^attempt</code> backoff (no randomness). What happens at <code>12:00:00.2</code>, <code>12:00:00.6</code>, and <code>12:00:01.4</code>?</p>
+      <details><summary>Show a hint</summary><p>Synchronized waves.</p></details><details><summary>Show the answer</summary><p>All 10,000 clients retry in <b>synchronized waves</b> (<b>thundering herd</b>), repeatedly crashing the recovering server. Full jitter spreads them smoothly across <code>[0, cap]</code>!</p></details></div><div class="exercise"><h4>Exercise 2: Spot the retry bug on checkout</h4><p><b>Task:</b> A dev wraps <code>fetch('/api/orders', { method: 'POST', body: card })</code> inside <code>retry(..., { retries: 3 })</code>. What disaster can happen on a flaky mobile network?</p>
+      <details><summary>Show a hint</summary><p>Server succeeded, response lost.</p></details><details><summary>Show the answer</summary><p>The <b>customer gets charged 2–4 times.</b> Always require an <b><code>Idempotency-Key</code></b> UUID generated once before retrying any <code>POST</code>!</p></details></div><div class="exercise"><h4>Exercise 3: Find the listener leak inside <code>sleep(ms, signal)</code></h4><p><b>Task:</b> If <code>sleep()</code> resolves when the timer completes, why still call <code>signal.removeEventListener('abort', onAbort)</code>?</p>
+      <details><summary>Show a hint</summary><p>Shared long-lived <code>AbortSignal</code>.</p></details><details><summary>Show the answer</summary><p>Without removing it, a long-lived <code>signal</code> retains the <code>onAbort</code> closure + rejected promise handle in memory until the controller is GC'd.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Retrying every failed HTTP request makes apps more reliable.</p><p><b>Reality:</b> Retrying <code>400</code>/<code>401</code>/<code>403</code>/<code>404</code> wastes resources, delays errors, and hides bugs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Exponential backoff alone prevents thundering-herd retry spikes.</p><p><b>Reality:</b> Clients failing together still retry in synchronized waves — you <b>must</b> add <b>jitter</b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Retrying <code>POST</code> requests is safe if you cap retries at 2.</p><p><b>Reality:</b> Even 1 retry can double-charge a card unless the server deduplicates via <b><code>Idempotency-Key</code></b>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Putting retries in browser + BFF + API (3 each) gives 9 retries.</p><p><b>Reality:</b> It <b>multiplies</b> them: <code>3 × 3 × 3 = 27</code> requests (<b>retry amplification</b>).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> You only need to check <code>signal.aborted</code> <em>after</em> <code>await sleep(delay)</code>.</p><p><b>Reality:</b> That leaves users waiting 5 seconds and holds dangling timers — cancel <b>immediately</b> inside <code>sleep()</code>!</p></div><h3>Mistakes to avoid</h3><ul><li>Retrying <code>4xx</code> validation/auth errors or <code>AbortError</code>.</li><li>Omitting jitter on exponential backoff (thundering herd).</li><li>Not aborting <code>sleep()</code> immediately (or leaking the <code>'abort'</code> listener).</li><li>Retrying <code>POST</code> mutations without an <code>Idempotency-Key</code> header.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I write retry with a simple loop up to retries attempts, checking signal.aborted upfront and passing signal through to fn. When an error occurs, I immediately rethrow if aborted, exhausted, or non-retryable — retrying only network errors, 429 and 5xx, never 400, 401, 403, 404 or AbortError, and requiring an Idempotency-Key before ever retrying POST mutations. Wait delay uses capped exponential backoff with AWS-style full jitter (random between 0 and min(maxDelay, base * 2^attempt)) to prevent thundering-herd waves, respecting Retry-After when present. Crucially, sleep() listens to abort so it cancels the timer immediately and removes the abort listener on normal resolve to prevent leaks.</p><p>One architectural detail worth flagging is retry amplification: if the browser, BFF and internal services each retry 3 times, one brief blip explodes into 27× traffic — so I keep retries tight and concentrated at one deliberate layer.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between exponential backoff and <b>full jitter</b>?</summary><p>Backoff doubles the cap each attempt; full jitter picks a random wait in <code>[0, cap]</code> so synchronized clients spread smoothly over time.</p></details><details><summary>Why never blindly retry <code>POST /api/payments</code>?</summary><p>If the server processed the request but the response dropped on Wi-Fi, retrying double-charges the user unless deduplicated with an <code>Idempotency-Key</code>.</p></details><details><summary>How does <code>Retry-After</code> fit into <code>retry()</code>?</summary><p>On <code>429</code> or <code>503</code>, parse <code>Retry-After</code> (seconds or HTTP date) and wait at least that long, clamped to <code>maxDelay</code>.</p></details><details><summary>How do you clean up <code>sleep(ms, signal)</code> in both outcomes?</summary><p>Clear <code>setTimeout</code> inside <code>onAbort</code>; call <code>signal.removeEventListener('abort', onAbort)</code> inside the timer resolve callback.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why add <b>jitter</b> to exponential backoff?</summary><h4>Answer</h4><p>Prevents synchronized <b>thundering-herd</b> retry spikes from knocking down a recovering server.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Which HTTP status codes should <b>NOT</b> be retried?</summary><h4>Answer</h4><p>Client/auth errors like <b><code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>422</code></b> (and <b><code>AbortError</code></b>).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What formula gives AWS-style <b>Full Jitter</b>?</summary><h4>Answer</h4><p><code>Math.random() * Math.min(maxDelay, baseDelay * 2 ** attempt)</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What header makes retrying a <code>POST</code> request safe against double-charging?</summary><h4>Answer</h4><p><code>Idempotency-Key</code> (UUID generated once before the retry loop).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What header on <code>429</code>/<code>503</code> tells clients how long to pause?</summary><h4>Answer</h4><p><code>Retry-After</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What happens if 3 architectural layers each retry 3×?</summary><h4>Answer</h4><p><b>Retry amplification</b> (<code>3 × 3 × 3 = 27×</code> request surge).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Retry <b>only transient errors</b> (<code>429</code>, <code>5xx</code>, network) — <b>never <code>4xx</code> or <code>AbortError</code></b>.</li><li>Use <b><code>Math.random() * Math.min(maxDelay, base * 2 ** attempt)</code></b> (<b>Full Jitter</b>).</li><li>Write <b>abortable <code>sleep(ms, signal)</code></b> clearing both timer <b>and</b> <code>'abort'</code> listener.</li><li>Require <b><code>Idempotency-Key</code></b> for <code>POST</code>s; watch <b>retry amplification</b> across layers.</li><li>Honor <code>Retry-After</code> headers on <code>429</code> / <code>503</code> (clamped to UI <code>maxDelay</code>).</li><li>Combine user cancel + per-attempt timeout via <code>AbortSignal.any(...)</code>.</li></ul><p><b>The one rule to remember:</b> Back off exponentially, randomize with jitter, cancel immediately, and never double-submit writes.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../js/cancellation-abort-backpressure.html">Cancellation that actually cancels: AbortSignal, async generators, return() and backpressure</a> <span class="tag Hard">Hard</span></li><li><a href="../extras/concurrency-promise-pool.html">A concurrency-limited promise pool (mapLimit)</a> <span class="tag Medium">Medium</span></li><li><a href="../react/fix-fetch-race.html">Fix a fetch race: the order details show the wrong order</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/async-javascript-and-promises">Async JavaScript and promises</a><a class="tag" href="../../index.html#/concepts/utility-functions-and-algorithms">Utility functions and algorithms</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/retry-backoff-jitter">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../extras/lru-cache.html"><small>Previous</small>LRU cache: a Map-based and a linked-list version</a><a class="next" href="../extras/concurrency-promise-pool.html"><small>Next</small>A concurrency-limited promise pool (mapLimit)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

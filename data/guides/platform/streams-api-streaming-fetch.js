@@ -5,8 +5,9 @@ registerGuide("streams-api-streaming-fetch", {
   level: "Hard",
   title: "Streams API and streaming fetch: processing data as it arrives",
   concepts: ["platform", "async", "performance", "networking"],
-  goal: "You will be able to **process giant or live HTTP responses incrementally** with the **Web Streams API** (`ReadableStream`, `WritableStream`, `TransformStream`, `pipeThrough`, `pipeTo`) — mastering **backpressure, `tee()`, `TextDecoderStream`, cancel/cleanup, and low-memory streaming fetch**.",
-  expects: "Deep modern platform API question. Interviewers check **why `res.json()` / `res.text()` OOMs on 500 MB downloads**, **piping `res.body.pipeThrough(new TextDecoderStream())`**, **backpressure (slow consumer pausing fast producer)**, **`tee()` cloning a stream into 2 readers**, and **clean cancellation (`AbortController` + `reader.cancel()`)**.",
+  goal: "You will be able to process large or live HTTP responses incrementally with the Web Streams API (`ReadableStream`, `WritableStream`, `TransformStream`, `pipeThrough`, `pipeTo`) — handling backpressure, `tee()`, `TextDecoderStream`, and clean cancellation. The running example is a 250 MB log export at `logs.example/export.ndjson`.",
+  verified: "2026-12-20",
+  expects: "This is a platform-internals filter. A weak answer calls `await res.text()` or forgets `flush()` in a line splitter and silently drops the final record. A strong candidate keeps RAM flat (`O(chunk)`) with `pipeThrough(new TextDecoderStream())`, explains backpressure, flags `tee()`'s slow-branch memory trap, and cancels pipelines cleanly with `{ signal }`.",
   ask: [
     "Why use **Web Streams (`ReadableStream` / `TransformStream`)** instead of **`await res.text()`** or **`await res.json()`**?",
     "What is **backpressure**, and how does **`pipeThrough()`** handle it automatically?",
@@ -24,7 +25,9 @@ registerGuide("streams-api-streaming-fetch", {
     ["Chunked memory (`O(chunk)`) vs `O(total)`", "`res.text()` on a 500 MB CSV puts **500+ MB in RAM**; streaming reads **~64 KB at a time**."],
     ["NDJSON (Newline-Delimited JSON)", "One complete JSON object per line (`{...}\\n{...}\\n`) — ideal format for **streaming huge exports/logs**."],
     ["`pipeTo(dest, { signal })`", "Connects **`AbortSignal`** directly so clicking Cancel tears down the whole pipeline and closes the HTTP socket."],
-    ["`reader.releaseLock()`", "Releases the lock in `finally` if reading manually via `getReader()` so resources clean up properly."]
+    ["`reader.releaseLock()`", "Releases the lock in `finally` if reading manually via `getReader()` so resources clean up properly."],
+    ["TTFT (Time to First Token)", "How long a user waits before the first streamed token or record appears on screen."],
+    ["OOM (Out of Memory)", "When a browser tab allocates more RAM than the device allows and gets killed by the OS or browser."]
   ],
   like: [
     "Using a garden hose vs filling an entire swimming pool inside your living room",
@@ -47,7 +50,7 @@ registerGuide("streams-api-streaming-fetch", {
   explain: [
     "Calling `await res.text()` or `await res.json()` forces the browser to hold the **entire response in RAM** before your code sees byte #1 — terrible for **TTFT** on AI streams and instant **tab-crash OOM** on 500 MB CSV/log exports. The **Web Streams API** processes data **incrementally (`O(chunk)` memory)** so row #1 processes the instant the first network packet lands.",
     "The clean modern pipeline chains **`res.body.pipeThrough(new TextDecoderStream()).pipeThrough(splitLines())`** — handling **split multi-byte UTF-8**, **chunk-splitting across lines**, AND **automatic backpressure**. Backpressure is the silent hero: if your downstream consumer (say writing to disk or a Worker) falls behind a fast network, `pipeThrough` / `pipeTo` automatically slows pulling from upstream instead of buffering gigabytes in RAM.",
-    "**Three key details interviewers test:** **(1) Streams are single-consumer (`locked`)** — to read a response *twice* (e.g. render + cache in IndexedDB), call **`const [a, b] = stream.tee()`** (noting if one branch pauses forever, the other forces buffering). **(2) Cancellation** via **`pipeTo(dest, { signal })`** or **`reader.cancel()`** closes the underlying fetch connection immediately. **(3) `for await`** works cleanly on ReadableStreams in modern browsers & Node — watch out for **not forgetting `releaseLock()`** when using `getReader()`!"
+    "**Three key details interviewers test:** **(1) Streams are single-consumer (`locked`)** — to read a response *twice* (e.g. render + cache in IndexedDB), call **`const [a, b] = stream.tee()`** (noting if one branch pauses forever, the other forces buffering). **(2) Cancellation** via **`pipeTo(dest, { signal })`** or **`reader.cancel()`** closes the underlying fetch connection immediately. **(3) `for await`** works cleanly on ReadableStreams in modern browsers & Node — watch out for **not forgetting `releaseLock()`** when using `getReader()`."
   ],
   steps: [
     [
@@ -104,19 +107,19 @@ registerGuide("streams-api-streaming-fetch", {
       lang: "js",
       code: "function lineSplitter() {\n  let buf = '';\n  return new TransformStream({\n    transform(chunk, ctrl) {\n      buf += chunk;\n      const lines = buf.split('\\n');\n      buf = lines.pop() ?? '';\n      for (const l of lines) if (l) ctrl.enqueue(l);\n    },\n    flush(ctrl) { if (buf) ctrl.enqueue(buf); },\n  });\n}\nconst rs = new ReadableStream({\n  start(c) { c.enqueue('{\"a\":1}\\n{\"a\":'); c.enqueue('2}'); c.close(); }\n}).pipeThrough(lineSplitter());\n(async () => {\n  const out = [];\n  for await (const line of rs) out.push(JSON.parse(line).a);\n  console.log('parsed:', out.join(','));\n})();",
       out: "parsed: 1,2",
-      see: "Split JSON across chunks parsed cleanly **AND** `flush()` caught the final line lacking a trailing `\\n`!",
+      see: "Split JSON across chunks parsed cleanly **AND** `flush()` caught the final line lacking a trailing `\\n`.",
       trade: "For raw byte streams from `fetch()`, insert **`.pipeThrough(new TextDecoderStream())`** right before `lineSplitter()`!"
     }
   },
   staff: [
-    "**Don't forget `flush()` in `TransformStream`!** The #1 line-splitter bug is silently losing the **last line** of a file that doesn't end with `\\n`!",
-    "**Don't forget `tee()`'s hidden RAM bomb:** calling `const [ui, cache] = stream.tee()` and stalling `cache` forces the browser to **buffer 100% of the stream in RAM** waiting for `cache` to catch up.",
-    "**Progress bar gotcha (`Content-Length` + gzip):** `res.headers.get('Content-Length')` is the **compressed wire size**, while `chunk.byteLength` from `res.body` is **decompressed bytes** — progress bars jump past **`100%` (e.g. `240%`)** unless accounted for.",
-    "**Batch tiny chunks:** enqueuing 1 byte at a time creates huge microtask overhead — process line/record batches (or e.g. 16 KB chunks) for peak throughput."
+    "**Failure mode: forgetting `flush()` in `TransformStream`.** On `logs.example/export.ndjson`, the final line often lacks a trailing `\\n`; without `flush()`, that last record stays stuck in the buffer and vanishes silently.",
+    "**Trade-off: `tee()` convenience vs unbounded RAM.** Calling `const [ui, cache] = stream.tee()` lets two consumers read one response, but if `cache` stalls, the browser must buffer every unread chunk in memory waiting for it.",
+    "**Under the hood: gzip `Content-Length` progress bug.** `res.headers.get('Content-Length')` reports compressed wire bytes while `res.body` yields decompressed bytes, so naive progress bars overshoot past `100%`.",
+    "**Overhead trade-off:** enqueuing 1 byte at a time generates excessive microtask overhead; batch lines or 16 KB chunks for throughput."
   ],
   deeper: {
     titles: [
-      "`ReadableStream` → `TransformStream` (`flush()`!) → `WritableStream`",
+      "`ReadableStream` → `TransformStream` (`flush()`) → `WritableStream`",
       "How **backpressure** prevents OOM with slow consumers",
       "**`tee()`** single-consumer splitting & the slow-branch RAM trap",
       "Gzip **`Content-Length` vs decompressed `byteLength`** progress bug"
@@ -129,7 +132,7 @@ registerGuide("streams-api-streaming-fetch", {
     points: [
       ["Never `res.text()` giant files", "Pipe **`res.body` → `TextDecoderStream` → `TransformStream`** (`O(chunk)` RAM)."],
       ["Don't lose the tail", "Always implement **`flush(ctrl)`** for the final line without `\\n`."],
-      ["Respect locks & abort", "**`tee()`** for 2 reads; pass **`{ signal }`** to `fetch` & `pipeTo`!"]
+      ["Respect locks & abort", "**`tee()`** for 2 reads; pass **`{ signal }`** to `fetch` & `pipeTo`."]
     ]
   },
   senior: {
@@ -159,9 +162,9 @@ registerGuide("streams-api-streaming-fetch", {
     code: {
       lang: "js",
       src: "await res.body\n  .pipeThrough(new TextDecoderStream())\n  .pipeThrough(lineSplitter())\n  .pipeTo(writable, { signal: controller.signal });",
-      see: "End-to-end **UTF-8 safety, backpressure, cancellation, and flat `O(chunk)` memory**!"
+      see: "End-to-end **UTF-8 safety, backpressure, cancellation, and flat `O(chunk)` memory**."
     },
-    add: "Senior engineers contrast **`O(chunk)` streams vs `res.json()` OOM**, chain **`TextDecoderStream` + `TransformStream` (remembering `flush()`!)**, explain **backpressure**, flag **`tee()`'s slow-branch RAM trap**, note **gzip `Content-Length` progress bugs**, and cancel pipelines cleanly with **`pipeTo(..., { signal })`**."
+    add: "Senior engineers contrast **`O(chunk)` streams vs `res.json()` OOM**, chain **`TextDecoderStream` + `TransformStream` (remembering `flush()`)**, explain **backpressure**, flag **`tee()`'s slow-branch RAM trap**, note **gzip `Content-Length` progress bugs**, and cancel pipelines cleanly with **`pipeTo(..., { signal })`**."
   },
   sources: [
     ["MDN: Streams API Overview", "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API"],
@@ -218,13 +221,14 @@ const s = new ReadableStream({ start(c) { c.enqueue('{"n":1}\\n{"n":2}'); c.clos
     ]
   },
   demo: {
+    read: "Before switching between `res.text()` and Web Streams, predict how much RAM a 250 MB `logs.example/export.ndjson` download allocates.",
     controls: [
       { id: "sizeMb", label: "Download size (MB)", min: 1, max: 500, value: 250 },
       { id: "stream", label: "Method (0=await res.text(), 1=Web Streams pipeThrough)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.stream) return `<b class='is-bad'>RAM SPIKE (~${v.sizeMb * 2} MB)!</b> <code>res.text()</code> buffers the entire file before parsing row 1 — mobile tabs crash OOM!`;
-      return `<b class='is-good'>FLAT MEMORY (~0.1 MB buffer)!</b> <code>pipeThrough(TextDecoderStream)</code> processes row 1 immediately w/ automatic <b>backpressure</b>!`;
+      if (!v.stream) return `<b class='is-bad'>RAM spike (~${v.sizeMb * 2} MB).</b> <code>res.text()</code> buffers the entire file before parsing row 1 — mobile tabs can hit OOM.`;
+      return `<b class='is-good'>Flat memory (~0.1 MB buffer).</b> <code>pipeThrough(TextDecoderStream)</code> processes row 1 immediately with automatic <b>backpressure</b>.`;
     }
   },
   exercises: [
@@ -238,7 +242,7 @@ const s = new ReadableStream({ start(c) { c.enqueue('{"n":1}\\n{"n":2}'); c.clos
       "A dev calls `const [ui, log] = res.body.tee()`, reads `ui` completely, and forgets to read `log`. What happens on a 200 MB download?",
       "Can `tee()` throw away chunks `log` hasn't read yet?",
       "Hidden RAM blowup.",
-      "**`tee()` buffers all 200 MB in memory** waiting for `log`! Always consume or cancel both branches concurrently."
+      "**`tee()` buffers all 200 MB in memory** waiting for `log`. Always consume or cancel both branches concurrently."
     ],
     [
       "Why did your `fetch()` download progress bar shoot up to **`260%`**?",
@@ -251,7 +255,7 @@ const s = new ReadableStream({ start(c) { c.enqueue('{"n":1}\\n{"n":2}'); c.clos
     ["`await res.json()` is always fine for large exports.", "False — loads the **entire payload into RAM** (plus huge GC pause); use **NDJSON + Streams**."],
     ["You can pass one `res.body` stream to two functions simultaneously.", "False — streams are **single-consumer (`locked`)**. Call **`stream.tee()`** first."],
     ["`for await` works on `Uint8Array` chunks directly as clean UTF-8 strings.", "False — split emojis corrupt unless piped through **`TextDecoderStream`**."],
-    ["Writing a `TransformStream` only needs `transform()`.", "False — always implement **`flush()`** or lose the last line lacking `\\n`!"],
+    ["Writing a `TransformStream` only needs `transform()`.", "False — always implement **`flush()`** or lose the last line lacking `\\n`."],
     ["Cancelling a `reader` only stops JS — the server keeps sending forever.", "False — **`reader.cancel()` / `pipeTo({ signal })`** propagates cancellation straight to the socket."]
   ],
   mistakes: [
@@ -260,7 +264,7 @@ const s = new ReadableStream({ start(c) { c.enqueue('{"n":1}\\n{"n":2}'); c.clos
     "Leaving one branch of `stream.tee()` unconsumed (memory leak).",
     "Assuming `Content-Length` equals decompressed byte count on gzipped responses."
   ],
-  say: "The Web Streams API lets us process large or live fetch responses incrementally with flat O(chunk) memory instead of loading 500 megabytes into RAM with res.text or res.json. I build composable pipelines using res.body.pipeThrough(new TextDecoderStream()) — so split multi-byte UTF-8 never garbles — into a TransformStream line splitter for formats like NDJSON, always implementing flush() so a final line without a trailing newline isn't silently dropped. A key benefit of pipeThrough and pipeTo is automatic backpressure: when a slow consumer falls behind, upstream pulling pauses instead of blowing up memory. Streams are single-consumer and lock once read, so if two consumers need the data I call stream.tee() while consuming both branches so neither buffers the entire file. Finally, I pass AbortSignal into both fetch and pipeTo so cancelling closes the underlying HTTP socket cleanly, and watch out for gzipped Content-Length making progress bars overshoot 100 percent.",
+  say: "On `logs.example/export.ndjson`, Web Streams keep memory flat at `O(chunk)` instead of buffering 250 MB in RAM with `res.text()`. I pipe `res.body` through `TextDecoderStream` so split UTF-8 never garbles, then into a `TransformStream` line splitter with `flush()` so the last line without a newline is never dropped. `pipeThrough` and `pipeTo` propagate backpressure automatically, slowing upstream reads when a slow sink falls behind. Because streams lock to one consumer, I use `tee()` only when reading both branches, and pass `AbortSignal` into both `fetch()` and `pipeTo()` so cancellation closes the socket cleanly.",
   follow: [
     "When reading manually with getReader() instead of pipeTo(), I always call reader.releaseLock() inside a finally block so errors or early loop breaks leave things clean.",
     ["What does **backpressure** solve in one sentence?", "Prevents a **fast producer** from flooding memory when a **slow consumer** can't keep up by automatically pausing pulls."],
@@ -269,17 +273,17 @@ const s = new ReadableStream({ start(c) { c.enqueue('{"n":1}\\n{"n":2}'); c.clos
     ["Why does `stream.tee()` carry a **memory risk**?", "If one of the two branches pauses or is forgotten, the browser must **buffer every unread chunk in RAM**."]
   ],
   check: [
-    ["Which built-in `TransformStream` safely turns `fetch()` bytes into UTF-8 strings?", "**`new TextDecoderStream()`**."],
-    ["How do you split **one `ReadableStream`** so **two consumers** can read it?", "**`stream.tee()`** (consume both branches so RAM doesn't balloon)."]
+    ["Why does `await res.json()` fail on a 250 MB `logs.example/export.ndjson` download on mobile phones?", "It loads the full payload into RAM before parsing byte one, causing large GC pauses or tab OOM crashes."],
+    ["What breaks if a `TransformStream` line splitter skips `flush(controller)`?", "If the file lacks a trailing `\\n`, the final record remains stuck in the internal buffer and disappears silently."]
   ],
   quiz: [
-    ["What stops a **fast network stream** from overflowing a **slow disk/DB consumer's RAM**?", "**Backpressure** (handled automatically by **`pipeThrough` / `pipeTo`**)."],
-    ["Which `TransformStream` hook prevents **losing the very last line** (no trailing `\\n`)?", "**`flush(controller)`**."],
-    ["Why can a streaming progress bar show **`240%`** when comparing bytes to `Content-Length`?", "`Content-Length` is **compressed (gzip) size**, while `res.body` chunks are **decompressed bytes**."],
-    ["What format lets you parse huge JSON exports **one line at a time**?", "**NDJSON** (Newline-Delimited JSON)."]
+    ["What goes wrong if you call `stream.tee()` on `logs.example/export.ndjson` and only consume one branch?", "The browser must buffer every unread chunk in memory waiting for the stalled branch, defeating flat-memory streaming."],
+    ["Why can a download progress bar hit `240%` when dividing received chunk bytes by `Content-Length`?", "Gzip `Content-Length` reports compressed wire size, while `res.body` yields larger decompressed bytes."],
+    ["How would you prevent garbled emoji characters when decoding a streamed UTF-8 response?", "Pipe `res.body` through `new TextDecoderStream()`, which buffers incomplete multi-byte sequences across chunk boundaries."],
+    ["When should you choose NDJSON over one giant JSON array for streamed exports?", "Whenever you need incremental parsing — NDJSON emits one self-contained object per line instead of waiting for a closing `]`."]
   ],
   keys: [
-    "**`O(chunk)` RAM:** `res.body` → **`TextDecoderStream`** → **`TransformStream`** (`flush()`!) → **`pipeTo`**.",
+    "**`O(chunk)` RAM:** `res.body` → **`TextDecoderStream`** → **`TransformStream`** (`flush()`) → **`pipeTo`**.",
     "**Backpressure** automatically pauses fast producers when slow consumers lag.",
     "**Locks & splits:** `releaseLock()` in `finally`; **`tee()`** for 2 consumers (read both).",
     "**Clean abort:** pass `{ signal }` to `fetch()` & `pipeTo()`; prefer **NDJSON** for giant JSON exports."

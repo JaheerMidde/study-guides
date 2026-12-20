@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Tags / Chips Input (invite by email) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/tags-chips-input">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">tags-chips-input</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">tags-chips-input</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/forms">forms</a><a class="tag chip concept-chip" href="../../index.html#/tag/validation">validation</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Tags / Chips Input (invite by email)</h1>
+  <p class="lede">You will be able to build an 'invite people' field where typed email addresses turn into removable chips on Enter, comma or paste, invalid and duplicate emails are flagged, Backspace removes the last chip, each chip has an accessible remove button, and the values submit with a form.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build an input where emails become chips.</li><li>What separators do you support, and what happens when someone pastes a list?</li><li>How do you show invalid emails and stop duplicates?</li><li>How do keyboard and screen reader users remove a chip?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers check parsing (separators and pasted lists), validation and de-duplication, keyboard behaviour (Enter, comma, Backspace), accessible chips and announcements, limits, and how the values are submitted.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Chip (tag)</dt><dd>A small pill showing one value, usually with a remove (×) button.</dd></div><div><dt>Draft</dt><dd>The text currently being typed, not yet turned into a chip.</dd></div><div><dt>Separators</dt><dd>Keys or characters that finish a chip: Enter, comma, semicolon, space or newline.</dd></div><div><dt>Tokenise</dt><dd>Split pasted or typed text into individual values.</dd></div><div><dt>Normalise</dt><dd>Trim and lowercase emails so 'Ana@Example.com ' equals 'ana@example.com'.</dd></div><div><dt>Validation</dt><dd>Checking each value looks like an email; mark invalid chips rather than silently dropping them.</dd></div><div><dt>De-duplication</dt><dd>Ignoring values already added.</dd></div><div><dt>Backspace to remove</dt><dd>Backspace in an empty input removes (or first highlights) the last chip.</dd></div><div><dt>Remove button label</dt><dd>An accessible name like 'Remove ana@example.com'.</dd></div><div><dt>Live region</dt><dd>Announces 'ana@example.com added' or 'removed' politely.</dd></div><div><dt>Hidden inputs</dt><dd>One <code>&lt;input type=&quot;hidden&quot; name=&quot;emails&quot;&gt;</code> per chip, or a joined value, so the form submits them.</dd></div><div><dt>Limit</dt><dd>A maximum number of chips, such as 20 invites.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Writing names on sticky notes for a seating plan</h4><p>You write a name, press it onto the board as a sticky note (chip), and move on to the next. If you write one with a typo, it is marked in red so you can fix it. If someone hands you a printed list, you split it into separate notes at once (paste). Each note has a little tear-off corner to remove it.</p>
+    <ul><li><b>Draft</b> The note you are writing.</li><li><b>Separator</b> Pressing the note onto the board.</li><li><b>Paste tokenising</b> Cutting a printed list into separate notes.</li><li><b>Remove button</b> The tear-off corner.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> State: chips array and draft text<small>chips + draft</small></div><div><b>2</b> Commit on Enter, comma, Tab or blur; split pasted text<small>separators and paste</small></div><div><b>3</b> Normalise, validate, de-duplicate, enforce a limit<small>normalise and validate</small></div><div><b>4</b> Render chips with labelled remove buttons; Backspace removes last<small>accessible remove</small></div><div><b>5</b> Announce changes; submit via hidden inputs<small>submit values</small></div></div>
+    <figcaption>Keep chips in an array and the typed text in a draft. Commit the draft on Enter, comma or blur, split pasted text on separators, normalise and validate each email, skip duplicates, show invalid chips clearly, let Backspace remove the last chip, label each remove button, announce changes and submit with hidden inputs.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A chips input has two pieces of state: the list of chips (each with a value and a valid flag) and the draft text in the input. When the user presses Enter or types a comma, you commit the draft: trim it, lowercase it for emails, check it is not empty or a duplicate, validate it, and add it as a chip. Prevent the default for Enter so the surrounding form is not submitted, and commit on blur too so nothing typed is lost.</p><p>Paste is where many implementations fail. People paste lists like 'ana@x.com, bo@y.com; cy@z.com' or one email per line. Handle onPaste: split the text on commas, semicolons, spaces and newlines, process each token the same way, and add them all. Invalid emails should not disappear silently; add them as invalid chips styled in red with an error message, so the user can fix them. Keep a limit (for example 20) and tell users when they reach it.</p><p>For keyboard users, Backspace in an empty input removes the last chip (some designs highlight it first, then remove on a second press). Each chip's remove button needs a name like 'Remove ana@example.com' and should be a real button. After removing, move focus back to the input. Announce additions and removals with a polite live region, and connect error messages with aria-describedby. Finally, the form needs the values: render a hidden input per valid chip with the same name, or a single hidden input with a comma-separated value, and validate again on the server before sending invites.</p><h3>Step 1: State</h3>
+      <p><b>What:</b> <code>const [chips, setChips] = useState([]); const [draft, setDraft] = useState('');</code> each chip <code>{ value, valid }</code>. <b>Why:</b> Draft and chips are separate so typing does not disturb existing chips.</p>
+      
+  
+  
+  
+  <h3>Step 2: Commit function</h3>
+      <p><b>What:</b> <code>addMany(texts)</code> builds a new array from the current chips: for each text, trim and lowercase it, skip empties, duplicates (tracked in a Set) and anything over the limit, then push <code>{ value, valid: EMAIL.test(value) }</code> and save it with setChips. <b>Why:</b> One function handles typing, blur and paste.</p>
+      
+  
+  
+  
+  <h3>Step 3: Keyboard</h3>
+      <p><b>What:</b> onKeyDown: Enter or ',' → preventDefault, addMany([draft]), clear draft. Backspace with empty draft → remove last chip. <b>Why:</b> Tab can also commit if the draft is not empty.</p>
+      
+  
+  
+  
+  <h4>Input handling</h4><div class="scroll" tabindex="0" role="region" aria-label="Input handling"><table>
+  <thead><tr><th scope="col">Input</th><th scope="col">Result</th></tr></thead>
+  <tbody><tr><th scope="row">Type 'ana@x.com' + Enter</th><td>Chip added, draft cleared</td></tr><tr><th scope="row">Type 'Ana@X.com' when already added</th><td>Ignored (duplicate after normalising)</td></tr><tr><th scope="row">Paste 'a@x.com, b@y.com; bad'</th><td>Two valid chips, one invalid chip</td></tr><tr><th scope="row">Backspace in empty input</th><td>Last chip removed</td></tr><tr><th scope="row">Blur with text in draft</th><td>Draft committed</td></tr></tbody></table></div>
+  <p>Prevent default on Enter so the form does not submit early.</p><h3>Step 4: Paste</h3>
+      <p><b>What:</b> onPaste: <code>e.preventDefault(); addMany(e.clipboardData.getData('text').split(/[\s,;]+/));</code> <b>Why:</b> Whole lists become chips in one go.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Tokenise, normalise, validate and de-duplicate in one pure function:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> EMAIL = <span class="s">/^[^\s@]+@[^\s@]+\.[^\s@]+$/</span>;
+<span class="k">function</span> <span class="f">addMany</span>(prev, texts, max = <span class="n">20</span>) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(prev.<span class="f">map</span>((c) =&gt; c.value));
+  <span class="k">const</span> next = [...prev];
+  <span class="k">for</span> (<span class="k">const</span> t <span class="k">of</span> texts) {
+    <span class="k">const</span> v = t.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
+    <span class="k">if</span> (!v || seen.<span class="f">has</span>(v) || next.length &gt;= max) <span class="k">continue</span>;
+    seen.<span class="f">add</span>(v);
+    next.<span class="f">push</span>({ value: v, valid: EMAIL.<span class="f">test</span>(v) });
+  }
+  <span class="k">return</span> next;
+}
+<span class="k">const</span> chips = <span class="f">addMany</span>([{ value: <span class="s">'ana@x.com'</span>, valid: <span class="n">true</span> }], <span class="s">'Ana@X.com, bo@y.com; nope\ncy@z.io'</span>.<span class="f">split</span>(<span class="s">/[\s,;]+/</span>));
+console.<span class="f">log</span>(chips.<span class="f">map</span>((c) =&gt; (c.valid ? <span class="s">''</span> : <span class="s">'!'</span>) + c.value).<span class="f">join</span>(<span class="s">' | '</span>));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">ana@x.com | bo@y.com | !nope | cy@z.io</pre><p>The duplicate is skipped after lowercasing, and the invalid value is kept but flagged.</p></div>
+  <h3>Step 5: Render chips accessibly</h3>
+      <p><b>What:</b> A list of chips; invalid ones with an error style and visually hidden 'invalid' text; each has <code>&lt;button type=&quot;button&quot; aria-label={'Remove ' + value}&gt;×&lt;/button&gt;</code> that removes it and refocuses the input. <b>Why:</b> Use a live region to announce 'Added 3 people' or 'Removed ana@example.com'.</p>
+      
+  
+  
+  
+  <h3>Step 6: Submit</h3>
+      <p><b>What:</b> Render <code>&lt;input type=&quot;hidden&quot; name=&quot;emails&quot; value={c.value} /&gt;</code> for valid chips, disable submit while there are invalid chips, and validate again on the server. <b>Why:</b> The server also checks limits and permissions to invite.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A fast way to add many recipients by typing or pasting, with clear validation, easy removal and correct form submission.</p><p><b>What it does not:</b> A regex cannot prove an email exists; the server confirms by sending an invite or verification.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Suggestions with the combobox pattern</h3><p>Once you're comfortable with the component, add suggestions from contacts or teammates using the combobox pattern, so users can pick instead of type.</p><h3>Editable chips</h3><p>Make chips editable (double-click or Enter on a focused chip) for fixing typos without deleting and retyping.</p><h3>Server-side limits and partial failures</h3><p>Rate-limit and authorise invites on the server, and handle partial failures (some invites sent, some failed) clearly.</p><h3>Pasting from real sources</h3><p>Test pasting from spreadsheets and email clients, which use different separators and quoted names like 'Ana &lt;ana@x.com&gt;'.</p><h3>Paste test</h3><ul><li><b>Paste.</b> 'a@x.com, b@y.com; bad' → 2 valid, 1 invalid.</li><li><b>Duplicate.</b> 'A@X.com' ignored.</li><li><b>Remove.</b> Backspace and × buttons work; focus returns to input.</li></ul>
+  <h4>Chips input problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Chips input problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Enter submits the form</th><td>Default not prevented</td><td>preventDefault on Enter</td></tr><tr><th scope="row">Pasted list becomes one chip</th><td>No tokenising</td><td>Split on commas, semicolons, spaces, newlines</td></tr><tr><th scope="row">Same person invited twice</th><td>No normalising before de-dup</td><td>trim + lowercase, Set of values</td></tr><tr><th scope="row">Typos silently dropped</th><td>Invalid values discarded</td><td>Show invalid chips with errors</td></tr><tr><th scope="row">Screen reader hears '×' only</th><td>Unlabelled remove buttons</td><td>aria-label 'Remove &lt;email&gt;'</td></tr></tbody></table></div>
+  <p>One addMany function handles typing, blur and paste consistently.</p>
+  
+  <h3>Submitting</h3><ul><li><b>Hidden inputs.</b> One per valid chip, same name.</li><li><b>Server.</b> Validate, de-duplicate, limit and authorise again.</li></ul>
+  <h3>What to measure</h3><ul><li>Invite completion rate; invalid email rate.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> text = <span class="s">'a@x.com,b@y.com;c@z.com\nd@w.com'</span>;
+console.<span class="f">log</span>(text.<span class="f">split</span>(<span class="s">/[\s,;]+/</span>).length, <span class="s">'tokens'</span>);</code></pre></div><p><b>You should see:</b> <code>4 tokens</code>. One regex handles commas, semicolons and newlines.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates chips and draft, commits on Enter, comma and blur, tokenises pastes, normalises, validates and de-duplicates with a limit, keeps invalid chips visible, supports Backspace and labelled remove buttons, announces changes and submits with hidden inputs plus server validation.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/paste_event" target="_blank" rel="noopener noreferrer">MDN: Element paste event</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/email" target="_blank" rel="noopener noreferrer">MDN: &lt;input type=&quot;email&quot;&gt; validation</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/" target="_blank" rel="noopener noreferrer">W3C WAI: Grid and list patterns (removable items)</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The core processing as a pure function:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Invite-by-email chips input with paste, validation and accessible removal</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useId, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> EMAIL = <span class="s">/^[^\s@]+@[^\s@]+\.[^\s@]+$/</span>;
+<span class="k">const</span> MAX = <span class="n">20</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">InviteInput</span>({ name = <span class="s">'emails'</span> }) {
+  <span class="k">const</span> [chips, setChips] = <span class="f">useState</span>([]);
+  <span class="k">const</span> [draft, setDraft] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> [announcement, setAnnouncement] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> inputRef = <span class="f">useRef</span>(<span class="n">null</span>);
+  <span class="k">const</span> id = <span class="f">useId</span>();
+
+  <span class="k">function</span> <span class="f">addMany</span>(texts) {
+    <span class="c">// Compute from current chips (keeps the updater pure; no side effects inside it)</span>
+    <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(chips.<span class="f">map</span>((c) =&gt; c.value));
+    <span class="k">const</span> next = [...chips];
+    <span class="k">for</span> (<span class="k">const</span> t <span class="k">of</span> texts) {
+      <span class="k">const</span> v = t.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
+      <span class="k">if</span> (!v || seen.<span class="f">has</span>(v) || next.length &gt;= MAX) <span class="k">continue</span>;
+      seen.<span class="f">add</span>(v);
+      next.<span class="f">push</span>({ value: v, valid: EMAIL.<span class="f">test</span>(v) });
+    }
+    <span class="f">setChips</span>(next);
+    <span class="f">setAnnouncement</span>(<span class="s">`${next.length - chips.length} added`</span>);
+  }
+
+  <span class="k">function</span> <span class="f">remove</span>(value) {
+    <span class="f">setChips</span>((prev) =&gt; prev.<span class="f">filter</span>((c) =&gt; c.value !== value));
+    <span class="f">setAnnouncement</span>(<span class="s">`${value} removed`</span>);
+    inputRef.current?.<span class="f">focus</span>();
+  }
+
+  <span class="k">function</span> <span class="f">onKeyDown</span>(e) {
+    <span class="k">if</span> ((e.key === <span class="s">'Enter'</span> || e.key === <span class="s">','</span>) &amp;&amp; draft.<span class="f">trim</span>()) {
+      e.<span class="f">preventDefault</span>();
+      <span class="f">addMany</span>([draft]);
+      <span class="f">setDraft</span>(<span class="s">''</span>);
+    } <span class="k">else</span> <span class="k">if</span> (e.key === <span class="s">'Backspace'</span> &amp;&amp; !draft &amp;&amp; chips.length) {
+      <span class="f">remove</span>(chips[chips.length - <span class="n">1</span>].value);
+    }
+  }
+
+  <span class="k">const</span> invalid = chips.<span class="f">filter</span>((c) =&gt; !c.valid);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span>&gt;
+      <span class="t">&lt;label</span> <span class="a">htmlFor</span>={id}&gt;Invite people by email&lt;/label&gt;
+      <span class="t">&lt;ul</span> <span class="a">className</span>=<span class="s">&quot;chips&quot;</span>&gt;
+        {chips.<span class="f">map</span>((c) =&gt; (
+          <span class="t">&lt;li</span> <span class="a">key</span>={c.value} <span class="a">className</span>={c.valid ? <span class="s">'chip'</span> : <span class="s">'chip invalid'</span>}&gt;
+            {c.value}{!c.valid &amp;&amp; <span class="t">&lt;span</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span>&gt; (invalid)&lt;/span&gt;}
+            <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">aria-label</span>={<span class="s">`Remove ${c.value}`</span>} <span class="a">onClick</span>={() =&gt; <span class="f">remove</span>(c.value)}&gt;×<span class="t">&lt;/button</span>&gt;
+          <span class="t">&lt;/li</span>&gt;
+        ))}
+      <span class="t">&lt;/ul</span>&gt;
+      <span class="t">&lt;input</span>
+        <span class="a">ref</span>={inputRef}
+        <span class="a">id</span>={id}
+        <span class="a">type</span>=<span class="s">&quot;text&quot;</span>
+        <span class="a">inputMode</span>=<span class="s">&quot;email&quot;</span>
+        <span class="a">value</span>={draft}
+        <span class="a">onChange</span>={(e) =&gt; <span class="f">setDraft</span>(e.target.value.<span class="f">replace</span>(<span class="s">','</span>, <span class="s">''</span>))}
+        <span class="a">onKeyDown</span>={onKeyDown}
+        <span class="a">onPaste</span>={(e) =&gt; { e.<span class="f">preventDefault</span>(); <span class="f">addMany</span>(e.clipboardData.<span class="f">getData</span>(<span class="s">'text'</span>).<span class="f">split</span>(<span class="s">/[\s,;]+/</span>)); }}
+        <span class="a">onBlur</span>={() =&gt; { <span class="k">if</span> (draft.<span class="f">trim</span>()) { <span class="f">addMany</span>([draft]); <span class="f">setDraft</span>(<span class="s">''</span>); } }}
+        <span class="a">aria-describedby</span>={invalid.length ? id + <span class="s">'-error'</span> : <span class="n">undefined</span>}
+        <span class="a">disabled</span>={chips.length &gt;= MAX}
+      /&gt;
+      {invalid.length &gt; <span class="n">0</span> &amp;&amp; <span class="t">&lt;p</span> <span class="a">id</span>={id + <span class="s">'-error'</span>} <span class="a">role</span>=<span class="s">&quot;alert&quot;</span>&gt;{invalid.length} <span class="f">email</span>(s) look invalid. Fix or remove them.&lt;/p&gt;}
+      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;visually-hidden&quot;</span> <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;{announcement}<span class="t">&lt;/p</span>&gt;
+      {chips.<span class="f">filter</span>((c) =&gt; c.valid).<span class="f">map</span>((c) =&gt; <span class="t">&lt;input</span> <span class="a">key</span>={c.value} <span class="a">type</span>=<span class="s">&quot;hidden&quot;</span> <span class="a">name</span>={name} <span class="a">value</span>={c.value} /&gt;)}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}</code></pre></div>
+    
+    <div class="notes"><p>Chips and the draft are separate state; <code>addMany</code> normalises, de-duplicates, validates and limits for typing, blur and paste alike.</p><p>Enter or comma commits the draft without submitting the form; Backspace in an empty input removes the last chip.</p><p>Paste splits text on spaces, commas, semicolons and newlines.</p><p>Invalid chips stay visible with an error style, hidden 'invalid' text and an alert message linked by aria-describedby.</p><p>Each chip has a real remove button named 'Remove &lt;email&gt;', and focus returns to the input after removal.</p><p>A polite live region announces changes, and hidden inputs submit the valid emails.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Tokenise, normalise, validate, de-duplicate</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> EMAIL = <span class="s">/^[^\s@]+@[^\s@]+\.[^\s@]+$/</span>;
+<span class="k">function</span> <span class="f">addMany</span>(prev, texts, max = <span class="n">20</span>) {
+  <span class="k">const</span> seen = <span class="k">new</span> <span class="f">Set</span>(prev.<span class="f">map</span>((c) =&gt; c.value));
+  <span class="k">const</span> next = [...prev];
+  <span class="k">for</span> (<span class="k">const</span> t <span class="k">of</span> texts) {
+    <span class="k">const</span> v = t.<span class="f">trim</span>().<span class="f">toLowerCase</span>();
+    <span class="k">if</span> (!v || seen.<span class="f">has</span>(v) || next.length &gt;= max) <span class="k">continue</span>;
+    seen.<span class="f">add</span>(v);
+    next.<span class="f">push</span>({ value: v, valid: EMAIL.<span class="f">test</span>(v) });
+  }
+  <span class="k">return</span> next;
+}
+<span class="k">const</span> chips = <span class="f">addMany</span>([{ value: <span class="s">'ana@x.com'</span>, valid: <span class="n">true</span> }], <span class="s">'Ana@X.com, bo@y.com; nope\ncy@z.io'</span>.<span class="f">split</span>(<span class="s">/[\s,;]+/</span>));
+console.<span class="f">log</span>(chips.<span class="f">map</span>((c) =&gt; (c.valid ? <span class="s">''</span> : <span class="s">'!'</span>) + c.value).<span class="f">join</span>(<span class="s">' | '</span>));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>ana@x.com | bo@y.com | !nope | cy@z.io</samp></pre>
+    <div class="notes"><p>The '!' marks the invalid chip that the UI shows in red.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/tags-chips-input">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Paste a list</h4><p><b>Task:</b> A user pastes 'ana@x.com\nbo@y.com\ncy@z.com'. What should happen?</p>
+      <details><summary>Show a hint</summary><p>Split on newlines too.</p></details><details><summary>Show the answer</summary><p>Three chips are added, one per line, after trimming and validating.</p></details></div><div class="exercise"><h4>Exercise 2: Duplicate check</h4><p><b>Task:</b> 'Ana@X.com ' is entered when 'ana@x.com' exists. Should it be added?</p>
+      <details><summary>Show a hint</summary><p>Normalise first.</p></details><details><summary>Show the answer</summary><p>No; after trim and lowercase it is a duplicate and is ignored.</p></details></div><div class="exercise"><h4>Exercise 3: Accessible removal</h4><p><b>Task:</b> How do keyboard users remove the third chip?</p>
+      <details><summary>Show a hint</summary><p>Each chip has a button.</p></details><details><summary>Show the answer</summary><p>Tab to its 'Remove …' button and press Enter or Space; focus then returns to the input. Backspace in the input removes the last chip.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Invalid entries should be dropped.</p><p><b>Reality:</b> Keep them visible and flagged so users can fix typos.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Enter is harmless in a form.</p><p><b>Reality:</b> It submits the form unless prevented.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> A regex proves an email is real.</p><p><b>Reality:</b> Only sending a message confirms it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Paste is an edge case.</p><p><b>Reality:</b> Pasting lists is very common for invites.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> × is a fine button label.</p><p><b>Reality:</b> Use 'Remove &lt;email&gt;' as the accessible name.</p></div><h3>Mistakes to avoid</h3><ul><li>No paste tokenising.</li><li>Case-sensitive duplicate checks.</li><li>Silently dropping invalid values.</li><li>Unlabelled remove buttons.</li><li>Values not submitted with the form.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>I keep chips as an array of { value, valid } and the typed text as a draft. One addMany function trims and lowercases each value, skips empties, duplicates and anything over the limit, validates it, and adds it, keeping invalid ones as visibly flagged chips rather than dropping them. Enter or comma commits the draft with preventDefault so the form doesn't submit, blur commits too, and paste is intercepted and split on commas, semicolons, spaces and newlines so whole lists become chips. Backspace in an empty input removes the last chip, and each chip has a real button labelled 'Remove ana@example.com' that returns focus to the input. A polite live region announces changes, errors are linked with aria-describedby, and hidden inputs submit the valid emails, which the server validates, de-duplicates and rate-limits again.</p><p>Close with: one addMany for every path, visible errors, labelled removal, values in the form.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How would you parse 'Ana &lt;ana@x.com&gt;'?</summary><p>Extract the part inside angle brackets with a small regex before validating.</p></details><details><summary>Should Backspace delete immediately?</summary><p>Some designs first highlight the last chip and delete on a second press to avoid accidents.</p></details><details><summary>How do you add suggestions?</summary><p>Combine with the combobox pattern: arrow keys pick a contact, Enter adds it as a chip.</p></details><details><summary>How do you handle the limit?</summary><p>Disable the input or show a message when the maximum is reached, and enforce it on the server.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What happens to pasted lists?</summary><h4>Answer</h4><p>They are split on separators and each item becomes a chip.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How are duplicates detected?</summary><h4>Answer</h4><p>Compare normalised (trimmed, lowercased) values.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Why preventDefault on Enter?</summary><h4>Answer</h4><p>To stop the form submitting while adding a chip.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should invalid emails look like?</summary><h4>Answer</h4><p>Visible chips marked invalid, with an error message.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What does Backspace in an empty input do?</summary><h4>Answer</h4><p>Removes (or highlights then removes) the last chip.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> How are values submitted?</summary><h4>Answer</h4><p>Hidden inputs for each valid chip (or one joined value).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Chips array plus draft; one addMany for typing, blur and paste.</li><li>Normalise, validate, de-duplicate, limit.</li><li>Invalid chips visible; labelled remove buttons; Backspace removes last.</li><li>Announce changes; hidden inputs; server re-validates.</li><li>Split pastes on commas, semicolons, spaces and newlines.</li><li>Prevent Enter from submitting.</li></ul><p><b>The one rule to remember:</b> Every path through one function, errors visible, removal labelled.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/autocomplete-build.html">Build an autocomplete box</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/textarea-character-counter.html">Textarea with Character Counter</a> <span class="tag Easy">Easy</span></li><li><a href="../next/server-actions-route-handlers.html">Server Actions and Route Handlers: mutations, forms, validation and when to use which</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/tags-chips-input">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/otp-input.html"><small>Previous</small>OTP / Verification Code Input</a><a class="next" href="../machine/image-carousel.html"><small>Next</small>Image Carousel (autoplay, pause, swipe)</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

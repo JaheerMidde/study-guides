@@ -5,8 +5,9 @@ registerGuide("fix-fetch-race", {
   level: "Medium",
   title: "Fix a fetch race: the order details show the wrong order",
   concepts: ["react", "async", "hooks", "reliability"],
-  goal: "You will be able to **reproduce, explain, and eliminate fetch race conditions** where clicking Order A then Order B briefly shows **Order B**, then **overwrites it with slower Order A** — mastering **`AbortController`**, the **`ignore` boolean flag**, **resetting stale UI immediately**, and **why TanStack Query solves this permanently**.",
-  expects: "Extremely common real-world React bug (order details, search autocomplete, user tabs). Interviewers watch for **both** clean cancellation (`AbortController` vs `ignore` flag), **swallowing `AbortError` cleanly**, **clearing old order details / showing loading state**, and **not forgetting `finally` races** (`setLoading(false)` from the cancelled request).",
+  goal: "You will be able to reproduce, explain, and eliminate fetch race conditions where clicking Order #101 then Order #102 briefly shows Order #102 and then overwrites it with slower Order #101 — using `AbortController`, a `let ignore = false` fallback, guarded `finally` blocks, and TanStack Query. The running example is an order console at `orders.example/102`.",
+  verified: "2026-12-20",
+  expects: "This is a correctness filter for async React. A weak answer suggests debouncing (which does not prevent overlapping replies) or forgets to guard `finally { setLoading(false) }` after aborting. A strong candidate cancels obsolete requests with `AbortController` (or `ignore` for non-abortable SDKs), checks `signal.aborted` after `res.json()` and in `finally`, ignores `AbortError`, and prevents acting on the wrong order while loading.",
   ask: [
     "Why can clicking Order #101 then quickly clicking Order #102 end up displaying **Order #101**?",
     "Fix it inside `useEffect` using **`AbortController`** AND explain the **`let ignore = false`** pattern.",
@@ -19,7 +20,7 @@ registerGuide("fix-fetch-race", {
     ["`AbortController`", "Standard Web API creating `{ signal }` passed to `fetch(url, { signal })` — calling `ac.abort()` in cleanup **cancels the actual HTTP request** AND rejects it with `AbortError`."],
     ["`let ignore = false` flag", "Per-effect closure boolean flipped to `true` in cleanup — guarantees stale results never call `setState`, even for non-abortable SDK promises."],
     ["`AbortError`", "Expected `DOMException` thrown when you cancel a `fetch` yourself — **must** be ignored in `catch` so you don't flash a fake error banner."],
-    ["`finally` race bug", "If Request #1 gets aborted while Request #2 is still loading, Request #1's `finally { setLoading(false) }` **kills Request #2's spinner prematurely** unless guarded by `if (!controller.signal.aborted)`!"],
+    ["`finally` race bug", "If Request #1 gets aborted while Request #2 is still loading, Request #1's `finally { setLoading(false) }` **kills Request #2's spinner prematurely** unless guarded by `if (!controller.signal.aborted)`."],
     ["Stale UI flash", "Clicking Order #102 while Order #101's data stays visible on screen with no loading indicator — confuses users even without a network race."],
     ["Debounce ≠ race fix", "Debounce only reduces how many requests fire — two debounced requests can **still** overlap and arrive out of order."],
     ["Request sequence counter", "Alternative pattern for event-handler fetches: increment `const reqId = ++latestReqRef.current;` and apply results *only* if `reqId === latestReqRef.current`."],
@@ -54,11 +55,11 @@ registerGuide("fix-fetch-race", {
     [
       "Create a fresh `AbortController` per effect run",
       "Inside `useEffect(..., [orderId])`, create `const ac = new AbortController();` and pass `{ signal: ac.signal }` into `fetch()`.",
-      "Cleanup simply returns `() => ac.abort();` — cancels Order #101 the instant `orderId` switches to `102`!"
+      "Cleanup simply returns `() => ac.abort();` — cancels Order #101 the instant `orderId` switches to `102`."
     ],
     [
-      "Guard **every** `setState` after `await` (even `res.json()`!)",
-      "If abort fires *while `res.json()` is already parsing*, `fetch` already resolved and won't throw `AbortError`! Check `if (ac.signal.aborted) return;` right before `setOrder(data)`.",
+      "Guard **every** `setState` after `await` (even `res.json()`)",
+      "If abort fires *while `res.json()` is already parsing*, `fetch` already resolved and won't throw `AbortError`. Check `if (ac.signal.aborted) return;` right before `setOrder(data)`.",
       "Zero possibility of stale writes — ever."
     ],
     [
@@ -68,7 +69,7 @@ registerGuide("fix-fetch-race", {
     ],
     [
       "Guard `finally` (the sneaky spinner bug)",
-      "Never write an unguarded `finally { setLoading(false); }`! Request #1's `finally` runs right when aborted — while Request #2 is still loading.",
+      "Never write an unguarded `finally { setLoading(false); }`. Request #1's `finally` runs right when aborted — while Request #2 is still loading.",
       "Always write: `finally { if (!ac.signal.aborted) setLoading(false); }`."
     ],
     [
@@ -110,10 +111,10 @@ registerGuide("fix-fetch-race", {
     }
   },
   staff: [
-    "**Real-world severity:** showing Order #101 under URL `/orders/102` isn't just a visual glitch — it causes **wrong refunds, wrong account edits, and data-leak bugs**. Treat fetch races as P1 correctness bugs.",
-    "**Always assert `order.id === orderId`** (defensive UX) before displaying action buttons like *Refund* or *Delete*.",
-    "**Test fetch races deterministically in Playwright** by holding two deferred `page.route()` promises and resolving `#101` *after* `#102` — proves your fix actually works.",
-    "**Don't forget `fetch` `res.ok` check:** `fetch()` only rejects on network failure/abort — HTTP `404` / `500` resolves normally."
+    "**Failure mode: wrong-order mutations.** On `orders.example/102`, displaying Order #101 under URL `/orders/102` is not merely visual — a support agent can click Refund on the wrong customer's order. Treat fetch races as P1 correctness bugs and assert `order.id === orderId` before enabling destructive buttons.",
+    "**Trade-off: `AbortController` vs `ignore` flag.** `AbortController` cancels actual HTTP traffic and saves bandwidth, whereas `let ignore = false` drops stale results for SDKs that lack `AbortSignal` support.",
+    "**Under the hood: why `finally` still races.** Calling `ac.abort()` rejects Request #1 immediately, running its `finally` block while Request #2 is still in flight; guard with `if (!ac.signal.aborted)`.",
+    "**Deterministic verification:** hold two deferred `page.route()` promises and resolve `#101` after `#102`, confirming the view stays on `#102`."
   ],
   deeper: {
     titles: [
@@ -232,6 +233,7 @@ export function OrderDetails({ orderId }) {
     ]
   },
   demo: {
+    read: "Before flipping the guard off, predict what `orders.example/102` displays when slow Order #101 finishes after fast Order #102.",
     controls: [
       { id: "d101", label: "Order #101 latency (ms)", min: 100, max: 1200, step: 100, value: 900 },
       { id: "d102", label: "Order #102 latency (ms)", min: 100, max: 1200, step: 100, value: 200 },
@@ -240,10 +242,10 @@ export function OrderDetails({ orderId }) {
     run: v => {
       const t102 = 100 + v.d102;
       const race = v.d101 > t102;
-      if (!race) return `No race this time: #101 finishes (${v.d101}ms) before #102 (${t102}ms) — <b>but real networks aren't predictable!</b>`;
+      if (!race) return `No race this time: #101 finishes (${v.d101}ms) before #102 (${t102}ms) — <b>but real networks are not predictable.</b>`;
       return v.guarded
-        ? `<b class="is-good">SAFE!</b> #101 aborted at 100ms; #102 renders at ${t102}ms and stays displayed.`
-        : `<b class="is-bad">BUG!</b> #102 renders at ${t102}ms, then slow #101 arrives at ${v.d101}ms and <b>OVERWRITES UI with Order #101!</b>`;
+        ? `<b class="is-good">Safe.</b> #101 aborted at 100ms; #102 renders at ${t102}ms and stays displayed.`
+        : `<b class="is-bad">Race bug.</b> #102 renders at ${t102}ms, then slow #101 arrives at ${v.d101}ms and <b>overwrites UI with Order #101.</b>`;
     }
   },
   exercises: [
@@ -257,7 +259,7 @@ export function OrderDetails({ orderId }) {
       "Does debouncing eliminate fetch races?",
       "You debounce a search box by 300 ms. A user pauses 350 ms on `'a'` (slow 2 s API) then types `'ab'` and pauses 350 ms (fast 100 ms API). Can `'a'` overwrite `'ab'`?",
       "Are both requests in flight at once?",
-      "**Yes** `'a'` and `'ab'` overlap on the network, so debounce alone does **not** fix races — always pair with `AbortController` / `ignore`!"
+      "**Yes.** `'a'` and `'ab'` overlap on the network, so debounce alone does **not** fix races — always pair with `AbortController` / `ignore`."
     ],
     [
       "Why check `signal.aborted` after `await res.json()`?",
@@ -279,7 +281,7 @@ export function OrderDetails({ orderId }) {
     "Leaving stale Order #101 action buttons clickable while Order #102 is loading.",
     "Assuming `debounce` fixes out-of-order responses."
   ],
-  say: "HTTP responses do not arrive in FIFO order, so clicking Order 101 then quickly clicking Order 102 lets a slower 101 reply overwrite 102. Inside useEffect I fix this by creating a fresh AbortController per run, passing its signal to fetch, and calling controller.abort() in cleanup — or using a let ignore = false flag when calling an SDK that does not accept AbortSignal. I guard every state update after each await, ignore AbortError in catch so intentional cancellation never shows a fake error, and crucially guard finally with if (!controller.signal.aborted) so the cancelled request cannot turn off the newer request's loading spinner. I also clear stale order data immediately, and in production apps prefer TanStack Query keyed by orderId with signal passed through.",
+  say: "HTTP responses can arrive out of order, so clicking Order #101 then quickly opening `orders.example/102` lets a slow #101 overwrite #102. Inside `useEffect`, I create a fresh `AbortController`, pass its `signal` to `fetch`, and abort in cleanup — or flip a `let ignore = false` flag for non-abortable SDKs. I check `signal.aborted` after `await res.json()`, ignore `AbortError` so cancellation never flashes an error, and guard `finally` so the cancelled request cannot turn off the active spinner. In production apps I prefer TanStack Query keyed by `orderId`.",
   follow: [
     "To be sure the bug never regresses, I write a Playwright or Vitest test that holds two deferred responses and deliberately resolves order 101 after order 102, asserting the UI keeps showing order 102.",
     ["Why guard `finally { setLoading(false) }`?", "The aborted request's `finally` runs while the newer request is still in flight, turning off the loading spinner prematurely."],
@@ -288,14 +290,14 @@ export function OrderDetails({ orderId }) {
     ["How does TanStack Query solve this cleanly?", "Keys responses by `['order', orderId]`, passes `{ signal }` to cancel obsolete fetches, and prevents older keys from writing to the active view."]
   ],
   check: [
-    ["Which cleanup API actually cancels an in-flight `fetch()` request?", "`AbortController` (`controller.abort()` in `useEffect` cleanup)."],
-    ["Which error name should you ignore inside `catch` when aborting a `fetch`?", "`AbortError`."]
+    ["Why can clicking Order #101 then opening `orders.example/102` still flicker off the loading spinner even with `AbortController`?", "An unguarded `finally { setLoading(false) }` on the aborted #101 request runs while #102 is still fetching; guard with `if (!controller.signal.aborted)`."],
+    ["Why does debouncing alone fail to prevent out-of-order responses on `orders.example/102`?", "Debounce only reduces request frequency; two debounced requests can still overlap on the wire and arrive out of order."]
   ],
   quiz: [
-    ["What subtle bug happens if `finally { setLoading(false) }` is unguarded?", "The aborted older request turns off the loading spinner while the newer request is still running."],
-    ["Does `debounce` prevent fetch race conditions?", "**No** — two debounced requests can still overlap and return out of order."],
-    ["What pattern handles race conditions for Promises that don't accept `AbortSignal`?", "A per-effect **`let ignore = false;`** flag flipped to `true` in cleanup."],
-    ["Does `fetch()` reject on HTTP `500`?", "**No** — always check `if (!res.ok) throw ...`."]
+    ["What goes wrong if you skip checking `controller.signal.aborted` after `await res.json()`?", "If abort fires after headers arrive while parsing JSON, `fetch` has already resolved and will not throw `AbortError`, letting stale data overwrite state."],
+    ["When should you choose a `let ignore = false` flag over `AbortController`?", "When calling a third-party SDK or Promise wrapper that does not accept an `AbortSignal`."],
+    ["How would you prevent a support agent from clicking Refund on the wrong order during load on `orders.example/102`?", "Clear stale order state on `orderId` change (or lock action buttons whenever `order.id !== orderId`)."],
+    ["What breaks if you omit `if (!res.ok) throw ...` after `fetch()`?", "`fetch()` only rejects on network or abort failures, so HTTP `404` or `500` replies fall through as if they succeeded."]
   ],
   keys: [
     "Networks reorder replies — slow **#101** overwrites fast **#102** unless guarded.",

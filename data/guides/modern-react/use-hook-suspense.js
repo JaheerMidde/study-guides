@@ -6,6 +6,7 @@ registerGuide("use-hook-suspense", {
   title: "The use() hook, Suspense data fetching and streaming",
   concepts: ["react", "use", "suspense", "streaming", "data fetching"],
   goal: "You will be able to explain what `use()` does when you give it a promise, how `<Suspense>` shows a fallback while data loads, how errors reach an error boundary, and how a server can stream the fast parts of a page first and the slow parts later.",
+  verified: "2026-12-20",
   expects: "The interviewer wants to know that you understand the idea of suspending: a component says 'I am not ready yet', and React shows the nearest fallback instead. Explain it in plain words, show the one big rule (the promise must be stable, not created on every render), and connect it to streaming.",
   ask: [
     "What happens when a component calls `use(promise)` and the promise is still pending?",

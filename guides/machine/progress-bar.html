@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Progress Bar (determinate and indeterminate) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/progress-bar">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">progress-bar</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">progress-bar</span><span class="tag chip">About 13 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/accessibility">accessibility</a><a class="tag chip concept-chip" href="../../index.html#/tag/css">css</a><a class="tag chip concept-chip" href="../../index.html#/tag/animation">animation</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <h1>Progress Bar (determinate and indeterminate)</h1>
+  <p class="lede">You will be able to build a progress bar that shows exact progress when you know it (determinate, such as 40% uploaded) and a moving 'busy' animation when you do not (indeterminate), with correct accessibility attributes, smooth animation, clamping of bad values and respect for reduced motion.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a progress bar that takes a value from 0 to 100.</li><li>What is the difference between determinate and indeterminate, and how does each look to a screen reader?</li><li>How would you animate it smoothly?</li><li>How do you show progress for several files at once?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers check that you know the two modes, reach for the native <code>&lt;progress&gt;</code> element or role=&quot;progressbar&quot; with the right aria-value attributes, animate width cheaply (transform: scaleX), clamp values and handle the switch between modes.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Determinate</dt><dd>Progress is known, like 40 of 100 MB uploaded. Shown as a filled bar.</dd></div><div><dt>Indeterminate</dt><dd>Work is happening but the amount left is unknown, like waiting for a server. Shown as a moving stripe.</dd></div><div><dt>&lt;progress&gt;</dt><dd>The native HTML element for progress. Without a value attribute it is indeterminate.</dd></div><div><dt>role=&quot;progressbar&quot;</dt><dd>ARIA role for custom progress bars.</dd></div><div><dt>aria-valuenow</dt><dd>The current value, such as 40. Leave it out for indeterminate progress.</dd></div><div><dt>aria-valuemin / aria-valuemax</dt><dd>The range, usually 0 and 100.</dd></div><div><dt>aria-valuetext</dt><dd>A friendlier description, such as '40 of 100 MB uploaded'.</dd></div><div><dt>aria-label / aria-labelledby</dt><dd>Names the bar, such as 'Uploading photo.jpg'.</dd></div><div><dt>Clamp</dt><dd>Keeping the value within 0 to 100 so bad input cannot break the layout.</dd></div><div><dt>transform: scaleX()</dt><dd>Scales the fill horizontally; cheaper to animate than width because it avoids layout.</dd></div><div><dt>Aggregate progress</dt><dd>Combined progress of several tasks, usually weighted by size.</dd></div><div><dt>Reduced motion</dt><dd>Users can ask for less animation; the indeterminate stripe can become a gentle pulse or static text.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A loading bar at a petrol pump versus a 'please wait' light</h4><p>When filling your tank, the pump shows litres rising towards the total (determinate). When the card machine is talking to the bank, it just shows a blinking 'processing' light (indeterminate), because it cannot know how long it will take.</p>
+    <ul><li><b>Determinate</b> Litres rising to the total.</li><li><b>Indeterminate</b> A blinking 'processing' light.</li><li><b>aria-valuenow</b> The number on the pump's display.</li><li><b>aria-valuetext</b> The attendant saying '40 litres of 50'.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Accept value (0–100) or none for indeterminate<small>two modes</small></div><div><b>2</b> Clamp the value<small>clamp</small></div><div><b>3</b> Render the fill with transform: scaleX(value / 100)<small>scaleX animation</small></div><div><b>4</b> Set role and aria values (omit aria-valuenow when indeterminate)<small>aria values</small></div><div><b>5</b> Label it, add text for sighted users, respect reduced motion<small>label and motion</small></div></div>
+    <figcaption>Show a filled bar when progress is known and a moving stripe when it is not. Clamp the value, animate with transform: scaleX, use <code>&lt;progress&gt;</code> or role=&quot;progressbar&quot; with aria-valuenow, min and max (no valuenow when indeterminate), label it, and calm the animation for reduced-motion users.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A progress bar has two modes. Determinate means you know how far along you are, for example an upload reporting bytes sent; you show a bar filled to that percentage. Indeterminate means you only know work is in progress, for example waiting for a server response; you show a looping animation so users can see the app is not frozen. Pick the mode from the data you have: do not fake a determinate bar that sits at 99% for a minute.</p><p>The native <code>&lt;progress value=&quot;40&quot; max=&quot;100&quot;&gt;</code> element is accessible out of the box, and <code>&lt;progress&gt;</code> with no value is indeterminate. It is harder to style consistently across browsers, so many teams build a custom one: an outer track with role=&quot;progressbar&quot;, aria-valuemin=&quot;0&quot;, aria-valuemax=&quot;100&quot; and aria-valuenow, plus an inner fill. For indeterminate progress, leave out aria-valuenow; screen readers then announce it as busy rather than '0 percent'. Always give it a name (aria-label or aria-labelledby) such as 'Uploading invoice.pdf', and consider aria-valuetext like '4 of 10 MB'.</p><p>For smooth animation, scale the fill with <code>transform: scaleX(0.4)</code> and <code>transform-origin: left</code> instead of changing width, because transforms do not trigger layout. Clamp incoming values to 0–100 so a server sending 120 or NaN cannot break the bar. The indeterminate stripe is a CSS keyframe animation; for users who prefer reduced motion, slow it down or replace it with a subtle pulse and visible 'Loading…' text. For several uploads, show each bar plus an overall bar weighted by file size.</p><h3>Step 1: Decide the mode from the data</h3>
+      <p><b>What:</b> If you have loaded and total values, compute a percentage (determinate). If not, render indeterminate. <b>Why:</b> Honest progress builds trust; fake progress frustrates.</p>
+      
+  
+  
+  
+  <h3>Step 2: Clamp the value</h3>
+      <p><b>What:</b> <code>const pct = Math.min(100, Math.max(0, Number(value) || 0));</code> <b>Why:</b> Protects the layout from bad input.</p>
+      
+  
+  
+  
+  <h3>Step 3: Render track and fill</h3>
+      <p><b>What:</b> Track: <code>role=&quot;progressbar&quot; aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}</code>. Fill: an inline style setting transform to scaleX(pct / 100), with transform-origin left. <b>Why:</b> Or use native &lt;progress&gt; when default styling is acceptable.</p>
+      
+  
+  
+  
+  <h3>Step 4: Indeterminate mode</h3>
+      <p><b>What:</b> Omit aria-valuenow, add a class that runs a sliding stripe keyframe animation, and keep the accessible name. <b>Why:</b> Screen readers announce it as in progress without a misleading 0%.</p>
+      
+  
+  
+  
+  <h4>Accessibility attributes by mode</h4><div class="scroll" tabindex="0" role="region" aria-label="Accessibility attributes by mode"><table>
+  <thead><tr><th scope="col">Attribute</th><th scope="col">Determinate</th><th scope="col">Indeterminate</th></tr></thead>
+  <tbody><tr><th scope="row">role</th><td>progressbar (or &lt;progress&gt;)</td><td>progressbar (or &lt;progress&gt; without value)</td></tr><tr><th scope="row">aria-valuenow</th><td>Current value</td><td>Omitted</td></tr><tr><th scope="row">aria-valuemin / max</th><td>0 / 100</td><td>Optional</td></tr><tr><th scope="row">aria-valuetext</th><td>Optional friendly text</td><td>Optional, e.g. 'Loading'</td></tr><tr><th scope="row">Name</th><td>aria-label or aria-labelledby</td><td>aria-label or aria-labelledby</td></tr></tbody></table></div>
+  <p>Leaving out aria-valuenow is how screen readers know it is indeterminate.</p><h3>Step 5: Label and visible text</h3>
+      <p><b>What:</b> <code>aria-label=&quot;Uploading photo.jpg&quot;</code> and visible text like '40%' or '4 of 10 MB' next to the bar. <b>Why:</b> Sighted users also benefit from numbers.</p>
+      
+  
+  
+  
+  <h3>Step 6: Reduced motion and completion</h3>
+      <p><b>What:</b> In <code>prefers-reduced-motion: reduce</code>, replace the stripe with a gentle opacity pulse. When done, show 'Upload complete' text and announce it politely. <b>Why:</b> Do not rely on the bar disappearing to signal success.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Aggregate progress for several files, weighted by size:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> files = [
+  { name: <span class="s">'a.jpg'</span>, size: <span class="n">2000</span>, sent: <span class="n">2000</span> },
+  { name: <span class="s">'b.mov'</span>, size: <span class="n">8000</span>, sent: <span class="n">2000</span> },
+];
+<span class="k">const</span> total = files.<span class="f">reduce</span>((n, f) =&gt; n + f.size, <span class="n">0</span>);
+<span class="k">const</span> sent = files.<span class="f">reduce</span>((n, f) =&gt; n + f.sent, <span class="n">0</span>);
+<span class="k">const</span> clamp = (n) =&gt; Math.<span class="f">min</span>(<span class="n">100</span>, Math.<span class="f">max</span>(<span class="n">0</span>, n));
+console.<span class="f">log</span>(<span class="s">'overall:'</span>, <span class="f">clamp</span>(Math.<span class="f">round</span>((sent / total) * <span class="n">100</span>)) + <span class="s">'%'</span>);
+console.<span class="f">log</span>(<span class="s">'naive average:'</span>, Math.<span class="f">round</span>((<span class="n">100</span> + <span class="n">25</span>) / <span class="n">2</span>) + <span class="s">'%'</span>);</code></pre>
+  <p class="muted">You should see:</p><pre class="result">overall: 40%
+naive average: 63%</pre><p>Averaging percentages ignores file sizes; weight by bytes for honest overall progress.</p></div>
+  <div class="card"><p><b>What this gives you:</b> Clear, honest feedback during long tasks that works for sighted, screen reader and motion-sensitive users.</p><p><b>What it does not:</b> A progress bar does not make work faster. If something takes under a second, a bar may just flash; consider showing it only after a short delay.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Delay before showing progress</h3><p>Once you're comfortable with the component, avoid flashing bars: show progress only if a task takes longer than about 300–500 ms.</p><h3>Real byte progress for uploads</h3><p>For uploads, compute progress from real bytes (XMLHttpRequest upload events or streamed fetch), and handle stalled or failed states visibly.</p><h3>Announcing start and completion</h3><p>Announce start and completion, not every percentage change, to screen reader users.</p><h3>Compositor-friendly indeterminate animation</h3><p>Keep the indeterminate animation compositor-friendly (transform), so it stays smooth while the main thread is busy.</p><h3>Two modes, one component</h3><ul><li><b>value=40.</b> Fill at 40%, aria-valuenow=40.</li><li><b>value=undefined.</b> Stripe animation, no aria-valuenow.</li><li><b>value=130.</b> Clamped to 100.</li></ul>
+  <h4>Progress bar problems</h4><div class="scroll" tabindex="0" role="region" aria-label="Progress bar problems"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Screen reader says '0 percent' while waiting</th><td>aria-valuenow=0 in indeterminate mode</td><td>Omit aria-valuenow</td></tr><tr><th scope="row">Bar overflows its track</th><td>Value above 100</td><td>Clamp</td></tr><tr><th scope="row">Animation janky</th><td>Animating width</td><td>transform: scaleX</td></tr><tr><th scope="row">Overall progress misleading</th><td>Averaging percentages</td><td>Weight by bytes</td></tr><tr><th scope="row">Bar flashes for fast tasks</th><td>Shown immediately</td><td>Delay showing by ~300 ms</td></tr></tbody></table></div>
+  <p>Honest data, correct attributes, cheap animation.</p>
+  
+  <h3>Native option</h3><ul><li><b>&lt;progress value max&gt;.</b> Accessible by default; styling varies by browser.</li><li><b>&lt;progress&gt; without value.</b> Indeterminate.</li></ul>
+  <h3>What to measure</h3><ul><li>Screen reader check of both modes; Performance panel for animation smoothness.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> clamp = (n) =&gt; Math.<span class="f">min</span>(<span class="n">100</span>, Math.<span class="f">max</span>(<span class="n">0</span>, <span class="f">Number</span>(n) || <span class="n">0</span>));
+console.<span class="f">log</span>([<span class="f">clamp</span>(<span class="n">40</span>), <span class="f">clamp</span>(<span class="n">130</span>), <span class="f">clamp</span>(-<span class="n">5</span>), <span class="f">clamp</span>(<span class="s">'abc'</span>)].<span class="f">join</span>(<span class="s">', '</span>));</code></pre></div><p><b>You should see:</b> <code>40, 100, 0, 0</code>. Bad input never breaks the bar.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer separates determinate from indeterminate, uses progress or role progressbar with aria-valuenow only when known, clamps values, animates with scaleX, labels the bar, aggregates by size and respects reduced motion.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/progress" target="_blank" rel="noopener noreferrer">MDN: &lt;progress&gt;</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/progressbar_role" target="_blank" rel="noopener noreferrer">MDN: ARIA progressbar role</a></li><li><a href="https://web.dev/articles/animations-guide" target="_blank" rel="noopener noreferrer">web.dev: Animations and performance</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Combine several uploads honestly:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accessible progress bar with determinate and indeterminate modes</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">export</span> <span class="k">function</span> <span class="f">ProgressBar</span>({ value, label, valueText }) {
+  <span class="k">const</span> indeterminate = value === <span class="n">undefined</span> || value === <span class="n">null</span>;
+  <span class="k">const</span> pct = indeterminate ? <span class="n">0</span> : Math.<span class="f">min</span>(<span class="n">100</span>, Math.<span class="f">max</span>(<span class="n">0</span>, <span class="f">Number</span>(value) || <span class="n">0</span>));
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;progress-wrap&quot;</span>&gt;
+      <span class="t">&lt;div</span>
+        <span class="a">role</span>=<span class="s">&quot;progressbar&quot;</span>
+        <span class="a">aria-label</span>={label}
+        <span class="a">aria-valuemin</span>={<span class="n">0</span>}
+        <span class="a">aria-valuemax</span>={<span class="n">100</span>}
+        <span class="a">aria-valuenow</span>={indeterminate ? <span class="n">undefined</span> : pct}   <span class="c">/* omit when unknown */</span>
+        <span class="a">aria-valuetext</span>={valueText}
+        <span class="a">className</span>={<span class="s">`track ${indeterminate ? 'indeterminate' : ''}`</span>}
+      &gt;
+        <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;fill&quot;</span> <span class="a">style</span>={indeterminate ? <span class="n">undefined</span> : { transform: <span class="s">`scaleX(${pct / 100})`</span> }} /&gt;
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;span</span> <span class="a">className</span>=<span class="s">&quot;progress-text&quot;</span>&gt;{indeterminate ? <span class="s">'Loading…'</span> : <span class="s">`${Math.round(pct)}%`</span>}<span class="t">&lt;/span</span>&gt;
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="c">/* CSS
+.track { position: relative; height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+.fill { height: 100%; background: #2563eb; transform-origin: left; transition: transform 200ms ease; }
+.indeterminate .fill { width: 40%; animation: slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) {
+  .fill { transition: none; }
+  .indeterminate .fill { animation: pulse 2s ease-in-out infinite; width: 100%; transform: none; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+}
+*/</span>
+
+<span class="c">// &lt;ProgressBar value={40} label=&quot;Uploading photo.jpg&quot; valueText=&quot;4 of 10 MB&quot; /&gt;</span>
+<span class="c">// &lt;ProgressBar label=&quot;Contacting the bank&quot; /&gt;   // indeterminate</span></code></pre></div>
+    
+    <div class="notes"><p>With no value the bar is indeterminate; otherwise the value is clamped to 0–100.</p><p>The track has role=&quot;progressbar&quot;, a label and min/max; aria-valuenow is omitted when indeterminate.</p><p>The fill scales with transform: scaleX, which animates without layout work.</p><p>Visible text shows the percentage or 'Loading…'.</p><p>The CSS slides a stripe for indeterminate mode, and switches to a gentle pulse for reduced-motion users.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Weighted overall progress</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> files = [
+  { name: <span class="s">'a.jpg'</span>, size: <span class="n">2000</span>, sent: <span class="n">2000</span> },
+  { name: <span class="s">'b.mov'</span>, size: <span class="n">8000</span>, sent: <span class="n">2000</span> },
+];
+<span class="k">const</span> total = files.<span class="f">reduce</span>((n, f) =&gt; n + f.size, <span class="n">0</span>);
+<span class="k">const</span> sent = files.<span class="f">reduce</span>((n, f) =&gt; n + f.sent, <span class="n">0</span>);
+<span class="k">const</span> clamp = (n) =&gt; Math.<span class="f">min</span>(<span class="n">100</span>, Math.<span class="f">max</span>(<span class="n">0</span>, n));
+console.<span class="f">log</span>(<span class="s">'overall:'</span>, <span class="f">clamp</span>(Math.<span class="f">round</span>((sent / total) * <span class="n">100</span>)) + <span class="s">'%'</span>);
+console.<span class="f">log</span>(<span class="s">'naive average:'</span>, Math.<span class="f">round</span>((<span class="n">100</span> + <span class="n">25</span>) / <span class="n">2</span>) + <span class="s">'%'</span>);</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>overall: 40%
+naive average: 63%</samp></pre>
+    <div class="notes"><p>The small file finishing early should not make the whole job look nearly done.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/progress-bar">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Which mode?</h4><p><b>Task:</b> You are waiting for a payment provider to respond. Determinate or indeterminate?</p>
+      <details><summary>Show a hint</summary><p>Do you know how much is left?</p></details><details><summary>Show the answer</summary><p>Indeterminate: show a busy animation and a label like 'Contacting your bank', without aria-valuenow.</p></details></div><div class="exercise"><h4>Exercise 2: Fix the announcement</h4><p><b>Task:</b> A screen reader keeps saying '0 percent' while data loads. Why?</p>
+      <details><summary>Show a hint</summary><p>Which attribute implies a known value?</p></details><details><summary>Show the answer</summary><p>aria-valuenow=0 is set during indeterminate loading. Remove aria-valuenow when progress is unknown.</p></details></div><div class="exercise"><h4>Exercise 3: Smooth the animation</h4><p><b>Task:</b> The fill animates with width and stutters during heavy rendering. What do you change?</p>
+      <details><summary>Show a hint</summary><p>Compositor-friendly properties.</p></details><details><summary>Show the answer</summary><p>Animate transform: scaleX with transform-origin: left instead of width.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Every loading state needs a percentage.</p><p><b>Reality:</b> If you do not know, use indeterminate.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> aria-valuenow=0 is fine for indeterminate.</p><p><b>Reality:</b> It tells users nothing has happened; omit it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Animating width is fine.</p><p><b>Reality:</b> It triggers layout; scaleX is cheaper.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Average percentages for multiple files.</p><p><b>Reality:</b> Weight by size for honest totals.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Fake progress improves UX.</p><p><b>Reality:</b> It erodes trust when it stalls at 99%.</p></div><h3>Mistakes to avoid</h3><ul><li>No accessible name.</li><li>aria-valuenow in indeterminate mode.</li><li>Unclamped values.</li><li>Width animations.</li><li>Ignoring reduced motion.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 50 seconds at a calm pace. Use your own words, not these.</p><p>I support two modes: determinate when I know progress, like bytes uploaded, and indeterminate when I only know work is happening. The native progress element handles both, value for determinate and no value for indeterminate; for custom styling I use role=&quot;progressbar&quot; with aria-valuemin, aria-valuemax and aria-valuenow, omitting valuenow when indeterminate so screen readers don't announce 0 percent, plus an aria-label like 'Uploading photo.jpg' and optional aria-valuetext. I clamp values to 0–100, animate the fill with transform: scaleX and transform-origin left instead of width, show visible percentage text, and replace the sliding stripe with a gentle pulse for reduced-motion users. For multiple files I compute overall progress weighted by bytes, and I avoid flashing bars for very quick tasks.</p><p>Close with: honest mode, correct attributes, cheap animation.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How do you get upload progress with fetch?</summary><p>XMLHttpRequest's upload.onprogress is the simplest; fetch upload streaming is limited, so many uploaders still use XHR.</p></details><details><summary>Should you announce every percent?</summary><p>No; announce start, maybe milestones, and completion.</p></details><details><summary>Why transform-origin: left?</summary><p>So scaleX grows the fill from the left edge, not the centre.</p></details><details><summary>When is a spinner better?</summary><p>For short, unknown waits in small spaces, like a button; bars suit longer tasks.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What makes a progress bar indeterminate for screen readers?</summary><h4>Answer</h4><p>No aria-valuenow (or &lt;progress&gt; without value).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why animate scaleX instead of width?</summary><h4>Answer</h4><p>Transforms avoid layout and animate more smoothly.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which native element shows progress?</summary><h4>Answer</h4><p>&lt;progress&gt;.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should 130 become?</summary><h4>Answer</h4><p>100 (clamped).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How do you weight overall progress?</summary><h4>Answer</h4><p>By bytes or task size, not by averaging percentages.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should reduced-motion users see in indeterminate mode?</summary><h4>Answer</h4><p>A calmer animation, like a gentle pulse, plus text.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Determinate when known, indeterminate when not.</li><li>progress element or role progressbar; omit aria-valuenow when unknown.</li><li>Clamp values; animate scaleX.</li><li>Label it, show text, respect reduced motion.</li><li>Weight overall progress by size.</li><li>Delay showing for quick tasks.</li></ul><p><b>The one rule to remember:</b> Show what you know, admit what you don't, animate cheaply.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/textarea-character-counter.html">Textarea with Character Counter</a> <span class="tag Easy">Easy</span></li><li><a href="../css/reflow-repaint-composite.html">Reflow vs repaint vs composite, and fixing layout thrashing</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/counter-quantity-stepper.html">Counter / Quantity Stepper (step, min, max)</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/progress-bar">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../machine/textarea-character-counter.html"><small>Previous</small>Textarea with Character Counter</a><a class="next" href="../machine/traffic-light.html"><small>Next</small>Traffic Light</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Narrowing, discriminated unions and exhaustive checks · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/ts-narrowing-unions">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/ts">TypeScript</a></li><li aria-current="page">ts-narrowing-unions</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">ts-narrowing-unions</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/narrowing">narrowing</a><a class="tag chip concept-chip" href="../../index.html#/tag/unions">unions</a><a class="tag chip concept-chip" href="../../index.html#/tag/discriminated-unions">discriminated unions</a><a class="tag chip concept-chip" href="../../index.html#/tag/type-guards">type guards</a><a class="tag chip concept-chip" href="../../index.html#/tag/exhaustive-checks">exhaustive checks</a></p>
+  <h1>Narrowing, discriminated unions and exhaustive checks</h1>
+  <p class="lede">You will be able to explain how TypeScript works out a more specific type inside an <code>if</code> or <code>switch</code>, model data that can be in one of several shapes with a discriminated union (for example loading, success or error), write your own type guards, and make the compiler prove you handled every case.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What is narrowing, and which checks cause it?</li><li>What is a discriminated union, and why is it better than several optional fields?</li><li>How do you write a custom type guard?</li><li>How do you make TypeScript tell you when a new case is not handled?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The interviewer wants to see that you use the type system to make invalid states impossible. Explain narrowing with simple checks, then show a discriminated union replacing several optional fields or booleans, and finish with a never-based exhaustive check.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Union type</dt><dd>A type that can be one of several types, written with <code>|</code>, such as <code>string | number</code>.</dd></div><div><dt>Narrowing</dt><dd>TypeScript working out a more specific type in a branch, based on a check like <code>typeof x === 'string'</code>.</dd></div><div><dt>Control flow analysis</dt><dd>TypeScript following your <code>if</code>, <code>return</code> and <code>switch</code> statements to know what type a variable has at each point.</dd></div><div><dt>typeof guard</dt><dd><code>typeof x === 'string'</code> narrows to string; works for primitive types.</dd></div><div><dt>instanceof guard</dt><dd><code>x instanceof Date</code> narrows to Date; works for classes.</dd></div><div><dt>in guard</dt><dd><code>'email' in user</code> narrows to the union members that have an <code>email</code> property.</dd></div><div><dt>Discriminant</dt><dd>A shared property with a different literal value in each member, such as <code>status: 'loading' | 'success' | 'error'</code>.</dd></div><div><dt>Discriminated union</dt><dd>A union of object types that all have the same discriminant property, so checking it tells TypeScript exactly which shape you have.</dd></div><div><dt>Type predicate</dt><dd>A function return type like <code>value is User</code>, which tells TypeScript the value is a User when the function returns true.</dd></div><div><dt>Assertion function</dt><dd>A function with return type <code>asserts value is User</code> that throws if the value is not a User, narrowing the rest of the code.</dd></div><div><dt>Exhaustive check</dt><dd>Assigning the leftover value to <code>never</code> in a default branch, so TypeScript errors if any case is unhandled.</dd></div><div><dt>Impossible state</dt><dd>A combination of values that should never happen, such as <code>isLoading: true</code> and <code>error</code> set at the same time.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sorting post by the colour of the envelope</h4><p>A post room receives three kinds of envelopes: blue for invoices, green for letters, red for urgent notices. Each kind has different contents. Looking at the colour (the discriminant) tells you exactly what is inside and how to handle it. If a new yellow envelope appears and nobody has a tray for it, the exhaustive check is the alarm that goes off.</p>
+    <ul><li><b>Union</b> The pile of mixed envelopes.</li><li><b>Discriminant property</b> The envelope colour.</li><li><b>Narrowing</b> Opening only after checking the colour, so you know what to expect.</li><li><b>Exhaustive check</b> An alarm when an envelope colour has no tray.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Model the data as a union of shapes, each with a literal discriminant<small>unions</small></div><div><b>2</b> Check the discriminant with switch or if<small>narrowing checks</small></div><div><b>3</b> Inside each branch, TypeScript knows the exact shape<small>discriminant</small></div><div><b>4</b> Use type predicates for checks TypeScript cannot infer<small>type predicates</small></div><div><b>5</b> End with a never check so new cases cannot be forgotten<small>never check</small></div></div>
+    <figcaption>Narrowing lets TypeScript know a more specific type after a check. Model alternative shapes as a discriminated union with a literal <code>status</code> or <code>type</code> field, switch on it to get the exact shape in each branch, write type predicates for custom checks, and finish with a never check so every case is handled.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>A union type says a value can be one of several things, like <code>string | number</code>. You cannot call <code>.toUpperCase()</code> on it directly, because it might be a number. Narrowing solves this: after <code>if (typeof value === 'string')</code>, TypeScript knows that inside the <code>if</code> the value is a string. It understands many checks: <code>typeof</code>, <code>instanceof</code>, <code>in</code>, equality with literal values, truthiness and <code>Array.isArray</code>. It also follows early returns, so after <code>if (!user) return;</code> it knows <code>user</code> is defined for the rest of the function.</p><p>Narrowing becomes really powerful with discriminated unions. Imagine a request that can be loading, successful with data, or failed with an error. A common beginner model is <code>{ isLoading: boolean; data?: Product; error?: string }</code>, which allows nonsense like <code>isLoading: true</code> with an error and data at the same time. A discriminated union describes only the real states: <code>{ status: 'loading' } | { status: 'success'; data: Product } | { status: 'error'; error: string }</code>. When you check <code>state.status === 'success'</code>, TypeScript knows <code>state.data</code> exists, and <code>state.error</code> is not even available.</p><p>Sometimes TypeScript cannot work out a check by itself, for example validating that unknown JSON is a <code>User</code>. You then write a type predicate: <code>function isUser(x: unknown): x is User { ... }</code>. When it returns true, TypeScript treats the value as a <code>User</code>. An assertion function (<code>asserts x is User</code>) throws instead of returning false. Finally, for every switch over a discriminated union, add a default branch that assigns the value to <code>never</code>: if someone adds a <code>'refunded'</code> status later, the code stops compiling until the new case is handled.</p><h3>Step 1: Narrow simple unions</h3>
+      <p><b>What:</b> For <code>function format(v: string | number)</code>, write <code>if (typeof v === 'number') return v.toFixed(2); return v.trim();</code>. After the <code>if</code> returns, TypeScript knows <code>v</code> is a string. <b>Why:</b> Early returns keep code flat and make narrowing easy to follow.</p>
+      
+  
+  
+  
+  <h4>Checks that narrow</h4><div class="scroll" tabindex="0" role="region" aria-label="Checks that narrow"><table>
+  <thead><tr><th scope="col">Check</th><th scope="col">Example</th><th scope="col">Narrows to</th></tr></thead>
+  <tbody><tr><th scope="row">typeof</th><td><code>typeof x === 'string'</code></td><td>string</td></tr><tr><th scope="row">instanceof</th><td><code>x instanceof Date</code></td><td>Date</td></tr><tr><th scope="row">in</th><td><code>'email' in contact</code></td><td>Members with email</td></tr><tr><th scope="row">Equality with a literal</th><td><code>state.status === 'error'</code></td><td>The error member</td></tr><tr><th scope="row">Truthiness</th><td><code>if (user)</code></td><td>Non-null, non-undefined (careful with 0 and '')</td></tr><tr><th scope="row">Type predicate</th><td><code>isUser(x)</code></td><td>User</td></tr></tbody></table></div>
+  <p>Truthiness also removes 0, '' and false, so prefer explicit checks for numbers and strings.</p><h3>Step 2: Replace booleans and optional fields with a discriminated union</h3>
+      <p><b>What:</b> Change <code>{ isLoading: boolean; data?: Product; error?: string }</code> to <code>type State = { status: 'idle' } | { status: 'loading' } | { status: 'success'; data: Product } | { status: 'error'; error: string }</code>. <b>Why:</b> Why: invalid combinations simply cannot be written any more.</p>
+      
+  
+  
+  
+  <h4>Booleans versus a discriminated union</h4><div class="scroll" tabindex="0" role="region" aria-label="Booleans versus a discriminated union"><table>
+  <thead><tr><th scope="col">Model</th><th scope="col">Possible combinations</th><th scope="col">Valid ones</th></tr></thead>
+  <tbody><tr><th scope="row"><code>isLoading</code>, <code>isError</code>, optional <code>data</code>, optional <code>error</code></th><td>16</td><td>4</td></tr><tr><th scope="row"><code>status</code> union with fields per state</th><td>4</td><td>4</td></tr></tbody></table></div>
+  <p>Every invalid combination is a bug waiting to happen; the union removes them.</p><h3>Step 3: Switch on the discriminant</h3>
+      <p><b>What:</b> <code>switch (state.status) { case 'loading': return &lt;Spinner /&gt;; case 'success': return &lt;ProductView product={state.data} /&gt;; case 'error': return &lt;p&gt;{state.error}&lt;/p&gt;; }</code>. <b>Why:</b> Inside each case you get autocompletion for exactly the fields that exist.</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>The same switch in plain JavaScript; TypeScript adds the guarantee that each branch has the right fields:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">render</span>(state) {
+  <span class="k">switch</span> (state.status) {
+    <span class="k">case</span> <span class="s">'loading'</span>: <span class="k">return</span> <span class="s">'Loading…'</span>;
+    <span class="k">case</span> <span class="s">'success'</span>: <span class="k">return</span> <span class="s">'Product: '</span> + state.data.name;
+    <span class="k">case</span> <span class="s">'error'</span>: <span class="k">return</span> <span class="s">'Error: '</span> + state.error;
+    <span class="k">default</span>: <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Unhandled status: '</span> + state.status);
+  }
+}
+console.<span class="f">log</span>(<span class="f">render</span>({ status: <span class="s">'loading'</span> }));
+console.<span class="f">log</span>(<span class="f">render</span>({ status: <span class="s">'success'</span>, data: { name: <span class="s">'MacBook Air'</span> } }));
+console.<span class="f">log</span>(<span class="f">render</span>({ status: <span class="s">'error'</span>, error: <span class="s">'Not found'</span> }));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">Loading…
+Product: MacBook Air
+Error: Not found</pre><p>In TypeScript, <code>state.data</code> is only available in the success case and <code>state.error</code> only in the error case.</p></div>
+  <h3>Step 4: Add an exhaustive check</h3>
+      <p><b>What:</b> <code>default: { const unhandled: never = state; return unhandled; }</code> (or call a helper <code>assertNever(state)</code>). <b>Why:</b> Adding a new member to the union now produces a compile error at every switch that forgot it.</p>
+      
+  
+  
+  
+  <h3>Step 5: Write type predicates for custom checks</h3>
+      <p><b>What:</b> <code>function isUser(x: unknown): x is User { return typeof x === 'object' &amp;&amp; x !== null &amp;&amp; 'id' in x &amp;&amp; typeof x.id === 'string'; }</code>. Use it with <code>if (isUser(data))</code>. <b>Why:</b> Keep predicates honest: if the check is wrong, TypeScript will trust it anyway. For complex shapes use a schema library.</p>
+      
+  
+  
+  
+  <h3>Step 6: Use the in operator for unions of objects without a discriminant</h3>
+      <p><b>What:</b> For <code>type Contact = { email: string } | { phone: string }</code>, <code>if ('email' in contact)</code> narrows to the email shape. <b>Why:</b> Prefer adding an explicit discriminant when you design the type; <code>in</code> checks are for types you do not control.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Data models where impossible states cannot be written, branches with exactly the right fields available, and compile errors whenever a new case is added but not handled.</p><p><b>What it does not:</b> Narrowing does not check data at runtime by itself. It relies on the checks you write; a wrong type predicate will mislead the compiler.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Discriminated unions for every phased state</h3><p>Once you're comfortable with the pattern, use discriminated unions for every piece of state with distinct phases: requests, forms, wizards, payment flows. Review PRs that add parallel booleans.</p><h3>A shared assertNever helper</h3><p>Keep a shared <code>assertNever</code> helper so exhaustive checks are one line and produce a clear runtime error if bad data slips through.</p><h3>API types generated from a schema</h3><p>Generate types for API responses from a schema (OpenAPI or Zod) and narrow on their discriminants, so the frontend and backend agree on the cases.</p><h3>Refactor a request state</h3><ul><li><b>Before.</b> isLoading, isError, data?, error?</li><li><b>After.</b> status: 'idle' | 'loading' | 'success' | 'error' with fields per case.</li><li><b>Guard.</b> A never check in the switch.</li></ul><h3>Testing type predicates</h3><p>Be careful with type predicates: they are unchecked promises to the compiler. Unit-test them, or derive them from a schema.</p>
+  <h4>Narrowing problems and fixes</h4><div class="scroll" tabindex="0" role="region" aria-label="Narrowing problems and fixes"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Loading spinner and error shown together</th><td>Independent booleans</td><td>Discriminated union with status</td></tr><tr><th scope="row">New status renders nothing</th><td>No exhaustive check</td><td>never in default, or assertNever</td></tr><tr><th scope="row"><code>data</code> possibly undefined everywhere</th><td>Optional fields instead of per-state shapes</td><td>Put data only on the success member</td></tr><tr><th scope="row">Zero quantity treated as missing</th><td>Truthiness narrowing</td><td>Explicit <code>!== undefined</code> checks</td></tr><tr><th scope="row">Crash despite a type guard</th><td>Predicate checks too little</td><td>Stricter predicate or schema validation</td></tr></tbody></table></div>
+  <p>Model the real states, and let the compiler enforce them.</p>
+  
+  <h3>Predicate versus assertion</h3><ul><li><b>Type predicate.</b> <code>x is User</code>: returns boolean; use in if.</li><li><b>Assertion function.</b> <code>asserts x is User</code>: throws if not; code after it is narrowed.</li></ul>
+  <h3>What to measure</h3><ul><li>Number of state objects modelled with parallel booleans (aim to zero).</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> booleans = <span class="n">2</span>;
+<span class="k">const</span> optionalFields = <span class="n">2</span>;
+console.<span class="f">log</span>(<span class="s">'combinations:'</span>, <span class="n">2</span> ** (booleans + optionalFields), <span class="s">'| real states: 4'</span>);</code></pre></div><p><b>You should see:</b> <code>combinations: 16 | real states: 4</code>. Twelve of those combinations are bugs the union prevents.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer explains narrowing with control flow, models phases as discriminated unions instead of booleans and optional fields, uses type predicates and assertion functions carefully, and enforces completeness with never.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Narrowing</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Discriminated unions</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Using type predicates</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the same logic in plain JavaScript to see the runtime side of narrowing:</p><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">1 of 2: Discriminated union, exhaustive switch, type predicate and in narrowing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">type</span> Product = { id: string; name: string; price: number };
+
+<span class="c">// Only the real states can be represented</span>
+<span class="k">type</span> ProductState =
+  | { status: <span class="s">'idle'</span> }
+  | { status: <span class="s">'loading'</span> }
+  | { status: <span class="s">'success'</span>; data: Product }
+  | { status: <span class="s">'error'</span>; error: string };
+
+<span class="k">function</span> <span class="f">assertNever</span>(value: never): never {
+  <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">`Unhandled case: ${JSON.stringify(value)}`</span>);
+}
+
+<span class="k">function</span> <span class="f">describe</span>(state: ProductState): string {
+  <span class="k">switch</span> (state.status) {
+    <span class="k">case</span> <span class="s">'idle'</span>:
+      <span class="k">return</span> <span class="s">'Search for a product'</span>;
+    <span class="k">case</span> <span class="s">'loading'</span>:
+      <span class="k">return</span> <span class="s">'Loading…'</span>;
+    <span class="k">case</span> <span class="s">'success'</span>:
+      <span class="k">return</span> <span class="s">`${state.data.name}: $${state.data.price}`</span>; <span class="c">// data exists here</span>
+    <span class="k">case</span> <span class="s">'error'</span>:
+      <span class="k">return</span> <span class="s">`Sorry: ${state.error}`</span>;                   <span class="c">// error exists here</span>
+    <span class="k">default</span>:
+      <span class="k">return</span> <span class="f">assertNever</span>(state);                         <span class="c">// compile error if a case is missing</span>
+  }
+}
+
+<span class="c">// Custom type guard for unknown data</span>
+<span class="k">function</span> <span class="f">isProduct</span>(x: unknown): x is Product {
+  <span class="k">return</span> (
+    <span class="k">typeof</span> x === <span class="s">'object'</span> &amp;&amp; x !== <span class="n">null</span> &amp;&amp;
+    <span class="s">'id'</span> <span class="k">in</span> x &amp;&amp; <span class="k">typeof</span> x.id === <span class="s">'string'</span> &amp;&amp;
+    <span class="s">'name'</span> <span class="k">in</span> x &amp;&amp; <span class="k">typeof</span> x.name === <span class="s">'string'</span> &amp;&amp;
+    <span class="s">'price'</span> <span class="k">in</span> x &amp;&amp; <span class="k">typeof</span> x.price === <span class="s">'number'</span>
+  );
+}
+
+<span class="k">const</span> raw: unknown = JSON.<span class="f">parse</span>(<span class="s">'{&quot;id&quot;:&quot;p1&quot;,&quot;name&quot;:&quot;MacBook Air&quot;,&quot;price&quot;:999}'</span>);
+<span class="k">if</span> (<span class="f">isProduct</span>(raw)) {
+  console.<span class="f">log</span>(raw.name.<span class="f">toUpperCase</span>());   <span class="c">// raw is Product here</span>
+}
+
+<span class="c">// Narrowing with in, for unions without a discriminant</span>
+<span class="k">type</span> Contact = { email: string } | { phone: string };
+<span class="k">function</span> <span class="f">reach</span>(c: Contact) {
+  <span class="k">return</span> <span class="s">'email'</span> <span class="k">in</span> c ? <span class="s">`Email ${c.email}`</span> : <span class="s">`Call ${c.phone}`</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p><code>ProductState</code> is a discriminated union: each member has a literal <code>status</code>, and only the success member has <code>data</code>, only the error member has <code>error</code>.</p><p>In <code>describe</code>, each <code>case</code> narrows <code>state</code> to one member, so <code>state.data</code> and <code>state.error</code> are available exactly where they exist.</p><p>The default branch passes <code>state</code> to <code>assertNever</code>. With every case handled, <code>state</code> is <code>never</code> there; adding a new status makes this a compile error.</p><p><code>isProduct</code> is a type predicate: when it returns true, TypeScript treats <code>raw</code> as a Product.</p><p><code>reach</code> narrows a union without a discriminant using the <code>in</code> operator.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Switching on the discriminant</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">render</span>(state) {
+  <span class="k">switch</span> (state.status) {
+    <span class="k">case</span> <span class="s">'loading'</span>: <span class="k">return</span> <span class="s">'Loading…'</span>;
+    <span class="k">case</span> <span class="s">'success'</span>: <span class="k">return</span> <span class="s">'Product: '</span> + state.data.name;
+    <span class="k">case</span> <span class="s">'error'</span>: <span class="k">return</span> <span class="s">'Error: '</span> + state.error;
+    <span class="k">default</span>: <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Unhandled status: '</span> + state.status);
+  }
+}
+console.<span class="f">log</span>(<span class="f">render</span>({ status: <span class="s">'loading'</span> }));
+console.<span class="f">log</span>(<span class="f">render</span>({ status: <span class="s">'success'</span>, data: { name: <span class="s">'MacBook Air'</span> } }));
+console.<span class="f">log</span>(<span class="f">render</span>({ status: <span class="s">'error'</span>, error: <span class="s">'Not found'</span> }));</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>Loading…
+Product: MacBook Air
+Error: Not found</samp></pre>
+    <div class="notes"><p>TypeScript adds the compile-time guarantee that each branch only touches fields that exist.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/ts-narrowing-unions">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Model a payment</h4><p><b>Task:</b> A payment can be pending, succeeded with a receipt URL, or failed with a reason. Write the type.</p>
+      <details><summary>Show a hint</summary><p>One literal status per state, fields only where they belong.</p></details><details><summary>Show the answer</summary><p><code>type Payment = { status: 'pending' } | { status: 'succeeded'; receiptUrl: string } | { status: 'failed'; reason: string }</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Why is quantity missing?</h4><p><b>Task:</b> <code>if (item.quantity) { show(item.quantity) }</code> hides items with quantity 0. Why?</p>
+      <details><summary>Show a hint</summary><p>Truthiness.</p></details><details><summary>Show the answer</summary><p>0 is falsy, so truthiness narrowing removes it. Use <code>item.quantity !== undefined</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Catch the forgotten case</h4><p><b>Task:</b> A teammate adds <code>{ status: 'refunded' }</code> to the union. How does your code tell them where to update?</p>
+      <details><summary>Show a hint</summary><p>What type does the leftover value have?</p></details><details><summary>Show the answer</summary><p>Every switch with a default <code>assertNever(state)</code> now fails to compile, pointing to each place that needs a refunded branch.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Optional fields are good enough for state.</p><p><b>Reality:</b> They allow impossible combinations; discriminated unions do not.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Type predicates are checked by TypeScript.</p><p><b>Reality:</b> TypeScript trusts them; a wrong predicate causes runtime bugs.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Truthiness checks are always safe.</p><p><b>Reality:</b> They also remove 0, empty strings and false.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Narrowing works across function calls automatically.</p><p><b>Reality:</b> Only through type predicates or assertion functions; otherwise TypeScript resets assumptions.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Exhaustive checks are only for large apps.</p><p><b>Reality:</b> One line prevents silent bugs when unions grow.</p></div><h3>Mistakes to avoid</h3><ul><li>Modelling phases with several booleans.</li><li>Putting data and error as optional fields on one object.</li><li>Writing type predicates that check too little.</li><li>Using truthiness checks for numbers.</li><li>Switch statements without a never check.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 65 seconds at a calm pace. Use your own words, not these.</p><p>Narrowing is TypeScript using control flow analysis to know a more specific type after a check: typeof for primitives, instanceof for classes, in for properties, equality with literals, truthiness and Array.isArray, and it follows early returns. I model data with distinct phases as discriminated unions: each member has a literal discriminant like status, and fields only exist on the member where they make sense, so a loading-with-error state cannot be written, unlike parallel booleans with optional fields. Switching on the discriminant gives exactly the right fields in each case, and a default branch that assigns the value to never, or calls assertNever, makes the compiler flag every switch when a new case is added. For checks TypeScript cannot infer, like validating unknown JSON, I write type predicates returning x is User or assertion functions, remembering they are trusted without verification, so I keep them strict or derive them from a schema.</p><p>Close with: make invalid states unrepresentable and let the compiler find missing cases.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why does narrowing sometimes reset after a function call?</summary><p>TypeScript cannot know whether the call changed the variable's object, so it may drop narrowed property information.</p></details><details><summary>Can the discriminant be a number or boolean?</summary><p>Yes, any literal type works, but string literals are easiest to read.</p></details><details><summary>What is satisfies useful for here?</summary><p>Checking that an object literal matches a union member while keeping its literal types.</p></details><details><summary>How do you narrow arrays of unions?</summary><p>With filter and a type predicate, for example <code>items.filter(isProduct)</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What is a discriminated union?</summary><h4>Answer</h4><p>A union of object types sharing a literal property whose value identifies which member you have.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> How do you make TypeScript report an unhandled case?</summary><h4>Answer</h4><p>Assign the value to never in the default branch (or call assertNever).</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which check narrows <code>string | number</code> to string?</summary><h4>Answer</h4><p><code>typeof x === 'string'</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What return type makes a function a type predicate?</summary><h4>Answer</h4><p><code>value is SomeType</code>.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which operator narrows unions by property presence?</summary><h4>Answer</h4><p>The in operator.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why can truthiness narrowing be wrong for numbers?</summary><h4>Answer</h4><p>It treats 0 as missing.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Narrowing gives a specific type after a check; TypeScript follows control flow.</li><li>Discriminated unions model real states and remove impossible ones.</li><li>Type predicates and assertion functions for custom checks; keep them honest.</li><li>never in the default branch makes switches exhaustive.</li><li>Prefer explicit discriminants over in checks when you design types.</li><li>Avoid truthiness for numbers and strings.</li></ul><p><b>The one rule to remember:</b> Model the real states, switch on the tag, and let never catch the rest.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../ts/unknown.html">What is the difference between any, unknown and never?</a> <span class="tag Easy">Easy</span></li><li><a href="../ts/ts-types-from-values.html">Types from values: typeof, keyof, as const and satisfies</a> <span class="tag Medium">Medium</span></li><li><a href="../modern-react/choosing-state-management.html">Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines</a> <span class="tag Hard">Hard</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/typescript">TypeScript</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/ts-narrowing-unions">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../ts/unknown.html"><small>Previous</small>What is the difference between any, unknown and never?</a><a class="next" href="../ts/ts-types-from-values.html"><small>Next</small>Types from values: typeof, keyof, as const and satisfies</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

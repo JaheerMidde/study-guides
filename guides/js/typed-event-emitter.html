@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>Implement a typed EventEmitter with on, off, once and safe emit · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/typed-event-emitter">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/js">Core JS &amp; Tooling</a></li><li aria-current="page">typed-event-emitter</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">typed-event-emitter</span><span class="tag chip">About 15 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/javascript">javascript</a><a class="tag chip concept-chip" href="../../index.html#/tag/typescript">typescript</a><a class="tag chip concept-chip" href="../../index.html#/tag/patterns">patterns</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a></p>
+  <h1>Implement a typed EventEmitter with on, off, once and safe emit</h1>
+  <p class="lede">You will be able to build a clean, memory-safe, TypeScript-typed <code>EventEmitter</code> supporting <code>on</code>, <code>off</code>, <code>once</code>, unsubscribe functions, <code>AbortSignal</code> cleanup, and <b>safe <code>emit</code></b> (so removing a listener <em>during</em> <code>emit</code> never skips the next listener — and one throwing listener doesn't break the rest!).</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Implement an <code>EventEmitter</code> with <code>on</code>, <code>off</code>, <code>once</code> and <code>emit</code>.</li><li>Why should <code>emit</code> iterate over a snapshot copy of listeners?</li><li>How do you make <code>off(event, originalFn)</code> remove a listener registered via <code>once</code>?</li><li>How do you type <code>EventEmitter&lt;Events&gt;</code> cleanly in TypeScript?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>This is a classic mid/senior JS + TS design question. Beyond a <code>Map&lt;event, Set&lt;fn&gt;&gt;</code>, interviewers look for <b>three key details</b>: (1) <code>once</code> wrapper removal via <code>off(event, originalFn)</code>, (2) <b>snapshotting</b> listeners before looping inside <code>emit</code>, and (3) strong <b>TypeScript generic typing</b> (<code>Events extends Record&lt;string, unknown&gt;</code>).</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>EventEmitter (Pub/Sub)</dt><dd>An object letting producers emit named events while subscribers listen independently without tight coupling.</dd></div><div><dt><code>on(event, fn)</code></dt><dd>Subscribes <code>fn</code> to run every time <code>event</code> fires; returning an unsubscribe function is a great DX bonus.</dd></div><div><dt><code>off(event, fn)</code></dt><dd>Unsubscribes <code>fn</code> — and deletes empty event buckets from the <code>Map</code> to prevent memory leaks.</dd></div><div><dt><code>once(event, fn)</code></dt><dd>Subscribes a wrapper that removes itself automatically right before/when calling <code>fn</code> the first time.</dd></div><div><dt><code>emit(event, payload)</code></dt><dd>Calls every listener subscribed to <code>event</code> with <code>payload</code>.</dd></div><div><dt>Snapshot iteration</dt><dd>Copying <code>[...listeners]</code> before looping so adding/removing listeners mid-<code>emit</code> never skips entries or loops forever.</dd></div><div><dt>Error isolation</dt><dd>Wrapping each listener call in <code>try/catch</code> (or reporting via an error hook) so one broken subscriber doesn't kill the rest.</dd></div><div><dt>Memory leak</dt><dd>Forgetting <code>off()</code> leaves long-lived emitter arrays holding references to dead UI components.</dd></div><div><dt>Re-entrant emit</dt><dd>A listener calling <code>emit()</code> or <code>off()</code> <em>while</em> an outer <code>emit()</code> is still looping.</dd></div><div><dt><code>AbortSignal</code> option</dt><dd>Letting callers pass <code>{ signal }</code> to <code>on()</code> for automatic one-line teardown.</dd></div><div><dt>Generic event map</dt><dd>A TS interface like <code>{ login: { userId: string }; logout: void }</code> constraining event names and payload types.</dd></div><div><dt><code>keyof Events</code></dt><dd>TypeScript operator restricting <code>event</code> argument to valid keys defined in <code>Events</code>.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A radio station with listener playlists</h4><p>Think of an event emitter as a tiny switchboard.</p>
+    <ul><li><b><code>on('order', fn)</code></b> is signing up to get called every time a new order arrives — and getting a direct cancel ticket (<code>unsub()</code>) back.</li><li><b><code>once('ready', fn)</code></b> is subscribing to a single 'store is open' text alert that cancels itself after firing.</li><li><b>Snapshot inside <code>emit</code></b> is printing today's call list <em>before</em> dialling — so if Caller #1 hangs up or adds a friend mid-broadcast, you don't accidentally skip Caller #2!</li><li><b>Error isolation</b> is continuing down the call list even if Caller #1 drops the phone.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Store <code>Map&lt;key, Set&lt;listener&gt;&gt;</code><small>O(1) add/del</small></div><div><b>2</b> <code>on</code>: add listener, return <code>() =&gt; off()</code><small>easy cleanup</small></div><div><b>3</b> <code>once</code>: self-removing wrapper (track <code>original</code>)<small>removable!</small></div><div><b>4</b> <code>off</code>: remove &amp; delete empty <code>Set</code><small>no empty leaks</small></div><div><b>5</b> <code>emit</code>: iterate snapshot + isolate errors<small>safe loop</small></div></div>
+    <figcaption>Using a <b><code>Set</code></b> per event prevents duplicate registrations of the exact same callback and makes <code>off()</code> <code>O(1)</code>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>An <code>EventEmitter</code> decouples producers from consumers using a <code>Map</code> of event names to <code>Set</code>s of listener callbacks. Returning an unsubscribe closure <code>() =&gt; this.off(event, fn)</code> from <code>on()</code> gives callers effortless teardown (<code>useEffect(() =&gt; emitter.on(...), [])</code>!).</p><p>Three subtle bugs ruin naive emitters: (1) <b>mutating the listener set during <code>emit()</code></b> — if listener #1 calls <code>once</code>'s self-unsubscribe or <code>on()</code>, iterating the live list can skip listener #2 or loop forever! Always iterate <code>[...listeners]</code>. (2) <b>Unable to <code>off(event, origFn)</code> after <code>once(event, origFn)</code></b> — fix by storing a reference <code>wrapper.original = origFn</code> (or a <code>WeakMap</code>). (3) <b>One throwing listener</b> aborting all remaining listeners!</p><p>In TypeScript, parameterising <code>class EventEmitter&lt;Events extends Record&lt;string, unknown&gt;&gt;</code> catches misspelled event names and wrong payload shapes at compile time.</p><h3>Step 1: Pick <code>Map&lt;K, Set&lt;Handler&gt;&gt;</code> as storage</h3>
+      <p><b>What:</b> <code>Map</code> avoids prototype collisions (<code>'toString'</code>, <code>'__proto__'</code>), and <code>Set</code> deduplicates identical listeners with <code>O(1)</code> <code>.add()</code> / <code>.delete()</code>. <b>Why:</b> Always delete the key from the <code>Map</code> when <code>set.size === 0</code> so empty event names don't linger forever.</p>
+      
+  
+  
+  
+  <h3>Step 2: Implement <code>on()</code> returning an unsubscribe function</h3>
+      <p><b>What:</b> Add listener to the event's <code>Set</code> (and optionally wire <code>{ signal }</code> via <code>signal.addEventListener('abort', unsub, { once: true })</code>), then return <code>unsub</code>. <b>Why:</b> Fits React's <code>useEffect(() =&gt; emitter.on('tick', fn), [])</code> with zero boilerplate!</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Returning an <code>unsub</code> closure from <code>on()</code> avoids forcing callers to keep a named reference just for <code>off()</code> — and works identically for <code>once()</code>.</p><h3>Step 3: Implement <code>off()</code> handling <code>once</code> wrappers too</h3>
+      <p><b>What:</b> If removing directly misses, match any stored <code>once</code> wrapper whose original callback equals <code>fn</code> (storing <code>wrapper._orig = fn</code> or mapping <code>fn -&gt; wrapper</code>). <b>Why:</b> Means calling <code>emitter.off('ready', onReady)</code> works cleanly even if registered via <code>once('ready', onReady)</code>!</p>
+      
+  
+  
+  
+  <h3>Step 4: Implement <code>once()</code> removing <em>before</em> calling <code>fn</code></h3>
+      <p><b>What:</b> Inside the wrapper: call <code>this.off(event, wrapper)</code> <b>FIRST</b>, then call <code>fn(payload)</code>. <b>Why:</b> Why first? If <code>fn</code> throws <em>or</em> re-emits the same event recursively, removing first prevents infinite recursion!</p>
+      
+  
+  
+  <figure class="card diagram"><div class="flow plain"><div><b>Remove AFTER fn()</b><br><strong>Dangerous</strong><small>If <code>fn()</code> re-emits same event → infinite loop / stack overflow!</small></div><div><b>Remove BEFORE fn()</b><br><strong>Safe</strong><small>Guaranteed to execute <b>at most once</b> even on throw or re-emit.</small></div></div><figcaption>Always unsubscribe <code>once</code> <b>before</b> invoking the callback.</figcaption></figure>
+  <h3>Step 5: Make <code>emit()</code> safe (snapshot + error isolation)</h3>
+      <p><b>What:</b> Copy <code>const snapshot = [...set];</code> before iterating. Wrap each invocation in <code>try/catch</code> (forwarding errors to an <code>onError</code> callback or <code>queueMicrotask</code> rethrow) so remaining listeners still run. <b>Why:</b> Note: if <code>fnA</code> calls <code>off(event, fnB)</code> <em>during</em> <code>emit</code>, snapshotting still calls <code>fnB</code> — document your policy clearly (check <code>set.has(fn)</code> if you want immediate cancellation instead!).</p>
+      
+  
+  
+  
+  <h4>Production EventEmitter edge cases</h4><div class="scroll" tabindex="0" role="region" aria-label="Production EventEmitter edge cases"><table>
+  <thead><tr><th scope="col">Edge case</th><th scope="col">Naive bug</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Listener throws inside <code>emit</code></th><td>Remaining listeners never run</td><td>Isolate with <code>try/catch</code> + <code>onError</code> hook</td></tr><tr><th scope="row"><code>once</code> listener re-emits same event</th><td>Infinite stack overflow</td><td>Unsubscribe <em>before</em> calling <code>fn</code></td></tr><tr><th scope="row"><code>on</code> called inside <code>emit</code></th><td>Infinite loop if iterating live <code>Set</code></td><td>Iterate snapshot <code>[...set]</code></td></tr><tr><th scope="row"><code>off(event, fn)</code> after <code>once(event, fn)</code></th><td>Does nothing (wrapper !== <code>fn</code>)</td><td>Store original <code>fn</code> reference on wrapper</td></tr><tr><th scope="row">Thousand dynamic event names</th><td>Empty <code>Set</code> objects leak in <code>Map</code></td><td><code>if (set.size === 0) map.delete(event)</code></td></tr></tbody></table></div>
+  <p>Those 5 rows are virtually the entire interviewer grading rubric for <code>EventEmitter</code>.</p>
+  <p><b>Trade-off:</b> Swallowing listener errors silently inside <code>try/catch</code> hides bugs — pass errors to an <code>onError</code> handler or report them loudly.</p><h3>Step 6: Add clean TypeScript generics</h3>
+      <p><b>What:</b> Type <code>on&lt;K extends keyof Events&gt;(event: K, fn: (payload: Events[K]) =&gt; void): () =&gt; void</code> and support <code>void</code> events cleanly with conditional rest args <code>[payload]</code>.  <b>Why:</b> Gives instant autocomplete on event names and catches payload mismatches at compile time.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> A typed, leak-safe <code>EventEmitter</code> with <code>Set</code> storage, <code>on</code> returning <code>unsub</code>, removable <code>once</code>, snapshot <code>emit</code> and error isolation.</p><p><b>What it does not:</b> In-process <code>EventEmitter</code> only connects code inside one tab/process — use <code>BroadcastChannel</code> for cross-tab events and WebSockets/SSE for server events.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Isolate errors without hiding them</h3><p>Think about <b>error policy explicitly</b>: silently swallowing listener exceptions hides bugs; letting one throw abort sibling listeners breaks unrelated widgets. An injected <code>onError(err, event)</code> (defaulting to <code>console.error</code> or async rethrow via <code>queueMicrotask</code>) isolates subscribers without hiding failures.</p><h3>Warn on runaway listener leaks</h3><p>Remember <b><code>maxListeners</code> diagnostics</b> (like Node's <code>EventEmitter</code> warning at &gt;10 listeners): catching unexpected subscriber growth early catches React components forgetting cleanup on mount/unmount.</p><h3>5 tests to verify your emitter</h3><ul><li><b>Multiple subscribers &amp; <code>off</code>.</b> Unsubscribing one leaves the other working.</li><li><b><code>once</code> fires once (even on re-emit).</b> Safe against recursive <code>emit</code>.</li><li><b><code>off(event, origFn)</code> cancels <code>once</code>.</b> Works before <code>event</code> fires.</li><li><b>Throwing listener isolation.</b> Listener #2 still fires if #1 throws.</li></ul><h3>When NOT to use a global event bus in React</h3><p>In <b>React apps</b>, prefer lifting state, Context or Zustand/Redux over a global <code>EventEmitter</code> for UI data flow — global event buses quickly become untraceable spaghetti. Save emitters for true imperative/non-React integrations (SDKs, sockets, media players).</p><h3>Compose with <code>AbortSignal</code> teardown</h3><p>Cleanly support <b><code>AbortSignal</code></b> on <code>on(event, fn, { signal })</code> so callers integrate with modern browser cancellation conventions.</p>
+  <h4>Emitter production failures</h4><div class="scroll" tabindex="0" role="region" aria-label="Emitter production failures"><table>
+  <thead><tr><th scope="col">Failure</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">Memory grows every route visit</th><td>Forgot to call <code>unsub()</code> on unmount</td><td>Return <code>unsub</code> + support <code>{ signal }</code></td></tr><tr><th scope="row">Infinite loop on <code>on</code> inside <code>emit</code></th><td>Iterated live <code>Set</code> without snapshot</td><td>Iterate <code>[...set]</code></td></tr><tr><th scope="row"><code>emit</code> aborts halfway</th><td>Listener #1 threw uncaught error</td><td><code>try/catch</code> per listener + <code>onError</code></td></tr><tr><th scope="row"><code>off</code> misses a <code>once</code> listener</th><td>Compared wrapper to original fn</td><td>Track <code>_orig</code> on wrapper</td></tr><tr><th scope="row">Wrong payload type passed</th><td>Untyped <code>string</code> event bus</td><td>Type with <code>EventEmitter&lt;EventMap&gt;</code></td></tr></tbody></table></div>
+  <p>Always delete empty <code>Set</code> entries from the <code>Map</code> inside <code>off()</code> so unique one-off event names never leak memory.</p>
+  
+  <h3>EventEmitter vs <code>EventTarget</code></h3><ul><li><b>Built-in browser option.</b> Modern browsers &amp; Node include <code>new EventTarget()</code> — zero bundle bytes when simple events suffice.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Listener count check:</b> expose <code>listenerCount(event)</code> for tests verifying zero leaks after unmount.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> et = <span class="k">new</span> <span class="f">EventTarget</span>();
+et.<span class="f">addEventListener</span>(<span class="s">'ping'</span>, e =&gt; console.<span class="f">log</span>(<span class="s">'got:'</span>, e.detail), { once: <span class="n">true</span> });
+et.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CustomEvent</span>(<span class="s">'ping'</span>, { detail: <span class="n">42</span> }));
+et.<span class="f">dispatchEvent</span>(<span class="k">new</span> <span class="f">CustomEvent</span>(<span class="s">'ping'</span>, { detail: <span class="n">99</span> }));</code></pre></div><p><b>You should see:</b> <code>got: 42</code> only once — built-in <code>EventTarget</code> covers many simple cases with zero custom code.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers deliver clean <code>Map&lt;K, Set&gt;</code> storage, removable <code>once</code> (unsubscribed <em>before</em> call), snapshot <code>emit</code> with non-swallowing error isolation, <code>AbortSignal</code> + <code>unsub</code> cleanup, strict TS generics, and know when built-in <code>EventTarget</code> or React state beats a custom event bus.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://nodejs.org/api/events.html" target="_blank" rel="noopener noreferrer">Node.js Docs: Events (<code>EventEmitter</code>)</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/EventTarget" target="_blank" rel="noopener noreferrer">MDN: <code>EventTarget</code></a></li><li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook: Generics</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Run the JS emitter first, then inspect the TypeScript typed wrapper signature.</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: safe EventEmitter with on, off, once &amp; error isolation</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">class</span> EventEmitter {
+  #events = <span class="k">new</span> <span class="f">Map</span>();
+  #onError;
+
+  <span class="f">constructor</span>({ onError = err =&gt; console.<span class="f">error</span>(err) } = {}) {
+    <span class="k">this</span>.#onError = onError;
+  }
+
+  <span class="f">on</span>(event, listener) {
+    <span class="k">if</span> (!<span class="k">this</span>.#events.<span class="f">has</span>(event)) <span class="k">this</span>.#events.<span class="k">set</span>(event, <span class="k">new</span> <span class="f">Set</span>());
+    <span class="k">this</span>.#events.<span class="k">get</span>(event).<span class="f">add</span>(listener);
+    <span class="k">return</span> () =&gt; <span class="k">this</span>.<span class="f">off</span>(event, listener);
+  }
+
+  <span class="f">once</span>(event, listener) {
+    <span class="k">const</span> wrapper = (...args) =&gt; {
+      <span class="k">this</span>.<span class="f">off</span>(event, wrapper); <span class="c">// remove BEFORE invoking (safe on re-emit/throw!)</span>
+      <span class="f">listener</span>(...args);
+    };
+    wrapper._original = listener;
+    <span class="k">return</span> <span class="k">this</span>.<span class="f">on</span>(event, wrapper);
+  }
+
+  <span class="f">off</span>(event, listener) {
+    <span class="k">const</span> <span class="k">set</span> = <span class="k">this</span>.#events.<span class="k">get</span>(event);
+    <span class="k">if</span> (!<span class="k">set</span>) <span class="k">return</span>;
+    <span class="k">if</span> (!<span class="k">set</span>.<span class="k">delete</span>(listener)) {
+      <span class="k">for</span> (<span class="k">const</span> fn <span class="k">of</span> <span class="k">set</span>) {
+        <span class="k">if</span> (fn._original === listener) { <span class="k">set</span>.<span class="k">delete</span>(fn); <span class="k">break</span>; }
+      }
+    }
+    <span class="k">if</span> (<span class="k">set</span>.size === <span class="n">0</span>) <span class="k">this</span>.#events.<span class="k">delete</span>(event);
+  }
+
+  <span class="f">emit</span>(event, ...args) {
+    <span class="k">const</span> <span class="k">set</span> = <span class="k">this</span>.#events.<span class="k">get</span>(event);
+    <span class="k">if</span> (!<span class="k">set</span>) <span class="k">return</span>;
+    <span class="k">for</span> (<span class="k">const</span> fn <span class="k">of</span> [...<span class="k">set</span>]) { <span class="c">// snapshot avoids skip/infinite loop on mutation</span>
+      <span class="k">try</span> { <span class="f">fn</span>(...args); } <span class="k">catch</span> (err) { <span class="k">this</span>.#<span class="f">onError</span>(err, event); }
+    }
+  }
+}
+
+<span class="k">const</span> bus = <span class="k">new</span> <span class="f">EventEmitter</span>({ onError: e =&gt; console.<span class="f">log</span>(<span class="s">'caught:'</span>, e.message) });
+bus.<span class="f">on</span>(<span class="s">'msg'</span>, m =&gt; console.<span class="f">log</span>(<span class="s">'A:'</span>, m));
+bus.<span class="f">on</span>(<span class="s">'msg'</span>, () =&gt; { <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'boom'</span>); });
+bus.<span class="f">once</span>(<span class="s">'msg'</span>, m =&gt; console.<span class="f">log</span>(<span class="s">'once:'</span>, m));
+bus.<span class="f">emit</span>(<span class="s">'msg'</span>, <span class="s">'hi'</span>);
+bus.<span class="f">emit</span>(<span class="s">'msg'</span>, <span class="s">'again'</span>);</code></pre></div>
+    
+    <div class="notes"><p><code>#events</code> is a true private class field holding <code>Map&lt;event, Set&lt;listener&gt;&gt;</code>.</p><p><code>on()</code> returns an unsubscribe function <code>() =&gt; this.off(event, listener)</code> for effortless cleanup.</p><p><code>once()</code> unsubscribes <b>before</b> invoking <code>listener</code> and tags <code>wrapper._original</code> so <code>off(event, listener)</code> can still remove it.</p><p><code>emit()</code> iterates <code>[...set]</code> (snapshot!) and isolates throwing listeners via <code>#onError</code>.</p></div><div class="block code"><div class="codebar"><span>TypeScript</span><span class="what">2 of 2: TypeScript typed EventEmitter signatures</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">type</span> AppEvents = {
+  login: { userId: string };
+  logout: <span class="k">void</span>;
+};
+
+<span class="k">interface</span> TypedEmitter&lt;E <span class="k">extends</span> Record&lt;string, unknown&gt;&gt; {
+  on&lt;K <span class="k">extends</span> <span class="k">keyof</span> E&gt;(event: K, fn: (payload: E[K]) =&gt; <span class="k">void</span>): () =&gt; <span class="k">void</span>;
+  once&lt;K <span class="k">extends</span> <span class="k">keyof</span> E&gt;(event: K, fn: (payload: E[K]) =&gt; <span class="k">void</span>): () =&gt; <span class="k">void</span>;
+  off&lt;K <span class="k">extends</span> <span class="k">keyof</span> E&gt;(event: K, fn: (payload: E[K]) =&gt; <span class="k">void</span>): <span class="k">void</span>;
+  emit&lt;K <span class="k">extends</span> <span class="k">keyof</span> E&gt;(
+    event: K,
+    ...args: E[K] <span class="k">extends</span> <span class="k">void</span> ? [] : [payload: E[K]]
+  ): <span class="k">void</span>;
+}</code></pre></div>
+    
+    <div class="notes"><p>The conditional rest tuple <code>E[K] extends void ? [] : [payload: E[K]]</code> lets you write <code>bus.emit('logout')</code> with zero args while requiring <code>{ userId }</code> on <code>'login'</code>!</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/typed-event-emitter">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Prevent infinite recursion in <code>once</code></h4><p><b>Task:</b> If <code>once</code> runs <code>listener(...args); this.off(event, wrapper);</code> and <code>listener</code> calls <code>emitter.emit(event)</code>, what happens?</p>
+      <details><summary>Show a hint</summary><p>Is <code>wrapper</code> still registered during <code>listener()</code>?</p></details><details><summary>Show the answer</summary><p>Infinite recursion → <code>RangeError: Maximum call stack size exceeded</code>! Always unsubscribe <b>before</b> invoking <code>listener</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Support <code>off(event, origFn)</code></h4><p><b>Task:</b> Why does calling <code>emitter.off('open', handler)</code> fail after <code>emitter.once('open', handler)</code> in a naive emitter?</p>
+      <details><summary>Show a hint</summary><p>What was actually stored in the <code>Set</code>?</p></details><details><summary>Show the answer</summary><p>The <code>Set</code> holds <code>wrapper</code>, not <code>handler</code>. Tag <code>wrapper._original = handler</code> (or keep a lookup map) so <code>off</code> finds it.</p></details></div><div class="exercise"><h4>Exercise 3: Add <code>{ signal }</code> support</h4><p><b>Task:</b> How do you let callers pass <code>emitter.on('tick', fn, { signal })</code>?</p>
+      <details><summary>Show a hint</summary><p>Hook into <code>signal.addEventListener('abort', ...)</code>.</p></details><details><summary>Show the answer</summary><p>If <code>signal?.aborted</code> return a no-op; otherwise call <code>const unsub = ...; signal?.addEventListener('abort', unsub, { once: true }); return unsub;</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Calling <code>this.off()</code> <em>after</em> <code>listener()</code> in <code>once</code> is fine.</p><p><b>Reality:</b> If <code>listener()</code> throws or re-emits the same event, it stays subscribed or overflows the stack.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Iterating a live <code>Set</code> during <code>emit()</code> is always safe.</p><p><b>Reality:</b> Adding a new listener mid-emit inside a live <code>Set</code> loop can cause an infinite loop! Always iterate <code>[...set]</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> One listener throwing should silently be swallowed with empty <code>catch {}</code>.</p><p><b>Reality:</b> Route errors to <code>onError</code> (defaulting to <code>console.error</code>/telemetry) so bugs stay visible.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Global <code>EventEmitter</code> is great for sharing all React UI state.</p><p><b>Reality:</b> It creates untraceable action flows — use props, Context or a state store for UI data.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Only custom classes can emit events in browsers.</p><p><b>Reality:</b> Built-in <code>EventTarget</code> + <code>CustomEvent</code> already exist natively with zero bundle size.</p></div><h3>Mistakes to avoid</h3><ul><li>Using a plain object <code>{}</code> instead of <code>Map</code> (prototype collisions).</li><li>Forgetting to delete empty <code>Set</code> buckets from the <code>Map</code> in <code>off()</code>.</li><li>Forgetting to snapshot <code>[...set]</code> before iterating in <code>emit()</code>.</li><li>Not guarding against throwing listeners halting the rest of <code>emit()</code>.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I build an EventEmitter on top of a Map of event names to Sets so lookups and deletes are O(1), duplicate listeners are prevented, and empty event buckets are deleted in off to avoid leaks. on returns an unsubscribe closure, and once removes its wrapper before calling the user callback while tagging the original function so off can still cancel it. Inside emit I iterate over a snapshot copy so additions or removals mid-emit can't loop or skip entries, and isolate each listener in try/catch forwarding errors to an onError handler. In TypeScript, a generic EventMap keeps event names and payloads strictly checked.</p><p>I also mention two practical boundaries: for simple native events in browsers, built-in EventTarget saves custom code, and inside React apps I avoid global event buses for UI state in favour of explicit state management so data flow stays traceable.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Why iterate <code>[...set]</code> in <code>emit()</code>?</summary><p>Because a listener calling <code>on()</code> during iteration over a live JS <code>Set</code> causes an infinite loop.</p></details><details><summary>Why remove a <code>once</code> wrapper <em>before</em> calling <code>listener</code>?</summary><p>So if <code>listener</code> throws or re-emits the same event recursively, it still executes strictly once.</p></details><details><summary>How do you handle <code>void</code> events nicely in TypeScript?</summary><p>Conditional rest parameters: <code>...args: E[K] extends void ? [] : [payload: E[K]]</code>.</p></details><details><summary>Why prefer <code>Map</code> over <code>{}</code> for event storage?</summary><p>Avoids prototype-key collisions like <code>'toString'</code> or <code>'constructor'</code> and cleans up cleanly with <code>.delete()</code>.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> Why use a <code>Set</code> per event instead of an <code>Array</code>?</summary><h4>Answer</h4><p><code>O(1)</code> removal/deduplication without linear <code>indexOf</code> + <code>splice</code> scans.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why delete the <code>Map</code> key when <code>set.size === 0</code>?</summary><h4>Answer</h4><p>To prevent unbounded memory retention of empty event buckets.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Inside <code>once</code>, should you remove the wrapper before or after calling <code>listener</code>?</summary><h4>Answer</h4><p><b>Before</b> (prevents infinite recursion and survives throws).</p></details><details class="quiz"><summary><b class="q-num">Q4</b> How do you let <code>off(event, origFn)</code> remove a <code>once</code> listener?</summary><h4>Answer</h4><p>Attach a reference like <code>wrapper._original = origFn</code> (or maintain a mapping).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What happens if Listener #1 throws and <code>emit</code> has no <code>try/catch</code>?</summary><h4>Answer</h4><p>Listener #2 and all subsequent listeners never run.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which built-in browser/Node API handles simple event emitting natively?</summary><h4>Answer</h4><p><code>EventTarget</code> (with <code>CustomEvent</code>).</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Store listeners in <code>Map&lt;event, Set&lt;fn&gt;&gt;</code>; delete empty sets in <code>off()</code>.</li><li><code>on()</code> returns an unsubscribe closure (plus optional <code>{ signal }</code>).</li><li><code>once()</code> removes <em>before</em> calling <code>fn</code> and records <code>_original</code> for <code>off()</code>.</li><li><code>emit()</code> iterates <code>[...set]</code> snapshot with <code>try/catch</code> → <code>onError</code> isolation.</li><li>Parameterise with <code>Events extends Record&lt;string, unknown&gt;</code> in TypeScript.</li><li>Use built-in <code>EventTarget</code> when simple; avoid global buses for React UI state.</li></ul><p><b>The one rule to remember:</b> Snapshot before emitting, isolate listener errors, and give every subscription a one-line exit.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../lld/event-emitter.html">Design an event emitter</a> <span class="tag Medium">Medium</span></li><li><a href="../js/closures.html">What a closure is, with three practical uses</a> <span class="tag Easy">Easy</span></li><li><a href="../js/js-dom-events.html">DOM events: capture, target and bubble phases, and event delegation</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-in-depth">JavaScript in depth</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/typed-event-emitter">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../js/deep-equal.html"><small>Previous</small>Implement deepEqual: objects, arrays, Dates, Maps, Sets, NaN and cycles</a><a class="next" href="../js/ts-generics-utility.html"><small>Next</small>TypeScript generics and utility types for everyday frontend code</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

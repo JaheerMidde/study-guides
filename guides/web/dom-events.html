@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>The DOM and events · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/dom-events">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/web">Web Foundations</a></li><li aria-current="page">dom-events</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">dom-events</span><span class="tag chip">About 17 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/dom">dom</a><a class="tag chip concept-chip" href="../../index.html#/tag/events">events</a><a class="tag chip concept-chip" href="../../index.html#/tag/delegation">delegation</a><a class="tag chip concept-chip" href="../../index.html#/tag/security">security</a></p>
+  <h1>The DOM and events</h1>
+  <p class="lede">You will be able to read and update the live page tree safely, trace how every click travels through capture, target and bubble phases, use event delegation for dynamic lists, and avoid XSS and memory-leak traps. The running example is a task list with a Remove button on each row.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>How do you find, create and update DOM elements safely?</li><li>What are the capture, target and bubble phases of an event?</li><li>What is event delegation, and when does it shine (or fail)?</li><li>What is the difference between <code>preventDefault()</code> and <code>stopPropagation()</code>?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Interviewers expect you to know the difference between <code>target</code> and <code>currentTarget</code>, capturing vs bubbling, event delegation (and which events do not bubble), <code>preventDefault</code> vs <code>stopPropagation</code>, and why <code>textContent</code> beats <code>innerHTML</code> for user input.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>DOM</dt><dd>Document Object Model: the live tree of JS objects the browser builds from your HTML.</dd></div><div><dt>Node</dt><dd>Any item in the DOM tree — elements (<code>&lt;li&gt;</code>), text inside them, or comments.</dd></div><div><dt>Selector query</dt><dd><code>document.querySelector(css)</code> finds the first match; <code>querySelectorAll</code> finds all matches.</dd></div><div><dt><code>textContent</code></dt><dd>Reads or sets plain text inside an element safely without parsing HTML tags.</dd></div><div><dt><code>innerHTML</code></dt><dd>Parses a string as live HTML — dangerous with untrusted text because scripts can execute (XSS).</dd></div><div><dt>Event</dt><dd>A browser signal that something happened, such as <code>click</code>, <code>input</code>, <code>submit</code> or <code>keydown</code>.</dd></div><div><dt>Event listener</dt><dd>A callback registered via <code>el.addEventListener(type, handler, options)</code>.</dd></div><div><dt>Capture phase</dt><dd>Phase 1: the event travels <em>down</em> from <code>window</code> → <code>document</code> → parents toward the clicked element.</dd></div><div><dt>Target phase</dt><dd>Phase 2: the event arrives at the exact element where it began.</dd></div><div><dt>Bubble phase</dt><dd>Phase 3: the event travels back <em>up</em> from the target through each parent to <code>window</code>.</dd></div><div><dt><code>event.target</code></dt><dd>The deepest element where the event originally happened.</dd></div><div><dt><code>event.currentTarget</code></dt><dd>The element whose event listener is currently executing.</dd></div><div><dt>Event delegation</dt><dd>Attaching <em>one</em> listener on a parent container to handle events bubbling up from many children.</dd></div><div><dt><code>preventDefault()</code></dt><dd>Cancels the browser's built-in action (such as following a link or reloading on form submit).</dd></div><div><dt><code>stopPropagation()</code></dt><dd>Stops the event travelling further along the capture/bubble path.</dd></div><div><dt>Passive listener</dt><dd>Passing <code>{ passive: true }</code> promises you will not call <code>preventDefault()</code>, keeping touch/wheel scrolling smooth.</dd></div><div><dt>Layout thrashing</dt><dd>Alternating style writes and layout reads in a loop, forcing the browser to recalculate geometry repeatedly.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Sending a message inside an apartment building</h4><p>Suppose a tenant in Flat 4B presses the intercom button.</p>
+    <ul><li><b>Capture phase</b> is building security checking the call on the way <em>down</em> from the roof (<code>window</code>) → Floor 4 → Flat 4B.</li><li><b>Target phase</b> is Flat 4B itself.</li><li><b>Bubble phase</b> is the message echoing back <em>up</em> through Floor 4 → lobby (<code>&lt;ul&gt;</code>) → <code>document</code> → <code>window</code>.</li><li><b>Event delegation</b> is placing <b>one</b> receptionist in the lobby (<code>&lt;ul&gt;</code>) instead of hiring a separate guard for every single flat door.</li><li><b><code>event.target</code> vs <code>currentTarget</code></b> <code>target</code> is the exact flat that rang; <code>currentTarget</code> is the receptionist answering.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> User interacts with element<small>browser</small></div><div><b>2</b> Capture down (<code>window</code> → target)<small>phase 1 (opt-in)</small></div><div><b>3</b> Fire at target element<small>phase 2</small></div><div><b>4</b> Bubble up (target → <code>window</code>)<small>phase 3 (default)</small></div><div><b>5</b> Delegated parent handles action<small>one listener</small></div></div>
+    <figcaption>Listeners added with normal <code>addEventListener('click', fn)</code> run during the bubble phase. Pass <code>{ capture: true }</code> only when a parent must intercept an event on the way <em>down</em>.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The DOM is the browser's live representation of your HTML. Changing it with JavaScript immediately updates what visitors see — though changing it safely means setting <code>textContent</code> for user text rather than stitching strings into <code>innerHTML</code>.</p><p>Most events travel in three phases: <b>capture</b> down, <b>target</b>, then <b>bubble</b> back up. Understanding that path unlocks <b>event delegation</b>: one listener on a <code>&lt;ul&gt;</code> handles 10,000 rows <em>and</em> automatically works for rows added later.</p><p>For performance and cleanup, remember to remove listeners you no longer need (passing an <code>AbortController</code> <code>signal</code> makes cleanup one line!), mark scroll/touch listeners <code>{ passive: true }</code>, and batch DOM reads before writes.</p><h3>Step 1: Find elements cleanly</h3>
+      <p><b>What:</b> Use <code>document.getElementById('list')</code> for unique IDs, <code>querySelector('.card')</code> for the first CSS match, and <code>querySelectorAll('li')</code> for a static <code>NodeList</code>. <b>Why:</b> Prefer scoped searches (<code>card.querySelector(...)</code>) over scanning the whole <code>document</code> when updating one widget.</p>
+      
+  
+  
+  
+  <h3>Step 2: Create and update nodes safely</h3>
+      <p><b>What:</b> Use <code>document.createElement()</code>, <code>textContent</code>, <code>classList.toggle()</code> and <code>element.append(...)</code>. Never drop untrusted user input into <code>innerHTML</code>. <b>Why:</b> Writing <code>li.innerHTML = userInput</code> lets an attacker inject <code>&lt;img src=x onerror=...&gt;</code> and run arbitrary script in your users' browsers (XSS).</p>
+      
+  
+  
+  
+  
+  <p><b>Trade-off:</b> Building large chunks with <code>document.createElement</code> is completely XSS-safe and readable; batch insertions with <code>DocumentFragment</code> or <code>append(...nodes)</code> when adding hundreds of rows at once.</p><h3>Step 3: Attach listeners with <code>addEventListener</code></h3>
+      <p><b>What:</b> Call <code>el.addEventListener('click', handler)</code>. Never overwrite <code>el.onclick = ...</code> in shared code because a second assignment silently wipes out the first listener. <b>Why:</b> <code>addEventListener</code> supports multiple listeners plus options like <code>once</code>, <code>capture</code>, <code>passive</code> and <code>signal</code>.</p>
+      
+  
+  
+  
+  <h3>Step 4: Trace capture, target and bubble</h3>
+      <p><b>What:</b> Every event travels down from <code>window</code> to <code>target</code>, fires on <code>target</code>, then bubbles back up through ancestors (unless the event does not bubble, like <code>focus</code> or <code>scroll</code>). <b>Why:</b> Knowing the exact travel path tells you <em>which</em> listener fires first and why a click on a nested <code>&lt;svg&gt;</code> inside a <code>&lt;button&gt;</code> still triggers the button's listener.</p>
+      
+  
+  
+  
+  <figure class="card seq diagram" style="--lanes:3">
+  <div class="row lanes"><b>window / document</b><b>Parent &lt;ul&gt;</b><b>Target &lt;button&gt;</b></div>
+  <div class="group">Capture (down)</div>
+    <div class="row"><div class="msg" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">window / document to Parent &lt;ul&gt;:</span> capture listener (if opted in)</div></div>
+    <div class="row"><div class="msg" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Parent &lt;ul&gt; to Target &lt;button&gt;:</span> arrives at target</div></div><div class="group">Target</div>
+    <div class="row"><div class="msg" style="grid-column:3 / span 1;--half:calc(50% / 1)"><span class="sr">Target &lt;button&gt; to Target &lt;button&gt;:</span> target's click listener runs</div></div><div class="group">Bubble (up)</div>
+    <div class="row"><div class="msg back" style="grid-column:2 / span 2;--half:calc(50% / 2)"><span class="sr">Target &lt;button&gt; to Parent &lt;ul&gt;:</span> delegated click listener on &lt;ul&gt; runs</div></div>
+    <div class="row"><div class="msg back" style="grid-column:1 / span 2;--half:calc(50% / 2)"><span class="sr">Parent &lt;ul&gt; to window / document:</span> document / window listeners run</div></div><figcaption>If the user clicks an icon <code>&lt;span&gt;</code> <em>inside</em> <code>&lt;button&gt;</code>, the target is the <code>&lt;span&gt;</code> — which is why <code>event.target.closest('button')</code> is essential.</figcaption></figure><h3>Step 5: Distinguish <code>target</code> from <code>currentTarget</code></h3>
+      <p><b>What:</b> <code>event.target</code> is where the click began (for example an icon <code>&lt;span&gt;</code> <em>inside</em> the button). <code>event.currentTarget</code> is the element holding the listener (<code>&lt;button&gt;</code> or <code>&lt;ul&gt;</code>). <b>Why:</b> Inside a delegated click handler, always call <code>event.target.closest('[data-action=&quot;remove&quot;]')</code> so clicks on inner icons still match the button!</p>
+      
+  
+  
+  
+  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Paste in the Console and click anywhere on this page to see the difference between <code>target</code> and <code>currentTarget</code>.</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code>document.<span class="f">addEventListener</span>(<span class="s">'click'</span>, e =&gt; {
+  console.<span class="f">log</span>(<span class="s">'target:'</span>, e.target.tagName, <span class="s">'| currentTarget:'</span>, e.currentTarget.nodeName);
+}, { once: <span class="n">true</span> });</code></pre>
+  <p><code>target</code> shows the exact inner tag you clicked (<code>SPAN</code>, <code>B</code>, <code>CODE</code>); <code>currentTarget</code> is <code>#document</code>.</p></div>
+  <h3>Step 6: Use event delegation for lists and dynamic rows</h3>
+      <p><b>What:</b> Attach <b>one</b> listener on the stable parent (<code>#list</code>) instead of one per row. <b>Why:</b> It cuts memory use dramatically on long lists and handles newly appended rows automatically with zero extra wiring.</p>
+      
+  
+  
+  
+  <h4>Do these events bubble?</h4><div class="scroll" tabindex="0" role="region" aria-label="Do these events bubble?"><table>
+  <thead><tr><th scope="col">Bubbles (delegation works directly)</th><th scope="col">Does NOT bubble</th></tr></thead>
+  <tbody><tr><th scope="row"><code>click</code>, <code>dblclick</code>, <code>input</code>, <code>change</code></th><td><code>focus</code> / <code>blur</code> (use <code>focusin</code> / <code>focusout</code> instead)</td></tr><tr><th scope="row"><code>keydown</code>, <code>keyup</code>, <code>submit</code>, <code>reset</code></th><td><code>mouseenter</code> / <code>mouseleave</code> (use <code>mouseover</code> / <code>mouseout</code>)</td></tr><tr><th scope="row"><code>pointerdown</code>, <code>pointerup</code>, <code>contextmenu</code></th><td><code>load</code>, <code>error</code>, <code>scroll</code> (use <code>{ capture: true }</code> if needed)</td></tr></tbody></table></div>
+  <p>In React, synthetic events mostly simulate bubbling even for <code>focus</code> — which surprises people switching back to vanilla DOM.</p><h3>Step 7: Use <code>preventDefault()</code> vs <code>stopPropagation()</code> carefully</h3>
+      <p><b>What:</b> <code>preventDefault()</code> cancels the browser's default action (form reload, link jump). <code>stopPropagation()</code> stops the event climbing up to parent listeners. <b>Why:</b> Reach for <code>stopPropagation()</code> sparingly — it can silently break analytics, dropdown outside-click listeners and keyboard handlers listening higher up the tree.</p>
+      
+  
+  
+  
+  <h4><code>preventDefault</code> vs <code>stopPropagation</code> vs <code>stopImmediatePropagation</code></h4><div class="scroll" tabindex="0" role="region" aria-label="preventDefault vs stopPropagation vs stopImmediatePropagation"><table>
+  <thead><tr><th scope="col">Method</th><th scope="col">Stops browser default?</th><th scope="col">Stops bubbling to parents?</th><th scope="col">Stops other listeners on same element?</th></tr></thead>
+  <tbody><tr><th scope="row"><code>preventDefault()</code></th><td>Yes</td><td>No</td><td>No</td></tr><tr><th scope="row"><code>stopPropagation()</code></th><td>No</td><td>Yes</td><td>No</td></tr><tr><th scope="row"><code>stopImmediatePropagation()</code></th><td>No</td><td>Yes</td><td>Yes</td></tr></tbody></table></div>
+  <p>Returning <code>false</code> from <code>addEventListener</code> does <b>nothing</b> in vanilla DOM (that only worked in old inline <code>onclick</code> and jQuery).</p>
+  <p><b>Trade-off:</b> Marking <code>touchstart</code> and <code>wheel</code> listeners <code>{ passive: true }</code> stops the browser waiting on JS before scrolling, directly improving scroll smoothness on phones.</p><h3>Step 8: Clean up listeners with <code>AbortController</code></h3>
+      <p><b>What:</b> Create <code>const ac = new AbortController();</code>, pass <code>{ signal: ac.signal }</code> to every related <code>addEventListener</code>, and call <code>ac.abort()</code> on teardown. <b>Why:</b> One <code>ac.abort()</code> removes ten listeners at once — even anonymous arrow functions — preventing detached-DOM memory leaks.</p>
+      
+  
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> ac = <span class="k">new</span> <span class="f">AbortController</span>();
+list.<span class="f">addEventListener</span>(<span class="s">'click'</span>, onClick, { signal: ac.signal });
+window.<span class="f">addEventListener</span>(<span class="s">'resize'</span>, onResize, { signal: ac.signal });
+<span class="c">// Later, remove all listeners in one line:</span>
+ac.<span class="f">abort</span>();</code></pre></div>
+  
+  <div class="card"><p><b>What this gives you:</b> Clean DOM APIs plus event delegation give you safe XSS-resistant updates, fewer listeners, automatic support for dynamic items and simple teardown via <code>AbortController</code>.</p><p><b>What it does not:</b> Delegation does not catch events that never bubble (like <code>focus</code>, <code>blur</code>, <code>mouseenter</code> or <code>scroll</code>) unless you listen in the capture phase or use bubbling equivalents (<code>focusin</code>/<code>focusout</code>).</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>Batch reads before writes (no thrashing)</h3><p>Reading layout (<code>offsetHeight</code>, <code>getBoundingClientRect()</code>) immediately after writing styles forces the browser into synchronous layout recalculation. In loops, batch <b>all reads first, then all writes</b> (or use <code>requestAnimationFrame</code>) to eliminate layout thrashing.</p><h3>How teams keep DOM code fast and leak-free</h3><ul><li><b>Never trust <code>innerHTML</code> with user text.</b> Stick to <code>textContent</code>; if rich HTML is unavoidable, sanitise it with DOMPurify and pair with Trusted Types/CSP.</li><li><b>Use <code>data-action</code> hooks.</b> Keep JS event delegation tied to <code>data-action=&quot;remove&quot;</code> rather than fragile CSS styling classes like <code>.btn-red</code>.</li><li><b>Pass <code>{ signal }</code> everywhere.</b> Tie related window/document listeners to one <code>AbortController</code> per view or widget lifecycle.</li></ul><h3>Delegation limits and <code>.closest()</code></h3><p>Event delegation keeps listener counts flat across large lists and dynamic feeds — just check whether the event actually bubbles (using <code>focusin</code> for focus, capture phase when necessary) and guard inner child clicks with <code>.closest()</code>.</p><h3>Passive listeners for smooth scrolling</h3><p>Always mark non-cancelling <code>touchmove</code> / <code>wheel</code> listeners as <code>{ passive: true }</code> so your JS cannot stall the compositor thread while a user scrolls.</p><h3>Hunt detached-node memory leaks</h3><p>Detached DOM nodes held alive by forgotten event listeners or closures are one of the most common SPA memory leaks. Tear down listeners systematically with <code>AbortController</code> and verify with DevTools Memory heap snapshots.</p>
+  <h4>DOM and event failures in production</h4><div class="scroll" tabindex="0" role="region" aria-label="DOM and event failures in production"><table>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">Likely cause</th><th scope="col">Fix</th></tr></thead>
+  <tbody><tr><th scope="row">User input executes <code>&lt;script&gt;</code> / <code>onerror</code></th><td>Inserted raw text via <code>innerHTML</code></td><td>Switch to <code>textContent</code> (or sanitise with DOMPurify)</td></tr><tr><th scope="row">Clicking icon inside button does nothing</th><td>Checked <code>e.target.matches('button')</code> instead of <code>.closest()</code></td><td>Use <code>e.target.closest('[data-action]')</code></td></tr><tr><th scope="row">Memory grows after route changes</th><td>Listeners never removed, holding detached DOM nodes</td><td>Remove with <code>AbortController.abort()</code></td></tr><tr><th scope="row">Delegated <code>focus</code> listener never fires</th><td><code>focus</code> does not bubble</td><td>Use <code>focusin</code> or <code>{ capture: true }</code></td></tr><tr><th scope="row">Janky list animations / resizes</th><td>Interleaved <code>offsetHeight</code> reads + style writes</td><td>Batch all reads, then all writes</td></tr><tr><th scope="row">Outside-click dropdown won't close</th><td>Child called <code>stopPropagation()</code></td><td>Avoid unnecessary <code>stopPropagation()</code>; check <code>contains()</code></td></tr></tbody></table></div>
+  <p>The DOM is single-threaded and fast when you work <em>with</em> it: safe text insertion, one delegated listener, passive scroll hooks, clean teardown.</p>
+  
+  <h3>Avoiding layout thrashing</h3><ul><li><b>Read phase → write phase.</b> Read all measurements (<code>getBoundingClientRect</code>) into variables first, then apply CSS/class changes together.</li></ul><h3>Keyboard &amp; accessibility synergy</h3><ul><li><b>Native events stay honest.</b> Listening to <code>submit</code> on <code>&lt;form&gt;</code> handles both button clicks and pressing <code>Enter</code> inside a text input automatically.</li></ul>
+  <h3>What to measure</h3><ul><li><b>Event Listeners tab / <code>getEventListeners(el)</code>:</b> verify row count doesn't linearly multiply listener counts.</li><li><b>Heap snapshots:</b> navigate in and out of a view; filter for <code>Detached</code> to spot leaked nodes.</li><li><b>Performance panel:</b> look for purple <code>Forced reflow</code> warnings indicating layout thrashing.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// Batch reads first, then writes (no forced reflow inside loop)</span>
+<span class="k">const</span> heights = [...document.<span class="f">querySelectorAll</span>(<span class="s">'section'</span>)].<span class="f">map</span>(el =&gt; el.offsetHeight);
+heights.<span class="f">forEach</span>((h, i) =&gt; { console.<span class="f">log</span>(<span class="s">'section'</span>, i + <span class="n">1</span>, h, <span class="s">'px'</span>); });</code></pre></div><p><b>You should see:</b> One single layout calculation followed by clean reads, instead of alternating read/write on every element.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>Senior engineers go beyond <code>querySelector</code> and <code>addEventListener</code>: they prevent XSS via <code>textContent</code>, handle inner click targets with <code>.closest()</code>, eliminate layout thrashing, use passive scroll listeners and <code>AbortController</code> teardown, and hunt detached DOM leaks in heap snapshots.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Introduction" target="_blank" rel="noopener noreferrer">MDN: Introduction to the DOM</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Event_bubbling" target="_blank" rel="noopener noreferrer">MDN: Event bubbling and capturing</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AbortController" target="_blank" rel="noopener noreferrer">MDN: <code>AbortController</code></a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>Start with the full task list example, then inspect two small patterns: <code>AbortController</code> teardown and avoiding layout thrashing.</p><div class="block code"><div class="codebar"><span>HTML</span><span class="what">1 of 3: XSS-safe task list with event delegation</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="t">&lt;form</span> <span class="a">id</span>=<span class="s">&quot;add&quot;</span>&gt;<span class="t">&lt;label</span>&gt;Task <span class="t">&lt;input</span> <span class="a">name</span>=<span class="s">&quot;task&quot;</span> required&gt;<span class="t">&lt;/label</span>&gt; <span class="t">&lt;button</span>&gt;Add<span class="t">&lt;/button</span>&gt;<span class="t">&lt;/form</span>&gt;
+<span class="t">&lt;ul</span> <span class="a">id</span>=<span class="s">&quot;list&quot;</span>&gt;<span class="t">&lt;/ul</span>&gt;
+
+<span class="t">&lt;script</span>&gt;
+  const list = document.getElementById(<span class="s">'list'</span>);
+
+  document.getElementById(<span class="s">'add'</span>).addEventListener(<span class="s">'submit'</span>, event =&gt; {
+    event.preventDefault();                  // do not reload the page
+    const li = document.createElement(<span class="s">'li'</span>);
+    const remove = document.createElement(<span class="s">'button'</span>);
+    remove.textContent = <span class="s">'Remove'</span>;
+    remove.dataset.action = <span class="s">'remove'</span>;
+    li.append(event.target.task.value + <span class="s">' '</span>, remove); // added as text, not HTML
+    list.append(li);
+    event.target.reset();
+  });
+
+  // One listener covers every row, including rows added later
+  list.addEventListener(<span class="s">'click'</span>, event =&gt; {
+    const button = event.target.closest(<span class="s">'[data-action=&quot;remove&quot;]'</span>);
+    if (button) button.closest(<span class="s">'li'</span>).remove();
+  });
+<span class="t">&lt;/script</span>&gt;</code></pre></div>
+    
+    <div class="notes"><p>Listening to <code>submit</code> (not button <code>click</code>) catches both clicking Add and pressing Enter in the input.</p><p><code>event.preventDefault()</code> stops the browser performing a full page reload.</p><p><code>li.append(text, remove)</code> inserts user input as safe plain text — <code>&lt;script&gt;</code> tags render literally as harmless characters.</p><p>One click listener on <code>#list</code> handles every current and future row via event delegation.</p><p><code>event.target.closest('[data-action=&quot;remove&quot;]')</code> works even if the button later contains an icon <code>&lt;span&gt;</code> or <code>&lt;svg&gt;</code>.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 3: remove anonymous listeners cleanly with AbortController</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">mount</span>(el) {
+  <span class="k">const</span> controller = <span class="k">new</span> <span class="f">AbortController</span>();
+  <span class="k">const</span> opts = { signal: controller.signal };
+  el.<span class="f">addEventListener</span>(<span class="s">'click'</span>, () =&gt; console.<span class="f">log</span>(<span class="s">'clicked'</span>), opts);
+  el.<span class="f">addEventListener</span>(<span class="s">'keydown'</span>, () =&gt; console.<span class="f">log</span>(<span class="s">'key'</span>), opts);
+  <span class="k">return</span> () =&gt; controller.<span class="f">abort</span>(); <span class="c">// removes BOTH listeners at once</span>
+}</code></pre></div>
+    
+    <div class="notes"><p>Previously you had to save named function references for <code>removeEventListener</code>.</p><p>With <code>{ signal }</code>, anonymous arrow functions clean up reliably in a single <code>abort()</code> call.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">3 of 3: batch reads before writes to prevent layout thrashing</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// BAD: alternates write → read → write → read (forces reflow each iteration)</span>
+<span class="c">// for (const box of boxes) { box.style.width = (box.offsetWidth + 10) + 'px'; }</span>
+
+<span class="c">// GOOD: read all first, then write all</span>
+<span class="k">const</span> widths = boxes.<span class="f">map</span>(box =&gt; box.offsetWidth);
+boxes.<span class="f">forEach</span>((box, i) =&gt; { box.style.width = (widths[i] + <span class="n">10</span>) + <span class="s">'px'</span>; });</code></pre></div>
+    
+    <div class="notes"><p>Modern browsers queue style writes and compute layout once — unless you ask for a measurement like <code>offsetWidth</code> right after writing.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/dom-events">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    <div class="card"><h3>preventDefault() vs stopPropagation()</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo1"><p class="static-note"><a href="../../index.html#/guide/dom-events">Open the interactive view</a> to try this demo.</p></div><p class="muted">Pick what you want to stop on an <code>&lt;a href=&quot;/next&quot;&gt;</code> link inside a clickable card.</p></div>
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Fix an XSS hole</h4><p><b>Task:</b> A greeting writes <code>el.innerHTML = 'Hello ' + userName;</code>. If <code>userName</code> is <code>&lt;img src=x onerror=alert(1)&gt;</code>, JavaScript runs. Fix it in one property change.</p>
+      <details><summary>Show a hint</summary><p>Which property inserts raw characters without parsing HTML?</p></details><details><summary>Show the answer</summary><p><code>el.textContent = 'Hello ' + userName;</code>.</p></details></div><div class="exercise"><h4>Exercise 2: Fix a delegated button click</h4><p><b>Task:</b> A <code>&lt;ul&gt;</code> click listener checks <code>if (e.target.tagName === 'BUTTON')</code>. Clicking the <code>&lt;span&gt;✕&lt;/span&gt;</code> inside the button does nothing. Fix it.</p>
+      <details><summary>Show a hint</summary><p>Walk up from <code>e.target</code> to the nearest matching ancestor.</p></details><details><summary>Show the answer</summary><p><code>const btn = e.target.closest('button'); if (btn &amp;&amp; list.contains(btn)) { ... }</code>.</p></details></div><div class="exercise"><h4>Exercise 3: Handle non-bubbling focus in delegation</h4><p><b>Task:</b> You add <code>form.addEventListener('focus', ...)</code> to validate fields as users move through a form, and nothing fires. Why, and what fixes it?</p>
+      <details><summary>Show a hint</summary><p>Check the bubbling table above.</p></details><details><summary>Show the answer</summary><p><code>focus</code> does not bubble. Use <code>focusin</code> (which bubbles) or pass <code>{ capture: true }</code>.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> <code>event.target</code> and <code>event.currentTarget</code> are always the same.</p><p><b>Reality:</b> <code>target</code> is where the event started; <code>currentTarget</code> is the element holding the running listener.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> All DOM events bubble up to <code>document</code>.</p><p><b>Reality:</b> Several important ones — <code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code>, <code>scroll</code>, <code>load</code> — do not bubble.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>preventDefault()</code> stops the event from bubbling up.</p><p><b>Reality:</b> It stops only the browser's built-in action; the event keeps bubbling unless <code>stopPropagation()</code> is called.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Returning <code>false</code> from <code>addEventListener</code> cancels the event.</p><p><b>Reality:</b> It does nothing in standard DOM <code>addEventListener</code>.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> <code>innerHTML</code> is fine if you only render your own user's name.</p><p><b>Reality:</b> Users share profiles, titles and comments — someone else's browser runs that payload (stored XSS).</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Adding 5,000 individual click listeners is just as good as delegation.</p><p><b>Reality:</b> It wastes memory and misses newly inserted rows; one delegated listener handles all of them.</p></div><h3>Mistakes to avoid</h3><ul><li>Forgetting <code>.closest()</code> in delegated handlers, breaking clicks on child icons or spans.</li><li>Calling <code>stopPropagation()</code> unnecessarily and breaking global Escape/outside-click handlers.</li><li>Leaking <code>window</code>/<code>document</code> listeners when components unmount.</li><li>Forgetting to listen to <code>submit</code> on <code>&lt;form&gt;</code> instead of <code>click</code> on the submit button.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 45 seconds at a calm pace. Use your own words, not these.</p><p>The DOM is the live tree built from HTML. When an event fires, it travels down in the capture phase, hits the target, then bubbles back up. Event delegation puts one listener on a parent container using event.target.closest to handle current and future children — while noting events like focus do not bubble. I always use textContent over innerHTML for untrusted text, know preventDefault cancels browser actions while stopPropagation stops travel, and clean up listeners with AbortController.</p><p>For performance I avoid layout thrashing by batching layout reads before style writes, mark scroll and touch listeners passive so they cannot block scrolling, and watch for detached DOM nodes retained by uncleaned listeners or closures in DevTools heap snapshots.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>Difference between <code>event.target</code> and <code>event.currentTarget</code>?</summary><p><code>target</code> is the deepest element that originated the event; <code>currentTarget</code> is the element whose listener is currently executing.</p></details><details><summary>What if an event like <code>focus</code> doesn't bubble?</summary><p>Use its bubbling counterpart <code>focusin</code> (or <code>focusout</code> for <code>blur</code>), or attach the listener with <code>{ capture: true }</code>.</p></details><details><summary>Why does <code>AbortController</code> beat <code>removeEventListener</code> for teardown?</summary><p>One <code>controller.abort()</code> removes every listener attached with <code>{ signal }</code> at once, including anonymous functions.</p></details><details><summary>What is layout thrashing?</summary><p>Reading a layout property like <code>offsetHeight</code> right after writing a style inside a loop, forcing the browser to recalculate layout synchronously over and over.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> In what order do the three event phases run?</summary><h4>Answer</h4><p>Capture (down) → Target → Bubble (up).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why use <code>textContent</code> instead of <code>innerHTML</code> for user input?</summary><h4>Answer</h4><p><code>textContent</code> inserts plain text safely without parsing HTML tags, preventing XSS script injection.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Which property tells you which element holds the running listener?</summary><h4>Answer</h4><p><code>event.currentTarget</code>.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why use <code>.closest()</code> inside a delegated click listener?</summary><h4>Answer</h4><p>A click might land on a nested <code>&lt;span&gt;</code> or <code>&lt;svg&gt;</code> inside the button rather than the button itself.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Name one event that does NOT bubble.</summary><h4>Answer</h4><p><code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code>, <code>scroll</code>, <code>load</code> or <code>error</code>.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What does <code>{ passive: true }</code> tell the browser?</summary><h4>Answer</h4><p>The listener will never call <code>preventDefault()</code>, allowing scrolling to proceed immediately without waiting on JS.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Events travel: capture (down) → target → bubble (up).</li><li><code>target</code> is where it started; <code>currentTarget</code> is where the listener lives.</li><li>Use event delegation + <code>.closest()</code> for dynamic lists; note <code>focus</code> doesn't bubble.</li><li>Use <code>textContent</code> for text, never raw <code>innerHTML</code> with user input.</li><li>Clean up groups of listeners in one call with <code>AbortController</code> (<code>{ signal }</code>).</li><li>Batch DOM reads before writes and mark non-cancelling scroll/touch listeners <code>{ passive: true }</code>.</li></ul><p><b>The one rule to remember:</b> Listen once high up when events bubble, insert text as text, and clean up every listener you attach.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../security/xss.html">What is cross-site scripting (XSS)?</a> <span class="tag Easy">Easy</span></li><li><a href="../web/js-basics.html">JavaScript basics: values, variables, conditions, loops and functions</a> <span class="tag Easy">Easy</span></li><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/javascript-fundamentals">JavaScript fundamentals</a><a class="tag" href="../../index.html#/concepts/browser-platform-apis">Browser platform APIs</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/dom-events">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../web/js-objects-arrays.html"><small>Previous</small>JavaScript basics: objects, arrays, destructuring, JSON and modules</a><a class="next" href="../web/async-js.html"><small>Next</small>Asynchronous JavaScript: callbacks, promises, async/await and fetch</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>

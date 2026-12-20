@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0c14">
+<title>React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more) · Staff Prep</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="wide in-guide static-guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="ui-btn" href="../../index.html#/guide/react-rapid-fire">Interactive view</a>
+</header>
+<main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+  <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/rapid">Rapid Fire</a></li><li aria-current="page">react-rapid-fire</li></ol></nav>
+  <p class="hero-chips"><span class="tag chip Medium">Medium</span><span class="tag chip id-chip">react-rapid-fire</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/hooks">hooks</a><a class="tag chip concept-chip" href="../../index.html#/tag/revision">revision</a></p>
+  <h1>React rapid-fire: 15 quick questions (keys, batching, refs, effects, Context and more)</h1>
+  <p class="lede">You will be able to answer fifteen common React questions briefly and correctly, all from one simple idea: the screen is calculated from state, and React compares the new result with the old one.</p>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Why does a list need keys?</li><li>What is batching?</li><li>What is the difference between state and a ref?</li><li>When do you not need an effect?</li></ol></div>
+    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>Precise words in short answers. Interviewers listen for old or copied answers, such as 'the virtual DOM makes React fast' or 'useEffect is componentDidMount'. One practical example per answer is enough.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Render</dt><dd>React calls your component to find out what the screen should look like.</dd></div><div><dt>Commit</dt><dd>React changes the real page to match the result.</dd></div><div><dt>Reconciliation</dt><dd>Comparing the new result with the previous one to find what changed.</dd></div><div><dt>State</dt><dd>Data that a component remembers. Changing it causes a new render.</dd></div><div><dt>Ref</dt><dd>A box that keeps a value without causing a render, or that points to a DOM element.</dd></div><div><dt>Effect</dt><dd>Code that connects a component to something outside React, such as a timer or a socket.</dd></div><div><dt>Cleanup</dt><dd>The function an effect returns to undo its work.</dd></div><div><dt>Batching</dt><dd>React collects several state updates and renders once.</dd></div><div><dt>Key</dt><dd>An identity for an item in a list.</dd></div><div><dt>Context</dt><dd>Passing a value to a whole subtree without props on every level.</dd></div><div><dt>Pure component</dt><dd>Same props and state, same result, and no changes to anything outside while rendering.</dd></div><div><dt>Stale closure</dt><dd>A function that still sees values from an older render.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A photographer taking a new photo after each change</h4><p>Every time something changes, the photographer takes a complete new photo of the plan. An assistant compares it with the last photo and moves only the furniture that is different. The photo is quick to take. Moving furniture is the slow part.</p>
+    <ul><li><b>Taking a photo</b> Render.</li><li><b>Comparing two photos</b> Reconciliation.</li><li><b>Moving the furniture</b> Commit.</li><li><b>Name tags on chairs</b> Keys, so the assistant knows which chair moved.</li><li><b>Waiting until all changes are known</b> Batching.</li></ul></div>
+    <figure class="card diagram"><div class="flow"><div><b>1</b> Something calls a state setter<small>set state</small></div><div><b>2</b> React batches the updates and renders the component and its children<small>render</small></div><div><b>3</b> It compares the new result with the old one<small>compare</small></div><div><b>4</b> It commits only the differences to the page<small>commit</small></div><div><b>5</b> Effects run after that<small>effects</small></div></div>
+    <figcaption>Place each question on this line. Keys belong to comparing, batching to step 2, refs skip the whole line, and effects come at the end.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>All fifteen answers come from one idea. A component is a function that turns props and state into a description of the screen. When state changes, React calls the function again, compares the two descriptions, and changes only what is different on the real page.</p><p>Each render is a snapshot. Props, state and functions inside it belong to that moment. This explains a lot: why <code>count</code> does not change right after <code>setCount</code>, why a timer can show an old value, and why you use <code>setCount(c =&gt; c + 1)</code> when the new value depends on the last one.</p><p>The second idea is that React is for calculating the screen, and effects are for everything outside it. If you can calculate something while rendering, do that. If something happens because of a click, put it in the click handler. Only connections to the outside world, such as a socket, a timer or a library that changes the DOM, need an effect. Many React bugs are simply effects that should not exist.</p><h3>Step 1: Rendering (questions 1–4)</h3>
+      <p><b>What:</b> What causes a render, reconciliation, keys and batching. <b>Why:</b> They are the base for every performance question.</p>
+      
+  
+  
+  
+  <h3>Step 2: State (questions 5–7)</h3>
+      <p><b>What:</b> Snapshots and updater functions, state or ref, and where state should live. <b>Why:</b> Most beginner bugs are here.</p>
+      
+  
+  
+  
+  <h4>State or ref?</h4><div class="scroll" tabindex="0" role="region" aria-label="State or ref?"><table>
+  <thead><tr><td></td><th scope="col">State</th><th scope="col">Ref</th></tr></thead>
+  <tbody><tr><th scope="row">Causes a render?</th><td>Yes</td><td>No</td></tr><tr><th scope="row">Can change during render?</th><td>No</td><td>Don't read or write it there</td></tr><tr><th scope="row">New value available</th><td>In the next render</td><td>At once</td></tr><tr><th scope="row">Good for</th><td>Anything the user sees</td><td>Timer ids, DOM elements, previous values</td></tr></tbody></table></div>
+  <p>Ask one question: should the screen change? If yes, use state.</p><div class="block try code callout callout-tip"><h4>Try it now</h4><p>Why three plain updates add one, and three updater functions add three:</p>
+  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> apply = (start, updates) =&gt; updates.<span class="f">reduce</span>((state, u) =&gt; (<span class="k">typeof</span> u === <span class="s">'function'</span> ? <span class="f">u</span>(state) : u), start);
+<span class="k">const</span> count = <span class="n">0</span>; <span class="c">// the snapshot of this render</span>
+console.<span class="f">log</span>(<span class="s">'count + 1, three times:'</span>, <span class="f">apply</span>(count, [count + <span class="n">1</span>, count + <span class="n">1</span>, count + <span class="n">1</span>]));
+<span class="k">const</span> add = (c) =&gt; c + <span class="n">1</span>;
+console.<span class="f">log</span>(<span class="s">'c =&gt; c + 1, three times:'</span>, <span class="f">apply</span>(count, [add, add, add]));</code></pre>
+  <p class="muted">You should see:</p><pre class="result">count + 1, three times: 1
+c =&gt; c + 1, three times: 3</pre><p>In the first case every line says 'set it to 1'. The function version works with the latest value.</p></div>
+  <h3>Step 3: Effects (questions 8–10)</h3>
+      <p><b>What:</b> What they are for, dependencies and cleanup, and Strict Mode running them twice. <b>Why:</b> Interviewers use these to find outdated knowledge.</p>
+      
+  
+  
+  
+  <h4>Do I need an effect?</h4><div class="scroll" tabindex="0" role="region" aria-label="Do I need an effect?"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Better place</th></tr></thead>
+  <tbody><tr><th scope="row">Full name from first and last name</th><td>Calculate it while rendering</td></tr><tr><th scope="row">Send the form when the user clicks</th><td>The event handler</td></tr><tr><th scope="row">Reset a form when the user id changes</th><td>Give the form <code>key={userId}</code></td></tr><tr><th scope="row">Load data for a page</th><td>The framework or a query library</td></tr><tr><th scope="row">Connect to a chat server</th><td>Yes, an effect with cleanup</td></tr></tbody></table></div>
+  <p>Only the last row is really about something outside React.</p><h3>Step 4: Sharing (questions 11–12)</h3>
+      <p><b>What:</b> Context and its cost, and custom hooks. <b>Why:</b> They show how you organise larger apps.</p>
+      
+  
+  
+  
+  <h3>Step 5: Performance and safety (questions 13–15)</h3>
+      <p><b>What:</b> <code>memo</code>, <code>useMemo</code> and <code>useCallback</code>, error boundaries, and controlled inputs. <b>Why:</b> Say when you would not use them, too.</p>
+      
+  
+  
+  
+  <h3>Step 6: Connect each answer to the line</h3>
+      <p><b>What:</b> Say whether it is about render, compare, commit or effects. <b>Why:</b> One mental picture is easier to remember than fifteen facts.</p>
+      
+  
+  
+  
+  <div class="card"><p><b>What this gives you:</b> Fifteen answers built on one picture, so you can also handle variations.</p><p><b>What it does not:</b> It is for revision. The full React guides explain the reasons and the deeper cases.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
+  <h3>What the compiler changes</h3><p>Once you're comfortable with the basics, mention what is changing: the React Compiler can add memoisation automatically, so manual <code>useMemo</code> becomes less important where it is used.</p><h3>Measure first</h3><p>Measure before optimising. The Profiler shows which component is slow and why it rendered.</p><h3>Server or client?</h3><p>With Server Components, ask first where the code runs. State, effects and event handlers work only in Client Components.</p><h3>Questioning effects</h3><p>In reviews, question every new effect. Removing one is often the best change.</p><h3>Answer from the picture</h3><ul><li><b>Draw the line.</b> Set state, render, compare, commit, effects.</li><li><b>Point to it.</b> For each question, show the place on the line.</li><li><b>Then answer.</b> Two sentences and one example.</li></ul>
+  <h4>Old answers and better ones</h4><div class="scroll" tabindex="0" role="region" aria-label="Old answers and better ones"><table>
+  <thead><tr><th scope="col">Often heard</th><th scope="col">Problem</th><th scope="col">Better</th></tr></thead>
+  <tbody><tr><th scope="row">'The virtual DOM makes React fast'</th><td>Comparing is extra work</td><td>'It lets me describe the screen, with good enough speed'</td></tr><tr><th scope="row">'A component renders when props change'</th><td>It renders when its parent does</td><td>'State change, parent render or Context change'</td></tr><tr><th scope="row">'useEffect is componentDidMount'</th><td>Wrong way to think</td><td>'It keeps something outside in sync'</td></tr><tr><th scope="row">'Keys remove a warning'</th><td>It ignores identity</td><td>'Keys keep state with the right item'</td></tr><tr><th scope="row">'Always use useCallback'</th><td>It has a cost, and often no effect</td><td>'When a memoised child or a dependency needs it'</td></tr></tbody></table></div>
+  <p>The middle column is the follow-up question.</p>
+  
+  <h3>Bugs behind the questions</h3><ul><li><b>Index as key.</b> Delete the first row, and its typed text appears in the next one.</li><li><b>Missing cleanup.</b> Two chat connections after changing rooms.</li><li><b>New object in Context.</b> Every consumer renders each time.</li></ul>
+  <h3>What to measure</h3><ul><li>Renders for each interaction in the Profiler.</li><li>Number of effects in a feature, and how many are necessary.</li></ul>
+  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> before = [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>], after = [<span class="s">'b'</span>, <span class="s">'c'</span>];
+<span class="k">const</span> text = { <span class="n">0</span>: <span class="s">'typed in a'</span>, <span class="n">1</span>: <span class="s">''</span>, <span class="n">2</span>: <span class="s">''</span> };
+console.<span class="f">log</span>(<span class="s">'index key: row'</span>, after[<span class="n">0</span>], <span class="s">'shows &quot;'</span> + text[<span class="n">0</span>] + <span class="s">'&quot;'</span>);</code></pre></div><p><b>You should see:</b> <code>index key: row b shows &quot;typed in a&quot;</code>. With the index as key, row b inherits the state of the deleted row a.</p>
+  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong candidate connects each answer to render, compare, commit or effects, corrects the popular half-truths, and says when not to use a feature.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://react.dev/learn/render-and-commit" target="_blank" rel="noopener noreferrer">React: Render and Commit</a></li><li><a href="https://react.dev/learn/you-might-not-need-an-effect" target="_blank" rel="noopener noreferrer">React: You Might Not Need an Effect</a></li><li><a href="https://react.dev/learn/rendering-lists" target="_blank" rel="noopener noreferrer">React: Rendering Lists</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The stale value problem in plain JavaScript:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: One chat component that answers most of the questions</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { memo, useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> <span class="f">Chat</span>({ roomId, messages }) {
+  <span class="k">const</span> [draft, setDraft] = <span class="f">useState</span>(<span class="s">''</span>);          <span class="c">// the user sees it: state</span>
+  <span class="k">const</span> [sent, setSent] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> inputRef = <span class="f">useRef</span>(<span class="n">null</span>);                   <span class="c">// a DOM element: ref</span>
+
+  <span class="k">const</span> unread = messages.<span class="f">filter</span>((m) =&gt; !m.read).length;  <span class="c">// calculated, no effect needed</span>
+
+  <span class="f">useEffect</span>(() =&gt; {                                <span class="c">// outside React: an effect</span>
+    <span class="k">const</span> connection = <span class="f">connect</span>(roomId);
+    <span class="k">return</span> () =&gt; connection.<span class="f">close</span>();               <span class="c">// cleanup before the next room</span>
+  }, [roomId]);                                    <span class="c">// runs again when the room changes</span>
+
+  <span class="k">function</span> <span class="f">handleSubmit</span>(event) {                   <span class="c">// caused by the user: a handler</span>
+    event.<span class="f">preventDefault</span>();
+    <span class="f">sendMessage</span>(roomId, draft);
+    <span class="f">setDraft</span>(<span class="s">''</span>);                                  <span class="c">// these two updates are batched:</span>
+    <span class="f">setSent</span>((n) =&gt; n + <span class="n">1</span>);                         <span class="c">// one render</span>
+    inputRef.current.<span class="f">focus</span>();
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;form</span> <span class="a">onSubmit</span>={handleSubmit}&gt;
+      <span class="t">&lt;p</span>&gt;{unread} unread, {sent} sent&lt;/p&gt;
+      <span class="t">&lt;ul</span>&gt;
+        {messages.<span class="f">map</span>((m) =&gt; <span class="t">&lt;Message</span> <span class="a">key</span>={m.id} <span class="a">text</span>={m.text} /&gt;)}
+      <span class="t">&lt;/ul</span>&gt;
+      <span class="t">&lt;label</span>&gt;
+        Message
+        <span class="t">&lt;input</span> <span class="a">ref</span>={inputRef} <span class="a">value</span>={draft} <span class="a">onChange</span>={(e) =&gt; <span class="f">setDraft</span>(e.target.value)} /&gt;
+      <span class="t">&lt;/label</span>&gt;
+      <span class="t">&lt;button</span>&gt;Send&lt;/button&gt;
+    <span class="t">&lt;/form</span>&gt;
+  );
+}
+
+<span class="k">const</span> Message = <span class="f">memo</span>(<span class="k">function</span> <span class="f">Message</span>({ text }) {  <span class="c">// skips renders when text is the same</span>
+  <span class="k">return</span> &lt;li&gt;{text}<span class="t">&lt;/li</span>&gt;;
+});
+
+<span class="c">// A new room starts with an empty draft: &lt;Chat key={roomId} roomId={roomId} … /&gt;</span></code></pre></div>
+    
+    <div class="notes"><p><code>draft</code> is state, because the user sees it. The input element is in a ref, because focusing it does not change the output.</p><p><code>unread</code> is calculated during the render. An effect and extra state would only add a second render.</p><p>The connection is something outside React, so it is an effect. Its cleanup closes the old room first.</p><p>The two setters in the handler are batched into one render. The updater function uses the latest number.</p><p>The list uses a real id as its key. <code>memo</code> helps here, because typing renders <code>Chat</code> often and the messages stay the same.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Each render has its own values</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">render</span>(count) {
+  <span class="k">return</span> { showLater: () =&gt; <span class="s">'timer sees '</span> + count };   <span class="c">// remembers this render's count</span>
+}
+<span class="k">const</span> first = <span class="f">render</span>(<span class="n">0</span>);
+<span class="k">const</span> second = <span class="f">render</span>(<span class="n">1</span>);
+console.<span class="f">log</span>(first.<span class="f">showLater</span>());
+console.<span class="f">log</span>(second.<span class="f">showLater</span>());</code></pre></div>
+    <p><b>Output:</b></p><pre class="result"><samp>timer sees 0
+timer sees 1</samp></pre>
+    <div class="notes"><p>A timer started in the first render keeps the first value. Use the right dependencies or an updater function.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/react-rapid-fire">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
+    
+    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
+    <div class="exercise"><h4>Exercise 1: Remove the effect</h4><p><b>Task:</b> <code>useEffect(() =&gt; setTotal(price * qty), [price, qty])</code>. How do you improve it?</p>
+      <details><summary>Show a hint</summary><p>Is anything outside React involved?</p></details><details><summary>Show the answer</summary><p><code>const total = price * qty;</code>. No state and no effect, and it is always correct.</p></details></div><div class="exercise"><h4>Exercise 2: Why twice?</h4><p><b>Task:</b> In development, your effect connects, disconnects and connects again. Is this a bug?</p>
+      <details><summary>Show a hint</summary><p>Which mode is on?</p></details><details><summary>Show the answer</summary><p>No. Strict Mode does this in development to check that cleanup works. Production runs it once.</p></details></div><div class="exercise"><h4>Exercise 3: Fix the key</h4><p><b>Task:</b> A list with text inputs uses <code>key={index}</code>, and items can be deleted. What goes wrong?</p>
+      <details><summary>Show a hint</summary><p>What does React use to match rows?</p></details><details><summary>Show the answer</summary><p>The text stays at its position and appears next to the wrong item. Use a stable id from the data.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> State changes immediately after the setter.</p><p><b>Reality:</b> The current render keeps its value. The new one appears in the next render.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Every render changes the page.</p><p><b>Reality:</b> React changes the DOM only where the result is different.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> An empty dependency array means 'run once'.</p><p><b>Reality:</b> It means 'uses no changing values'. Strict Mode runs it twice in development.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Context replaces state management.</p><p><b>Reality:</b> It passes a value down. Something else still has to hold and change it.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Error boundaries catch every error.</p><p><b>Reality:</b> Not those in event handlers, async code or server rendering.</p></div><h3>Mistakes to avoid</h3><ul><li>Using the index or a random number as the key in a list that changes.</li><li>Copying props into state.</li><li>Leaving dependencies out to silence a problem.</li><li>Adding <code>useMemo</code> everywhere without measuring.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>I answer from one picture: set state, render, compare, commit, effects. A component renders when its state changes, its parent renders, or a Context it reads changes. React then compares the result with the last one and changes only the differences in the DOM. Keys give list items an identity in that comparison, so state stays with the right row. That's why the index is risky when the list changes. Batching means several updates cause one render. Each render is a snapshot, so the value doesn't change right after the setter, and I use an updater function when I need the latest one. If the screen should change, I use state, and otherwise a ref. Effects are for connecting to something outside React, with cleanup. If I can calculate a value while rendering, or do the work in an event handler, I don't need one. And I add memo only after the Profiler shows a problem.</p><p>Correct the half-truth yourself: 'people often say X, but…'. It shows depth in one sentence.</p></div>
+  <h3>Likely follow-up questions</h3><details><summary>How can you reset a component's state?</summary><p>Give it a different <code>key</code>. React then treats it as a new component.</p></details><details><summary>How do you reduce renders caused by Context?</summary><p>Split it into smaller contexts, keep the value stable, or use a store with selectors.</p></details><details><summary>Is <code>useLayoutEffect</code> different?</summary><p>It runs before the browser paints. Use it to measure something and correct it without a flicker.</p></details><details><summary>What does <code>memo</code> compare?</summary><p>Each prop with <code>Object.is</code>. A new object or function each time makes it useless.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><div class="card quiz-run" id="quiz-run"><h3>Quiz: 15 questions</h3><p>Choose an answer to see at once whether it is right, and why.</p><p><button data-quiz="start">Start the quiz</button></p></div><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> What can cause a component to render?</summary><h4>Answer</h4><p>Its own state, its parent rendering, or a Context it reads.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> What is an effect for?</summary><h4>Answer</h4><p>Keeping something outside React in sync, such as a connection or a timer.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> 1. What makes a component render?</summary><h4>Answer</h4><p>A state change, a render of its parent, or a change in a Context it uses.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> 2. What is reconciliation?</summary><h4>Answer</h4><p>Comparing the new result with the previous one, so that only differences reach the DOM.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> 3. Why do lists need keys?</summary><h4>Answer</h4><p>They give items an identity, so state and DOM elements stay with the right item. Use a stable id, not the index.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> 4. What is batching?</summary><h4>Answer</h4><p>React groups several state updates into one render. Since React 18 this also works in timers and promises.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> 5. Why is state 'old' right after I set it?</summary><h4>Answer</h4><p>Each render is a snapshot. The new value appears in the next render. Use <code>setX(prev =&gt; …)</code> if you need the latest.</p></details><details class="quiz"><summary><b class="q-num">Q8</b> 6. State or ref?</summary><h4>Answer</h4><p>State if the screen should change. A ref for values that should not cause a render, and for DOM elements.</p></details><details class="quiz"><summary><b class="q-num">Q9</b> 7. Where should state live?</summary><h4>Answer</h4><p>In the closest common parent of the components that need it, and no higher.</p></details><details class="quiz"><summary><b class="q-num">Q10</b> 8. What is <code>useEffect</code> for?</summary><h4>Answer</h4><p>Keeping something outside React in sync. Not for calculating values, and not for reacting to clicks.</p></details><details class="quiz"><summary><b class="q-num">Q11</b> 9. What do dependencies and cleanup do?</summary><h4>Answer</h4><p>The effect runs again when a dependency changes. Cleanup runs before that, and when the component is removed.</p></details><details class="quiz"><summary><b class="q-num">Q12</b> 10. Why do effects run twice in development?</summary><h4>Answer</h4><p>Strict Mode mounts twice to find missing cleanup. It does not happen in production.</p></details><details class="quiz"><summary><b class="q-num">Q13</b> 11. What does Context cost?</summary><h4>Answer</h4><p>Every component that reads it renders when the value changes, so keep values stable and contexts small.</p></details><details class="quiz"><summary><b class="q-num">Q14</b> 12. What is a custom hook?</summary><h4>Answer</h4><p>A function starting with <code>use</code> that shares logic. Each component that calls it has its own state.</p></details><details class="quiz"><summary><b class="q-num">Q15</b> 13. <code>memo</code>, <code>useMemo</code> and <code>useCallback</code>?</summary><h4>Answer</h4><p>Skip a component's render, remember a result, and remember a function. Use them after measuring.</p></details><details class="quiz"><summary><b class="q-num">Q16</b> 14. What is an error boundary?</summary><h4>Answer</h4><p>A component that shows a fallback when its children fail while rendering. It does not catch errors in event handlers.</p></details><details class="quiz"><summary><b class="q-num">Q17</b> 15. Controlled or uncontrolled input?</summary><h4>Answer</h4><p>Controlled: React state holds the value. Uncontrolled: the DOM holds it, and you read it when needed.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Set state, render, compare, commit, effects.</li><li>Each render is a snapshot.</li><li>Keys are identity, not decoration.</li><li>Effects are for things outside React.</li><li>Calculate instead of storing.</li><li>Measure before using <code>memo</code>.</li></ul><p><b>The one rule to remember:</b> Describe the screen from state, and use effects only for the world outside.</p></div>
+    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../modern-react/state.html">Why did my state not update immediately?</a> <span class="tag Easy">Easy</span></li><li><a href="../react/controlled-vs-uncontrolled.html">Controlled vs uncontrolled inputs, and the &quot;changing an uncontrolled input&quot; warning</a> <span class="tag Easy">Easy</span></li><li><a href="../rapid/js-output-prediction.html">JS output prediction: 15 snippets (hoisting, this, closures, the event loop)</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/react-fundamentals-and-hooks">React fundamentals and hooks</a><a class="tag" href="../../index.html#/concepts/rapid-fire-revision">Rapid-fire revision</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+  <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/react-rapid-fire">interactive view</a>.</p></div>
+  <nav class="pager" aria-label="More guides"><a href="../rapid/js-rapid-fire.html"><small>Previous</small>JS rapid-fire: 15 quick questions (WeakMap, generators, Proxy, Symbol, bind and more)</a><a class="next" href="../styling/custom-properties-tokens.html"><small>Next</small>CSS custom properties, @property and design tokens</a></nav></article></div></main>
+<script>
+(function(){
+  try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
+  var btn=document.querySelector('[data-answers]');
+  if(btn){
+    btn.addEventListener('click',function(){
+      var all=[].slice.call(document.querySelectorAll('.quiz'));
+      var open=all.some(function(d){return !d.open;});
+      all.forEach(function(d){d.open=open;});
+    });
+    document.addEventListener('toggle',function(){
+      btn.textContent=document.querySelector('.quiz:not([open])')?'Show all answers':'Hide all answers';
+    },true);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button[data-copy]');
+    if(!b)return;
+    var code=b.closest('.codebar').nextElementSibling;
+    var text=code?code.textContent:'';
+    (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(
+      function(){b.textContent='Copied';},
+      function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
+    ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
+  });
+  var secs=[].slice.call(document.querySelectorAll('article section[id]'));
+  var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
+  function setActive(id){
+    links.forEach(function(a){
+      var on='s'+a.dataset.jump===id;
+      a.classList.toggle('is-active',on);
+      if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+    });
+  }
+  if(secs.length&&'IntersectionObserver' in window){
+    var vis={};
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting)vis[en.target.id]=true;else delete vis[en.target.id];});
+      if(innerHeight+scrollY>=document.documentElement.scrollHeight-2){setActive(secs[secs.length-1].id);return;}
+      for(var i=0;i<secs.length;i++){if(vis[secs[i].id]){setActive(secs[i].id);break;}}
+    },{rootMargin:'-80px 0px -55% 0px',threshold:0});
+    secs.forEach(function(s){io.observe(s);});
+    setActive(secs[0].id);
+  }
+  var closed=[];
+  addEventListener('beforeprint',function(){
+    closed=[].slice.call(document.querySelectorAll('article details:not([open])'));
+    closed.forEach(function(d){d.open=true;});
+  });
+  addEventListener('afterprint',function(){
+    closed.forEach(function(d){d.open=false;});
+    closed=[];
+  });
+})();
+</script>
+</body>
+</html>
