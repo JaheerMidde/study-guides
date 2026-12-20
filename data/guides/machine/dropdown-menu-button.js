@@ -38,11 +38,11 @@ registerGuide("dropdown-menu-button", {
     ]
   ],
   flow: [
-    "1. Button with aria-haspopup, aria-expanded, aria-controls",
-    "2. Open: render role=menu, focus first item",
-    "3. Arrows, Home, End, type-ahead move focus; Enter/Space activates",
-    "4. Escape or selection closes and returns focus; Tab closes",
-    "5. Outside click closes; position in the top layer (popover) with flipping"
+    "Button with aria-haspopup, aria-expanded, aria-controls",
+    "Open: render role=menu, focus first item",
+    "Arrows, Home, End, type-ahead move focus; Enter/Space activates",
+    "Escape or selection closes and returns focus; Tab closes",
+    "Outside click closes; position in the top layer (popover) with flipping"
   ],
   who: ["button attributes", "focus in", "arrow keys", "focus back", "outside click and layering"],
   read: "The trigger is a button with aria-haspopup=\"menu\" and aria-expanded. Opening renders a role=\"menu\" of role=\"menuitem\" buttons and focuses the first; arrows, Home, End and type-ahead move focus; Enter runs the action; Escape, Tab, selection and outside clicks close it and return focus to the button. Render it in the top layer so it is never clipped.",

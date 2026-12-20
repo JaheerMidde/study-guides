@@ -41,7 +41,7 @@ registerGuide("contract-tests-visual-regression", {
     "**Blind spot #2 — CSS/pixels:** green jsdom tests + broken z-index/overlap → **FIX: Visual regression (Storybook/Chromatic + key Playwright pages)!**",
     "**Kill visual flake:** pin **Linux Docker browser**, freeze **clock/seed**, **disable animations**, wait for **`fonts.ready`**, **mask dynamic bits**, review diffs in PR!"
   ],
-  who: ["Stop mock drift", "OpenAPI / Pact", "CSS blind spot", "Pin Docker + fonts", "Freeze + mask"],
+  who: ["Types + Pact", "Zod at the edge", "Screenshots", "Freeze + mask"],
   read: "**Contract tests** prove **mocks match the real backend**; **visual regression** proves **CSS didn't silently break the pixels** — make visual checks **deterministic or teams will mute them!**",
   explain: [
     "A test suite with **500 green RTL + MSW tests** still has **two glaring blind spots**: **(1) API Contract Drift** — your frontend mocks return `{ totalPrice: 42 }`, the backend renames it to `{ totalCents: 4200 }`, and **every single frontend & backend test stays green until production crashes!** **(2) Visual / CSS Regressions** — jsdom has no rendering engine, so `overflow: hidden`, broken dark-mode contrast, clipped German labels, or a sticky header covering the Buy button all **pass DOM assertions silently!**",

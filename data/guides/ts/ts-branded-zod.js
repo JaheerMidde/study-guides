@@ -39,11 +39,11 @@ registerGuide("ts-branded-zod", {
     ]
   ],
   flow: [
-    "1. Treat data entering the app as unknown",
-    "2. Validate it with a Zod schema at the boundary",
-    "3. Derive the TypeScript type from the schema with z.infer",
-    "4. Brand values that must not be mixed up (ids, money, emails)",
-    "5. Inside the app, trust the validated, branded types"
+    "Treat data entering the app as unknown",
+    "Validate it with a Zod schema at the boundary",
+    "Derive the TypeScript type from the schema with z.infer",
+    "Brand values that must not be mixed up (ids, money, emails)",
+    "Inside the app, trust the validated, branded types"
   ],
   who: ["types vanish at runtime", "validate at boundaries", "z.infer", "branded ids", "trust inside"],
   read: "TypeScript types disappear at runtime, so validate data where it enters the app with a schema such as Zod, and derive types from the schema so they never drift. Use branded types for values that share a primitive type but must not be confused, such as user ids and order ids.",

@@ -37,11 +37,11 @@ registerGuide("catalog-5000-dom-gpu-heap", {
     ]
   ],
   flow: [
-    "1. **API / Heap:** paginate server-side (48 cards) + slim summary DTOs (no full reviews/specs!)",
-    "2. **DOM:** virtualise by **responsive row** (~25–40 live cards, never 125k nodes!)",
-    "3. **Images (RAM):** exact **`srcset`/`sizes`** (`400px` not `2000px` -> **25× less RAM**!) + `lazy` + `decoding='async'`",
-    "4. **GPU:** ban `will-change` & `backdrop-filter` across all cards; minimal shadows",
-    "5. **Verify:** DOM node count, DevTools **Layers**, **Memory Heap snapshot**, & real mid-tier Android!"
+    "**API / Heap:** paginate server-side (48 cards) + slim summary DTOs (no full reviews/specs!)",
+    "**DOM:** virtualise by **responsive row** (~25–40 live cards, never 125k nodes!)",
+    "**Images (RAM):** exact **`srcset`/`sizes`** (`400px` not `2000px` -> **25× less RAM**!) + `lazy` + `decoding='async'`",
+    "**GPU:** ban `will-change` & `backdrop-filter` across all cards; minimal shadows",
+    "**Verify:** DOM node count, DevTools **Layers**, **Memory Heap snapshot**, & real mid-tier Android!"
   ],
   who: ["DOM: row window", "RAM: `w×h×4` bytes", "GPU: no 5k layers", "Heap: slim DTOs", "server paging"],
   read: "Bound **all three budgets separately**: **server paging + slim DTOs** (Heap/Network), **row-based grid virtualisation** (DOM), and **right-sized lazy images with zero blanket `will-change`/`backdrop-filter`** (GPU/RAM)!",

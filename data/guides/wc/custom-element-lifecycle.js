@@ -39,11 +39,11 @@ registerGuide("custom-element-lifecycle", {
     ]
   ],
   flow: [
-    "1. The class is registered and existing tags are upgraded",
-    "2. `constructor` prepares the private parts",
-    "3. `attributeChangedCallback` reports the attributes that are already there",
-    "4. `connectedCallback` draws and adds listeners",
-    "5. `disconnectedCallback` cleans up when it leaves"
+    "The class is registered and existing tags are upgraded",
+    "`constructor` prepares the private parts",
+    "`attributeChangedCallback` reports the attributes that are already there",
+    "`connectedCallback` draws and adds listeners",
+    "`disconnectedCallback` cleans up when it leaves"
   ],
   who: ["define", "construct", "attributes", "connect", "disconnect"],
   read: "When a tag is already in the HTML, its attributes are reported before it is connected. So both methods must be able to run first.",
@@ -112,7 +112,7 @@ registerGuide("custom-element-lifecycle", {
   },
   practice: {
     title: "Build a rating element",
-    after: 6,
+    after: 3,
     points: [
       ["In", "`value` and `max` as attributes and number properties."],
       ["Out", "A `change` event when the user picks a star."],

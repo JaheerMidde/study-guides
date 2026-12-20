@@ -39,11 +39,11 @@ registerGuide("react19-forms-actions", {
     ]
   ],
   flow: [
-    "1. Write an action that receives the previous state and FormData, and returns a result",
-    "2. Connect it with `useActionState` and pass `formAction` to `<form action>`",
-    "3. Show errors and success from the returned `state`",
-    "4. Disable the submit button with `useFormStatus` (or `isPending`)",
-    "5. Optionally show an instant preview with `useOptimistic`"
+    "Write an action that receives the previous state and FormData, and returns a result",
+    "Connect it with `useActionState` and pass `formAction` to `<form action>`",
+    "Show errors and success from the returned `state`",
+    "Disable the submit button with `useFormStatus` (or `isPending`)",
+    "Optionally show an instant preview with `useOptimistic`"
   ],
   who: ["form action", "useActionState", "useFormStatus", "useOptimistic", "works before JS"],
   read: "Pass an action to `<form action>`. `useActionState` runs it and keeps its returned result and pending flag, `useFormStatus` lets a child button see that its form is submitting, and `useOptimistic` shows a temporary preview that React removes when the action ends.",
@@ -140,7 +140,7 @@ registerGuide("react19-forms-actions", {
   },
   practice: {
     title: "Convert an old form",
-    after: 4,
+    after: 3,
     points: [
       ["Remove", "onSubmit, preventDefault, isLoading and error useState."],
       ["Add", "An action that returns a result, plus useActionState."],

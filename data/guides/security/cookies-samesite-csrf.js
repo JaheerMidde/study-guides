@@ -41,7 +41,7 @@ registerGuide("cookies-samesite-csrf", {
     "**Browser decides cookie:** **`SameSite=None`** → attaches cookie (**BREACH!**) | **`SameSite=Lax` / `Strict`** → **drops cookie!**",
     "**Defense-in-depth on server:** verify **`Origin` / `Sec-Fetch-Site === 'same-origin'`** + **CSRF token** + **NO `GET` mutations!**"
   ],
-  who: ["Cookie auto-send", "`Strict`/`Lax`/`None`", "Site ≠ Origin", "`Origin` + CSRF token", "`__Host-` prefix"],
+  who: ["Session cookie set", "Forged request", "`SameSite` decides", "`Origin` + CSRF token"],
   read: "Use **`__Host-` `HttpOnly; Secure; SameSite=Lax`** cookies, **never mutate on `GET`**, and verify **`Sec-Fetch-Site`/`Origin` + CSRF token** on state-changing requests!",
   explain: [
     "**CSRF abuses one ancient browser convenience:** cookies **attach automatically** to matching HTTP requests, *even when triggered from `evil.com`* via a hidden `<form>`, `<img>`, or top-level navigation! Notice the key difference from **XSS**: `evil.com` cannot *read* the response (Same-Origin Policy stops that), yet the **side effect already happened** (password changed, item deleted, money sent!).",

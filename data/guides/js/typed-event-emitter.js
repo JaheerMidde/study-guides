@@ -258,7 +258,7 @@ bus.emit('msg', 'again');`,
       const m = {
         "Listener #1 throws during emit": "<b>Isolated!</b> <code>try/catch</code> passes error to <code>onError</code>, and Listener #2 still runs.",
         "once() listener re-emits same event": "<b>Safe!</b> Because <code>off(event, wrapper)</code> runs <i>before</i> calling <code>listener</code>, it fires strictly once with no stack overflow.",
-        "Listener #1 calls on() during emit": "<b>Safe!</b> Iterating snapshot <code>[...set]</code> prevents infinite loops; the new listener joins the *next* emit.",
+        "Listener #1 calls on() during emit": "<b>Safe!</b> Iterating snapshot <code>[...set]</code> prevents infinite loops; the new listener joins the <em>next</em> emit.",
         "off(event, origFn) after once(event, origFn)": "<b>Removed cleanly!</b> Matching <code>fn._original === listener</code> finds and deletes the wrapper.",
         "Last listener removed via off()": "<b>Memory freed!</b> <code>if (set.size === 0) map.delete(event)</code> removes the empty bucket."
       };

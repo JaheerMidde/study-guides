@@ -41,7 +41,7 @@ registerGuide("xss", {
     "**Script runs in victim's origin** → reads DOM/tokens, calls authenticated APIs, steals sessions, rewrites UI!",
     "**Defense-in-depth:** **safe text APIs** (`textContent` / JSX `{x}`) → **DOMPurify** for rich HTML → **URL allowlist** (`https:`) → **CSP + `HttpOnly`**!"
   ],
-  who: ["Stored / Reflected / DOM", "Data ≠ code", "React `javascript:` trap", "DOMPurify (no regex!)", "CSP + `HttpOnly`"],
+  who: ["Data from outside", "Unsafe sink", "Runs as your site", "Escape + sanitise + CSP"],
   read: "**Keep data as data** using context-safe APIs (`textContent`, JSX `{val}`), **allowlist URLs (`https:`)**, **sanitise rich HTML with DOMPurify**, and **backstop mistakes with CSP + `HttpOnly` cookies**!",
   explain: [
     "**XSS happens whenever untrusted data is interpreted as executable code** inside your origin. An attacker doesn't need to hack your server — if their script runs in a victim's tab, it inherits **the victim's exact session**: reading private emails, clicking Transfer, scraping `localStorage` tokens, and showing fake login overlays! All 3 types differ only by *where the payload travels*: **Stored** (saved in DB, hits every viewer), **Reflected** (bounced from URL/query by server), and **DOM-based** (client JS moves a source like `location.hash` straight into a sink like `innerHTML`!).",

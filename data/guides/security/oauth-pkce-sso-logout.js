@@ -36,11 +36,11 @@ registerGuide("oauth-pkce-sso-logout", {
     ]
   ],
   flow: [
-    "**1. App/BFF generates:** random **`code_verifier`**, **`code_challenge = BASE64URL(SHA256(verifier))`**, **`state`**, **`nonce`** (save verifier+state securely!)",
-    "**2. Redirect to IdP `/authorize`:** send `client_id`, exact `redirect_uri`, `response_type=code`, **`code_challenge`**, `S256`, **`state`**, **`nonce`**",
-    "**3. User signs in at IdP** (MFA/SSO handled centrally — your app **never touches the password!**)",
-    "**4. Callback `/callback?code=ABC&state=XYZ`:** verify **`state`** matches **exact saved value** → send `code` + **`code_verifier`** to **`/token`** (server/BFF preferred!)",
-    "**5. IdP checks `SHA256(code_verifier) === code_challenge`:** returns tokens (verify `id_token` signature + **`nonce`**) → **clear URL `?code=`**, set **`HttpOnly` session cookie!**"
+    "**App/BFF generates:** random **`code_verifier`**, **`code_challenge = BASE64URL(SHA256(verifier))`**, **`state`**, **`nonce`** (save verifier+state securely!)",
+    "**Redirect to IdP `/authorize`:** send `client_id`, exact `redirect_uri`, `response_type=code`, **`code_challenge`**, `S256`, **`state`**, **`nonce`**",
+    "**User signs in at IdP** (MFA/SSO handled centrally — your app **never touches the password!**)",
+    "**Callback `/callback?code=ABC&state=XYZ`:** verify **`state`** matches **exact saved value** → send `code` + **`code_verifier`** to **`/token`** (server/BFF preferred!)",
+    "**IdP checks `SHA256(code_verifier) === code_challenge`:** returns tokens (verify `id_token` signature + **`nonce`**) → **clear URL `?code=`**, set **`HttpOnly` session cookie!**"
   ],
   who: ["PKCE (`S256`)", "`state` (CSRF)", "`nonce` (replay)", "BFF > SPA", "IdP + Tab Logout"],
   read: "**Always use Authorization Code + PKCE (`S256`)** — verify **`state`** & **`nonce`**, keep **`/token` exchange on a BFF when possible**, **strip `?code=` from URL**, and **distinguish local vs global IdP logout**!",

@@ -38,11 +38,11 @@ registerGuide("redux-selectors", {
     ]
   ],
   flow: [
-    "1. Any action is dispatched, and the store changes",
-    "2. Every `useSelector` runs its selector again",
-    "3. The input selectors read their values",
-    "4. Same inputs: return the remembered result",
-    "5. Different inputs: calculate, remember, and render"
+    "Any action is dispatched, and the store changes",
+    "Every `useSelector` runs its selector again",
+    "The input selectors read their values",
+    "Same inputs: return the remembered result",
+    "Different inputs: calculate, remember, and render"
   ],
   who: ["selector runs", "compare references", "inputs same?", "reuse or recalculate", "render or skip"],
   read: "After every action, `useSelector` asks 'is this the same object as last time?'. A memoised selector can say yes, because it returns the same object until its inputs change.",

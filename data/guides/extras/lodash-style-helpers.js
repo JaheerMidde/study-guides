@@ -39,11 +39,11 @@ registerGuide("lodash-style-helpers", {
     ]
   ],
   flow: [
-    "1. Decide the result shape (object or Map, arrays or counts)",
-    "2. Loop once, computing each item's key",
-    "3. Create the bucket if missing, then add to it",
-    "4. Handle edge cases (empty input, invalid size, odd lengths)",
-    "5. Prefer built-ins (Object.groupBy, Set) where available"
+    "Decide the result shape (object or Map, arrays or counts)",
+    "Loop once, computing each item's key",
+    "Create the bucket if missing, then add to it",
+    "Handle edge cases (empty input, invalid size, odd lengths)",
+    "Prefer built-ins (Object.groupBy, Set) where available"
   ],
   who: ["one pass", "key function", "create then push", "edge cases", "built-ins"],
   read: "Most helpers are one loop that computes a key and adds the item to a bucket: groupBy pushes into arrays, countBy increments numbers, uniq uses a Set, chunk slices in steps of size, zip walks indexes. Validate inputs, pick Map or object deliberately, and use Object.groupBy or Set when the platform provides them.",

@@ -39,11 +39,11 @@ registerGuide("nextjs-from-zero", {
     ]
   ],
   flow: [
-    "1. Every folder under `app/` is a URL segment",
-    "2. A `page.js` makes that segment visitable",
-    "3. `layout.js` files wrap pages and nest from the root down",
-    "4. `loading.js` and `error.js` add loading and error states per segment",
-    "5. `route.js` answers API requests instead of rendering a page"
+    "Every folder under `app/` is a URL segment",
+    "A `page.js` makes that segment visitable",
+    "`layout.js` files wrap pages and nest from the root down",
+    "`loading.js` and `error.js` add loading and error states per segment",
+    "`route.js` answers API requests instead of rendering a page"
   ],
   who: ["framework around React", "folders = URLs", "page and layout", "loading and error", "route handlers"],
   read: "Next.js wraps React with routing, server rendering, data loading and build tooling. In the App Router, folders become URL segments, `page.js` makes a segment visitable, `layout.js` wraps everything below it, and `loading.js`, `error.js`, `not-found.js` and `route.js` add loading states, error handling, 404s and API endpoints.",

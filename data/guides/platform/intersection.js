@@ -41,7 +41,7 @@ registerGuide("intersection", {
     "**React on cross:** `if (entry.isIntersecting) { load(entry.target); io.unobserve(entry.target); }`",
     "**Cleanup on unmount:** `io.disconnect()` (zero leaked references!)"
   ],
-  who: ["No scroll thrash!", "`rootMargin` prefetch", "`threshold: 1` trap", "1 IO → many els", "`unobserve`/`disconnect`"],
+  who: ["One observer", "Many elements", "Load, then `unobserve`", "`disconnect`"],
   read: "**Let the browser notify you asynchronously** — reuse **one observer**, use **`rootMargin`** to load early, avoid **`threshold: 1` on tall boxes**, and **clean up with `unobserve` / `disconnect`**!",
   explain: [
     "The naive way to detect visibility — attaching `window.addEventListener('scroll', ...)` and calling `el.getBoundingClientRect()` — fires constantly on the main thread and triggers **forced synchronous layout (reflow)**, turning silky scrolling into stuttery jank! **`IntersectionObserver`** hands that math straight to the browser's rendering engine, invoking your callback **asynchronously only when an element crosses a threshold**!",

@@ -39,11 +39,11 @@ registerGuide("kanban-board", {
     ]
   ],
   flow: [
-    "1. State: cards by id; columns with ordered cardIds",
-    "2. Pure move(state, cardId, toCol, toIndex)",
-    "3. Pointer drag: capture pointer, follow with a preview, hit-test for target, drop → move",
-    "4. Keyboard drag: Space pick up, arrows move, Space drop, Escape cancel",
-    "5. Announce each step; persist optimistically with rollback"
+    "State: cards by id; columns with ordered cardIds",
+    "Pure move(state, cardId, toCol, toIndex)",
+    "Pointer drag: capture pointer, follow with a preview, hit-test for target, drop → move",
+    "Keyboard drag: Space pick up, arrows move, Space drop, Escape cancel",
+    "Announce each step; persist optimistically with rollback"
   ],
   who: ["normalized columns", "pure move", "pointer events", "keyboard moves", "announce and persist"],
   read: "Model columns as ordered lists of card ids and write one pure move function. Drag with pointer events (capture the pointer, show a preview, hit-test columns and card midpoints for the drop index), provide a full keyboard alternative (Space to pick up, arrows to move, Space to drop, Escape to cancel), announce every step in a live region, and save optimistically with rollback.",
@@ -140,7 +140,7 @@ registerGuide("kanban-board", {
   },
   practice: {
     title: "Board checklist",
-    after: 5,
+    after: 3,
     points: [
       ["Model", "Columns with ordered cardIds; pure move."],
       ["Input", "Pointer drag with indicator; keyboard pick-move-drop."],

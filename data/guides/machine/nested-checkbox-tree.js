@@ -38,11 +38,11 @@ registerGuide("nested-checkbox-tree", {
     ]
   ],
   flow: [
-    "1. Store only checked leaf ids in a Set",
-    "2. Helper: get all leaf ids under a node (recursive)",
-    "3. Parent state: all leaves checked → checked; none → unchecked; else indeterminate",
-    "4. Toggling a node: add or remove all its leaves",
-    "5. Render recursively; set indeterminate via ref; label each checkbox"
+    "Store only checked leaf ids in a Set",
+    "Helper: get all leaf ids under a node (recursive)",
+    "Parent state: all leaves checked → checked; none → unchecked; else indeterminate",
+    "Toggling a node: add or remove all its leaves",
+    "Render recursively; set indeterminate via ref; label each checkbox"
   ],
   who: ["store leaves only", "recursive helpers", "derive parent state", "cascade on toggle", "indeterminate via ref"],
   read: "Store only the selected leaf ids. A node's state is derived: checked if all its leaves are selected, unchecked if none are, indeterminate otherwise. Toggling any node adds or removes all of its leaves. Render the tree recursively, set the indeterminate property through a ref, and label every checkbox.",
@@ -126,7 +126,7 @@ registerGuide("nested-checkbox-tree", {
   },
   practice: {
     title: "Verify the states",
-    after: 4,
+    after: 3,
     points: [
       ["Check a parent", "All descendants checked."],
       ["Uncheck one leaf", "Parent and ancestors become indeterminate."],

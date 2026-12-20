@@ -246,7 +246,7 @@ export function AddToCartButton({ productId }) {
     ],
     run: v => v.isSplit
       ? `Clicking <b>Add to cart</b> with <b>split contexts</b>:<br><code>CartBadge</code> re-renders (<b>1</b>). All <b>${v.cards}</b> <code>AddToCartButton</code> cards: <b>0 re-renders!</b>`
-      : `Clicking <b>Add to cart</b> with <b>combined context</b>:<br><code>CartBadge</code> + <b>ALL ${v.cards}</b> <code>AddToCartButton</code> cards re-render (**${v.cards + 1} renders** every click)!`
+      : `Clicking <b>Add to cart</b> with <b>combined context</b>:<br><code>CartBadge</code> + <b>ALL ${v.cards}</b> <code>AddToCartButton</code> cards re-render (<b>${v.cards + 1} renders</b> every click)!`
   },
   exercises: [
     [

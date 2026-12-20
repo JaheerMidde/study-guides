@@ -38,11 +38,11 @@ registerGuide("instant-back-forward", {
     ]
   ],
   flow: [
-    "1. Decide which kind of move is slow: inside the app, or leaving and coming back",
-    "2. Inside the app: check the router cache and that you use `<Link>` or `router.push`",
-    "3. First visits: check prefetching is on and happening (production build only)",
-    "4. Leaving and coming back: test bfcache eligibility in DevTools",
-    "5. Remove blockers: unload handlers, no-store on HTML, open connections"
+    "Decide which kind of move is slow: inside the app, or leaving and coming back",
+    "Inside the app: check the router cache and that you use `<Link>` or `router.push`",
+    "First visits: check prefetching is on and happening (production build only)",
+    "Leaving and coming back: test bfcache eligibility in DevTools",
+    "Remove blockers: unload handlers, no-store on HTML, open connections"
   ],
   who: ["router cache", "Link prefetch", "bfcache", "unload blocks it", "measure it"],
   read: "Inside the app, Back is instant because the router cache keeps visited pages and `<Link>` prefetches new ones. When users leave the site and return, the browser's bfcache restores the page, unless an unload handler, `no-store` HTML or open connections block it.",

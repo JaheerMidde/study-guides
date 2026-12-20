@@ -39,11 +39,11 @@ registerGuide("use-transition-deferred", {
     ]
   ],
   flow: [
-    "1. Keep the input's own state urgent so each letter appears immediately",
-    "2. Mark the expensive update as non-urgent (transition or deferred value)",
-    "3. React renders the input first, then works on the list in the background",
-    "4. If another key arrives, React drops the old list render and starts again",
-    "5. Show the old results dimmed while `isPending` or the deferred value lags"
+    "Keep the input's own state urgent so each letter appears immediately",
+    "Mark the expensive update as non-urgent (transition or deferred value)",
+    "React renders the input first, then works on the list in the background",
+    "If another key arrives, React drops the old list render and starts again",
+    "Show the old results dimmed while `isPending` or the deferred value lags"
   ],
   who: ["urgent vs not", "startTransition", "useDeferredValue", "memo the slow part", "not debounce"],
   read: "Keep the input's state urgent and mark the expensive result as non-urgent. Use `useTransition` when you own the state update, and `useDeferredValue` when you only receive the value. React then keeps typing smooth and can restart the slow render when new keys arrive.",

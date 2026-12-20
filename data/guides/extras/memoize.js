@@ -38,17 +38,17 @@ registerGuide("memoize", {
     ]
   ],
   flow: [
-    "1. Create a cache (Map) inside memoize",
-    "2. Return a function that computes a key from the arguments",
-    "3. On hit return the cached value; on miss compute, store, return",
-    "4. Limit size (LRU) or add TTL to control memory",
-    "5. For async: cache the promise, evict it on rejection"
+    "Create a cache (Map) inside memoize",
+    "Return a function that computes a key from the arguments",
+    "On hit return the cached value; on miss compute, store, return",
+    "Limit size (LRU) or add TTL to control memory",
+    "For async: cache the promise, evict it on rejection"
   ],
   who: ["closure cache", "good keys", "hit or compute", "limit memory", "async care"],
   read: "memoize returns a wrapper that keeps a Map in a closure: compute a key from the arguments (by default the first argument, or a resolver you provide), return the cached result on a hit, otherwise compute and store it. Only memoise pure functions, limit the cache size, and for async functions cache the promise but delete it if it fails.",
   explain: [
     "memoize takes a function and returns a new function that remembers results. Inside memoize, create a `Map`. The returned function computes a key from its arguments, checks `cache.has(key)`, and either returns the stored value or calls the original function, stores the result, and returns it. Because the returned function closes over the Map, the cache survives between calls but is private to that memoised function.",
-    "The cache key is the subtle part. For one primitive argument, use it directly. For several arguments, lodash's default uses only the first argument, which surprises people; a resolver function such as `(a, b) => `${a}|${b}`` makes the key explicit. JSON.stringify works for small plain data but is slow on large objects, depends on property order, and breaks on functions, Maps and cycles. Objects can be cached by identity with a WeakMap, which also lets them be garbage-collected.",
+    "The cache key is the subtle part. For one primitive argument, use it directly. For several arguments, lodash's default uses only the first argument, which surprises people; a resolver function such as `` (a, b) => `${a}|${b}` `` makes the key explicit. JSON.stringify works for small plain data but is slow on large objects, depends on property order, and breaks on functions, Maps and cycles. Objects can be cached by identity with a WeakMap, which also lets them be garbage-collected.",
     "Memoising is not free. Every distinct input adds an entry, so a function called with many different values can grow memory without limit: add a maximum size with least-recently-used eviction, or a time to live. Memoising an impure function (one that reads the current time, random numbers or mutable global state) returns stale or wrong results. For async functions, caching the promise is useful because concurrent callers share one request, but if the promise rejects you must delete it from the cache, otherwise the failure is cached forever."
   ],
   steps: [

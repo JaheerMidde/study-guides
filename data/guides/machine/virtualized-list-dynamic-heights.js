@@ -39,11 +39,11 @@ registerGuide("virtualized-list-dynamic-heights", {
     ]
   ],
   flow: [
-    "1. Heights array starts with estimates; compute offsets (prefix sums) and total height",
-    "2. On scroll: binary search the first row at scrollTop; walk until past scrollTop + viewport height",
-    "3. Render that range plus overscan, each at translateY(offset)",
-    "4. Measure rendered rows with ResizeObserver; update heights and offsets",
-    "5. If a changed row is above the viewport, adjust scrollTop by the difference"
+    "Heights array starts with estimates; compute offsets (prefix sums) and total height",
+    "On scroll: binary search the first row at scrollTop; walk until past scrollTop + viewport height",
+    "Render that range plus overscan, each at translateY(offset)",
+    "Measure rendered rows with ResizeObserver; update heights and offsets",
+    "If a changed row is above the viewport, adjust scrollTop by the difference"
   ],
   who: ["spacer + range", "estimate then measure", "prefix sums", "binary search", "scroll anchoring"],
   read: "Keep a height per row (estimated until measured) and prefix-sum offsets; on scroll, binary-search the first visible row and render it plus overscan inside a spacer as tall as all rows, positioning rows with translateY. Measure rendered rows with ResizeObserver, update offsets, and when a row above the viewport changes height, shift scrollTop by the difference so nothing jumps.",

@@ -41,7 +41,7 @@ registerGuide("web-workers-offscreencanvas", {
     "**Send data fast:** small JSON → Structured Clone; **huge binary / canvas → Transferable `[buffer]`** (zero-copy `O(1)`!)",
     "**Handle cancel/errors:** handle **`worker.onerror`**, cancel stale work (version ID / `worker.terminate()`), call **`worker.terminate()`** on unmount!"
   ],
-  who: ["Off main thread", "NO DOM access", "Transferables (`O(1)`)", "`OffscreenCanvas`", "Only if `> ~15–50ms`"],
+  who: ["Only if it blocks", "One reusable worker", "Transferables (`O(1)`)", "Cancel + terminate"],
   read: "**Move sustained CPU work (`> 50ms`) off the main thread**, **transfer huge `ArrayBuffer`/`OffscreenCanvas` instead of copying**, **reuse workers**, and **never wrap tiny 1ms math in a worker!**",
   explain: [
     "JavaScript on the main thread shares the exact same lane as **clicks, typing, scroll handlers, Layout, and Paint**. One `300ms` `JSON.parse`, image resize, fuzzy-search index build, or PDF render freezes the entire page (**terrible INP!**). A **Web Worker** runs JavaScript on a **separate background thread** so typing and animations stay silky at **60 fps** — trading off **zero DOM/window access** and async **`postMessage()`** communication.",

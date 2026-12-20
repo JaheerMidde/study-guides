@@ -39,11 +39,11 @@ registerGuide("redux-middleware", {
     ]
   ],
   flow: [
-    "1. `dispatch(action)` enters the first middleware",
-    "2. It does something before",
-    "3. `next(action)` passes it along the chain",
-    "4. The reducer updates the state",
-    "5. Control returns back through the chain, so each one can do something after"
+    "`dispatch(action)` enters the first middleware",
+    "It does something before",
+    "`next(action)` passes it along the chain",
+    "The reducer updates the state",
+    "Control returns back through the chain, so each one can do something after"
   ],
   who: ["before", "next", "reducer", "after", "dispatch restarts"],
   read: "An action passes inwards through each middleware to the reducer, and then control comes back outwards. `next` moves one step in. `dispatch` starts again from outside.",
@@ -99,7 +99,7 @@ registerGuide("redux-middleware", {
   },
   practice: {
     title: "Write it three times from memory",
-    after: 4,
+    after: 3,
     points: [
       ["Logger", "Print the type, then the new state."],
       ["Thunk", "Call it if it is a function, otherwise pass it on."],

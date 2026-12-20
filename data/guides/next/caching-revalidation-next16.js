@@ -39,11 +39,11 @@ registerGuide("caching-revalidation-next16", {
     ]
   ],
   flow: [
-    "1. Per request: identical calls are memoised automatically",
-    "2. Across requests: cache shared data explicitly with 'use cache' (or fetch cache options in older setups)",
-    "3. Choose freshness with cacheLife and label results with cacheTag",
-    "4. When data changes: updateTag in the action (instant for the editor) or revalidateTag (background refresh)",
-    "5. In the browser: the router cache handles visited pages; refresh() or revalidation updates them"
+    "Per request: identical calls are memoised automatically",
+    "Across requests: cache shared data explicitly with 'use cache' (or fetch cache options in older setups)",
+    "Choose freshness with cacheLife and label results with cacheTag",
+    "When data changes: updateTag in the action (instant for the editor) or revalidateTag (background refresh)",
+    "In the browser: the router cache handles visited pages; refresh() or revalidation updates them"
   ],
   who: ["four caches", "dynamic by default", "'use cache'", "cacheLife and cacheTag", "tag invalidation"],
   read: "Next.js has per-request memoisation, a server cache for shared data, prerendered routes and a browser router cache. In Next.js 16 with Cache Components, data is dynamic unless you mark it with `'use cache'`, set its lifetime with `cacheLife`, label it with `cacheTag`, and invalidate it with `updateTag` or `revalidateTag` when the data changes.",
@@ -140,7 +140,7 @@ registerGuide("caching-revalidation-next16", {
   },
   practice: {
     title: "Trace a stale price",
-    after: 5,
+    after: 3,
     points: [
       ["Server", "Is the price cached with 'use cache' or a fetch cache? With which tag?"],
       ["Invalidation", "Does saving the price call updateTag or revalidateTag with that tag?"],

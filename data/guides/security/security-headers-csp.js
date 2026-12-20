@@ -41,7 +41,7 @@ registerGuide("security-headers-csp", {
     "**Phase 3 — Triage violations (1–2 weeks):** fix inline handlers (`onclick=`), add nonces to SSR scripts, filter **browser-extension noise**!",
     "**Phase 4 — Enforce gradually:** flip `Report-Only` → **enforced CSP** (canary `5% → 100%`!), **keep monitoring `report-to` forever**!"
   ],
-  who: ["Nonce + `strict-dynamic`", "Ban `unsafe-inline`", "`Report-Only` rollout", "HSTS / `nosniff`", "`frame-ancestors`"],
+  who: ["Easy headers", "`Report-Only`", "Nonces, no inline", "Canary, then enforce"],
   read: "**Start easy headers today**, test strict **nonce + `'strict-dynamic'` CSP in `Report-Only` mode**, fix real violations while filtering extension noise, **enforce via canary**, and **keep reports flowing**!",
   explain: [
     "**A weak CSP gives false confidence:** adding `script-src 'self' 'unsafe-inline' https://*.googleapis.com` looks impressive yet fails completely against XSS — because **`'unsafe-inline'`** lets injected `<img onerror=...>` run, and huge domain allowlists often host JSONP gadgets! A **strict modern CSP** uses a **fresh per-request cryptographic `nonce`** (or script hashes for static SPAs!) paired with **`'strict-dynamic'`**, **`object-src 'none'`**, **`base-uri 'self'`**, and **`frame-ancestors 'none'`** — zero `'unsafe-inline'`, zero `'unsafe-eval'`!",

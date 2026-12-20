@@ -38,11 +38,11 @@ registerGuide("inp-5000-filter-optimization", {
     ]
   ],
   flow: [
-    "1. Trace `620 ms` in Chrome Performance / LoAF: **Input (80) + Processing (310) + Presentation (230)**",
-    "2. **Cut Input Delay:** remove/defer competing long tasks (analytics, 3P scripts)",
-    "3. **Cut Processing:** pre-normalize search index once + `useMemo` + optional **Worker** for fuzzy facets",
-    "4. **Keep typing instant:** **`useTransition` / `useDeferredValue`** (urgent input paints first!)",
-    "5. **Cut Presentation:** **virtualise / paginate** so browser lays out **24 cards**, NOT 5,000!"
+    "Trace `620 ms` in Chrome Performance / LoAF: **Input (80) + Processing (310) + Presentation (230)**",
+    "**Cut Input Delay:** remove/defer competing long tasks (analytics, 3P scripts)",
+    "**Cut Processing:** pre-normalize search index once + `useMemo` + optional **Worker** for fuzzy facets",
+    "**Keep typing instant:** **`useTransition` / `useDeferredValue`** (urgent input paints first!)",
+    "**Cut Presentation:** **virtualise / paginate** so browser lays out **24 cards**, NOT 5,000!"
   ],
   who: ["3 INP sub-parts", "debounce ≠ fix", "`useTransition`", "pre-built index", "DOM cap (`24`)"],
   read: "Attack **all 3 INP sub-parts** (`80 + 310 + 230 = 620 ms`): **urgent input paint via `useTransition`/`useDeferredValue`**, **pre-normalized search index**, and **virtualised/paged DOM** so layout drops from `230 ms` to `< 10 ms`!",

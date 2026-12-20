@@ -38,11 +38,11 @@ registerGuide("multi-step-form-wizard", {
     ]
   ],
   flow: [
-    "1. Describe steps in a config array",
-    "2. Keep all answers in one formData object and a step index",
-    "3. Next: validate current step; show errors or advance",
-    "4. Back: go to previous step, data kept; focus the step heading",
-    "5. Persist progress; submit once at the end with server validation"
+    "Describe steps in a config array",
+    "Keep all answers in one formData object and a step index",
+    "Next: validate current step; show errors or advance",
+    "Back: go to previous step, data kept; focus the step heading",
+    "Persist progress; submit once at the end with server validation"
   ],
   who: ["one data object", "step config", "validate per step", "focus on change", "persist and submit once"],
   read: "Describe steps in a config, keep every answer in one formData object, validate only the current step on Next (with an error summary), let Back keep data, show 'Step n of total' with aria-current, move focus to the new heading, persist progress, and submit once at the end with server-side validation.",

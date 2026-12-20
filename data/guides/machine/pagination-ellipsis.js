@@ -38,11 +38,11 @@ registerGuide("pagination-ellipsis", {
     ]
   ],
   flow: [
-    "1. Clamp current page to 1..total",
-    "2. Build the set: boundaries + current ± siblings",
-    "3. Sort and insert '…' where gaps are larger than one page",
-    "4. Render nav, prev/next, links with aria-current",
-    "5. Sync page with the URL; reset to 1 when filters change"
+    "Clamp current page to 1..total",
+    "Build the set: boundaries + current ± siblings",
+    "Sort and insert '…' where gaps are larger than one page",
+    "Render nav, prev/next, links with aria-current",
+    "Sync page with the URL; reset to 1 when filters change"
   ],
   who: ["range algorithm", "single-gap rule", "aria-current", "links in nav", "URL state"],
   read: "Compute the visible pages as the first and last page plus the current page and its neighbours, insert an ellipsis only where more than one page is hidden, and render them inside a labelled nav with previous and next controls, aria-current on the current page, and the page stored in the URL.",

@@ -38,11 +38,11 @@ registerGuide("tame-third-party-scripts", {
     ]
   ],
   flow: [
-    "1. **Attribute cost** per vendor (Chrome Perf **3P badge**, **LoAF**, WebPageTest, block-one test)",
-    "2. **Delete dead tags** (old agencies, retired campaigns — zero business pushback!)",
-    "3. **Defer & Facade:** `lazyOnload`, **2 KB chat facade**, move A/B anti-flicker to **Edge/SSR**",
-    "4. **Consolidate off main thread:** **Server-side GTM** (1 beacon -> N vendors) + selective **Partytown**",
-    "5. **Govern:** named owner + TTL + perf budget (no unreviewed GTM drops!)"
+    "**Attribute cost** per vendor (Chrome Perf **3P badge**, **LoAF**, WebPageTest, block-one test)",
+    "**Delete dead tags** (old agencies, retired campaigns — zero business pushback!)",
+    "**Defer & Facade:** `lazyOnload`, **2 KB chat facade**, move A/B anti-flicker to **Edge/SSR**",
+    "**Consolidate off main thread:** **Server-side GTM** (1 beacon -> N vendors) + selective **Partytown**",
+    "**Govern:** named owner + TTL + perf budget (no unreviewed GTM drops!)"
   ],
   who: ["per-vendor ms", "kill dead tags", "chat facade", "server-side GTM", "tag governance"],
   read: "Don't delete business tools blindly — **attribute exact ms per vendor**, **remove dead tags**, **facade heavy widgets**, **move pixels server-side (sGTM) + A/B to Edge**, and **govern GTM with owners & budgets**!",

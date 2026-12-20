@@ -241,10 +241,10 @@ test('handles 500 on checkout without losing the cart', async ({ page }) => {
     ],
     run: v => {
       const getResult = !v.hasOverride
-        ? "baseline `beforeEach` handler"
+        ? "baseline <code>beforeEach</code> handler"
         : v.usesFallback
-          ? "override inspects -> `fallback()` -> baseline `beforeEach` handler"
-          : "override inspects -> `continue()` -> **BYPASSES** baseline, hits real server!";
+          ? "override inspects -> <code>fallback()</code> -> baseline <code>beforeEach</code> handler"
+          : "override inspects -> <code>continue()</code> -> <b>BYPASSES</b> baseline, hits real server!";
       return `LIFO evaluation for <code>GET /api/checkout</code>:<br>${getResult}`;
     }
   },

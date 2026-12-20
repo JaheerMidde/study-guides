@@ -36,11 +36,11 @@ registerGuide("migration", {
     ]
   ],
   flow: [
-    "**1. Prove the pain & get alignment:** baseline metrics (**speed, bugs, cost, EOL**) + crisp **RFC** + **non-big-bang plan**",
-    "**2. Pilot ONE real slice to prod:** small, low-risk, reversible (**feature flag / edge switch**) — learn & document every trap!",
-    "**3. Scale w/ DX leverage:** **AST codemods**, Golden Path templates, **peer champions**, **office hours**, & **ratchet (block new old-code!)**",
-    "**4. Track burn-down & fight the 60% stall:** automated progress chart + handle final gnarly tail explicitly (**dedicated sweep / EM OKR!**)",
-    "**5. Delete the old system:** remove old deps, configs, shims, & celebrate **before/after ROI!**"
+    "**Prove the pain & get alignment:** baseline metrics (**speed, bugs, cost, EOL**) + crisp **RFC** + **non-big-bang plan**",
+    "**Pilot ONE real slice to prod:** small, low-risk, reversible (**feature flag / edge switch**) — learn & document every trap!",
+    "**Scale w/ DX leverage:** **AST codemods**, Golden Path templates, **peer champions**, **office hours**, & **ratchet (block new old-code!)**",
+    "**Track burn-down & fight the 60% stall:** automated progress chart + handle final gnarly tail explicitly (**dedicated sweep / EM OKR!**)",
+    "**Delete the old system:** remove old deps, configs, shims, & celebrate **before/after ROI!**"
   ],
   who: ["Metrics + RFC", "1 prod pilot", "Codemods + ratchet", "Beat the 60% stall", "Delete old path!"],
   read: "**Prove the pain in numbers, ship one pilot slice to prod, automate the middle with codemods & a ratchet, and *never* declare victory until the old system is deleted!**",

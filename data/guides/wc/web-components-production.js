@@ -38,11 +38,11 @@ registerGuide("web-components-production", {
     ]
   ],
   flow: [
-    "1. Ask who needs to share: one framework or several?",
-    "2. Start with small leaf components, such as buttons and badges",
-    "3. Publish them with types, docs and wrappers",
-    "4. Plan the first paint: server HTML or a sensible placeholder",
-    "5. Version them and measure how they are used"
+    "Ask who needs to share: one framework or several?",
+    "Start with small leaf components, such as buttons and badges",
+    "Publish them with types, docs and wrappers",
+    "Plan the first paint: server HTML or a sensible placeholder",
+    "Version them and measure how they are used"
   ],
   who: ["who shares", "small parts first", "package", "first paint", "version"],
   read: "The first box is the real decision. If everyone uses one framework, stop there and write normal components.",

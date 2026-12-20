@@ -38,11 +38,11 @@ registerGuide("box-model", {
     ]
   ],
   flow: [
-    "1. Content in the middle",
-    "2. Padding around it (shows background)",
-    "3. Border around the padding",
-    "4. Margin outside, pushing neighbours away",
-    "5. box-sizing decides whether width includes padding and border"
+    "Content in the middle",
+    "Padding around it (shows background)",
+    "Border around the padding",
+    "Margin outside, pushing neighbours away",
+    "box-sizing decides whether width includes padding and border"
   ],
   who: ["four layers", "content-box adds", "border-box includes", "border-box reset", "margins collapse"],
   read: "Every element is content, then padding, then border, then margin. With the default `content-box`, width sets only the content, so padding and border make the element bigger. With `border-box`, width includes padding and border, which is easier to reason about, so most projects apply it everywhere.",

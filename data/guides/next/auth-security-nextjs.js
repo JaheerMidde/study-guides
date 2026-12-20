@@ -39,11 +39,11 @@ registerGuide("auth-security-nextjs", {
     ]
   ],
   flow: [
-    "1. Authenticate (login) and create a session cookie: httpOnly, Secure, SameSite",
-    "2. Every data read and write goes through a data access layer that verifies the session",
-    "3. Check authorisation for the specific resource (owner, role)",
-    "4. Return DTOs with only the fields the UI needs",
-    "5. Proxy and layouts only for quick redirects and UX; secrets stay server-side"
+    "Authenticate (login) and create a session cookie: httpOnly, Secure, SameSite",
+    "Every data read and write goes through a data access layer that verifies the session",
+    "Check authorisation for the specific resource (owner, role)",
+    "Return DTOs with only the fields the UI needs",
+    "Proxy and layouts only for quick redirects and UX; secrets stay server-side"
   ],
   who: ["authn vs authz", "secure cookie", "check at the data", "DTOs", "secrets server-side"],
   read: "Authenticate users and keep the session in an httpOnly, Secure, SameSite cookie. Check access in a data access layer that every page, Server Action and Route Handler uses, return only needed fields, keep secrets in server-only modules and non-public environment variables, and treat the proxy and layouts as convenience, not protection.",

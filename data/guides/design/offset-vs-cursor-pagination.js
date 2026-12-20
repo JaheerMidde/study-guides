@@ -40,7 +40,7 @@ registerGuide("offset-vs-cursor-pagination", {
     "**Offset fails:** `?page=2` shifts everything → **duplicate post!**",
     "**Cursor wins:** `?after=nextCursor` → **exact next 20 items** (using **`(created_at, id)`** index!)"
   ],
-  who: ["Offset (`LIMIT/OFFSET`)", "Cursor (`(time, id)`)", "Opaque token", "`LIMIT + 1` trick", "Dedupe by `id`"],
+  who: ["Opaque token", "The list moves", "Offset shifts", "Cursor `(time, id)`"],
   read: "Use **cursor pagination** for **feeds, chats, logs, and infinite scroll**; keep **offset** for **static admin tables** where users must jump to page 42!",
   explain: [
     "**Offset pagination** (`?page=2&limit=20`) asks the database to sort results, **throw away the first 20**, and return the next 20. It shines when users need **numbered pages (`1, 2, 3 … 42`)** on mostly static admin tables. On a live feed, it fails two ways: **(1) Correctness:** a new post inserted above shifts items down so **you see the last post of Page 1 again on Page 2** (and deletions silently **skip** posts!). **(2) Speed:** `OFFSET 100000` forces the database to scan 100,000 rows every single time.",

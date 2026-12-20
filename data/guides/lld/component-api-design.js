@@ -39,11 +39,11 @@ registerGuide("component-api-design", {
     ]
   ],
   flow: [
-    "1. Collect real uses, then write the code people would like to type",
-    "2. Decide who owns the state: support both ways",
-    "3. Prefer composition to more options",
-    "4. Build in keyboard, focus and labels",
-    "5. Pass on native props and refs, and plan for change"
+    "Collect real uses, then write the code people would like to type",
+    "Decide who owns the state: support both ways",
+    "Prefer composition to more options",
+    "Build in keyboard, focus and labels",
+    "Pass on native props and refs, and plan for change"
   ],
   who: ["usage first", "who owns state", "compose", "accessible by default", "easy to extend"],
   read: "Write the usage before the implementation. If the usage reads well for the simple case and the unusual case, the API is good.",

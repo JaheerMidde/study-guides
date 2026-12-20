@@ -38,11 +38,11 @@ registerGuide("use-client-bundle-bloat", {
     ]
   ],
   flow: [
-    "1. Compare bundle and HTML size before and after the change",
-    "2. Open the bundle analyzer and find which big libraries became client code",
-    "3. Find the \"use client\" that sits too high (layout, page or a big wrapper)",
-    "4. Move it down to the small interactive part, pass server content as children",
-    "5. Pass only the fields the client needs, and guard server code with `server-only`"
+    "Compare bundle and HTML size before and after the change",
+    "Open the bundle analyzer and find which big libraries became client code",
+    "Find the \"use client\" that sits too high (layout, page or a big wrapper)",
+    "Move it down to the small interactive part, pass server content as children",
+    "Pass only the fields the client needs, and guard server code with `server-only`"
   ],
   who: ["boundary not label", "imports follow", "props are sent twice", "push to leaves", "children pattern"],
   read: "\"use client\" turns a file and everything it imports into browser code, and every prop crossing it is written into the page. Put it on the smallest interactive part, pass server content as children, and send only the data the browser really needs.",

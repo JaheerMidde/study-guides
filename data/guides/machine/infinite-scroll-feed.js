@@ -38,11 +38,11 @@ registerGuide("infinite-scroll-feed", {
     ]
   ],
   flow: [
-    "1. Render items and a sentinel after them",
-    "2. Observe the sentinel with rootMargin; on intersect, load next page",
-    "3. Guard: skip if loading or no more pages; use the cursor",
-    "4. Append deduplicated items; update cursor and hasMore",
-    "5. Show loading, error (retry) and end states; keep a Load more button"
+    "Render items and a sentinel after them",
+    "Observe the sentinel with rootMargin; on intersect, load next page",
+    "Guard: skip if loading or no more pages; use the cursor",
+    "Append deduplicated items; update cursor and hasMore",
+    "Show loading, error (retry) and end states; keep a Load more button"
   ],
   who: ["sentinel + observer", "rootMargin prefetch", "one request at a time", "cursor + dedupe", "states and fallback"],
   read: "Place a sentinel after the list and observe it with IntersectionObserver and a generous rootMargin. When it intersects and nothing is loading and more pages exist, fetch the next page by cursor, append items deduplicated by id, and update the cursor. Show loading, retryable error and end states, offer a Load more button, restore scroll, and virtualise very long feeds.",

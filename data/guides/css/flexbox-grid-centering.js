@@ -38,11 +38,11 @@ registerGuide("flexbox-grid-centering", {
     ]
   ],
   flow: [
-    "1. One direction (a row of buttons, a stack)? Flexbox",
-    "2. Rows and columns together (page layout, gallery)? Grid",
-    "3. Space items with gap",
-    "4. Align with justify-content and align-items (or place-items in Grid)",
-    "5. Center anything: display: grid; place-items: center"
+    "One direction (a row of buttons, a stack)? Flexbox",
+    "Rows and columns together (page layout, gallery)? Grid",
+    "Space items with gap",
+    "Align with justify-content and align-items (or place-items in Grid)",
+    "Center anything: display: grid; place-items: center"
   ],
   who: ["flex = one direction", "grid = two directions", "gap", "justify vs align", "place-items center"],
   read: "Use Flexbox when items flow in one direction and their size drives the layout (navbars, toolbars, button groups). Use Grid when you need rows and columns together (page layouts, galleries, forms). To center anything, `display: grid; place-items: center` on the parent is the shortest reliable way.",

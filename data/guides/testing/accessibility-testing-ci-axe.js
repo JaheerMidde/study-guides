@@ -41,7 +41,7 @@ registerGuide("accessibility-testing-ci-axe", {
     "**Layer 3 — Scripted keyboard E2E:** verify **Skip link**, **`Tab` order**, **Modal focus trap + `Escape` + focus return**, `Arrow` keys in tabs/menus!",
     "**Layer 4 — Manual reality check:** **VoiceOver / NVDA**, **200%–400% zoom reflow**, **cognitive clarity**, **real `alt` meaning** — automation **CANNOT** see these!"
   ],
-  who: ["`axe` ≈ 30–50%", "Playwright > jsdom", "Keyboard E2E", "Focus trap/return", "Manual SR + zoom"],
+  who: ["Lint + `getByRole`", "`axe` in a real browser", "Keyboard E2E", "Screen reader + zoom"],
   read: "**Automate the mechanical checks early (`jsx-a11y` + Playwright `axe` + keyboard tests)** — and **never pretend `0 axe violations` equals WCAG compliance**!",
   explain: [
     "Automated tools like **`axe-core`** are built for **near-zero false positives**: when `axe` flags a violation, it's genuinely broken (missing `<label>`, duplicate ID, invalid ARIA role, bad color contrast!). The trade-off is crucial to state clearly in interviews: **automation only catches roughly 30–50% of real WCAG issues!** Passing `axe` never means your app is *'100% accessible'* — it just means the mechanical baseline is clean.",

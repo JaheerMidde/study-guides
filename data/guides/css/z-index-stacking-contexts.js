@@ -38,11 +38,11 @@ registerGuide("z-index-stacking-contexts", {
     ]
   ],
   flow: [
-    "1. Check the element is positioned (or a flex or grid item) so z-index applies",
-    "2. Walk up its ancestors and find which one creates a stacking context",
-    "3. Compare at that level: the ancestor's context loses to its sibling",
-    "4. Fix: remove the accidental context, raise the ancestor, or move the overlay out (portal)",
-    "5. Prefer the top layer (dialog, popover) for modals and menus; agree a z-index scale"
+    "Check the element is positioned (or a flex or grid item) so z-index applies",
+    "Walk up its ancestors and find which one creates a stacking context",
+    "Compare at that level: the ancestor's context loses to its sibling",
+    "Fix: remove the accidental context, raise the ancestor, or move the overlay out (portal)",
+    "Prefer the top layer (dialog, popover) for modals and menus; agree a z-index scale"
   ],
   who: ["only within a context", "context creators", "find the ancestor", "portal out", "top layer"],
   read: "z-index only compares elements inside the same stacking context. If a parent has `transform`, `opacity` below 1, `filter`, or `position` with a z-index, its children can never rise above that parent's siblings, however big their z-index. Find the ancestor that creates the context, then remove it, isolate deliberately, move the overlay to the body with a portal, or use the top layer.",

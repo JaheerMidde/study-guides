@@ -38,11 +38,11 @@ registerGuide("mobile-first-media-queries", {
     ]
   ],
   flow: [
-    "1. Add the viewport meta tag",
-    "2. Write base styles for the smallest screens (single column)",
-    "3. Add min-width queries where the content needs more room",
-    "4. Use fluid units and Grid so layouts adapt between breakpoints",
-    "5. Respect preferences: reduced motion, dark mode, hover and pointer"
+    "Add the viewport meta tag",
+    "Write base styles for the smallest screens (single column)",
+    "Add min-width queries where the content needs more room",
+    "Use fluid units and Grid so layouts adapt between breakpoints",
+    "Respect preferences: reduced motion, dark mode, hover and pointer"
   ],
   who: ["viewport tag", "small screen first", "min-width up", "content breakpoints", "user preferences"],
   read: "Always include `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">`. Write base CSS for small screens, then use `min-width` media queries to add layout as space grows, choosing breakpoints where your content needs them, and respect user preferences like reduced motion.",

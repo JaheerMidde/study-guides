@@ -38,11 +38,11 @@ registerGuide("gpu-layers-will-change-containment", {
     ]
   ],
   flow: [
-    "1. Animate transform and opacity so work can stay on the compositor",
-    "2. Promote with will-change only for elements about to animate, then remove it",
-    "3. Check layer count and memory in DevTools",
-    "4. Use contain on independent widgets to limit layout and paint",
-    "5. Use content-visibility: auto with contain-intrinsic-size for long off-screen sections"
+    "Animate transform and opacity so work can stay on the compositor",
+    "Promote with will-change only for elements about to animate, then remove it",
+    "Check layer count and memory in DevTools",
+    "Use contain on independent widgets to limit layout and paint",
+    "Use content-visibility: auto with contain-intrinsic-size for long off-screen sections"
   ],
   who: ["layers for motion", "will-change briefly", "memory cost", "contain", "content-visibility"],
   read: "Layers let the GPU move and fade elements without repainting, so promote elements that are about to animate, briefly, with will-change. Too many layers waste memory and slow things down. Containment (`contain`, `content-visibility`) tells the browser parts of the page are independent, so it can skip or limit layout and paint work there.",

@@ -39,11 +39,11 @@ registerGuide("file-uploader", {
     ]
   ],
   flow: [
-    "1. Accept files from a native input and a drop zone",
-    "2. Validate type, size and count; reject with clear messages",
-    "3. Add valid files to a queue with status 'queued'",
-    "4. Start uploads while fewer than N are active; track progress per file",
-    "5. Cancel with abort, retry failed files, announce completion"
+    "Accept files from a native input and a drop zone",
+    "Validate type, size and count; reject with clear messages",
+    "Add valid files to a queue with status 'queued'",
+    "Start uploads while fewer than N are active; track progress per file",
+    "Cancel with abort, retry failed files, announce completion"
   ],
   who: ["input + drop zone", "validate first", "queue + limit", "real progress", "cancel and retry"],
   read: "Accept files from a native file input and a drop zone, validate type, size and count first, queue valid files with per-file status, upload at most N at a time using XMLHttpRequest for real progress, let users cancel (abort) and retry (with backoff), show clear states and announce results, and always validate again on the server.",
@@ -141,7 +141,7 @@ registerGuide("file-uploader", {
   },
   practice: {
     title: "Uploader checklist",
-    after: 5,
+    after: 3,
     points: [
       ["Input", "Native input + drop zone."],
       ["Queue", "Validation, statuses, limit of 3."],

@@ -39,11 +39,11 @@ registerGuide("shipping-safely", {
     ]
   ],
   flow: [
-    "1. Deploy the code with the flag off",
-    "2. Turn it on for the team, then for 1%",
-    "3. Compare errors, speed and success with everyone else",
-    "4. Good: more people. Bad: turn it off",
-    "5. At 100%, remove the flag and the old code"
+    "Deploy the code with the flag off",
+    "Turn it on for the team, then for 1%",
+    "Compare errors, speed and success with everyone else",
+    "Good: more people. Bad: turn it off",
+    "At 100%, remove the flag and the old code"
   ],
   who: ["deploy dark", "1%", "compare", "grow or stop", "clean up"],
   read: "The decision in step 4 is made before you start. If you choose the limits while something is burning, you will choose badly.",

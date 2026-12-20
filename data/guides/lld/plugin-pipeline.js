@@ -39,11 +39,11 @@ registerGuide("plugin-pipeline", {
     ]
   ],
   flow: [
-    "1. Plugins register with a name and declare what they need",
-    "2. The core sorts them and runs their setup",
-    "3. A request enters the chain from the outside in",
-    "4. The core does the real work in the middle",
-    "5. The result travels back out, and teardown cleans up later"
+    "Plugins register with a name and declare what they need",
+    "The core sorts them and runs their setup",
+    "A request enters the chain from the outside in",
+    "The core does the real work in the middle",
+    "The result travels back out, and teardown cleans up later"
   ],
   who: ["small core", "clear hooks", "fixed order", "safe failure", "clean up"],
   read: "Think of an onion. A request goes in through the layers and the answer comes back out through the same layers, in the opposite order.",

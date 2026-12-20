@@ -38,11 +38,11 @@ registerGuide("image-carousel", {
     ]
   ],
   flow: [
-    "1. State: current index; derive transforms and dots",
-    "2. Prev/next with modulo wrap; dots jump to an index",
-    "3. Autoplay timer with cleanup; pause on hover, focus, hidden tab and button",
-    "4. Swipe with pointer events and a threshold",
-    "5. ARIA carousel pattern, lazy images, reduced motion"
+    "State: current index; derive transforms and dots",
+    "Prev/next with modulo wrap; dots jump to an index",
+    "Autoplay timer with cleanup; pause on hover, focus, hidden tab and button",
+    "Swipe with pointer events and a threshold",
+    "ARIA carousel pattern, lazy images, reduced motion"
   ],
   who: ["index state", "modulo wrap", "pausable autoplay", "swipe threshold", "carousel ARIA"],
   read: "Keep one index, move with modulo wrap, animate the track with translateX, run autoplay in an effect that pauses on hover, focus, hidden tabs and a visible pause button (and is off for reduced motion), detect swipes with pointer events and a threshold, lazy-load off-screen images, and label slides 'n of total'.",

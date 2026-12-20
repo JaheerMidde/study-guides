@@ -38,11 +38,11 @@ registerGuide("semantic-html-landmarks", {
     ]
   ],
   flow: [
-    "1. Mark page regions with header, nav, main, aside and footer",
-    "2. Outline content with headings in order",
-    "3. Use button for actions and a for navigation",
-    "4. Reach for ARIA only when no native element fits",
-    "5. Test with the keyboard and a screen reader"
+    "Mark page regions with header, nav, main, aside and footer",
+    "Outline content with headings in order",
+    "Use button for actions and a for navigation",
+    "Reach for ARIA only when no native element fits",
+    "Test with the keyboard and a screen reader"
   ],
   who: ["right element", "landmarks", "headings", "button for actions", "link for navigation"],
   read: "Use elements for what they mean: landmarks such as header, nav, main and footer for page regions, headings in order, `<button>` for actions and `<a href>` for navigation. Native elements give you focus, keyboard support, roles and names for free; a clickable div gives you none of them.",

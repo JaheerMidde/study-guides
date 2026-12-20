@@ -38,11 +38,11 @@ registerGuide("tags-chips-input", {
     ]
   ],
   flow: [
-    "1. State: chips array and draft text",
-    "2. Commit on Enter, comma, Tab or blur; split pasted text",
-    "3. Normalise, validate, de-duplicate, enforce a limit",
-    "4. Render chips with labelled remove buttons; Backspace removes last",
-    "5. Announce changes; submit via hidden inputs"
+    "State: chips array and draft text",
+    "Commit on Enter, comma, Tab or blur; split pasted text",
+    "Normalise, validate, de-duplicate, enforce a limit",
+    "Render chips with labelled remove buttons; Backspace removes last",
+    "Announce changes; submit via hidden inputs"
   ],
   who: ["chips + draft", "separators and paste", "normalise and validate", "accessible remove", "submit values"],
   read: "Keep chips in an array and the typed text in a draft. Commit the draft on Enter, comma or blur, split pasted text on separators, normalise and validate each email, skip duplicates, show invalid chips clearly, let Backspace remove the last chip, label each remove button, announce changes and submit with hidden inputs.",
@@ -128,7 +128,7 @@ registerGuide("tags-chips-input", {
   },
   practice: {
     title: "Paste test",
-    after: 4,
+    after: 3,
     points: [
       ["Paste", "'a@x.com, b@y.com; bad' → 2 valid, 1 invalid."],
       ["Duplicate", "'A@X.com' ignored."],

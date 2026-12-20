@@ -39,11 +39,11 @@ registerGuide("bundlers", {
     ]
   ],
   flow: [
-    "1. Start at the entry file and read its imports",
-    "2. Follow every import and build the graph",
-    "3. Mark which exports are really used",
-    "4. Divide the graph into chunks at dynamic imports",
-    "5. Minify, add a hash to the name, write the files"
+    "Start at the entry file and read its imports",
+    "Follow every import and build the graph",
+    "Mark which exports are really used",
+    "Divide the graph into chunks at dynamic imports",
+    "Minify, add a hash to the name, write the files"
   ],
   who: ["entry", "graph", "mark", "split", "write"],
   read: "Everything depends on step 2. If you can imagine the graph, you can explain why something is in the bundle: there is a path of imports that leads to it.",
@@ -113,7 +113,7 @@ registerGuide("bundlers", {
   },
   practice: {
     title: "Find 200 KB in half an hour",
-    after: 5,
+    after: 3,
     points: [
       ["1", "Create a report for the production build."],
       ["2", "Find the three largest packages on the start page."],

@@ -39,11 +39,11 @@ registerGuide("ts-typing-react", {
     ]
   ],
   flow: [
-    "1. Write a props type; use ReactNode for children",
-    "2. Extend native elements with ComponentProps<'button'> and Omit",
-    "3. Use generics for components that work with any item type",
-    "4. Use ElementType for polymorphic `as` props, and keep them simple",
-    "5. Type hooks: useState with unions, useRef with element types, reducers with action unions, context with a safe hook"
+    "Write a props type; use ReactNode for children",
+    "Extend native elements with ComponentProps<'button'> and Omit",
+    "Use generics for components that work with any item type",
+    "Use ElementType for polymorphic `as` props, and keep them simple",
+    "Type hooks: useState with unions, useRef with element types, reducers with action unions, context with a safe hook"
   ],
   who: ["props types", "native attributes", "generic components", "polymorphic as", "typed hooks"],
   read: "Type props with a plain type and ReactNode for children, reuse native attributes with ComponentProps, keep item types with generic components, use ElementType for polymorphic components, and type hooks so missing values and wrong actions are caught.",

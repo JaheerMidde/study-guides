@@ -38,11 +38,11 @@ registerGuide("traffic-light", {
     ]
   ],
   flow: [
-    "1. Describe the cycle as data: { red: { duration, next }, ... }",
-    "2. Store the current light in state",
-    "3. useEffect on the current light: setTimeout(duration) → next",
-    "4. Return clearTimeout as cleanup",
-    "5. Add pause/resume and accessible text"
+    "Describe the cycle as data: { red: { duration, next }, ... }",
+    "Store the current light in state",
+    "useEffect on the current light: setTimeout(duration) → next",
+    "Return clearTimeout as cleanup",
+    "Add pause/resume and accessible text"
   ],
   who: ["config as data", "one state value", "timeout per state", "cleanup", "pause"],
   read: "Describe the lights as data (duration and next light), keep the current light in state, and in an effect keyed on that light set one timeout that moves to the next light, returning clearTimeout as cleanup. Pause by not scheduling while paused, and describe the current light in text.",

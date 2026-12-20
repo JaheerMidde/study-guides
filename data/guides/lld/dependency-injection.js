@@ -39,11 +39,11 @@ registerGuide("dependency-injection", {
     ]
   ],
   flow: [
-    "1. Find what your code creates or imports for itself",
-    "2. Describe the small shape it really needs",
-    "3. Accept it as a parameter",
-    "4. Create the real one in one place, at the start of the app",
-    "5. Pass a simple fake in tests"
+    "Find what your code creates or imports for itself",
+    "Describe the small shape it really needs",
+    "Accept it as a parameter",
+    "Create the real one in one place, at the start of the app",
+    "Pass a simple fake in tests"
   ],
   who: ["what do I need", "small shape", "passed in", "connected once", "fake in tests"],
   read: "The code says 'I need something that can do this'. Someone outside decides which one it gets: the real one in the app, a fake one in a test.",

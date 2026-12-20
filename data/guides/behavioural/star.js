@@ -36,12 +36,12 @@ registerGuide("star", {
     ]
   ],
   flow: [
-    "**1. Headline (1 line):** *'I'll share a time [short hook].'*",
-    "**2. S + T (`~25s`):** 2 sentences of context + **your specific responsibility** (cut all unnecessary backstory!)",
-    "**3. Action (`~60s` — HALF THE TIME!):** **what `I` did, options weighed, why I picked X over Y, how I aligned people**",
-    "**4. Result + Lesson (`~30s`):** **quantified outcome** + **1 honest sentence** on what I'd do differently next time!"
+    "**Headline (1 line):** *'I'll share a time [short hook].'*",
+    "**S + T (`~25s`):** 2 sentences of context + **your specific responsibility** (cut all unnecessary backstory!)",
+    "**Action (`~60s` — HALF THE TIME!):** **what `I` did, options weighed, why I picked X over Y, how I aligned people**",
+    "**Result + Lesson (`~30s`):** **quantified outcome** + **1 honest sentence** on what I'd do differently next time!"
   ],
-  who: ["STAR + L (`50%` Action)", "One real past event", "`I` + trade-offs", "6–8 Story Bank", "2-minute cap"],
+  who: ["One real past event", "Short context", "`I` + trade-offs", "Result + lesson"],
   read: "**Keep context tiny, spend half the time on *your* decisions and trade-offs, end with a real result plus lesson**, and **build a 6–8 story bank before interviewing!**",
   explain: [
     "When an interviewer asks *'Tell me about a time…'*, they use **past behavior to predict future judgment**. Two habits instantly sabotage answers: **(1) answering hypothetically** (*'Normally I talk it through…'*) instead of giving **one real concrete story**, and **(2) drowning in 90 seconds of backstory** so you only get 10 seconds to explain what *you* actually did!",

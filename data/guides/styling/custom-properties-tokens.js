@@ -38,11 +38,11 @@ registerGuide("custom-properties-tokens", {
     ]
   ],
   flow: [
-    "1. Collect the raw values: colours, spaces, font sizes",
-    "2. Give meanings to them: action, surface, danger",
-    "3. Components use only the meanings",
-    "4. A theme gives the same meanings other values",
-    "5. The browser updates everything at once"
+    "Collect the raw values: colours, spaces, font sizes",
+    "Give meanings to them: action, surface, danger",
+    "Components use only the meanings",
+    "A theme gives the same meanings other values",
+    "The browser updates everything at once"
   ],
   who: ["raw values", "meanings", "components", "themes", "live in the browser"],
   read: "Components depend on meanings, and meanings depend on raw values. A theme changes only the middle step.",

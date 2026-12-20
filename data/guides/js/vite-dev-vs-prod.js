@@ -225,7 +225,7 @@ export default defineConfig({
         "Handling node_modules": "<b>Vite dev:</b> pre-bundles deps once with fast Go-based <b>esbuild</b> (converts CJS → ESM and collapses 600-file libs into 1 request).",
         "Editing 1 file": "<b>Vite dev:</b> HMR invalidates only the edited module chain and swaps it live, keeping React state intact.",
         "Production shipping": "<b>Vite build:</b> bundles with <b>Rollup/Rolldown</b> to tree-shake, split chunks, minify, hash filenames and eliminate deep HTTP waterfalls.",
-        "TypeScript checking": "<b>Neither `dev` nor `build` checks types!</b> Run <code>tsc --noEmit</code> separately in CI."
+        "TypeScript checking": "<b>Neither <code>dev</code> nor <code>build</code> checks types!</b> Run <code>tsc --noEmit</code> separately in CI."
       };
       return m[v.mode];
     }

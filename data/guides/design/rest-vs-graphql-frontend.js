@@ -40,7 +40,7 @@ registerGuide("rest-vs-graphql-frontend", {
     "**REST pain:** over/under-fetching → solved with **BFF endpoints** or query params",
     "**GraphQL pain:** `POST` breaks HTTP cache + `200 OK` errors → solved with **APQ (`GET`)** + checking `json.errors`!"
   ],
-  who: ["REST (`GET` + CDN)", "GraphQL (exact shape)", "Partial `200` errors", "Persisted Queries", "Normalized cache"],
+  who: ["`GET` + CDN", "Exact shape", "BFF endpoints", "APQ + check errors"],
   read: "Pick **REST** for cacheable public APIs, file uploads, and simple CRUD; pick **GraphQL** for complex nested product screens with multiple clients (web/iOS/Android) — and **never ignore `json.errors`**!",
   explain: [
     "From the frontend, **REST** feels delightfully simple because it speaks **native HTTP**: `GET /products/123` uses browser cache, CDNs, `ETag`, `Cache-Control`, and standard status codes (`404`, `401`, `429`, `500`) out of the box. Its weakness shows up on rich product screens: you either **over-fetch** huge payloads on mobile or **under-fetch** across 4 chained requests (though a **BFF** or sparse fieldsets solves a lot of that!).",
@@ -220,8 +220,8 @@ Promise.all([loadProfileREST(fakeApi, 1), loadProfileGQL(fakeGql, 1)]).then(cons
       { id: "nesting", label: "Graph nesting depth (1=flat CRUD, 5=deep graph)", min: 1, max: 5, value: 4 }
     ],
     run: v => {
-      if (v.publicCache && v.nesting <= 2) return "Strong pick: <b style='color:#4ade80'>REST + CDN `Cache-Control`</b> (fast edge cache, zero query complexity!)";
-      if (v.clients >= 2 || v.nesting >= 3) return "Strong pick: <b style='color:#60a5fa'>GraphQL (+ APQ `GET` for caching!)</b> — avoids over/under-fetching across clients!";
+      if (v.publicCache && v.nesting <= 2) return "Strong pick: <b style='color:#4ade80'>REST + CDN <code>Cache-Control</code></b> (fast edge cache, zero query complexity!)";
+      if (v.clients >= 2 || v.nesting >= 3) return "Strong pick: <b style='color:#60a5fa'>GraphQL (+ APQ <code>GET</code> for caching!)</b> — avoids over/under-fetching across clients!";
       return "Strong pick: <b style='color:#fbbf24'>REST + OpenAPI</b> (or BFF) — simpler ops, native HTTP semantics!";
     }
   },

@@ -36,11 +36,11 @@ registerGuide("staff-estimating-roadmapping", {
     ]
   ],
   flow: [
-    "**1. Clarify outcome & fixed constraint:** *Why are we building this? What's immovable (date, scope, or team)?*",
-    "**2. Time-boxed spike (1–3 days):** kill the **top 2 scariest unknowns** (API shape, perf ceiling, migration seam)",
-    "**3. Break into vertical milestones:** **M0** Walking skeleton → **M1** MVP thin slice → **M2** Hardening (errors, a11y, i18n, flags) → **M3** Canary + Fast-follow!",
-    "**4. Estimate in ranges + buffer:** include **hidden FE work** + **explicit assumptions & dependencies** + **confidence level!**",
-    "**5. Track & communicate early:** weekly RAG status (`Green/Yellow/Red`) — flag slips **weeks early with 2–3 scope/date options!**"
+    "**Clarify outcome & fixed constraint:** *Why are we building this? What's immovable (date, scope, or team)?*",
+    "**Time-boxed spike (1–3 days):** kill the **top 2 scariest unknowns** (API shape, perf ceiling, migration seam)",
+    "**Break into vertical milestones:** **M0** Walking skeleton → **M1** MVP thin slice → **M2** Hardening (errors, a11y, i18n, flags) → **M3** Canary + Fast-follow!",
+    "**Estimate in ranges + buffer:** include **hidden FE work** + **explicit assumptions & dependencies** + **confidence level!**",
+    "**Track & communicate early:** weekly RAG status (`Green/Yellow/Red`) — flag slips **weeks early with 2–3 scope/date options!**"
   ],
   who: ["Spike unknowns", "Ranges + assumptions", "Hidden FE work", "Vertical milestones", "Flag slips early"],
   read: "**Replace fake precision with ranges, assumptions, and thin vertical slices** — budget the **hidden 40% of frontend work**, and **flag risks early with options (never surprises)!**",

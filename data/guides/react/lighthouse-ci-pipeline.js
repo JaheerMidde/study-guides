@@ -38,11 +38,11 @@ registerGuide("lighthouse-ci-pipeline", {
     ]
   ],
   flow: [
-    "1. Pick 3 to 5 key pages and test a production build",
-    "2. Run Lighthouse several times per page and use the median",
-    "3. Assert on a few stable metrics and budgets; warn on the rest",
-    "4. Post a clear report link on the pull request",
-    "5. Compare with real-user data and adjust budgets over time"
+    "Pick 3 to 5 key pages and test a production build",
+    "Run Lighthouse several times per page and use the median",
+    "Assert on a few stable metrics and budgets; warn on the rest",
+    "Post a clear report link on the pull request",
+    "Compare with real-user data and adjust budgets over time"
   ],
   who: ["production build", "median of runs", "few hard fails", "clear report", "check against field"],
   read: "Test a production build of a few key pages, run Lighthouse several times and use the median, fail only on a small set of stable metrics and budgets, warn on the rest, show a clear report on every pull request, and keep checking that the lab matches real-user data.",

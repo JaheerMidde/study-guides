@@ -38,11 +38,11 @@ registerGuide("accordion", {
     ]
   ],
   flow: [
-    "1. Headings containing buttons, panels with ids",
-    "2. State: one open id (single) or a Set of ids (multiple)",
-    "3. Toggle updates state; aria-expanded and hidden follow it",
-    "4. Keyboard: Tab, Enter and Space via buttons; optional arrows",
-    "5. Optional animation; consider native details for simple cases"
+    "Headings containing buttons, panels with ids",
+    "State: one open id (single) or a Set of ids (multiple)",
+    "Toggle updates state; aria-expanded and hidden follow it",
+    "Keyboard: Tab, Enter and Space via buttons; optional arrows",
+    "Optional animation; consider native details for simple cases"
   ],
   who: ["button in heading", "aria-expanded", "Set or single id", "hidden panels", "details/summary"],
   read: "Put a button inside each heading with aria-expanded and aria-controls, keep open items in state (a single id for single mode, a Set for multiple), hide closed panels, and let buttons provide keyboard support. For simple FAQs, native details and summary (with a shared name for exclusive mode) may be all you need.",

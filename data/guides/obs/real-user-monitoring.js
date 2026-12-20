@@ -39,11 +39,11 @@ registerGuide("real-user-monitoring", {
     ]
   ],
   flow: [
-    "1. The browser measures while the person uses the page",
-    "2. Page, device and release are added",
-    "3. One beacon is sent when the page is hidden",
-    "4. The server calculates percentiles for each group",
-    "5. You compare releases and look at the worst group"
+    "The browser measures while the person uses the page",
+    "Page, device and release are added",
+    "One beacon is sent when the page is hidden",
+    "The server calculates percentiles for each group",
+    "You compare releases and look at the worst group"
   ],
   who: ["measure", "add context", "send once", "percentile", "compare"],
   read: "The sending happens late on purpose. INP and CLS can get worse until the person leaves, so only then is the value final.",
@@ -112,7 +112,7 @@ registerGuide("real-user-monitoring", {
   },
   practice: {
     title: "Read the data",
-    after: 5,
+    after: 3,
     points: [
       ["Total p75 LCP: 2.3 s", "Good. Do not stop here."],
       ["Phones, product page: 4.4 s", "This is the problem."],

@@ -36,11 +36,11 @@ registerGuide("staff-incident-blameless-postmortem", {
     ]
   ],
   flow: [
-    "**1. Acknowledge & size blast radius (`0–2 min`):** assign **IC** + **Comms** + **Investigators**; declare `SEV1/SEV2`; open **one dedicated incident channel**",
-    "**2. STOP THE BLEEDING FIRST (`2–10 min`):** check *recent changes* → **rollback remote / flip kill-switch / disable broken widget!**",
-    "**3. Communicate calmly every 15–30 min:** *Impact + Mitigation in progress + Next update time* (protects debuggers from 50 Slack pings!)",
-    "**4. Verify recovery:** watch **error rate, `404`s, checkout conversion, LCP** return to baseline → mark **RESOLVED**",
-    "**5. Blameless postmortem (within 48h):** factual **UTC timeline** → **contributing factors (`5 Whys`)** → **P0/P1 owned action items** w/ due dates!"
+    "**Acknowledge & size blast radius (`0–2 min`):** assign **IC** + **Comms** + **Investigators**; declare `SEV1/SEV2`; open **one dedicated incident channel**",
+    "**STOP THE BLEEDING FIRST (`2–10 min`):** check *recent changes* → **rollback remote / flip kill-switch / disable broken widget!**",
+    "**Communicate calmly every 15–30 min:** *Impact + Mitigation in progress + Next update time* (protects debuggers from 50 Slack pings!)",
+    "**Verify recovery:** watch **error rate, `404`s, checkout conversion, LCP** return to baseline → mark **RESOLVED**",
+    "**Blameless postmortem (within 48h):** factual **UTC timeline** → **contributing factors (`5 Whys`)** → **P0/P1 owned action items** w/ due dates!"
   ],
   who: ["Mitigate FIRST!", "IC ≠ Debugger", "Calm 15m updates", "No 'be careful!'", "Owned P0/P1 fixes"],
   read: "**Restore service before debugging**, keep **one calm IC coordinating roles**, **fix systems (never people!)**, and ship **concrete owned guardrails** after every incident!",

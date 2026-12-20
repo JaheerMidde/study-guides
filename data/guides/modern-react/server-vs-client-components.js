@@ -39,11 +39,11 @@ registerGuide("server-vs-client-components", {
     ]
   ],
   flow: [
-    "1. Start every component as a Server Component (the default)",
-    "2. Ask: does it need state, effects, event handlers or browser APIs?",
-    "3. If yes, make only that small piece a Client Component",
-    "4. Pass server-rendered content into client wrappers as children",
-    "5. Keep data loading and secrets on the server; pass only small, serialisable props"
+    "Start every component as a Server Component (the default)",
+    "Ask: does it need state, effects, event handlers or browser APIs?",
+    "If yes, make only that small piece a Client Component",
+    "Pass server-rendered content into client wrappers as children",
+    "Keep data loading and secrets on the server; pass only small, serialisable props"
   ],
   who: ["runs where", "needs the browser?", "small client leaves", "children pattern", "serialisable props"],
   read: "Server Components run only on the server, can load data and use secrets, and ship no JavaScript. Client Components run in the browser too and add interactivity. Default to server, and make only the parts that need the browser into small Client Components.",

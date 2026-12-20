@@ -38,11 +38,11 @@ registerGuide("frontend-error-monitoring", {
     ]
   ],
   flow: [
-    "1. An error happens in rendering, an event, a promise or a request",
-    "2. A handler catches it and adds context",
-    "3. The tool uses the source map to find the original line",
-    "4. Equal errors become one issue, with a count and a release",
-    "5. New or growing issues alert the team that owns the code"
+    "An error happens in rendering, an event, a promise or a request",
+    "A handler catches it and adds context",
+    "The tool uses the source map to find the original line",
+    "Equal errors become one issue, with a count and a release",
+    "New or growing issues alert the team that owns the code"
   ],
   who: ["happens", "caught", "readable", "grouped", "owned"],
   read: "Each arrow can lose information. Most teams lose it at step 3 (no source maps) and step 5 (no owner).",

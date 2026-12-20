@@ -36,11 +36,11 @@ registerGuide("staff-rfc-design-doc", {
     ]
   ],
   flow: [
-    "**1. Gate:** Is this a **high-cost / cross-team / one-way door**? (Small reversible PRs don't need an RFC!)",
-    "**2. Write tight (2–4 pages):** TL;DR → **Problem + Metrics** → **Goals / Non-Goals** → **2–3 Options + Recommendation** → **Risks, Rollout & Rollback**",
-    "**3. Pre-wire key stakeholders 1:1** (security, backend, design, skeptics!) — fold feedback in *before* wide broadcast!",
-    "**4. Time-boxed async review + short meeting** *only* for unresolved trade-offs (capture **Decision + Owner + Date**!)",
-    "**5. Archive as ADR** & update briefly if reality diverges during build!"
+    "**Gate:** Is this a **high-cost / cross-team / one-way door**? (Small reversible PRs don't need an RFC!)",
+    "**Write tight (2–4 pages):** TL;DR → **Problem + Metrics** → **Goals / Non-Goals** → **2–3 Options + Recommendation** → **Risks, Rollout & Rollback**",
+    "**Pre-wire key stakeholders 1:1** (security, backend, design, skeptics!) — fold feedback in *before* wide broadcast!",
+    "**Time-boxed async review + short meeting** *only* for unresolved trade-offs (capture **Decision + Owner + Date**!)",
+    "**Archive as ADR** & update briefly if reality diverges during build!"
   ],
   who: ["2–4 pages max", "Goals / Non-Goals", "Real alternatives", "Pre-wire 1:1s", "Decision + deadline"],
   read: "**Keep RFCs short, honest about trade-offs, explicitly scoped with Non-Goals, pre-wired with skeptics before review, and closed with a clear decision owner and date!**",

@@ -38,11 +38,11 @@ registerGuide("progress-bar", {
     ]
   ],
   flow: [
-    "1. Accept value (0–100) or none for indeterminate",
-    "2. Clamp the value",
-    "3. Render the fill with transform: scaleX(value / 100)",
-    "4. Set role and aria values (omit aria-valuenow when indeterminate)",
-    "5. Label it, add text for sighted users, respect reduced motion"
+    "Accept value (0–100) or none for indeterminate",
+    "Clamp the value",
+    "Render the fill with transform: scaleX(value / 100)",
+    "Set role and aria values (omit aria-valuenow when indeterminate)",
+    "Label it, add text for sighted users, respect reduced motion"
   ],
   who: ["two modes", "clamp", "scaleX animation", "aria values", "label and motion"],
   read: "Show a filled bar when progress is known and a moving stripe when it is not. Clamp the value, animate with transform: scaleX, use `<progress>` or role=\"progressbar\" with aria-valuenow, min and max (no valuenow when indeterminate), label it, and calm the animation for reduced-motion users.",

@@ -38,11 +38,11 @@ registerGuide("event-emitter", {
     ]
   ],
   flow: [
-    "1. `on(name, fn)` stores the function under the event name",
-    "2. It returns a function that removes it again",
-    "3. `emit(name, data)` copies the current listeners",
-    "4. It calls each one, and one error does not stop the others",
-    "5. Unsubscribed functions are never called again"
+    "`on(name, fn)` stores the function under the event name",
+    "It returns a function that removes it again",
+    "`emit(name, data)` copies the current listeners",
+    "It calls each one, and one error does not stop the others",
+    "Unsubscribed functions are never called again"
   ],
   who: ["Map of Sets", "return unsubscribe", "copy before calling", "isolate errors", "clean up"],
   read: "Subscribers add and remove functions. The sender only calls `emit`. Neither side imports the other, which is the whole point.",
@@ -110,7 +110,7 @@ registerGuide("event-emitter", {
   },
   practice: {
     title: "Write it in ten minutes",
-    after: 4,
+    after: 3,
     points: [
       ["Core", "`on`, `emit`, and the returned unsubscribe function."],
       ["Then", "`once` and safe errors."],

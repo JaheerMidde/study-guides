@@ -224,10 +224,10 @@ Promise.all([
     ],
     run: v => {
       const s = v.status >= 500 ? 503 : v.status >= 420 ? 429 : v.status >= 401 ? 401 : v.status >= 300 ? 400 : 0;
-      if (s === 400) return "<b style='color:#f87171'>DO NOT RETRY (400):</b> Deterministic client error — surface `ApiError` immediately!";
+      if (s === 400) return "<b style='color:#f87171'>DO NOT RETRY (400):</b> Deterministic client error — surface <code>ApiError</code> immediately!";
       if (s === 401) return "<b style='color:#fbbf24'>SINGLE-FLIGHT REFRESH (401):</b> Refresh token ONCE, replay request ONCE, else redirect to login!";
-      if (v.postNoKey) return "<b style='color:#f87171'>DO NOT RETRY:</b> Unkeyed `POST` risks **double-charging / duplicate records**! Add `Idempotency-Key` first!";
-      return `<b style='color:#4ade80'>SAFE RETRY (${s || "network"}):</b> Honor \`Retry-After\` or exponential backoff + jitter (max 2–3 attempts)!`;
+      if (v.postNoKey) return "<b style='color:#f87171'>DO NOT RETRY:</b> Unkeyed <code>POST</code> risks <b>double-charging / duplicate records</b>! Add <code>Idempotency-Key</code> first!";
+      return `<b style='color:#4ade80'>SAFE RETRY (${s || "network"}):</b> Honor <code>Retry-After</code> or exponential backoff + jitter (max 2–3 attempts)!`;
     }
   },
   exercises: [

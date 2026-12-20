@@ -39,11 +39,11 @@ registerGuide("routing-and-proxy", {
     ]
   ],
   flow: [
-    "1. Choose the segment type: [id], [...slug] or [[...slug]]",
-    "2. Need independent panels? Parallel routes with @slots and default.js",
-    "3. Need a modal with its own URL? Intercepting route plus a full page fallback",
-    "4. URL moved? redirect; same URL, different source? rewrite",
-    "5. Proxy for cheap, early decisions; real authorisation in the page, action or data layer"
+    "Choose the segment type: [id], [...slug] or [[...slug]]",
+    "Need independent panels? Parallel routes with @slots and default.js",
+    "Need a modal with its own URL? Intercepting route plus a full page fallback",
+    "URL moved? redirect; same URL, different source? rewrite",
+    "Proxy for cheap, early decisions; real authorisation in the page, action or data layer"
   ],
   who: ["segment types", "parallel slots", "intercepted modals", "redirect vs rewrite", "light proxy"],
   read: "Use `[id]`, `[...slug]` and `[[...slug]]` for dynamic URLs, `@slot` folders for panels that load independently, intercepting routes for modals with real URLs, redirects when a URL moves and rewrites when the URL should stay the same. Keep `proxy.ts` light (redirects, rewrites, headers, quick cookie checks) and always verify access again where the data is read.",

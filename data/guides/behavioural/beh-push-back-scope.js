@@ -38,11 +38,11 @@ registerGuide("beh-push-back-scope", {
     ]
   ],
   flow: [
-    "1. Find out why the date or feature matters",
-    "2. Break the work down and estimate it as a range",
-    "3. Show the gap with facts, early",
-    "4. Offer two or three options with their costs",
-    "5. Decide together, write it down, and deliver"
+    "Find out why the date or feature matters",
+    "Break the work down and estimate it as a range",
+    "Show the gap with facts, early",
+    "Offer two or three options with their costs",
+    "Decide together, write it down, and deliver"
   ],
   who: ["why this date", "evidence", "options", "decide together", "write it down"],
   read: "Do not tell a story about winning an argument. Tell one about helping someone choose: the goal you uncovered, the facts you brought, the options you offered, and the result after the decision.",
@@ -98,7 +98,7 @@ registerGuide("beh-push-back-scope", {
   },
   practice: {
     title: "Prepare three sentences",
-    after: 4,
+    after: 3,
     points: [
       ["Goal", "'What they really needed was…'"],
       ["Fact", "'The work was… and we had…'"],

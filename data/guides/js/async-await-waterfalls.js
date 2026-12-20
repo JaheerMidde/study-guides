@@ -244,7 +244,7 @@ safeCall(() => Promise.reject(new Error('timeout'))).then(console.log);`,
         "await a(); await b(); (independent)": "<b>Waterfall bug!</b> Total time = <code>a + b</code> instead of <code>max(a, b)</code>.",
         "Promise.all([a(), b()])": "<b>Good!</b> Runs concurrently; total time = <code>max(a, b)</code> and attaches rejection handlers immediately.",
         "arr.forEach(async x => ...)": "<b>Silent bug!</b> Does NOT wait for async work and risks unhandled rejections.",
-        "try { return fn(); } catch {}": "<b>Escapes `catch`!</b> Missing <code>await</code> returns the pending promise before it rejects.",
+        "try { return fn(); } catch {}": "<b>Escapes <code>catch</code>!</b> Missing <code>await</code> returns the pending promise before it rejects.",
         "try { return await fn(); } catch {}": "<b>Caught properly!</b> Waits inside <code>try</code> so rejections enter <code>catch</code>.",
         "try { throw e; } finally { return 1; }": "<b>Swallows error!</b> Returning in <code>finally</code> completely erases the thrown exception."
       };

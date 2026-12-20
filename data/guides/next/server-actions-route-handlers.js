@@ -39,11 +39,11 @@ registerGuide("server-actions-route-handlers", {
     ]
   ],
   flow: [
-    "1. Your own form or button changes data: Server Action",
-    "2. Inside it: authenticate, authorise, validate with a schema",
-    "3. Save, then revalidatePath or revalidateTag (and maybe redirect)",
-    "4. Return errors as data for the form to show",
-    "5. Outside callers, webhooks, public APIs or file downloads: Route Handler"
+    "Your own form or button changes data: Server Action",
+    "Inside it: authenticate, authorise, validate with a schema",
+    "Save, then revalidatePath or revalidateTag (and maybe redirect)",
+    "Return errors as data for the form to show",
+    "Outside callers, webhooks, public APIs or file downloads: Route Handler"
   ],
   who: ["actions for your UI", "handlers for outsiders", "validate on server", "auth in every action", "revalidate after"],
   read: "Use Server Actions for mutations from your own UI: they work with forms, return results and can refresh cached data. Use Route Handlers when something outside your UI needs an HTTP endpoint. In both, check who the user is, validate input with a schema, and never trust the browser.",

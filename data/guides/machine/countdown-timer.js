@@ -38,11 +38,11 @@ registerGuide("countdown-timer", {
     ]
   ],
   flow: [
-    "1. Store the end timestamp (target time, or now + duration)",
-    "2. Tick every second (aligned to the next whole second)",
-    "3. remaining = max(0, end − now)",
-    "4. When remaining hits 0: stop ticking, call onComplete once",
-    "5. Format the parts; correct with server time for real deadlines"
+    "Store the end timestamp (target time, or now + duration)",
+    "Tick every second (aligned to the next whole second)",
+    "remaining = max(0, end − now)",
+    "When remaining hits 0: stop ticking, call onComplete once",
+    "Format the parts; correct with server time for real deadlines"
   ],
   who: ["end timestamp", "remaining = end − now", "cleanup", "fire once", "server time"],
   read: "Store when the countdown ends, recompute remaining = end − now on each tick, stop and call onComplete exactly once at zero, keep the latest callback in a ref, clean up the interval, and use a server time offset for real deadlines.",

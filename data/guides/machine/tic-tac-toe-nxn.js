@@ -38,11 +38,11 @@ registerGuide("tic-tac-toe-nxn", {
     ]
   ],
   flow: [
-    "1. State: history of boards and current move index",
-    "2. Derive board, player and winner",
-    "3. Click/Enter: ignore if filled or game over; copy board, place mark, push to history",
-    "4. Check only lines through the last move; detect draw",
-    "5. Keyboard grid navigation, labels and announcements"
+    "State: history of boards and current move index",
+    "Derive board, player and winner",
+    "Click/Enter: ignore if filled or game over; copy board, place mark, push to history",
+    "Check only lines through the last move; detect draw",
+    "Keyboard grid navigation, labels and announcements"
   ],
   who: ["history + move index", "derive player and winner", "check last move only", "immutable boards", "accessible grid"],
   read: "Store the history of boards and the current move; derive the board, whose turn it is and the winner. On a move, copy the board, place the mark and append it (cutting off any 'future' history). Check only the row, column and diagonals through the last move for a win in O(N), detect draws, and make cells labelled buttons with arrow-key navigation.",
@@ -127,7 +127,7 @@ registerGuide("tic-tac-toe-nxn", {
   },
   practice: {
     title: "Game checklist",
-    after: 4,
+    after: 3,
     points: [
       ["Rules", "Taken cells and finished games ignore clicks."],
       ["Results", "Win via row, column, both diagonals; draw when full."],

@@ -38,11 +38,11 @@ registerGuide("zustand-rerender-storm", {
     ]
   ],
   flow: [
-    "1. Find stormy components in **React Profiler** (all re-rendering on 1 slider tick!)",
-    "2. Replace bare **`useStore()`** with **atomic selectors** (`s => s.color`, `s => s.setColor`)",
-    "3. Wrap multi-field / `.filter()` selectors in **`useShallow`** (prevents storm + v5 infinite loop!)",
-    "4. Keep **actions separate** (never re-render action-only buttons!)",
-    "5. For 60 fps drag/3D rotation: use **transient `store.subscribe()`** (0 React renders!)"
+    "Find stormy components in **React Profiler** (all re-rendering on 1 slider tick!)",
+    "Replace bare **`useStore()`** with **atomic selectors** (`s => s.color`, `s => s.setColor`)",
+    "Wrap multi-field / `.filter()` selectors in **`useShallow`** (prevents storm + v5 infinite loop!)",
+    "Keep **actions separate** (never re-render action-only buttons!)",
+    "For 60 fps drag/3D rotation: use **transient `store.subscribe()`** (0 React renders!)"
   ],
   who: ["never bare `useStore()`", "atomic selectors", "**`useShallow`**", "`.filter()` trap", "transient `subscribe`"],
   read: "Never call bare **`useStore()`** or return **fresh `{}` / `.filter()` arrays** without **`useShallow`** — pick **atomic selectors**, isolate **actions**, and push **60 fps drag ticks** through **transient `store.subscribe()`**!",

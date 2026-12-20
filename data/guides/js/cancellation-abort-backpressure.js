@@ -220,7 +220,7 @@ async function* pagedItems(fetchPage, { signal } = {}) {
         "User cancels search (AbortController)": "Socket aborts immediately (<code>AbortError</code>). Safe to ignore silently — don't show error banner!",
         "Request hits 5 s timeout": "<code>AbortSignal.timeout(5000)</code> aborts with <code>TimeoutError</code> — show user Retry message and track latency.",
         "Consumer runs `break` in `for await`": "JS calls <code>generator.return()</code> automatically, executing the generator's <b><code>finally</code></b> block to release readers/locks!",
-        "Fast server + slow consumer": "Pull-based <code>yield</code> pauses the producer until the consumer asks for the next item — bounded RAM (**backpressure**).",
+        "Fast server + slow consumer": "Pull-based <code>yield</code> pauses the producer until the consumer asks for the next item — bounded RAM (<b>backpressure</b>).",
         "Long-lived signal + no removeEventListener": "<b>Memory leak!</b> Completed request closures stay pinned inside the signal's internal listener list forever."
       };
       return m[v.action];

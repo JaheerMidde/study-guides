@@ -283,10 +283,10 @@ export function SignupForm({ onSubmitApi }) {
     ],
     run: v => {
       const states = [
-        "`{ status: 'idle', dirty: true, values: { email: 'hi@co.com' }, formError: null }`",
-        "`{ status: 'submitting', errors: {}, formError: null }` (1 atomic transition!)",
-        "`{ status: 'error', formError: 'Email taken', dirty: true }`",
-        "`{ status: 'idle', dirty: false, values: { ...empty }, errors: {} }`"
+        "<code>{ status: 'idle', dirty: true, values: { email: 'hi@co.com' }, formError: null }</code>",
+        "<code>{ status: 'submitting', errors: {}, formError: null }</code> (1 atomic transition!)",
+        "<code>{ status: 'error', formError: 'Email taken', dirty: true }</code>",
+        "<code>{ status: 'idle', dirty: false, values: { ...empty }, errors: {} }</code>"
       ];
       return `Resulting next state:<br>${states[v.action]}`;
     }

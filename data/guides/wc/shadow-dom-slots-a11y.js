@@ -39,11 +39,11 @@ registerGuide("shadow-dom-slots-a11y", {
     ]
   ],
   flow: [
-    "1. The user writes the tag with children",
-    "2. The component creates its shadow tree with slots",
-    "3. The browser shows the children in the slots",
-    "4. Page styles reach the children, component styles reach the inside",
-    "5. Names for screen readers are connected within one tree"
+    "The user writes the tag with children",
+    "The component creates its shadow tree with slots",
+    "The browser shows the children in the slots",
+    "Page styles reach the children, component styles reach the inside",
+    "Names for screen readers are connected within one tree"
   ],
   who: ["host", "shadow tree", "slots", "two style worlds", "names"],
   read: "Slotted children are only shown inside the component. They still belong to the page, so the page styles them.",
@@ -112,7 +112,7 @@ registerGuide("shadow-dom-slots-a11y", {
   },
   practice: {
     title: "Style an info card from outside",
-    after: 4,
+    after: 3,
     points: [
       ["Another accent colour", "Custom property: `info-card { --accent: teal }`."],
       ["A bigger title area", "`info-card::part(header) { padding: 2rem }`."],

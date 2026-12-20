@@ -38,11 +38,11 @@ registerGuide("unknown", {
     ]
   ],
   flow: [
-    "1. Data from outside (API, JSON.parse, catch) starts as `unknown`",
-    "2. Narrow it with typeof, instanceof, in or a schema",
-    "3. Inside the narrowed branch, use it safely",
-    "4. Avoid `any`; if you must use it, keep it small and local",
-    "5. Use `never` to make TypeScript check every case is handled"
+    "Data from outside (API, JSON.parse, catch) starts as `unknown`",
+    "Narrow it with typeof, instanceof, in or a schema",
+    "Inside the narrowed branch, use it safely",
+    "Avoid `any`; if you must use it, keep it small and local",
+    "Use `never` to make TypeScript check every case is handled"
   ],
   who: ["any switches off", "unknown checks first", "narrowing", "never is impossible", "exhaustive checks"],
   read: "`any` turns type checking off and spreads risk. `unknown` accepts anything but makes you check before use, which is ideal for data from outside. `never` is the type of things that cannot happen, which TypeScript uses to prove you handled every case.",

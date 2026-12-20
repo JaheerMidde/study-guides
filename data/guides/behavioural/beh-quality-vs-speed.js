@@ -38,11 +38,11 @@ registerGuide("beh-quality-vs-speed", {
     ]
   ],
   flow: [
-    "1. Say what the deadline was and why it mattered",
-    "2. Sort the work: must be safe, or can be simple",
-    "3. Choose the shortcut openly with the people affected",
-    "4. Limit the risk with a flag, monitoring and a rollback",
-    "5. Ship, measure, and pay the shortcut back"
+    "Say what the deadline was and why it mattered",
+    "Sort the work: must be safe, or can be simple",
+    "Choose the shortcut openly with the people affected",
+    "Limit the risk with a flag, monitoring and a rollback",
+    "Ship, measure, and pay the shortcut back"
   ],
   who: ["why the rush", "safe or simple", "chosen openly", "limit the risk", "pay it back"],
   read: "Show that the shortcut was a decision: you sorted what had to be safe from what could be simple, agreed it with others, limited the damage if it broke, and came back to fix it.",

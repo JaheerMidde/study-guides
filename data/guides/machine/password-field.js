@@ -38,11 +38,11 @@ registerGuide("password-field", {
     ]
   ],
   flow: [
-    "1. Controlled input with type based on a visible flag",
-    "2. Toggle button with aria-pressed and a clear label",
-    "3. Compute rules and strength from the value (derived, not stored)",
-    "4. Link rules with aria-describedby; show ticks with text, not colour only",
-    "5. Correct autocomplete, no blocking paste, validate on the server"
+    "Controlled input with type based on a visible flag",
+    "Toggle button with aria-pressed and a clear label",
+    "Compute rules and strength from the value (derived, not stored)",
+    "Link rules with aria-describedby; show ticks with text, not colour only",
+    "Correct autocomplete, no blocking paste, validate on the server"
   ],
   who: ["show/hide", "aria-pressed", "derived rules", "autocomplete", "length over symbols"],
   read: "Keep the password in state and a 'visible' flag that switches type between password and text. Use a real button with aria-pressed for the toggle, compute rules and strength from the value during render, link the checklist with aria-describedby, set autocomplete correctly and never block paste. Prefer length and breach checks over strict symbol rules.",

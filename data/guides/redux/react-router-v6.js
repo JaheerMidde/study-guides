@@ -39,11 +39,11 @@ registerGuide("react-router-v6", {
     ]
   ],
   flow: [
-    "1. The user clicks a link",
-    "2. The router finds the matching routes, from parent to child",
-    "3. Their loaders run at the same time",
-    "4. The parent layout stays, and `Outlet` shows the child",
-    "5. A form action saves changes, and the loaders run again"
+    "The user clicks a link",
+    "The router finds the matching routes, from parent to child",
+    "Their loaders run at the same time",
+    "The parent layout stays, and `Outlet` shows the child",
+    "A form action saves changes, and the loaders run again"
   ],
   who: ["match", "load together", "layout stays", "outlet changes", "refresh after save"],
   read: "The URL decides which routes match. Parents keep their layout, the child appears in the `Outlet`, and data starts loading when you click, not after the page has been drawn.",

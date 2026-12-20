@@ -36,11 +36,11 @@ registerGuide("mfe-cross-communication", {
     ]
   ],
   flow: [
-    "**1. Can it live in the URL?** (`?q=`, `?step=`, `?currency=`) → **Use URL!** (refresh-safe, shareable, 0 JS coupling!)",
-    "**2. Is it durable business state?** (cart items, auth user, wishlist) → **Server API is source of truth!** (emit tiny invalidation event!)",
-    "**3. Live UI coordination needed?** (badge count, open drawer) → **Namespaced, versioned `CustomEvent`** (`mfe:cart:updated:v1`)",
-    "**4. Always handle late mounts:** query authoritative count/snapshot on mount (don't rely solely on catching past events!)",
-    "**5. Evolve safely:** **immutable thin JSON**, **expand-and-contract** (`v1` + `v2`), **defensive validation** + `BroadcastChannel`!"
+    "**Can it live in the URL?** (`?q=`, `?step=`, `?currency=`) → **Use URL!** (refresh-safe, shareable, 0 JS coupling!)",
+    "**Is it durable business state?** (cart items, auth user, wishlist) → **Server API is source of truth!** (emit tiny invalidation event!)",
+    "**Live UI coordination needed?** (badge count, open drawer) → **Namespaced, versioned `CustomEvent`** (`mfe:cart:updated:v1`)",
+    "**Always handle late mounts:** query authoritative count/snapshot on mount (don't rely solely on catching past events!)",
+    "**Evolve safely:** **immutable thin JSON**, **expand-and-contract** (`v1` + `v2`), **defensive validation** + `BroadcastChannel`!"
   ],
   who: ["No global Redux!", "URL → API → Event", "Facts, not commands", "`:v1` namespaced", "Late-mount snapshot"],
   read: "**Never share a global mutable store across MFEs** — prefer **URL → Server source of truth → thin, versioned, semantic `CustomEvent`s** backed by a fresh snapshot on mount!",
@@ -229,8 +229,8 @@ off();`,
     ],
     run: v => {
       if (v.shareable) return "<b style='color:#4ade80'>USE URL PARAMS:</b> Zero coupling, survives refresh &amp; Back/Forward, shareable!";
-      if (v.durable) return "<b style='color:#60a5fa'>SERVER API + TINY INVALIDATION EVENT:</b> Durable truth on backend + emit `mfe:domain:updated:v1`!";
-      return `<b style='color:#a78bfa'>VERSIONED \`CustomEvent\`${v.crossTab ? " + `BroadcastChannel`" : ""}:</b> Thin immutable JSON fact, validated + seq-guarded, zero global Redux!`;
+      if (v.durable) return "<b style='color:#60a5fa'>SERVER API + TINY INVALIDATION EVENT:</b> Durable truth on backend + emit <code>mfe:domain:updated:v1</code>!";
+      return `<b style='color:#a78bfa'>VERSIONED <code>CustomEvent</code>${v.crossTab ? " + <code>BroadcastChannel</code>" : ""}:</b> Thin immutable JSON fact, validated + seq-guarded, zero global Redux!`;
     }
   },
   exercises: [

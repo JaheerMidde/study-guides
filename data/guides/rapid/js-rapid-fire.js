@@ -38,10 +38,10 @@ registerGuide("js-rapid-fire", {
     ]
   ],
   flow: [
-    "1. Say what it is in one sentence",
-    "2. Say which problem it solves",
-    "3. Give one real use, or a library that uses it",
-    "4. Mention one limit"
+    "Say what it is in one sentence",
+    "Say which problem it solves",
+    "Give one real use, or a library that uses it",
+    "Mention one limit"
   ],
   who: ["what", "why", "where", "limit"],
   read: "For rare features, 'where is it used?' is the most convincing part. Anyone can learn a definition.",
@@ -109,7 +109,7 @@ registerGuide("js-rapid-fire", {
   },
   practice: {
     title: "One sentence, one use",
-    after: 5,
+    after: 2,
     points: [
       ["WeakMap", "'Data about an object that disappears with it', such as cached sizes of DOM elements."],
       ["Generator", "'A function that can pause', such as creating ids one by one."],

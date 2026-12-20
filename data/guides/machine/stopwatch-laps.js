@@ -38,11 +38,11 @@ registerGuide("stopwatch-laps", {
     ]
   ],
   flow: [
-    "1. Keep accumulated ms and a startedAt timestamp (ref)",
-    "2. Start: startedAt = performance.now(); begin a frame loop",
-    "3. Each frame: elapsed = accumulated + now − startedAt; render",
-    "4. Pause: accumulated = elapsed; stop the loop; reset: zero everything",
-    "5. Laps: push elapsed; split = this lap − previous lap"
+    "Keep accumulated ms and a startedAt timestamp (ref)",
+    "Start: startedAt = performance.now(); begin a frame loop",
+    "Each frame: elapsed = accumulated + now − startedAt; render",
+    "Pause: accumulated = elapsed; stop the loop; reset: zero everything",
+    "Laps: push elapsed; split = this lap − previous lap"
   ],
   who: ["timestamps not ticks", "useRef for start", "rAF loop", "pause accumulates", "lap splits"],
   read: "Do not count ticks. Store the start timestamp and the time accumulated before the last pause, compute elapsed as accumulated + now − start on each animation frame, stop the loop on pause and cleanup, and record laps as elapsed values with splits computed from the previous lap.",
@@ -127,7 +127,7 @@ registerGuide("stopwatch-laps", {
   },
   practice: {
     title: "Accuracy test",
-    after: 4,
+    after: 3,
     points: [
       ["Run 60 s", "Compare with your phone's stopwatch."],
       ["Switch tabs", "Come back after 30 s; time should be right."],

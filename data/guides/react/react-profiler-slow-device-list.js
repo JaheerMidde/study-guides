@@ -37,11 +37,11 @@ registerGuide("react-profiler-slow-device-list", {
     ]
   ],
   flow: [
-    "1. Reproduce on a **production profiling build** (4× CPU throttle!)",
-    "2. Enable **'Record why each component rendered'** + start recording",
-    "3. Perform the slow interaction (e.g. toggle 1 device / type 1 letter) -> stop",
-    "4. Open **Ranked chart** -> inspect **Self time** + exact **why rendered**",
-    "5. Fix root cause (colocate / `children` / `useMemo` / `memo` / virtualise) -> **re-record & compare!**"
+    "Reproduce on a **production profiling build** (4× CPU throttle!)",
+    "Enable **'Record why each component rendered'** + start recording",
+    "Perform the slow interaction (e.g. toggle 1 device / type 1 letter) -> stop",
+    "Open **Ranked chart** -> inspect **Self time** + exact **why rendered**",
+    "Fix root cause (colocate / `children` / `useMemo` / `memo` / virtualise) -> **re-record & compare!**"
   ],
   who: ["prod profiling build", "Ranked + Flamegraph", "'why rendered'", "Self time", "before/after ms"],
   read: "Always **profile in a prod profiling build**, read **Ranked chart + 'why did this render'**, fix **the single hottest bottleneck**, and **re-record** to prove the win!",

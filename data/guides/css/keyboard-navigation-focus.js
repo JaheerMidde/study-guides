@@ -38,11 +38,11 @@ registerGuide("keyboard-navigation-focus", {
     ]
   ],
   flow: [
-    "1. Add a skip link as the first focusable element",
-    "2. Keep DOM order equal to visual reading order",
-    "3. Use native interactive elements; tabindex 0 only for custom widgets",
-    "4. Give every focusable element a clear :focus-visible style",
-    "5. Tab through the whole page: no traps, nothing unreachable, focus always visible"
+    "Add a skip link as the first focusable element",
+    "Keep DOM order equal to visual reading order",
+    "Use native interactive elements; tabindex 0 only for custom widgets",
+    "Give every focusable element a clear :focus-visible style",
+    "Tab through the whole page: no traps, nothing unreachable, focus always visible"
   ],
   who: ["skip link", "DOM order", "no positive tabindex", ":focus-visible", "no traps"],
   read: "Make the page usable with Tab alone: add a skip link to the main content, keep the DOM order the same as the visual order, use native buttons and links, never remove focus outlines without a replacement, style keyboard focus with `:focus-visible`, and test that focus never gets trapped.",

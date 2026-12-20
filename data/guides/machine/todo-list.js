@@ -38,11 +38,11 @@ registerGuide("todo-list", {
     ]
   ],
   flow: [
-    "1. State: todos array and filter value",
-    "2. Reducer with actions: added, toggled, edited, deleted, cleared",
-    "3. Derive visible todos and remaining count",
-    "4. Form for adding; inline edit with Enter/Escape/blur",
-    "5. Accessibility, empty states, optional persistence"
+    "State: todos array and filter value",
+    "Reducer with actions: added, toggled, edited, deleted, cleared",
+    "Derive visible todos and remaining count",
+    "Form for adding; inline edit with Enter/Escape/blur",
+    "Accessibility, empty states, optional persistence"
   ],
   who: ["reducer", "stable ids", "derived lists", "inline edit", "accessible form"],
   read: "Keep todos and the filter in state, route every change through a reducer that returns new arrays, use stable ids as keys, compute the visible list and remaining count during render, add with a form so Enter works, edit inline with Enter to save and Escape to cancel, and label every control.",

@@ -41,7 +41,7 @@ registerGuide("ai-feature-basics-frontend", {
     "**Model API** predicts tokens left-to-right (billed per input + output token!)",
     "**Your server** forwards the **token stream** back to the browser → logs usage, cost & latency!"
   ],
-  who: ["Key stays on server!", "Tokens ≠ words", "Context window", "Stateless turns", "Cap & rate-limit"],
+  who: ["No key in the browser", "Auth, limits, context", "Tokens, not words", "Stream back + log cost"],
   read: "**Browser → Your Server → Model.** Never leak keys or trust client system prompts; **think in tokens, trim history to context windows, and cap every call!**",
   explain: [
     "From the frontend's seat, an AI feature is just a **slow, streaming HTTP call** — with three special rules: **(1) The API key NEVER touches the browser.** Putting `VITE_API_KEY` or `NEXT_PUBLIC_OPENAI_KEY` in frontend code hands your credit card to every visitor's DevTools Network tab! Always proxy through **`POST /api/chat`** on your server, where you enforce **auth, per-user rate limits, input-size limits, `max_tokens`, and secret `system` prompts**.",

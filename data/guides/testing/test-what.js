@@ -36,11 +36,11 @@ registerGuide("test-what", {
     ]
   ],
   flow: [
-    "**1. Follow money & trust:** auth, checkout, permissions, data persistence, complex calculations first!",
-    "**2. Pick the cheapest level that catches the bug:** pure math → **Unit** | UI + state + MSW → **Integration** | core flows → **E2E**",
-    "**3. Test from the outside:** click buttons, read screen text/roles — **never** test private `useState` names!",
-    "**4. Bug escaped?** Write a **failing test first** at the **lowest level** that would have caught it, then fix!",
-    "**5. Keep CI fast & honest:** quarantine flaky tests immediately with an owner + fix deadline!"
+    "**Follow money & trust:** auth, checkout, permissions, data persistence, complex calculations first!",
+    "**Pick the cheapest level that catches the bug:** pure math → **Unit** | UI + state + MSW → **Integration** | core flows → **E2E**",
+    "**Test from the outside:** click buttons, read screen text/roles — **never** test private `useState` names!",
+    "**Bug escaped?** Write a **failing test first** at the **lowest level** that would have caught it, then fix!",
+    "**Keep CI fast & honest:** quarantine flaky tests immediately with an owner + fix deadline!"
   ],
   who: ["Risk × Value", "Behavior > internals", "Lowest catching level", "Fail-first bug fix", "Quarantine flakes"],
   read: "**Tests buy confidence, not percentages** — test **what breaks trust or money**, assert **observable behavior**, and **keep CI fast & flake-free**!",

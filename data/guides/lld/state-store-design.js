@@ -39,11 +39,11 @@ registerGuide("state-store-design", {
     ]
   ],
   flow: [
-    "1. `createStore(initial)` keeps the state in a closure",
-    "2. A component subscribes and reads its part",
-    "3. `setState` creates a new state object",
-    "4. If something changed, every subscriber is told",
-    "5. Each component compares its part and renders only if it is different"
+    "`createStore(initial)` keeps the state in a closure",
+    "A component subscribes and reads its part",
+    "`setState` creates a new state object",
+    "If something changed, every subscriber is told",
+    "Each component compares its part and renders only if it is different"
   ],
   who: ["hold", "subscribe", "change", "notify", "compare"],
   read: "The store is simple: it holds, it changes, it tells. The decision to render belongs to each component, based on the part it selected.",
@@ -99,7 +99,7 @@ registerGuide("state-store-design", {
   },
   practice: {
     title: "Build it in fifteen minutes",
-    after: 5,
+    after: 3,
     points: [
       ["Core", "getState, setState, subscribe."],
       ["React", "A `useStore` hook with a selector."],

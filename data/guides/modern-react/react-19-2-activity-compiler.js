@@ -39,11 +39,11 @@ registerGuide("react-19-2-activity-compiler", {
     ]
   ],
   flow: [
-    "1. Activity: hide parts of the UI but keep their state, and pre-render likely next views",
-    "2. useEffectEvent: split 'what should restart the effect' from 'what the effect merely reads'",
-    "3. React Compiler: add the build plugin and let it memoise components and values",
-    "4. Fix lint warnings so code follows the Rules of React",
-    "5. Remove manual memoisation only where measurements show it is no longer needed"
+    "Activity: hide parts of the UI but keep their state, and pre-render likely next views",
+    "useEffectEvent: split 'what should restart the effect' from 'what the effect merely reads'",
+    "React Compiler: add the build plugin and let it memoise components and values",
+    "Fix lint warnings so code follows the Rules of React",
+    "Remove manual memoisation only where measurements show it is no longer needed"
   ],
   who: ["Activity keeps state", "useEffectEvent", "no stale deps hacks", "Compiler memoises", "Rules of React"],
   read: "`<Activity>` hides UI without losing its state and can pre-render it in the background. `useEffectEvent` lets an effect read the latest values without restarting. The React Compiler adds memoisation automatically at build time, as long as components follow the Rules of React.",

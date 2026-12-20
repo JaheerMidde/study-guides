@@ -38,11 +38,11 @@ registerGuide("flex-sizing-intrinsic-subgrid", {
     ]
   ],
   flow: [
-    "1. Find each item's flex-basis (starting size)",
-    "2. Free space = container − sum of bases − gaps",
-    "3. Positive: share it by flex-grow; negative: take it by flex-shrink × basis",
-    "4. Clamp each item to its min and max size; redistribute if needed",
-    "5. For aligned internals across items, use Grid with subgrid"
+    "Find each item's flex-basis (starting size)",
+    "Free space = container − sum of bases − gaps",
+    "Positive: share it by flex-grow; negative: take it by flex-shrink × basis",
+    "Clamp each item to its min and max size; redistribute if needed",
+    "For aligned internals across items, use Grid with subgrid"
   ],
   who: ["basis first", "free space", "grow by ratio", "shrink by weight", "clamp, then subgrid"],
   read: "Flexbox starts each item at its flex-basis, works out the free space, shares positive space by flex-grow ratios or removes negative space by flex-shrink weighted by size, then clamps items to their min and max sizes. `flex: 1` gives equal widths, `flex: auto` keeps content differences, `flex: none` stays fixed. Subgrid lets cards share their parent grid's rows so titles, prices and buttons align.",

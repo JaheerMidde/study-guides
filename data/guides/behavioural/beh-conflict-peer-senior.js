@@ -36,11 +36,11 @@ registerGuide("beh-conflict-peer-senior", {
     ]
   ],
   flow: [
-    "**1. Context (`20s`):** substantive **technical disagreement** (e.g., rewrite vs incremental, lib A vs B, CSR vs SSR)",
-    "**2. Steelman them (`15s`):** state their **valid concern fairly** (ZERO villainizing!)",
-    "**3. Move 1:1 & align on shared goal (`30s`):** listen first → frame *'us vs the problem'* → propose **criteria / data / 1-day benchmark!**",
-    "**4. Resolve cleanly (`30s`):** decide on **evidence** (or **time-boxed reversible test** / Decision Owner) — **accept compromise if stronger!**",
-    "**5. Relationship + Lesson (`25s`):** measurable technical win **AND** strong collaboration afterward!"
+    "**Context (`20s`):** substantive **technical disagreement** (e.g., rewrite vs incremental, lib A vs B, CSR vs SSR)",
+    "**Steelman them (`15s`):** state their **valid concern fairly** (ZERO villainizing!)",
+    "**Move 1:1 & align on shared goal (`30s`):** listen first → frame *'us vs the problem'* → propose **criteria / data / 1-day benchmark!**",
+    "**Resolve cleanly (`30s`):** decide on **evidence** (or **time-boxed reversible test** / Decision Owner) — **accept compromise if stronger!**",
+    "**Relationship + Lesson (`25s`):** measurable technical win **AND** strong collaboration afterward!"
   ],
   who: ["Steelman their view", "Private 1:1 call", "Us vs the problem", "Data / 1d spike", "Strong relationship"],
   read: "**Never tell a 'I beat the stubborn villain' story** — **steelman their concern, move 1:1, test with data, resolve fairly, and show trust got *stronger* afterward!**",

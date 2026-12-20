@@ -36,12 +36,12 @@ registerGuide("beh-disagree-and-commit", {
     ]
   ],
   flow: [
-    "**1. Context + stakes (`20s`):** meaningful decision (product bet, timeline, library, architecture) — **reversible / non-ethical!**",
-    "**2. Disagree constructively (`30s`):** voiced concern **once, calmly, with data/risks** + proposed alternative to the Decision Owner",
-    "**3. Decision made + Commit (`35s`):** stopped re-litigating → backed it **publicly** → built it **wholeheartedly** + added **1 small metric/safeguard**",
-    "**4. Outcome + Lesson (`35s`):** honest result (ZERO `'I told you so'`!) — **what I learned about trusting different lenses!**"
+    "**Context + stakes (`20s`):** meaningful decision (product bet, timeline, library, architecture) — **reversible / non-ethical!**",
+    "**Disagree constructively (`30s`):** voiced concern **once, calmly, with data/risks** + proposed alternative to the Decision Owner",
+    "**Decision made + Commit (`35s`):** stopped re-litigating → backed it **publicly** → built it **wholeheartedly** + added **1 small metric/safeguard**",
+    "**Outcome + Lesson (`35s`):** honest result (ZERO `'I told you so'`!) — **what I learned about trusting different lenses!**"
   ],
-  who: ["Voice w/ data", "Stop re-litigating", "Back 100% publicly", "Add 1 safeguard", "Zero 'I told you so'"],
+  who: ["Real stakes", "Voice it once, with data", "Back it publicly", "No 'I told you so'"],
   read: "**Speak up honestly once, then make the chosen plan succeed as if it were your own** — add one **light safeguard** if needed, and **never gloat afterward!**",
   explain: [
     "Many engineers nail **only half** of *Disagree and Commit*. Half stay **silent** (zero backbone — nod in the meeting, complain afterward!). The other half keep **re-opening the argument every week** (zero commitment — demoralizing the team!). Interviewers test **both halves together**: did you raise real evidence respectfully, *and* once the Decision Owner decided, did you **put 100% of your energy into making it succeed**?",

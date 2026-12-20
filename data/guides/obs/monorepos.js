@@ -39,11 +39,11 @@ registerGuide("monorepos", {
     ]
   ],
   flow: [
-    "1. You change the `ui` package",
-    "2. The tool looks in the graph: who depends on it?",
-    "3. It orders the tasks: first `ui`, then `web` and `admin`",
-    "4. It calculates a key for each task and looks in the cache",
-    "5. It runs only what is new, at the same time where possible"
+    "You change the `ui` package",
+    "The tool looks in the graph: who depends on it?",
+    "It orders the tasks: first `ui`, then `web` and `admin`",
+    "It calculates a key for each task and looks in the cache",
+    "It runs only what is new, at the same time where possible"
   ],
   who: ["change", "who is affected", "order", "cached?", "run the rest"],
   read: "The speed comes from doing less, not from doing it faster. Step 4 is where most of the time is saved.",

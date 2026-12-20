@@ -218,10 +218,10 @@ console.log("cross zone:", linkMode("storefront", "/checkout/cart"));`,
       { id: "assetPrefix", label: "Unique assetPrefix set? (0=no, 1=yes)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      if (!v.assetPrefix) return "<b style='color:#f87171'>404 COLLISION!</b> Shared `/_next/static/*` causes JS/CSS chunks to hit the wrong Next.js zone!";
+      if (!v.assetPrefix) return "<b style='color:#f87171'>404 COLLISION!</b> Shared <code>/_next/static/*</code> causes JS/CSS chunks to hit the wrong Next.js zone!";
       return v.sameZone
-        ? "<b style='color:#4ade80'>SOFT `<Link>` NAV:</b> Instant Next.js App Router transition within the same zone!"
-        : "<b style='color:#60a5fa'>HARD `<a>` NAV (+ Speculation prefetch):</b> Clean memory teardown, fresh zone JS/CSS, zero router conflicts!";
+        ? "<b style='color:#4ade80'>SOFT <code>&lt;Link&gt;</code> NAV:</b> Instant Next.js App Router transition within the same zone!"
+        : "<b style='color:#60a5fa'>HARD <code>&lt;a&gt;</code> NAV (+ Speculation prefetch):</b> Clean memory teardown, fresh zone JS/CSS, zero router conflicts!";
     }
   },
   exercises: [

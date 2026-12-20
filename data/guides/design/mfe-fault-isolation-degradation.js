@@ -217,9 +217,9 @@ loadRemoteSafe(() => Promise.reject(new Error("ChunkLoadError")))
     ],
     run: v => {
       if (v.state === 0) return "<b style='color:#4ade80'>HEALTHY:</b> Remote renders normally inside its dedicated ErrorBoundary + sized slot!";
-      if (v.tier === 2) return "<b style='color:#fbbf24'>TIER-2 DEGRADE:</b> Timeout/circuit-breaker trips → **collapses cleanly with 0 red errors**! Checkout unaffected!";
-      if (v.tier === 1) return "<b style='color:#60a5fa'>TIER-1 DEGRADE:</b> Timeout + 1 retry → calm inline **'Reviews unavailable · Retry'** box (0 CLS)!";
-      return "<b style='color:#f87171'>TIER-0 INCIDENT:</b> Serve cached SSR / fallback checkout + **page on-call immediately** (rollback manifest in &lt;60s)!";
+      if (v.tier === 2) return "<b style='color:#fbbf24'>TIER-2 DEGRADE:</b> Timeout/circuit-breaker trips → <b>collapses cleanly with 0 red errors</b>! Checkout unaffected!";
+      if (v.tier === 1) return "<b style='color:#60a5fa'>TIER-1 DEGRADE:</b> Timeout + 1 retry → calm inline <b>'Reviews unavailable · Retry'</b> box (0 CLS)!";
+      return "<b style='color:#f87171'>TIER-0 INCIDENT:</b> Serve cached SSR / fallback checkout + <b>page on-call immediately</b> (rollback manifest in &lt;60s)!";
     }
   },
   exercises: [

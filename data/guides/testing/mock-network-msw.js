@@ -41,7 +41,7 @@ registerGuide("mock-network-msw", {
     "**Real HTTP executes:** app calls `fetch()` / `axios` / **TanStack Query** / **GraphQL** **100% unmodified** — exercises headers, parsing, retries & timeouts!",
     "**Per-test error override:** `server.use(http.get('/api/posts', () => HttpResponse.json({ err: 'boom' }, { status: 500 })))` → **auto-reset in `afterEach`!**"
   ],
-  who: ["Real `Response` flow", "Lib-agnostic", "`server.use` + reset", "`onUnhandled: 'error'`", "Shared w/ Storybook"],
+  who: ["Shared handlers", "Reset after each", "Real `Response` flow", "`server.use` override"],
   read: "**Mock at the network boundary with MSW** — your real `fetch`/API client/error parser all execute cleanly, tests **survive refactors**, and **one handler set serves tests + Storybook + dev**!",
   explain: [
     "**What breaks when you write `vi.spyOn(global, 'fetch').mockResolvedValue(...)`?** Three painful things: **(1)** you skip real `Response` parsing, headers, `AbortSignal`, and URL formatting (and often forget `res.ok: false` vs throwing!); **(2)** switching from `fetch` to `axios` or refactoring your API client breaks **hundreds of tests** even though the app still hits `/api/posts`; and **(3)** mocking `useQuery()` skips your entire data-fetching, caching, and error-mapping layer!",
@@ -109,7 +109,7 @@ registerGuide("mock-network-msw", {
   },
   staff: [
     "**Don't forget `onUnhandledRequest: 'error'`!** Without it, a typo like `/api/usres` silently hits the internet (or times out randomly in CI) instead of failing cleanly in 1 ms!",
-    "**Keep default handlers **minimal & valid** — put weird scenarios (`500`, empty list, 100 items) strictly inside the individual test via `server.use(...)`!** Nobody wants to maintain 40 magic flags inside one global handler file.",
+    "**Keep default handlers minimal and valid** — put weird scenarios (`500`, empty list, 100 items) strictly inside the individual test via `server.use(...)`! Nobody wants to maintain 40 magic flags inside one global handler file.",
     "**In-memory MSW stateful handlers** (`let items = [...]`) must be **reset in `afterEach`** so Test #1 deleting an item doesn't break Test #2!",
     "**Avoid mocking *your own* backend in ALL Playwright E2E tests:** if 100% of E2E tests are mocked, nothing ever tests the real API contract, CORS headers, or auth cookies!"
   ],

@@ -39,11 +39,11 @@ registerGuide("ts-conditional-mapped-types", {
     ]
   ],
   flow: [
-    "1. Conditional types choose: T extends U ? X : Y",
-    "2. With unions they distribute over each member (and never filters out)",
-    "3. infer captures part of a type inside the condition",
-    "4. Mapped types transform every key, with modifiers and key remapping",
-    "5. Template literal types build string unions from other types"
+    "Conditional types choose: T extends U ? X : Y",
+    "With unions they distribute over each member (and never filters out)",
+    "infer captures part of a type inside the condition",
+    "Mapped types transform every key, with modifiers and key remapping",
+    "Template literal types build string unions from other types"
   ],
   who: ["if/else for types", "distribution", "infer", "map every key", "build strings"],
   read: "Conditional types are if/else for types and distribute over unions, `infer` extracts part of a type, mapped types transform every property (with readonly, optional and renaming), and template literal types build string types. Built-in utilities like Partial, Pick, Exclude and ReturnType are made from exactly these tools.",
@@ -142,7 +142,7 @@ registerGuide("ts-conditional-mapped-types", {
   },
   practice: {
     title: "Rebuild three utilities",
-    after: 4,
+    after: 3,
     points: [
       ["MyPartial<T>", "Mapped type with ?."],
       ["MyExclude<T, U>", "Distributive conditional returning never."],

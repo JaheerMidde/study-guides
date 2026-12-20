@@ -38,11 +38,11 @@ registerGuide("counter-quantity-stepper", {
     ]
   ],
   flow: [
-    "1. Store the value in state",
-    "2. Write a clamp(value, min, max) helper",
-    "3. Plus/minus: clamp(value ± step) and disable at limits",
-    "4. Typing: keep a draft, commit on blur or Enter",
-    "5. Accessibility: labels, keyboard arrows, announced value"
+    "Store the value in state",
+    "Write a clamp(value, min, max) helper",
+    "Plus/minus: clamp(value ± step) and disable at limits",
+    "Typing: keep a draft, commit on blur or Enter",
+    "Accessibility: labels, keyboard arrows, announced value"
   ],
   who: ["state", "clamp", "disable at limits", "draft and commit", "accessible names"],
   read: "Keep the number in state, change it by step with a clamp so it never leaves min to max, disable buttons at the limits, let users type into a draft that is validated on blur or Enter, and give buttons accessible names.",

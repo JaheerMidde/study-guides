@@ -38,11 +38,11 @@ registerGuide("beh-incomplete-data-decision", {
     ]
   ],
   flow: [
-    "1. Separate what you know from what you are guessing",
-    "2. Ask what waiting costs",
-    "3. Check if the decision can be undone",
-    "4. Choose, reduce the damage, and set a tripwire",
-    "5. Watch the signal and adjust"
+    "Separate what you know from what you are guessing",
+    "Ask what waiting costs",
+    "Check if the decision can be undone",
+    "Choose, reduce the damage, and set a tripwire",
+    "Watch the signal and adjust"
   ],
   who: ["known or guessed", "cost of waiting", "can we undo it", "tripwire", "watch and adjust"],
   read: "Walk through your reasoning: the facts, the gaps, the cost of waiting, whether it could be undone, the choice, and the signal that would have changed your mind.",

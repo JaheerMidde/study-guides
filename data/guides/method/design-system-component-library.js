@@ -37,11 +37,11 @@ registerGuide("design-system-component-library", {
     ]
   ],
   flow: [
-    "**1. Foundation:** 3-tier **Design Tokens** -> JSON source (Style Dictionary) -> **CSS variables** (`@layer`)",
-    "**2. Architecture:** **Headless a11y primitives** (Radix/React Aria) + **composed styled API** + `asChild` + `...rest` escape hatch",
-    "**3. Packaging:** **ESM tree-shakeable**, strict TS types, zero CSS runtime, **visual regression + `axe` tests**",
-    "**4. Upgrades:** **SemVer** + `@deprecated` warnings + **codemods** (`jscodeshift`) + minor-first rollout",
-    "**5. Adoption:** Storybook interactive docs, **Rule of 3** (promote when 3 squads need it!), **automated usage tracking**"
+    "**Foundation:** 3-tier **Design Tokens** -> JSON source (Style Dictionary) -> **CSS variables** (`@layer`)",
+    "**Architecture:** **Headless a11y primitives** (Radix/React Aria) + **composed styled API** + `asChild` + `...rest` escape hatch",
+    "**Packaging:** **ESM tree-shakeable**, strict TS types, zero CSS runtime, **visual regression + `axe` tests**",
+    "**Upgrades:** **SemVer** + `@deprecated` warnings + **codemods** (`jscodeshift`) + minor-first rollout",
+    "**Adoption:** Storybook interactive docs, **Rule of 3** (promote when 3 squads need it!), **automated usage tracking**"
   ],
   who: ["3-tier CSS tokens", "headless + compose", "`asChild` + `...rest`", "codemods + SemVer", "Rule of 3"],
   read: "Power themes with **3-tier CSS-variable tokens**, pair **headless a11y primitives with compound composition**, protect upgrades with **SemVer + deprecation + codemods**, and drive adoption with **docs & a federated Rule-of-3 model**!",
@@ -267,7 +267,7 @@ Card.Body = function CardBody({ className = '', ...rest }) {
     "Breaking 30 squads with surprise major releases and zero deprecation window or codemod.",
     "Becoming an ivory-tower gatekeeper team instead of using federated contribution RFCs."
   ],
-  say: "I structure a design system across four pillars. First, theming uses three-tier design tokens — Primitive, Semantic and Component — compiled to CSS custom properties inside CSS @layer so dark mode and multi-brand switches happen with zero runtime JS and zero React re-renders. Second, component APIs wrap battle-tested headless primitives like Radix or React Aria for rock-solid keyboard and ARIA semantics, using compound composition instead of 30-prop bags, safe defaults like type='button', asChild polymorphism, and clean className/ref/...rest escape hatches. Third, packaging ships tree-shakeable ESM with sideEffects set to ['**/*.css'], proper RSC client boundaries, and CI gates running axe and visual regression. Fourth, upgrades across dozens of squads rely on SemVer, a one-to-two-quarter deprecation window, and automated jscodeshift codemods, paired with a federated Rule-of-3 contribution model and metrics tracking adoption, version lag and override hacks.",
+  say: "I structure a design system across four pillars. First, theming uses three-tier design tokens — Primitive, Semantic and Component — compiled to CSS custom properties inside CSS @layer so dark mode and multi-brand switches happen with zero runtime JS and zero React re-renders. Second, component APIs wrap battle-tested headless primitives like Radix or React Aria for rock-solid keyboard and ARIA semantics, using compound composition instead of 30-prop bags, safe defaults like type='button', asChild polymorphism, and clean className/ref/...rest escape hatches. Third, packaging ships tree-shakeable ESM with sideEffects set to `['**/*.css']`, proper RSC client boundaries, and CI gates running axe and visual regression. Fourth, upgrades across dozens of squads rely on SemVer, a one-to-two-quarter deprecation window, and automated jscodeshift codemods, paired with a federated Rule-of-3 contribution model and metrics tracking adoption, version lag and override hacks.",
   follow: [
     "One subtle packaging detail in monorepos and micro-frontends is CSS collision across two versions of the library loaded at once — wrapping styles in @layer and scoping class prefixes keeps upgrades safe while teams migrate.",
     ["Why use **headless primitives** instead of hand-rolling Modals, Selects and Menus?", "Focus traps, roving `tabIndex`, screen-reader quirks, and portal positioning take years to get 100% right — reuse Radix/React Aria and focus on brand styling & API."],

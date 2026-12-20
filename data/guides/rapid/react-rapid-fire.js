@@ -39,11 +39,11 @@ registerGuide("react-rapid-fire", {
     ]
   ],
   flow: [
-    "1. Something calls a state setter",
-    "2. React batches the updates and renders the component and its children",
-    "3. It compares the new result with the old one",
-    "4. It commits only the differences to the page",
-    "5. Effects run after that"
+    "Something calls a state setter",
+    "React batches the updates and renders the component and its children",
+    "It compares the new result with the old one",
+    "It commits only the differences to the page",
+    "Effects run after that"
   ],
   who: ["set state", "render", "compare", "commit", "effects"],
   read: "Place each question on this line. Keys belong to comparing, batching to step 2, refs skip the whole line, and effects come at the end.",
@@ -112,7 +112,7 @@ registerGuide("react-rapid-fire", {
   },
   practice: {
     title: "Answer from the picture",
-    after: 6,
+    after: 3,
     points: [
       ["Draw the line", "Set state, render, compare, commit, effects."],
       ["Point to it", "For each question, show the place on the line."],

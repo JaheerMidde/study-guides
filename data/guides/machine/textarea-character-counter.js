@@ -38,11 +38,11 @@ registerGuide("textarea-character-counter", {
     ]
   ],
   flow: [
-    "1. Controlled textarea with state",
-    "2. Count what users see (graphemes), not code units",
-    "3. Show remaining characters; warn near the limit",
-    "4. Choose hard limit or soft limit with an error",
-    "5. Link the counter with aria-describedby; announce politely at key points"
+    "Controlled textarea with state",
+    "Count what users see (graphemes), not code units",
+    "Show remaining characters; warn near the limit",
+    "Choose hard limit or soft limit with an error",
+    "Link the counter with aria-describedby; announce politely at key points"
   ],
   who: ["controlled", "count graphemes", "warn early", "hard vs soft limit", "polite announcements"],
   read: "Keep the text in state, count graphemes with Intl.Segmenter so emoji count as one, show the remaining count with a warning style near the limit, decide between blocking or allowing overflow with an error, and connect the counter to the textarea with aria-describedby plus a polite live region that only announces at thresholds.",

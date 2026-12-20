@@ -38,11 +38,11 @@ registerGuide("optimistic-add-to-cart-server-actions", {
     ]
   ],
   flow: [
-    "1. User clicks Add: the count goes up instantly via `useOptimistic`",
-    "2. The Server Action runs and saves the change on the server",
-    "3. Success: revalidate so the real cart matches the preview",
-    "4. Failure: React drops the optimistic value; show a clear message",
-    "5. Safety: disable while pending, and send an idempotency key the server checks"
+    "User clicks Add: the count goes up instantly via `useOptimistic`",
+    "The Server Action runs and saves the change on the server",
+    "Success: revalidate so the real cart matches the preview",
+    "Failure: React drops the optimistic value; show a clear message",
+    "Safety: disable while pending, and send an idempotency key the server checks"
   ],
   who: ["instant preview", "server is truth", "automatic rollback", "pending state", "idempotency key"],
   read: "Show the new cart count instantly with `useOptimistic`, let the Server Action save it, refresh the real data on success, show a message when it fails (React drops the preview automatically), and protect against double clicks with a pending state and an idempotency key on the server.",
@@ -128,7 +128,7 @@ registerGuide("optimistic-add-to-cart-server-actions", {
   },
   practice: {
     title: "Break it on purpose",
-    after: 5,
+    after: 3,
     points: [
       ["Throttle to Slow 3G", "The count should still change instantly."],
       ["Click five times quickly", "The server should record one add per intended click."],

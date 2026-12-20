@@ -38,11 +38,11 @@ registerGuide("css-animation", {
     ]
   ],
   flow: [
-    "1. Ask what the movement should tell the user",
-    "2. Try to express it with `transform` and `opacity`",
-    "3. Choose the simplest tool",
-    "4. For layout changes, use FLIP or a View Transition",
-    "5. Offer a calm version, and measure on a slow phone"
+    "Ask what the movement should tell the user",
+    "Try to express it with `transform` and `opacity`",
+    "Choose the simplest tool",
+    "For layout changes, use FLIP or a View Transition",
+    "Offer a calm version, and measure on a slow phone"
   ],
   who: ["purpose", "cheap properties", "simple tool", "FLIP or view transition", "reduced motion"],
   read: "Start with the purpose. An animation that tells the user nothing only makes the app slower.",

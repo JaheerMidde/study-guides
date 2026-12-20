@@ -37,11 +37,11 @@ registerGuide("design-realtime-dashboard", {
     ]
   ],
   flow: [
-    "**1. Initial load:** HTTP **`GET /snapshot`** (all visible widgets in 1 request!)",
-    "**2. Multiplex:** open **1 shared SSE/WS** -> Subscription Manager ref-counts widget topics",
-    "**3. Ingest & buffer:** parse (Worker if heavy) -> write into **fixed ring buffer / latest `Map`** (**0 `setState`!**)",
-    "**4. Coalesced flush:** flush dirty keys **every `250–1,000 ms` (or `rAF`)** -> **only subscribed widgets update!**",
-    "**5. Lifecycle:** pause off-screen / hidden tabs, isolate via **`<ErrorBoundary>`**, show **`STALE`** badge on disconnect!"
+    "**Initial load:** HTTP **`GET /snapshot`** (all visible widgets in 1 request!)",
+    "**Multiplex:** open **1 shared SSE/WS** -> Subscription Manager ref-counts widget topics",
+    "**Ingest & buffer:** parse (Worker if heavy) -> write into **fixed ring buffer / latest `Map`** (**0 `setState`!**)",
+    "**Coalesced flush:** flush dirty keys **every `250–1,000 ms` (or `rAF`)** -> **only subscribed widgets update!**",
+    "**Lifecycle:** pause off-screen / hidden tabs, isolate via **`<ErrorBoundary>`**, show **`STALE`** badge on disconnect!"
   ],
   who: ["1 shared stream", "buffer + flush", "ring buffer `O(1)`", "Canvas >500 pts", "`STALE` badge"],
   read: "Use **1 multiplexed stream** (`snapshot + deltas`), **buffer ticks off React** and flush on a **steady cadence** to **per-widget subscribers**, bound history with **ring buffers**, use **Canvas** for dense charts, and **shout `STALE`** when disconnected!",

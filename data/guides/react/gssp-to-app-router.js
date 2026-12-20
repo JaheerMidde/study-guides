@@ -39,11 +39,11 @@ registerGuide("gssp-to-app-router", {
     ]
   ],
   flow: [
-    "1. List every data source the old `getServerSideProps` loaded, and how fresh each must be",
-    "2. Move loading into async Server Components, starting independent requests together",
-    "3. Set freshness per request: `no-store` for prices, `revalidate` plus tags for the rest",
-    "4. Stream slow, less important parts with Suspense",
-    "5. Protect popular cached data from stampedes with stale-while-revalidate and request coalescing"
+    "List every data source the old `getServerSideProps` loaded, and how fresh each must be",
+    "Move loading into async Server Components, starting independent requests together",
+    "Set freshness per request: `no-store` for prices, `revalidate` plus tags for the rest",
+    "Stream slow, less important parts with Suspense",
+    "Protect popular cached data from stampedes with stale-while-revalidate and request coalescing"
   ],
   who: ["parallel not serial", "freshness per data", "Suspense streaming", "tags for updates", "no stampedes"],
   read: "Load data in async Server Components, start independent requests together, decide freshness for each request (prices `no-store`, descriptions cached with tags), stream slow parts with Suspense, and serve stale-while-revalidate so an expiring cache never floods the backend.",

@@ -38,11 +38,11 @@ registerGuide("flex-grid-overflow-debugging", {
     ]
   ],
   flow: [
-    "1. Find the element wider than the viewport",
-    "2. Inspect its parent: is it a flex or grid item?",
-    "3. Understand why it will not shrink: min-width: auto, 1fr, fixed widths, long words",
-    "4. Fix the cause: min-width: 0, minmax(0, 1fr), wrapping, max-width: 100%",
-    "5. Use local scroll containers for genuinely wide content like tables"
+    "Find the element wider than the viewport",
+    "Inspect its parent: is it a flex or grid item?",
+    "Understand why it will not shrink: min-width: auto, 1fr, fixed widths, long words",
+    "Fix the cause: min-width: 0, minmax(0, 1fr), wrapping, max-width: 100%",
+    "Use local scroll containers for genuinely wide content like tables"
   ],
   who: ["find the culprit", "min-width: auto", "minmax(0, 1fr)", "wrap long text", "scroll locally"],
   read: "When a page scrolls sideways, find the element that is too wide. In flex and grid layouts the usual cause is that items will not shrink below their content (`min-width: auto`, and `1fr` meaning `minmax(auto, 1fr)`). Fix it with `min-width: 0` or `minmax(0, 1fr)`, let long text wrap, and put genuinely wide content in its own scroll container.",

@@ -42,7 +42,7 @@ registerGuide("realtime-polling-sse-ws", {
     "**Frequent two-way low-latency** (chat, whiteboard, gaming)? → **WebSockets** (`ping/pong` + jitter!)",
     "**Always pair with:** exponential **backoff + jitter** + **REST catch-up** after reconnect!"
   ],
-  who: ["Short poll", "Long poll", "SSE (`1-way`)", "WebSocket (`2-way`)", "Backoff + jitter"],
+  who: ["Short polling", "SSE (one way)", "WebSocket (two ways)", "Backoff + jitter"],
   read: "**Rule of thumb:** default to the **simplest** option — **Short polling** → **SSE** (for 1-way server push) → **WebSockets** (only when you genuinely need rapid two-way!).",
   explain: [
     "**Short polling** is criminally underrated! If a dashboard refreshes every 30 seconds, `setInterval` (or TanStack Query `refetchInterval`) with `ETag`/`304` and pausing when `document.hidden` beats maintaining millions of stateful sockets. **Long polling** cuts wasted empty responses by holding each request open until data arrives — handy as a legacy fallback, though clunky behind proxies.",
@@ -227,10 +227,10 @@ console.log(typeof createReconnectingSocket);`,
       { id: "bearer", label: "Needs custom Auth header / POST? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.twoWay && v.sec <= 5) return "Pick: <b style='color:#60a5fa'>WebSockets (`wss://`)</b> + heartbeat + jittered backoff + REST catch-up!";
-      if (v.sec >= 15) return `Pick: <b style='color:#4ade80'>Short Polling (${v.sec}s)</b> + \`visibilitychange\` pause (simplest &amp; stateless!)`;
-      if (v.bearer) return "Pick: <b style='color:#a78bfa'>`fetch()` + `ReadableStream` (SSE framing)</b> — supports `POST`, `Bearer` auth &amp; `AbortController`!";
-      return "Pick: <b style='color:#fbbf24'>Server-Sent Events (`EventSource`)</b> over **HTTP/2+** (built-in auto-reconnect + `Last-Event-ID`!)";
+      if (v.twoWay && v.sec <= 5) return "Pick: <b style='color:#60a5fa'>WebSockets (<code>wss://</code>)</b> + heartbeat + jittered backoff + REST catch-up!";
+      if (v.sec >= 15) return `Pick: <b style='color:#4ade80'>Short Polling (${v.sec}s)</b> + <code>visibilitychange</code> pause (simplest &amp; stateless!)`;
+      if (v.bearer) return "Pick: <b style='color:#a78bfa'><code>fetch()</code> + <code>ReadableStream</code> (SSE framing)</b> — supports <code>POST</code>, <code>Bearer</code> auth &amp; <code>AbortController</code>!";
+      return "Pick: <b style='color:#fbbf24'>Server-Sent Events (<code>EventSource</code>)</b> over <b>HTTP/2+</b> (built-in auto-reconnect + <code>Last-Event-ID</code>!)";
     }
   },
   exercises: [

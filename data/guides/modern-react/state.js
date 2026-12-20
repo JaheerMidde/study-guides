@@ -38,11 +38,11 @@ registerGuide("state", {
     ]
   ],
   flow: [
-    "1. A click runs your event handler with the current render's `count`",
-    "2. Each setter call adds an update to React's queue",
-    "3. The handler finishes; `count` in it never changed",
-    "4. React applies the queued updates in order",
-    "5. React renders once with the new state"
+    "A click runs your event handler with the current render's `count`",
+    "Each setter call adds an update to React's queue",
+    "The handler finishes; `count` in it never changed",
+    "React applies the queued updates in order",
+    "React renders once with the new state"
   ],
   who: ["snapshot", "setter asks", "batching", "updater function", "no mutation"],
   read: "State is a snapshot for one render. Calling a setter queues a change for the next render, so code in the current handler still sees the old value. Use `setX(prev => ...)` when the new value depends on the previous one, and always create new objects and arrays instead of changing them.",

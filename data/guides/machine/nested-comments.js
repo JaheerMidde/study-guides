@@ -38,11 +38,11 @@ registerGuide("nested-comments", {
     ]
   ],
   flow: [
-    "1. Store comments flat: byId map with parentId",
-    "2. Derive a children index (parentId → ids) for rendering",
-    "3. Recursive Comment renders text, actions and child Comments",
-    "4. Reply/edit/delete update one entry immutably (soft delete if it has replies)",
-    "5. Collapse per id, depth limits, optimistic updates, accessible structure"
+    "Store comments flat: byId map with parentId",
+    "Derive a children index (parentId → ids) for rendering",
+    "Recursive Comment renders text, actions and child Comments",
+    "Reply/edit/delete update one entry immutably (soft delete if it has replies)",
+    "Collapse per id, depth limits, optimistic updates, accessible structure"
   ],
   who: ["flat byId map", "parentId", "recursive render", "soft delete", "collapse and depth"],
   read: "Store comments as a flat map of id → { parentId, text, author }, derive which ids belong under each parent, and render recursively. Replying, editing and deleting then touch a single entry; deletions with replies become '[deleted]' placeholders. Keep collapsed ids in a Set, limit visual depth, update optimistically, and use lists and labelled buttons for accessibility.",
@@ -137,7 +137,7 @@ registerGuide("nested-comments", {
   },
   practice: {
     title: "Operations checklist",
-    after: 4,
+    after: 3,
     points: [
       ["Reply at depth 5", "One insert into byId."],
       ["Delete with replies", "'[deleted]' placeholder, replies kept."],

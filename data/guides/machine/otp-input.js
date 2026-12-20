@@ -38,11 +38,11 @@ registerGuide("otp-input", {
     ]
   ],
   flow: [
-    "1. State: array of 6 digits",
-    "2. Typing a digit: store it, focus next",
-    "3. Backspace: clear current, or move back if empty; arrows move",
-    "4. Paste: take digits, fill boxes, focus the last filled",
-    "5. When complete: call onComplete; autofill and a11y attributes"
+    "State: array of 6 digits",
+    "Typing a digit: store it, focus next",
+    "Backspace: clear current, or move back if empty; arrows move",
+    "Paste: take digits, fill boxes, focus the last filled",
+    "When complete: call onComplete; autofill and a11y attributes"
   ],
   who: ["digits array", "auto-advance", "Backspace back", "paste fills all", "one-time-code"],
   read: "Keep the code as an array of digits, advance focus on each digit, go back on Backspace in an empty box, fill all boxes from a paste, restrict to digits, add autocomplete=\"one-time-code\" and inputMode=\"numeric\", label the group and boxes, and call onComplete when all are filled.",
@@ -140,7 +140,7 @@ registerGuide("otp-input", {
   },
   practice: {
     title: "Edge cases",
-    after: 4,
+    after: 3,
     points: [
       ["Paste", "' 123-456 ' fills all six boxes."],
       ["Backspace", "Empty box moves back."],

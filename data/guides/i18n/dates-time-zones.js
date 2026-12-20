@@ -37,11 +37,11 @@ registerGuide("dates-time-zones", {
     ]
   ],
   flow: [
-    "1. Ask: is it a moment, a day, or a time on someone's clock?",
-    "2. Moment: store it in UTC",
-    "3. Day: store `YYYY-MM-DD` only",
-    "4. Future local time: store local time and the zone name",
-    "5. Format in the reader's zone, only when showing it"
+    "Ask: is it a moment, a day, or a time on someone's clock?",
+    "Moment: store it in UTC",
+    "Day: store `YYYY-MM-DD` only",
+    "Future local time: store local time and the zone name",
+    "Format in the reader's zone, only when showing it"
   ],
   who: ["which kind?", "moment", "day", "wall clock", "show late"],
   read: "The first question decides everything. Most date bugs come from storing one kind as if it were another.",

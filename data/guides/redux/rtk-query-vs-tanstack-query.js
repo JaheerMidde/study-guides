@@ -38,11 +38,11 @@ registerGuide("rtk-query-vs-tanstack-query", {
     ]
   ],
   flow: [
-    "1. A component asks for data by key or endpoint",
-    "2. Already cached? Show it immediately",
-    "3. Too old? Refresh it in the background",
-    "4. A mutation changes data on the server",
-    "5. Related cached data is marked out of date and loaded again"
+    "A component asks for data by key or endpoint",
+    "Already cached? Show it immediately",
+    "Too old? Refresh it in the background",
+    "A mutation changes data on the server",
+    "Related cached data is marked out of date and loaded again"
   ],
   who: ["who owns it", "cache", "fresh or stale", "mutate", "invalidate"],
   read: "First ask who owns the data. If the server does, use a tool that manages a copy: it saves it, shares it, knows its age, and refreshes it after a change.",

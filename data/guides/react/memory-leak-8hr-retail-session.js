@@ -37,11 +37,11 @@ registerGuide("memory-leak-8hr-retail-session", {
     ]
   ],
   flow: [
-    "1. Confirm leak in **Performance Monitor** (`JS Heap` + `DOM Nodes` + `JS Event Listeners` staircase!)",
-    "2. Run **3-snapshot Heap workflow** (warm up -> GC -> S1 -> loop 10× -> GC -> S2 -> loop 10× -> GC -> S3)",
-    "3. Filter **'Objects allocated between S1 & S2'** + sort by **Retained size**",
-    "4. Read **Retainers tree** from leaked object back to `GC Root` (`window`/timer/global `Map`)",
-    "5. Fix root cause (cleanup / bounded LRU / `.destroy()`) + **verify flat sawtooth** + kiosk monitoring!"
+    "Confirm leak in **Performance Monitor** (`JS Heap` + `DOM Nodes` + `JS Event Listeners` staircase!)",
+    "Run **3-snapshot Heap workflow** (warm up -> GC -> S1 -> loop 10× -> GC -> S2 -> loop 10× -> GC -> S3)",
+    "Filter **'Objects allocated between S1 & S2'** + sort by **Retained size**",
+    "Read **Retainers tree** from leaked object back to `GC Root` (`window`/timer/global `Map`)",
+    "Fix root cause (cleanup / bounded LRU / `.destroy()`) + **verify flat sawtooth** + kiosk monitoring!"
   ],
   who: ["sawtooth vs staircase", "3 snapshots + GC", "Retained + Retainers", "Detached DOM", "bounded cache"],
   read: "Reproduce the **staircase** fast by looping the workflow 20×, run Chrome's **3-snapshot comparison + Force GC**, follow **Retainers** back to `GC Root`, and fix the **missing cleanup or unbounded store/cache**!",

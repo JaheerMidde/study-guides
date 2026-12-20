@@ -38,11 +38,11 @@ registerGuide("redux-toolkit", {
     ]
   ],
   flow: [
-    "1. `createSlice` describes a feature's state and reducers",
-    "2. It creates the action creators for you",
-    "3. `configureStore` combines slices into a store",
-    "4. An async thunk runs: pending, then fulfilled or rejected",
-    "5. `extraReducers` updates status, data and error"
+    "`createSlice` describes a feature's state and reducers",
+    "It creates the action creators for you",
+    "`configureStore` combines slices into a store",
+    "An async thunk runs: pending, then fulfilled or rejected",
+    "`extraReducers` updates status, data and error"
   ],
   who: ["slice", "draft", "action creators", "thunk stages", "status"],
   read: "One slice holds everything about a feature. Immer lets you write simple edits on a draft. For async work, a thunk announces three moments (started, succeeded, failed) and the slice records them.",

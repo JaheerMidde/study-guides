@@ -38,11 +38,11 @@ registerGuide("accessible-modal-dialog-element", {
     ]
   ],
   flow: [
-    "1. Use <dialog> with a heading and aria-labelledby",
-    "2. Open with showModal(): top layer, backdrop, inert page, Escape",
-    "3. Put focus on the first sensible control (autofocus) or the dialog",
-    "4. Close with a button, Escape, and optionally backdrop click",
-    "5. Return focus to the trigger and unlock scrolling"
+    "Use <dialog> with a heading and aria-labelledby",
+    "Open with showModal(): top layer, backdrop, inert page, Escape",
+    "Put focus on the first sensible control (autofocus) or the dialog",
+    "Close with a button, Escape, and optionally backdrop click",
+    "Return focus to the trigger and unlock scrolling"
   ],
   who: ["native dialog", "showModal", "inert background", "label it", "return focus"],
   read: "Use `<dialog>` and open it with `showModal()`: the browser puts it in the top layer, makes the rest of the page inert, moves focus in and closes on Escape. You add a label, a visible close button, sensible initial focus, focus return to the trigger, scroll lock and, if wanted, closing on backdrop click.",
@@ -141,7 +141,7 @@ registerGuide("accessible-modal-dialog-element", {
   },
   practice: {
     title: "Modal checklist",
-    after: 4,
+    after: 3,
     points: [
       ["Open", "showModal(), focus inside, name announced."],
       ["While open", "Tab stays inside; page cannot be clicked."],

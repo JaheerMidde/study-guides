@@ -37,11 +37,11 @@ registerGuide("design-collaborative-editor", {
     ]
   ],
   flow: [
-    "**1. Local edit** -> apply optimistically (**`0 ms`**) -> save delta to **IndexedDB** -> send op over **WebSocket**",
-    "**2. Convergence engine:** **OT** (central server transforms indices) **OR** **CRDT** (unique char IDs merge offline-safe!)",
-    "**3. Presence / Awareness:** throttle live cursors (`50–100 ms`), **ephemeral Redis/RAM only**, anchor by **char ID**, expire on disconnect!",
-    "**4. Per-user Undo:** invert **only my ops** (ignore teammates' edits!), push inverse as a normal collaborative op!",
-    "**5. Scale & Persist:** periodic **flattened snapshots** + op log compaction + **server AuthZ** on every op!"
+    "**Local edit** -> apply optimistically (**`0 ms`**) -> save delta to **IndexedDB** -> send op over **WebSocket**",
+    "**Convergence engine:** **OT** (central server transforms indices) **OR** **CRDT** (unique char IDs merge offline-safe!)",
+    "**Presence / Awareness:** throttle live cursors (`50–100 ms`), **ephemeral Redis/RAM only**, anchor by **char ID**, expire on disconnect!",
+    "**Per-user Undo:** invert **only my ops** (ignore teammates' edits!), push inverse as a normal collaborative op!",
+    "**Scale & Persist:** periodic **flattened snapshots** + op log compaction + **server AuthZ** on every op!"
   ],
   who: ["index collision", "**OT** vs **CRDT**", "tombstone GC", "ephemeral cursors", "per-user Undo"],
   read: "Guarantee **eventual convergence** with **OT** (central server, lean RAM) or **CRDT** (offline-first, unique IDs + compaction), keep **presence ephemeral & throttled**, and build **per-user Undo** — never a global stack!",
@@ -224,7 +224,7 @@ function applyAliceUndo(aliceUndoStack, emitOp) {
       { id: "rich", label: "Rich text / blocks? (1=yes, 0=plain)", min: 0, max: 1, value: 1 }
     ],
     run: v => v.offline
-      ? `<b style="color:#4ade80">Recommend CRDT (e.g. Yjs + ${v.rich ? "Tiptap/ProseMirror" : "CodeMirror"}):</b> native offline merges, commutative convergence, built-in UndoManager & Awareness — pair with **periodic snapshot compaction** to manage tombstones!`
+      ? `<b style="color:#4ade80">Recommend CRDT (e.g. Yjs + ${v.rich ? "Tiptap/ProseMirror" : "CodeMirror"}):</b> native offline merges, commutative convergence, built-in UndoManager & Awareness — pair with <b>periodic snapshot compaction</b> to manage tombstones!`
       : `<b>Both viable:</b> <b>OT</b> (leaner memory, single central server) OR <b>CRDT (Yjs)</b> (simpler concurrency & rich library ecosystem!).`
   },
   exercises: [

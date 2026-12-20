@@ -39,11 +39,11 @@ registerGuide("seo-metadata-assets", {
     ]
   ],
   flow: [
-    "1. Set defaults and a title template in the root layout",
-    "2. Static pages: export metadata; dynamic pages: generateMetadata from data",
-    "3. Add canonical URLs, Open Graph images, sitemap and robots",
-    "4. Use next/image with sizes, and preload only the main (LCP) image",
-    "5. Load fonts with next/font and third-party scripts with next/script strategies"
+    "Set defaults and a title template in the root layout",
+    "Static pages: export metadata; dynamic pages: generateMetadata from data",
+    "Add canonical URLs, Open Graph images, sitemap and robots",
+    "Use next/image with sizes, and preload only the main (LCP) image",
+    "Load fonts with next/font and third-party scripts with next/script strategies"
   ],
   who: ["metadata per route", "generateMetadata", "canonical and OG", "next/image", "next/font and next/script"],
   read: "Define metadata in layouts and pages, using `generateMetadata` for data-driven routes, and add canonical URLs, social images, a sitemap and robots rules. Use `next/image` (with sizes, and preload only the main image), `next/font` for self-hosted fonts without layout shift, and `next/script` to load third-party scripts later.",
@@ -140,7 +140,7 @@ registerGuide("seo-metadata-assets", {
   },
   practice: {
     title: "Audit one product page",
-    after: 4,
+    after: 3,
     points: [
       ["View source", "Unique title, description, canonical and og:image present."],
       ["Main image", "next/image with sizes and early loading."],

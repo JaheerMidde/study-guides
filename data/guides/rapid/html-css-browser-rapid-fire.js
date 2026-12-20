@@ -38,10 +38,10 @@ registerGuide("html-css-browser-rapid-fire", {
     ]
   ],
   flow: [
-    "1. Say the main point in one sentence",
-    "2. Add a reason or an example",
-    "3. Mention one common trap, if you know one",
-    "4. Stop and let them choose what to ask next"
+    "Say the main point in one sentence",
+    "Add a reason or an example",
+    "Mention one common trap, if you know one",
+    "Stop and let them choose what to ask next"
   ],
   who: ["point", "reason", "trap", "stop"],
   read: "Use the same small shape for all fifteen answers. It keeps you calm, and it keeps you short.",
@@ -118,7 +118,7 @@ registerGuide("html-css-browser-rapid-fire", {
   },
   practice: {
     title: "Five minutes, fifteen answers",
-    after: 6,
+    after: 2,
     points: [
       ["Round 1", "Answer aloud with a timer. Mark the shaky ones."],
       ["Round 2", "Read the full guide for each marked topic."],

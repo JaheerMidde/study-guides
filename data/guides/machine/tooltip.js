@@ -38,11 +38,11 @@ registerGuide("tooltip", {
     ]
   ],
   flow: [
-    "1. Trigger: show on pointerenter and focus, hide on pointerleave and blur",
-    "2. Delays: show after ~400 ms, hide after ~100 ms",
-    "3. Link: trigger aria-describedby → tooltip id; role=tooltip",
-    "4. Position: preferred side, flip if no room, shift to stay in view",
-    "5. Escape closes; tooltip hoverable; render in the top layer"
+    "Trigger: show on pointerenter and focus, hide on pointerleave and blur",
+    "Delays: show after ~400 ms, hide after ~100 ms",
+    "Link: trigger aria-describedby → tooltip id; role=tooltip",
+    "Position: preferred side, flip if no room, shift to stay in view",
+    "Escape closes; tooltip hoverable; render in the top layer"
   ],
   who: ["hover AND focus", "aria-describedby", "delays", "flip and shift", "Escape and hoverable"],
   read: "Show the tooltip on hover and focus (with a short delay), link it with aria-describedby and role=\"tooltip\", let users move onto it and dismiss it with Escape, and position it on a preferred side that flips when there is no room and shifts to stay on screen, rendered in the top layer so nothing clips it.",

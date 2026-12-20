@@ -41,7 +41,7 @@ registerGuide("analytics-client-batching-beacon", {
     "**Flush trigger #2 (exit!):** **`visibilitychange` (`hidden`)** / **`pagehide`** (NOT `unload`!) → **`sendBeacon`** or **`fetch keepalive`** (`<= 64 KB` chunks!)",
     "**Failure / offline:** cap queue (`max 200`), drop oldest if full, **never throw into app UI**, deduplicate server-side by **`eventId`**!"
   ],
-  who: ["Batch (20 / 5s)", "`pagehide` + Beacon", "No `unload` (bfcache)", "Consent gate", "PII scrub + cap"],
+  who: ["Consent + PII scrub", "Batch (20 / 5s)", "`pagehide` + Beacon", "Cap + dedupe"],
   read: "Make `track()` **tiny, O(1), consent-gated, PII-free, and crash-proof** — batch in memory, flush on **`visibilitychange`/`pagehide`** in `<= 64 KB` chunks, and **never register `unload`**!",
   explain: [
     "Firing a separate `fetch()` on every click wastes connections, hurts mobile battery, and slows user interactions (**INP**). A lightweight analytics client pushes scrubbed events onto an **in-memory bounded array** (`maxQueue = 200` to prevent RAM leaks!) and flushes when either **`20` events** accumulate or a **`5s` timer** fires — silently catching every error so an **ad blocker or network drop can never break the app**.",

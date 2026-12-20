@@ -38,11 +38,11 @@ registerGuide("modern-css-production", {
     ]
   ],
   flow: [
-    "1. Write down the need and the JavaScript used today",
-    "2. Look for a CSS feature that covers it",
-    "3. Check Baseline and your own user data",
-    "4. Build the basic version first",
-    "5. Add the feature with `@supports`, and delete the script"
+    "Write down the need and the JavaScript used today",
+    "Look for a CSS feature that covers it",
+    "Check Baseline and your own user data",
+    "Build the basic version first",
+    "Add the feature with `@supports`, and delete the script"
   ],
   who: ["need", "feature", "support", "basic version", "enhance"],
   read: "Ask at step 4: 'what does a person see without this feature?' If the answer is fine, you can ship it today.",

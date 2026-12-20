@@ -36,11 +36,11 @@ registerGuide("uselayouteffect-tooltip-flicker", {
     ]
   ],
   flow: [
-    "1. React **renders** component (virtual tree)",
-    "2. React **commits** DOM mutations (`tooltip` exists in DOM at `(0, 0)`)",
-    "3. **`useLayoutEffect`** runs **synchronously** (measure rect, reposition!)",
-    "4. **Browser paints** frame (user sees **exact final position, 0 flicker!**)",
-    "5. **`useEffect`** runs asynchronously (analytics, fetches, listeners)"
+    "React **renders** component (virtual tree)",
+    "React **commits** DOM mutations (`tooltip` exists in DOM at `(0, 0)`)",
+    "**`useLayoutEffect`** runs **synchronously** (measure rect, reposition!)",
+    "**Browser paints** frame (user sees **exact final position, 0 flicker!**)",
+    "**`useEffect`** runs asynchronously (analytics, fetches, listeners)"
   ],
   who: ["before vs after paint", "0 flicker", "blocks paint!", "SSR warning", "Floating UI / CSS"],
   read: "Use **`useLayoutEffect` only when you must measure DOM and adjust layout before the user sees a single frame** — keep **`useEffect`** for 99% of effects!",

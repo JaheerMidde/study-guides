@@ -38,11 +38,11 @@ registerGuide("accessible-modal-component", {
     ]
   ],
   flow: [
-    "1. Controlled API: open, onClose, title, children",
-    "2. Effect: open → remember active element, showModal(); closed → close()",
-    "3. Native events: cancel (Escape) and close → call onClose; block while busy",
-    "4. Scroll lock with a shared counter; stacking handled by the top layer",
-    "5. Focus return on close; tests for keyboard behaviour"
+    "Controlled API: open, onClose, title, children",
+    "Effect: open → remember active element, showModal(); closed → close()",
+    "Native events: cancel (Escape) and close → call onClose; block while busy",
+    "Scroll lock with a shared counter; stacking handled by the top layer",
+    "Focus return on close; tests for keyboard behaviour"
   ],
   who: ["controlled open", "sync with showModal", "cancel and close events", "lock counter", "focus return"],
   read: "Make the modal controlled: when `open` becomes true, remember the focused element and call showModal(); when false, call close(). Turn the dialog's cancel and close events into onClose (ignoring them while busy), lock scrolling with a shared counter so nested modals work, rely on the top layer for stacking, and restore focus to the opener.",
@@ -139,7 +139,7 @@ registerGuide("accessible-modal-component", {
   },
   practice: {
     title: "Modal behaviour tests",
-    after: 6,
+    after: 3,
     points: [
       ["Open", "Focus moves inside; background inert."],
       ["Nested", "Confirm on top; closing it keeps page locked."],

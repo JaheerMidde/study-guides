@@ -36,11 +36,11 @@ registerGuide("beh-cross-team-dependency", {
     ]
   ],
   flow: [
-    "**1. Understand their constraint (`1:1`):** chat w/ their DRI — **shrink your ask** to the smallest MVP contract!",
-    "**2. Lock contract & decouple:** write **OpenAPI/JSON schema** + build UI, error states & tests against **MSW mocks** in parallel (**never idle!**)",
-    "**3. Offer pragmatic leverage:** *'Want me to draft the PR / test / config while you review?'* + **1 short weekly sync**",
-    "**4. De-risk launch:** integrate real API **early** + put dependent slice behind a **feature flag** (graceful launch fallback!)",
-    "**5. Escalate *only* if stalled:** calm **EM/PM priority trade-off** (*both sides in the room!*) → **shipped cleanly, strong relationship!**"
+    "**Understand their constraint (`1:1`):** chat w/ their DRI — **shrink your ask** to the smallest MVP contract!",
+    "**Lock contract & decouple:** write **OpenAPI/JSON schema** + build UI, error states & tests against **MSW mocks** in parallel (**never idle!**)",
+    "**Offer pragmatic leverage:** *'Want me to draft the PR / test / config while you review?'* + **1 short weekly sync**",
+    "**De-risk launch:** integrate real API **early** + put dependent slice behind a **feature flag** (graceful launch fallback!)",
+    "**Escalate *only* if stalled:** calm **EM/PM priority trade-off** (*both sides in the room!*) → **shipped cleanly, strong relationship!**"
   ],
   who: ["Never sit idle!", "Contract + MSW", "Shrink the ask", "Offer a helper PR", "Flag fallback"],
   read: "**Never stay passively blocked** — **agree on the contract, mock in parallel, shrink the ask, offer to help directly, gate with a flag, and escalate *priorities* calmly only when stuck!**",

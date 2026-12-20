@@ -41,7 +41,7 @@ registerGuide("ai-latency-cost-a11y-eval", {
     "**Accessible:** calm **start/done `aria-live`**, **`aria-busy`**, keyboard **Stop/Copy/Focus**, `prefers-reduced-motion` (no twitchy cursors!)",
     "**Trustworthy & Evaluated:** inline **citations**, honest **AI disclaimer + human edit**, **golden eval set in CI**, online **copy / regen / thumbs** telemetry!"
   ],
-  who: ["TTFT + Model tiering", "Prompt cache", "Calm `aria-live`", "Citations + Edit", "Golden eval set"],
+  who: ["TTFT + model tiers", "Caps + caching", "Calm `aria-live`", "Citations + eval set"],
   read: "**Route cheap models first, cache static prefixes, cancel aborted streams, keep screen-reader updates calm, show sources, and NEVER ship prompt changes on vibe-checks!**",
   explain: [
     "**Fast & Affordable go hand in hand:** every extra token costs **both latency AND money** (and output tokens cost **3–5× more** than input!). Hit **TTFT** first with streaming + **model routing** (send routing, summaries, & JSON extraction to a tiny fast model — cutting cost/latency **10×**!). Add **prompt caching** for long static system prompts/docs (up to 90% cheaper input tokens!), **trim/summarize long chat history**, cap **`max_tokens`**, enforce **per-user budgets/rate limits**, and **cancel upstream on Stop/navigate**! (**Cache safety note:** never share cached AI answers across tenants/users with different permissions!)",

@@ -38,11 +38,11 @@ registerGuide("i18n-basics", {
     ]
   ],
   flow: [
-    "1. Take all texts out of the code",
-    "2. Work out the user's locale, and let them change it",
-    "3. Load the texts for that locale, with a fallback",
-    "4. Format numbers and dates with `Intl`",
-    "5. Set `lang` and `dir` on the page"
+    "Take all texts out of the code",
+    "Work out the user's locale, and let them change it",
+    "Load the texts for that locale, with a fallback",
+    "Format numbers and dates with `Intl`",
+    "Set `lang` and `dir` on the page"
   ],
   who: ["texts out", "locale", "load", "format", "lang and dir"],
   read: "Only step 3 is about translation. The other four are engineering work, and you can do them before the first translation exists.",

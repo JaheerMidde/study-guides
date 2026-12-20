@@ -38,11 +38,11 @@ registerGuide("intl-apis", {
     ]
   ],
   flow: [
-    "1. Keep the raw value",
-    "2. Choose the object for the job",
-    "3. Pass the locale, and for dates the time zone",
-    "4. Reuse the formatter",
-    "5. Show the result, and never read it back as data"
+    "Keep the raw value",
+    "Choose the object for the job",
+    "Pass the locale, and for dates the time zone",
+    "Reuse the formatter",
+    "Show the result, and never read it back as data"
   ],
   who: ["raw value", "right tool", "locale and zone", "reuse", "display only"],
   read: "Formatting is a one-way street. Once a number has become text for people, do not calculate with it again.",
@@ -115,7 +115,7 @@ registerGuide("intl-apis", {
   },
   practice: {
     title: "Name the object",
-    after: 4,
+    after: 3,
     points: [
       ["'3 files', '1 file'", "`PluralRules`."],
       ["'Sold by Ana, Bo and Cem'", "`ListFormat`."],

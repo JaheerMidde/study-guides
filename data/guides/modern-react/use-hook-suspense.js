@@ -38,11 +38,11 @@ registerGuide("use-hook-suspense", {
     ]
   ],
   flow: [
-    "1. Start the data request early (in a Server Component or a cache)",
-    "2. Pass the promise down to the component that needs the data",
-    "3. That component calls `use(promise)`; if pending, it suspends",
-    "4. The nearest `<Suspense>` shows its fallback; the rest of the page renders",
-    "5. When the promise resolves, React renders the real content (streamed from the server if SSR)"
+    "Start the data request early (in a Server Component or a cache)",
+    "Pass the promise down to the component that needs the data",
+    "That component calls `use(promise)`; if pending, it suspends",
+    "The nearest `<Suspense>` shows its fallback; the rest of the page renders",
+    "When the promise resolves, React renders the real content (streamed from the server if SSR)"
   ],
   who: ["use(promise)", "suspend", "Suspense fallback", "stable promise", "streaming"],
   read: "Start the request early, pass the promise down, and read it with `use()` inside a `<Suspense>` boundary. While it is pending, React shows the fallback and renders everything else; errors go to the nearest error boundary. On the server, each boundary can stream in when its data is ready.",

@@ -39,11 +39,11 @@ registerGuide("frontend-observability", {
     ]
   ],
   flow: [
-    "1. The browser records errors, timings and important steps",
-    "2. It adds context: page, release, browser",
-    "3. It sends small batches in the background",
-    "4. Metrics show that something is wrong, and where",
-    "5. Errors, traces and steps show why"
+    "The browser records errors, timings and important steps",
+    "It adds context: page, release, browser",
+    "It sends small batches in the background",
+    "Metrics show that something is wrong, and where",
+    "Errors, traces and steps show why"
   ],
   who: ["record", "context", "send", "that", "why"],
   read: "Metrics answer 'is something wrong, and for how many?' The other signals answer 'why?' You need both.",

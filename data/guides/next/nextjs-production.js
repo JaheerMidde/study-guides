@@ -39,11 +39,11 @@ registerGuide("nextjs-production", {
     ]
   ],
   flow: [
-    "1. Choose a target: managed platform, Node server, Docker standalone, or static export",
-    "2. When self-hosting several instances: shared cache handler, image setup, consistent build ID",
-    "3. Separate build-time from runtime configuration",
-    "4. Add observability: instrumentation, traces, error reporting, Web Vitals",
-    "5. Migrate from the Pages Router route by route"
+    "Choose a target: managed platform, Node server, Docker standalone, or static export",
+    "When self-hosting several instances: shared cache handler, image setup, consistent build ID",
+    "Separate build-time from runtime configuration",
+    "Add observability: instrumentation, traces, error reporting, Web Vitals",
+    "Migrate from the Pages Router route by route"
   ],
   who: ["pick a target", "shared cache", "env vars", "instrumentation", "route-by-route migration"],
   read: "Pick a deployment target that supports the features you use. When self-hosting more than one instance, share the cache, handle images and version skew, and know which environment variables are fixed at build time. Add instrumentation for traces and errors, and migrate from the Pages Router one route at a time.",
@@ -141,7 +141,7 @@ registerGuide("nextjs-production", {
   },
   practice: {
     title: "Is it production-ready?",
-    after: 5,
+    after: 3,
     points: [
       ["Two instances", "Does a price edit show the same on both?"],
       ["New deploy", "Do open tabs from the old version still navigate?"],

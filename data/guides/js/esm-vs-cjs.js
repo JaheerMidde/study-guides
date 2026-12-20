@@ -233,10 +233,10 @@ export function inc() { count += 1; }
       const m = {
         "Bindings when exporter mutates `count`": "<b>ESM:</b> Live read-only binding (sees updated value).<br><b>CJS:</b> Value copy snapshot (stays at old value for primitives).",
         "Loading mode": "<b>ESM:</b> Asynchronous (works natively in browsers).<br><b>CJS:</b> Synchronous (Node disk reads only).",
-        "Tree shaking": "<b>ESM:</b> Reliable (static top-level syntax).<br><b>CJS:</b> Hard/unreliable (dynamic `require()` inside `if`/loops).",
+        "Tree shaking": "<b>ESM:</b> Reliable (static top-level syntax).<br><b>CJS:</b> Hard/unreliable (dynamic <code>require()</code> inside <code>if</code>/loops).",
         "Top-level `await`": "<b>ESM:</b> Supported.<br><b>CJS:</b> Not supported.",
-        "Default strict mode": "<b>ESM:</b> Always strict.<br><b>CJS:</b> Opt-in (`'use strict'`).",
-        "`__dirname` / file path": "<b>ESM:</b> `import.meta.url` / `import.meta.dirname`.<br><b>CJS:</b> `__dirname` / `__filename`."
+        "Default strict mode": "<b>ESM:</b> Always strict.<br><b>CJS:</b> Opt-in (<code>'use strict'</code>).",
+        "`__dirname` / file path": "<b>ESM:</b> <code>import.meta.url</code> / <code>import.meta.dirname</code>.<br><b>CJS:</b> <code>__dirname</code> / <code>__filename</code>."
       };
       return m[v.prop];
     }

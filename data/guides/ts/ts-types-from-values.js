@@ -39,11 +39,11 @@ registerGuide("ts-types-from-values", {
     ]
   ],
   flow: [
-    "1. Write the data once as a value",
-    "2. Add `as const` when the exact values matter",
-    "3. Derive types with `typeof`, `keyof` and indexed access",
-    "4. Use `satisfies` to check the value against a shape without widening it",
-    "5. Add or remove an entry once; every derived type updates"
+    "Write the data once as a value",
+    "Add `as const` when the exact values matter",
+    "Derive types with `typeof`, `keyof` and indexed access",
+    "Use `satisfies` to check the value against a shape without widening it",
+    "Add or remove an entry once; every derived type updates"
   ],
   who: ["typeof", "keyof", "as const", "satisfies", "one source of truth"],
   read: "Define data once and derive types from it: `typeof` copies a value's type, `keyof` gives its keys, `as const` keeps exact literal values, and `satisfies` checks the value against a type while keeping those precise types. Adding an entry then updates every type automatically.",

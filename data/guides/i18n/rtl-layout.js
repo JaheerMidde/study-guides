@@ -38,11 +38,11 @@ registerGuide("rtl-layout", {
     ]
   ],
   flow: [
-    "1. Set `lang` and `dir` on the html element",
-    "2. Replace left and right with start and end",
-    "3. Isolate names and other text from users",
-    "4. Flip only icons that show direction",
-    "5. Let boxes grow, and test with long texts"
+    "Set `lang` and `dir` on the html element",
+    "Replace left and right with start and end",
+    "Isolate names and other text from users",
+    "Flip only icons that show direction",
+    "Let boxes grow, and test with long texts"
   ],
   who: ["dir", "start and end", "isolate", "icons", "room to grow"],
   read: "Steps 1 and 2 solve most of it. Steps 3 to 5 are the details that users of these languages notice at once.",

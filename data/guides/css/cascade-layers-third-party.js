@@ -38,11 +38,11 @@ registerGuide("cascade-layers-third-party", {
     ]
   ],
   flow: [
-    "1. Declare the order first: @layer reset, vendor, base, components, utilities;",
-    "2. Import third-party CSS into the vendor layer",
-    "3. Put your own styles into base, components and utilities",
-    "4. Know that unlayered CSS beats all layers, and !important reverses order",
-    "5. Migrate gradually: wrap existing styles, then remove specificity hacks"
+    "Declare the order first: @layer reset, vendor, base, components, utilities;",
+    "Import third-party CSS into the vendor layer",
+    "Put your own styles into base, components and utilities",
+    "Know that unlayered CSS beats all layers, and !important reverses order",
+    "Migrate gradually: wrap existing styles, then remove specificity hacks"
   ],
   who: ["layers before specificity", "vendor low", "declare order first", "unlayered wins", "!important reverses"],
   read: "Cascade layers are compared before specificity, so a later layer always beats an earlier one. Declare an order such as reset, vendor, components, utilities, import third-party CSS into the vendor layer, and your simple component selectors will win without hacks. Remember unlayered styles beat all layers, and !important reverses the layer order.",

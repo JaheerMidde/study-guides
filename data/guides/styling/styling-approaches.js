@@ -39,11 +39,11 @@ registerGuide("styling-approaches", {
     ]
   ],
   flow: [
-    "1. List the needs: server rendering, design system, team size",
-    "2. Remove the options that don't fit",
-    "3. Build one real component with each of the last two",
-    "4. Choose one, write down why",
-    "5. Support it with tokens and lint rules"
+    "List the needs: server rendering, design system, team size",
+    "Remove the options that don't fit",
+    "Build one real component with each of the last two",
+    "Choose one, write down why",
+    "Support it with tokens and lint rules"
   ],
   who: ["needs", "remove", "try", "decide", "support"],
   read: "The middle step matters most. A real component shows problems that comparison tables hide.",
@@ -101,7 +101,7 @@ registerGuide("styling-approaches", {
   },
   practice: {
     title: "Choose for three teams",
-    after: 5,
+    after: 3,
     points: [
       ["A content site with Next.js and two developers", "CSS Modules or Tailwind. Both are simple and fast."],
       ["A design system for many products", "Plain CSS with tokens, or a typed zero-runtime tool."],

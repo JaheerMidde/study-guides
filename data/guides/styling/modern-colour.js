@@ -38,11 +38,11 @@ registerGuide("modern-colour", {
     ]
   ],
   flow: [
-    "1. Choose a hue and a chroma for the brand",
-    "2. Change only the lightness to get a scale",
-    "3. Give the colours meanings: surface, text, action",
-    "4. Set a light and a dark value for each meaning",
-    "5. Check the contrast in both"
+    "Choose a hue and a chroma for the brand",
+    "Change only the lightness to get a scale",
+    "Give the colours meanings: surface, text, action",
+    "Set a light and a dark value for each meaning",
+    "Check the contrast in both"
   ],
   who: ["hue", "lightness scale", "meanings", "two values", "contrast"],
   read: "The scale comes first, the meanings second, and dark mode is only a second value for each meaning.",
@@ -108,7 +108,7 @@ registerGuide("modern-colour", {
   },
   practice: {
     title: "Build a tiny palette",
-    after: 4,
+    after: 3,
     points: [
       ["Scale", "One hue with four lightness steps in oklch."],
       ["Meanings", "Surface, text, action, and on-action."],

@@ -39,11 +39,11 @@ registerGuide("choosing-state-management", {
     ]
   ],
   flow: [
-    "1. Classify the state: server, URL, form, local UI or shared client state",
-    "2. Server state: a server cache like TanStack Query or framework loaders",
-    "3. URL state: search params; form state: the form or a form library",
-    "4. Local UI state: useState, lifted only as far as needed",
-    "5. Truly shared client state: Context for rare changes, Zustand or Redux Toolkit for frequent or complex ones; state machines for complex flows"
+    "Classify the state: server, URL, form, local UI or shared client state",
+    "Server state: a server cache like TanStack Query or framework loaders",
+    "URL state: search params; form state: the form or a form library",
+    "Local UI state: useState, lifted only as far as needed",
+    "Truly shared client state: Context for rare changes, Zustand or Redux Toolkit for frequent or complex ones; state machines for complex flows"
   ],
   who: ["classify first", "server cache", "URL", "local by default", "smallest shared tool"],
   read: "First ask what kind of state it is. Server data belongs in a server cache, filters in the URL, form values in the form, and UI details in local state. Only the small remainder of truly shared client state needs Context, Zustand or Redux Toolkit, and complex step-by-step flows benefit from a state machine.",

@@ -38,11 +38,11 @@ registerGuide("star-rating", {
     ]
   ],
   flow: [
-    "1. Interactive mode: fieldset + legend + radios (0.5 steps) styled as stars",
-    "2. Committed value from the checked radio; preview value from hover",
-    "3. Half detection: pointer x left of star middle → .5",
-    "4. Keyboard: native arrow keys; focus ring visible; clearable",
-    "5. Read-only mode: role=img with 'Rated x out of 5'; forms via name"
+    "Interactive mode: fieldset + legend + radios (0.5 steps) styled as stars",
+    "Committed value from the checked radio; preview value from hover",
+    "Half detection: pointer x left of star middle → .5",
+    "Keyboard: native arrow keys; focus ring visible; clearable",
+    "Read-only mode: role=img with 'Rated x out of 5'; forms via name"
   ],
   who: ["radios underneath", "value vs preview", "half from pointer x", "keyboard native", "read-only image"],
   read: "Build the input on a radio group (fieldset, legend, visually hidden radios labelled '3.5 stars') so keyboard and screen reader support is native, show stars filled from the preview value when hovering or the committed value otherwise, compute half values from the pointer position, allow clearing, submit via the radios' name, and render read-only ratings as a single image labelled 'Rated 4.5 out of 5'.",
@@ -138,7 +138,7 @@ registerGuide("star-rating", {
   },
   practice: {
     title: "Rating checklist",
-    after: 4,
+    after: 3,
     points: [
       ["Keyboard", "Tab into group, arrows change value."],
       ["Mouse", "Hover preview with halves; click commits; leave restores."],

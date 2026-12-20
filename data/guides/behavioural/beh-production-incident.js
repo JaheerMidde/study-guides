@@ -38,11 +38,11 @@ registerGuide("beh-production-incident", {
     ]
   ],
   flow: [
-    "1. Detect: something is wrong, and how bad is it?",
-    "2. Mitigate: stop the harm to customers",
-    "3. Communicate: short updates on a fixed rhythm",
-    "4. Find and fix the root cause",
-    "5. Review without blame and improve the system"
+    "Detect: something is wrong, and how bad is it?",
+    "Mitigate: stop the harm to customers",
+    "Communicate: short updates on a fixed rhythm",
+    "Find and fix the root cause",
+    "Review without blame and improve the system"
   ],
   who: ["how bad", "stop the harm", "keep people informed", "find the cause", "improve"],
   read: "Tell it in the order it should happen: notice, stop the harm, inform people, find the cause, improve the system. The most common mistake is to jump straight to the cause.",

@@ -38,11 +38,11 @@ registerGuide("js-output-prediction", {
     ]
   ],
   flow: [
-    "1. Which names exist, and can they be used yet?",
-    "2. Which variable does each function see?",
-    "3. How is each function called? That decides `this`",
-    "4. What runs now, next (microtasks) and later (timers)?",
-    "5. Say each printed line aloud, with its reason"
+    "Which names exist, and can they be used yet?",
+    "Which variable does each function see?",
+    "How is each function called? That decides `this`",
+    "What runs now, next (microtasks) and later (timers)?",
+    "Say each printed line aloud, with its reason"
   ],
   who: ["names", "closures", "this", "now or later", "say it"],
   read: "Ask these questions in order for each snippet. Nearly every trick question uses only one of them.",
@@ -108,7 +108,7 @@ registerGuide("js-output-prediction", {
   },
   practice: {
     title: "How to practise",
-    after: 5,
+    after: 2,
     points: [
       ["Cover", "Hide the output and say each line aloud."],
       ["Change one thing", "Swap `var` for `let`, or remove an `await`, and predict again."],

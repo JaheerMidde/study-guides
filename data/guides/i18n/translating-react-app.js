@@ -38,11 +38,11 @@ registerGuide("translating-react-app", {
     ]
   ],
   flow: [
-    "1. Find the language from the URL or the user's setting",
-    "2. Load the catalog for this language and page",
-    "3. A provider passes it to the app",
-    "4. Components ask for a message by key, with values",
-    "5. Missing messages use the fallback and are reported"
+    "Find the language from the URL or the user's setting",
+    "Load the catalog for this language and page",
+    "A provider passes it to the app",
+    "Components ask for a message by key, with values",
+    "Missing messages use the fallback and are reported"
   ],
   who: ["language", "load", "provide", "ask by key", "fallback"],
   read: "Components know keys and values. They never know which language is active.",

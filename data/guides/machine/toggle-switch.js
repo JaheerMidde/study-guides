@@ -39,11 +39,11 @@ registerGuide("toggle-switch", {
     ]
   ],
   flow: [
-    "1. Choose semantics: button role=\"switch\" or a checkbox styled as a switch",
-    "2. Link a visible label",
-    "3. Toggle state on click; Space/Enter work because it is a button or checkbox",
-    "4. Reflect state with aria-checked (or the checkbox's checked)",
-    "5. Style track, thumb, focus, disabled, and respect reduced motion"
+    "Choose semantics: button role=\"switch\" or a checkbox styled as a switch",
+    "Link a visible label",
+    "Toggle state on click; Space/Enter work because it is a button or checkbox",
+    "Reflect state with aria-checked (or the checkbox's checked)",
+    "Style track, thumb, focus, disabled, and respect reduced motion"
   ],
   who: ["right semantics", "label", "aria-checked", "keyboard for free", "focus and motion"],
   read: "Build the switch on a native element: a `<button role=\"switch\" aria-checked>` or an `<input type=\"checkbox\" role=\"switch\">`. Link a visible label, toggle the state on click, let the native element give you keyboard support, style the track, thumb and focus, and add a hidden input or use the checkbox for forms.",

@@ -39,11 +39,11 @@ registerGuide("ts-narrowing-unions", {
     ]
   ],
   flow: [
-    "1. Model the data as a union of shapes, each with a literal discriminant",
-    "2. Check the discriminant with switch or if",
-    "3. Inside each branch, TypeScript knows the exact shape",
-    "4. Use type predicates for checks TypeScript cannot infer",
-    "5. End with a never check so new cases cannot be forgotten"
+    "Model the data as a union of shapes, each with a literal discriminant",
+    "Check the discriminant with switch or if",
+    "Inside each branch, TypeScript knows the exact shape",
+    "Use type predicates for checks TypeScript cannot infer",
+    "End with a never check so new cases cannot be forgotten"
   ],
   who: ["unions", "narrowing checks", "discriminant", "type predicates", "never check"],
   read: "Narrowing lets TypeScript know a more specific type after a check. Model alternative shapes as a discriminated union with a literal `status` or `type` field, switch on it to get the exact shape in each branch, write type predicates for custom checks, and finish with a never check so every case is handled.",

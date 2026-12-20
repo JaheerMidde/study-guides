@@ -41,7 +41,7 @@ registerGuide("beh-tell-me-about-yourself", {
     "**Why leaving (`~15s`):** positive **pull** (*'seeking larger scope / new technical challenge / product I care about'* — **zero venting!**)",
     "**Why *this* company (`~20s`):** **1 specific detail** about their product/engineering + smooth baton handoff!"
   ],
-  who: ["Present→Past→Future", "90s max", "Pull > Push", "Zero badmouthing", "1 real hook"],
+  who: ["Now + one number", "Only what fits the job", "Pull, not push", "One real hook"],
   read: "**Lead with today's impact, leave positively toward bigger growth, and name one real reason *this* company excites you — all in ~90 seconds!**",
   explain: [
     "**Don't recite your resume from college forward!** The **Present → Past → Future** structure hooks interviewers in 10 seconds: spend **30s on what you own right now + 1 headline metric**, **30s on the 1–2 past chapters directly relevant to *this* role**, and **30s bridging to why this role is your natural next step** — then pause cleanly so they can dig into what interests them most!",

@@ -38,11 +38,11 @@ registerGuide("specificity", {
     ]
   ],
   flow: [
-    "1. Is the stylesheet loaded and the element really the one you think?",
-    "2. Does the selector match? (Rule missing from the Styles panel means no)",
-    "3. Is the declaration valid? (Warning icon means no)",
-    "4. Is it crossed out? Find the winning rule: importance, layer, specificity, order",
-    "5. Fix at the source: match specificity, reorder, use layers; avoid !important"
+    "Is the stylesheet loaded and the element really the one you think?",
+    "Does the selector match? (Rule missing from the Styles panel means no)",
+    "Is the declaration valid? (Warning icon means no)",
+    "Is it crossed out? Find the winning rule: importance, layer, specificity, order",
+    "Fix at the source: match specificity, reorder, use layers; avoid !important"
   ],
   who: ["is it loaded", "does it match", "is it valid", "who wins", "fix cleanly"],
   read: "Open DevTools on the element. If your rule is missing, the selector does not match or the file did not load. If it has a warning, the value is invalid. If it is crossed out, another rule won the cascade by importance, layer, specificity or order. Fix the cause instead of adding !important.",

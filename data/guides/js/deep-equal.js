@@ -268,12 +268,12 @@ console.log('cycle:', deepEqual(c1, c2));`,
     run: v => {
       const m = {
         "{ a:1, b:2 } vs { b:2, a:1 }": "<b><code>true</code></b> — plain object keys match regardless of insertion order.",
-        "{ a: undefined } vs { b: undefined }": "<b><code>false</code></b> — `Object.hasOwn(b, 'a')` catches missing key vs `undefined` value.",
-        "NaN vs NaN": "<b><code>true</code></b> — handled immediately by `Object.is(NaN, NaN)`.",
-        "new Date(1) vs new Date(2)": "<b><code>false</code></b> — compares `.getTime()` timestamps (`1` vs `2`).",
-        "new Set([{n:1}]) vs new Set([{n:1}])": "<b><code>true</code></b> — falls back to structural scan when `b.has(v)` misses on distinct object ref.",
-        "c1.self=c1 vs c2.self=c2": "<b><code>true</code></b> — `WeakMap` records `(c1 -> c2)` before recursing, breaking the infinite loop.",
-        "[] vs {}": "<b><code>false</code></b> — caught immediately by `Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)`."
+        "{ a: undefined } vs { b: undefined }": "<b><code>false</code></b> — <code>Object.hasOwn(b, 'a')</code> catches missing key vs <code>undefined</code> value.",
+        "NaN vs NaN": "<b><code>true</code></b> — handled immediately by <code>Object.is(NaN, NaN)</code>.",
+        "new Date(1) vs new Date(2)": "<b><code>false</code></b> — compares <code>.getTime()</code> timestamps (<code>1</code> vs <code>2</code>).",
+        "new Set([{n:1}]) vs new Set([{n:1}])": "<b><code>true</code></b> — falls back to structural scan when <code>b.has(v)</code> misses on distinct object ref.",
+        "c1.self=c1 vs c2.self=c2": "<b><code>true</code></b> — <code>WeakMap</code> records <code>(c1 -&gt; c2)</code> before recursing, breaking the infinite loop.",
+        "[] vs {}": "<b><code>false</code></b> — caught immediately by <code>Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)</code>."
       };
       return m[v.pair];
     }

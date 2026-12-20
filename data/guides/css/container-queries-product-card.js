@@ -38,11 +38,11 @@ registerGuide("container-queries-product-card", {
     ]
   ],
   flow: [
-    "1. Wrap the card in an element with container-type: inline-size",
-    "2. Write base card styles for the narrowest space (stacked layout)",
-    "3. Add @container rules that switch to a horizontal layout when there is room",
-    "4. Scale type and spacing with cqi units where helpful",
-    "5. Use the same card in grid, sidebar and carousel with no extra classes"
+    "Wrap the card in an element with container-type: inline-size",
+    "Write base card styles for the narrowest space (stacked layout)",
+    "Add @container rules that switch to a horizontal layout when there is room",
+    "Scale type and spacing with cqi units where helpful",
+    "Use the same card in grid, sidebar and carousel with no extra classes"
   ],
   who: ["parent not screen", "container-type", "@container", "cqi units", "one card everywhere"],
   read: "Media queries react to the screen; container queries react to the space a component actually has. Make the card's wrapper a container with `container-type: inline-size`, write narrow-first card styles, and use `@container (min-width: ...)` to change the layout when the container is wider.",

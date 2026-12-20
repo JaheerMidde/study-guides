@@ -38,11 +38,11 @@ registerGuide("specificity-calculation", {
     ]
   ],
   flow: [
-    "1. Count IDs (A)",
-    "2. Count classes, attributes and pseudo-classes (B)",
-    "3. Count elements and pseudo-elements (C)",
-    "4. Compare A, then B, then C",
-    "5. If all equal, the later rule wins"
+    "Count IDs (A)",
+    "Count classes, attributes and pseudo-classes (B)",
+    "Count elements and pseudo-elements (C)",
+    "Compare A, then B, then C",
+    "If all equal, the later rule wins"
   ],
   who: ["IDs", "classes", "elements", "left to right", "ties go later"],
   read: "Write specificity as (IDs, classes/attributes/pseudo-classes, elements/pseudo-elements) and compare the columns from left to right. One ID beats any number of classes. `*`, combinators and `:where()` add nothing; `:is()`, `:not()` and `:has()` count as their most specific argument. Equal scores go to the later rule.",

@@ -276,7 +276,7 @@ class AutocompleteClient {
     ],
     run: v => {
       const tiers = [
-        "<b>Tier 1 — Client LRU (`Map`):</b> <b>~0 ms</b> (0 network calls — Backspace instant!)",
+        "<b>Tier 1 — Client LRU (<code>Map</code>):</b> <b>~0 ms</b> (0 network calls — Backspace instant!)",
         "<b>Tier 2 — CDN Edge:</b> <b>~15–30 ms</b> (serves hot prefixes like <code>'a'</code>, <code>'ip'</code> for millions!)",
         "<b>Tier 3 — Redis:</b> <b>~35–55 ms</b> (warm long-tail shared across API pods)",
         "<b>Tier 4 — Top-K Trie / Search Index:</b> <b>~55–90 ms</b> (cold miss, still under 100 ms budget!)"

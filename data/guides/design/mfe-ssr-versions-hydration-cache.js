@@ -210,7 +210,7 @@ console.log(env.manifestScript);`,
     ],
     run: v => {
       if (v.deployed && !v.pinned) return "<b style='color:#f87171'>HYDRATION CRASH!</b> Cached <code>v41</code> HTML loaded live <code>v42</code> JS — React mismatch breaks page!";
-      const purge = v.softPurge ? "Soft purge (`SWR`) refreshes calmly with **0 origin spike**!" : "<b style='color:#fbbf24'>Hard purge warning:</b> sudden cache-miss spike hits origin!";
+      const purge = v.softPurge ? "Soft purge (<code>SWR</code>) refreshes calmly with <b>0 origin spike</b>!" : "<b style='color:#fbbf24'>Hard purge warning:</b> sudden cache-miss spike hits origin!";
       return `<b style='color:#4ade80'>SAFE HYDRATION!</b> Browser hydrates pinned <code>v41</code> JS matching <code>v41</code> HTML (0 extra RTT!). ${purge}`;
     }
   },

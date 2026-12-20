@@ -39,11 +39,11 @@ registerGuide("redux-flow", {
     ]
   ],
   flow: [
-    "1. The user clicks, and the component dispatches an action",
-    "2. The store passes the current state and the action to the reducer",
-    "3. The reducer returns a new state",
-    "4. The store saves it and tells subscribers",
-    "5. Components whose selected data changed render again"
+    "The user clicks, and the component dispatches an action",
+    "The store passes the current state and the action to the reducer",
+    "The reducer returns a new state",
+    "The store saves it and tells subscribers",
+    "Components whose selected data changed render again"
   ],
   who: ["click", "action", "reducer", "store", "selector"],
   read: "The screen never edits the state. It sends a message (action), one function (reducer) works out the next state, the store keeps it, and the screen reads it again.",
@@ -110,7 +110,7 @@ registerGuide("redux-flow", {
   },
   practice: {
     title: "Say the loop out loud",
-    after: 5,
+    after: 3,
     points: [
       ["Out", "Click, action, dispatch."],
       ["Work", "Reducer returns the next state."],

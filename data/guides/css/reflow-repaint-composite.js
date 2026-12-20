@@ -38,11 +38,11 @@ registerGuide("reflow-repaint-composite", {
     ]
   ],
   flow: [
-    "1. JavaScript or CSS changes something",
-    "2. Style: which rules apply now?",
-    "3. Layout: sizes and positions (skipped if geometry did not change)",
-    "4. Paint: pixels for changed areas (skipped if appearance did not change)",
-    "5. Composite: layers combined into the frame"
+    "JavaScript or CSS changes something",
+    "Style: which rules apply now?",
+    "Layout: sizes and positions (skipped if geometry did not change)",
+    "Paint: pixels for changed areas (skipped if appearance did not change)",
+    "Composite: layers combined into the frame"
   ],
   who: ["style", "layout", "paint", "composite", "batch reads and writes"],
   read: "Changing size or position triggers layout, then paint, then composite. Changing colours or shadows skips layout but repaints. Changing transform or opacity usually only recomposites, which is why they are best for animation. Layout thrashing happens when code alternates writing styles and reading layout; read everything first, then write.",
@@ -138,7 +138,7 @@ registerGuide("reflow-repaint-composite", {
   },
   practice: {
     title: "Find the forced reflow",
-    after: 5,
+    after: 3,
     points: [
       ["Record", "Performance panel while the jank happens."],
       ["Look", "Purple Layout blocks with 'Forced reflow' warnings."],

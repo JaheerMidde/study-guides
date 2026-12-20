@@ -98,6 +98,7 @@ th,td{text-align:left;vertical-align:top;padding:9px 12px;border-top:1px solid v
 .bar-row .tcp{--c:#6fd3e8}.bar-row .tls{--c:#b79cff}.bar-row .request{--c:#5fd39a}.bar-row .server{--c:#f2a65e}
 @media(max-width:760px){.bar-row div{font-size:10px;letter-spacing:-.02em}}
 .bar-row .waiting{--c:#f2a65e}.bar-row .download{--c:#5fd39a}
+.bar-row :is(.dns,.lookup,.users){--c:#6fd3e8}.bar-row :is(.ttfb,.discovery,.cart){--c:#f2a65e}.bar-row :is(.render,.pass,.promos){--c:#b79cff}.bar-row .sort{--c:#f2c14e}.bar-row .all3{--c:#5fd39a}
 .fall{display:grid;grid-template-columns:84px minmax(0,1fr) 58px;gap:10px;align-items:center;margin-top:8px;font-size:12.5px}
 .fall code{background:none;border:0;padding:0;font-size:12px}.fall>span{color:var(--muted);text-align:right}
 .lane{background:var(--bg);border-radius:4px}.lane .bar-row div{position:relative;height:18px;padding:0}
@@ -110,7 +111,7 @@ pre.result{white-space:pre-wrap;overflow-wrap:anywhere}
 .control input[type=text]{flex:1;min-width:0}.out ol,.out ul{padding-left:22px}
 :not(pre)>code{overflow-wrap:anywhere}
 @media(max-width:760px){.control input[type=text]{flex-basis:100%}}
-#demo1 [data-preset]{margin:6px 2px 0 0;padding:5px 12px;font-size:14px}
+[data-preset]{margin:6px 2px 0 0;padding:5px 12px;font-size:14px}
 .myth{background:var(--card);border:1px solid var(--line);border-left:3px solid #ff8b8b;border-radius:10px;padding:10px 16px;margin:10px 0}
 .myth p{margin:4px 0}.myth p:first-child b{color:#ff8b8b}.myth p:last-child b{color:var(--good)}
 .quiz summary{font-weight:600}.q-num{color:#f2c14e;margin-right:4px}.quiz h4{margin:10px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--good)}.quiz p{margin:4px 0}
@@ -155,3 +156,4 @@ kbd{font:11.5px ui-monospace,monospace;border:1px solid var(--line);border-radiu
 .concepts .tag{font-size:11px;padding:0 7px;margin-right:4px}.concepts .full{color:var(--good)}
 .topics .tile{display:flex;flex-direction:column}.topics .tile small{font-size:14px;line-height:1.6}.topics .count{margin-top:auto;padding-top:10px}
 .topics .levels .Easy{background:none;border-color:#2f7d5b}.topics .levels .Medium{background:none;border-color:#8a6d22}.topics .levels .Hard{background:none;border-color:#8f3f48}
+select{max-width:100%}.control select{min-width:0}

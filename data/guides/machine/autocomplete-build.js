@@ -38,11 +38,11 @@ registerGuide("autocomplete-build", {
     ]
   ],
   flow: [
-    "1. Input → debounce the query",
-    "2. Cancel the previous request, start a new one (check cache first)",
-    "3. Show loading, results, empty or error",
-    "4. Arrow keys move the highlight, Enter selects, Escape closes",
-    "5. Combobox ARIA: aria-expanded, aria-controls, aria-activedescendant"
+    "Input → debounce the query",
+    "Cancel the previous request, start a new one (check cache first)",
+    "Show loading, results, empty or error",
+    "Arrow keys move the highlight, Enter selects, Escape closes",
+    "Combobox ARIA: aria-expanded, aria-controls, aria-activedescendant"
   ],
   who: ["states first", "debounce", "abort and races", "keyboard", "combobox ARIA"],
   read: "Debounce the input, cancel the previous request with AbortController (and ignore any stale reply), cache results, show loading, empty and error states, let arrow keys move a highlight with Enter to select and Escape to close, and use the combobox pattern with aria-activedescendant so focus stays in the input.",

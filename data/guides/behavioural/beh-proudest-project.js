@@ -36,11 +36,11 @@ registerGuide("beh-proudest-project", {
     ]
   ],
   flow: [
-    "**1. Hook (1 line):** *'I'm proudest of [project] because it [headline metric + user win].'*",
-    "**2. Stakes (`20s`):** concrete problem, baseline metric, **why it mattered**, and **your exact role**",
-    "**3. Hard calls & Actions (`60s`):** **2 key decisions** (*chose A over B because…*), cross-team alignment, **1 nasty obstacle solved**",
-    "**4. Impact & Durability (`25s`):** **before → after numbers** + **lasting org adoption**",
-    "**5. Hindsight (`15s`):** **1 genuine thing I'd do differently** next time!"
+    "**Hook (1 line):** *'I'm proudest of [project] because it [headline metric + user win].'*",
+    "**Stakes (`20s`):** concrete problem, baseline metric, **why it mattered**, and **your exact role**",
+    "**Hard calls & Actions (`60s`):** **2 key decisions** (*chose A over B because…*), cross-team alignment, **1 nasty obstacle solved**",
+    "**Impact & Durability (`25s`):** **before → after numbers** + **lasting org adoption**",
+    "**Hindsight (`15s`):** **1 genuine thing I'd do differently** next time!"
   ],
   who: ["Stakes > tool list", "2 hard trade-offs", "Before → After", "Real obstacle", "1 hindsight tweak"],
   read: "**Lead with why it mattered, spotlight 2 real trade-offs you drove, prove it with honest before/after numbers, and invite deep follow-ups!**",

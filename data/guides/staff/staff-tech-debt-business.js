@@ -36,11 +36,11 @@ registerGuide("staff-tech-debt-business", {
     ]
   ],
   flow: [
-    "**1. Quantify impact in business terms:** slower delivery (**+days/feature**), **outages/MTTR**, **revenue/LCP**, **security risk**, **dev churn**",
-    "**2. Score `Interest × Hotspot × Effort`:** fix **hot, high-interest, small/medium** items; **explicitly IGNORE cold working legacy!**",
-    "**3. Match the funding model:** tiny → **Boy Scout** | roadmap blocker → **bundle w/ feature** | steady → **15–20% budget** | huge → **business-cased project**",
-    "**4. Ship in small safe slices:** feature flags, tests, zero 3-month feature freeze!",
-    "**5. Report the ROI back to PM:** *'Saved 8 eng-hrs/wk & dropped checkout errors 60%'* → **earns trust for next time!**"
+    "**Quantify impact in business terms:** slower delivery (**+days/feature**), **outages/MTTR**, **revenue/LCP**, **security risk**, **dev churn**",
+    "**Score `Interest × Hotspot × Effort`:** fix **hot, high-interest, small/medium** items; **explicitly IGNORE cold working legacy!**",
+    "**Match the funding model:** tiny → **Boy Scout** | roadmap blocker → **bundle w/ feature** | steady → **15–20% budget** | huge → **business-cased project**",
+    "**Ship in small safe slices:** feature flags, tests, zero 3-month feature freeze!",
+    "**Report the ROI back to PM:** *'Saved 8 eng-hrs/wk & dropped checkout errors 60%'* → **earns trust for next time!**"
   ],
   who: ["Hot > Cold code", "Business language", "No feature freeze!", "4 funding models", "Show ROI after"],
   read: "**Never pitch 'clean code' — pitch speed, reliability, and revenue!** Fix **hot high-interest debt**, **leave cold code alone**, and **report the before/after win**!",

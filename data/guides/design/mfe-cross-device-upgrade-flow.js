@@ -216,9 +216,9 @@ console.log(checkQuoteOnResume(
       { id: "conflict", label: "Edited elsewhere concurrently? (0=no, 1=yes)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (v.conflict) return "<b style='color:#f87171'>409 CONFLICT:</b> Refetches server state machine + shows `'Updated on another device — synced!'` (0 lost edits!).";
-      const quote = v.drift ? "⚠️ <b>Quote drifted</b> → shows before/after diff &amp; asks customer to **Re-confirm**!" : "✅ Quote &amp; inventory hold valid!";
-      const tablet = v.device === 2 ? "<br>🔒 <b>Shared tablet rules:</b> `Cache-Control: no-store`, zero disk storage, OTP step-up, **2-min idle wipe!**" : "";
+      if (v.conflict) return "<b style='color:#f87171'>409 CONFLICT:</b> Refetches server state machine + shows <code>'Updated on another device — synced!'</code> (0 lost edits!).";
+      const quote = v.drift ? "⚠️ <b>Quote drifted</b> → shows before/after diff &amp; asks customer to <b>Re-confirm</b>!" : "✅ Quote &amp; inventory hold valid!";
+      const tablet = v.device === 2 ? "<br>🔒 <b>Shared tablet rules:</b> <code>Cache-Control: no-store</code>, zero disk storage, OTP step-up, <b>2-min idle wipe!</b>" : "";
       return `<b style='color:#4ade80'>SERVER STATE SYNCED:</b> ${quote}${tablet}`;
     }
   },

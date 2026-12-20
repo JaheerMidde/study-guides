@@ -68,7 +68,7 @@ registerGuide("memo-usememo-usecallback", {
     ],
     [
       "Spot useless `useMemo` (cheap math!)",
-      "Never wrap `const full = `${first} ${last}`` or `const isEmpty = list.length === 0` in `useMemo` — the hook bookkeeping costs more than the string concat!",
+      "Never wrap `` const full = `${first} ${last}` `` or `const isEmpty = list.length === 0` in `useMemo` — the hook bookkeeping costs more than the string concat!",
       "Reserve `useMemo` for genuinely expensive work (sorting/filtering thousands of items, chart math) OR preserving object identity (`Context.Provider value`)."
     ],
     [

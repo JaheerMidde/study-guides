@@ -37,11 +37,11 @@ registerGuide("design-video-player-hls", {
     ]
   ],
   flow: [
-    "**1. Fetch Master Manifest** (`.m3u8` / `.mpd`) -> inspect qualities, audio, WebVTT subtitles",
-    "**2. Fast start (TTFF):** pick **conservative low rendition** for chunk #0 -> feed via **MSE** (`hls.js` / native Safari!)",
-    "**3. ABR loop:** measure **throughput (EWMA) + buffer health** -> step quality up/down cleanly at chunk boundaries",
-    "**4. Seek / Scrub:** preview from **sprite sheet**, abort pending chunks, fetch target chunk starting at keyframe!",
-    "**5. Telemetry & Controls:** accessible shortcuts (`Space`, `K`, `J`/`L`, `F`, `M`, `C`) + beacon **TTFF, rebuffer ratio, errors**!"
+    "**Fetch Master Manifest** (`.m3u8` / `.mpd`) -> inspect qualities, audio, WebVTT subtitles",
+    "**Fast start (TTFF):** pick **conservative low rendition** for chunk #0 -> feed via **MSE** (`hls.js` / native Safari!)",
+    "**ABR loop:** measure **throughput (EWMA) + buffer health** -> step quality up/down cleanly at chunk boundaries",
+    "**Seek / Scrub:** preview from **sprite sheet**, abort pending chunks, fetch target chunk starting at keyframe!",
+    "**Telemetry & Controls:** accessible shortcuts (`Space`, `K`, `J`/`L`, `F`, `M`, `C`) + beacon **TTFF, rebuffer ratio, errors**!"
   ],
   who: ["HLS/DASH + MSE", "CMAF aligned", "low-start ABR", "sprite scrub", "TTFF & rebuffer"],
   read: "Stream **2–6 s CMAF segments** via **HLS/DASH + MSE** (`hls.js` / native Safari), **start low for fast TTFF**, buffer `20–40 s` ahead (prune behind!), use **sprite sheets** for scrubbing, and track **TTFF + rebuffer ratio**!",

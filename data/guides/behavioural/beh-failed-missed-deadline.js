@@ -36,12 +36,12 @@ registerGuide("beh-failed-missed-deadline", {
     ]
   ],
   flow: [
-    "**1. Own it straight away (1 line):** *'I missed a launch date / shipped a bad bug when I [exact real mistake].'*",
-    "**2. Quick context (`20s`):** stakes + **the false assumption *I* made** (ZERO blaming others!)",
-    "**3. Recovery (`40s`):** flagged early / mitigated fast / offered honest **scope-vs-date options** / stayed accountable",
-    "**4. Permanent change (`40s` — THE GOLD!):** concrete **habit or automated guardrail** I built + **later proof it worked!**"
+    "**Own it straight away (1 line):** *'I missed a launch date / shipped a bad bug when I [exact real mistake].'*",
+    "**Quick context (`20s`):** stakes + **the false assumption *I* made** (ZERO blaming others!)",
+    "**Recovery (`40s`):** flagged early / mitigated fast / offered honest **scope-vs-date options** / stayed accountable",
+    "**Permanent change (`40s` — THE GOLD!):** concrete **habit or automated guardrail** I built + **later proof it worked!**"
   ],
-  who: ["Real miss (no fake!)", "100% own it", "Zero blame", "Fast recovery", "Lasting fix + proof"],
+  who: ["A real miss", "Your part, no blame", "Fast recovery", "Lasting fix + proof"],
   read: "**Pick a real mistake, own your part with zero excuses, show calm recovery, and prove the exact habit or guardrail that prevents repeats today!**",
   explain: [
     "Every experienced engineer has missed a date, mis-scoped an API, or shipped a painful bug. So when interviewers ask about failure, **they aren't hunting for perfection — they're testing honesty, accountability, and learning velocity!** Two traps fail immediately: **(1) fake humble-brags** (*'I care too much'*) and **(2) blame-shifting** (*'My PM kept changing scope and Backend was late'*).",

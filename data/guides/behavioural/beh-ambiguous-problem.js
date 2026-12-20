@@ -38,11 +38,11 @@ registerGuide("beh-ambiguous-problem", {
     ]
   ],
   flow: [
-    "1. Write the vague request as a specific problem",
-    "2. Talk to users and look at data",
-    "3. List assumptions and test the riskiest one cheaply",
-    "4. Share a one-page plan with goals and non-goals",
-    "5. Ship a small version, measure, adjust"
+    "Write the vague request as a specific problem",
+    "Talk to users and look at data",
+    "List assumptions and test the riskiest one cheaply",
+    "Share a one-page plan with goals and non-goals",
+    "Ship a small version, measure, adjust"
   ],
   who: ["make it specific", "ask users", "test the risk", "one page", "ship small"],
   read: "Show how the fog cleared step by step: from a vague sentence, to a specific problem, to a tested guess, to a one-page plan, to a small release that you measured.",

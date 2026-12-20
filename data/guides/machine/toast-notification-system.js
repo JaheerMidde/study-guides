@@ -38,11 +38,11 @@ registerGuide("toast-notification-system", {
     ]
   ],
   flow: [
-    "1. Provider holds toasts; toast() adds with id, type, message, duration",
-    "2. Show up to N; the rest wait in a queue",
-    "3. Each toast has a timer with remaining time; pause on hover/focus",
-    "4. Announce via persistent polite (and assertive for errors) live regions",
-    "5. Dismiss on timeout, close button or action; clean up timers"
+    "Provider holds toasts; toast() adds with id, type, message, duration",
+    "Show up to N; the rest wait in a queue",
+    "Each toast has a timer with remaining time; pause on hover/focus",
+    "Announce via persistent polite (and assertive for errors) live regions",
+    "Dismiss on timeout, close button or action; clean up timers"
   ],
   who: ["global toast()", "queue + limit", "pausable timers", "live regions", "actions and cleanup"],
   read: "Expose a toast() function backed by a provider. Keep a list of toasts, show only a few and queue the rest, give each a timer that pauses on hover and focus and resumes with the remaining time, announce messages through persistent polite or assertive live regions without moving focus, make action buttons keyboard reachable, and clean up timers on dismiss.",

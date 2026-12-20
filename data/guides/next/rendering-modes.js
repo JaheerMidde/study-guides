@@ -38,11 +38,11 @@ registerGuide("rendering-modes", {
     ]
   ],
   flow: [
-    "1. Ask: does the content depend on who the user is?",
-    "2. Ask: how fresh must it be: live, minutes, or until the next deploy?",
-    "3. Public and rarely changing: SSG",
-    "4. Public, changes sometimes: ISR (time or on-demand revalidation)",
-    "5. Personal or must be live on every request: SSR; highly interactive private app areas: CSR is acceptable"
+    "Ask: does the content depend on who the user is?",
+    "Ask: how fresh must it be: live, minutes, or until the next deploy?",
+    "Public and rarely changing: SSG",
+    "Public, changes sometimes: ISR (time or on-demand revalidation)",
+    "Personal or must be live on every request: SSR; highly interactive private app areas: CSR is acceptable"
   ],
   who: ["where HTML is made", "when it is made", "freshness", "personalisation", "SEO and speed"],
   read: "CSR builds the page in the browser, SSR builds fresh HTML per request on the server, SSG builds HTML once at build time, and ISR is SSG that refreshes in the background. Choose by freshness and personalisation: static when you can, ISR when it changes sometimes, SSR when it must be live or personal.",

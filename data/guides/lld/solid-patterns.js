@@ -38,11 +38,11 @@ registerGuide("solid-patterns", {
     ]
   ],
   flow: [
-    "1. Notice the pain: one change touches many places",
-    "2. Name the part that keeps changing",
-    "3. Separate it from the part that stays the same",
-    "4. Choose the smallest pattern that fits",
-    "5. Stop when the next change becomes easy"
+    "Notice the pain: one change touches many places",
+    "Name the part that keeps changing",
+    "Separate it from the part that stays the same",
+    "Choose the smallest pattern that fits",
+    "Stop when the next change becomes easy"
   ],
   who: ["what changes", "what stays", "separate them", "small pattern", "stop early"],
   read: "All of these ideas do the same thing: they put the part that changes often behind a small, stable shape, so a change stays in one place.",
@@ -99,7 +99,7 @@ registerGuide("solid-patterns", {
   },
   practice: {
     title: "Match the problem to the pattern",
-    after: 5,
+    after: 3,
     points: [
       ["'The API sends snake_case names'", "Adapter."],
       ["'Sort by price, rating or date'", "Strategy."],

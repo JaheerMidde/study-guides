@@ -38,11 +38,11 @@ registerGuide("beh-mentoring-junior", {
     ]
   ],
   flow: [
-    "1. Notice a pattern, without judging",
-    "2. Ask privately and listen for the real cause",
-    "3. Agree on one or two small goals together",
-    "4. Support closely, then step back",
-    "5. Check the result and share the credit"
+    "Notice a pattern, without judging",
+    "Ask privately and listen for the real cause",
+    "Agree on one or two small goals together",
+    "Support closely, then step back",
+    "Check the result and share the credit"
   ],
   who: ["ask first", "find the cause", "small goals", "step back", "their win"],
   read: "Tell the story in this order: what you noticed, what you learned by asking, the small plan you made together, how you stepped back, and what your teammate can now do without you.",

@@ -214,7 +214,7 @@ registerGuide("critical-rendering-path", {
       { id: "anim", label: "Animation prop (0=top/height, 1=transform/opacity)", min: 0, max: 1, value: 1 }
     ],
     run: v => {
-      const s = v.scriptMode === 0 ? "Blocks HTML parsing until download + exec!" : v.scriptMode === 1 ? "Downloads parallel, executes ASAP (order NOT guaranteed!)." : "Downloads parallel, runs **in order** after HTML parse!";
+      const s = v.scriptMode === 0 ? "Blocks HTML parsing until download + exec!" : v.scriptMode === 1 ? "Downloads parallel, executes ASAP (order NOT guaranteed!)." : "Downloads parallel, runs <b>in order</b> after HTML parse!";
       const a = v.anim ? "<b style='color:#4ade80'>Composite ONLY</b> (skips Layout & Paint!)" : "<b style='color:#f87171'>Triggers Layout -> Paint -> Composite</b> (expensive!).";
       return `Script: ${s}<br>Animation: ${a}`;
     }

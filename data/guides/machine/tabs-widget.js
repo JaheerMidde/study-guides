@@ -39,11 +39,11 @@ registerGuide("tabs-widget", {
     ]
   ],
   flow: [
-    "1. Markup: tablist > tab buttons; tabpanels with ids",
-    "2. State: selected index",
-    "3. aria-selected, aria-controls, aria-labelledby, hidden",
-    "4. Roving tabindex and arrow/Home/End keys",
-    "5. Choose automatic or manual activation"
+    "Markup: tablist > tab buttons; tabpanels with ids",
+    "State: selected index",
+    "aria-selected, aria-controls, aria-labelledby, hidden",
+    "Roving tabindex and arrow/Home/End keys",
+    "Choose automatic or manual activation"
   ],
   who: ["tablist/tab/tabpanel", "aria-selected", "one Tab stop", "arrow keys", "hidden panels"],
   read: "Render a role=\"tablist\" of buttons with role=\"tab\", aria-selected and aria-controls, and role=\"tabpanel\" panels labelled by their tabs, hiding inactive ones. Give only the selected tab tabindex 0, move focus with arrow keys, Home and End, and select automatically on focus unless switching is slow.",

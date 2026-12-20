@@ -218,7 +218,7 @@ Promise.resolve('hello').then(999).then(v => console.log('non-fn then:', v));`,
       const m = {
         "resolve('A'); reject('B');": "<b>Fulfilled with <code>'A'</code>.</b> Settle-once locks immediately; <code>reject('B')</code> is silently ignored.",
         "resolve(Promise.reject('E'))": "<b>Rejected with <code>'E'</code>!</b> <i>Resolved</i> means locked to the inner promise — it adopts the rejection.",
-        "return 4 inside .then()": "<b>0 extra microtask ticks.</b> Next `.then` queues on the very next turn.",
+        "return 4 inside .then()": "<b>0 extra microtask ticks.</b> Next <code>.then</code> queues on the very next turn.",
         "return Promise.resolve(4) inside .then()": "<b>+2 extra microtask ticks!</b> Spec schedules <code>PromiseResolveThenableJob</code> to unwrap the thenable.",
         "Promise.resolve('A').finally(() => 'B')": "<b>Fulfilled with <code>'A'</code>.</b> Return value of <code>finally</code> is ignored (pass-through).",
         "Promise.resolve('A').finally(() => { throw 'X' })": "<b>Rejected with <code>'X'</code>!</b> Throwing or returning a rejected promise inside <code>finally</code> overrides the original result.",

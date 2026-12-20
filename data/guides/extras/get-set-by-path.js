@@ -38,11 +38,11 @@ registerGuide("get-set-by-path", {
     ]
   ],
   flow: [
-    "1. Normalise the path into an array of keys",
-    "2. get: walk keys; stop at null/undefined; return default if result is undefined",
-    "3. set: walk keys, creating {} or [] when missing; assign at the end",
-    "4. Immutable set: copy each level on the path",
-    "5. Block __proto__, prototype and constructor keys"
+    "Normalise the path into an array of keys",
+    "get: walk keys; stop at null/undefined; return default if result is undefined",
+    "set: walk keys, creating {} or [] when missing; assign at the end",
+    "Immutable set: copy each level on the path",
+    "Block __proto__, prototype and constructor keys"
   ],
   who: ["tokenise", "safe walk", "default", "create containers", "block __proto__"],
   read: "Turn the path into an array of keys, walk through the object stopping safely at null or undefined, and return the default if the result is undefined. For set, create an array when the next key is numeric and an object otherwise, assign the final key, and refuse dangerous keys like __proto__. For React state, use an immutable version that copies only the objects along the path.",

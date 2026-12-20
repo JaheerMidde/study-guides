@@ -38,11 +38,11 @@ registerGuide("app-router-rendering", {
     ]
   ],
   flow: [
-    "1. By default, Next.js tries to render each route statically",
-    "2. Dynamic APIs (cookies, headers, searchParams, connection) or uncached data make it dynamic",
-    "3. Route segment config can force static or dynamic",
-    "4. Suspense boundaries and loading.js stream slow parts after the fast parts",
-    "5. With Cache Components, a static shell is served instantly and dynamic parts stream into it"
+    "By default, Next.js tries to render each route statically",
+    "Dynamic APIs (cookies, headers, searchParams, connection) or uncached data make it dynamic",
+    "Route segment config can force static or dynamic",
+    "Suspense boundaries and loading.js stream slow parts after the fast parts",
+    "With Cache Components, a static shell is served instantly and dynamic parts stream into it"
   ],
   who: ["static by default", "dynamic APIs", "uncached data", "streaming", "static shell + holes"],
   read: "Routes are static unless they read the request (cookies, headers, searchParams, connection) or use uncached data, which makes them dynamic. Streaming with loading.js and Suspense sends fast parts first. Newer Next.js combines both: a prerendered static shell with dynamic parts streamed in.",

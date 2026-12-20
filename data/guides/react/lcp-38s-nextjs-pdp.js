@@ -38,11 +38,11 @@ registerGuide("lcp-38s-nextjs-pdp", {
     ]
   ],
   flow: [
-    "1. Measure exact **4 LCP sub-parts** (CrUX / DevTools Performance -> LCP Breakdown / `web-vitals/attribution`)",
-    "2. **Cut TTFB (`950 → 200 ms`):** `Promise.all` parallel fetches, cache/ISR static product data, stream slow sections via `<Suspense>`",
-    "3. **Cut Load Delay (`1100 → 50 ms`):** SSR hero in initial HTML, **no `loading='lazy'`**, `priority` / `fetchpriority='high'`!",
-    "4. **Cut Load Duration (`650 → 250 ms`):** AVIF/WebP, accurate `sizes`, edge CDN, `preconnect` image origin",
-    "5. **Cut Render Delay (`1100 → 100 ms`):** remove hero `opacity: 0`, trim `'use client'` bundle, keep hero Server Component!"
+    "Measure exact **4 LCP sub-parts** (CrUX / DevTools Performance -> LCP Breakdown / `web-vitals/attribution`)",
+    "**Cut TTFB (`950 → 200 ms`):** `Promise.all` parallel fetches, cache/ISR static product data, stream slow sections via `<Suspense>`",
+    "**Cut Load Delay (`1100 → 50 ms`):** SSR hero in initial HTML, **no `loading='lazy'`**, `priority` / `fetchpriority='high'`!",
+    "**Cut Load Duration (`650 → 250 ms`):** AVIF/WebP, accurate `sizes`, edge CDN, `preconnect` image origin",
+    "**Cut Render Delay (`1100 → 100 ms`):** remove hero `opacity: 0`, trim `'use client'` bundle, keep hero Server Component!"
   ],
   who: ["4 LCP sub-parts", "parallel + stream", "`priority` + no lazy", "accurate `sizes`", "no `opacity: 0`"],
   read: "Never guess 'compress the image' — **split `3.8 s` into its 4 sub-parts**, fix **TTFB (parallel/cache/stream)**, **Load Delay (SSR + `priority`)**, **Duration (AVIF + `sizes`)**, and **Render Delay (no `opacity: 0`, thin client JS)**!",

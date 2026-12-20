@@ -36,11 +36,11 @@ registerGuide("structured-output-tool-calls-gen-ui", {
     ]
   ],
   flow: [
-    "**1. User asks:** *'Show weather in Tokyo & book a flight'*",
-    "**2. Model emits structured tool request** (JSON): `{ tool: 'get_weather', args: { city: 'Tokyo' } }`",
-    "**3. Server validates + authorizes + executes** (real DB/API — **never trusts model-invented prices/IDs!**) → checks **HITL** for writes!",
-    "**4. Validate UI payload with `Zod`** → look up **allowlisted `REGISTRY[block.type]`** (**ErrorBoundary** per card!)",
-    "**5. Unknown / invalid payload?** Fallback calmly to plain text/error card — **never crash chat, never `eval()`!**"
+    "**User asks:** *'Show weather in Tokyo & book a flight'*",
+    "**Model emits structured tool request** (JSON): `{ tool: 'get_weather', args: { city: 'Tokyo' } }`",
+    "**Server validates + authorizes + executes** (real DB/API — **never trusts model-invented prices/IDs!**) → checks **HITL** for writes!",
+    "**Validate UI payload with `Zod`** → look up **allowlisted `REGISTRY[block.type]`** (**ErrorBoundary** per card!)",
+    "**Unknown / invalid payload?** Fallback calmly to plain text/error card — **never crash chat, never `eval()`!**"
   ],
   who: ["JSON → Registry", "NO `eval()` / JSX!", "`Zod` validate props", "Server runs tools", "HITL for writes"],
   read: "**Models choose *from* your allowlisted components using validated JSON — they NEVER write executable UI code**, and **every real action checks permissions + confirmation on the server**!",

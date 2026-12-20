@@ -37,11 +37,11 @@ registerGuide("cls-regression-nextjs-catalog", {
     ]
   ],
   flow: [
-    "1. **Triage (min 0–5):** check **deploy timestamp, feature flags, CMS banners & GTM tags** (did CLS jump at one exact hour?)",
-    "2. **Pinpoint (min 5–10):** check RUM **`largestShiftTarget`** + DevTools **Performance -> Layout Shifts** (`sources`!)",
-    "3. **Classify root cause:** top-injected banner? unsized `next/image`? skeleton mismatch? font swap? client hydration bar?",
-    "4. **Fix geometry:** SSR + reserve exact space (`min-height` / `aspect-ratio`), overlay fixed bars, `next/font`",
-    "5. **Lock it down:** verify `CLS ≤ 0.05` lab + RUM + **Lighthouse CI CLS budget (`≤ 0.08`)**"
+    "**Triage (min 0–5):** check **deploy timestamp, feature flags, CMS banners & GTM tags** (did CLS jump at one exact hour?)",
+    "**Pinpoint (min 5–10):** check RUM **`largestShiftTarget`** + DevTools **Performance -> Layout Shifts** (`sources`!)",
+    "**Classify root cause:** top-injected banner? unsized `next/image`? skeleton mismatch? font swap? client hydration bar?",
+    "**Fix geometry:** SSR + reserve exact space (`min-height` / `aspect-ratio`), overlay fixed bars, `next/font`",
+    "**Lock it down:** verify `CLS ≤ 0.05` lab + RUM + **Lighthouse CI CLS budget (`≤ 0.08`)**"
   ],
   who: ["check flags/CMS!", "`largestShiftTarget`", "reserve space", "`next/font`", "LHCI budget"],
   read: "For a sudden **`0.04 → 0.31`** jump, **correlate with deploys/CMS/A-B flags first**, pinpoint **`largestShiftTarget`**, **reserve exact geometry (or `position: fixed` overlay)**, and lock it in with **Lighthouse CI**!",

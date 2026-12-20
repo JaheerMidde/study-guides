@@ -14,7 +14,7 @@ registerGuide("streaming", {
   ],
   words: [
     ["`ReadableStream` + `getReader()`", "Web Streams API letting you read HTTP response **bytes as they arrive** chunk by chunk!"],
-    ["`TextDecoder` **`{ stream: true }`**", "Decodes UTF-8 bytes safely — holds **half an emoji / CJK byte sequence** until the next chunk arrives (prevents `` garbling!)."],
+    ["`TextDecoder` **`{ stream: true }`**", "Decodes UTF-8 bytes safely — holds **half an emoji / CJK byte sequence** until the next chunk arrives (prevents `�` garbling!)."],
     ["Chunk boundary ≠ message boundary", "A single TCP chunk can hold **half of an SSE line** or **3 JSON lines stuck together** — **always buffer until `\\n\\n` / `\\n`!**"],
     ["SSE framing (`data: ...`)", "Simple text-stream format (`data: {\"text\":\"Hi\"}\\n\\n` ending with `[DONE]`) parsed line-by-line from the buffer."],
     ["`fetch()` vs `EventSource`", "`EventSource` is **`GET`-only** & has **no custom `Authorization` headers**. **`fetch()`** handles `POST` prompt bodies, auth headers & `AbortController`!"],
@@ -37,7 +37,7 @@ registerGuide("streaming", {
   ],
   flow: [
     "**POST `/api/chat`** with `{ signal: controller.signal }` (checks **`res.ok`** for `429`/`500` first!)",
-    "**Read bytes:** `reader.read()` loop → **`decoder.decode(value, { stream: true })`** (no `` broken emojis!)",
+    "**Read bytes:** `reader.read()` loop → **`decoder.decode(value, { stream: true })`** (no `�` broken emojis!)",
     "**Parse lines safely:** append to **`buffer`**, split on **`\\n\\n`** / **`\\n`**, keep trailing **incomplete fragment** for next chunk!",
     "**Batch UI updates:** flush accumulated delta on **`requestAnimationFrame`** (or ~30–50ms) → smooth 60 fps!",
     "**Finish cleanly:** handle **`done`**, **`stopped` (`AbortError`!)**, **`error`** — **keep partial text!** + **cancel upstream!**"
@@ -46,7 +46,7 @@ registerGuide("streaming", {
   read: "Use **`fetch()` + `ReadableStream`**, decode with **`{ stream: true }`**, **buffer incomplete lines**, **batch renders**, **forward aborts upstream**, and **always preserve partial text**!",
   explain: [
     "Streaming doesn't make the *total* reply finish faster — it cuts **perceived wait (TTFT)** from 12 seconds down to **`~400 ms`**, and lets users click **Stop** early when the answer heads in the wrong direction. Use **`fetch()` + `res.body.getReader()`** (NOT native `EventSource`, which is `GET`-only and blocks custom `Authorization` headers!). First check **`if (!res.ok)`** so a `429`/`500` JSON error is handled cleanly before reading a stream.",
-    "**Two classic streaming bugs break naive demos:** **(1) Split multi-byte UTF-8** — an emoji (`🚀` = 4 bytes) or CJK char can split across two TCP chunks; calling `decoder.decode(chunk)` without **`{ stream: true }`** corrupts it into ``! **(2) Split SSE/NDJSON frames** — a chunk can arrive as `'data: {\"t\":\"hel'` with the closing brace in the *next* chunk! Always keep a **`buffer` string**, split on `\\n`, keep the **incomplete last piece** (`lines.pop()`) in `buffer`, and only `JSON.parse()` complete lines!",
+    "**Two classic streaming bugs break naive demos:** **(1) Split multi-byte UTF-8** — an emoji (`🚀` = 4 bytes) or CJK char can split across two TCP chunks; calling `decoder.decode(chunk)` without **`{ stream: true }`** corrupts it into `�`! **(2) Split SSE/NDJSON frames** — a chunk can arrive as `'data: {\"t\":\"hel'` with the closing brace in the *next* chunk! Always keep a **`buffer` string**, split on `\\n`, keep the **incomplete last piece** (`lines.pop()`) in `buffer`, and only `JSON.parse()` complete lines!",
     "**Finish like a pro:** fast models emit 100+ tokens/sec — calling React `setState` + re-parsing full markdown on every token tanks **INP/frame rate**! Accumulate text in a ref and flush to UI once per **`requestAnimationFrame` (~16–50ms)**. When the user hits **Stop**, call `controller.abort()`, **ignore `AbortError`**, **keep partial text**, and ensure your **server listens to `req.signal` / `close` to cancel the upstream LLM API** so billing stops immediately!"
   ],
   steps: [
@@ -58,7 +58,7 @@ registerGuide("streaming", {
     [
       "Decode bytes with **`new TextDecoder()` + `{ stream: true }`**",
       "Inside the `while (true)` `reader.read()` loop, call **`decoder.decode(value, { stream: true })`** — and flush remaining bytes with `decoder.decode()` at `done`!",
-      "Guarantees multi-byte emojis (`🚀`) and non-Latin characters never corrupt into ``!"
+      "Guarantees multi-byte emojis (`🚀`) and non-Latin characters never corrupt into `�`!"
     ],
     [
       "Buffer **incomplete SSE / NDJSON lines** across chunks",
@@ -154,7 +154,7 @@ registerGuide("streaming", {
       title: "Streaming pipeline & failure modes",
       head: ["Bug", "Cause", "Exact fix"],
       rows: [
-        ["`` garbled emojis", "Multi-byte UTF-8 split across chunks", "**`decoder.decode(v, { stream: true })`**"],
+        ["`�` garbled emojis", "Multi-byte UTF-8 split across chunks", "**`decoder.decode(v, { stream: true })`**"],
         ["Random `JSON.parse` crash", "SSE line split mid-packet", "**`buffer += chunk; buffer = lines.pop()`**"],
         ["Reply dumps all at once", "Nginx/CDN buffering stream", "`Cache-Control: no-transform` + **`X-Accel-Buffering: no`**"],
         ["Stop button freezes / bills", "Unbatched renders or no server abort", "**`rAF` batch** + server cancels upstream on `close`"],
@@ -247,7 +247,7 @@ consumeSseStream(fake, t => { out += t; }).then(() => console.log("streamed:", o
       { id: "stop", label: "User hits Stop? (0=complete, 1=aborted at 40%)", min: 0, max: 1, value: 0 }
     ],
     run: v => {
-      if (!v.streamUtf) return "<b style='color:#f87171'>GARBLED EMOJIS (``)!</b> Split 4-byte UTF-8 characters corrupted — always pass <code>{ stream: true }</code>!";
+      if (!v.streamUtf) return "<b style='color:#f87171'>GARBLED EMOJIS (<code>�</code>)!</b> Split 4-byte UTF-8 characters corrupted — always pass <code>{ stream: true }</code>!";
       if (!v.buffered) return "<b style='color:#f87171'>JSON SYNTAX ERROR!</b> TCP chunk split mid-line — always buffer until <code>\\n</code>!";
       return v.stop
         ? "<b style='color:#fbbf24'>STOPPED CLEANLY:</b> Partial text <b>preserved</b>, <code>AbortError</code> ignored, upstream LLM call cancelled (no wasted billing!)!"
@@ -256,7 +256,7 @@ consumeSseStream(fake, t => { out += t; }).then(() => console.log("streamed:", o
   },
   exercises: [
     [
-      "Why does **`new TextDecoder().decode(chunk)`** (with no options) occasionally output **``** inside streamed emojis?",
+      "Why does **`new TextDecoder().decode(chunk)`** (with no options) occasionally output **`�`** inside streamed emojis?",
       "How many bytes is an emoji in UTF-8?",
       "Split multi-byte char.",
       "Emojis take **4 bytes** — a TCP chunk boundary can split them in half! Passing **`{ stream: true }`** tells `TextDecoder` to hold trailing incomplete bytes for the next chunk."

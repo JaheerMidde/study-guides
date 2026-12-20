@@ -38,11 +38,11 @@ registerGuide("fluid-typography-clamp", {
     ]
   ],
   flow: [
-    "1. Choose min and max sizes in rem",
-    "2. Choose the screen widths where they should apply",
-    "3. Calculate slope (vw) and intercept (rem)",
-    "4. Write clamp(min, intercept + slope, max)",
-    "5. Test with 200% zoom and a larger default font size"
+    "Choose min and max sizes in rem",
+    "Choose the screen widths where they should apply",
+    "Calculate slope (vw) and intercept (rem)",
+    "Write clamp(min, intercept + slope, max)",
+    "Test with 200% zoom and a larger default font size"
   ],
   who: ["clamp", "rem limits", "vw slope", "rem intercept", "test zoom"],
   read: "Use `font-size: clamp(1rem, 0.84rem + 0.87vw, 1.5rem)`: limits in rem, and a preferred value that mixes rem and vw. The vw part makes text fluid; the rem part keeps it growing when users zoom or enlarge their default font.",
@@ -138,7 +138,7 @@ registerGuide("fluid-typography-clamp", {
   },
   practice: {
     title: "Build one fluid size",
-    after: 4,
+    after: 3,
     points: [
       ["Points", "18px at 360px, 22px at 1280px."],
       ["Maths", "slope 0.435vw, intercept 1.027rem."],

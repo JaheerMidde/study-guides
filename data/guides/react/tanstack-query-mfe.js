@@ -38,11 +38,11 @@ registerGuide("tanstack-query-mfe", {
     ]
   ],
   flow: [
-    "1. Count duplicate requests in the Network tab with all MFEs on the page",
-    "2. Check how many `QueryClient` objects exist (usually one per MFE)",
-    "3. Share one `@tanstack/react-query` copy and one client from the host",
-    "4. Set a sensible `staleTime` so mounting and tab focus do not refetch fresh data",
-    "5. Agree on query key prefixes and `gcTime` so the shared cache stays small and tidy"
+    "Count duplicate requests in the Network tab with all MFEs on the page",
+    "Check how many `QueryClient` objects exist (usually one per MFE)",
+    "Share one `@tanstack/react-query` copy and one client from the host",
+    "Set a sensible `staleTime` so mounting and tab focus do not refetch fresh data",
+    "Agree on query key prefixes and `gcTime` so the shared cache stays small and tidy"
   ],
   who: ["one library copy", "one QueryClient", "staleTime", "gcTime", "key prefixes"],
   read: "Load one copy of TanStack Query, create one `QueryClient` in the host, hand it to every micro-frontend, give data a realistic `staleTime`, and keep the cache tidy with team key prefixes and `gcTime`.",

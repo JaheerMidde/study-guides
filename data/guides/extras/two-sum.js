@@ -38,11 +38,11 @@ registerGuide("two-sum", {
     ]
   ],
   flow: [
-    "1. Brute force: check every pair i < j (O(n²))",
-    "2. Improve: for each number, the complement is target − num",
-    "3. If the complement is already in the Map, return both indexes",
-    "4. Otherwise store num → index and continue",
-    "5. Return null (or an empty result) if no pair exists"
+    "Brute force: check every pair i < j (O(n²))",
+    "Improve: for each number, the complement is target − num",
+    "If the complement is already in the Map, return both indexes",
+    "Otherwise store num → index and continue",
+    "Return null (or an empty result) if no pair exists"
   ],
   who: ["brute force first", "complement", "Map lookup", "one pass", "edge cases"],
   read: "Brute force checks every pair, which is O(n²). Instead, walk the array once: for each value, look up target − value in a Map of values seen so far; if it is there, you have the pair, otherwise store the value with its index. That is O(n) time and O(n) extra memory.",

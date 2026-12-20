@@ -41,7 +41,7 @@ registerGuide("staff-mentoring-code-review", {
     "**Growth loop:** give a **scoped stretch task** w/ early design check-in → celebrate wins publicly, coach privately → **step back so they own it!**",
     "**Interview story (STAR):** short context → **your specific coaching action** → **concrete outcome** (*mentee shipped X solo, promoted, or review cycle dropped!*)"
   ],
-  who: ["Automate style nits", "`blocking`/`nit`/`praise`", "Teach the *why*", "Don't take keyboard", "Show mentee growth"],
+  who: ["Automate style nits", "Teach the *why*", "They own it", "Show the growth"],
   read: "**Raise the bar AND lift the person** — automate formatting, explain the *why*, switch **big PR disagreements to a 5-min call**, and **measure mentoring by independent growth!**",
   explain: [
     "**Great code reviews balance speed, quality, and kindness.** First, **never waste human brainpower on formatting, import order, or missing semicolons** — automate those in ESLint/Prettier/TypeScript so reviewers focus on **correctness, edge cases, security, a11y, API design, and long-term simplicity**. Second, prefix every comment (**`blocking:`**, **`suggestion:`**, **`question:`**, **`nit:`**, **`praise:`**) so the author knows instantly what blocks merge vs what's optional! Third, comment on **the code (never the person)**, explain the ***why***, and if a PR passes ~10 back-and-forth comments, **jump on a 5-minute call** instead of fighting in text!",

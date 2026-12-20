@@ -39,11 +39,11 @@ registerGuide("i18n-at-scale", {
     ]
   ],
   flow: [
-    "1. The URL decides the language: `/de/boots`",
-    "2. The edge removes noise and looks in the cache",
-    "3. The server renders with the right messages and market",
-    "4. Search engines read `lang` and `hreflang`",
-    "5. New texts flow to translators and come back automatically"
+    "The URL decides the language: `/de/boots`",
+    "The edge removes noise and looks in the cache",
+    "The server renders with the right messages and market",
+    "Search engines read `lang` and `hreflang`",
+    "New texts flow to translators and come back automatically"
   ],
   who: ["URL", "cache", "render", "search signals", "translation loop"],
   read: "When the URL contains the language, caching, sharing and search engines all become simple. Most other designs are harder because they break this rule.",
@@ -111,7 +111,7 @@ registerGuide("i18n-at-scale", {
   },
   practice: {
     title: "Review a design",
-    after: 4,
+    after: 3,
     points: [
       ["'The language is in a cookie'", "Ask about links, search engines and the CDN."],
       ["'We redirect by IP address'", "Ask about travellers and crawlers."],

@@ -36,11 +36,11 @@ registerGuide("staff-influence-without-authority", {
     ]
   ],
   flow: [
-    "**1. Listen first (zero pitch!):** 1:1 tour asking teams what slows *them* down & co-designing constraints",
-    "**2. Solve a real pain w/ a Golden Path:** starter template, CI, defaults, docs — **10× easier than DIY**!",
-    "**3. Prove it on 1 respected Pilot team:** pair closely, fix sharp edges, capture **real before/after metrics**!",
-    "**4. Lower switching cost:** ship **codemods**, office hours, starter PRs, and **peer champions** inside each team",
-    "**5. Align incentives & ratchet:** enforce on **new code only** (stop bleeding!), escalate **only priority conflicts** via shared OKRs!"
+    "**Listen first (zero pitch!):** 1:1 tour asking teams what slows *them* down & co-designing constraints",
+    "**Solve a real pain w/ a Golden Path:** starter template, CI, defaults, docs — **10× easier than DIY**!",
+    "**Prove it on 1 respected Pilot team:** pair closely, fix sharp edges, capture **real before/after metrics**!",
+    "**Lower switching cost:** ship **codemods**, office hours, starter PRs, and **peer champions** inside each team",
+    "**Align incentives & ratchet:** enforce on **new code only** (stop bleeding!), escalate **only priority conflicts** via shared OKRs!"
   ],
   who: ["Listen first", "Golden Path DX", "1 pilot + proof", "Codemods + champions", "Ratchet new code"],
   read: "**Influence comes from making *their* life measurably better, not quoting best practices** — **listen → build the easy Golden Path → prove on 1 pilot → lower switching cost → ratchet new code!**",

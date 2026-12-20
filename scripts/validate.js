@@ -5,6 +5,8 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const util = require('util');
+const { loadApp } = require('./load-app');
+const { checkGuide } = require('./check-guide');
 
 const ROOT = path.resolve(__dirname, '..');
 const DATA = path.join(ROOT, 'data');
@@ -223,6 +225,15 @@ for (const g of loaded) {
 
   // Warnings for missing recommended sections
   if (!g.sources?.length) warn(`[${g.id}] missing sources`);
+}
+
+// Render every guide with the real app.js and check what a reader would see
+const app = loadApp();
+for (const f of app.files) {
+  const g = app.guides[f.id];
+  if (!g) { err(`[${f.id}] file name and guide id differ`); continue; }
+  try { for (const [, message] of checkGuide(g, app.render)) err(`[${g.id}] ${message}`); }
+  catch (e) { err(`[${g.id}] could not be checked: ${e.message}`); }
 }
 
 // Check all questions (guides + remaining track.next)

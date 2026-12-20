@@ -39,11 +39,11 @@ registerGuide("hydration-mismatch-production", {
     ]
   ],
   flow: [
-    "1. Read the exact error and the component it points to (use production source maps)",
-    "2. Ask what is different about the affected users: time zone, language, extensions, A/B group, logged-in state",
-    "3. Reproduce locally by copying that difference (time zone override, locale, extension, cookie)",
-    "4. Find the value that differs between server and first client render",
-    "5. Fix the root cause: render the same thing on both sides, then update in useEffect"
+    "Read the exact error and the component it points to (use production source maps)",
+    "Ask what is different about the affected users: time zone, language, extensions, A/B group, logged-in state",
+    "Reproduce locally by copying that difference (time zone override, locale, extension, cookie)",
+    "Find the value that differs between server and first client render",
+    "Fix the root cause: render the same thing on both sides, then update in useEffect"
   ],
   who: ["what differs", "time zone and locale", "extensions", "cached HTML", "useEffect fix"],
   read: "A hydration mismatch means the server and the browser's first render produced different HTML. Find what differs for the affected users, reproduce that difference, and make the first render identical, then update browser-only values after hydration.",

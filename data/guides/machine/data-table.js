@@ -39,11 +39,11 @@ registerGuide("data-table", {
     ]
   ],
   flow: [
-    "1. State: query, sort, page, pageSize, selected ids",
-    "2. Derive: filtered → sorted → page rows (useMemo)",
-    "3. Header buttons toggle sort; aria-sort shows direction",
-    "4. Selection Set by id; header checkbox checked/indeterminate",
-    "5. Reset page on filter or sort change; move to server for big data"
+    "State: query, sort, page, pageSize, selected ids",
+    "Derive: filtered → sorted → page rows (useMemo)",
+    "Header buttons toggle sort; aria-sort shows direction",
+    "Selection Set by id; header checkbox checked/indeterminate",
+    "Reset page on filter or sort change; move to server for big data"
   ],
   who: ["minimal state", "filter → sort → paginate", "aria-sort", "select by id", "server when big"],
   read: "Keep only query, sort, page and selected ids in state, derive filtered, sorted and paged rows with useMemo, make column headers buttons that toggle sort and set aria-sort, select rows by id with a header checkbox that is checked, unchecked or indeterminate, reset to page 1 when filters change, and move sorting, filtering and paging to the server for large datasets.",
