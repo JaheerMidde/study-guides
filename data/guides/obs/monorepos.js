@@ -61,6 +61,44 @@ registerGuide("monorepos", {
     ["Run only what is affected", "In pull requests, test the changed packages and those that depend on them.", "The time depends on the size of the change and not of the repository."]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Workspace task graph and remote cache",
+      boxes: {
+        ui: ["packages/ui-kit", 0, 1],
+        utils: ["packages/utils", 0, 2],
+        shop: ["apps/web-shop", 2, 0],
+        admin: ["apps/admin", 2, 1],
+        cache: ["Remote cache (hash)", 1, 2]
+      },
+      arrows: [["ui", "shop"], ["ui", "admin"], ["utils", "ui"], ["ui", "cache"], ["utils", "cache"]],
+      frames: [
+        {
+          caption: "One workspace root manages dependencies and links `packages/*` directly into `apps/*` without publishing to npm.",
+          on: ["ui", "utils", "shop", "admin"],
+          hide: ["cache"]
+        },
+        {
+          caption: "Declaring `dependsOn: [\"^build\"]` tells the runner to build dependencies (`utils` -> `ui-kit`) before building apps that consume them.",
+          on: ["utils", "ui", "shop", "admin"],
+          hide: ["cache"]
+        },
+        {
+          caption: "Before running a task, the tool hashes its inputs: source files, dependency hashes, lockfile and env vars listed in `env`.",
+          on: ["utils", "ui", "cache"],
+          hide: ["shop", "admin"]
+        },
+        {
+          caption: "If a teammate or CI already built that exact hash, the tool downloads `dist/` from the remote cache in under a second — a cache hit.",
+          on: ["ui", "cache", "shop"],
+          hide: ["admin"]
+        },
+        {
+          caption: "Boundary lint rules enforce one-way arrows: apps may import packages, never the reverse, and two apps cannot import each other.",
+          on: ["utils", "ui", "shop", "admin"]
+        }
+      ]
+    },
     gives: "Changes across packages in one step, shared tools, and one version of the truth.",
     not: "It doesn't create good architecture. It makes both good and bad structure easier to spread."
   },
@@ -147,6 +185,46 @@ registerGuide("monorepos", {
     },
     add: "A strong answer gives the reason (changes across packages), explains graph and cache key, warns about the missing walls, limits CI to affected packages, and names who looks after it."
   },
+  scenario: {
+    title: "a shared button rename takes four pull requests and breaks one app",
+    text: [
+      "Your company keeps `ui-kit`, `web-shop`, `admin` and `docs` in four separate repositories. Renaming a single prop means publishing `ui-kit@4.0.0`, opening three upgrade PRs, waiting on three CI runs, and discovering `docs` broke because it still expected the old prop name.",
+      "You combine them into one monorepo — and two months later, CI takes 28 minutes because every typo change rebuilds all four apps, and `ui-kit` accidentally started importing from `web-shop`."
+    ],
+    code: {
+      lang: "json",
+      src: "{\n  \"tasks\": {\n    \"build\": { \"outputs\": [\"dist/**\"] }\n    // missing dependsOn: [\"^build\"] -> apps build before ui-kit finishes!\n  }\n}"
+    },
+    asks: [
+      "When does a monorepo actually help, and when is a single repo or separate repos simpler?",
+      "How does `dependsOn: [\"^build\"]` plus remote caching make builds fast?",
+      "How do you stop packages from creating spaghetti cross-imports?"
+    ]
+  },
+  prereqs: ["bundlers", "shipping-safely", "gitlab-ci-mfe-pipeline"],
+  edge: [
+    {
+      q: "A build reads `process.env.API_URL`, and the remote cache serves a staging bundle in production. Why?",
+      a: "The build tool only hashes environment variables you explicitly declare (for example `env: [\"API_URL\"]` in `turbo.json`). An undeclared env var change produces the same hash and returns a stale artifact."
+    },
+    {
+      q: "What breaks when every developer shares a writable remote cache key?",
+      a: "A poisoned cache entry from an untrusted branch or local machine could affect CI builds. Let only CI write to the shared cache (or separate keys per branch/trust level), while developer machines pull read-only."
+    },
+    {
+      q: "How do you stop `packages/ui-kit` from importing `apps/web-shop/cart`?",
+      a: "Enforce module boundaries with ESLint rules (`no-restricted-imports`, `import/no-internal-modules`, or Nx's `@nx/enforce-module-boundaries` tag matrix) and fail CI on violations. Conventions alone erode within weeks."
+    },
+    {
+      q: "Does a monorepo automatically mean faster CI?",
+      a: "No! Without affected-only selection, task caching and clean boundaries, a monorepo is *slower* than separate repos because every commit triggers everything."
+    },
+    {
+      q: "Should `CODEOWNERS` still exist in a monorepo?",
+      a: "Yes. Assign folder ownership (`packages/ui-kit/ @design-systems`, `apps/web-shop/ @checkout`) so teams keep review control without blocking unrelated PRs."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Turborepo: Caching", "https://turborepo.com/docs/crafting-your-repository/caching"],
     ["pnpm: Workspaces", "https://pnpm.io/workspaces"],
@@ -216,6 +294,24 @@ pnpm turbo run lint test build --affected`,
         src: "const layer = { app: 3, feature: 2, ui: 1, utils: 0 };\nconst imports = [\n  ['app/web', 'feature/cart'],\n  ['feature/cart', 'ui/button'],\n  ['ui/button', 'feature/cart'],     // the wrong direction\n  ['app/web', 'app/admin'],          // an app uses another app\n];\nconst type = (p) => p.split('/')[0];\nfor (const [from, to] of imports) {\n  const ok = layer[type(from)] > layer[type(to)];\n  if (!ok) console.log('not allowed:', from, '->', to);\n}",
         out: "not allowed: ui/button -> feature/cart\nnot allowed: app/web -> app/admin",
         notes: ["Real projects use an ESLint rule, such as the Nx module boundaries rule, or dependency-cruiser."]
+      },
+      {
+        lang: "json",
+        title: "production turbo.json with safe env inputs and task dependencies",
+        src: "{\n  \"$schema\": \"https://turbo.build/schema.json\",\n  \"tasks\": {\n    \"build\": {\n      \"dependsOn\": [\"^build\"],\n      \"inputs\": [\"$TURBO_DEFAULT$\", \".env*\"],\n      \"env\": [\"VITE_API_URL\", \"NODE_ENV\"],\n      \"outputs\": [\"dist/**\", \".next/**\", \"!.next/cache/**\"]\n    },\n    \"test\": {\n      \"dependsOn\": [\"^build\"],\n      \"outputs\": [\"coverage/**\"]\n    },\n    \"typecheck\": {\n      \"dependsOn\": [\"^build\"]\n    },\n    \"lint\": {}\n  }\n}",
+        notes: [
+          "The `^` in `^build` means 'run `build` in my dependencies first', not just in the current package.",
+          "Excluding `.next/cache/**` avoids uploading gigabytes of internal compiler cache into the remote artifact store."
+        ]
+      },
+      {
+        lang: "js",
+        title: "boundary rule checker (runnable example)",
+        src: "const RULES = {\n  app: ['ui', 'util'],\n  ui: ['util'],\n  util: [],\n};\n\nfunction checkImports(edges) {\n  const violations = [];\n  for (const [from, to] of edges) {\n    const allowed = RULES[from.layer] || [];\n    if (!allowed.includes(to.layer)) {\n      violations.push(from.name + ' (' + from.layer + ') cannot import ' + to.name + ' (' + to.layer + ')');\n    }\n  }\n  return violations;\n}\n\nconst edges = [\n  [{ name: 'web-shop', layer: 'app' }, { name: 'ui-kit', layer: 'ui' }],\n  [{ name: 'ui-kit', layer: 'ui' }, { name: 'web-shop', layer: 'app' }],\n  [{ name: 'web-shop', layer: 'app' }, { name: 'admin', layer: 'app' }],\n];\nconsole.log(checkImports(edges));",
+        out: "[\n  'ui-kit (ui) cannot import web-shop (app)',\n  'web-shop (app) cannot import admin (app)'\n]",
+        notes: [
+          "Only downward imports are allowed (`app -> ui -> util`). Sideways app-to-app imports and upward imports fail immediately."
+        ]
       }
     ]
   },

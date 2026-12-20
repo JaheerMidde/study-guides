@@ -93,6 +93,44 @@ registerGuide("kanban-board", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "Moving card B inside one column safely",
+      boxes: {
+        before: ["[A, B, C, D]", 0, 1],
+        rem: ["Remove B -> [A, C, D]", 1, 1],
+        ins: ["Insert at index 2", 2, 1],
+        after: ["[A, C, B, D]", 3, 1],
+        ann: ["aria-live announce", 3, 2]
+      },
+      arrows: [["before", "rem"], ["rem", "ins"], ["ins", "after"], ["after", "ann"]],
+      frames: [
+        {
+          caption: "We start with `[A, B, C, D]` and want to place B *before* D (target index 3 in the original list, or index 2 after removal).",
+          on: ["before"],
+          hide: ["rem", "ins", "after", "ann"]
+        },
+        {
+          caption: "Step 1: Remove B from `fromIndex = 1`. Every item after it (`C`, `D`) shifts left by 1.",
+          on: ["before", "rem"],
+          hide: ["ins", "after", "ann"]
+        },
+        {
+          caption: "If dragging inside the same column and `fromIndex < toIndex`, subtract 1 from `toIndex` (`3 -> 2`) so B lands right where the preview line showed.",
+          on: ["rem", "ins"],
+          hide: ["after", "ann"]
+        },
+        {
+          caption: "Step 2: Insert B at the adjusted index. Result: `[A, C, B, D]` — the exact position shown during drag.",
+          on: ["ins", "after"],
+          hide: ["ann"]
+        },
+        {
+          caption: "Both pointer drops and keyboard Space/Arrow moves call this same pure `moveCard` function, then announce the new position via `aria-live=\"polite\"`.",
+          on: ["after", "ann"]
+        }
+      ]
+    },
     gives: "A board that works with mouse, touch, pen and keyboard, keeps state consistent through a single move function, tells assistive technology users what is happening and survives server failures.",
     not: "Drag and drop is not inherently accessible; without the keyboard path and announcements, many users cannot use the board."
   },
@@ -187,6 +225,45 @@ registerGuide("kanban-board", {
     },
     add: "A strong answer models columns as ordered id lists with a pure move function, drags with pointer events, capture, a preview, threshold and midpoint hit testing, offers a full keyboard path with announcements, and persists optimistically with rollback, mentioning dnd-kit and fractional indexing."
   },
+  scenario: {
+    title: "dragging a card down inside the same column drops it one slot too low",
+    text: [
+      "Your team built a custom Kanban board with HTML5 drag-and-drop. On desktop it mostly works — except dragging card #1 down to slot #2 lands it in slot #3 instead, touch screens cannot drag at all, and keyboard users have no way to move a card from To Do to Doing."
+    ],
+    code: {
+      lang: "js",
+      src: "function moveSameCol(ids, from, to) {\n  const next = [...ids];\n  const [moved] = next.splice(from, 1);   // indices after 'from' shift LEFT by 1!\n  next.splice(to, 0, moved);              // inserts one slot off when from < to\n  return next;\n}"
+    },
+    asks: [
+      "Why is storing `cards` by ID and `columns[colId].cardIds` better than nesting card objects inside columns?",
+      "Why do Pointer Events (`pointerdown`/`pointermove`/`pointerup` + `setPointerCapture`) beat HTML5 drag-and-drop?",
+      "How should a keyboard user pick up, move, drop and cancel a card?"
+    ]
+  },
+  prereqs: ["nested-comments", "tic-tac-toe-nxn", "optimistic-add-to-cart-server-actions"],
+  edge: [
+    {
+      q: "How do you avoid accidental drags when the user just meant to click a card?",
+      a: "Track the initial `(startX, startY)` on `pointerdown` and only enter dragging mode once pointer movement exceeds a small threshold (typically `5 px`)."
+    },
+    {
+      q: "The user drags fast outside the column or browser window and releases the mouse. What happens?",
+      a: "Call `el.setPointerCapture(event.pointerId)` on drag start so `pointermove`/`pointerup` keep firing even outside the card. Also cancel cleanly on `Escape` and `pointercancel` (for example, OS gestures on mobile)."
+    },
+    {
+      q: "Why does hitting `elementFromPoint(x, y)` keep returning the dragged card itself?",
+      a: "The floating ghost sits right under the pointer. Give the drag preview `pointer-events: none` so `elementFromPoint` sees the column and drop slot underneath it."
+    },
+    {
+      q: "What if the optimistic server reorder fails with a 500 or conflict?",
+      a: "Keep the previous `columns` snapshot before applying `moveCard`. If the request fails, roll back to the snapshot and show an error toast (or refetch canonical order on a 409 conflict)."
+    },
+    {
+      q: "How should keyboard drag-and-drop work?",
+      a: "Press Space/Enter on a card's move handle to pick it up (`grabbed`), ArrowUp/Down to reorder within the column, ArrowLeft/Right to jump columns, Space/Enter to drop, and Escape to cancel and restore the original column and index."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: Pointer events and setPointerCapture", "https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture"],
     ["dnd-kit documentation (accessibility)", "https://docs.dndkit.com/guides/accessibility"],
@@ -315,6 +392,16 @@ export function Board({ cards, initialColumns, order, titles, api }) {
         out: "drop index: 2 | doing: a,d | todo: b,c",
         notes: [
           "Pure functions like these are easy to unit test before wiring the UI."
+        ]
+      },
+      {
+        lang: "js",
+        title: "pure immutable moveCard for same-column & cross-column drops (runnable)",
+        src: "function moveCard(columns, cardId, fromCol, toCol, targetIndex) {\n  const sourceIds = columns[fromCol].cardIds;\n  const fromIndex = sourceIds.indexOf(cardId);\n  if (fromIndex === -1) return columns;\n\n  if (fromCol === toCol) {\n    const next = sourceIds.filter((id) => id !== cardId);\n    const adjusted = fromIndex < targetIndex ? targetIndex - 1 : targetIndex;\n    const clamped = Math.max(0, Math.min(adjusted, next.length));\n    next.splice(clamped, 0, cardId);\n    return { ...columns, [fromCol]: { ...columns[fromCol], cardIds: next } };\n  }\n\n  const nextSource = sourceIds.filter((id) => id !== cardId);\n  const nextTarget = [...columns[toCol].cardIds];\n  const clamped = Math.max(0, Math.min(targetIndex, nextTarget.length));\n  nextTarget.splice(clamped, 0, cardId);\n  return {\n    ...columns,\n    [fromCol]: { ...columns[fromCol], cardIds: nextSource },\n    [toCol]: { ...columns[toCol], cardIds: nextTarget },\n  };\n}\n\nconst cols = {\n  todo: { cardIds: ['A', 'B', 'C', 'D'] },\n  doing: { cardIds: ['E'] },\n};\nconsole.log('same col B before D:', moveCard(cols, 'B', 'todo', 'todo', 3).todo.cardIds);\nconsole.log('cross col A to end :', moveCard(cols, 'A', 'todo', 'doing', 99).doing.cardIds);",
+        out: "same col B before D: [ 'A', 'C', 'B', 'D' ]\ncross col A to end : [ 'E', 'A' ]",
+        notes: [
+          "Clamping `targetIndex` guarantees a stale drop index can never create holes or throw.",
+          "Because untouched columns keep the exact same object reference, `React.memo(Column)` skips re-rendering columns that did not change."
         ]
       }
     ]

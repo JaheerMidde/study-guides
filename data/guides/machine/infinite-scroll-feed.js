@@ -93,6 +93,44 @@ registerGuide("infinite-scroll-feed", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Safe cursor-based infinite load cycle",
+      boxes: {
+        obs: ["Sentinel enters margin", 0, 1],
+        guard: ["!loading && hasMore", 1, 1],
+        req: ["fetch(?cursor=c1)", 2, 1],
+        merge: ["Dedupe by id", 3, 1],
+        done: ["Set cursor=c2 / error", 4, 1]
+      },
+      arrows: [["obs", "guard"], ["guard", "req"], ["req", "merge"], ["merge", "done"]],
+      frames: [
+        {
+          caption: "The observer watches an empty sentinel `<div>` after the last post with `rootMargin: '0px 0px 600px 0px'`, so fetching starts before the user hits the bottom.",
+          on: ["obs"],
+          hide: ["guard", "req", "merge", "done"]
+        },
+        {
+          caption: "A ref guard (`inFlightRef.current`) blocks double-firing immediately — React state alone is too slow inside rapid observer callbacks.",
+          on: ["obs", "guard"],
+          hide: ["req", "merge", "done"]
+        },
+        {
+          caption: "Pass the server's opaque `nextCursor` (plus an `AbortSignal` tied to the active filter) so changing tabs cancels stale page loads.",
+          on: ["guard", "req"],
+          hide: ["merge", "done"]
+        },
+        {
+          caption: "Merge incoming rows by unique `id` using a `Set`, preventing duplicate React keys if items moved between fetches.",
+          on: ["req", "merge"],
+          hide: ["done"]
+        },
+        {
+          caption: "Update `nextCursor` (`null` stops observing). On error, pause auto-loading and show a Retry button so scrolling cannot trigger an infinite retry storm.",
+          on: ["merge", "done"]
+        }
+      ]
+    },
     gives: "A smooth feed that loads ahead of the user, never duplicates or skips items, recovers from errors, stays accessible and performs well in long sessions.",
     not: "Infinite scroll is not always better than pagination; for goal-oriented browsing (search results, comparing products), numbered pages or Load more often work better."
   },
@@ -187,6 +225,45 @@ registerGuide("infinite-scroll-feed", {
     },
     add: "A strong answer observes a sentinel with rootMargin, guards in-flight requests, uses cursor pagination with deduplication, handles loading, error and end states, offers a Load more fallback and announcements, restores scroll, and virtualises long feeds."
   },
+  scenario: {
+    title: "scrolling down fires page 2 four times and shows duplicate posts",
+    text: [
+      "Your activity feed fetches the next page whenever the bottom sentinel enters view. On a fast flick, `IntersectionObserver` fires twice before page 2 resolves, sending duplicate requests. Even worse, while the user reads page 1, a new post is inserted at the top of the database — so offset-based `?page=2` shifts every row down and shows post #20 a second time."
+    ],
+    code: {
+      lang: "js",
+      src: "observer.observe(sentinel);\n// Inside callback: no in-flight guard, uses page++ offset instead of cursor,\n// no dedupe, no error retry button, no AbortController on filter change."
+    },
+    asks: [
+      "Why does `rootMargin: '0px 0px 600px 0px'` make scrolling feel instant?",
+      "Why is cursor pagination better than `?page=2` for live feeds?",
+      "Why should you keep a 'Load more' button fallback even with IntersectionObserver?"
+    ]
+  },
+  prereqs: ["offset-vs-cursor-pagination", "virtualized-list-dynamic-heights", "feed"],
+  edge: [
+    {
+      q: "The first page only has 4 items, so the sentinel is still visible on a tall 1440 px screen. What happens?",
+      a: "The observer does not always fire again for an element that never left the viewport. Either re-attach/check after `items.length` updates (with a max auto-fill cap so broken endpoints don't spin forever), or show the 'Load more' button."
+    },
+    {
+      q: "Why does infinite scroll make the footer unreachable?",
+      a: "Every time the user scrolls near the footer, more content pushes it further down. If your page needs an important footer (legal links, contact), prefer a 'Load more' button after 2–3 auto-loads."
+    },
+    {
+      q: "Why do `inFlight` checks using `useState` sometimes still fire twice?",
+      a: "State updates are asynchronous and closures in the observer callback can see the previous render's `false`. Use a `useRef` lock set synchronously right before `await fetch(...)`."
+    },
+    {
+      q: "A user clicks into a post from item #85 and hits Back. What ruins the experience?",
+      a: "Losing the loaded pages and landing back at item #1. Keep loaded pages cached (for example TanStack Query `useInfiniteQuery`) and restore scroll position so returning puts the user right where they left off."
+    },
+    {
+      q: "What should happen when a page request fails?",
+      a: "Stop automatic observer triggers right away. Display an inline error message and an explicit Retry button so the user isn't hammered by silent failing requests on every scroll nudge."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["MDN: Intersection Observer API", "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"],
     ["W3C WAI: Feed Pattern", "https://www.w3.org/WAI/ARIA/apg/patterns/feed/"],
@@ -273,6 +350,16 @@ export function Feed({ fetchPage }) {         // fetchPage(cursor) -> { items, n
         out: "items: 1,2,3,4,5,6 | requests: 3 | hasMore: false",
         notes: [
           "In real code the request is async, which is exactly why the in-flight guard matters."
+        ]
+      },
+      {
+        lang: "js",
+        title: "deduping cursor-paginated merge with synchronous in-flight guard (runnable)",
+        src: "function mergePage(existing, incoming) {\n  const seen = new Set(existing.map((item) => item.id));\n  const fresh = incoming.filter((item) => {\n    if (seen.has(item.id)) return false;\n    seen.add(item.id);\n    return true;\n  });\n  return [...existing, ...fresh];\n}\n\nfunction createFeedLoader(fetchPage) {\n  let items = [];\n  let cursor = null;\n  let hasMore = true;\n  let inFlight = false;\n  let calls = 0;\n\n  return {\n    async loadMore() {\n      if (inFlight || !hasMore) return false;\n      inFlight = true;\n      calls++;\n      try {\n        const res = await fetchPage(cursor);\n        items = mergePage(items, res.items);\n        cursor = res.nextCursor;\n        hasMore = cursor !== null;\n        return true;\n      } finally {\n        inFlight = false;\n      }\n    },\n    state: () => ({ ids: items.map((x) => x.id), cursor, hasMore, calls }),\n  };\n}\n\nconst loader = createFeedLoader(async (cursor) => {\n  await new Promise((r) => setTimeout(r, 10));\n  if (!cursor) return { items: [{ id: 1 }, { id: 2 }], nextCursor: 'c2' };\n  return { items: [{ id: 2 }, { id: 3 }], nextCursor: null }; // id 2 overlaps!\n});\n\nPromise.all([loader.loadMore(), loader.loadMore()]).then(async () => {\n  await loader.loadMore();\n  console.log(loader.state());\n});",
+        out: "{ ids: [ 1, 2, 3 ], cursor: null, hasMore: false, calls: 2 }",
+        notes: [
+          "Two simultaneous `loadMore()` calls hit the synchronous `inFlight` lock, so only 1 network request fires for page 1.",
+          "Item `2` appeared in both pages because a new item shifted the feed; `mergePage` keeps only one copy."
         ]
       }
     ]

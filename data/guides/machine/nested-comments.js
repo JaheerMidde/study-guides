@@ -93,6 +93,43 @@ registerGuide("nested-comments", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 1,
+      title: "Normalized byId + children index",
+      boxes: {
+        byId: ["byId map (O(1) edit)", 0, 1],
+        idx: ["childrenByParent", 1, 1],
+        r1: ["Root (id: 1)", 2, 0],
+        r2: ["Deleted tombstone", 2, 1],
+        r3: ["Reply (id: 3)", 3, 1]
+      },
+      arrows: [["byId", "idx"], ["idx", "r1"], ["r1", "r2"], ["r2", "r3"]],
+      frames: [
+        {
+          caption: "Store every comment once in a flat `byId` object keyed by ID, with only a `parentId` pointer (`null` for root comments).",
+          on: ["byId"],
+          hide: ["idx", "r1", "r2", "r3"]
+        },
+        {
+          caption: "Derive `childrenByParent` in one `O(n)` pass so rendering a node looks up its direct children in `O(1)` instead of scanning the whole array.",
+          on: ["byId", "idx"],
+          hide: ["r1", "r2", "r3"]
+        },
+        {
+          caption: "Editing comment #3 replaces a single entry `{ ...byId, 3: { ...byId[3], text } }` — no deep recursive cloning.",
+          on: ["byId", "r3"],
+          hide: ["r1", "r2"]
+        },
+        {
+          caption: "Deleting comment #2 when it still has replies flips `deleted: true` and clears `author`/`text` (a tombstone), keeping reply #3 reachable.",
+          on: ["r1", "r2", "r3"]
+        },
+        {
+          caption: "If a leaf comment has no children, it can be removed cleanly from `byId`. Visually cap indentation past depth 4–5 and offer a 'Continue thread' link.",
+          on: ["byId", "idx", "r1", "r2", "r3"]
+        }
+      ]
+    },
     gives: "A threaded discussion that is easy to update at any depth, keeps context when comments are deleted, stays readable on phones and feels instant.",
     not: "Unlimited nesting is not always good UX; many products cap depth or flatten replies after a level."
   },
@@ -185,6 +222,45 @@ registerGuide("nested-comments", {
     },
     add: "A strong answer normalizes comments by id with parentId, derives a children index, renders recursively, updates single entries for reply and edit, soft-deletes comments with replies, manages collapse and depth, and adds optimistic updates and accessible structure."
   },
+  scenario: {
+    title: "deleting one comment wipes out 14 replies beneath it",
+    text: [
+      "Your forum stores comments as deeply nested objects (`comment.replies`). Editing a reply five levels down requires copying five ancestor objects recursively. Worse, when a moderator deletes a spam comment that has 14 healthy replies, the whole subtree vanishes from the thread."
+    ],
+    code: {
+      lang: "js",
+      src: "// Hard to update immutably, easy to lose children on delete:\nconst tree = [{\n  id: 1, text: 'Root',\n  replies: [{ id: 2, text: 'Child', replies: [{ id: 3, text: 'Grandchild', replies: [] }] }]\n}];"
+    },
+    asks: [
+      "How do you flatten the tree so editing any comment is `O(1)`?",
+      "How should deleting a comment with replies behave vs deleting a leaf comment?",
+      "How do you keep a thread 12 levels deep readable on a 375 px phone?"
+    ]
+  },
+  prereqs: ["kanban-board", "data-table", "virtualized-list-dynamic-heights"],
+  edge: [
+    {
+      q: "What if malformed backend data creates a cycle (`A.parentId = B`, `B.parentId = A`)?",
+      a: "A naive recursive renderer overflows the call stack and crashes the tab. Pass a `visited` `Set` (and a hard `maxDepth`) while walking children so corrupted data stops safely."
+    },
+    {
+      q: "Why does `useMemo(() => groupByParent(byId))` beat filtering `allComments.filter(c => c.parentId === id)` inside every `<Comment>`?",
+      a: "Filtering inside each component turns rendering `n` comments into `O(n^2)` work. Grouping once turns it into `O(n)`."
+    },
+    {
+      q: "How do you avoid losing typed text when a user clicks Reply on two comments?",
+      a: "Store draft text per `parentId` (for example `drafts[parentId]`) or keep one active reply box at a time and confirm before discarding non-empty text."
+    },
+    {
+      q: "How do you prevent nested margins from squeezing text into 2-word columns on mobile?",
+      a: "Stop increasing left padding past depth `4` (or `5`), reduce per-level indent on small viewports (12 px instead of 24 px), and add a 'Continue thread ->' view that promotes deep replies to root."
+    },
+    {
+      q: "When should a collapsed thread mention how many replies are hidden?",
+      a: "Always compute or store the descendant count and label the toggle button clearly (`aria-expanded=\"false\"`, 'Expand 7 replies') so users never miss active discussion."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["Redux Docs: Normalizing State Shape", "https://redux.js.org/usage/structuring-reducers/normalizing-state-shape"],
     ["React Docs: Choosing the State Structure (avoid deeply nested state)", "https://react.dev/learn/choosing-the-state-structure#avoid-deeply-nested-state"],
@@ -287,6 +363,16 @@ function ReplyBox({ onSubmit, label }) {
         out: "Great laptop\n  Agreed\n    Battery?\nToo heavy",
         notes: [
           "The same recursion powers the React component."
+        ]
+      },
+      {
+        lang: "js",
+        title: "normalized index, tombstone delete & cycle-safe descendant count (runnable)",
+        src: "function groupChildren(byId) {\n  const map = new Map();\n  for (const c of Object.values(byId)) {\n    const key = c.parentId ?? '__root__';\n    if (!map.has(key)) map.set(key, []);\n    map.get(key).push(c.id);\n  }\n  return map;\n}\n\nfunction countDescendants(id, childrenMap, visited = new Set()) {\n  if (visited.has(id)) return 0;\n  visited.add(id);\n  let total = 0;\n  for (const cid of childrenMap.get(id) || []) {\n    total += 1 + countDescendants(cid, childrenMap, visited);\n  }\n  return total;\n}\n\nfunction deleteComment(byId, childrenMap, id) {\n  if (!byId[id]) return byId;\n  const hasKids = (childrenMap.get(id) || []).length > 0;\n  if (hasKids) {\n    return { ...byId, [id]: { ...byId[id], author: '[deleted]', text: '[deleted]', deleted: true } };\n  }\n  const copy = { ...byId };\n  delete copy[id];\n  return copy;\n}\n\nconst byId = {\n  1: { id: 1, parentId: null, author: 'Ana', text: 'Great post' },\n  2: { id: 2, parentId: 1, author: 'Ben', text: 'Removed reply' },\n  3: { id: 3, parentId: 2, author: 'Cat', text: 'Still visible!' },\n  4: { id: 4, parentId: 1, author: 'Dan', text: 'Leaf comment' },\n};\nconst kids = groupChildren(byId);\nconst after = deleteComment(byId, kids, 2);\nconst afterLeaf = deleteComment(after, kids, 4);\nconsole.log('descendants of 1:', countDescendants(1, kids));\nconsole.log('2 tombstoned:', afterLeaf[2].deleted, '3 kept:', !!afterLeaf[3], '4 removed:', !afterLeaf[4]);",
+        out: "descendants of 1: 3\n2 tombstoned: true 3 kept: true 4 removed: true",
+        notes: [
+          "The tombstone keeps reply #3 connected to root #1 while scrubbing the deleted author and text.",
+          "Passing `visited` makes `countDescendants` safe even against corrupted cyclic data."
         ]
       }
     ]

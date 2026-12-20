@@ -93,6 +93,38 @@ registerGuide("star-rating", {
     ]
   ],
   detail: {
+    stepper: {
+      at: 3,
+      title: "Pointer position to half-star value",
+      boxes: {
+        rect: ["Measure star box", 0, 1],
+        ratio: ["x / width (0..1)", 1, 1],
+        half: ["<= 0.5 ? -0.5 : 0", 2, 1],
+        clamp: ["clamp to [min, max]", 3, 1]
+      },
+      arrows: [["rect", "ratio"], ["ratio", "half"], ["half", "clamp"]],
+      frames: [
+        {
+          caption: "When a pointer moves or clicks star `n` (say star 4), measure that star's box with `getBoundingClientRect()`.",
+          on: ["rect"],
+          hide: ["ratio", "half", "clamp"]
+        },
+        {
+          caption: "Compute `ratio = (clientX - rect.left) / rect.width`. In RTL languages, flip it to `1 - ratio`.",
+          on: ["rect", "ratio"],
+          hide: ["half", "clamp"]
+        },
+        {
+          caption: "If `allowHalf` is enabled and `ratio <= 0.5`, subtract `0.5` (`4 -> 3.5`). Otherwise keep `4.0`.",
+          on: ["ratio", "half"],
+          hide: ["clamp"]
+        },
+        {
+          caption: "Clamp to `[0.5, max]` (or `[0, max]` when clearable). Show `preview ?? value` visually while leaving committed `value` untouched until click or Arrow key.",
+          on: ["half", "clamp"]
+        }
+      ]
+    },
     gives: "A rating input that works for mouse, touch, keyboard and screen readers, supports half stars and previews, submits with forms, and a clear read-only display for averages.",
     not: "Stars alone do not explain what the numbers mean; consider labels such as 'Poor' to 'Excellent' for clarity."
   },
@@ -186,6 +218,45 @@ registerGuide("star-rating", {
     },
     add: "A strong answer builds on a fieldset of labelled radios, separates committed and preview values, computes halves from pointer position, supports clearing and forms, hides decorative icons, and uses a role=img read-only display."
   },
+  scenario: {
+    title: "clickable SVG stars that keyboard and screen-reader users cannot rate",
+    text: [
+      "A product page renders five clickable `<svg>` icons with `onMouseEnter` hover highlights. Automated accessibility checks flag five unlabeled clickables, Tab skips right past the widget, and mobile users tapping the left edge of star 4 accidentally submit 4.0 instead of 3.5."
+    ],
+    code: {
+      lang: "jsx",
+      src: "[1, 2, 3, 4, 5].map((n) => (\n  <svg key={n} onMouseEnter={() => setHover(n)} onClick={() => onChange(n)}>\n    <path d=\"...\" fill={n <= (hover || value) ? 'gold' : 'gray'} />\n  </svg>\n)); // no focus, no keyboard arrows, no ARIA label, no half stars"
+    },
+    asks: [
+      "Which native HTML structure gives you Tab navigation, Arrow keys and selection semantics for free?",
+      "How do you keep `hover` preview separate from the committed `value`?",
+      "How do you compute a half-star rating accurately from a pointer event?"
+    ]
+  },
+  prereqs: ["dropdown-menu-button", "keyboard-navigation-focus", "accessible-modal-component"],
+  edge: [
+    {
+      q: "How should screen readers read the rating when it is read-only (for example `4.3 out of 5`)?",
+      a: "Do NOT render interactive radio inputs for read-only displays. Render a plain container with `role=\"img\"` and `aria-label=\"Rated 4.3 out of 5 stars\"`, and hide the decorative SVGs with `aria-hidden=\"true\"`."
+    },
+    {
+      q: "What happens if a user selects 3 stars and wants to clear their rating back to 0?",
+      a: "Allow either clicking the already-selected value to clear (when `allowClear` is true) or provide an explicit 'Clear rating' button for discoverability, and announce the reset politely."
+    },
+    {
+      q: "Why should the radio inputs be visually hidden (`sr-only`), NOT `display: none`?",
+      a: "`display: none` and `visibility: hidden` remove the inputs from the Tab order and accessibility tree. Visually hidden inputs remain focusable so keyboard users get native ArrowUp/Down/Left/Right support."
+    },
+    {
+      q: "How do you draw a clean 4.3-star fill without custom SVG paths for every decimal?",
+      a: "Layer two identical SVGs inside one relative box: the empty gray star underneath, and the filled gold star clipped to `width: ${(fill * 100)}%` with `overflow: hidden` on top."
+    },
+    {
+      q: "Why must a star rating work properly in RTL (`dir=\"rtl\"`) layouts?",
+      a: "Stars run right-to-left in RTL, so the 'first half' of a star is on the right edge (`rect.right - clientX`). Inverting the ratio fixes both hover previews and click values."
+    }
+  ],
+  verified: "2026-12-20",
   sources: [
     ["W3C WAI: Radio Group Pattern", "https://www.w3.org/WAI/ARIA/apg/patterns/radio/"],
     ["MDN: <fieldset>", "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/fieldset"],
@@ -279,6 +350,16 @@ export function RatingDisplay({ average, count }) {
         out: "3.5 4\n1 1 1 0.5 0",
         notes: [
           "Read-only averages use the same fill formula with any fraction."
+        ]
+      },
+      {
+        lang: "js",
+        title: "star value calculation with RTL and clamping (runnable)",
+        src: "function starFromPointer(starIndex, clientX, rect, { allowHalf = true, rtl = false } = {}) {\n  const raw = (clientX - rect.left) / rect.width;\n  const ratio = Math.max(0, Math.min(1, rtl ? 1 - raw : raw));\n  const value = allowHalf && ratio <= 0.5 ? starIndex - 0.5 : starIndex;\n  return Math.max(allowHalf ? 0.5 : 1, Math.min(5, value));\n}\n\nfunction fillForStar(starIndex, displayValue) {\n  return Math.max(0, Math.min(1, displayValue - (starIndex - 1)));\n}\n\nconst box = { left: 100, width: 40 };\nconsole.log('LTR left half of 4 :', starFromPointer(4, 110, box));\nconsole.log('LTR right half of 4:', starFromPointer(4, 130, box));\nconsole.log('RTL right half of 4:', starFromPointer(4, 130, box, { rtl: true }));\nconsole.log('fills for 3.5      :', [1, 2, 3, 4, 5].map((n) => fillForStar(n, 3.5)));",
+        out: "LTR left half of 4 : 3.5\nLTR right half of 4: 4\nRTL right half of 4: 3.5\nfills for 3.5      : [ 1, 1, 1, 0.5, 0 ]",
+        notes: [
+          "`fillForStar` works for any decimal (like `4.3` in read-only averages) by returning a value in `[0, 1]`.",
+          "Clamping `ratio` handles pointer events captured slightly outside the star edge."
         ]
       }
     ]
