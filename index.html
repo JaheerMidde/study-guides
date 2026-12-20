@@ -3,23 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frontend interview study guides</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0c14">
+<title>Staff Prep: frontend interview study guides</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<a class="skip" href="#app" data-skip>Skip to the content</a>
 <header class="bar">
-  <a class="brand" href="#/"><span class="logo">&lt;/&gt;</span><span>Staff Prep<small>Offline interview portal</small></span></a>
-  <nav><a href="#/">All questions</a><a href="#/guides">Study guides</a><a href="#/concepts">Concepts</a>
-    <input id="search" type="search" placeholder="Search questions, answers, code, tags…" aria-label="Search"></nav>
+  <button id="menu" aria-expanded="false" hidden>Menu</button>
+  <a class="brand" href="#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline interview portal</small></span></a>
+  <nav aria-label="Main"><a href="#/">All questions</a><a href="#/guides">Study guides</a><a href="#/concepts">Concepts</a>
+    <span class="find"><input id="search" type="search" placeholder="Search questions, answers, code, tags…" aria-label="Search" autocomplete="off"><button id="clear" aria-label="Clear search" hidden>×</button></span></nav>
   <div class="tools"><span id="count" aria-live="polite"></span><button data-open="1">Expand all</button><button data-open="">Collapse all</button></div>
 </header>
+<div class="backdrop" data-close-menu></div>
 <main id="app" tabindex="-1"></main>
 <script src="data/tracks.js"></script>
-<script src="data/added.js"></script>
-<script src="data/portal-extra.js"></script>
 <script src="data/manifest.js"></script>
-<script src="data/order.js"></script>
 <script src="data/concepts.js"></script>
+<script src="highlight.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

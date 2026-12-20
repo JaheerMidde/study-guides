@@ -32,7 +32,7 @@ function demoInputs(demo) {
   return [base, ...demo.controls.flatMap((c, i) => values[i].slice(1).map(v => ({ ...base, [c.id]: v })))];
 }
 
-function checkGuide(g, render) {
+function checkGuide(g, render, get) {
   const out = [], add = (kind, text) => out.push([kind, text]);
   const steps = g.steps.length;
 
@@ -58,6 +58,10 @@ function checkGuide(g, render) {
   if (broken) add('nesting', broken);
   // Links to other guides show their titles, so leave those out.
   const own = html.replace(/<nav class="pager"[\s\S]*?<\/nav>/g, '').replace(/<a href="#\/guide\/[\s\S]*?<\/a>/g, '');
+  // Colouring code must never change its text.
+  const paint = get('highlight.paint');
+  const samples = [[g.blocks.main[0], g.code], ...g.blocks.blocks.filter(b => b !== 'main').map(b => [b.lang, b.src]), ...Object.values(g.more || {}).filter(m => m.code).map(m => [m.lang, m.code])];
+  for (const [lang, src] of samples) if (decode(paint(src, lang).replace(/<\/?span[^>]*>/g, '')) !== src) add('colour', `colouring changes this ${lang} code: ${src.slice(0, 40)}`);
   const source = JSON.stringify(g) + [g.demo, ...(g.demos || [])].map(d => String(d.run)).join('');
   for (const word of ['undefined', '[object Object]', 'NaN']) {
     const re = new RegExp(word.replace(/[[\]]/g, '\\$&'), 'g');

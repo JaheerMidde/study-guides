@@ -4,7 +4,6 @@ registerGuide("ts-conditional-mapped-types", {
   order: 6,
   level: "Hard",
   title: "Conditional, mapped and template-literal types, with infer",
-  replacesTitle: "How do conditional types work?",
   concepts: ["typescript", "conditional types", "mapped types", "template literal types", "infer", "utility types"],
   goal: "You will be able to read and write TypeScript's 'type-level functions': conditional types that choose a type based on a test, mapped types that transform every property of an object, template literal types that build string types, and `infer` that pulls a type out of another, and you will understand how built-in helpers like `Partial`, `Pick`, `ReturnType` and `Awaited` are made from them.",
   expects: "This is an advanced question, so interviewers look for clear explanations rather than clever puzzles. Explain each tool with one small, practical example, show that the built-in utility types are just these tools, and say when such types help (libraries, design systems, API layers) and when they hurt readability.",

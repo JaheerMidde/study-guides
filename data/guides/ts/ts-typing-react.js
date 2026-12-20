@@ -4,7 +4,6 @@ registerGuide("ts-typing-react", {
   order: 4,
   level: "Hard",
   title: "Typing React: props, generic components, polymorphic components and hooks",
-  replacesTitle: "How do you type React props and events?",
   concepts: ["typescript", "react", "props", "generics", "polymorphic components", "hooks"],
   goal: "You will be able to type React components with confidence: props (including children and native HTML attributes), event handlers, generic components that work with any item type, polymorphic components with an `as` prop, and hooks such as `useState`, `useRef`, `useReducer` and context, explaining each choice simply.",
   expects: "The interviewer wants to see practical, idiomatic TypeScript in React, not type gymnastics. Show clean prop types, reuse of built-in HTML attribute types, a generic list that keeps item types, a polymorphic component done carefully, and hooks typed so that mistakes are caught.",

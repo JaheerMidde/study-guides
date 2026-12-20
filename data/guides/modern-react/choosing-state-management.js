@@ -4,7 +4,6 @@ registerGuide("choosing-state-management", {
   order: 6,
   level: "Hard",
   title: "Choosing state management: local state, Context, Redux Toolkit, Zustand, signals and state machines",
-  replacesTitle: "How do you choose a state management approach?",
   concepts: ["react", "state management", "redux", "zustand", "context", "state machines"],
   goal: "You will be able to sort any piece of data in an app into the right kind of state, and then pick the simplest tool that handles it: local state, URL, server cache, Context, Redux Toolkit, Zustand, signals or a state machine, explaining each choice in plain words.",
   expects: "This is a judgement question. The interviewer does not want a favourite library; they want a method. Show that you first ask what kind of state it is (server data, URL, form, UI, shared client state), then choose the lightest tool, and that you know the real trade-offs of each option.",

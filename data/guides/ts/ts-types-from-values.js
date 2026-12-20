@@ -4,7 +4,6 @@ registerGuide("ts-types-from-values", {
   order: 3,
   level: "Medium",
   title: "Types from values: typeof, keyof, as const and satisfies",
-  replacesTitle: "How do you derive a type from a value?",
   concepts: ["typescript", "typeof", "keyof", "as const", "satisfies", "type inference"],
   goal: "You will be able to write a value once and let TypeScript create its type for you, using `typeof` to copy a value's type, `keyof` to get its keys, `as const` to keep exact literal values, and `satisfies` to check a value against a type without losing those exact details.",
   expects: "The interviewer wants to see that you avoid writing the same information twice. Show a config or list of options defined as a value, with types derived from it, so adding an option in one place updates everything. Explain clearly how `satisfies` differs from a type annotation.",

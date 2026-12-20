@@ -5,6 +5,15 @@ registerGuide("otp-input", {
   level: "Medium",
   title: "OTP / Verification Code Input",
   concepts: ["react", "forms", "accessibility", "focus management", "machine coding"],
+  build: {
+    time: "40 min",
+    needs: [
+      "Moves forward and back between boxes",
+      "Pasting the whole code works",
+      "Phone autofill works",
+      "One clear label and error"
+    ]
+  },
   goal: "You will be able to build a six-digit code input that moves focus automatically as digits are typed, handles Backspace and arrow keys, accepts a pasted code into all boxes at once, supports SMS autofill on phones, and stays accessible, or use the simpler single-input approach and explain the trade-off.",
   expects: "Interviewers want careful focus management, paste handling, input restrictions (digits only), mobile autofill (autocomplete=\"one-time-code\" and inputMode=\"numeric\"), accessible labelling, and a clean way to submit when complete. Mentioning the single-input alternative shows maturity.",
   ask: [

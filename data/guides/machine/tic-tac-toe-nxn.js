@@ -5,6 +5,15 @@ registerGuide("tic-tac-toe-nxn", {
   level: "Medium",
   title: "Tic-Tac-Toe (N x N, history, keyboard)",
   concepts: ["react", "algorithms", "state", "accessibility", "machine coding"],
+  build: {
+    time: "45 min",
+    needs: [
+      "Any board size",
+      "Finds winner and draw efficiently",
+      "Go back to an earlier move",
+      "Playable with the keyboard"
+    ]
+  },
   goal: "You will be able to build tic-tac-toe for any board size N, detect a winner efficiently (checking only the row, column and diagonals of the last move), detect a draw, keep a move history with time travel, and make the board playable with the keyboard and understandable to screen readers.",
   expects: "Interviewers look for a minimal state (the history of boards and the current move), derived values (current player, winner), a general win check instead of hard-coded lines, an O(N) check per move, immutable updates for history, and an accessible grid.",
   ask: [

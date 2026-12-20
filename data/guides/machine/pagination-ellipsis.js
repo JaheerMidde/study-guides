@@ -5,6 +5,15 @@ registerGuide("pagination-ellipsis", {
   level: "Medium",
   title: "Pagination with Ellipsis",
   concepts: ["react", "algorithms", "accessibility", "navigation", "machine coding"],
+  build: {
+    time: "30 min",
+    needs: [
+      "First, last and neighbouring pages",
+      "Dots only where pages are missing",
+      "Works for very few and very many pages",
+      "Current page is announced"
+    ]
+  },
   goal: "You will be able to build pagination like '‹ 1 … 4 5 6 … 20 ›': write the function that decides which page numbers and ellipses to show for any current page and total, render it accessibly with aria-current, handle first and last pages, and sync the page with the URL.",
   expects: "The core of this question is the page-range algorithm and its edge cases (start, end, small totals, the 'single gap' rule). Interviewers also check semantics (nav with a label, links or buttons, aria-current) and practical concerns like URL state and resetting to page 1 when filters change.",
   ask: [

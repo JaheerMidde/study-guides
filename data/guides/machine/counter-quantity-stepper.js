@@ -5,6 +5,15 @@ registerGuide("counter-quantity-stepper", {
   level: "Easy",
   title: "Counter / Quantity Stepper (step, min, max)",
   concepts: ["react", "state", "forms", "accessibility", "machine coding"],
+  build: {
+    time: "20 min",
+    needs: [
+      "Plus and minus buttons that stop at min and max",
+      "Typing a number, corrected when the field loses focus",
+      "A parent can control the value",
+      "Works with the keyboard and has labels"
+    ]
+  },
   goal: "You will be able to build a quantity stepper (minus button, number, plus button) in React that respects a step, a minimum and a maximum, lets users type a value, disables buttons at the limits, works with the keyboard and screen readers, and can be used controlled or uncontrolled.",
   expects: "This is a warm-up machine-coding round. The interviewer watches how you plan: state first, then the clamping logic, then edge cases (typing, decimals, empty input), then accessibility. A small, correct, well-explained component beats a fancy one.",
   ask: [

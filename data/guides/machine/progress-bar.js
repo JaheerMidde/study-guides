@@ -5,6 +5,15 @@ registerGuide("progress-bar", {
   level: "Easy",
   title: "Progress Bar (determinate and indeterminate)",
   concepts: ["react", "accessibility", "css", "animation", "machine coding"],
+  build: {
+    time: "20 min",
+    needs: [
+      "Shows a value from 0 to 100",
+      "A second mode for unknown length",
+      "Correct progressbar role and values",
+      "Smooth without moving the layout"
+    ]
+  },
   goal: "You will be able to build a progress bar that shows exact progress when you know it (determinate, such as 40% uploaded) and a moving 'busy' animation when you do not (indeterminate), with correct accessibility attributes, smooth animation, clamping of bad values and respect for reduced motion.",
   expects: "Interviewers check that you know the two modes, reach for the native `<progress>` element or role=\"progressbar\" with the right aria-value attributes, animate width cheaply (transform: scaleX), clamp values and handle the switch between modes.",
   ask: [

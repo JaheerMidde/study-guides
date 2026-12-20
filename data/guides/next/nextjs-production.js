@@ -4,7 +4,6 @@ registerGuide("nextjs-production", {
   order: 9,
   level: "Hard",
   title: "Running Next.js in production: deployment targets, self-hosting, observability and migrating from the Pages Router",
-  replacesTitle: "What do you need to run Next.js in production?",
   concepts: ["nextjs", "deployment", "self-hosting", "docker", "observability", "migration"],
   goal: "You will be able to explain the ways to deploy a Next.js app (a managed platform, a Node.js server, a Docker image with standalone output, or a static export), what you must handle yourself when self-hosting (shared caches, images, environment variables, version skew), how to see what the app is doing in production, and how to migrate from the Pages Router safely.",
   expects: "This is an operations question for senior roles. The interviewer wants to see that you know 'it works on my laptop' is not the same as running many instances behind a load balancer, and that you plan for caching, configuration, monitoring and gradual migration.",

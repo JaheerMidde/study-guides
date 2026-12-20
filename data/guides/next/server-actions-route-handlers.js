@@ -4,7 +4,6 @@ registerGuide("server-actions-route-handlers", {
   order: 5,
   level: "Medium",
   title: "Server Actions and Route Handlers: mutations, forms, validation and when to use which",
-  replacesTitle: "What are Server Actions?",
   concepts: ["nextjs", "server actions", "route handlers", "forms", "validation", "security"],
   goal: "You will be able to explain what Server Actions and Route Handlers are, build a form that saves data with a Server Action, validate input safely on the server, refresh the page's data afterwards, and decide when a Route Handler is the better tool.",
   expects: "The interviewer wants to hear that both run on the server but serve different callers: Server Actions are for your own UI's mutations, Route Handlers are HTTP endpoints for anyone (webhooks, mobile apps, other services). They also want to hear that a Server Action is a public endpoint, so it must authenticate and validate.",

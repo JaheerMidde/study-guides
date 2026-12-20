@@ -4,8 +4,16 @@ registerGuide("virtualized-list-dynamic-heights", {
   order: 26,
   level: "Hard",
   title: "Virtualized List with Dynamic Row Heights",
-  replacesTitle: "Build a virtualised list.",
   concepts: ["react", "virtualization", "performance", "ResizeObserver", "algorithms", "machine coding"],
+  build: {
+    time: "75 min",
+    needs: [
+      "Only visible rows are in the page",
+      "Rows may have any height",
+      "No jumping when heights are measured",
+      "Scroll to a row, and keyboard support"
+    ]
+  },
   goal: "You will be able to build a list that renders only the rows near the viewport even when every row has a different height: estimate heights first, measure real heights with ResizeObserver, keep cumulative offsets, find the first visible row with binary search, render a small overscan buffer, and keep the scroll position stable when measurements change.",
   expects: "This is a senior machine-coding challenge. Interviewers expect the core idea (spacer height plus absolutely positioned or translated rows), the dynamic-height twist (estimate, measure, correct offsets), efficient lookup (prefix sums and binary search), overscan, scroll anchoring, and awareness of accessibility and find-in-page trade-offs.",
   ask: [

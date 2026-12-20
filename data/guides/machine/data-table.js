@@ -4,8 +4,16 @@ registerGuide("data-table", {
   order: 27,
   level: "Hard",
   title: "Data Table (sort, filter, paginate, select with indeterminate)",
-  replacesTitle: "Build a paginated table.",
   concepts: ["react", "tables", "derived state", "accessibility", "performance", "machine coding"],
+  build: {
+    time: "75 min",
+    needs: [
+      "Sort, filter and pages in the right order",
+      "Selection survives paging",
+      "Header checkbox with a partial state",
+      "Loading, empty and error rows"
+    ]
+  },
   goal: "You will be able to build a data table with clickable column sorting, a search filter, pagination and row selection with a 'select all' checkbox that shows an indeterminate state, deriving every view from the raw data and a few pieces of UI state, with accessible table markup and a clear plan for server-side data.",
   expects: "Interviewers look for a clean pipeline (filter → sort → paginate) computed from minimal state, stable row ids for selection, correct select-all semantics (page or all rows), aria-sort on headers, resetting the page when filters change, memoisation, and knowing when to move work to the server.",
   ask: [

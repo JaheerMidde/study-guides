@@ -5,6 +5,15 @@ registerGuide("infinite-scroll-feed", {
   level: "Hard",
   title: "Infinite Scroll Feed with IntersectionObserver",
   concepts: ["react", "IntersectionObserver", "pagination", "performance", "accessibility", "machine coding"],
+  build: {
+    time: "50 min",
+    needs: [
+      "Loads more near the end",
+      "No double requests and no duplicates",
+      "Error with retry, and a clear end",
+      "Scroll position survives going back"
+    ]
+  },
   goal: "You will be able to build a feed that loads more items as the user nears the bottom, using an IntersectionObserver on a sentinel element, cursor-based pagination, protection against duplicate and out-of-order requests, loading, error and end states, scroll restoration, and an accessible 'Load more' fallback.",
   expects: "Interviewers look for IntersectionObserver instead of scroll listeners, a sentinel with rootMargin to prefetch, guards so only one page loads at a time, cursor pagination that does not duplicate items, deduplication by id, error retry, end-of-feed handling, keeping memory in check (virtualisation for long feeds), and accessibility concerns of infinite scroll.",
   ask: [

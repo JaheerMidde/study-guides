@@ -5,6 +5,15 @@ registerGuide("todo-list", {
   level: "Easy",
   title: "Todo List (add, toggle, edit, delete, filter)",
   concepts: ["react", "useReducer", "state", "forms", "accessibility", "machine coding"],
+  build: {
+    time: "35 min",
+    needs: [
+      "Add, edit, tick off and delete",
+      "Filter all, active and done",
+      "Focus goes to a sensible place after delete",
+      "Stable ids as keys"
+    ]
+  },
   goal: "You will be able to build a todo app with add, complete, inline edit, delete and filters (all, active, completed), using a reducer to keep state changes in one place, stable ids for list keys, derived filtered lists and remaining counts, and accessible forms and buttons.",
   expects: "The interviewer wants clean state modelling (one array of todos, a filter value), immutable updates, derived data instead of duplicated state, stable keys, a form that submits with Enter, edit mode that handles Escape and blur, and labelled controls.",
   ask: [

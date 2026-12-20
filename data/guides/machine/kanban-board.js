@@ -4,8 +4,16 @@ registerGuide("kanban-board", {
   order: 30,
   level: "Hard",
   title: "Custom Drag-and-Drop Kanban Board (pointer + keyboard)",
-  replacesTitle: "Build a Kanban board.",
   concepts: ["react", "drag and drop", "pointer events", "accessibility", "state", "machine coding"],
+  build: {
+    time: "90 min",
+    needs: [
+      "Move cards with pointer and keyboard",
+      "Clear place marker while dragging",
+      "Moves are saved, and undone on error",
+      "Screen readers hear each move"
+    ]
+  },
   goal: "You will be able to build a Kanban board with columns and cards that can be moved by dragging with mouse, touch or pen (pointer events) and by keyboard, with a normalized state model, a clear drop indicator, announcements for screen reader users, optimistic persistence and sensible performance.",
   expects: "This is a top-level machine-coding challenge. Interviewers look for a clean data model (columns hold ordered card ids), a pure move function, pointer-event dragging (not just the HTML5 drag API, which does not work on touch), hit testing for drop positions, keyboard alternatives (pick up with Space, move with arrows, drop with Space, cancel with Escape), live-region announcements, and persistence with rollback.",
   ask: [

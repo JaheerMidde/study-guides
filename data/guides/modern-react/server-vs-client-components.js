@@ -4,7 +4,6 @@ registerGuide("server-vs-client-components", {
   order: 5,
   level: "Medium",
   title: "Server Components vs Client Components: the mental model",
-  replacesTitle: "Server or Client Component: how do you decide?",
   concepts: ["react", "server-components", "client-components", "nextjs", "architecture"],
   goal: "You will be able to explain, in plain words, where each kind of component runs, what each one can and cannot do, how they fit together in one tree, and how to decide quickly which one a new component should be.",
   expects: "The interviewer wants a clear mental model rather than framework trivia. Explain that Server Components run only on the server and send no JavaScript, Client Components add interactivity in the browser, and that the decision comes down to one question: does this component need the browser?",

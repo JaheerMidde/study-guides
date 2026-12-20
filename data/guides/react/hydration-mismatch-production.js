@@ -5,7 +5,6 @@ registerGuide("hydration-mismatch-production", {
   level: "Hard",
   title: "Triage a hydration mismatch that only happens in production for some users",
   concepts: ["react", "ssr", "hydration", "nextjs", "debugging"],
-  replacesTitle: "What causes a hydration mismatch?",
   goal: "You will be able to explain what hydration is in plain words, list the usual reasons the server's HTML and the browser's first render disagree, and work out why it only happens for some users in production, such as different time zones, languages, browser extensions or cached pages.",
   expects: "The interviewer wants a calm, step-by-step investigation rather than a guess. Start by defining hydration so they know you understand the mechanism, then narrow down what is different about the affected users, reproduce it, and fix the root cause instead of hiding the warning.",
   ask: [

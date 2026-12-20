@@ -4,7 +4,6 @@ registerGuide("ts-narrowing-unions", {
   order: 2,
   level: "Medium",
   title: "Narrowing, discriminated unions and exhaustive checks",
-  replacesTitle: "How does narrowing work?",
   concepts: ["typescript", "narrowing", "unions", "discriminated unions", "type guards", "exhaustive checks"],
   goal: "You will be able to explain how TypeScript works out a more specific type inside an `if` or `switch`, model data that can be in one of several shapes with a discriminated union (for example loading, success or error), write your own type guards, and make the compiler prove you handled every case.",
   expects: "The interviewer wants to see that you use the type system to make invalid states impossible. Explain narrowing with simple checks, then show a discriminated union replacing several optional fields or booleans, and finish with a never-based exhaustive check.",

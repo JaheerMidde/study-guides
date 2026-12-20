@@ -1,160 +1,68 @@
-// Scans data/guides/<track>/*.js and builds lightweight data/manifest.js
-// so index.html loads fast over file:// while keeping All Questions,
-// Study Guides, Concepts, and Search instant.
+// Reads data/guides/<track>/*.js and writes two files:
+//   data/manifest.js      titles, levels and topics. Small, loaded before the first view.
+//   data/portal-index.js  answers, code and search words. Loaded right after it.
+// With --check it writes nothing and fails if either file is out of date.
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
+const { missingDepth } = require('./depth');
 
-const ROOT = path.resolve(__dirname, '..');
-const DATA = path.join(ROOT, 'data');
+const DATA = path.resolve(__dirname, '..', 'data');
 const GUIDES_DIR = path.join(DATA, 'guides');
 
-const ctx = {
-  console,
-  window: {},
-  document: {},
-  esc: s => String(s),
-  rich: s => String(s),
-  _guides: []
-};
-ctx.registerGuide = (id, data) => { ctx._guides.push(data); };
+const guides = [];
+const ctx = { console, esc: String, rich: String, registerGuide: (id, data) => guides.push(data) };
 vm.createContext(ctx);
+const run = file => vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: path.relative(DATA, file) });
 
-// Load tracks + added + portal-extra to preserve track ordering & check depth
-vm.runInContext(fs.readFileSync(path.join(DATA, 'tracks.js'), 'utf8'), ctx, { filename: 'tracks.js' });
-vm.runInContext(fs.readFileSync(path.join(DATA, 'added.js'), 'utf8'), ctx, { filename: 'added.js' });
-if (fs.existsSync(path.join(DATA, 'portal-extra.js'))) {
-  vm.runInContext(fs.readFileSync(path.join(DATA, 'portal-extra.js'), 'utf8'), ctx, { filename: 'portal-extra.js' });
+run(path.join(DATA, 'tracks.js'));
+const trackIds = vm.runInContext('TRACKS.map(t => t.id)', ctx);
+for (const dir of fs.readdirSync(GUIDES_DIR, { withFileTypes: true })) {
+  if (!dir.isDirectory()) continue;
+  if (!trackIds.includes(dir.name)) console.warn(`Warning: folder "${dir.name}" is not a track in tracks.js`);
+  for (const f of fs.readdirSync(path.join(GUIDES_DIR, dir.name)).filter(f => f.endsWith('.js'))) run(path.join(GUIDES_DIR, dir.name, f));
 }
+guides.sort((a, b) => trackIds.indexOf(a.track) - trackIds.indexOf(b.track) || a.order - b.order);
 
-const trackOrder = vm.runInContext('TRACKS.map(t => t.id)', ctx);
+const tags = g => [...new Set([...(g.portal.code?.tags || []), ...g.concepts])];
+const stubs = guides.map(g => ({
+  id: g.id, track: g.track, order: g.order, level: g.level, title: g.title, concepts: g.concepts, tags: tags(g),
+  ...(g.build ? { time: g.build.time } : {}),
+  ...(missingDepth(g).length ? {} : { fullDepth: true })
+}));
 
-for (const track of trackOrder) {
-  const dir = path.join(GUIDES_DIR, track);
-  if (!fs.existsSync(dir)) continue;
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();
-  for (const f of files) {
-    vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: `${track}/${f}` });
-  }
-}
-
-// Also load any guide directories not matching trackOrder just in case
-for (const entry of fs.readdirSync(GUIDES_DIR, { withFileTypes: true })) {
-  if (!entry.isDirectory() || trackOrder.includes(entry.name)) continue;
-  console.warn(`Warning: guide folder "${entry.name}" does not match any track id in tracks.js`);
-}
-
-// Remove any track.next entry whose exact title is now covered by a guide (or marked via replacesTitle)
-const replacedTitles = {};
-for (const g of ctx._guides) {
-  if (g.replacesTitle) replacedTitles[g.replacesTitle] = g.id;
-  replacedTitles[g.title] = g.id;
-}
-
-const levelRank = { Easy: 0, Medium: 1, Hard: 2 };
-const trackRank = Object.fromEntries(trackOrder.map((id, i) => [id, i]));
-ctx._guides.sort((a, b) => {
-  const ta = trackRank[a.track] ?? 999, tb = trackRank[b.track] ?? 999;
-  if (ta !== tb) return ta - tb;
-  const oa = a.order ?? 9999, ob = b.order ?? 9999;
-  if (oa !== ob) return oa - ob;
-  const la = levelRank[a.level] ?? 9, lb = levelRank[b.level] ?? 9;
-  if (la !== lb) return la - lb;
-  return a.title.localeCompare(b.title);
-});
-
-const stubs = ctx._guides.map(g => {
-  const tags = g.portal?.code?.tags || g.concepts || [];
-  const searchParts = [
-    g.title,
-    g.say,
-    g.goal,
-    g.track,
-    ...(g.concepts || []),
-    ...tags.map(t => '#' + t),
-    ...(g.ask || []),
-    ...(g.portal?.good || []),
-    ...(g.staff || []),
-    ...(g.words || []).map(([w, d]) => w + ' ' + d),
-    ...(g.explain || []),
-    g.portal?.code?.src || g.code || ''
-  ];
-  const fullDepth = Boolean(
-    g.sources?.length &&
-    (g.words?.length || 0) >= 12 &&
-    (g.steps?.length || 0) >= 6 &&
-    (g.myths?.length || 0) >= 5 &&
-    ((g.check?.length || 0) + (g.quiz?.length || 0)) >= 5
-  );
-  return {
-    id: g.id,
-    track: g.track,
-    ...(g.order !== undefined ? { order: g.order } : {}),
-    level: g.level,
-    title: g.title,
-    concepts: g.concepts || [],
-    say: g.say || '',
-    code: g.code || '',
-    ...(g.replacesTitle ? { replacesTitle: g.replacesTitle } : {}),
-    fullDepth,
-    portal: {
-      ask: g.ask || [],
-      good: g.portal?.good || [],
-      staff: g.staff || [],
-      ...(g.portal?.code ? { code: g.portal.code } : {})
-    },
-    searchText: searchParts.join(' ').toLowerCase().replace(/\s+/g, ' ').trim()
+const index = Object.fromEntries(guides.map(g => {
+  const code = g.portal.code || { lang: g.blocks.main[0], src: g.code };
+  const entry = {
+    say: g.say, ask: g.ask, good: g.portal.good, staff: g.staff,
+    ...(g.build ? { needs: g.build.needs } : {}),
+    code: { lang: code.lang, src: code.src }
   };
-});
+  // Search looks for single words, so keep each word once and only if the card does not already contain it.
+  const shown = [g.title, g.say, ...g.ask, ...g.portal.good, ...g.staff, code.src].join(' ').toLowerCase();
+  const rest = [g.goal, ...g.words.flat(), ...g.explain].join(' ').toLowerCase().replace(/[`*"“”()]/g, ' ');
+  entry.more = [...new Set(rest.split(/\s+/))].filter(w => w.length > 1 && !shown.includes(w)).join(' ');
+  return [g.id, entry];
+}));
 
-// Keep portal answers & code lightweight in manifest
-const out = `// AUTO-GENERATED by scripts/build-manifest.js — do not edit by hand.
-// Contains lightweight metadata for all ${stubs.length} guides so index.html loads fast over file://.
-const GUIDE_CACHE = {};
-const registerGuide = (id, data) => { GUIDE_CACHE[id] = data; };
+const lines = (open, rows, close) => `${open}\n${rows.join(',\n')}\n${close}\n`;
+const note = '// Written by scripts/build-manifest.js. Do not edit by hand.\n';
+const output = {
+  'manifest.js': note + 'const GUIDE_CACHE = {};\nconst registerGuide = (id, data) => { GUIDE_CACHE[id] = data; };\n'
+    + 'let PORTAL_INDEX = null;\nconst registerIndex = data => { PORTAL_INDEX = data; };\n'
+    + lines('const GUIDES = [', stubs.map(s => JSON.stringify(s)), '];'),
+  'portal-index.js': note + lines('registerIndex({', Object.entries(index).map(([id, e]) => `${JSON.stringify(id)}:${JSON.stringify(e)}`), '});')
+};
 
-const MANIFEST = ${JSON.stringify(stubs, null, 2)};
-
-GUIDES.length = 0;
-for (const m of MANIFEST) {
-  GUIDES.push({
-    id: m.id,
-    track: m.track,
-    ...(m.order !== undefined ? { order: m.order } : {}),
-    level: m.level,
-    title: m.title,
-    concepts: m.concepts,
-    say: m.say,
-    code: m.code,
-    fullDepth: m.fullDepth,
-    searchText: m.searchText
-  });
+const check = process.argv.includes('--check');
+let stale = false;
+for (const [name, text] of Object.entries(output)) {
+  const file = path.join(DATA, name);
+  const same = fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text;
+  if (check && !same) { stale = true; console.log(`data/${name} is out of date. Run: npm run build`); }
+  if (!check && !same) fs.writeFileSync(file, text);
+  if (!check) console.log(`data/${name}: ${Math.round(Buffer.byteLength(text) / 1024)} KB${same ? ' (unchanged)' : ''}`);
 }
-
-// Drop any track.next question that has been promoted to a full guide.
-const _promotedTitles = new Set();
-for (const m of MANIFEST) {
-  _promotedTitles.add(m.title);
-  if (m.replacesTitle) _promotedTitles.add(m.replacesTitle);
-}
-for (const t of TRACKS) {
-  t.next = t.next.filter(n => !_promotedTitles.has(Array.isArray(n) ? n[0] : n));
-}
-
-const ANSWERS = typeof PORTAL_EXTRA_ANSWERS !== 'undefined' ? { ...PORTAL_EXTRA_ANSWERS } : {};
-const CODE = typeof PORTAL_EXTRA_CODE !== 'undefined' ? { ...PORTAL_EXTRA_CODE } : {};
-for (const m of MANIFEST) {
-  if (!_promotedTitles.has(m.id)) {
-    if (m.portal && (m.portal.ask?.length || m.portal.good?.length || m.portal.staff?.length)) {
-      ANSWERS[m.id] = { ask: m.portal.ask, ...(m.portal.good?.length ? { good: m.portal.good } : {}), staff: m.portal.staff };
-    }
-    if (m.portal?.code) CODE[m.id] = m.portal.code;
-  }
-}
-`;
-
-const outPath = path.join(DATA, 'manifest.js');
-fs.writeFileSync(outPath, out, 'utf8');
-const kb = (fs.statSync(outPath).size / 1024).toFixed(1);
-const fullCount = stubs.filter(s => s.fullDepth).length;
-console.log(`Built data/manifest.js: ${stubs.length} guides (${fullCount} full-depth), ${kb} KB`);
+if (check && !stale) console.log('Generated files are up to date.');
+else if (!check) console.log(`${guides.length} guides, ${stubs.filter(s => s.fullDepth).length} at full depth`);
+process.exitCode = stale ? 1 : 0;

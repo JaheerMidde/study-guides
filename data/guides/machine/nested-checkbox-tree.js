@@ -5,6 +5,15 @@ registerGuide("nested-checkbox-tree", {
   level: "Medium",
   title: "Nested Checkbox Tree (indeterminate parents)",
   concepts: ["react", "recursion", "trees", "forms", "accessibility", "machine coding"],
+  build: {
+    time: "45 min",
+    needs: [
+      "Parent controls all children",
+      "Partly selected parents",
+      "Any depth",
+      "State is calculated, not stored twice"
+    ]
+  },
   goal: "You will be able to build a tree of checkboxes (like category filters or permissions) where checking a parent checks all its children, checking some children makes the parent show a dash (indeterminate), and the state stays consistent, using recursion, a set of checked leaf ids and derived parent states.",
   expects: "Interviewers focus on data modelling (store only leaf selections, derive parents), recursion for rendering and for computing states, setting the indeterminate property via a ref (it cannot be set in HTML), performance for large trees, and accessibility.",
   ask: [

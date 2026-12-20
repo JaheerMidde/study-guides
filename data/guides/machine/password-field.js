@@ -5,6 +5,15 @@ registerGuide("password-field", {
   level: "Easy",
   title: "Password Field (show/hide, rules, strength)",
   concepts: ["react", "forms", "accessibility", "security", "machine coding"],
+  build: {
+    time: "25 min",
+    needs: [
+      "Show and hide button",
+      "Live list of rules",
+      "Strength shown with text, not only colour",
+      "Focus stays in the field when toggling"
+    ]
+  },
   goal: "You will be able to build a password input with a show/hide toggle, a live checklist of rules (length, number, and so on), a strength meter, and the right attributes so password managers, mobile keyboards and screen readers all work, while keeping security sensible.",
   expects: "Interviewers look for derived state (rules computed from the value, not stored), an accessible toggle button, rules announced without noise, correct autocomplete values, and awareness that modern guidance (NIST) favours length and breach checks over complex composition rules.",
   ask: [

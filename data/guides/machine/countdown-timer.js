@@ -5,6 +5,15 @@ registerGuide("countdown-timer", {
   level: "Medium",
   title: "Countdown Timer (useCountdown hook)",
   concepts: ["react", "custom hooks", "timers", "dates", "machine coding"],
+  build: {
+    time: "30 min",
+    needs: [
+      "Counts down to a date",
+      "No drift over time",
+      "Stops at zero and calls back once",
+      "Pause and cleanup"
+    ]
+  },
   goal: "You will be able to write a reusable `useCountdown` hook that counts down to a target time (such as a sale ending) or for a duration (such as a 5-minute OTP), stays accurate by computing remaining time from timestamps, pauses and resets, calls a callback exactly once when it reaches zero, and formats days, hours, minutes and seconds.",
   expects: "Interviewers look for an accurate design (store an end timestamp, compute remaining = end − now), correct cleanup, an onComplete that fires once and uses the latest callback, sensible behaviour in background tabs, and server-time awareness for real sale deadlines.",
   ask: [

@@ -5,6 +5,15 @@ registerGuide("nested-comments", {
   level: "Hard",
   title: "Multi-level Nested Comments (reply, edit, delete, collapse)",
   concepts: ["react", "recursion", "normalized state", "trees", "accessibility", "machine coding"],
+  build: {
+    time: "60 min",
+    needs: [
+      "Reply, edit, delete and collapse",
+      "Flat storage for a deep tree",
+      "Deleted parents keep their replies",
+      "Focus and drafts are not lost"
+    ]
+  },
   goal: "You will be able to build a threaded comment section where people can reply at any depth, edit and delete their comments, collapse threads, and see changes instantly, by storing comments in a normalized map (id → comment with parentId) and rendering the tree recursively with sensible depth limits.",
   expects: "Interviewers want to see good data modelling (flat, normalized state instead of deeply nested objects), recursive rendering, immutable updates that are easy (add reply, edit, soft delete), collapse state, optimistic updates, depth handling on small screens, and accessible structure.",
   ask: [

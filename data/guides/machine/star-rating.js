@@ -5,6 +5,15 @@ registerGuide("star-rating", {
   level: "Hard",
   title: "Star Rating Widget (half stars, keyboard, read-only, form-ready)",
   concepts: ["react", "forms", "accessibility", "radio group", "pointer events", "machine coding"],
+  build: {
+    time: "45 min",
+    needs: [
+      "Whole and half stars",
+      "Preview on hover",
+      "Arrow keys change the value",
+      "Read-only mode and form value"
+    ]
+  },
   goal: "You will be able to build a star rating that users can set with mouse, touch or keyboard, supports half stars, shows a hover preview, can be cleared, submits with a form, and has a separate read-only display mode announced as 'Rated 3.5 out of 5', building it on native radio buttons so most accessibility comes for free.",
   expects: "This senior round checks whether you pick the right foundation (a radio group, not clickable spans), compute half values from pointer position, keep hover preview separate from the committed value, handle read-only and disabled states, and integrate with forms and validation.",
   ask: [

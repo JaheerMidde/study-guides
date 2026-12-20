@@ -4,7 +4,6 @@ registerGuide("routing-and-proxy", {
   order: 4,
   level: "Medium",
   title: "Routing in depth and proxy.ts: dynamic, parallel and intercepting routes, redirects, rewrites and what a proxy should do",
-  replacesTitle: "What is `proxy.ts` for?",
   concepts: ["nextjs", "routing", "proxy", "redirects", "parallel routes", "intercepting routes"],
   goal: "You will be able to explain the App Router's advanced routing features in plain words, dynamic and catch-all segments, parallel routes, intercepting routes, redirects and rewrites, and say what `proxy.ts` (formerly middleware) is good for and what it should never be trusted to do alone.",
   expects: "The interviewer wants to see that you can pick the right routing tool for a product need (a modal with its own URL, a dashboard with independent panels, an old URL that moved) and that you understand the proxy runs before every matched request, so it must stay light and must not be the only security check.",

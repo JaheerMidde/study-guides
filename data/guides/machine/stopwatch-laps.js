@@ -5,6 +5,15 @@ registerGuide("stopwatch-laps", {
   level: "Easy",
   title: "Stopwatch (start, pause, reset, laps)",
   concepts: ["react", "timers", "useRef", "requestAnimationFrame", "machine coding"],
+  build: {
+    time: "30 min",
+    needs: [
+      "Start, pause, reset and laps",
+      "Correct time even if the tab was in the background",
+      "Timer stops when the component is removed",
+      "Readable time format"
+    ]
+  },
   goal: "You will be able to build an accurate stopwatch with start, pause, resume, reset and laps, by measuring time from timestamps rather than counting timer ticks, updating the display with requestAnimationFrame or an interval, cleaning up correctly and formatting time as mm:ss.cc.",
   expects: "The trap interviewers look for is drift: `setInterval(() => setMs(ms + 10), 10)` loses time because timers are not precise and throttle in background tabs. The right approach stores a start timestamp and accumulated time, computes elapsed on each frame, and cleans up timers.",
   ask: [

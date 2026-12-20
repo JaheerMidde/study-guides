@@ -157,3 +157,44 @@ kbd{font:11.5px ui-monospace,monospace;border:1px solid var(--line);border-radiu
 .topics .tile{display:flex;flex-direction:column}.topics .tile small{font-size:14px;line-height:1.6}.topics .count{margin-top:auto;padding-top:10px}
 .topics .levels .Easy{background:none;border-color:#2f7d5b}.topics .levels .Medium{background:none;border-color:#8a6d22}.topics .levels .Hard{background:none;border-color:#8f3f48}
 select{max-width:100%}.control select{min-width:0}
+
+/* Reading and keyboard comfort */
+:root{color-scheme:dark}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1:focus,h2:focus,main:focus{outline:none}
+.skip{position:absolute;left:12px;top:-60px;z-index:9;background:var(--accent);color:#0a0c14;padding:8px 14px;border-radius:8px;font-weight:600}.skip:focus{top:10px}
+mark{background:#f2c14e;color:#0a0c14;border-radius:3px;padding:0 1px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Coloured code */
+pre .c{color:#8089a6;font-style:italic}pre .s{color:#a5d99c}pre .k{color:#c4a7ff}pre .n{color:#f2b27a}pre .f{color:#8ec5ff}pre .t{color:#7fdbe8}pre .a{color:#f0cf80}
+/* Search, filters and empty list */
+.find{position:relative;display:inline-flex}.home .find{flex:1;max-width:520px}#search::-webkit-search-cancel-button{display:none}#search{padding-right:34px}
+#clear{position:absolute;right:4px;top:50%;translate:0 -50%;background:none;color:var(--muted);font-size:20px;line-height:1;padding:4px 9px}#clear:hover{color:var(--text)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}.filters>div{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:500}
+.filters button[aria-pressed=true]{background:#20274a;border-color:var(--accent);color:var(--text)}
+.home aside a.none{opacity:.5}
+.empty{text-align:center}.button{display:inline-block;background:var(--accent);color:#0a0c14;border-radius:8px;padding:8px 14px;font:600 14px system-ui;cursor:pointer;text-decoration:none}
+.button input{position:absolute;width:1px;height:1px;opacity:0}.button:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.hash a{color:var(--muted);margin-right:8px;text-decoration:none}.hash a:hover{color:var(--accent);text-decoration:underline}
+.finished{font-size:13px}.note-status{min-height:1.6em;margin:4px 0;font-size:14px}
+.jump{display:flex;flex-wrap:wrap;gap:6px}.jump .tag{margin:0;padding:3px 10px}.concepts h2{scroll-margin-top:80px}
+/* Phone: categories and page outline slide in from the side */
+#menu,.close-menu{display:none}
+@media(max-width:760px){
+  #menu:not([hidden]){display:inline-block}.bar{padding:10px 14px}.bar .brand small{display:none}
+  .find,nav input,.home nav input{width:100%}.home .bar{position:sticky}.home .tools{width:100%}
+  #app aside,.home #app aside{position:fixed;inset:0 auto 0 0;z-index:4;width:min(300px,86vw);height:100dvh;max-height:none;margin:0;padding:14px;overflow-y:auto;background:#0d101b;border:0;border-right:1px solid var(--line);border-radius:0;visibility:hidden;translate:-100% 0;transition:translate .2s,visibility .2s}
+  .menu-open #app aside,.home.menu-open #app aside{visibility:visible;translate:0 0;transition:translate .2s}
+  .home aside .cats{max-height:none;overflow:visible}
+  aside .close-menu{display:block;width:auto;margin:0 0 10px auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 14px}
+  .menu-open{overflow:hidden}.menu-open .backdrop{position:fixed;inset:0;z-index:3;background:#000a}
+  .concepts h2{scroll-margin-top:130px}
+}
+@media print{
+  :root{--bg:#fff;--card:#fff;--line:#bbb;--text:#111;--muted:#444;--accent:#223a9a;--good:#17653c;--bad:#8f2020;color-scheme:light}
+  .bar,aside,.backdrop,.skip,.filters,.pager,.codebar button,.control,[data-answers],#done,.backup{display:none!important}
+  main,article,.home section,.portal{display:block;max-width:none;margin:0;padding:0}.home main{margin:0}
+  pre,.block,.block.like,.card,code,.flow div,.parts code,.http div{background:#fff!important;color:#111}pre{white-space:pre-wrap}pre span{color:inherit!important}
+  .block,.card,figure,tr,pre,details{break-inside:avoid}h2,h3,h4{break-after:avoid}a{color:inherit}
+}

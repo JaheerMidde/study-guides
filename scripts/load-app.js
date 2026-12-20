@@ -11,7 +11,7 @@ const GUIDES_DIR = path.join(DATA, 'guides');
 const element = () => ({
   dataset: {}, style: {}, value: '', innerHTML: '', textContent: '', outerHTML: '', hidden: false,
   classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-  addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, focus() {}, click() {}, remove() {},
+  addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, focus() {}, click() {}, remove() {}, matches: () => false, childElementCount: 0,
   setAttribute() {}, removeAttribute() {}, getAttribute: () => null, appendChild() {}, append() {},
   querySelector: () => null, querySelectorAll: () => [], closest: () => null, scrollIntoView() {},
   getBoundingClientRect: () => ({ top: 0 })
@@ -41,6 +41,7 @@ function loadApp() {
   ctx.window = ctx;
   vm.createContext(ctx);
   for (const file of pageScripts()) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx, { filename: file });
+  vm.runInContext(fs.readFileSync(path.join(DATA, 'portal-index.js'), 'utf8'), ctx, { filename: 'portal-index.js' });
   const get = code => vm.runInContext(code, ctx);
   const files = [];
   for (const dir of fs.readdirSync(GUIDES_DIR, { withFileTypes: true })) {

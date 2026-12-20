@@ -5,6 +5,15 @@ registerGuide("tags-chips-input", {
   level: "Medium",
   title: "Tags / Chips Input (invite by email)",
   concepts: ["react", "forms", "validation", "accessibility", "machine coding"],
+  build: {
+    time: "40 min",
+    needs: [
+      "Enter or comma adds a tag",
+      "Pasting a list adds several",
+      "Backspace removes the last one",
+      "Duplicates and wrong values are explained"
+    ]
+  },
   goal: "You will be able to build an 'invite people' field where typed email addresses turn into removable chips on Enter, comma or paste, invalid and duplicate emails are flagged, Backspace removes the last chip, each chip has an accessible remove button, and the values submit with a form.",
   expects: "Interviewers check parsing (separators and pasted lists), validation and de-duplication, keyboard behaviour (Enter, comma, Backspace), accessible chips and announcements, limits, and how the values are submitted.",
   ask: [

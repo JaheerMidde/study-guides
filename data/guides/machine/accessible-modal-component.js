@@ -5,6 +5,15 @@ registerGuide("accessible-modal-component", {
   level: "Hard",
   title: "Accessible Modal Dialog (focus trap, inert background, stacking)",
   concepts: ["react", "accessibility", "dialog", "focus management", "portals", "machine coding"],
+  build: {
+    time: "60 min",
+    needs: [
+      "Focus moves in, stays in and returns",
+      "Background is inert and does not scroll",
+      "Escape and backdrop close it",
+      "Modals on top of modals"
+    ]
+  },
   goal: "You will be able to build a reusable React Modal component that opens a native dialog with showModal (or falls back to a portal with inert), traps focus, closes on Escape and backdrop click, returns focus to the opener, locks page scroll correctly even when modals are stacked (a confirm dialog opened from inside another modal), and exposes a clean controlled API.",
   expects: "This senior round goes beyond the basics: a controlled `open`/`onClose` API, syncing React state with the native dialog, focus return, scroll locking that survives nested modals (a counter), stacking order, preventing close during async work, and testing.",
   ask: [

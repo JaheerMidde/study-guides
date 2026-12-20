@@ -5,6 +5,15 @@ registerGuide("dropdown-menu-button", {
   level: "Medium",
   title: "Dropdown Menu Button",
   concepts: ["react", "accessibility", "menu button", "focus management", "machine coding"],
+  build: {
+    time: "35 min",
+    needs: [
+      "Opens by click and keyboard",
+      "Arrow keys, Home, End and Escape",
+      "Closes on outside click",
+      "Focus returns to the button"
+    ]
+  },
   goal: "You will be able to build an actions menu (like 'More ▾' with Edit, Duplicate, Delete) that opens from a button, moves focus into the menu, supports arrow keys, Home, End and type-ahead, closes on Escape, Tab, selection or outside click, returns focus to the button, and is positioned without being clipped.",
   expects: "Interviewers want the menu button pattern done properly: the right roles and attributes, focus management on open and close, keyboard support, outside-click handling and layering. They also like hearing when NOT to use role=\"menu\" (site navigation should use a simple disclosure with links).",
   ask: [

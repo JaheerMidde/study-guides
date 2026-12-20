@@ -4,7 +4,6 @@ registerGuide("react-19-2-activity-compiler", {
   order: 7,
   level: "Hard",
   title: "Activity, useEffectEvent and the React Compiler: what changed in React 19.2",
-  replacesTitle: "What changed in React 19.2?",
   concepts: ["react", "react 19.2", "activity", "useEffectEvent", "react compiler", "performance"],
   goal: "You will be able to explain three recent additions in plain words: `<Activity>` for hiding part of the UI while keeping its state, `useEffectEvent` for reading the latest props inside an effect without restarting it, and the React Compiler, which adds memoisation for you at build time. You will also know what problem each one removes.",
   expects: "The interviewer wants to see that you follow React's direction and understand the problems behind new APIs, not just their names. For each feature, describe the old workaround, what the new API does instead, and one rule or limitation.",

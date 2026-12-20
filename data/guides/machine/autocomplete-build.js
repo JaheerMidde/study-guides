@@ -5,6 +5,15 @@ registerGuide("autocomplete-build", {
   level: "Medium",
   title: "Build an autocomplete box",
   concepts: ["react", "async", "debounce", "abortcontroller", "accessibility", "combobox"],
+  build: {
+    time: "50 min",
+    needs: [
+      "Debounced requests, old answers ignored",
+      "Arrow keys, Enter and Escape",
+      "Loading, empty and error states",
+      "Combobox roles and highlighted matches"
+    ]
+  },
   goal: "You will be able to build a search box that shows suggestions as the user types: debounced requests, cancelled stale requests so old answers never overwrite new ones, loading, empty and error states, keyboard navigation with arrow keys, Enter and Escape, and the ARIA combobox pattern so screen readers can use it.",
   expects: "This is the classic medium machine-coding round. Interviewers watch your plan (states first), how you handle async problems (debounce, abort, races, caching), and whether the result is usable without a mouse. A working, well-explained basic version beats an unfinished clever one.",
   ask: [

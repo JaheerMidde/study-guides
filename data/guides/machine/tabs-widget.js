@@ -4,8 +4,16 @@ registerGuide("tabs-widget", {
   order: 8,
   level: "Easy",
   title: "Tabs",
-  replacesTitle: "Build a tabs component.",
   concepts: ["react", "accessibility", "aria", "keyboard", "machine coding"],
+  build: {
+    time: "30 min",
+    needs: [
+      "Click and arrow keys change the tab",
+      "Only the active tab is in the Tab order",
+      "Tab and panel are connected",
+      "Panels keep or lose their state on purpose"
+    ]
+  },
   goal: "You will be able to build an accessible tabs component from scratch: a tab list with tab buttons and panels, correct roles and attributes, arrow-key navigation with a single Tab stop (roving tabindex), automatic or manual activation, and optional URL syncing.",
   expects: "This is one of the most common machine-coding prompts. Interviewers check the ARIA tabs pattern (tablist, tab, tabpanel, aria-selected, aria-controls), roving tabindex, arrow/Home/End keys, and whether inactive panels are hidden correctly.",
   ask: [

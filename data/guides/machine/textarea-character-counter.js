@@ -5,6 +5,15 @@ registerGuide("textarea-character-counter", {
   level: "Easy",
   title: "Textarea with Character Counter",
   concepts: ["react", "forms", "accessibility", "unicode", "machine coding"],
+  build: {
+    time: "20 min",
+    needs: [
+      "Live count of characters left",
+      "Clear state near and past the limit",
+      "Counts emoji the way people do",
+      "Screen readers hear the limit without being flooded"
+    ]
+  },
   goal: "You will be able to build a textarea that shows 'characters remaining', warns as the limit gets close, announces the count politely to screen reader users without being noisy, counts emoji and accented letters correctly, and works with forms and validation.",
   expects: "It looks trivial, so interviewers use it to see attention to detail: controlled input, a clear warning state, accessible description and live region, the Unicode counting trap (`'👍'.length === 2`), and whether to block typing or allow going over the limit.",
   ask: [

@@ -4,8 +4,16 @@ registerGuide("file-uploader", {
   order: 29,
   level: "Hard",
   title: "File Uploader (drop zone, validation, concurrent queue, progress, cancel/retry)",
-  replacesTitle: "Build a file uploader.",
   concepts: ["react", "files", "drag and drop", "concurrency", "XMLHttpRequest", "accessibility", "machine coding"],
+  build: {
+    time: "75 min",
+    needs: [
+      "Drop zone and file button",
+      "Type and size checks with clear messages",
+      "A few uploads at a time, with progress",
+      "Cancel and retry for each file"
+    ]
+  },
   goal: "You will be able to build an uploader that accepts files by drag and drop or a file picker, validates type and size before uploading, uploads several files at a time with a concurrency limit, shows per-file progress, and supports cancel and retry, with clear states and keyboard and screen reader support.",
   expects: "This senior round combines browser APIs and async control: a drop zone that does not replace the native input, client-side validation (and why the server must re-check), a queue with a concurrency limit, real progress (XHR upload events), AbortController or xhr.abort for cancel, retry with backoff, and per-file status modelling.",
   ask: [

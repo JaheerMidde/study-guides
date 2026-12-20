@@ -4,7 +4,6 @@ registerGuide("auth-security-nextjs", {
   order: 8,
   level: "Hard",
   title: "Authentication and security in Next.js: where to check, sessions, server-only code and secrets",
-  replacesTitle: "Where should you check authentication?",
   concepts: ["nextjs", "authentication", "authorisation", "sessions", "security", "server-only"],
   goal: "You will be able to explain the difference between authentication and authorisation, store a session safely in a cookie, and place access checks where they cannot be skipped: in a data access layer used by pages, Server Actions and Route Handlers, with the proxy and layouts only as helpful extras. You will also keep secrets and private fields out of the browser.",
   expects: "The interviewer is checking whether you know where security really lives in a Next.js app. Strong answers say 'close to the data', explain why layouts and the proxy are not enough on their own, treat Server Actions as public endpoints, and mention cookie flags, environment variables and returning only the fields the UI needs.",

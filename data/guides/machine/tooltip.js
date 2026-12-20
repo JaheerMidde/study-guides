@@ -5,6 +5,15 @@ registerGuide("tooltip", {
   level: "Medium",
   title: "Tooltip (flip, shift, hover and focus)",
   concepts: ["react", "accessibility", "positioning", "popover", "machine coding"],
+  build: {
+    time: "40 min",
+    needs: [
+      "Appears on hover and focus",
+      "Moves to the other side when space is short",
+      "Escape closes it",
+      "Connected with aria-describedby"
+    ]
+  },
   goal: "You will be able to build a tooltip that appears on hover and on keyboard focus, is linked to its trigger with aria-describedby, stays visible while the pointer moves onto it, closes on Escape, and positions itself next to the trigger, flipping to the other side or shifting along when it would go off screen.",
   expects: "Interviewers want correct triggers (hover AND focus, never hover only), accessible linking, WCAG 1.4.13 behaviour (dismissible, hoverable, persistent), small show/hide delays, and a positioning approach with flip and shift, ideally using the top layer so nothing clips it.",
   ask: [

@@ -5,6 +5,15 @@ registerGuide("accordion", {
   level: "Easy",
   title: "Accordion (single or multiple open)",
   concepts: ["react", "accessibility", "state", "aria", "machine coding"],
+  build: {
+    time: "25 min",
+    needs: [
+      "One or several panels open",
+      "Real buttons inside headings",
+      "aria-expanded and aria-controls",
+      "Optional first open panel"
+    ]
+  },
   goal: "You will be able to build an accordion where each header expands or collapses its panel, supporting both 'only one open at a time' and 'many open' modes, with buttons that expose aria-expanded and aria-controls, sensible keyboard behaviour, and a smooth but optional animation. You will also know when native `<details>` is enough.",
   expects: "Interviewers want clean state design (a Set of open ids, or a single id), correct heading and button semantics, ARIA attributes, keyboard support, and awareness of the native details/summary element including the newer `name` attribute for exclusive groups.",
   ask: [

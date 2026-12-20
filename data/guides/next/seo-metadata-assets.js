@@ -4,7 +4,6 @@ registerGuide("seo-metadata-assets", {
   order: 6,
   level: "Medium",
   title: "SEO, metadata and assets in Next.js: metadata API, images, fonts and scripts",
-  replacesTitle: "How do metadata and image optimisation work?",
   concepts: ["nextjs", "seo", "metadata", "next/image", "next/font", "next/script", "core web vitals"],
   goal: "You will be able to set page titles, descriptions, social previews, canonical URLs, sitemaps and robots rules with the Next.js Metadata API, and use `next/image`, `next/font` and `next/script` so pages are found by search engines and load quickly without layout jumps.",
   expects: "The interviewer wants to see that you connect SEO with performance. Explain how metadata is defined per route (static or generated from data), then how the built-in image, font and script components protect Core Web Vitals, which also affect search ranking.",

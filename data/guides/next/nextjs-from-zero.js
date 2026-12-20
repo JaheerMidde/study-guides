@@ -4,7 +4,6 @@ registerGuide("nextjs-from-zero", {
   order: 1,
   level: "Easy",
   title: "Next.js from zero: what it adds to React, the App Router and its file conventions",
-  replacesTitle: "How does the App Router organise a page?",
   concepts: ["nextjs", "app router", "routing", "react", "file conventions"],
   goal: "You will be able to explain what Next.js adds on top of React, how the App Router turns folders into web addresses, and what the special files (`page`, `layout`, `loading`, `error`, `not-found`, `route`) each do, so you can read any App Router project and know where to look.",
   expects: "This is a foundations question. The interviewer wants to hear that React is a library for building UI, while Next.js is a framework that adds routing, server rendering, data loading and build tooling, and that you can map a URL to the files that render it.",

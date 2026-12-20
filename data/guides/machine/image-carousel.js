@@ -5,6 +5,15 @@ registerGuide("image-carousel", {
   level: "Medium",
   title: "Image Carousel (autoplay, pause, swipe)",
   concepts: ["react", "accessibility", "pointer events", "timers", "performance", "machine coding"],
+  build: {
+    time: "45 min",
+    needs: [
+      "Next, previous and dots",
+      "Autoplay that can be paused and respects reduced motion",
+      "Swipe on touch screens",
+      "Only nearby images are loaded"
+    ]
+  },
   goal: "You will be able to build an image carousel with previous and next buttons, slide indicators, wrap-around, autoplay that pauses on hover, focus and when the tab is hidden, a visible pause button, touch swipe with pointer events, lazy-loaded images and screen reader support.",
   expects: "Interviewers look for a clean index-based model, timer cleanup, autoplay that respects users (pause control, reduced motion, WCAG 2.2.2), swipe with a threshold, smooth transforms rather than layout changes, lazy loading, and the carousel ARIA pattern.",
   ask: [

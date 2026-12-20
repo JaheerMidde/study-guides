@@ -4,7 +4,6 @@ registerGuide("caching-revalidation-next16", {
   order: 7,
   level: "Hard",
   title: "Caching and revalidation in Next.js 16: what is cached, where, for how long and how to invalidate",
-  replacesTitle: "How does caching work in Next.js 16?",
   concepts: ["nextjs", "caching", "revalidation", "use cache", "cache components", "performance"],
   goal: "You will be able to explain the different caches in a Next.js app in plain words (per-request memoisation, the server data cache, prerendered routes and the browser's router cache), how Next.js 16's `'use cache'` model makes caching explicit, how long things are kept with `cacheLife`, and how to invalidate them with tags when data changes.",
   expects: "Caching is the part of Next.js people find most confusing, so a clear structure stands out. Say what each cache stores, where it lives and how long, then explain that recent versions moved from 'cached unless you opt out' to 'dynamic unless you opt in', and show tag-based invalidation for a real change such as a price update.",

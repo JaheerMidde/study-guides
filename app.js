@@ -15,8 +15,11 @@ const plain = s => esc(String(s).replace(/`|\*\*/g, ''));
 // localStorage can be blocked (private windows), so never let it break a page.
 const store = {
   get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  set(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); return true; } catch { return false; } }
 };
+
+// One code box everywhere: language, title, Copy button and coloured source.
+const codeBox = (lang, src, title = '') => `<div class="codebar"><span>${esc(highlight.label(lang))}</span>${title ? `<span class="what">${title}</span>` : ''}<button data-copy>Copy</button></div><pre tabindex="0"><code>${highlight.paint(src, lang)}</code></pre>`;
 
 const guidesIn = t => GUIDES.filter(g => g.track === t.id);
 const link = (g, i) => `<a class="tile" href="#/guide/${g.id}">
@@ -31,11 +34,10 @@ const levels = list => ['Easy', 'Medium', 'Hard'].map(l => {
 
 function guidesHome() {
   const done = GUIDES.filter(g => store.get('done:' + g.id)).length, all = questions();
-  const full = GUIDES.filter(g => g.fullDepth).length;
   return `<h1>Beginner study guides</h1>
   <p class="muted">Interview topics explained from zero: the words first, then a plain explanation, a picture,
-  a worked example, a demo and a short spoken answer. ${all.length} questions in ${TRACKS.length} topics,
-  ${GUIDES.length} with a guide (${full} at full depth). You have finished ${done}.</p>
+  a worked example, a demo and a short spoken answer. ${all.length} questions in ${TRACKS.length} topics.
+  You have finished ${done}.</p>
   <div class="card"><h3>How to use these guides</h3><ol>
     <li>Follow the topic order below, or jump to what your interview needs.</li>
     <li>Read <b>Words you need first</b> before the explanation.</li>
@@ -50,21 +52,20 @@ function guidesHome() {
     return `<a class="tile" href="#/track/${t.id}"><span class="levels">${levels(list)}<span class="tag step">${esc(t.step)}</span></span>
     <b class="name">${esc(t.name)}</b><small>${rich(t.blurb)}</small>
     <span class="count">${plural(list.length, 'question')} available</span></a>`;
-  }).join('')}</div>`;
+  }).join('')}</div>
+  <div class="card backup"><h3>Your notes and progress</h3>
+    <p>They are stored only in this browser. Save a backup before you clear its data or change computers.</p>
+    <p><button data-export="notes">Download notes</button> <button data-export="backup">Download backup</button>
+    <label class="button">Restore backup<input type="file" accept="application/json,.json" data-restore></label></p>
+    <p class="muted" id="backup-status" role="status"></p></div>`;
 }
 
 function track(id) {
   const t = TRACKS.find(x => x.id === id);
   if (!t) return notFound();
-  const rank = new Map((TRACK_ORDER[t.id] || []).map((q, i) => [q, i + 1]));
-  const gs = guidesIn(t).sort((a, b) => (a.order ?? rank.get(a.title) ?? 9999) - (b.order ?? rank.get(b.title) ?? 9999));
-  const rest = questions().filter(x => x.track === t && !x.guide);
-  const fullOrder = [...gs.map(g => ({ title: g.title, guide: g })), ...rest.map(x => ({ title: x.q, item: x }))]
-    .sort((a, b) => (rank.get(a.title) ?? a.guide?.order ?? 9999) - (rank.get(b.title) ?? b.guide?.order ?? 9999));
-  const stepOf = title => rank.get(title) ?? (fullOrder.findIndex(x => x.title === title) + 1);
+  const gs = guidesIn(t);
   return `<p><a href="#/guides">← All topics</a></p><h1>${esc(t.name)}</h1><p class="muted">${rich(t.blurb)}</p><p class="levels">${levels(questions().filter(x => x.track === t))}</p>
-  <div class="grid">${gs.map((g, i) => link(g, g.order ?? rank.get(g.title) ?? i + 1)).join('')}</div>
-  ${rest.length ? `<h2>More questions in study order (no full guide yet)</h2><p class="muted">Follow the step numbers across the guide tiles above and the list below (Easy → Medium → Hard).</p>${rest.map(x => card(x, stepOf(x.q))).join('')}` : ''}`;
+  <div class="grid">${gs.map(g => link(g, g.order)).join('')}</div>`;
 }
 
 const MAIN = 'main';
@@ -96,7 +97,7 @@ const extras = g => ({
 
 const walkthrough = (g, e) => `<p>${rich(e.code.intro)}</p>${e.code.blocks.map((b, i) => {
   const x = b === MAIN ? { lang: e.code.main[0], title: e.code.main[1], src: g.code, notes: e.walk } : b;
-  return `<div class="block code"><div class="codebar"><span>${esc(x.lang)}</span><span class="what">${i + 1} of ${e.code.blocks.length}: ${rich(x.title)}</span><button data-copy>Copy</button></div><pre><code>${esc(x.src)}</code></pre></div>
+  return `<div class="block code">${codeBox(x.lang, x.src, `${i + 1} of ${e.code.blocks.length}: ${rich(x.title)}`)}</div>
     ${x.cont ? '<p class="muted">This block needs the one above it.</p>' : ''}${x.out === undefined ? '' : `<p><b>Output:</b></p><pre class="result"><samp>${esc(x.out)}</samp></pre>`}
     <div class="notes">${x.notes.map(n => `<p>${rich(n)}</p>`).join('')}</div>`;
 }).join('')}`;
@@ -105,7 +106,7 @@ const sources = list => list ? `<div class="block good"><h4>Check the source</h4
 const named = points => `<ul>${points.map(([name, text]) => `<li><b>${rich(name)}.</b> ${rich(text)}</li>`).join('')}</ul>`;
 const senior = q => `${(q.groups || []).map(([title, points]) => `<h3>${rich(title)}</h3>${named(points)}`).join('')}
   <h3>${esc(q.check || 'What to measure')}</h3><ul>${q.measure.map(m => `<li>${rich(m)}</li>`).join('')}</ul>
-  ${q.code ? `<div class="block code"><div class="codebar"><span>${esc(q.code.lang)}</span><button data-copy>Copy</button></div><pre><code>${esc(q.code.src)}</code></pre></div>${q.code.see ? `<p><b>You should see:</b> ${rich(q.code.see)}</p>` : ''}` : ''}
+  ${q.code ? `<div class="block code">${codeBox(q.code.lang, q.code.src)}</div>${q.code.see ? `<p><b>You should see:</b> ${rich(q.code.see)}</p>` : ''}` : ''}
   <div class="block staff"><h4>What seniors add</h4><p>${rich(q.add)}</p></div>`;
 
 const phase = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -158,11 +159,11 @@ const diagram = q => `<figure class="card seq" style="--lanes:${q.lanes.length}"
   }).join('')}<figcaption>${rich(q.read)}</figcaption></figure>`;
 const stepDetail = (d, n) => `${d.points?.[n] ? `<ol>${items(d.points[n])}</ol>` : ''}
   ${d.raw?.[n] ? `${message(d.raw[n].text)}${bullets(d.raw[n].notes)}` : ''}
-  ${d.code?.[n] ? `<div class="block code"><div class="codebar"><span>${esc(d.code[n].lang)}</span><button data-copy>Copy</button></div><pre><code>${esc(d.code[n].src)}</code></pre></div>` : ''}
+  ${d.code?.[n] ? `<div class="block code">${codeBox(d.code[n].lang, d.code[n].src)}</div>` : ''}
   ${d.cards?.[n] ? `<figure class="card"><div class="flow plain">${d.cards[n].rows.map(([big, name, text]) => `<div><b>${rich(big)}</b><br><strong>${rich(name)}</strong><small>${rich(text)}</small></div>`).join('')}</div><figcaption>${rich(d.cards[n].read)}</figcaption></figure>` : ''}
   ${d.seq?.at === n ? diagram(d.seq) : ''}`;
 const tryIt = m => !m ? '' : `${m.how ? `<div class="block try code"><h4>Try it now</h4><p>${rich(m.how)}</p>
-  ${m.code ? `<div class="codebar"><span>${esc(m.lang)}</span><button data-copy>Copy</button></div><pre><code>${esc(m.code)}</code></pre>` : ''}
+  ${m.code ? codeBox(m.lang, m.code) : ''}
   ${m.out ? `<p class="muted">You should see:</p><pre class="result">${esc(m.out)}</pre>` : ''}<p>${rich(m.see)}</p></div>` : ''}
   ${m.trade ? `<p><b>Trade-off:</b> ${rich(m.trade)}</p>` : ''}`;
 const bullets = list => `<ul>${items(list)}</ul>`;
@@ -212,14 +213,14 @@ function guide(id) {
   const e = extras(g);
   const parts = sections(g, e);
   const words = parts.map(p => p[1]).join(' ').replace(/<[^>]+>/g, ' ').split(/\s+/).length;
-  return `<div class="portal guide"><aside aria-label="On this page"><small>On this page</small>
+  return `<div class="portal guide"><aside aria-label="On this page"><button class="close-menu" data-close-menu>Close</button><small>On this page</small>
     ${parts.map(([h], i) => `<button data-jump="${i + 1}">${h}</button>`).join('')}</aside><article>
   <p class="muted"><a href="#/guides">Guides</a> / <a href="#/track/${t.id}">${esc(t.name)}</a> / ${esc(g.id)}</p>
-  <p><span class="tag ${g.level}">${g.level}</span><span class="tag">About ${Math.ceil(words / 200)} min read</span>${g.concepts.map(c => `<a class="tag" href="#/concepts">${esc(c)}</a>`).join('')}</p>
+  <p><span class="tag ${g.level}">${g.level}</span><span class="tag">About ${Math.ceil(words / 200)} min read</span>${g.concepts.map(c => tagLink(c, 'tag')).join('')}</p>
   <h1>${rich(g.title)}</h1>
   <p class="muted">${rich(e.goal)}</p>
   ${parts.map(([h, body], i) => `<section id="s${i + 1}"><h2><span class="num">${i + 1}</span>${h}</h2>${body}</section>`).join('')}
-  <h2>My notes</h2><textarea id="notes" data-id="${g.id}" aria-label="My notes">${esc(store.get('notes:' + g.id))}</textarea>
+  <h2>My notes</h2>${notesBox(g.id)}
   <p><button id="done" data-id="${g.id}">${store.get('done:' + g.id) ? '✅ Finished (undo)' : 'Mark as finished'}</button></p>
   <nav class="pager" aria-label="More guides">${prev ? `<a href="#/guide/${prev.id}"><small>Previous</small>${rich(prev.title)}</a>` : ''}${next ? `<a class="next" href="#/guide/${next.id}"><small>Next</small>${rich(next.title)}</a>` : ''}</nav></article></div>`;
 }
@@ -244,7 +245,7 @@ function mountDemo(demo, name = 'demo') {
     let input;
     if (c.options) input = `<select id="${id}">${c.options.map(o => `<option value="${esc(o)}">${plain(o)}</option>`).join('')}</select>`;
     else if (c.text !== undefined) input = `<input id="${id}" type="text" value="${esc(c.text)}">`;
-    else input = `<input id="${id}" type="range" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${c.value}"><output></output>`;
+    else input = `<input id="${id}" type="range" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${c.value}"><output for="${id}"></output>`;
     return `<div class="control"><label for="${id}">${rich(c.label)}</label>${input}</div>`;
   }).join('') + '<div class="out" aria-live="polite"></div>';
 
@@ -268,155 +269,379 @@ function mountDemo(demo, name = 'demo') {
   run();
 }
 
-// Portal: every question in one list. A question is a guide, a [question, answer] pair, or a bare question.
-let _questionsCache = null;
-const questions = () => {
-  if (_questionsCache) return _questionsCache;
-  _questionsCache = TRACKS.flatMap(t => [
-    ...guidesIn(t).map(g => ({ track: t, q: g.title, a: g.say, level: g.level, guide: g.id, tags: g.concepts, code: { lang: g.track === 'css' || g.track === 'styling' ? 'css' : 'example', src: g.code }, _search: g.searchText })),
-    ...t.next.map(n => Array.isArray(n) ? { track: t, q: n[0], a: n[1], level: 'Easy' } : { track: t, q: n, level: LEVELS[n] })
-  ]).map(x => {
-    const full = ANSWERS[x.guide || x.q];
-    const c = CODE[x.guide || x.q];
-    const merged = { ...x, full, ...(c && { code: c, tags: c.tags }) };
-    if (!merged._search) {
-      merged._search = [merged.q, merged.a, merged.track.name, merged.code?.src, ...(merged.tags || []).map(t => '#' + t), ...Object.values(merged.full || {}).flat()].join(' ').toLowerCase();
-    }
-    return merged;
-  });
-  return _questionsCache;
-};
+// ---------------------------------------------------------------- Questions
 const items = list => list.map(i => `<li>${rich(i)}</li>`).join('');
-const card = (x, step) => `<details class="q"><summary>${step !== undefined ? `<span class="tag step">${step}</span>` : ''}<span class="tag">${esc(x.track.name)}</span>${x.level ? `<span class="tag ${x.level}">${x.level}</span>` : ''}
-  <b class="name">${rich(x.q)}</b></summary>
-  ${x.full ? `<div class="block"><h4>Question</h4><ol>${items(x.full.ask)}</ol></div>` : ''}
-  ${x.guide ? `<a class="block open" href="#/guide/${x.guide}"><b>Open the study guide →</b> <small>Diagram, live demo and check questions</small></a>` : ''}
-  ${x.a ? `<div class="block good"><h4>Good answer</h4><p>${rich(x.a)}</p>${x.full?.good ? `<ul>${items(x.full.good)}</ul>` : ''}</div>`
-    : '<p class="muted">No answer written yet. Try it yourself first.</p>'}
-  ${x.full ? `<div class="block staff"><h4>Staff-level answer <span class="tag">What seniors add</span></h4><ul>${items(x.full.staff)}</ul></div>` : ''}
-  ${x.code ? `<div class="block code"><h4>Code implementation</h4><div class="codebar"><span>${esc(x.code.lang)}</span><button data-copy>Copy</button></div><pre><code>${esc(x.code.src)}</code></pre></div>` : ''}
-  ${x.tags ? `<p class="hash">${x.tags.map(t => '#' + esc(t.replace(/ /g, '-'))).join(' ')}</p>` : ''}</details>`;
+let _questions = null;
+const questions = () => _questions ||= GUIDES.map(g => ({ ...g, q: g.title, track: TRACKS.find(t => t.id === g.track), guide: g.id }));
 
-function portalList(id, query = '') {
-  const all = questions();
-  const hit = all.filter(x => (!id || x.track.id === id) && (!query || x._search.includes(query)));
-  document.getElementById('count').textContent = `${hit.length} of ${all.length}`;
-  return `<p class="muted">${plural(hit.length, 'question')}</p>${hit.map(x => card(x)).join('') || '<p>No matches.</p>'}`;
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const tagName = t => '#' + t.toLowerCase().replace(/\s+/g, '-');
+const tagLink = (t, name = '') => `<a${name ? ` class="${name}"` : ''} href="#/tag/${encodeURIComponent(tagName(t).slice(1))}">${esc(name ? t : tagName(t))}</a>`;
+
+// Answers, code and search words load after the first view.
+let _indexLoading = null;
+const loadIndex = () => _indexLoading ||= PORTAL_INDEX ? Promise.resolve() : new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = 'data/portal-index.js';
+  s.onload = resolve;
+  s.onerror = () => { _indexLoading = null; reject(new Error('Could not load data/portal-index.js')); };
+  document.head.appendChild(s);
+});
+
+// ---------------------------------------------------------------- Search
+const view = { level: '', done: '' };
+const box = document.getElementById('search');
+const words = () => box.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+const _searchText = new Map();
+const searchText = x => {
+  if (!PORTAL_INDEX) return [x.q, x.track.name, ...x.tags.map(tagName)].join(' ').toLowerCase() + ' ';
+  if (!_searchText.has(x.id)) {
+    const e = PORTAL_INDEX[x.id];
+    _searchText.set(x.id, [x.q, x.track.name, ...x.tags.map(tagName), e.say, ...e.ask, ...e.good, ...e.staff, ...(e.needs || []), e.code.src, e.more].join(' ').toLowerCase() + ' ');
+  }
+  return _searchText.get(x.id);
+};
+// Every word must appear, in any order. Your own notes count too.
+const found = (x, terms) => {
+  if (!terms.length) return true;
+  const text = searchText(x) + store.get('notes:' + x.id).toLowerCase();
+  return terms.every(t => text.includes(t));
+};
+const shown = (x, terms) => (!view.level || x.level === view.level)
+  && (!view.done || (view.done === 'done') === Boolean(store.get('done:' + x.id))) && found(x, terms);
+
+// Questions with the words in their title come first. Equal ones keep the study order.
+const best = (list, terms) => {
+  const inTitle = x => terms.filter(t => x.q.toLowerCase().includes(t)).length;
+  return terms.length ? [...list].sort((a, b) => inTitle(b) - inTitle(a)) : list;
+};
+
+// Highlights words in finished HTML: tags and entities such as &amp; are skipped over.
+const mark = (html, terms) => {
+  const list = terms.filter(t => t.length > 1 && t[0] !== '#').map(t => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length);
+  if (!list.length) return html;
+  return html.replace(new RegExp(`<[^>]*>|(${list.join('|')})|&[a-z#0-9]+;`, 'gi'), (all, hit) => hit ? `<mark>${all}</mark>` : all);
+};
+
+// ---------------------------------------------------------------- Question list
+const card = (x, terms) => `<details class="q" data-id="${x.id}"><summary><span class="tag">${esc(x.track.name)}</span><span class="tag ${x.level}">${x.level}</span>${x.time ? `<span class="tag time">${esc(x.time)}</span>` : ''}${store.get('done:' + x.id) ? '<span class="finished">✅ <span class="sr">Finished</span></span>' : ''}
+  <b class="name">${mark(rich(x.q), terms)}</b></summary><div class="body"></div></details>`;
+
+function cardBody(x, terms) {
+  const e = PORTAL_INDEX[x.id];
+  return mark(`<div class="block"><h4>Question</h4><ol>${items(e.ask)}</ol></div>
+  ${e.needs ? `<div class="block"><h4>What to build <span class="tag">Aim for ${esc(x.time)}</span></h4><ul>${items(e.needs)}</ul></div>` : ''}
+  <a class="block open" href="#/guide/${x.id}"><b>Open the study guide →</b> <small>Diagram, live demo and check questions</small></a>
+  <div class="block good"><h4>Good answer</h4><p>${rich(e.say)}</p><ul>${items(e.good)}</ul></div>
+  <div class="block staff"><h4>Staff-level answer <span class="tag">What seniors add</span></h4><ul>${items(e.staff)}</ul></div>
+  <div class="block code"><h4>Code implementation</h4>${codeBox(e.code.lang, e.code.src)}</div>
+  <p class="hash">${x.tags.map(t => tagLink(t)).join(' ')}</p>`, terms)
+  + (x.track.id === 'behavioural' ? `<div class="block"><h4>My notes</h4>${notesBox(x.id)}</div>` : '');
 }
+
+// Cards are filled when they open, so the list itself stays light.
+function fillCard(details) {
+  const body = details.querySelector('.body');
+  if (!details.open || body.childElementCount) return;
+  if (!PORTAL_INDEX) {
+    body.textContent = 'Loading…';
+    loadIndex().then(() => { body.textContent = ''; fillCard(details); }, e => { body.textContent = e.message; });
+    return;
+  }
+  body.innerHTML = cardBody(questions().find(x => x.id === details.dataset.id), words());
+}
+
+const pill = (group, value, name) => `<button data-${group}="${value}" aria-pressed="${view[group] === value}">${name}</button>`;
+const filters = () => `<div class="filters"><div role="group" aria-label="Difficulty">${[['', 'All levels'], ['Easy', 'Easy'], ['Medium', 'Medium'], ['Hard', 'Hard']].map(x => pill('level', ...x)).join('')}</div>
+  <div role="group" aria-label="Progress">${[['', 'All'], ['todo', 'To do'], ['done', 'Finished']].map(x => pill('done', ...x)).join('')}</div></div>`;
+
+const nothing = (id, terms) => `<div class="card empty"><p><b>No questions match.</b></p><p>
+  ${terms.length ? '<button data-reset="search">Clear search</button>' : ''}
+  ${view.level || view.done ? '<button data-reset="filters">Remove filters</button>' : ''}
+  ${id ? '<a class="button" href="#/">Search all categories</a>' : ''}</p></div>`;
 
 function portal(id) {
   const t = TRACKS.find(x => x.id === id);
   if (id && !t) return notFound();
-  const all = questions();
-  const item = (href, name, n, on) => `<a href="${href}"${on ? ' aria-current="page"' : ''}>${esc(name)}<span>${n}</span></a>`;
-  return `<aside aria-label="Categories">${document.querySelector('.bar .brand').outerHTML}
-    ${item('#/', 'All questions', all.length, !id)}<small>Categories</small>
-    <div class="cats">${TRACKS.map(x => item('#/portal/' + x.id, x.name, all.filter(q => q.track === x).length, x === t)).join('')}</div>
+  const item = (href, name, key, on) => `<a href="${href}" data-count="${key}"${on ? ' aria-current="page"' : ''}>${esc(name)}<span></span></a>`;
+  return `<aside aria-label="Categories"><button class="close-menu" data-close-menu>Close</button>${document.querySelector('.bar .brand').outerHTML}
+    ${item('#/', 'All questions', '', !id)}<small>Categories</small>
+    <div class="cats">${TRACKS.map(x => item('#/portal/' + x.id, x.name, x.id, x === t)).join('')}</div>
     <a class="to-guides" href="#/guides"><b>Beginner study guides</b><span>Topics, question counts and difficulty</span></a>
-    <p class="loaded"><b>${all.length}</b> questions loaded<br>Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to clear</p></aside>
-  <section><h1>${t ? esc(t.name) : 'All questions'}</h1><div id="list">${portalList(id)}</div></section>`;
+    <p class="loaded"><b>${questions().length}</b> questions<br>Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to clear</p></aside>
+  <section><h1>${t ? esc(t.name) : 'All questions'}</h1>${filters()}<p class="muted" id="total"></p><div id="list" data-track="${t ? t.id : ''}"></div></section>`;
+}
+
+// Redraws the list and every number beside it. The rest of the page stays, so focus is kept.
+function updateList() {
+  const list = document.getElementById('list');
+  if (!list) return;
+  const id = list.dataset.track, terms = words();
+  const hits = questions().filter(x => shown(x, terms)), here = best(hits.filter(x => !id || x.track.id === id), terms);
+  list.innerHTML = here.map(x => card(x, terms)).join('') || nothing(id, terms);
+  document.getElementById('total').textContent = plural(here.length, 'question');
+  document.getElementById('count').textContent = `${here.length} of ${questions().length}`;
+  document.querySelectorAll('aside [data-count]').forEach(a => {
+    const key = a.dataset.count, n = key ? hits.filter(x => x.track.id === key).length : hits.length;
+    a.querySelector('span').textContent = n;
+    a.classList.toggle('none', !n);
+  });
+  document.querySelectorAll('.filters button').forEach(b => {
+    const group = 'level' in b.dataset ? 'level' : 'done';
+    b.setAttribute('aria-pressed', String(view[group] === b.dataset[group]));
+  });
 }
 
 function concepts() {
   const all = questions();
-  // A question without a guide opens in the question list: #/portal/<track>/<its place in that track>.
-  const href = x => x.guide ? '#/guide/' + x.guide : `#/portal/${x.track.id}/${all.filter(y => y.track === x.track).indexOf(x)}`;
-  const line = x => `<li><a href="${href(x)}">${rich(x.q)}</a> <span class="tag ${x.level}">${x.level}</span><span class="tag">${esc(x.track.name)}</span>${x.guide ? '<span class="tag full">Full guide</span>' : ''}</li>`;
+  const lists = CONCEPTS.map(([name, tracks, titles]) => [name, all.filter(x => tracks.includes(x.track.id) || titles.test(x.q))]);
+  const line = x => `<li><a href="#/guide/${x.id}">${rich(x.q)}</a> <span class="tag ${x.level}">${x.level}</span><span class="tag">${esc(x.track.name)}</span></li>`;
   return `<h1>Browse by concept</h1>
   <p class="muted">The same idea comes up in several topics. Pick a concept to see every question about it, in topic order.</p>
-  <div class="concepts">${CONCEPTS.map(([name, tracks, titles]) => {
-    const list = all.filter(x => tracks.includes(x.track.id) || titles.test(x.q));
-    return `<h2>${esc(name)} <small>${list.length}</small></h2><ul>${list.map(line).join('')}</ul>`;
-  }).join('')}</div>`;
+  <p class="jump">${lists.map(([name]) => `<a class="tag" href="#/concepts/${slug(name)}">${esc(name)}</a>`).join('')}</p>
+  <div class="concepts">${lists.map(([name, list]) => `<h2 id="c-${slug(name)}">${esc(name)} <small>${list.length}</small></h2><ul>${list.map(line).join('')}</ul>`).join('')}</div>`;
 }
 
-function results(q) {
-  const hit = GUIDES.filter(g => (g.searchText || JSON.stringify([g.title, g.concepts, g.say]).toLowerCase()).includes(q));
-  return `<h1>${hit.length} result${hit.length === 1 ? '' : 's'}</h1><div class="grid">${hit.map(g => link(g)).join('')}</div>`;
+function results(terms) {
+  const hits = best(questions().filter(x => found(x, terms)), terms);
+  return `<h1>${plural(hits.length, 'result')}</h1><div class="grid">${hits.map(g => mark(link(g), terms)).join('')}</div>
+  ${hits.length ? '' : '<p>Every word has to match. Try fewer words. <button data-reset="search">Clear search</button></p>'}`;
 }
 
 const notFound = () => '<h1>Page not found</h1><p><a href="#/">Back to all questions</a></p>';
-let _routeToken = 0;
 
-function route() {
+// ---------------------------------------------------------------- Notes, progress and backup
+const notesBox = id => `<textarea data-note="${id}" aria-label="My notes">${esc(store.get('notes:' + id))}</textarea><p class="muted note-status" role="status"></p>`;
+const unsaved = new Map();
+let _noteTimer;
+function saveNotes() {
+  clearTimeout(_noteTimer);
+  for (const [area, value] of unsaved) {
+    const ok = store.set('notes:' + area.dataset.note, value);
+    area.nextElementSibling.textContent = ok ? 'Saved' : 'Could not save: this browser blocks storage. Copy your text before you leave.';
+  }
+  unsaved.clear();
+}
+
+const backup = () => ({
+  app: 'staff-prep', version: 1,
+  notes: Object.fromEntries(GUIDES.map(g => [g.id, store.get('notes:' + g.id)]).filter(([, text]) => text)),
+  done: GUIDES.filter(g => store.get('done:' + g.id)).map(g => g.id)
+});
+// Takes only notes and finished marks of guides that exist. Anything else in the file is ignored.
+function readBackup(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('This file is not a backup from this portal.'); }
+  if (data?.app !== 'staff-prep' || data.version !== 1 || !Array.isArray(data.done) || typeof data.notes !== 'object' || !data.notes) throw new Error('This file is not a backup from this portal.');
+  const known = new Set(GUIDES.map(g => g.id));
+  return {
+    notes: Object.entries(data.notes).filter(([id, note]) => known.has(id) && typeof note === 'string' && note),
+    done: data.done.filter(id => known.has(id))
+  };
+}
+function restore(text) {
+  const { notes, done } = readBackup(text);
+  const replaced = notes.filter(([id, note]) => store.get('notes:' + id) && store.get('notes:' + id) !== note).length;
+  if (!confirm(`Restore ${plural(notes.length, 'note')} and ${plural(done.length, 'finished guide')}?${replaced ? ` This replaces ${plural(replaced, 'note')} you have here now.` : ''} Nothing else is deleted.`)) return 'Nothing was changed.';
+  const ok = [...notes.map(([id, note]) => store.set('notes:' + id, note)), ...done.map(id => store.set('done:' + id, '1'))].every(Boolean);
+  return ok ? `Restored ${plural(notes.length, 'note')} and ${plural(done.length, 'finished guide')}.` : 'Could not save everything: this browser blocks storage or it is full.';
+}
+const notesAsMarkdown = () => {
+  const list = GUIDES.filter(g => store.get('notes:' + g.id));
+  return '# My interview notes\n' + TRACKS.map(t => {
+    const own = list.filter(g => g.track === t.id);
+    return own.length ? `\n## ${t.name}\n` + own.map(g => `\n### ${g.title}\n\n${store.get('notes:' + g.id).trim()}\n`).join('') : '';
+  }).join('');
+};
+function download(name, type, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function copyText(text) {
+  const old = () => {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.className = 'sr';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (!ok) throw new Error('copy blocked');
+  };
+  return navigator.clipboard ? navigator.clipboard.writeText(text).catch(old) : Promise.resolve().then(old);
+}
+
+// ---------------------------------------------------------------- Pages
+const menu = document.getElementById('menu');
+const side = () => document.querySelector('#app aside');
+function openMenu(open, focus = true) {
+  document.body.classList.toggle('menu-open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  // While the menu is open, nothing behind it can be reached.
+  document.querySelectorAll('.bar, #app section, #app article').forEach(x => { x.inert = open; });
+  if (focus) (open ? side().querySelector('button, a') : menu).focus();
+}
+
+let _routeToken = 0;
+function route(moved) {
   const token = ++_routeToken;
-  const [, page = '', id = '', place] = location.hash.split('/');
-  const pages = { '': portal, guides: guidesHome, track, guide, concepts, portal };
-  document.body.classList.toggle('home', page === '' || page === 'portal');
+  const [, page = '', rawId = ''] = location.hash.split('/');
+  const id = decodeURIComponent(rawId);
+  const isList = page === '' || page === 'portal' || page === 'tag';
+  saveNotes();
+  openMenu(false, false);
+  if (page === 'tag') box.value = '#' + id;
+  else if (moved && !isList) box.value = '';
+  document.getElementById('clear').hidden = !box.value;
+  document.body.classList.toggle('home', isList);
   document.body.classList.toggle('wide', page === 'guide');
-  if (page === 'guide' && GUIDES.find(x => x.id === id) && !GUIDE_CACHE[id]) {
-    app.innerHTML = `<div class="card"><p class="muted">Loading guide…</p></div>`;
-    loadGuide(id).then(() => {
-      if (token !== _routeToken) return;
-      renderGuidePage(id);
-    }).catch(err => {
-      if (token !== _routeToken) return;
-      app.innerHTML = `<div class="card"><h1>Could not load guide</h1><p>${esc(err.message)}</p><p class="muted">Try a hard refresh (Cmd+Shift+R) or open in Chrome/via <code>python3 -m http.server 4173</code>.</p><p><a href="#/guides">← Back to study guides</a></p></div>`;
+
+  const show = html => {
+    app.innerHTML = html;
+    updateList();
+    const h1 = app.querySelector('h1'), aside = side();
+    menu.hidden = !aside;
+    menu.textContent = page === 'guide' ? 'On this page' : 'Categories';
+    document.title = (h1 && h1.textContent !== 'All questions' ? h1.textContent + ' · ' : '') + 'Staff Prep';
+    const target = page === 'concepts' && id && document.getElementById('c-' + id);
+    if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+    // Tell screen readers that the page changed, but leave focus alone on the first load.
+    const heading = target || h1;
+    if (moved && heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+    markSection();
+  };
+
+  if (page === 'guide' && GUIDES.some(x => x.id === id)) {
+    if (GUIDE_CACHE[id]) return showGuide(id, show);
+    app.innerHTML = '<div class="card"><p class="muted">Loading guide…</p></div>';
+    loadGuide(id).then(() => { if (token === _routeToken) showGuide(id, show); }, e => {
+      if (token === _routeToken) show(`<div class="card"><h1>Could not load guide</h1><p>${esc(e.message)}</p><p class="muted">Check that the whole folder is there, then reload the page.</p><p><a href="#/guides">← Back to study guides</a></p></div>`);
     });
     return;
   }
-  if (page === 'guide' && GUIDE_CACHE[id]) {
-    renderGuidePage(id);
-    return;
-  }
-  app.innerHTML = (pages[page] || notFound)(id);
-  window.scrollTo(0, 0);
-  const asked = page === 'portal' && place && document.querySelectorAll('#list details')[place];
-  if (asked) { asked.open = true; asked.scrollIntoView({ block: 'center' }); }
-  markSection();
+  const pages = { '': () => portal(''), portal, tag: () => portal(''), guides: guidesHome, track, concepts };
+  show((Object.hasOwn(pages, page) ? pages[page] : notFound)(id));
 }
 
-function renderGuidePage(id) {
-  app.innerHTML = guide(id);
+function showGuide(id, show) {
+  show(guide(id));
   const g = GUIDE_CACHE[id];
-  if (g) [g.demo, ...(g.demos || [])].forEach((d, i) => mountDemo(d, i ? 'demo' + i : 'demo'));
-  window.scrollTo(0, 0);
-  markSection();
+  [g.demo, ...(g.demos || [])].forEach((d, i) => mountDemo(d, i ? 'demo' + i : 'demo'));
 }
+
+// ---------------------------------------------------------------- Events
+let _searchTimer;
+function search() {
+  clearTimeout(_searchTimer);
+  document.getElementById('clear').hidden = !box.value;
+  const token = _routeToken;
+  // Draw once the answers are loaded, so early typing never misses a match.
+  loadIndex().catch(() => {}).then(() => {
+    if (token !== _routeToken) return;
+    if (document.getElementById('list')) updateList();
+    else if (words().length) { saveNotes(); app.innerHTML = results(words()); menu.hidden = true; }
+    else route();
+  });
+}
+const clearSearch = () => {
+  box.value = '';
+  // A tag page is a search: leave it, or the tag would come back.
+  if (location.hash.startsWith('#/tag/')) location.hash = '#/'; else search();
+};
+box.addEventListener('input', () => { clearTimeout(_searchTimer); _searchTimer = setTimeout(search, 60); });
+document.getElementById('clear').addEventListener('click', () => { clearSearch(); box.focus(); });
 
 app.addEventListener('input', e => {
-  if (e.target.id === 'notes') store.set('notes:' + e.target.dataset.id, e.target.value);
+  if (!('note' in e.target.dataset)) return;
+  unsaved.set(e.target, e.target.value);
+  e.target.nextElementSibling.textContent = '';
+  clearTimeout(_noteTimer);
+  _noteTimer = setTimeout(saveNotes, 400);
+});
+app.addEventListener('change', e => {
+  if (!('restore' in e.target.dataset) || !e.target.files[0]) return;
+  const input = e.target, status = document.getElementById('backup-status');
+  input.files[0].text().then(restore).then(message => {
+    route();
+    document.getElementById('backup-status').textContent = message;
+  }, error => { status.textContent = error.message; input.value = ''; });
 });
 app.addEventListener('click', e => {
-  if (e.target.dataset.answers !== undefined) {
+  const button = e.target.closest('button'), data = button?.dataset;
+  if (!button) return;
+  if ('answers' in data) {
     const all = [...document.querySelectorAll('.quiz')], open = all.some(d => !d.open);
     all.forEach(d => { d.open = open; });
   }
-  if (e.target.dataset.jump) document.getElementById('s' + e.target.dataset.jump).scrollIntoView();
-  if (e.target.dataset.copy !== undefined) {
-    const code = e.target.closest('.code').querySelector('code');
-    const say = text => { e.target.textContent = text; setTimeout(() => { e.target.textContent = 'Copy'; }, 1500); };
-    Promise.resolve().then(() => navigator.clipboard.writeText(code.textContent)).then(() => say('Copied'), () => {
-      getSelection().selectAllChildren(code); // clipboard blocked: select it so the reader can copy
-      say('Selected');
-    });
+  if (data.jump) {
+    if (document.body.classList.contains('menu-open')) openMenu(false, false);
+    const heading = document.querySelector(`#s${data.jump} h2`);
+    document.getElementById('s' + data.jump).scrollIntoView();
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   }
-  if (e.target.id !== 'done') return;
-  const key = 'done:' + e.target.dataset.id;
-  store.set(key, store.get(key) ? '' : '1');
-  e.target.textContent = store.get(key) ? '✅ Finished (undo)' : 'Mark as finished';
+  if ('copy' in data) {
+    const code = button.closest('.codebar').nextElementSibling;
+    copyText(code.textContent).then(() => 'Copied', () => { getSelection().selectAllChildren(code); return 'Selected'; })
+      .then(text => { button.textContent = text; setTimeout(() => { button.textContent = 'Copy'; }, 1500); });
+  }
+  if ('level' in data || 'done' in data) {
+    const group = 'level' in data ? 'level' : 'done';
+    view[group] = data[group];
+    updateList();
+  }
+  if (data.reset === 'search') { clearSearch(); box.focus(); }
+  if (data.reset === 'filters') { view.level = view.done = ''; updateList(); document.querySelector('.filters button').focus(); }
+  if (data.export) {
+    const day = new Date().toISOString().slice(0, 10);
+    const status = document.getElementById('backup-status');
+    if (data.export === 'backup') download(`staff-prep-backup-${day}.json`, 'application/json', JSON.stringify(backup(), null, 2));
+    else if (!Object.keys(backup().notes).length) { status.textContent = 'You have no notes yet.'; return; }
+    else download(`staff-prep-notes-${day}.md`, 'text/markdown', notesAsMarkdown());
+    status.textContent = 'Saved to your downloads.';
+  }
+  if (button.id === 'done') {
+    const key = 'done:' + data.id, ok = store.set(key, store.get(key) ? '' : '1');
+    button.textContent = !ok ? 'Could not save: this browser blocks storage' : store.get(key) ? '✅ Finished (undo)' : 'Mark as finished';
+  }
 });
-app.addEventListener('toggle', () => {
+app.addEventListener('toggle', e => {
+  if (e.target.matches?.('.q')) fillCard(e.target);
   const button = document.querySelector('[data-answers]');
   if (button) button.textContent = document.querySelector('.quiz:not([open])') ? 'Show all answers' : 'Hide all answers';
 }, true);
+// Up, Down, Home and End move between questions.
+app.addEventListener('keydown', e => {
+  if (!e.target.matches('#list summary')) return;
+  const all = [...document.querySelectorAll('#list summary')], at = all.indexOf(e.target);
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key];
+  if (to === undefined || !all[to]) return;
+  e.preventDefault();
+  all[to].focus();
+});
 document.querySelector('.tools').addEventListener('click', e => {
   if (e.target.dataset.open !== undefined) document.querySelectorAll('#list details').forEach(d => { d.open = !!e.target.dataset.open; });
 });
-let _searchTimer;
-document.getElementById('search').addEventListener('input', e => {
-  clearTimeout(_searchTimer);
-  const q = e.target.value.trim().toLowerCase();
-  _searchTimer = setTimeout(() => {
-    const list = document.getElementById('list');
-    if (list) list.innerHTML = portalList(location.hash.split('/')[2], q);
-    else if (q) app.innerHTML = results(q); else route();
-  }, 60);
+menu.addEventListener('click', () => openMenu(true));
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-close-menu]')) openMenu(false);
+  // Choosing the page you are already on changes no address, so close the menu here.
+  else if (document.body.classList.contains('menu-open') && e.target.closest('aside a')) openMenu(false, false);
+  if (e.target.closest('[data-skip]')) { e.preventDefault(); app.focus(); }
 });
 document.addEventListener('keydown', e => {
-  const box = document.getElementById('search');
-  if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); box.focus(); }
-  if (e.key === 'Escape' && e.target === box) { box.value = ''; box.dispatchEvent(new Event('input')); }
+  if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { openMenu(false); return; }
+  if (e.key === '/' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); box.focus(); }
+  if (e.key === 'Escape' && e.target === box) clearSearch();
 });
-window.addEventListener('hashchange', () => { document.getElementById('search').value = ''; route(); });
+matchMedia('(max-width: 760px)').addEventListener('change', e => { if (!e.matches) openMenu(false, false); });
+window.addEventListener('pagehide', saveNotes);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNotes(); });
+window.addEventListener('hashchange', () => route(true));
 route();
+loadIndex().catch(() => {});

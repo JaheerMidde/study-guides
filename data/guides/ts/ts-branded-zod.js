@@ -4,7 +4,6 @@ registerGuide("ts-branded-zod", {
   order: 5,
   level: "Hard",
   title: "Branded types, type-safe APIs and runtime validation with Zod",
-  replacesTitle: "What is a branded type, and how does Zod help?",
   concepts: ["typescript", "branded types", "zod", "runtime validation", "api types"],
   goal: "You will be able to explain why TypeScript types alone cannot protect you from bad data at runtime, use Zod schemas to validate data at the edges of your app and get types from them, and use branded types so that values which are both strings (like a user id and an order id) cannot be mixed up.",
   expects: "The interviewer wants to hear that types disappear after compiling, so data from APIs, forms and storage must be validated at runtime, and that schemas can be the single source for both the check and the type. Branded types show you understand TypeScript's structural typing and how to add 'nominal' safety on top.",

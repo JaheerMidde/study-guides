@@ -5,6 +5,15 @@ registerGuide("traffic-light", {
   level: "Easy",
   title: "Traffic Light",
   concepts: ["react", "state machines", "timers", "useEffect", "machine coding"],
+  build: {
+    time: "20 min",
+    needs: [
+      "Cycles through the colours with its own time for each",
+      "Times come from data, not from if statements",
+      "Timers are cleaned up",
+      "The state is readable without colour"
+    ]
+  },
   goal: "You will be able to build a traffic light that cycles red, green and yellow with a different duration for each light, using a small state machine and a timer that is cleaned up correctly, with pause and resume, and that is described sensibly to screen reader users.",
   expects: "Interviewers use this to see how you handle timers in React: setTimeout inside useEffect keyed on the current light, cleanup to avoid leaks and double timers in StrictMode, and modelling the cycle as data (a state machine) instead of nested ifs.",
   ask: [

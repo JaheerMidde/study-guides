@@ -4,8 +4,16 @@ registerGuide("toggle-switch", {
   order: 2,
   level: "Easy",
   title: "Toggle Switch",
-  replacesTitle: "Build a toggle switch.",
   concepts: ["react", "accessibility", "forms", "css", "machine coding"],
+  build: {
+    time: "15 min",
+    needs: [
+      "Turns on and off by click, Space and Enter",
+      "Uses role=\"switch\" or a real checkbox",
+      "Disabled state",
+      "Visible focus and a label"
+    ]
+  },
   goal: "You will be able to build an on/off toggle switch that looks like a sliding switch, is announced correctly by screen readers ('Wi-Fi, switch, on'), works with Space and Enter, has a visible focus style, supports disabled and controlled states, and can submit with a form.",
   expects: "The interviewer wants to see you pick the right semantics (a button with role=\"switch\" and aria-checked, or a styled checkbox), handle the label properly, keep animation optional, and make the component work for keyboard and screen reader users, not just look right.",
   ask: [

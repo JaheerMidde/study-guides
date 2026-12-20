@@ -5,6 +5,15 @@ registerGuide("toast-notification-system", {
   level: "Hard",
   title: "Toast Notification System (queue, pause-on-hover, live regions)",
   concepts: ["react", "context", "timers", "accessibility", "live regions", "machine coding"],
+  build: {
+    time: "60 min",
+    needs: [
+      "Call it from anywhere",
+      "Queue with a maximum",
+      "Pauses on hover and focus",
+      "Announced without stealing focus"
+    ]
+  },
   goal: "You will be able to build an app-wide toast system: a `toast()` function callable from anywhere, a provider that keeps a queue, shows a limited number at once, auto-dismisses after a timeout that pauses on hover and focus, supports actions like Undo, and announces messages to screen readers through live regions without stealing focus.",
   expects: "Interviewers want an API design (context or a small store with a toast() function), queue and limits, per-toast timers that pause and resume with remaining time, correct live region use (status vs alert), keyboard access to actions, deduplication and cleanup.",
   ask: [

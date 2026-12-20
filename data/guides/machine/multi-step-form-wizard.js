@@ -5,6 +5,15 @@ registerGuide("multi-step-form-wizard", {
   level: "Medium",
   title: "Multi-step Form Wizard",
   concepts: ["react", "forms", "validation", "state management", "accessibility", "machine coding"],
+  build: {
+    time: "50 min",
+    needs: [
+      "Each step is checked before the next",
+      "Going back keeps the answers",
+      "Progress is visible",
+      "Errors move the focus"
+    ]
+  },
   goal: "You will be able to build a checkout-style wizard (for example Shipping → Payment → Review) that keeps all answers in one place, validates each step before moving on, lets users go back without losing data, shows progress, manages focus between steps, survives a refresh and submits once at the end.",
   expects: "Interviewers want a sensible state design (one form data object, a step index or step config), per-step validation with clear errors, Back that keeps data, an accessible progress indicator, focus moved to the new step's heading, URL or storage persistence, and protection against double submission.",
   ask: [

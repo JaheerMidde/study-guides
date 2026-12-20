@@ -4,7 +4,6 @@ registerGuide("lodash-style-helpers", {
   order: 2,
   level: "Easy",
   title: "groupBy, chunk, uniq, zip and other lodash-style helpers",
-  replacesTitle: "Group objects by a key.",
   concepts: ["javascript", "arrays", "utility functions", "reduce", "Map"],
   goal: "You will be able to write the small array helpers interviewers love, groupBy, chunk, uniq and uniqBy, zip, partition and countBy, explain how each works step by step, choose between objects and Maps for results, handle edge cases, and know which ones modern JavaScript now provides (Object.groupBy, Map.groupBy, Set).",
   expects: "These questions test fluency with loops, reduce, Map and Set, and attention to edge cases (empty arrays, chunk size 0, key collisions). Interviewers also like hearing about built-ins like Object.groupBy and when not to reinvent utilities.",
