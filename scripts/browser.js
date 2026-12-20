@@ -11,7 +11,7 @@ async function openBrowser() {
   if (!CHROME) throw new Error('Chrome not found. Set CHROME to its path.');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-check-'));
   const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-    '--no-first-run', '--disable-ipc-flooding-protection', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    '--no-first-run', '--disable-ipc-flooding-protection', '--no-default-browser-check', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars', ...(process.env.CI ? ['--no-sandbox', '--disable-setuid-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const url = await new Promise((resolve, reject) => {
     let log = '';
     chrome.stderr.on('data', d => { log += d; const m = log.match(/ws:\/\/\S+/); if (m) resolve(m[0]); });
