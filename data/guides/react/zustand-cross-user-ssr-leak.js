@@ -14,7 +14,7 @@
     schema: 2,
     id: 'zustand-cross-user-ssr-leak', track: 'react', order: 30, level: 'Hard',
     title: 'A Zustand store showed one customer another customer\'s cart',
-    concepts: ['react', 'zustand', 'ssr', 'security'],
+    concepts: ['react', 'zustand', 'nextjs', 'security'],
     verified: '2026-12-24',
     goal: 'In an online pharmacy, a customer opens the page and for one second sees the medicines of a stranger. Nobody has broken in. One single variable in the wrong place was enough. By the end of this guide you will be able to explain why this never happens in the browser and does happen on the server, find the exact line, give every request a store of its own, search your app for the four relatives of this mistake, and act in the right order when it has already happened.',
     question: ['A Zustand store showed one customer another customer\'s cart.'],

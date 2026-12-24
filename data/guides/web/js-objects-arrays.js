@@ -14,7 +14,7 @@
     schema: 2,
     id: 'js-objects-arrays', track: 'web', order: 8, level: 'Easy',
     title: 'JavaScript basics: objects, arrays, destructuring, JSON and modules',
-    concepts: ['javascript', 'objects', 'arrays', 'immutability'],
+    concepts: ['javascript', 'arrays', 'objects', 'json'],
     verified: '2026-12-24',
     goal: 'A dog walking service keeps a list of dogs and walks in a small program. Somebody copies the profile of the dog Biscuit for a new puppy, types the puppy\'s name, and Biscuit is now called Crumb too. By the end of this guide you will know why, how to copy objects safely, how to search, sort and total a list, how to read values out neatly, what JSON keeps and loses, and how to split the program into files.',
     question: ['JavaScript basics: objects, arrays, destructuring, JSON and modules.'],
