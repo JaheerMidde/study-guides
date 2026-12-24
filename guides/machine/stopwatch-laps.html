@@ -17,157 +17,346 @@
   <a class="ui-btn" href="../../index.html#/guide/stopwatch-laps">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/machine">Machine Coding</a></li><li aria-current="page">stopwatch-laps</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">stopwatch-laps</span><span class="tag chip">About 14 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/useref">useRef</a><a class="tag chip concept-chip" href="../../index.html#/tag/requestanimationframe">requestAnimationFrame</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">stopwatch-laps</span><span class="tag chip">About 24 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/react">react</a><a class="tag chip concept-chip" href="../../index.html#/tag/timers">timers</a><a class="tag chip concept-chip" href="../../index.html#/tag/useref">useRef</a><a class="tag chip concept-chip" href="../../index.html#/tag/requestanimationframe">requestAnimationFrame</a><a class="tag chip concept-chip" href="../../index.html#/tag/machine-coding">machine coding</a></p>
   <h1>Stopwatch (start, pause, reset, laps)</h1>
-  <p class="lede">You will be able to build an accurate stopwatch with start, pause, resume, reset and laps, by measuring time from timestamps rather than counting timer ticks, updating the display with requestAnimationFrame or an interval, cleaning up correctly and formatting time as mm:ss.cc.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>Build a stopwatch with start, pause, reset and laps.</li><li>Why does incrementing a counter every 10 ms drift?</li><li>Where do you store the start time, and why useRef?</li><li>How would you show each lap's split time?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>The trap interviewers look for is drift: <code>setInterval(() =&gt; setMs(ms + 10), 10)</code> loses time because timers are not precise and throttle in background tabs. The right approach stores a start timestamp and accumulated time, computes elapsed on each frame, and cleans up timers.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Drift</dt><dd>When a timer-based count slowly falls behind real time because callbacks run late.</dd></div><div><dt>Timestamp</dt><dd>A point in time as a number, from <code>performance.now()</code> (high precision, monotonic) or <code>Date.now()</code>.</dd></div><div><dt>performance.now()</dt><dd>Milliseconds since the page loaded; never jumps backwards when the system clock changes.</dd></div><div><dt>Accumulated time</dt><dd>Time collected from previous running periods, kept when paused.</dd></div><div><dt>Elapsed</dt><dd>accumulated + (now − startedAt) while running.</dd></div><div><dt>useRef</dt><dd>Stores a value that persists between renders without causing re-renders, ideal for start times and timer ids.</dd></div><div><dt>requestAnimationFrame</dt><dd>Runs a callback before the next screen repaint, about 60 times per second, paused in background tabs.</dd></div><div><dt>Cleanup</dt><dd>Cancelling animation frames or intervals when stopping or unmounting.</dd></div><div><dt>Lap</dt><dd>A recorded moment; its split is the time since the previous lap.</dd></div><div><dt>Formatting</dt><dd>Turning milliseconds into mm:ss.cc with zero padding.</dd></div><div><dt>Background throttling</dt><dd>Browsers slow timers in hidden tabs, which breaks tick-counting stopwatches.</dd></div><div><dt>Tabular numbers</dt><dd><code>font-variant-numeric: tabular-nums</code> keeps digits the same width so the display does not jiggle.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: Writing down the clock time instead of counting seconds aloud</h4><p>If you count 'one, two, three' aloud, you drift as soon as you get distracted. A better way is to note the exact time when you start, and whenever someone asks, subtract it from the current time. Pausing means writing down how much time had passed so far.</p>
-    <ul><li><b>Counting ticks</b> Counting seconds aloud: drifts.</li><li><b>startedAt timestamp</b> Writing down the start time.</li><li><b>accumulated</b> The total from earlier runs, saved when paused.</li><li><b>Lap</b> Noting the time at each checkpoint.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> Keep accumulated ms and a startedAt timestamp (ref)<small>timestamps not ticks</small></div><div><b>2</b> Start: startedAt = performance.now(); begin a frame loop<small>useRef for start</small></div><div><b>3</b> Each frame: elapsed = accumulated + now − startedAt; render<small>rAF loop</small></div><div><b>4</b> Pause: accumulated = elapsed; stop the loop; reset: zero everything<small>pause accumulates</small></div><div><b>5</b> Laps: push elapsed; split = this lap − previous lap<small>lap splits</small></div></div>
-    <figcaption>Do not count ticks. Store the start timestamp and the time accumulated before the last pause, compute elapsed as accumulated + now − start on each animation frame, stop the loop on pause and cleanup, and record laps as elapsed values with splits computed from the previous lap.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The tempting solution is <code>setInterval(() =&gt; setMs(m =&gt; m + 10), 10)</code>. It looks right for a while, but browsers do not guarantee timers run on time: callbacks run late when the main thread is busy, and hidden tabs are throttled to once per second or less. Each late tick loses time, so after a minute the stopwatch is noticeably behind a real clock.</p><p>The accurate approach is to measure, not count. Keep two values: <code>accumulated</code>, the milliseconds from earlier running periods, and <code>startedAt</code>, the timestamp when the current running period began, from <code>performance.now()</code>, which never jumps if the system clock changes. While running, elapsed is <code>accumulated + (performance.now() - startedAt)</code>. The display just needs regular refreshes, so a requestAnimationFrame loop (or an interval) calls <code>setNow(performance.now())</code>; even if a frame is late, the value shown is correct because it is computed from timestamps. Store startedAt and the frame id in refs, because changing them should not cause renders.</p><p>Pause sets <code>accumulated</code> to the current elapsed and cancels the frame loop. Resume sets a new <code>startedAt</code>. Reset clears everything, including laps. A lap pushes the current elapsed into an array; each lap's split is its total minus the previous lap's total. Format with zero padding (<code>mm:ss.cc</code>), and use <code>font-variant-numeric: tabular-nums</code> so the digits do not wobble. Always cancel the animation frame in a cleanup function when stopping or unmounting.</p><h3>Step 1: State and refs</h3>
-      <p><b>What:</b> <code>const [running, setRunning] = useState(false); const [accumulated, setAccumulated] = useState(0); const [now, setNow] = useState(0); const startedAt = useRef(0); const frame = useRef(0);</code> <b>Why:</b> Refs for values that change without needing a render.</p>
-      
-  
-  
-  
-  <h4>Counting ticks versus measuring timestamps</h4><div class="scroll" tabindex="0" role="region" aria-label="Counting ticks versus measuring timestamps"><table>
-  <thead><tr><td></td><th scope="col">Count ticks</th><th scope="col">Measure timestamps</th></tr></thead>
-  <tbody><tr><th scope="row">Busy main thread</th><td>Loses time</td><td>Still correct</td></tr><tr><th scope="row">Background tab</th><td>Badly behind</td><td>Correct when you return</td></tr><tr><th scope="row">Pause / resume</th><td>Easy to get wrong</td><td>accumulated + new start</td></tr><tr><th scope="row">Code</th><td>setMs(m =&gt; m + 10)</td><td>accumulated + now − startedAt</td></tr></tbody></table></div>
-  <p>Refresh the display however you like; compute the value from time.</p><h3>Step 2: Frame loop while running</h3>
-      <p><b>What:</b> <code>useEffect(() =&gt; { if (!running) return; const tick = () =&gt; { setNow(performance.now()); frame.current = requestAnimationFrame(tick); }; frame.current = requestAnimationFrame(tick); return () =&gt; cancelAnimationFrame(frame.current); }, [running]);</code> <b>Why:</b> Cleanup stops the loop on pause and unmount.</p>
-      
-  
-  
-  
-  <h3>Step 3: Compute elapsed</h3>
-      <p><b>What:</b> <code>const elapsed = running ? accumulated + (now - startedAt.current) : accumulated;</code> <b>Why:</b> Correct even if frames are skipped.</p>
-      
-  
-  
-  
-  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Simulate start, pause, resume with timestamps (milliseconds):</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> accumulated = <span class="n">0</span>, startedAt = <span class="n">null</span>;
-<span class="k">const</span> start = (t) =&gt; { startedAt = t; };
-<span class="k">const</span> pause = (t) =&gt; { accumulated += t - startedAt; startedAt = <span class="n">null</span>; };
-<span class="k">const</span> elapsed = (t) =&gt; accumulated + (startedAt === <span class="n">null</span> ? <span class="n">0</span> : t - startedAt);
-<span class="f">start</span>(<span class="n">1000</span>);
-<span class="f">pause</span>(<span class="n">3500</span>);          <span class="c">// ran 2.5 s</span>
-<span class="f">start</span>(<span class="n">10000</span>);         <span class="c">// paused 6.5 s, then resumed</span>
-console.<span class="f">log</span>(<span class="s">'elapsed at t=11200:'</span>, <span class="f">elapsed</span>(<span class="n">11200</span>), <span class="s">'ms'</span>);</code></pre>
-  <p class="muted">You should see:</p><pre class="result">elapsed at t=11200: 3700 ms</pre><p>2.5 s before the pause plus 1.2 s after resuming; the paused time is not counted.</p></div>
-  <h3>Step 4: Start, pause, reset</h3>
-      <p><b>What:</b> Start: <code>startedAt.current = performance.now(); setNow(startedAt.current); setRunning(true);</code> Pause: <code>setAccumulated(elapsed); setRunning(false);</code> Reset: zero accumulated and laps, stop running. <b>Why:</b> Resume is just Start again; accumulated carries the earlier time.</p>
-      
-  
-  
-  
-  <h3>Step 5: Laps and splits</h3>
-      <p><b>What:</b> <code>setLaps(l =&gt; [...l, elapsed])</code>; split for lap i is <code>laps[i] - (laps[i - 1] ?? 0)</code>. <b>Why:</b> Show the newest lap first for readability.</p>
-      
-  
-  
-  
-  <h3>Step 6: Format and present</h3>
-      <p><b>What:</b> <code>const mm = String(Math.floor(ms / 60000)).padStart(2, '0')</code> and similarly seconds and centiseconds; buttons labelled Start/Pause/Resume; tabular-nums. <b>Why:</b> Announce laps politely rather than the constantly changing time.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> A stopwatch that stays accurate under load and in background tabs, pauses and resumes correctly and never leaks timers.</p><p><b>What it does not:</b> The display refresh rate does not affect accuracy here; only the timestamp maths does.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>A testable useStopwatch hook</h3><p>Once you're comfortable with the component, extract <code>useStopwatch()</code> returning elapsed, start, pause, reset and lap, and test it with fake timers and a mocked performance.now.</p><h3>Surviving reloads</h3><p>If the stopwatch must survive reloads, persist accumulated and a wall-clock start (Date.now) to localStorage and rebuild on load.</p><h3>Lower refresh rates when precision is not needed</h3><p>Reduce render cost by updating the display at a lower rate (for example every 100 ms) if centiseconds are not needed.</p><h3>Accessible lap tables</h3><p>Highlight fastest and slowest laps and keep the lap list accessible as a table with headers.</p><h3>Accuracy test</h3><ul><li><b>Run 60 s.</b> Compare with your phone's stopwatch.</li><li><b>Switch tabs.</b> Come back after 30 s; time should be right.</li><li><b>Pause.</b> Resume continues from the paused value.</li></ul>
-  <h4>Stopwatch bugs</h4><div class="scroll" tabindex="0" role="region" aria-label="Stopwatch bugs"><table>
-  <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
-  <tbody><tr><th scope="row">Falls behind real time</th><td>Counting ticks</td><td>Compute from timestamps</td></tr><tr><th scope="row">Wrong after switching tabs</th><td>Timers throttled in background</td><td>Timestamps, not ticks</td></tr><tr><th scope="row">Resume restarts from zero</th><td>accumulated not saved on pause</td><td>accumulated = elapsed on pause</td></tr><tr><th scope="row">Keeps running after unmount</th><td>No cancelAnimationFrame</td><td>Effect cleanup</td></tr><tr><th scope="row">Digits jiggle</th><td>Proportional digits</td><td>font-variant-numeric: tabular-nums</td></tr></tbody></table></div>
-  <p>Timestamps for truth, frames only for display.</p>
-  
-  <h3>Why performance.now()</h3><ul><li><b>Monotonic.</b> Never goes backwards when the clock changes.</li><li><b>Precise.</b> Sub-millisecond resolution.</li></ul>
-  <h3>What to measure</h3><ul><li>Compare against a real clock over minutes and with background tabs.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">function</span> <span class="f">format</span>(ms) {
-  <span class="k">const</span> mm = <span class="f">String</span>(Math.<span class="f">floor</span>(ms / <span class="n">60000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
-  <span class="k">const</span> ss = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">60000</span>) / <span class="n">1000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
-  <span class="k">const</span> cc = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">1000</span>) / <span class="n">10</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
-  <span class="k">return</span> mm + <span class="s">':'</span> + ss + <span class="s">'.'</span> + cc;
-}
-console.<span class="f">log</span>(<span class="f">format</span>(<span class="n">83456</span>));</code></pre></div><p><b>You should see:</b> <code>01:23.45</code>. Zero padding keeps the display stable.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer avoids tick counting, stores accumulated time and a performance.now start in refs, computes elapsed each frame, handles pause, resume, reset and lap splits, cleans up the frame loop and formats with tabular digits.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now" target="_blank" rel="noopener noreferrer">MDN: performance.now()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" target="_blank" rel="noopener noreferrer">MDN: requestAnimationFrame</a></li><li><a href="https://react.dev/learn/referencing-values-with-refs" target="_blank" rel="noopener noreferrer">React Docs: Referencing values with refs</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>The timestamp maths for pause and resume:</p><div class="block code"><div class="codebar"><span>JSX</span><span class="what">1 of 2: Accurate stopwatch using timestamps, rAF and laps</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">import</span> { useEffect, useRef, useState } <span class="k">from</span> <span class="s">'react'</span>;
+  <p class="lede">At a school sports day, a parent times the egg-and-spoon relay on a laptop. By the end of this guide you will be able to build that stopwatch in React with start, pause, resume, reset and laps, explain why a timer must never count its own ticks, keep the time right when the tab was hidden, stop the screen updates when the component goes away, and show the time in a form that a person can read at a glance.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>Stopwatch (start, pause, reset, laps).</p>
+    <ol class="steps"><li>Build a stopwatch with <b>start, pause, reset and laps</b>.</li><li>Why does adding 10 to a counter every 10 milliseconds give a <b>wrong time</b>?</li><li>Where do you keep the start time: in <b>state</b> or in a <b>ref</b>?</li><li>How do you show the time of <b>each lap</b>, and mark the fastest and the slowest?</li></ol></div>
+    <p>In everyday words: <em>“Make a stopwatch on a web page. It must tell the truth, even when the browser is busy or you are looking at another tab. How do you measure the time, and how do you show it?”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you <b>measure</b> time from two readings of a clock and do not count ticks.</li><li>That you know which values must <b>cause a render</b> and which need not.</li><li>That you <b>stop</b> the frame loop on pause and when the component is removed.</li><li>That pause and resume lose no time and add no time.</li><li>That the buttons have clear names and a screen reader is <b>not</b> flooded with the running time.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span>: components, state and events</li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span>: what a ref is and why changing it draws nothing</li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span>: when an effect runs and when its cleanup runs</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Render</dt><dd>One call of your component function. React then updates the page with what the function returned.</dd></div><div><dt>State</dt><dd>Values that React remembers between renders. Changing one with its setter causes a new render.</dd></div><div><dt>Ref</dt><dd>A box, <code>ref.current</code>, that lasts as long as the component. Changing it causes no render.</dd></div><div><dt>Effect</dt><dd>Code passed to <code>useEffect</code>. React runs it after the screen is updated. It is used to start things outside React, such as a timer.</dd></div><div><dt>Cleanup</dt><dd>The function that an effect returns. React calls it before the effect runs again and when the component is removed.</dd></div><div><dt>Timer</dt><dd>A request to the browser to call your function later, made with <code>setTimeout</code> or <code>setInterval</code>.</dd></div><div><dt>Tick</dt><dd>One call that such a timer makes.</dd></div><div><dt>Drift</dt><dd>The growing gap between what a counter of ticks says and the real time.</dd></div><div><dt>Throttling</dt><dd>The browser running timers less often on purpose, to save power, usually in tabs that you cannot see.</dd></div><div><dt><code>performance.now()</code></dt><dd>The number of milliseconds since the page started, as read from a clock that only goes forwards.</dd></div><div><dt><code>Date.now()</code></dt><dd>The number of milliseconds since 1 January 1970, as read from the clock of the computer, which can be changed.</dd></div><div><dt><code>requestAnimationFrame</code></dt><dd>Asks the browser to call your function just before it next draws the screen, often 60 times a second.</dd></div><div><dt>Lap</dt><dd>A time saved while the watch goes on running. In a relay it is the moment one runner hands over.</dd></div><div><dt>StrictMode</dt><dd>A development tool of React that runs some code twice, to show effects that do not clean up properly.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the chalk marks on the gym clock</h4><p>At the sports day, Mr Kaya has no stopwatch, only the big clock on the wall of the gym. One way to time a race is to count &quot;one, two, three&quot; aloud. If a child asks him a question, he stops counting for a moment, and those seconds are gone for good. That is a program that counts ticks.</p><p>The better way: when the race starts, he writes down what the wall clock shows. Whenever somebody asks, he looks up and subtracts. He may talk, turn his back or go for tea, and the answer is still right. For a break, he writes down how much race time has passed so far, and at the restart he notes the clock again. Our code keeps exactly these two notes: the time collected so far, and when the present run began.</p></div><p>The screen of a stopwatch is simple: big digits, three buttons and a list. The difficulty is in one question, &quot;what is the time now?&quot;. The wrong answer asks the browser to call a function every 10 milliseconds and adds 10 each time. The right answer reads a clock when the watch starts, reads it again when it needs the time, and subtracts.</p><p>Then pause is a sum and a lap is a saved number. Say this early in the interview: &quot;Timers are for drawing, the clock is for measuring.&quot;</p><p>The guide <code>stale-closure-countdown</code> shows another timer trap, a countdown stuck at 59. Here the problem is not an old value but a wrong way of measuring.</p></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The plan for thirty minutes: agree on the rules (3 minutes), the two stored values with start and pause (8), the frame loop with its cleanup (5), laps and the time format (7), then buttons, status text and reset (7). If time runs short, leave out the fastest and slowest marks first. Never leave out the cleanup.</p><h3>Step 1: agree on the rules before you type</h3><p>Ask a few short questions. Does Reset work while the watch runs? Does a lap stop the watch? How precise is the display? What happens after an hour? Here the answers are: Reset works only when stopped, a lap never stops the watch, the display shows hundredths, and hours appear only when needed.</p><p>Then say what the four requirements mean in code, and start with the plain functions <code>format</code> and <code>lapRows</code>. <b>Start, pause, reset and laps</b>: three buttons and a list. <b>Correct time after a hidden tab</b>: measure with a clock. <b>The timer stops when the component is removed</b>: an effect with a cleanup. <b>A readable format</b>: minutes, seconds and hundredths, as in <code>00:12.48</code>.</p><h3>Step 2: do not count ticks</h3><p>The tempting code is <code>setInterval(() =&gt; setMs(m =&gt; m + 10), 10)</code>. The number 10 in it is only a request. A browser calls the function <b>no sooner</b> than that, and often later. A busy page makes it wait, and a page that the reader cannot see is slowed down on purpose.</p><figure class="diagram" id="fig-stopwatch-laps-ticks"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Sixty real seconds, as a tick counter saw them"><svg class="dg" viewBox="0 0 720 236" role="img" aria-labelledby="stopwatch-laps-ticks-t stopwatch-laps-ticks-d" preserveAspectRatio="xMidYMid meet">
+  <title id="stopwatch-laps-ticks-t">Sixty real seconds, as a tick counter saw them</title><desc id="stopwatch-laps-ticks-d">Four bars drawn to scale, measured in headless Chrome 159. Real time is 60.00 seconds. A counter that adds 10 milliseconds per tick shows 59.99 seconds in an idle visible page, 48.04 seconds when the page is busy a quarter of the time, and 0.80 seconds in a hidden tab.</desc><text class="d-mono d-mid" x="360" y="22">count += 10, asked for every 10 ms</text>
+          <text class="d-text" x="12" y="59">real time</text><rect class="f-green" x="250" y="40" width="390.0" height="28" rx="3"/><text class="d-mono" x="648" y="59">60.00 s</text><text class="d-text" x="12" y="103">idle, visible page</text><rect class="f-blue" x="250" y="84" width="389.9" height="28" rx="3"/><text class="d-mono" x="647.935" y="103">59.99 s</text><text class="d-text" x="12" y="147">busy, visible page</text><rect class="f-orange" x="250" y="128" width="312.3" height="28" rx="3"/><text class="d-mono" x="570.26" y="147">48.04 s</text><text class="d-text" x="12" y="191">hidden tab</text><rect class="f-red" x="250" y="172" width="5.2" height="28" rx="3"/><text class="d-mono" x="263.2" y="191">0.80 s</text><text class="d-dim d-small d-mid" x="360" y="228">one run each, headless Chrome 159 on an Apple M5</text></svg></div>
+  <figcaption>The counter looks fine on your own screen. In a <b>busy</b> page it loses 12 seconds, and in a <b>hidden</b> tab almost everything.</figcaption></figure><p>In the test, the busy page worked for 50 ms out of every 200 ms. In the hidden tab the calls came about once a second at first, and then about once a minute: the counter showed 0.80 s after one minute and only 0.84 s after four.</p><h4>Chrome and timers in pages you cannot see (from MDN)</h4><div class="scroll" tabindex="0" role="region" aria-label="Chrome and timers in pages you cannot see (from MDN)"><table>
+  <thead><tr><th scope="col">Situation</th><th scope="col">How often a repeating timer may run</th></tr></thead>
+  <tbody><tr><th scope="row">Page is visible</th><td>About as often as asked</td></tr><tr><th scope="row">Page is hidden</th><td>Once a second</td></tr><tr><th scope="row">Hidden for more than 5 minutes, silent, and a chain of timers</th><td>Once a minute</td></tr></tbody></table></div>
+  <p>The test reached the slowest rate sooner than this table says. Treat every such limit as something that may change.</p><p>A bigger step does not cure it. A counter that adds 100 every 100 ms showed 6.60 seconds after 60 in the hidden tab. A late call is never made up.</p><h3>Step 3: store a start time and a banked time</h3><p>Keep two values. <code>startedAt</code> is the clock reading when the present run began, or <code>null</code> when the watch is stopped. <code>banked</code> is the time from all earlier runs. The race time is then <code>banked</code>, plus <code>now − startedAt</code> if the watch is running.</p><figure class="diagram" id="fig-stopwatch-laps-sum"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two runs and a break"><svg class="dg" viewBox="0 0 720 186" role="img" aria-labelledby="stopwatch-laps-sum-t stopwatch-laps-sum-d" preserveAspectRatio="xMidYMid meet">
+  <title id="stopwatch-laps-sum-t">Two runs and a break</title><desc id="stopwatch-laps-sum-d">A time line of the page clock from 0 to 123,000 milliseconds, drawn to scale. The watch runs from 5,000 to 25,000, which is 20 seconds. It is paused from 25,000 to 85,000 while a dog is on the field. It runs again from 85,000 to 123,000, which is 38 seconds. The race time is 20 plus 38, so 58 seconds.</desc><rect class="f-green" x="56.8" y="58" width="107.3" height="40" rx="4"/><rect class="f-grey d-dash" x="164.1" y="58" width="322.0" height="40" rx="4"/><rect class="f-blue" x="486.1" y="58" width="203.9" height="40" rx="4"/><path class="d-line" d="M30 98 H690"/>
+          <text class="d-bold d-mid" x="110.48780487804878" y="84">20 s</text><text class="d-dim d-mid" x="325.1219512195122" y="84">paused: not counted</text><text class="d-bold d-mid" x="588.048780487805" y="84">38 s</text>
+          <path class="d-line" d="M56.829268292682926 98 V108"/><text class="d-mono d-mid d-small" x="56.829268292682926" y="124">5,000</text><path class="d-line" d="M164.14634146341464 98 V108"/><text class="d-mono d-mid d-small" x="164.14634146341464" y="124">25,000</text><path class="d-line" d="M486.0975609756097 98 V108"/><text class="d-mono d-mid d-small" x="486.0975609756097" y="124">85,000</text><path class="d-line" d="M690 98 V108"/><text class="d-mono d-mid d-small" x="690" y="124">123,000</text>
+          <text class="d-good d-mid" x="110.48780487804878" y="40">banked = 20,000</text><text class="d-accent d-mid" x="588.048780487805" y="40">now − startedAt</text><text class="d-mono d-mid" x="360" y="160">20,000 + 38,000 = 58,000 ms = 00:58.00</text><text class="d-dim d-small d-mid" x="360" y="180">numbers under the line: performance.now() in milliseconds</text></svg></div>
+  <figcaption>Race time is <b>banked</b> plus the present run. The break is in neither of them, so nobody has to subtract it.</figcaption></figure><p>The clock is <code>performance.now()</code>. It counts milliseconds since the page started and it never goes backwards. Somebody changing the time of the laptop in the middle of a race does not affect it. The code rounds each reading to a whole millisecond, so that the later subtractions have no long decimal tails.</p><div class="svg-stepper" data-stepper id="stepper-stopwatch-laps-relay">
+  <div class="stepper-head"><b>The relay, click by click</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: The relay, click by click"><svg class="dg" viewBox="0 0 720 200" role="img" aria-labelledby="stopwatch-laps-relay-t stopwatch-laps-relay-d" preserveAspectRatio="xMidYMid meet">
+  <title id="stopwatch-laps-relay-t">The relay, click by click</title><desc id="stopwatch-laps-relay-d">Seven frames. The watch is idle. It is started when the page clock reads 5,000. A lap at 17,480 stores the total 12,480. A pause at 25,000 banks 20,000. A resume at 85,000 sets a new start. A lap at 93,030 stores 28,030. After two more laps a pause at 123,000 banks 58,000, so the watch shows 00:58.00.</desc><g class="step-frame" data-caption="Step 1: the page is open and nothing has been pressed. There is no start time, nothing is banked and there are no laps."><text class="d-title d-mid" x="360" y="20">before the race</text>
+    <text class="d-bold d-mid" x="92" y="46">main button</text><rect class="f-grey" x="14" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="92" y="84">Start</text><text class="d-bold d-mid" x="271" y="46">startedAt</text><rect class="f-grey" x="193" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="271" y="84">null</text><text class="d-bold d-mid" x="450" y="46">banked</text><rect class="f-green" x="372" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="450" y="84">0</text><text class="d-bold d-mid" x="629" y="46">on screen</text><rect class="f-blue" x="551" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="629" y="84">00:00.00</text>
+    <text class="d-bold" x="14" y="136">laps (stored totals)</text><rect class="f-none" x="196" y="116" width="512" height="32" rx="8"/><text class="d-mono d-mid" x="452" y="137">[ ]</text><text class="d-dim d-mid" x="360" y="182">two values are enough to know the time</text></g>
+        <g class="step-frame" data-caption="Step 2: the whistle. The page clock reads 5,000 ms, and that number is saved as startedAt. Nothing counts anything. The screen is worked out from the clock at each frame."><text class="d-title d-mid" x="360" y="20">Start, clock at 5,000</text>
+    <text class="d-bold d-mid" x="92" y="46">main button</text><rect class="f-grey" x="14" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="92" y="84">Pause</text><text class="d-bold d-mid" x="271" y="46">startedAt</text><rect class="f-yellow" x="193" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="271" y="84">5000</text><text class="d-bold d-mid" x="450" y="46">banked</text><rect class="f-green" x="372" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="450" y="84">0</text><text class="d-bold d-mid" x="629" y="46">on screen</text><rect class="f-blue" x="551" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="629" y="84">running</text>
+    <text class="d-bold" x="14" y="136">laps (stored totals)</text><rect class="f-none" x="196" y="116" width="512" height="32" rx="8"/><text class="d-mono d-mid" x="452" y="137">[ ]</text><text class="d-dim d-mid" x="360" y="182">screen = 0 + (now − 5,000)</text></g>
+        <g class="step-frame" data-caption="Step 3: Noor hands over. The clock reads 17,480, so the total is 12,480 ms. It goes into the list of laps. The watch is not touched and keeps running."><text class="d-title d-mid" x="360" y="20">Lap, clock at 17,480</text>
+    <text class="d-bold d-mid" x="92" y="46">main button</text><rect class="f-grey" x="14" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="92" y="84">Pause</text><text class="d-bold d-mid" x="271" y="46">startedAt</text><rect class="f-yellow" x="193" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="271" y="84">5000</text><text class="d-bold d-mid" x="450" y="46">banked</text><rect class="f-green" x="372" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="450" y="84">0</text><text class="d-bold d-mid" x="629" y="46">on screen</text><rect class="f-blue" x="551" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="629" y="84">00:12.48</text>
+    <text class="d-bold" x="14" y="136">laps (stored totals)</text><rect class="f-none" x="196" y="116" width="512" height="32" rx="8"/><text class="d-mono d-mid" x="452" y="137">[12480]</text><text class="d-good d-mid" x="360" y="182">17,480 − 5,000 = 12,480</text></g>
+        <g class="step-frame" data-caption="Step 4: a dog runs onto the field at 25,000 ms and the judge stops the race. The 20,000 ms of this run are added to banked, and startedAt is set to null."><text class="d-title d-mid" x="360" y="20">Pause, clock at 25,000</text>
+    <text class="d-bold d-mid" x="92" y="46">main button</text><rect class="f-grey" x="14" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="92" y="84">Resume</text><text class="d-bold d-mid" x="271" y="46">startedAt</text><rect class="f-grey" x="193" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="271" y="84">null</text><text class="d-bold d-mid" x="450" y="46">banked</text><rect class="f-green" x="372" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="450" y="84">20000</text><text class="d-bold d-mid" x="629" y="46">on screen</text><rect class="f-blue" x="551" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="629" y="84">00:20.00</text>
+    <text class="d-bold" x="14" y="136">laps (stored totals)</text><rect class="f-none" x="196" y="116" width="512" height="32" rx="8"/><text class="d-mono d-mid" x="452" y="137">[12480]</text><text class="d-warn d-mid" x="360" y="182">banked = 0 + (25,000 − 5,000)</text></g>
+        <g class="step-frame" data-caption="Step 5: a minute later the dog is gone. Resume only saves a new start time. The minute of the break appears nowhere, so there is nothing to take away."><text class="d-title d-mid" x="360" y="20">Resume, clock at 85,000</text>
+    <text class="d-bold d-mid" x="92" y="46">main button</text><rect class="f-grey" x="14" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="92" y="84">Pause</text><text class="d-bold d-mid" x="271" y="46">startedAt</text><rect class="f-yellow" x="193" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="271" y="84">85000</text><text class="d-bold d-mid" x="450" y="46">banked</text><rect class="f-green" x="372" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="450" y="84">20000</text><text class="d-bold d-mid" x="629" y="46">on screen</text><rect class="f-blue" x="551" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="629" y="84">running</text>
+    <text class="d-bold" x="14" y="136">laps (stored totals)</text><rect class="f-none" x="196" y="116" width="512" height="32" rx="8"/><text class="d-mono d-mid" x="452" y="137">[12480]</text><text class="d-dim d-mid" x="360" y="182">screen = 20,000 + (now − 85,000)</text></g>
+        <g class="step-frame" data-caption="Step 6: Theo hands over at 93,030 ms. The total is 20,000 plus 8,030, which is 28,030. The lap is 28,030 minus 12,480, so 15.55 seconds."><text class="d-title d-mid" x="360" y="20">Lap, clock at 93,030</text>
+    <text class="d-bold d-mid" x="92" y="46">main button</text><rect class="f-grey" x="14" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="92" y="84">Pause</text><text class="d-bold d-mid" x="271" y="46">startedAt</text><rect class="f-yellow" x="193" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="271" y="84">85000</text><text class="d-bold d-mid" x="450" y="46">banked</text><rect class="f-green" x="372" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="450" y="84">20000</text><text class="d-bold d-mid" x="629" y="46">on screen</text><rect class="f-blue" x="551" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="629" y="84">00:28.03</text>
+    <text class="d-bold" x="14" y="136">laps (stored totals)</text><rect class="f-none" x="196" y="116" width="512" height="32" rx="8"/><text class="d-mono d-mid" x="452" y="137">[12480, 28030]</text><text class="d-good d-mid" x="360" y="182">20,000 + (93,030 − 85,000) = 28,030</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: Priya and Sam have finished, at totals 39,750 and 57,310. The judge presses Pause a moment later, at 123,000 ms. The watch shows 00:58.00 and keeps the four laps."><text class="d-title d-mid" x="360" y="20">Pause, clock at 123,000</text>
+    <text class="d-bold d-mid" x="92" y="46">main button</text><rect class="f-grey" x="14" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="92" y="84">Resume</text><text class="d-bold d-mid" x="271" y="46">startedAt</text><rect class="f-grey" x="193" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="271" y="84">null</text><text class="d-bold d-mid" x="450" y="46">banked</text><rect class="f-green" x="372" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="450" y="84">58000</text><text class="d-bold d-mid" x="629" y="46">on screen</text><rect class="f-blue" x="551" y="54" width="156" height="50" rx="8"/><text class="d-mono d-mid" x="629" y="84">00:58.00</text>
+    <text class="d-bold" x="14" y="136">laps (stored totals)</text><rect class="f-none" x="196" y="116" width="512" height="32" rx="8"/><text class="d-mono d-mid" x="452" y="137">[12480, 28030, 39750, 57310]</text><text class="d-warn d-mid" x="360" y="182">20,000 + (123,000 − 85,000) = 58,000</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: the page is open and nothing has been pressed. There is no start time, nothing is banked and there are no laps.</li><li>Step 2: the whistle. The page clock reads 5,000 ms, and that number is saved as startedAt. Nothing counts anything. The screen is worked out from the clock at each frame.</li><li>Step 3: Noor hands over. The clock reads 17,480, so the total is 12,480 ms. It goes into the list of laps. The watch is not touched and keeps running.</li><li>Step 4: a dog runs onto the field at 25,000 ms and the judge stops the race. The 20,000 ms of this run are added to banked, and startedAt is set to null.</li><li>Step 5: a minute later the dog is gone. Resume only saves a new start time. The minute of the break appears nowhere, so there is nothing to take away.</li><li>Step 6: Theo hands over at 93,030 ms. The total is 20,000 plus 8,030, which is 28,030. The lap is 28,030 minus 12,480, so 15.55 seconds.</li><li>Step 7: Priya and Sam have finished, at totals 39,750 and 57,310. The judge presses Pause a moment later, at 123,000 ms. The watch shows 00:58.00 and keeps the four laps.</li></ol>
+  <div class="stepper-controls"></div></div><p>The button handlers read the clock <b>themselves</b>. The digits on the screen were drawn a moment ago and are already old. If Pause used the number from the last drawing, each pause would lose a little, and in a hidden tab it could lose a lot.</p><p>Should these values be state or refs? They are <b>state</b>, because the screen depends on them: the button names, the digits and the table. React also asks you not to read <code>ref.current</code> while rendering. A ref suits a value that only handlers or effects need. Here the one such value, the frame id, is a local variable inside the effect.</p><h3>Step 4: draw the time, and stop drawing</h3><p>While the watch runs, the digits must change although nobody clicks. So an effect starts a loop with <code>requestAnimationFrame</code>. Each frame reads the clock into a state value called <code>now</code>, which causes a render, and asks for the next frame.</p><figure class="diagram" id="fig-stopwatch-laps-parts"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Who renders, and how often"><svg class="dg" viewBox="0 0 720 222" role="img" aria-labelledby="stopwatch-laps-parts-t stopwatch-laps-parts-d" preserveAspectRatio="xMidYMid meet">
+  <title id="stopwatch-laps-parts-t">Who renders, and how often</title><desc id="stopwatch-laps-parts-d">The panel holds startedAt, banked and laps as state, which change only when a button is pressed. It passes the watch object to the RaceTime component. RaceTime holds one state value called now, which changes about 60 times a second while the watch runs, so only the digits are rendered that often.</desc><rect class="f-blue" x="14" y="40" width="300" height="130" rx="8"/><text class="d-bold d-mid" x="164" y="92">StopwatchPanel</text><text class="d-mono d-mid" x="164" y="110">startedAt, banked, laps</text><text class="d-dim d-small d-mid" x="164" y="128">buttons, status, lap table</text><text class="d-good d-mid" x="164" y="196">renders on a click</text>
+          <rect class="f-yellow" x="430" y="60" width="276" height="90" rx="8"/><text class="d-bold d-mid" x="568" y="92">RaceTime</text><text class="d-mono d-mid" x="568" y="110">now</text><text class="d-dim d-small d-mid" x="568" y="128">the big digits</text><text class="d-warn d-mid" x="568" y="196">renders about 60 times a second</text><path class="d-arrow" d="M314 105 H424"/><text class="d-mono d-mid" x="370" y="92">watch</text></svg></div>
+  <figcaption>The value that changes 60 times a second lives in the <b>smallest</b> component that needs it.</figcaption></figure><p>Put this loop into a small component of its own, <code>RaceTime</code>. If <code>now</code> lived in the big component, the buttons and the whole lap table would be rendered 60 times a second for nothing. When the watch is stopped, the effect returns at once and no frame is requested.</p><h4>Two ways to refresh the digits</h4><div class="scroll" tabindex="0" role="region" aria-label="Two ways to refresh the digits"><table>
+  <thead><tr><th scope="col">Point</th><th scope="col"><code>requestAnimationFrame</code></th><th scope="col"><code>setInterval</code></th></tr></thead>
+  <tbody><tr><th scope="row">How often</th><td>Before each screen drawing, 60 a second in the test</td><td>What you ask for, at best</td></tr><tr><th scope="row">Hidden tab</th><td>No calls at all in the test</td><td>About once a second</td></tr><tr><th scope="row">Good for</th><td>Hundredths that move smoothly</td><td>A display of whole seconds</td></tr></tbody></table></div>
+  <p>Both are only for drawing. The time itself always comes from the clock.</p><p>No frames in a hidden tab is fine, because nobody is looking. When the reader comes back, the first frame reads the clock and shows the right time. In the test, the watch showed <code>00:00.99</code> through 30 seconds hidden and <code>00:31.50</code> just after the return.</p><p>The <b>cleanup</b> of the effect calls <code>cancelAnimationFrame</code>. It runs on pause, because <code>startedAt</code> changes, and when the component is removed. This meets &quot;the timer stops when the component is removed&quot;. Without the cleanup the loop goes on after removal, and the test in the third walk fails. StrictMode also runs effects twice when a component first appears, which matters for a watch that appears already running.</p><h3>Step 5: keep lap totals, and format the time</h3><p>When the Lap button is pressed, save the <b>total</b> race time, not the length of the lap. The lap time is the total minus the total before. One list of numbers is then the only truth, and nothing can disagree with it.</p><figure class="diagram" id="fig-stopwatch-laps-laps"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Store totals, work out lap times"><svg class="dg" viewBox="0 0 720 200" role="img" aria-labelledby="stopwatch-laps-laps-t stopwatch-laps-laps-d" preserveAspectRatio="xMidYMid meet">
+  <title id="stopwatch-laps-laps-t">Store totals, work out lap times</title><desc id="stopwatch-laps-laps-d">A bar drawn to scale, from 0 to 57.31 seconds, in four parts for the four runners of the relay. The stored totals are 12.48, 28.03, 39.75 and 57.31 seconds. The lap times are the differences: Noor 12.48, Theo 15.55, Priya 11.72, the fastest, and Sam 17.56, the slowest.</desc><rect class="f-grey" x="20.0" y="70" width="148.1" height="50" rx="3"/><text class="d-bold d-mid" x="94.03943465363811" y="92">Noor</text><text class="d-mono d-mid" x="94.03943465363811" y="112">12.48</text><rect class="f-grey" x="168.1" y="70" width="184.5" height="50" rx="3"/><text class="d-bold d-mid" x="260.3315302739487" y="92">Theo</text><text class="d-mono d-mid" x="260.3315302739487" y="112">15.55</text><rect class="f-green" x="352.6" y="70" width="139.1" height="50" rx="3"/><text class="d-bold d-mid" x="422.11481416855696" y="92">Priya</text><text class="d-mono d-mid" x="422.11481416855696" y="112">11.72</text><rect class="f-red" x="491.6" y="70" width="208.4" height="50" rx="3"/><text class="d-bold d-mid" x="595.8227185482464" y="92">Sam</text><text class="d-mono d-mid" x="595.8227185482464" y="112">17.56</text><path class="d-line" d="M168.1 58 V70"/><text class="d-mono d-end" x="166.07886930727622" y="50">12.48</text><path class="d-line" d="M352.6 58 V70"/><text class="d-mono d-end" x="350.5841912406212" y="50">28.03</text><path class="d-line" d="M491.6 58 V70"/><text class="d-mono d-end" x="489.64543709649274" y="50">39.75</text><path class="d-line" d="M700.0 58 V70"/><text class="d-mono d-end" x="698" y="50">57.31</text><text class="d-dim" x="20" y="24">stored totals, in seconds</text><text class="d-good d-mid" x="422.114814168557" y="144">fastest</text><text class="d-bad d-mid" x="595.8227185482464" y="144">slowest</text><text class="d-mono d-mid" x="360" y="180">lap 3 = 39.75 − 28.03 = 11.72</text></svg></div>
+  <figcaption>Only the four <b>totals</b> are stored. Each lap time is a subtraction, done while drawing.</figcaption></figure><p>The fastest and slowest laps are found while drawing, with <code>Math.min</code> and <code>Math.max</code>. With one lap, or with all laps equal, nothing is marked. Mark them with a <b>word</b> as well as a colour, because not everybody sees the difference between red and green.</p><p>The format has three rules. Round <b>down</b>, so the watch never shows a time that has not happened yet: 59,999 ms is <code>00:59.99</code> and never <code>00:60.00</code>. Pad each part with a zero. Add hours only from one hour on.</p><h4>What format returns</h4><div class="scroll" tabindex="0" role="region" aria-label="What format returns"><table>
+  <thead><tr><th scope="col">Milliseconds</th><th scope="col">Shown</th><th scope="col">Comment</th></tr></thead>
+  <tbody><tr><th scope="row"><code>12480</code></th><td><code>00:12.48</code></td><td>The first leg of the relay</td></tr><tr><th scope="row"><code>59999</code></th><td><code>00:59.99</code></td><td>Cut down, not rounded up</td></tr><tr><th scope="row"><code>60000</code></th><td><code>01:00.00</code></td><td>Carries into minutes</td></tr><tr><th scope="row"><code>3723450</code></th><td><code>1:02:03.45</code></td><td>The whole afternoon, over an hour</td></tr></tbody></table></div>
+  <p>A tempting short cut, <code>(ms / 1000).toFixed(2)</code>, rounds 59.999 up to &quot;60.00&quot;.</p><p>There is a small trap with laps. Say the totals are 10,005 and 20,010 ms. Shown, they are 10.00 and 20.01. The second lap is 10,005 ms, which alone would show as 10.00, and 10.00 plus 10.00 is not 20.01. So <code>lapRows</code> first cuts each total to hundredths and then subtracts. The second lap shows 10.01, and the table adds up.</p><h3>Step 6: name the buttons and keep quiet</h3><p>The main button changes its name: <b>Start</b>, then <b>Pause</b>, then <b>Resume</b>. Do not add <code>aria-pressed</code> here: the W3C says a toggle button keeps the same label, and a button whose label changes does not need that attribute.</p><p>Some watches put Lap and Reset on one button. That has a nasty risk: a judge who stops the watch and then presses &quot;Lap&quot; once more wipes the whole race. So this design keeps them apart.</p><p>A button that cannot be used gets <code>aria-disabled=&quot;true&quot;</code> and its handler does nothing. The attribute <code>disabled</code> can throw away the focus, as the guide <code>counter-quantity-stepper</code> shows. After Reset, the focus stays on the Reset button.</p><p>The big digits have <code>role=&quot;timer&quot;</code> and the name &quot;Race time&quot;. This role does <b>not</b> announce changes by itself, and you must not change that with <code>aria-live</code>. A screen reader that reads a new number many times a second is unusable. Instead a <code>role=&quot;status&quot;</code> line says the things that matter: &quot;Lap 1: 00:12.48&quot;, &quot;Paused at 00:20.00&quot;, &quot;Stopwatch reset&quot;.</p><p>Finally add <code>font-variant-numeric: tabular-nums</code>. It gives every digit the same width, so the number does not wobble while it runs. In one test at 40 px, <code>11:11.11</code> was 124 px wide and <code>00:00.00</code> 165 px. With the property both were 165 px. The font must support it.</p><h3>Step 7: know what a reload and a sleeping laptop do</h3><figure class="diagram" id="fig-stopwatch-laps-clocks"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Two clocks, two weaknesses"><svg class="dg" viewBox="0 0 720 208" role="img" aria-labelledby="stopwatch-laps-clocks-t stopwatch-laps-clocks-d" preserveAspectRatio="xMidYMid meet">
+  <title id="stopwatch-laps-clocks-t">Two clocks, two weaknesses</title><desc id="stopwatch-laps-clocks-d">A table comparing performance.now and Date.now. When the computer clock is changed, performance.now is not affected and Date.now jumps. After a reload performance.now starts again near zero and Date.now goes on. While the computer sleeps performance.now stops in many browsers, and Date.now goes on.</desc><text class="d-mono d-mid" x="360" y="28">performance.now()</text><text class="d-mono d-mid" x="584" y="28">Date.now()</text><text class="d-bold" x="14" y="71">the clock is changed</text><rect class="f-green" x="252" y="44" width="216" height="44" rx="8"/><text class="d-text d-mid" x="360" y="71">not affected</text><rect class="f-red" x="484" y="44" width="224" height="44" rx="8"/><text class="d-text d-mid" x="596" y="71">jumps</text><text class="d-bold" x="14" y="125">the page reloads</text><rect class="f-red" x="252" y="98" width="216" height="44" rx="8"/><text class="d-text d-mid" x="360" y="125">starts near 0 again</text><rect class="f-green" x="484" y="98" width="224" height="44" rx="8"/><text class="d-text d-mid" x="596" y="125">goes on</text><text class="d-bold" x="14" y="179">the computer sleeps</text><rect class="f-yellow" x="252" y="152" width="216" height="44" rx="8"/><text class="d-text d-mid" x="360" y="179">may stand still</text><rect class="f-green" x="484" y="152" width="224" height="44" rx="8"/><text class="d-text d-mid" x="596" y="179">goes on</text></svg></div>
+  <figcaption>Use <code>performance.now()</code> for a short race, and <code>Date.now()</code> when the time must <b>survive</b> a reload or a sleeping laptop.</figcaption></figure><p>A reload starts <code>performance.now()</code> again near zero, and the state is gone. To keep the race, save it, and use <code>Date.now()</code>, which means the same before and after. The fourth walk does this: it saves the whole watch object after each change.</p><p>Sleep is harder. MDN says that the specification expects <code>performance.now()</code> to keep ticking while the computer sleeps, and that only browsers on Windows appear to do so. The current text of the specification does not spell this out, and a request to add it was still open when this guide was checked. So if the judge closes the laptop lid during a long event, the page clock may lose that time.</p><p>For a one-minute relay this hardly matters. For an hour-long fun run, use <code>Date.now()</code> and accept that a change of the computer clock moves the race time with it.</p><h3>What to say while you type</h3><ol class="steps"><li>&quot;I store when this run started and what was banked before.&quot;</li><li>&quot;Timers only redraw. The clock measures.&quot;</li><li>&quot;The handlers read the clock, not the screen.&quot;</li><li>&quot;The effect cancels its frame, so nothing is left running.&quot;</li><li>&quot;I store lap totals and work out the lap times.&quot;</li></ol><h3>How to test it</h3><p>Use the fake timers of your test tool, so that a minute passes in an instant. In Vitest, ask it to fake <code>performance</code>, <code>Date</code>, <code>requestAnimationFrame</code> and <code>cancelAnimationFrame</code> by name. Then check the four things that matter: a pause is not counted, lap times are right, Reset does nothing while running, and no frame is waiting after the component is removed. The third walk does all of this.</p></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A staff-level answer says how exact the watch really is, what it costs, and what it must not be used for. Here is each point in plain language.</p>
+    <h3>A click can be handled late</h3><p>If the page is busy when the judge clicks, the handler runs afterwards and reads a later clock. The event itself remembers when it happened, in <code>event.timeStamp</code>, on the same scale as <code>performance.now()</code>. In a test, a click made about 150 ms into a 500 ms block had a <code>timeStamp</code> of 151 and was handled at 501.</p><p>Using <code>timeStamp</code> removes that delay, but not the time a person needs to react. A button also reacts to Enter when the key goes down, and to Space when it comes up, so the two keys do not give quite the same instant.</p><h3>Count the renders</h3><p>A loop at 60 frames a second calls the <code>RaceTime</code> function 60 times a second. That is cheap for one short line of text. On a page with twenty running watches, share one loop, or lower the rate. Showing only tenths, ten updates a second are enough, and the measuring does not change at all.</p><h3>This is not official timing</h3><p>A web page timed by hand is right for a school field, not for a record. If the results matter, let a server keep a copy.</p><h3>Saved data can be wrong</h3><p>Text in <code>localStorage</code> can be old, broken or changed by hand, and storage can be blocked or full. So read it inside <code>try</code>, check that the values have the right types, and fall back to an empty watch. Put a version number in the key, for the day the shape changes.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JSX</span><span class="what">stopwatch.jsx: the whole component</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="stopwatch.jsx: the whole component"><code><span class="k">import</span> { useEffect, useId, useState } <span class="k">from</span> <span class="s">'react'</span>;
 
-<span class="k">function</span> <span class="f">format</span>(ms) {
-  <span class="k">const</span> mm = <span class="f">String</span>(Math.<span class="f">floor</span>(ms / <span class="n">60000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
-  <span class="k">const</span> ss = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">60000</span>) / <span class="n">1000</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
-  <span class="k">const</span> cc = <span class="f">String</span>(Math.<span class="f">floor</span>((ms % <span class="n">1000</span>) / <span class="n">10</span>)).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
-  <span class="k">return</span> <span class="s">`${mm}:${ss}.${cc}`</span>;
+<span class="k">export</span> <span class="k">const</span> IDLE = { startedAt: <span class="n">null</span>, banked: <span class="n">0</span>, laps: [] };
+<span class="k">const</span> pageClock = () =&gt; Math.<span class="f">round</span>(performance.<span class="f">now</span>()); <span class="c">// whole milliseconds</span>
+<span class="k">const</span> cut = ms =&gt; ms - (ms % <span class="n">10</span>); <span class="c">// down to whole hundredths</span>
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">format</span>(ms) {
+  <span class="k">const</span> two = n =&gt; <span class="f">String</span>(n).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+  <span class="k">const</span> cs = Math.<span class="f">floor</span>(ms / <span class="n">10</span>);
+  <span class="k">const</span> h = Math.<span class="f">floor</span>(cs / <span class="n">360000</span>);
+  <span class="k">const</span> m = Math.<span class="f">floor</span>(cs / <span class="n">6000</span>) % <span class="n">60</span>;
+  <span class="k">const</span> s = Math.<span class="f">floor</span>(cs / <span class="n">100</span>) % <span class="n">60</span>;
+  <span class="k">return</span> <span class="s">`${h ? `${h}:` : ''}${two(m)}:${two(s)}.${two(cs % 100)}`</span>;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">lapRows</span>(totals) {
+  <span class="k">const</span> rows = totals.<span class="f">map</span>((total, i) =&gt; ({
+    n: i + <span class="n">1</span>, total, time: <span class="f">cut</span>(total) - <span class="f">cut</span>(totals[i - <span class="n">1</span>] ?? <span class="n">0</span>)
+  }));
+  <span class="k">const</span> times = rows.<span class="f">map</span>(row =&gt; row.time);
+  <span class="k">const</span> min = Math.<span class="f">min</span>(...times), max = Math.<span class="f">max</span>(...times);
+  <span class="k">return</span> rows.<span class="f">map</span>(row =&gt; ({ ...row,
+    mark: min === max ? <span class="s">''</span> : row.time === min ? <span class="s">'fastest'</span>
+      : row.time === max ? <span class="s">'slowest'</span> : <span class="s">''</span> }));
+}
+
+<span class="k">const</span> elapsed = (watch, now) =&gt; watch.banked +
+  (watch.startedAt === <span class="n">null</span> ? <span class="n">0</span> : Math.<span class="f">max</span>(<span class="n">0</span>, now - watch.startedAt));
+
+<span class="c">// The only part that renders on every frame.</span>
+<span class="k">function</span> <span class="f">RaceTime</span>({ watch, clock }) {
+  <span class="k">const</span> [now, setNow] = <span class="f">useState</span>(<span class="n">0</span>);
+  <span class="k">const</span> { startedAt } = watch;
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">if</span> (startedAt === <span class="n">null</span>) <span class="k">return</span>;
+    <span class="k">let</span> frame = <span class="f">requestAnimationFrame</span>(<span class="k">function</span> <span class="f">tick</span>() {
+      <span class="f">setNow</span>(<span class="f">clock</span>());
+      frame = <span class="f">requestAnimationFrame</span>(tick);
+    });
+    <span class="k">return</span> () =&gt; <span class="f">cancelAnimationFrame</span>(frame);
+  }, [startedAt, clock]);
+
+  <span class="k">return</span> (
+    <span class="t">&lt;div</span> <span class="a">role</span>=<span class="s">&quot;timer&quot;</span> <span class="a">aria-label</span>=<span class="s">&quot;Race time&quot;</span> <span class="a">className</span>=<span class="s">&quot;time&quot;</span>&gt;
+      {<span class="f">format</span>(<span class="f">elapsed</span>(watch, now))}
+    <span class="t">&lt;/div</span>&gt;
+  );
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">StopwatchPanel</span>({ watch, setWatch, clock }) {
+  <span class="k">const</span> id = <span class="f">useId</span>();
+  <span class="k">const</span> [note, setNote] = <span class="f">useState</span>(<span class="s">''</span>);
+  <span class="k">const</span> running = watch.startedAt !== <span class="n">null</span>;
+  <span class="k">const</span> used = running || watch.banked &gt; <span class="n">0</span>;
+
+  <span class="k">function</span> <span class="f">toggle</span>() {
+    <span class="k">const</span> now = <span class="f">clock</span>();
+    <span class="k">if</span> (running) {
+      <span class="k">const</span> banked = <span class="f">elapsed</span>(watch, now);
+      <span class="f">setWatch</span>({ ...watch, startedAt: <span class="n">null</span>, banked });
+      <span class="f">setNote</span>(<span class="s">`Paused at ${format(banked)}`</span>);
+    } <span class="k">else</span> {
+      <span class="f">setWatch</span>({ ...watch, startedAt: now });
+      <span class="f">setNote</span>(<span class="s">''</span>);
+    }
+  }
+
+  <span class="k">function</span> <span class="f">lap</span>() {
+    <span class="k">if</span> (!running) <span class="k">return</span>;
+    <span class="k">const</span> laps = [...watch.laps, <span class="f">elapsed</span>(watch, <span class="f">clock</span>())];
+    <span class="f">setWatch</span>({ ...watch, laps });
+    <span class="k">const</span> row = <span class="f">lapRows</span>(laps).<span class="f">at</span>(-<span class="n">1</span>);
+    <span class="f">setNote</span>(<span class="s">`Lap ${row.n}: ${format(row.time)}`</span>);
+  }
+
+  <span class="k">function</span> <span class="f">reset</span>() {
+    <span class="k">if</span> (running || !used) <span class="k">return</span>;
+    <span class="f">setWatch</span>(IDLE);
+    <span class="f">setNote</span>(<span class="s">'Stopwatch reset'</span>);
+  }
+
+  <span class="k">return</span> (
+    <span class="t">&lt;section</span> <span class="a">className</span>=<span class="s">&quot;stopwatch&quot;</span> <span class="a">aria-labelledby</span>={id}&gt;
+      <span class="t">&lt;h2</span> <span class="a">id</span>={id}&gt;Relay timer&lt;/h2&gt;
+      <span class="t">&lt;RaceTime</span> <span class="a">watch</span>={watch} <span class="a">clock</span>={clock} /&gt;
+      <span class="t">&lt;div</span> <span class="a">className</span>=<span class="s">&quot;buttons&quot;</span>&gt;
+        <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={toggle}&gt;
+          {running ? <span class="s">'Pause'</span> : used ? <span class="s">'Resume'</span> : <span class="s">'Start'</span>}
+        <span class="t">&lt;/button</span>&gt;
+        <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={lap} <span class="a">aria-disabled</span>={!running}&gt;
+          Lap
+        <span class="t">&lt;/button</span>&gt;
+        <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={reset}
+          <span class="a">aria-disabled</span>={running || !used}&gt;
+          Reset
+        <span class="t">&lt;/button</span>&gt;
+      <span class="t">&lt;/div</span>&gt;
+      <span class="t">&lt;p</span> <span class="a">role</span>=<span class="s">&quot;status&quot;</span>&gt;{note}<span class="t">&lt;/p</span>&gt;
+      {watch.laps.length &gt; <span class="n">0</span> &amp;&amp; (
+        <span class="t">&lt;table</span>&gt;
+          <span class="t">&lt;caption</span>&gt;Laps, newest first&lt;/caption&gt;
+          <span class="t">&lt;thead</span>&gt;
+            <span class="t">&lt;tr</span>&gt;<span class="t">&lt;th</span> <span class="a">scope</span>=<span class="s">&quot;col&quot;</span>&gt;Lap&lt;/th&gt;<span class="t">&lt;th</span> <span class="a">scope</span>=<span class="s">&quot;col&quot;</span>&gt;Lap time&lt;/th&gt;
+              <span class="t">&lt;th</span> <span class="a">scope</span>=<span class="s">&quot;col&quot;</span>&gt;Total&lt;/th&gt;<span class="t">&lt;th</span> <span class="a">scope</span>=<span class="s">&quot;col&quot;</span>&gt;Note&lt;/th&gt;<span class="t">&lt;/tr</span>&gt;
+          <span class="t">&lt;/thead</span>&gt;
+          <span class="t">&lt;tbody</span>&gt;
+            {<span class="f">lapRows</span>(watch.laps).<span class="f">reverse</span>().<span class="f">map</span>(row =&gt; (
+              <span class="t">&lt;tr</span> <span class="a">key</span>={row.n} <span class="a">className</span>={row.mark}&gt;
+                <span class="t">&lt;th</span> <span class="a">scope</span>=<span class="s">&quot;row&quot;</span>&gt;{row.n}<span class="t">&lt;/th</span>&gt;
+                <span class="t">&lt;td</span>&gt;{<span class="f">format</span>(row.time)}<span class="t">&lt;/td</span>&gt;
+                <span class="t">&lt;td</span>&gt;{<span class="f">format</span>(row.total)}<span class="t">&lt;/td</span>&gt;
+                <span class="t">&lt;td</span>&gt;{row.mark}<span class="t">&lt;/td</span>&gt;
+              <span class="t">&lt;/tr</span>&gt;
+            ))}
+          <span class="t">&lt;/tbody</span>&gt;
+        <span class="t">&lt;/table</span>&gt;
+      )}
+    <span class="t">&lt;/section</span>&gt;
+  );
 }
 
 <span class="k">export</span> <span class="k">function</span> <span class="f">Stopwatch</span>() {
-  <span class="k">const</span> [running, setRunning] = <span class="f">useState</span>(<span class="n">false</span>);
-  <span class="k">const</span> [accumulated, setAccumulated] = <span class="f">useState</span>(<span class="n">0</span>);   <span class="c">// time from earlier runs</span>
-  <span class="k">const</span> [now, setNow] = <span class="f">useState</span>(<span class="n">0</span>);
-  <span class="k">const</span> [laps, setLaps] = <span class="f">useState</span>([]);
-  <span class="k">const</span> startedAt = <span class="f">useRef</span>(<span class="n">0</span>);
-  <span class="k">const</span> frame = <span class="f">useRef</span>(<span class="n">0</span>);
+  <span class="k">const</span> [watch, setWatch] = <span class="f">useState</span>(IDLE);
+  <span class="k">return</span> &lt;StopwatchPanel <span class="a">watch</span>={watch} <span class="a">setWatch</span>={setWatch} <span class="a">clock</span>={pageClock} /&gt;;
+}</code></pre>
+  <div class="walk-note"><p>At the top are the plain parts: the clock, <code>format</code> and <code>lapRows</code>. Write and test these first.</p><p><code>RaceTime</code> owns <code>now</code>. <code>Math.max(0, …)</code> covers the first render after Resume, when <code>now</code> still holds an old reading from before the start. It then shows the banked time.</p><p>Each handler builds the new watch from the values of the last render. React finishes that render before the next click is handled.</p><p><code>StopwatchPanel</code> receives the watch and the clock, so the saving version in the fourth walk can reuse all of it.</p><p>The table shows the newest lap first. Its keys are the lap numbers, which never change.</p></div></div><div class="walk"><div class="codebar"><span>CSS</span><span class="what">stopwatch.css: steady digits and clear buttons</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="stopwatch.css: steady digits and clear buttons"><code><span class="t">.stopwatch</span> { <span class="a">max-width</span>: <span class="n">24rem</span>; <span class="a">font-family</span>: system-ui, sans-serif; }
+
+<span class="t">.stopwatch</span> <span class="t">.time</span> {
+  <span class="a">font-size</span>: <span class="n">3rem</span>;
+  <span class="a">font-variant-numeric</span>: tabular-nums; <span class="c">/* every digit equally wide */</span>
+}
+
+<span class="t">.stopwatch</span> <span class="t">.buttons</span> { <span class="a">display</span>: flex; <span class="a">gap</span>: <span class="n">0.5rem</span>; }
+
+<span class="t">.stopwatch</span> button {
+  <span class="a">min-width</span>: <span class="n">6.5em</span>;  <span class="c">/* Start, Pause and Resume keep one size */</span>
+  <span class="a">min-height</span>: <span class="n">44px</span>;
+}
+
+<span class="t">.stopwatch</span> button[aria-disabled=<span class="s">&quot;true&quot;</span>] { <span class="a">opacity</span>: <span class="n">0.45</span>; <span class="a">cursor</span>: default; }
+
+<span class="t">.stopwatch</span> table { <span class="a">font-variant-numeric</span>: tabular-nums; }
+<span class="t">.stopwatch</span> th, <span class="t">.stopwatch</span> td { <span class="a">padding</span>: <span class="n">0</span> <span class="n">0.6em</span>; <span class="a">text-align</span>: right; }
+<span class="t">.stopwatch</span> <span class="t">.fastest</span> { <span class="a">color</span>: <span class="n">#166534</span>; }
+<span class="t">.stopwatch</span> <span class="t">.slowest</span> { <span class="a">color</span>: <span class="n">#991b1b</span>; }
+
+<span class="k">@media</span> (<span class="a">forced-colors</span>: active) {
+  <span class="t">.stopwatch</span> button[aria-disabled=<span class="s">&quot;true&quot;</span>] { <span class="a">color</span>: GrayText; <span class="a">opacity</span>: <span class="n">1</span>; }
+}</code></pre>
+  <div class="walk-note"><p>The minimum width stops the other buttons from moving when the first one changes its name.</p><p><code>aria-disabled</code> has no look of its own, so the CSS must give it one.</p><p>The colours are chosen for a light background. The words &quot;fastest&quot; and &quot;slowest&quot; carry the meaning without them.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">stopwatch.test.jsx: what must stay true</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="stopwatch.test.jsx: what must stay true"><code><span class="c">// @vitest-environment jsdom</span>
+<span class="k">import</span> { StrictMode } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { afterEach, beforeEach, expect, test, vi } <span class="k">from</span> <span class="s">'vitest'</span>;
+<span class="k">import</span> { act, cleanup, fireEvent, render, screen } <span class="k">from</span> <span class="s">'@testing-library/react'</span>;
+<span class="k">import</span> { format, lapRows, Stopwatch } <span class="k">from</span> <span class="s">'./stopwatch'</span>;
+<span class="k">import</span> { SavedStopwatch } <span class="k">from</span> <span class="s">'./saved-stopwatch'</span>;
+
+<span class="f">beforeEach</span>(() =&gt; vi.<span class="f">useFakeTimers</span>({
+  toFake: [<span class="s">'performance'</span>, <span class="s">'Date'</span>, <span class="s">'requestAnimationFrame'</span>, <span class="s">'cancelAnimationFrame'</span>]
+}));
+<span class="f">afterEach</span>(() =&gt; { <span class="f">cleanup</span>(); vi.<span class="f">useRealTimers</span>(); localStorage.<span class="f">clear</span>(); });
+
+<span class="k">const</span> wait = ms =&gt; <span class="f">act</span>(() =&gt; vi.<span class="f">advanceTimersByTime</span>(ms));
+<span class="k">const</span> press = name =&gt; fireEvent.<span class="f">click</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name }));
+<span class="k">const</span> time = () =&gt; screen.<span class="f">getByRole</span>(<span class="s">'timer'</span>, { name: <span class="s">'Race time'</span> }).textContent;
+
+<span class="f">test</span>(<span class="s">'format cuts down and knows about hours'</span>, () =&gt; {
+  <span class="f">expect</span>(<span class="f">format</span>(<span class="n">59999</span>)).<span class="f">toBe</span>(<span class="s">'00:59.99'</span>);
+  <span class="f">expect</span>(<span class="f">format</span>(<span class="n">60000</span>)).<span class="f">toBe</span>(<span class="s">'01:00.00'</span>);
+  <span class="f">expect</span>(<span class="f">format</span>(<span class="n">3723450</span>)).<span class="f">toBe</span>(<span class="s">'1:02:03.45'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'lap times come from the totals'</span>, () =&gt; {
+  <span class="k">const</span> rows = <span class="f">lapRows</span>([<span class="n">12480</span>, <span class="n">28030</span>, <span class="n">39750</span>, <span class="n">57310</span>]);
+  <span class="f">expect</span>(rows.<span class="f">map</span>(r =&gt; r.time)).<span class="f">toEqual</span>([<span class="n">12480</span>, <span class="n">15550</span>, <span class="n">11720</span>, <span class="n">17560</span>]);
+  <span class="f">expect</span>(rows.<span class="f">map</span>(r =&gt; r.mark)).<span class="f">toEqual</span>([<span class="s">''</span>, <span class="s">''</span>, <span class="s">'fastest'</span>, <span class="s">'slowest'</span>]);
+  <span class="f">expect</span>(<span class="f">lapRows</span>([<span class="n">10005</span>, <span class="n">20010</span>])[<span class="n">1</span>].time).<span class="f">toBe</span>(<span class="n">10010</span>); <span class="c">// 10.00 + 10.01 = 20.01</span>
+  <span class="f">expect</span>(<span class="f">lapRows</span>([<span class="n">9000</span>])[<span class="n">0</span>].mark).<span class="f">toBe</span>(<span class="s">''</span>);
+});
+
+<span class="f">test</span>(<span class="s">'a pause is not counted'</span>, <span class="k">async</span> () =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;StrictMode</span>&gt;<span class="t">&lt;Stopwatch</span> /&gt;<span class="t">&lt;/StrictMode</span>&gt;);
+  <span class="f">press</span>(<span class="s">'Start'</span>);
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">20000</span>);
+  <span class="f">press</span>(<span class="s">'Pause'</span>);
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">60000</span>);
+  <span class="f">expect</span>(<span class="f">time</span>()).<span class="f">toBe</span>(<span class="s">'00:20.00'</span>);
+  <span class="f">press</span>(<span class="s">'Resume'</span>);
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">8030</span>);
+  <span class="f">press</span>(<span class="s">'Lap'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'status'</span>).textContent).<span class="f">toBe</span>(<span class="s">'Lap 1: 00:28.03'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'reset works only when stopped'</span>, <span class="k">async</span> () =&gt; {
+  <span class="f">render</span>(<span class="t">&lt;Stopwatch</span> /&gt;);
+  <span class="f">press</span>(<span class="s">'Start'</span>);
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">1000</span>);
+  <span class="f">press</span>(<span class="s">'Reset'</span>);
+  <span class="f">expect</span>(screen.<span class="f">getByRole</span>(<span class="s">'button'</span>, { name: <span class="s">'Pause'</span> })).<span class="f">toBeTruthy</span>();
+  <span class="f">press</span>(<span class="s">'Pause'</span>);
+  <span class="f">press</span>(<span class="s">'Reset'</span>);
+  <span class="f">expect</span>(<span class="f">time</span>()).<span class="f">toBe</span>(<span class="s">'00:00.00'</span>);
+});
+
+<span class="f">test</span>(<span class="s">'no frame is left behind'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> { unmount } = <span class="f">render</span>(<span class="t">&lt;StrictMode</span>&gt;<span class="t">&lt;Stopwatch</span> /&gt;<span class="t">&lt;/StrictMode</span>&gt;);
+  <span class="f">press</span>(<span class="s">'Start'</span>);
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">500</span>);
+  <span class="f">expect</span>(vi.<span class="f">getTimerCount</span>()).<span class="f">toBe</span>(<span class="n">1</span>);
+  <span class="f">unmount</span>();
+  <span class="f">expect</span>(vi.<span class="f">getTimerCount</span>()).<span class="f">toBe</span>(<span class="n">0</span>);
+});
+
+<span class="f">test</span>(<span class="s">'the saved watch runs on through a reload'</span>, <span class="k">async</span> () =&gt; {
+  <span class="k">const</span> first = <span class="f">render</span>(<span class="t">&lt;SavedStopwatch</span> <span class="a">storageKey</span>=<span class="s">&quot;relay&quot;</span> /&gt;);
+  <span class="f">press</span>(<span class="s">'Start'</span>);
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">10000</span>);
+  first.<span class="f">unmount</span>();
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">5000</span>); <span class="c">// the page is loading again</span>
+  <span class="f">render</span>(<span class="t">&lt;SavedStopwatch</span> <span class="a">storageKey</span>=<span class="s">&quot;relay&quot;</span> /&gt;);
+  <span class="k">await</span> <span class="f">wait</span>(<span class="n">16</span>);
+  <span class="f">expect</span>(<span class="f">time</span>().<span class="f">startsWith</span>(<span class="s">'00:15.0'</span>)).<span class="f">toBe</span>(<span class="n">true</span>);
+});</code></pre>
+  <div class="walk-note"><p>These six tests pass with React 19.3.1, Vitest 5.1.2 and Testing Library in jsdom.</p><p>The fake clock moves only when <code>wait</code> is called, so the results are exact.</p><p><code>vi.getTimerCount()</code> counts the frames still waiting. It must be 1 while running, also in StrictMode, and 0 after removal. Delete the cleanup and this test fails.</p><p>The last test removes the component and renders it again, which stands in for a reload. jsdom is not a browser, so try a real reload as well.</p></div></div><div class="walk"><div class="codebar"><span>JSX</span><span class="what">saved-stopwatch.jsx: a watch that survives a reload</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="saved-stopwatch.jsx: a watch that survives a reload"><code><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { IDLE, StopwatchPanel } <span class="k">from</span> <span class="s">'./stopwatch'</span>;
+
+<span class="c">// Date.now() means the same after a reload. performance.now() does not.</span>
+<span class="k">const</span> wallClock = () =&gt; Date.<span class="f">now</span>();
+
+<span class="k">function</span> <span class="f">load</span>(key) {
+  <span class="k">try</span> {
+    <span class="k">const</span> saved = JSON.<span class="f">parse</span>(localStorage.<span class="f">getItem</span>(key));
+    <span class="k">const</span> ok = Number.<span class="f">isFinite</span>(saved?.banked) &amp;&amp; Array.<span class="f">isArray</span>(saved.laps) &amp;&amp;
+      (saved.startedAt === <span class="n">null</span> || Number.<span class="f">isFinite</span>(saved.startedAt));
+    <span class="k">return</span> ok ? saved : IDLE;
+  } <span class="k">catch</span> {
+    <span class="k">return</span> IDLE; <span class="c">// broken text, or storage is blocked</span>
+  }
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">SavedStopwatch</span>({ storageKey }) {
+  <span class="k">const</span> [watch, setWatch] = <span class="f">useState</span>(() =&gt; <span class="f">load</span>(storageKey));
 
   <span class="f">useEffect</span>(() =&gt; {
-    <span class="k">if</span> (!running) <span class="k">return</span>;
-    <span class="k">const</span> tick = () =&gt; {
-      <span class="f">setNow</span>(performance.<span class="f">now</span>());                       <span class="c">// refresh display only</span>
-      frame.current = <span class="f">requestAnimationFrame</span>(tick);
-    };
-    frame.current = <span class="f">requestAnimationFrame</span>(tick);
-    <span class="k">return</span> () =&gt; <span class="f">cancelAnimationFrame</span>(frame.current);  <span class="c">// stop on pause/unmount</span>
-  }, [running]);
-
-  <span class="k">const</span> elapsed = running ? accumulated + (now - startedAt.current) : accumulated;
-
-  <span class="k">function</span> <span class="f">start</span>() {
-    startedAt.current = performance.<span class="f">now</span>();
-    <span class="f">setNow</span>(startedAt.current);
-    <span class="f">setRunning</span>(<span class="n">true</span>);
-  }
-  <span class="k">function</span> <span class="f">pause</span>() { <span class="f">setAccumulated</span>(elapsed); <span class="f">setRunning</span>(<span class="n">false</span>); }
-  <span class="k">function</span> <span class="f">reset</span>() { <span class="f">setRunning</span>(<span class="n">false</span>); <span class="f">setAccumulated</span>(<span class="n">0</span>); <span class="f">setLaps</span>([]); }
-  <span class="k">function</span> <span class="f">lap</span>() { <span class="f">setLaps</span>((l) =&gt; [...l, elapsed]); }
+    <span class="k">try</span> {
+      localStorage.<span class="f">setItem</span>(storageKey, JSON.<span class="f">stringify</span>(watch));
+    } <span class="k">catch</span> {
+      <span class="c">// storage full or blocked: the watch still works</span>
+    }
+  }, [storageKey, watch]);
 
   <span class="k">return</span> (
-    <span class="t">&lt;div</span>&gt;
-      <span class="t">&lt;p</span> <span class="a">className</span>=<span class="s">&quot;time&quot;</span> <span class="a">style</span>={{ fontVariantNumeric: <span class="s">'tabular-nums'</span> }}&gt;{<span class="f">format</span>(elapsed)}<span class="t">&lt;/p</span>&gt;
-      {running
-        ? <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={pause}&gt;Pause&lt;/button&gt;
-        : <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={start}&gt;{accumulated ? <span class="s">'Resume'</span> : <span class="s">'Start'</span>}<span class="t">&lt;/button</span>&gt;}
-      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={lap} <span class="a">disabled</span>={!running}&gt;Lap&lt;/button&gt;
-      <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">&quot;button&quot;</span> <span class="a">onClick</span>={reset} <span class="a">disabled</span>={running || accumulated === <span class="n">0</span>}&gt;Reset&lt;/button&gt;
-      <span class="t">&lt;ol</span> reversed <span class="a">aria-live</span>=<span class="s">&quot;polite&quot;</span>&gt;
-        {laps.<span class="f">map</span>((t, i) =&gt; (
-          <span class="t">&lt;li</span> <span class="a">key</span>={i}&gt;Lap {i + <span class="n">1</span>}: {<span class="f">format</span>(t - (laps[i - <span class="n">1</span>] ?? <span class="n">0</span>))} (total {<span class="f">format</span>(t)})&lt;/li&gt;
-        )).<span class="f">reverse</span>()}
-      <span class="t">&lt;/ol</span>&gt;
-    <span class="t">&lt;/div</span>&gt;
+    <span class="t">&lt;StopwatchPanel</span> <span class="a">watch</span>={watch} <span class="a">setWatch</span>={setWatch} <span class="a">clock</span>={wallClock} /&gt;
   );
-}</code></pre></div>
-    
-    <div class="notes"><p><code>format</code> turns milliseconds into mm:ss.cc with zero padding.</p><p>The effect runs a requestAnimationFrame loop only while running, and cancels it on pause or unmount.</p><p><code>elapsed</code> is computed from accumulated time plus now minus the start timestamp, so it stays correct even if frames are late.</p><p>Pause saves the elapsed time into accumulated; Start/Resume records a new start timestamp.</p><p>Laps store total elapsed values; each lap shows its split (difference from the previous lap) and total, newest first.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Accumulate, then add the current run</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">let</span> accumulated = <span class="n">0</span>, startedAt = <span class="n">null</span>;
-<span class="k">const</span> start = (t) =&gt; { startedAt = t; };
-<span class="k">const</span> pause = (t) =&gt; { accumulated += t - startedAt; startedAt = <span class="n">null</span>; };
-<span class="k">const</span> elapsed = (t) =&gt; accumulated + (startedAt === <span class="n">null</span> ? <span class="n">0</span> : t - startedAt);
-<span class="f">start</span>(<span class="n">1000</span>);
-<span class="f">pause</span>(<span class="n">3500</span>);          <span class="c">// ran 2.5 s</span>
-<span class="f">start</span>(<span class="n">10000</span>);         <span class="c">// paused 6.5 s, then resumed</span>
-console.<span class="f">log</span>(<span class="s">'elapsed at t=11200:'</span>, <span class="f">elapsed</span>(<span class="n">11200</span>), <span class="s">'ms'</span>);</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>elapsed at t=11200: 3700 ms</samp></pre>
-    <div class="notes"><p>In the component, t comes from performance.now().</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/stopwatch-laps">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Why drift?</h4><p><b>Task:</b> Why does <code>setInterval(() =&gt; setMs(m =&gt; m + 10), 10)</code> fall behind?</p>
-      <details><summary>Show a hint</summary><p>Are timers exact?</p></details><details><summary>Show the answer</summary><p>Callbacks often run late (busy thread, throttled tabs), so fewer than 100 ticks happen per second and time is lost. Compute from timestamps instead.</p></details></div><div class="exercise"><h4>Exercise 2: Ref or state?</h4><p><b>Task:</b> Should the start timestamp be in useState or useRef?</p>
-      <details><summary>Show a hint</summary><p>Does changing it need a re-render?</p></details><details><summary>Show the answer</summary><p>useRef: it is needed for calculations but changing it alone should not trigger a render.</p></details></div><div class="exercise"><h4>Exercise 3: Lap splits</h4><p><b>Task:</b> Laps recorded at 10.0 s, 25.5 s and 31.2 s. What are the splits?</p>
-      <details><summary>Show a hint</summary><p>Subtract the previous lap.</p></details><details><summary>Show the answer</summary><p>10.0 s, 15.5 s and 5.7 s.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> setInterval(…, 10) gives 100 accurate ticks per second.</p><p><b>Reality:</b> Timers run late and are throttled; count-based stopwatches drift.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Date.now() is just as good.</p><p><b>Reality:</b> It can jump if the system clock changes; performance.now() is monotonic.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Faster refresh means more accuracy.</p><p><b>Reality:</b> Accuracy comes from timestamps; refresh affects only smoothness.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Start time should be state.</p><p><b>Reality:</b> A ref avoids unnecessary renders.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Cleanup is optional for rAF.</p><p><b>Reality:</b> Without it, loops continue after pause or unmount.</p></div><h3>Mistakes to avoid</h3><ul><li>Counting ticks.</li><li>Forgetting to save accumulated time on pause.</li><li>No cancelAnimationFrame cleanup.</li><li>Index-only lap display without splits.</li><li>Jiggling proportional digits.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>I don't count ticks, because timers run late and are throttled in background tabs, so a stopwatch that adds 10 ms per interval drifts. I store accumulated time from earlier runs and the start timestamp of the current run from performance.now(), which is monotonic, keeping the start and the frame id in refs. While running, a requestAnimationFrame loop updates a 'now' value just to refresh the display, and elapsed is accumulated plus now minus start, so it's correct even if frames are late. Pause saves elapsed into accumulated and cancels the loop; resume records a new start; reset clears everything. Laps push the current elapsed, and each split is the difference from the previous lap. The effect's cleanup cancels the frame, and I format as mm:ss.cc with tabular digits.</p><p>Close with: timestamps for truth, frames only for display.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>How would you persist across reloads?</summary><p>Save accumulated and a wall-clock start (Date.now) and recompute on load.</p></details><details><summary>Why might rAF pause?</summary><p>Browsers stop rAF in background tabs; with timestamps the time is still right when you return.</p></details><details><summary>How do you test it?</summary><p>Mock performance.now and use fake timers to advance time deterministically.</p></details><details><summary>Countdown timers?</summary><p>Same idea: store the end timestamp and compute remaining = end − now.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> How is elapsed calculated while running?</summary><h4>Answer</h4><p>accumulated + (now − startedAt).</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why use performance.now()?</summary><h4>Answer</h4><p>It is precise and monotonic, unaffected by system clock changes.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What happens to accumulated on pause?</summary><h4>Answer</h4><p>It becomes the current elapsed time.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> What should the effect's cleanup do?</summary><h4>Answer</h4><p>Cancel the animation frame (or clear the interval).</p></details><details class="quiz"><summary><b class="q-num">Q5</b> How is a lap's split calculated?</summary><h4>Answer</h4><p>Its total minus the previous lap's total.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Which CSS keeps digits from jiggling?</summary><h4>Answer</h4><p>font-variant-numeric: tabular-nums.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Measure timestamps; never count ticks.</li><li>accumulated + now − startedAt; refs for start and frame id.</li><li>rAF loop for display with cleanup.</li><li>Pause accumulates; laps store totals and show splits.</li><li>performance.now() is monotonic.</li><li>Format with zero padding and tabular digits.</li></ul><p><b>The one rule to remember:</b> Measure time, don't count it.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../machine/traffic-light.html">Traffic Light</a> <span class="tag Easy">Easy</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li><li><a href="../react/stale-closure-countdown.html">Debug a stale closure: a countdown that never goes below 59</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+}</code></pre>
+  <div class="walk-note"><p>Only the clock changes: <code>Date.now()</code> in place of <code>performance.now()</code>. The panel is the same.</p><p>The starting function of <code>useState</code> reads the storage once, when the component is first shown.</p><p>A running watch is saved as its start time, so nothing has to be written while it runs.</p><p>On a server there is no <code>localStorage</code>. There this component falls back to an empty watch, and the browser would then disagree with the server HTML. Render it only in the browser.</p></div></div>
+    <div class="demo" id="demo-stopwatch-laps-1">
+  <div class="demo-head"><h3>Time the relay</h3><p>The finished stopwatch in plain JavaScript, with the same names, roles and rules. Use the mouse, or Tab to a button and press Enter or Space. The last button fills in the relay from this guide.</p></div>
+  <style>.sw-time{font-size:2.6em;font-variant-numeric:tabular-nums}.sw-buttons{display:flex;gap:8px}.sw-buttons button{min-width:6.5em;min-height:44px;cursor:pointer}.sw-buttons button[aria-disabled="true"]{opacity:.45;cursor:default}.sw-note{min-height:1.5em}.sw-table{font-variant-numeric:tabular-nums}.sw-table th,.sw-table td{padding:0 .6em;text-align:right}.sw-table .is-fastest{color:#4ade80}.sw-table .is-slowest{color:#f87171}:root[data-theme="light"] .sw-table .is-fastest{color:#166534}:root[data-theme="light"] .sw-table .is-slowest{color:#991b1b}@media (forced-colors:active){.sw-buttons button[aria-disabled="true"]{color:GrayText;opacity:1}}</style><div class="sw"><div class="sw-time" role="timer" aria-label="Race time">00:00.00</div><div class="sw-buttons"><button type="button" class="sw-toggle">Start</button><button type="button" class="sw-lap" aria-disabled="true">Lap</button><button type="button" class="sw-reset" aria-disabled="true">Reset</button></div><p class="sw-note" role="status"></p><table class="sw-table"><caption>Laps, newest first</caption><thead><tr><th scope="col">Lap</th><th scope="col">Lap time</th><th scope="col">Total</th><th scope="col">Note</th></tr></thead><tbody class="sw-rows"></tbody></table></div><div class="demo-controls"><button type="button" class="sw-relay">Show the relay</button></div><p class="demo-readout sw-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Press Start, then Lap a few times. Switch to another tab for a while and come back: the digits are right. The line below shows the only values the watch keeps. The relay button shows the four laps with Priya's 11.72 marked fastest and Sam's 17.56 slowest.</p></div><div class="demo" id="demo-stopwatch-laps-2">
+  <div class="demo-head"><h3>Counting against measuring</h3><p>Both watches start together. One adds 10 ms at each tick of a timer, the other subtracts two clock readings. Make the page busy, or look at another tab, and then compare.</p></div>
+  <style>.tc-count,.tc-clock{font-variant-numeric:tabular-nums;font-size:1.4em}</style><div class="demo-controls"><button type="button" class="tc-go">Start both</button><button type="button" class="tc-busy">Block the page for 1 second</button><button type="button" class="tc-stop">Stop both</button></div><div class="demo-stage"><p>Counting ticks: <strong class="tc-count">0.00 s</strong></p><p>Reading the clock: <strong class="tc-clock">0.00 s</strong></p></div><p class="demo-readout tc-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Each press of the block button makes the tick counter fall behind by about one second more, because missed ticks are never made up. The clock reading does not care. While the page is blocked nothing is drawn, so both numbers stand still during that second. In this demo the tick counter only redraws when a tick arrives.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> A timer every 10 ms gives 100 ticks a second, so counting them gives the time.</p><p><span class="right">Right</span> Ticks come late or not at all. Subtract two readings of a clock.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Pause can save the number that is on the screen.</p><p><span class="right">Right</span> The screen is from the last frame, or much older in a hidden tab. Read the clock in the handler.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The start time belongs in a ref, because it does not change often.</p><p><span class="right">Right</span> The deciding question is whether the screen depends on it. Here it does, so it is state.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Cancelling the frame is only needed on Pause.</p><p><span class="right">Right</span> It is also needed when the component is removed. Return it from the effect, and both are covered.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> I store the lap times, and add them up for the total.</p><p><span class="right">Right</span> Store the totals. A lap time is a subtraction, and rounding errors do not pile up.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> With <code>aria-live</code> on the digits, blind users can follow the race.</p><p><span class="right">Right</span> They would hear a stream of numbers. Use <code>role=&quot;timer&quot;</code> and announce laps and pauses only.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> <code>performance.now()</code> is the best clock for everything.</p><p><span class="right">Right</span> It starts again after a reload and may stand still during sleep. For long or saved times use <code>Date.now()</code>.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 55 seconds at a calm pace. Use your own words, not these.</p><p>“I will not count ticks. Timers run late, and hidden tabs are throttled, so I store the clock reading at the start and the time banked from earlier runs. The time is banked plus now minus start.”</p><p>“Those are state, because the buttons and digits depend on them. A requestAnimationFrame loop in a small component updates the digits while running, and its cleanup cancels the frame on pause and on unmount.”</p><p>“Lap stores the total. The lap time is the difference from the total before, and I cut to hundredths before subtracting, so the table adds up.”</p><p>“The main button is named Start, Pause or Resume. Lap and Reset use aria-disabled. The digits have role timer and are not announced, and a status line announces laps and pauses. If the time must survive a reload, I switch to Date.now and save the object.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>How would you turn this into a countdown?</summary><p>Store the end time instead of the start time, and show <code>end − now</code>, but never less than 0. Pause saves what remains. When it reaches 0, call the callback once and stop the loop. A hidden tab needs a timer as well, because no frames arrive there.</p></details><details class="qa"><summary>Why not <code>useRef</code> for the start time? Many answers do that.</summary><p>It works as long as some other state change causes the render. But the render then reads <code>ref.current</code>, which React asks you to avoid. With the start time in state you also need no separate <code>running</code> flag.</p></details><details class="qa"><summary>Could CSS animate the digits without React?</summary><p>Not exact digits with pause and laps. A cheaper option than state is to write <code>textContent</code> through a ref from the frame loop. The digits are then outside React, so I would do it only after measuring a problem.</p></details><details class="qa"><summary>How do you keep two judges' screens in step?</summary><p>Let one server keep the start time and send it to both. Each browser has its own clock, so each also needs an estimate of the difference from the server clock, made from a few round trips. Laps go to the server with the time of the click, and the server decides the order.</p></details><details class="qa"><summary>What would you add with more time?</summary><p>A keyboard shortcut for Lap that can be turned off or changed. An export of the laps. A guard against leaving the page while the watch runs. And the saving version as the default.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> The clock reads 85,000 at Resume, <code>banked</code> is 20,000, and the clock now reads 93,030. What is the race time?</summary><h4>Answer</h4><p>28,030 ms, shown as <code>00:28.03</code>: 20,000 plus 93,030 minus 85,000.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> The stored totals are 12480, 28030, 39750 and 57310. What is the second lap?</summary><h4>Answer</h4><p>15.55 seconds: 28,030 minus 12,480.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What does <code>format(59999)</code> return, and why not one minute?</summary><h4>Answer</h4><p><code>00:59.99</code>. The watch rounds down, so it never shows a time that has not passed.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> A counter adds 100 every 100 ms. The tab is hidden for a minute. Is the counter right?</summary><h4>Answer</h4><p>No. A hidden tab gets about one call a second, so the counter gains about 100 ms per second. In the test it showed 6.60 s after 60.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> Which values cause a render while the watch runs without any clicks?</summary><h4>Answer</h4><p>Only <code>now</code>, inside <code>RaceTime</code>. <code>startedAt</code>, <code>banked</code> and <code>laps</code> change only on clicks.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> Why is <code>event.timeStamp</code> sometimes better than <code>performance.now()</code> in a click handler?</summary><h4>Answer</h4><p>The handler may run late on a busy page. The time stamp says when the click happened.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> The judge reloads the page in the middle of a race. What does the first version show, and the saving version?</summary><h4>Answer</h4><p>The first shows <code>00:00.00</code>, because its state is gone. The saving version reads the start time from storage and goes on, including the time of the reload.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Never add up ticks. Subtract two readings of a clock.</li><li>Keep <code>startedAt</code> and <code>banked</code>, and the watch is running when <code>startedAt</code> is not null.</li><li>Handlers read the clock themselves.</li><li>Frames only redraw, and the cleanup cancels them.</li><li>Store lap totals, and derive lap times.</li><li>Round down, and cut totals before subtracting.</li><li>Do not announce the running time. Announce laps and pauses.</li><li>Use <code>Date.now()</code> when the time must survive a reload or sleep.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>24 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance/now" target="_blank" rel="noopener noreferrer">MDN: performance.now()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout" target="_blank" rel="noopener noreferrer">MDN: setTimeout, timeouts in inactive tabs</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" target="_blank" rel="noopener noreferrer">MDN: requestAnimationFrame</a></li><li><a href="https://www.w3.org/TR/hr-time-3/" target="_blank" rel="noopener noreferrer">W3C: High Resolution Time</a></li><li><a href="https://github.com/w3c/hr-time/issues/115" target="_blank" rel="noopener noreferrer">W3C High Resolution Time, issue 115 on sleep and other points</a></li><li><a href="https://react.dev/learn/referencing-values-with-refs" target="_blank" rel="noopener noreferrer">React Docs: Referencing values with refs</a></li><li><a href="https://react.dev/reference/react/StrictMode" target="_blank" rel="noopener noreferrer">React Docs: StrictMode</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/timer_role" target="_blank" rel="noopener noreferrer">MDN: ARIA timer role</a></li><li><a href="https://www.w3.org/WAI/ARIA/apg/patterns/button/" target="_blank" rel="noopener noreferrer">W3C ARIA APG: Button pattern</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-variant-numeric" target="_blank" rel="noopener noreferrer">MDN: font-variant-numeric</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/react-basics.html">React basics: components, JSX, props, state and effects</a> <span class="tag Easy">Easy</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../react/stale-closure-countdown.html">Debug a stale closure: a countdown that never goes below 59</a> <span class="tag Medium">Medium</span></li><li><a href="../react/usestate-vs-useref.html">useState vs useRef: which one, and why a ref does not re-render</a> <span class="tag Easy">Easy</span></li><li><a href="../react/useeffect-deps-cleanup.html">useEffect: the dependency array, cleanup, and when you do not need an effect</a> <span class="tag Easy">Easy</span></li><li><a href="../machine/countdown-timer.html">Countdown Timer (useCountdown hook)</a> <span class="tag Medium">Medium</span></li><li><a href="../machine/counter-quantity-stepper.html">Counter / Quantity Stepper (step, min, max)</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/small-ui-builds">Small UI builds</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/stopwatch-laps">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../machine/todo-list.html"><small>Previous</small>Todo List (add, toggle, edit, delete, filter)</a><a class="next" href="../machine/autocomplete-build.html"><small>Next</small>Build an autocomplete box</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../machine/todo-list.html"><small>Previous</small>Todo List (add, toggle, edit, delete, filter)</a><a class="next" href="../machine/autocomplete-build.html"><small>Next</small>Build an autocomplete box</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>stopwatch-laps</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -234,6 +423,183 @@ console.<span class="f">log</span>(<span class="s">'elapsed at t=11200:'</span>,
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-stopwatch-laps-1", function js(root, G) {
+          const $ = s => root.querySelector(s), clock = () => Math.round(performance.now());
+          let startedAt = null, banked = 0, laps = [], frame = 0;
+          const two = n => String(n).padStart(2, '0'), cut = ms => ms - (ms % 10);
+          const format = ms => { const cs = Math.floor(ms / 10), h = Math.floor(cs / 360000); return (h ? h + ':' : '') + two(Math.floor(cs / 6000) % 60) + ':' + two(Math.floor(cs / 100) % 60) + '.' + two(cs % 100); };
+          const elapsed = now => banked + (startedAt === null ? 0 : now - startedAt);
+          const draw = () => { $('.sw-time').textContent = format(elapsed(clock())); };
+          function loop() { draw(); frame = requestAnimationFrame(loop); }
+          function paint() {
+            const running = startedAt !== null, used = running || banked > 0;
+            $('.sw-toggle').textContent = running ? 'Pause' : used ? 'Resume' : 'Start';
+            $('.sw-lap').setAttribute('aria-disabled', String(!running));
+            $('.sw-reset').setAttribute('aria-disabled', String(running || !used));
+            $('.sw-table').hidden = !laps.length;
+            const times = laps.map((t, i) => cut(t) - cut(i ? laps[i - 1] : 0)), min = Math.min(...times), max = Math.max(...times);
+            G.put($('.sw-rows'), laps.map((total, i) => { const mark = min === max ? '' : times[i] === min ? 'fastest' : times[i] === max ? 'slowest' : ''; return G.el('tr', { class: mark ? 'is-' + mark : null }, G.el('th', { scope: 'row' }, String(i + 1)), G.el('td', {}, format(times[i])), G.el('td', {}, format(total)), G.el('td', {}, mark)); }).reverse());
+            G.put($('.sw-read'), 'startedAt: ' + (running ? startedAt : 'null') + '. banked: ' + banked + '. Stored laps: ' + laps.length + '.');
+            draw();
+          }
+          const say = text => G.put($('.sw-note'), text);
+          $('.sw-toggle').addEventListener('click', () => {
+            const now = clock();
+            if (startedAt === null) { startedAt = now; say(''); frame = requestAnimationFrame(loop); }
+            else { banked = elapsed(now); startedAt = null; cancelAnimationFrame(frame); say('Paused at ' + format(banked)); }
+            paint();
+          });
+          $('.sw-lap').addEventListener('click', () => {
+            if (startedAt === null) return;
+            laps.push(elapsed(clock())); paint();
+            const n = laps.length; say('Lap ' + n + ': ' + format(cut(laps[n - 1]) - cut(n > 1 ? laps[n - 2] : 0)));
+          });
+          $('.sw-reset').addEventListener('click', () => {
+            if (startedAt !== null || !banked) return;
+            banked = 0; laps = []; say('Stopwatch reset'); paint();
+          });
+          $('.sw-relay').addEventListener('click', () => {
+            cancelAnimationFrame(frame); startedAt = null; banked = 58000; laps = [12480, 28030, 39750, 57310]; say('The relay is filled in.'); paint();
+          });
+          paint();
+        });
+Guide.mount("demo-stopwatch-laps-2", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          let id = 0, count = 0, from = 0;
+          const show = () => { $('.tc-count').textContent = (count / 1000).toFixed(2) + ' s'; $('.tc-clock').textContent = ((performance.now() - from) / 1000).toFixed(2) + ' s'; };
+          const tell = text => G.put($('.tc-read'), text);
+          $('.tc-go').addEventListener('click', () => {
+            clearInterval(id); count = 0; from = performance.now();
+            id = setInterval(() => { count += 10; show(); }, 10);
+            tell('Both are running.');
+          });
+          $('.tc-busy').addEventListener('click', () => {
+            const end = performance.now() + 1000;
+            while (performance.now() < end) {}
+            tell(id ? 'The page was busy for 1 second. The tick counter missed almost all of it.' : 'The page was busy for 1 second. Start the watches first.');
+          });
+          $('.tc-stop').addEventListener('click', () => {
+            if (!id) return tell('Nothing is running.');
+            clearInterval(id); id = 0; show();
+            const lost = (performance.now() - from - count) / 1000;
+            tell('The tick counter is ' + lost.toFixed(2) + ' s behind the clock.');
+          });
+          tell('Press Start both.');
+        });
 </script>
 </body>
 </html>
