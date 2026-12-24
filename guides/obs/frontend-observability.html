@@ -17,157 +17,269 @@
   <a class="ui-btn" href="../../index.html#/guide/frontend-observability">Interactive view</a>
 </header>
 <main><div class="portal guide layout"><aside class="toc" aria-label="On this page"><small>On this page</small>
-    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level view</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
+    <a href="#s1" data-jump="1">The question in plain English</a><a href="#s2" data-jump="2">Words you need first</a><a href="#s3" data-jump="3">The big picture</a><a href="#s4" data-jump="4">Step-by-step explanation</a><a href="#s5" data-jump="5">Going deeper: the staff-level answer, explained</a><a href="#s6" data-jump="6">Code walkthrough and live demo</a><a href="#s7" data-jump="7">Common mistakes and misconceptions</a><a href="#s8" data-jump="8">Saying it in the interview</a><a href="#s9" data-jump="9">Check your understanding</a><a href="#s10" data-jump="10">Key takeaways</a></aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="../../index.html#/guides">Guides</a></li><li><a href="../../index.html#/track/obs">Observability &amp; Tooling</a></li><li aria-current="page">frontend-observability</li></ol></nav>
-  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">frontend-observability</span><span class="tag chip">About 16 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/observability">observability</a><a class="tag chip concept-chip" href="../../index.html#/tag/monitoring">monitoring</a><a class="tag chip concept-chip" href="../../index.html#/tag/production">production</a></p>
+  <p class="hero-chips"><span class="tag chip Easy">Easy</span><span class="tag chip id-chip">frontend-observability</span><span class="tag chip">About 21 min read</span><a class="tag chip concept-chip" href="../../index.html#/tag/observability">observability</a><a class="tag chip concept-chip" href="../../index.html#/tag/monitoring">monitoring</a><a class="tag chip concept-chip" href="../../index.html#/tag/production">production</a></p>
   <h1>What observability means for a frontend: logs, errors, metrics and traces, and why users cannot tell you what broke</h1>
-  <p class="lede">You will be able to explain how you find out what happens in other people's browsers: which signals to collect, what each one is good for, and how to go from 'something is wrong' to the cause.</p>
-  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><ol class="steps"><li>What does observability mean for a frontend?</li><li>What is the difference between logs, metrics and traces?</li><li>A user says 'it doesn't work'. How do you find out why?</li><li>What would you monitor first in a new app?</li></ol></div>
-    <div class="block staff callout callout-staff"><h4>What a hiring team expects</h4><p>They want a simple picture of the signals and a short story that connects them. It helps to say what makes the frontend special: the code runs on devices you do not own, and most users leave without telling you.</p></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
-    <dl class="words glossary"><div><dt>Observability</dt><dd>How well you can understand what happens inside a system from the data it sends out.</dd></div><div><dt>Monitoring</dt><dd>Watching known numbers and warning when they are bad.</dd></div><div><dt>Signal</dt><dd>A type of data you collect, such as an error or a metric.</dd></div><div><dt>Log</dt><dd>A note about one event, with a time and details.</dd></div><div><dt>Error event</dt><dd>A report about a failure, with the place in the code.</dd></div><div><dt>Metric</dt><dd>A number measured over time, such as errors per minute.</dd></div><div><dt>Trace</dt><dd>The path of one request through several systems, with the time spent in each.</dd></div><div><dt>Span</dt><dd>One step in a trace, such as 'database query, 40 ms'.</dd></div><div><dt>Session</dt><dd>Everything one visitor does in one visit.</dd></div><div><dt>Release</dt><dd>The version of the code that was running.</dd></div><div><dt>Context</dt><dd>Extra facts: page, browser, release, feature flags.</dd></div><div><dt>Alert</dt><dd>A message that calls a person, because something needs action.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="block like callout callout-analogy"><h4>Everyday analogy: A car workshop without the car</h4><p>Imagine you repair cars that you never see. The driver says 'it makes a noise' or, more often, says nothing and buys another car. You can help only if the car itself records its speed, its warnings and the last kilometres.</p>
-    <ul><li><b>The driver who says nothing</b> Most users. They just leave.</li><li><b>The speedometer</b> Metrics.</li><li><b>A warning light with a code</b> Error events.</li><li><b>The trip recorder</b> Logs and session steps.</li><li><b>Following one part through the engine</b> A trace.</li></ul></div>
-    <figure class="card diagram"><div class="flow"><div><b>1</b> The browser records errors, timings and important steps<small>record</small></div><div><b>2</b> It adds context: page, release, browser<small>context</small></div><div><b>3</b> It sends small batches in the background<small>send</small></div><div><b>4</b> Metrics show that something is wrong, and where<small>that</small></div><div><b>5</b> Errors, traces and steps show why<small>why</small></div></div>
-    <figcaption>Metrics answer 'is something wrong, and for how many?' The other signals answer 'why?' You need both.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>On a server you can read the logs of your own machine. Frontend code runs on thousands of devices you do not own, with other browsers, slow networks and extensions. When it fails, the error appears in a console that nobody opens. Very few users report a problem. Most try again or leave. So without data from the browser, you don't know that something is broken.</p><p>There are four main signals. Errors tell you that code failed, and where. Metrics are numbers over time, such as how many checkouts succeed or how fast pages load. Logs, often called breadcrumbs in the browser, are small notes about what happened before: clicked 'Pay', request failed with 502. Traces follow one request from the click, through the API, to the database, and show where the time went.</p><p>The value comes from connecting them. A good alert says: the share of successful payments fell from 97% to 80%. You open it and see that it affects only Safari and only the release from 14:05. The errors for that release show one new message, and the steps before it show that it happens after choosing a saved card. In ten minutes you go from a number to a line of code. This works only if every signal has the same context: page, release, browser and a session id.</p><h3>Step 1: Name the most important user actions</h3>
-      <p><b>What:</b> For a shop: search, open a product, pay. <b>Why:</b> You watch what matters for people and not everything that can be measured.</p>
-      
-  
-  
-  
-  <h4>What makes the frontend different</h4><div class="scroll" tabindex="0" role="region" aria-label="What makes the frontend different"><table>
-  <thead><tr><th scope="col">On a server</th><th scope="col">In a browser</th></tr></thead>
-  <tbody><tr><th scope="row">Your machines</th><td>Devices you don't own</td></tr><tr><th scope="row">One version is running</th><td>Old versions stay open in tabs for days</td></tr><tr><th scope="row">Logs are there by default</th><td>Nothing arrives unless you send it</td></tr><tr><th scope="row">You control the environment</th><td>Extensions, blockers and bad networks</td></tr><tr><th scope="row">Data stays inside</th><td>You are collecting data about people, so privacy rules apply</td></tr></tbody></table></div>
-  <p>Some data never arrives, because the page was closed or a blocker stopped it. Compare trends, not exact counts.</p><h3>Step 2: Collect errors first</h3>
-      <p><b>What:</b> Uncaught errors, rejected promises and failed requests, with the release. <b>Why:</b> It has the best value for the least work.</p>
-      
-  
-  
-  
-  <h4>Four signals, four questions</h4><div class="scroll" tabindex="0" role="region" aria-label="Four signals, four questions"><table>
-  <thead><tr><th scope="col">Signal</th><th scope="col">Question</th><th scope="col">Example</th></tr></thead>
-  <tbody><tr><th scope="row">Metric</th><td>Is something wrong? How much?</td><td>Checkout success 80%, normally 97%</td></tr><tr><th scope="row">Error</th><td>What failed, and where in the code?</td><td>TypeError in <code>pay.ts:42</code>, 312 users</td></tr><tr><th scope="row">Log or breadcrumb</th><td>What happened before?</td><td>Opened cart → chose saved card → 502</td></tr><tr><th scope="row">Trace</th><td>Where was the time spent?</td><td>Click 2.1 s: API 1.9 s, of which database 1.7 s</td></tr></tbody></table></div>
-  <p>Session replay is a fifth, optional one. It shows what the user saw, so it needs strict privacy rules.</p><h3>Step 3: Measure success, not only errors</h3>
-      <p><b>What:</b> Payments started and payments completed. <b>Why:</b> A button that does nothing produces no error at all.</p>
-      
-  
-  
-  
-  <div class="block try code callout callout-tip"><h4>Try it now</h4><p>Why counting errors is not enough:</p>
-  <div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> hours = [
-  { time: <span class="s">'13:00'</span>, started: <span class="n">200</span>, paid: <span class="n">194</span>, errors: <span class="n">3</span> },
-  { time: <span class="s">'14:00'</span>, started: <span class="n">210</span>, paid: <span class="n">120</span>, errors: <span class="n">2</span> },  <span class="c">// the button does nothing</span>
-];
-<span class="k">for</span> (<span class="k">const</span> h <span class="k">of</span> hours) {
-  <span class="k">const</span> rate = Math.<span class="f">round</span>((h.paid / h.started) * <span class="n">100</span>);
-  console.<span class="f">log</span>(h.time, <span class="s">'errors:'</span>, h.errors, <span class="s">'| success:'</span>, rate + <span class="s">'%'</span>, rate &lt; <span class="n">90</span> ? <span class="s">'&lt;- call someone'</span> : <span class="s">''</span>);
-}</code></pre>
-  <p class="muted">You should see:</p><pre class="result">13:00 errors: 3 | success: 97%
-14:00 errors: 2 | success: 57% &lt;- call someone</pre><p>The number of errors went down while almost half of the payments failed. Measure whether people reach their goal.</p></div>
-  <h3>Step 4: Add speed</h3>
-      <p><b>What:</b> Core Web Vitals from real visits. <b>Why:</b> A page that is too slow is also broken for the user.</p>
-      
-  
-  
-  
-  <h3>Step 5: Connect browser and server</h3>
-      <p><b>What:</b> Send a trace id with each request. <b>Why:</b> You can then see whether the time was lost in the browser, the network or the API.</p>
-      
-  
-  
-  
-  <h3>Step 6: Alert on what needs a person</h3>
-      <p><b>What:</b> For example a falling success rate. Everything else goes into a weekly review. <b>Why:</b> If alerts come too often, people ignore them.</p>
-      
-  
-  
-  
-  <div class="card"><p><b>What this gives you:</b> You notice problems before users complain, and you can explain them.</p><p><b>What it does not:</b> It does not fix anything by itself. And collecting everything costs money, slows the page and can violate privacy.</p></div></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level view</h2><p>A first answer says what happens. A senior answer also says what it costs, how it breaks and what you do then.</p>
-  <h3>One language for all teams</h3><p>Once you're comfortable with the signals, agree on names and context for the whole company, so a search works across all teams. OpenTelemetry is a common standard for this.</p><h3>A budget for monitoring</h3><p>Set a budget for monitoring itself: size of the script, number of events and cost per month. It should not make the page slow.</p><h3>Privacy in the browser</h3><p>Decide with the privacy team what is never sent: passwords, full card numbers, free text. Remove it in the browser, before sending.</p><h3>Plan the first week</h3><ul><li><b>Day 1.</b> Errors with release and page.</li><li><b>Day 2.</b> Started and completed, for your most important action.</li><li><b>Day 3.</b> Web Vitals, and one alert that calls a person.</li></ul><h3>Learning from incidents</h3><p>After each incident, ask which signal would have shown it earlier. Add that one, and delete one nobody uses.</p>
-  <h4>From a symptom to the right signal</h4><div class="scroll" tabindex="0" role="region" aria-label="From a symptom to the right signal"><table>
-  <thead><tr><th scope="col">What you hear</th><th scope="col">Look first at</th><th scope="col">Then</th></tr></thead>
-  <tbody><tr><th scope="row">'It doesn't work'</th><td>Errors for this user's session</td><td>The steps before the error</td></tr><tr><th scope="row">'It is slow'</th><td>Web Vitals for that page and device</td><td>A trace of the slow request</td></tr><tr><th scope="row">'Sales are down'</th><td>Success rate by browser and release</td><td>Errors in the group that fell</td></tr><tr><th scope="row">Nobody says anything</th><td>Alerts on success rates</td><td>The release list</td></tr></tbody></table></div>
-  <p>Splitting by release and browser solves a surprising number of cases.</p>
-  
-  <h3>Common mistakes with the data</h3><ul><li><b>Only averages.</b> They hide a small group with a terrible experience.</li><li><b>No release.</b> You cannot see whether the last deployment caused it.</li><li><b>Too much.</b> A thousand charts, and nobody looks at them.</li></ul>
-  <h3>What to measure</h3><ul><li>Time from the start of a problem until you notice it.</li><li>Share of incidents found by monitoring and not by users.</li></ul>
-  <div class="block code"><div class="codebar"><span>JavaScript</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> events = [{ release: <span class="s">'v41'</span>, browser: <span class="s">'Safari'</span> }, { release: <span class="s">'v41'</span>, browser: <span class="s">'Safari'</span> }, { release: <span class="s">'v40'</span>, browser: <span class="s">'Chrome'</span> }, { release: <span class="s">'v41'</span>, browser: <span class="s">'Safari'</span> }];
-<span class="k">const</span> by = (key) =&gt; Object.<span class="f">entries</span>(Object.<span class="f">groupBy</span>(events, (e) =&gt; e[key])).<span class="f">map</span>(([k, v]) =&gt; k + <span class="s">': '</span> + v.length).<span class="f">join</span>(<span class="s">', '</span>);
-console.<span class="f">log</span>(<span class="f">by</span>(<span class="s">'release'</span>), <span class="s">'|'</span>, <span class="f">by</span>(<span class="s">'browser'</span>));</code></pre></div><p><b>You should see:</b> <code>v41: 3, v40: 1 | Safari: 3, Chrome: 1</code>. Two simple groupings already point to the new release on Safari.</p>
-  <div class="block staff callout callout-staff"><h4>What seniors add</h4><p>A strong answer starts with what users want to do, explains each signal with its question, connects them through shared context, and mentions cost and privacy.</p></div><div class="block good callout callout-tip"><h4>Check the source</h4><p>This guide has not been compared line by line with official documents. These are the pages to trust if they disagree:</p><ul><li><a href="https://opentelemetry.io/docs/concepts/observability-primer/" target="_blank" rel="noopener noreferrer">OpenTelemetry: Observability primer</a></li><li><a href="https://sre.google/sre-book/monitoring-distributed-systems/" target="_blank" rel="noopener noreferrer">Google SRE Book: Monitoring Distributed Systems</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Performance_API" target="_blank" rel="noopener noreferrer">MDN: Performance APIs</a></li></ul></div></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><p>In a real project you would use a tool such as Sentry or OpenTelemetry. This example only shows the idea. Limit the notes to what you need:</p><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">1 of 2: All four signals in one small module</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="c">// telemetry.js: one small module that all signals go through</span>
-<span class="k">const</span> context = {
-  release: window.__RELEASE__,                         <span class="c">// written by the build</span>
-  session: crypto.<span class="f">randomUUID</span>(),                        <span class="c">// random, not a person</span>
-};
-<span class="k">const</span> trail = [];                                      <span class="c">// the last steps</span>
-<span class="k">let</span> queue = [];
+  <p class="lede">A mountain observatory sells places at its star-watching evenings on the web. Since Tuesday some people cannot finish a booking. Only one of them writes, and the message says: &quot;it does not work&quot;. By the end of this guide you will be able to say which data a page should send, how to catch errors in other people's browsers without collecting their personal data, how to tell that something is wrong from numbers alone, and how to go from a drop in those numbers to the cause and to proof that it is repaired.</p><svg class="dg-sprite" aria-hidden="true" focusable="false" width="0" height="0"><defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-good" d="M0 0L10 5L0 10z"/></marker>
+  <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-bad" d="M0 0L10 5L0 10z"/></marker>
+</defs></svg>
+  <section id="s1"><h2><span class="num">1</span>The question in plain English</h2><div class="card question-box"><p>What does observability mean for a frontend? Explain logs, errors, metrics and traces, and why users cannot tell you what broke.</p>
+    <ol class="steps"><li>How is <b>observability</b> different from <b>monitoring</b>?</li><li>What are <b>logs</b>, <b>errors</b>, <b>metrics</b> and <b>traces</b>, and what is each good for?</li><li>A user says &quot;it does not work&quot;. How do you find out <b>why</b>?</li><li>What would you watch <b>first</b> in a new app, and what must you <b>not</b> collect?</li></ol></div>
+    <p>In everyday words: <em>“Your code runs on other people's devices, where you cannot look. How do you find out what happens there?”</em></p>
+    <div class="callout callout-staff"><h4>What the interviewer is really checking</h4><ul><li>That you give a simple picture of each <b>signal</b> and connect them in one story.</li><li>That you know what is special about <b>browsers</b>: you do not own them, and pages close.</li><li>That you measure what <b>users</b> care about, such as finishing a booking.</li><li>That you protect <b>personal data</b> from the start.</li><li>That you finish an investigation with <b>proof</b> that the repair worked.</li></ul></div></section><section id="s2"><h2><span class="num">2</span>Words you need first</h2><div class="callout callout-tip"><h4>Builds on 3 easier guides</h4><ul><li><a href="../web/dom-events.html">The DOM and events</a> <span class="tag Easy">Easy</span>: how a page hears about what happens</li><li><a href="../web/performance-basics.html">Web performance basics: what slow means and how to measure it</a> <span class="tag Easy">Easy</span>: what LCP, INP and CLS mean, and the 75th percentile</li><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span>: promises and <code>fetch</code>, where many errors hide</li></ul></div>
+    <p>Read these in order the first time, because later words lean on earlier ones. Come back when one slips.</p>
+    <dl class="words glossary"><div><dt>Monitoring</dt><dd>Watching chosen numbers and warning when they are bad.</dd></div><div><dt>Observability</dt><dd>Being able to ask new questions about what happened, from the data the system already sends.</dd></div><div><dt>Signal</dt><dd>One kind of such data: logs, errors, metrics or traces.</dd></div><div><dt>Event</dt><dd>One record that something happened, with a time and some facts.</dd></div><div><dt>Release</dt><dd>One version of your app that went live, with a name such as <code>2026.12.3</code>.</dd></div><div><dt>Stack trace</dt><dd>The list of functions that were running when an error happened.</dd></div><div><dt>Source map</dt><dd>A file that translates positions in the built code back to your own source.</dd></div><div><dt>Breadcrumbs</dt><dd>The last few things that happened before an error.</dd></div><div><dt>Sampling</dt><dd>Keeping only a share of the data.</dd></div><div><dt>Percentile</dt><dd>At the 75th percentile, 75 of 100 visits are this good or better.</dd></div><div><dt>Service level objective (SLO)</dt><dd>A target such as &quot;99% of bookings succeed, counted over 28 days&quot;.</dd></div><div><dt>Error budget</dt><dd>The share that may fail before the target is broken.</dd></div><div><dt>Trace</dt><dd>The path of one action through several programs, with the time each part took.</dd></div><div><dt>Collector</dt><dd>Your server that receives the events.</dd></div></dl></section><section id="s3"><h2><span class="num">3</span>The big picture</h2><div class="callout callout-analogy"><h4>Everyday analogy: the night the telescope would not turn</h4><p>At the observatory on the ridge, a visitor says at the door: &quot;your telescope did not work&quot;. The staff cannot do much with that. Which telescope? At what time? Turning, or showing a picture? So the observatory keeps a <b>logbook</b> for each dome, counts how many guests saw Saturn, and can follow one command from the keyboard to the motor.</p><p>The booking page needs the same. Tove writes &quot;it does not work&quot; and nothing more. Others with the same trouble just leave. The page itself has to say <b>what</b> happened, <b>where</b> in the booking, <b>which version</b> was running and <b>on what kind of device</b>, and it has to say it without telling who Tove is.</p></div><p>On your own server you can log in and look. A frontend runs on thousands of devices that you do not own: old tablets, slow phones, weak networks, browser extensions that change the page, blockers that remove scripts. Several versions of your app are open at once, because tabs stay open for days. And a page can be closed at any moment.</p><p>So you cannot wait for people to tell you. Most leave without a word, and those who write seldom know what the browser saw.</p><p><b>Monitoring</b> watches questions you thought of before: &quot;is the booking rate below 95%?&quot;. <b>Observability</b> means that you can also ask questions you did not expect, such as &quot;is it only old tablets?&quot;, because each event carries enough facts to sort by.</p><figure class="diagram" id="fig-frontend-observability-signals"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: Four signals about one broken booking"><svg class="dg" viewBox="0 0 720 250" role="img" aria-labelledby="frontend-observability-signals-t frontend-observability-signals-d" preserveAspectRatio="xMidYMid meet">
+  <title id="frontend-observability-signals-t">Four signals about one broken booking</title><desc id="frontend-observability-signals-d">Four boxes. A log or event: Confirm was pressed at the confirm step. An error: TypeError, Object.groupBy is not a function, in booking.js line 8. A metric: booking success fell from 99.5 to 91 percent. A trace: the click has a trace id, and no request to the server belongs to it.</desc><rect class="f-blue" x="12" y="12" width="342" height="104" rx="8"/><text class="d-bold d-mid" x="183" y="51">event (log)</text><text class="d-small d-mid" x="183" y="69">confirm step: Confirm pressed</text><text class="d-dim d-small d-mid" x="183" y="87">where in the story</text><rect class="f-red" x="366" y="12" width="342" height="104" rx="8"/><text class="d-bold d-mid" x="537" y="51">error</text><text class="d-small d-mid" x="537" y="69">TypeError: Object.groupBy</text><text class="d-dim d-small d-mid" x="537" y="87">what broke</text><rect class="f-yellow" x="12" y="132" width="342" height="104" rx="8"/><text class="d-bold d-mid" x="183" y="171">metric</text><text class="d-small d-mid" x="183" y="189">success 99.5% → 91%</text><text class="d-dim d-small d-mid" x="183" y="207">that it matters</text><rect class="f-purple" x="366" y="132" width="342" height="104" rx="8"/><text class="d-bold d-mid" x="537" y="171">trace</text><text class="d-small d-mid" x="537" y="189">no request reached the server</text><text class="d-dim d-small d-mid" x="537" y="207">how far it got</text></svg></div>
+  <figcaption>The <b>metric</b> says that something is wrong, the <b>error</b> says what, the <b>events</b> say where, and the <b>trace</b> says how far the action got.</figcaption></figure></section><section id="s4"><h2><span class="num">4</span>Step-by-step explanation</h2><p>The site is <code>arnika.example</code>, the booking page of the observatory on Arnika ridge: choose an evening, choose seats, give your details, press Confirm. A small reporter and a small collector, both shown below, were run against it in headless Chrome. Daily numbers are story values.</p><h3>Step 1: decide what one good event contains</h3><p>Everything else is built from events, so their shape matters most. A good event says what happened, and carries the facts you will later want to <b>sort by</b>.</p><h4>One event from the booking page</h4><div class="scroll" tabindex="0" role="region" aria-label="One event from the booking page"><table>
+  <thead><tr><th scope="col">Field</th><th scope="col">Example</th><th scope="col">Why</th></tr></thead>
+  <tbody><tr><th scope="row"><code>release</code></th><td><code>2026.12.3</code></td><td>did it start with a new version?</td></tr><tr><th scope="row"><code>route</code>, <code>step</code></th><td><code>/book</code>, <code>confirm</code></td><td>where in the task?</td></tr><tr><th scope="row"><code>browser</code></th><td><code>Safari 16.6</code>, added by the collector</td><td>who is affected?</td></tr><tr><th scope="row"><code>visit</code></th><td>a random id for this page view</td><td>count visits, not events</td></tr><tr><th scope="row"><code>trace</code></th><td>32 hexadecimal characters</td><td>join with server records</td></tr><tr><th scope="row"><code>crumbs</code></th><td><code>pressed Confirm</code></td><td>what happened just before?</td></tr></tbody></table></div>
+  <p>What is <b>not</b> there matters as much. No name, no e-mail address, no card number, no text the visitor typed. Addresses lose their query part, which often carries such data, and messages are cleaned in the browser, before anything is sent. A filter cannot catch everything, so put in as little as possible.</p><h3>Step 2: catch errors, and know what you miss</h3><p>Two window events cover most of it. <code>error</code> fires when an exception reaches the top, and <code>unhandledrejection</code> when a promise fails and nobody handles it. An <code>async</code> click handler that throws ends in the second.</p><p>A script or image that fails to load also fires <code>error</code>, but on the element, and it does not bubble. Listen in the <b>capture</b> phase, with <code>true</code> as the third argument, or you never hear of a blocked script.</p><figure class="diagram" id="fig-frontend-observability-catch"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: What a global handler hears, and what it does not"><svg class="dg" viewBox="0 0 720 270" role="img" aria-labelledby="frontend-observability-catch-t frontend-observability-catch-d" preserveAspectRatio="xMidYMid meet">
+  <title id="frontend-observability-catch-t">What a global handler hears, and what it does not</title><desc id="frontend-observability-catch-d">Left, heard: an error thrown in a script or click handler, a rejected promise that nobody handles, a script or image that did not load when you listen in the capture phase, and an error in a script from another origin, but only as the words Script error. Right, not heard: an error you caught, a console.error call, a server answer with status 500, and a button that simply does nothing.</desc><text class="d-good d-mid" x="180" y="24">heard</text><text class="d-bad d-mid" x="540" y="24">not heard</text><rect class="f-green" x="20" y="40" width="320" height="42" rx="8"/><text class="d-small d-mid" x="180" y="66">thrown in a handler</text><rect class="f-green" x="20" y="94" width="320" height="42" rx="8"/><text class="d-small d-mid" x="180" y="120">unhandled rejection</text><rect class="f-green" x="20" y="148" width="320" height="42" rx="8"/><text class="d-small d-mid" x="180" y="174">file failed (capture)</text><rect class="f-yellow" x="20" y="202" width="320" height="42" rx="8"/><text class="d-small d-mid" x="180" y="228">other origin: "Script error."</text><rect class="f-red" x="380" y="40" width="320" height="42" rx="8"/><text class="d-small d-mid" x="540" y="66">error you caught</text><rect class="f-red" x="380" y="94" width="320" height="42" rx="8"/><text class="d-small d-mid" x="540" y="120">console.error</text><rect class="f-red" x="380" y="148" width="320" height="42" rx="8"/><text class="d-small d-mid" x="540" y="174">server answered 500</text><rect class="f-red" x="380" y="202" width="320" height="42" rx="8"/><text class="d-small d-mid" x="540" y="228">button does nothing</text></svg></div>
+  <figcaption>Silence does not mean health. The right column needs <b>your own</b> event, sent where the problem is noticed.</figcaption></figure><p>For a script from <b>another origin</b>, the browser hides the details: the test got only <code>Script error.</code>, with line 0 and no file. To get them, the script tag needs <code>crossorigin=&quot;anonymous&quot;</code> <b>and</b> the other server must send <code>Access-Control-Allow-Origin</code>. With the attribute but without the header, the script did not run at all.</p><p>Frameworks add their own layer. A React <b>error boundary</b> catches errors while drawing, and not those in event handlers or asynchronous code. The guide on error boundaries and Suspense explains this.</p><p>The quiet failures need your own events. <code>fetch</code> does not reject for a 500, so check <code>response.ok</code>.</p><h3>Step 3: send it while the page is still alive</h3><p>Events are collected and sent in <b>batches</b>, to spare the battery and the network. The last moment you can rely on is when the page becomes hidden, so send on <code>visibilitychange</code>. Do not wait for <code>unload</code>: on phones it often never comes.</p><p><code>navigator.sendBeacon</code> hands the data to the browser, which sends it even if the tab closes. It returns <code>false</code> if it cannot take it. In Chrome 159 it accepted 65,536 bytes and refused 65,537, and the space was shared with other <code>keepalive</code> requests still in flight. So keep batches small, and keep the events if the answer is <code>false</code>. <code>fetch</code> with <code>keepalive: true</code> does the same job with headers.</p><p>An error is sent <b>at once</b>, since the next moment the page may be gone.</p><p>When traffic grows, <b>sampling</b> saves money. The observatory has 3,000 visits a day. It keeps every error and every booking step, and only 10% of speed measurements, which is 300 a day. Never sample errors blindly: a fault that hits 3 visits a day would be missed completely on about 73 days in 100 with a 10% sample, because 0.9 × 0.9 × 0.9 = 0.73. Choose by <b>visit</b>, so that a kept visit is whole, and multiply counts back up.</p><h3>Step 4: turn events into something you can read</h3><p>A thousand copies of one error should be <b>one</b> line with a count. The collector makes a fingerprint from the name, the message without its numbers and the file, and groups by it.</p><p>Built code is minified, so a stack says <code>booking.js:1:1400</code>. A <b>source map</b> turns this back into your own line. The build writes the map as a separate file, without a comment that points to it, and you give it to the collector only. A map on the public site shows your source to everybody. Keep the maps of <b>every</b> release that may still be open.</p><p><b>Breadcrumbs</b> are a short list of recent actions, at most 20 here. Make them from your own code, not from everything typed or clicked.</p><h3>Step 5: measure what users care about</h3><p>An error count alone can mislead. It rises with more visitors, and a broken button may produce no error at all. Start with the <b>task</b>: of all visits that pressed Confirm, how many were booked?</p><figure class="diagram" id="fig-frontend-observability-funnel"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One day of bookings, to scale"><svg class="dg" viewBox="0 0 720 250" role="img" aria-labelledby="frontend-observability-funnel-t frontend-observability-funnel-d" preserveAspectRatio="xMidYMid meet">
+  <title id="frontend-observability-funnel-t">One day of bookings, to scale</title><desc id="frontend-observability-funnel-d">Bars drawn to scale for one day after the release: 1,000 visits reach the choice of an evening, 700 choose seats, 500 fill in their details, 400 press Confirm and 364 are booked, which is 91 percent of 400. Before the release about 398 of 400 were booked.</desc><text class="d-bold" x="12" y="36">evening chosen</text><rect class="f-blue" x="170" y="20" width="500" height="24" rx="3"/><text class="d-text" x="678" y="36">1,000</text><text class="d-bold" x="12" y="78">seats chosen</text><rect class="f-blue" x="170" y="62" width="350" height="24" rx="3"/><text class="d-text" x="528" y="78">700</text><text class="d-bold" x="12" y="120">details filled</text><rect class="f-blue" x="170" y="104" width="250" height="24" rx="3"/><text class="d-text" x="428" y="120">500</text><text class="d-bold" x="12" y="162">Confirm pressed</text><rect class="f-blue" x="170" y="146" width="200" height="24" rx="3"/><text class="d-text" x="378" y="162">400</text><text class="d-bold" x="12" y="204">booked</text><rect class="f-green" x="170" y="188" width="182" height="24" rx="3"/><text class="d-text" x="380" y="204">364</text><rect class="f-red" x="352" y="188" width="18" height="24" rx="3"/><text class="d-bad" x="440" y="204">36 failed</text><text class="d-faint d-small d-mid" x="360" y="240">story numbers for one day</text></svg></div>
+  <figcaption>People drop out at every step for good reasons. The last step is different: <b>36 of 400</b> pressed Confirm and got nothing.</figcaption></figure><p>Next to it, watch the three Core Web Vitals at the <b>75th percentile</b>, for phones and computers separately: LCP up to 2.5 s, INP up to 200 ms and CLS up to 0.1 count as good. Layout shifts are reported only by Chromium browsers, so say which visitors a number covers.</p><p>Turn the task into an <b>SLO</b>: 99% of booking attempts succeed, over 28 days. With 400 attempts a day that is 11,200, and 1% of them, <b>112</b>, may fail. That is the error budget.</p><figure class="diagram" id="fig-frontend-observability-budget"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: The error budget, spent in three days"><svg class="dg" viewBox="0 0 720 222" role="img" aria-labelledby="frontend-observability-budget-t frontend-observability-budget-d" preserveAspectRatio="xMidYMid meet">
+  <title id="frontend-observability-budget-t">The error budget, spent in three days</title><desc id="frontend-observability-budget-d">The budget is 112 failed bookings in 28 days, one percent of 11,200. Before the release about 2 bookings failed each day, so 28 days would use 56 of the 112. After the release 36 fail each day and the whole budget is gone in about 3 days.</desc><text class="d-bold" x="12" y="24">budget: 112 failures in 28 days</text><text class="d-dim d-small" x="12" y="62">normal</text><rect class="f-green" x="100" y="46" width="280" height="24" rx="3"/><rect class="f-none d-dash" x="380" y="46" width="280" height="24" rx="3"/><text class="d-good d-small" x="100" y="90">2 a day × 28 = 56 used</text>
+          <text class="d-dim d-small" x="12" y="132">after</text><rect class="f-red" x="100" y="116" width="180" height="24" rx="3"/><rect class="f-red" x="280" y="116" width="180" height="24" rx="3"/><rect class="f-red" x="460" y="116" width="180" height="24" rx="3"/><rect class="f-red" x="640" y="116" width="20" height="24" rx="3"/><text class="d-dim d-small d-mid" x="190" y="160">day 1</text><text class="d-dim d-small d-mid" x="370" y="160">day 2</text><text class="d-dim d-small d-mid" x="550" y="160">day 3</text><text class="d-bad" x="100" y="190">36 a day: all 112 gone in 3.1 days</text></svg></div>
+  <figcaption>At <b>9%</b> failing instead of the allowed 1%, the budget burns <b>nine times</b> too fast.</figcaption></figure><p>This also gives you sensible <b>alerts</b>. Warn on <b>symptoms</b> that users feel, not on every error: here, under 95% success over 3 hours with at least 30 attempts. The minimum stops one unlucky visitor at night from waking somebody. Every alert should name what to look at first.</p><h3>Step 6: follow one action across the server</h3><p>A <b>trace</b> joins the records of several programs. The page makes a random id, and sends it with the request in a header that the W3C has standardised, <code>traceparent</code>: a version, a trace id of 32 hexadecimal characters, a parent id of 16, and flags, joined by dashes. A real one from the test: <code>00-9042322975908c56d88ed95f26503eb3-9171326569ee4edb-01</code>.</p><p>The server writes the same trace id into its own records, and passes it on to the database layer. Now one search shows the whole path.</p><figure class="diagram" id="fig-frontend-observability-trace"><div class="dg-scroll" tabindex="0" role="region" aria-label="Diagram: One click, followed from the page to the database"><svg class="dg" viewBox="0 0 720 240" role="img" aria-labelledby="frontend-observability-trace-t frontend-observability-trace-d" preserveAspectRatio="xMidYMid meet">
+  <title id="frontend-observability-trace-t">One click, followed from the page to the database</title><desc id="frontend-observability-trace-d">Two traces on the same time scale from 0 to 400 milliseconds. A good booking: the click span lasts 320 milliseconds, the request 280, the server 190 and the database 90, all with the same trace id. A failed booking: a click span of 5 milliseconds and nothing else, because the error happened before the request.</desc><text class="d-good" x="12" y="24">a good booking (times are story values)</text><text class="d-dim d-small" x="12" y="48">click</text><rect class="f-blue" x="100" y="34" width="480" height="18" rx="3"/><text class="d-dim d-small" x="588" y="48">320 ms</text><text class="d-dim d-small" x="12" y="74">request</text><rect class="f-cyan" x="130" y="60" width="420" height="18" rx="3"/><text class="d-dim d-small" x="558" y="74">280 ms</text><text class="d-dim d-small" x="12" y="100">server</text><rect class="f-purple" x="190" y="86" width="285" height="18" rx="3"/><text class="d-dim d-small" x="483" y="100">190 ms</text><text class="d-dim d-small" x="12" y="126">database</text><rect class="f-orange" x="265" y="112" width="135" height="18" rx="3"/><text class="d-dim d-small" x="408" y="126">90 ms</text>
+          <path class="d-line d-dash" d="M12 146 H708"/><text class="d-bad" x="12" y="172">a failed booking</text><text class="d-dim d-small" x="12" y="200">click</text><rect class="f-red" x="100" y="186" width="8" height="18" rx="3"/><text class="d-bad d-small" x="116" y="200">5 ms, then the TypeError. No request, no server span.</text></svg></div>
+  <figcaption>A trace that <b>stops early</b> is a finding too: the fault is in the browser, not on the server.</figcaption></figure><p>A request to another origin needs that server to allow the header in its CORS answer. Do not send your trace header to third parties.</p><p><b>OpenTelemetry</b> is an open standard with libraries for logs, metrics and traces. It is mature on many servers. For browsers, its own documentation warns that client instrumentation is <b>experimental and mostly unspecified</b>. Using its trace format is safe; check the state of the browser library before you depend on it.</p><h3>Step 7: investigate, repair and prove it</h3><div class="svg-stepper" data-stepper id="stepper-frontend-observability-hunt">
+  <div class="stepper-head"><b>From a number to the cause and back</b> <span class="stepper-count">7 steps</span></div>
+  <div class="stepper-stage dg-scroll" tabindex="0" role="region" aria-label="Diagram: From a number to the cause and back"><svg class="dg" viewBox="0 0 720 224" role="img" aria-labelledby="frontend-observability-hunt-t frontend-observability-hunt-d" preserveAspectRatio="xMidYMid meet">
+  <title id="frontend-observability-hunt-t">From a number to the cause and back</title><desc id="frontend-observability-hunt-d">Seven frames of the investigation. The booking success rate drops. It is split by step and only Confirm is bad. Split by release, it starts with 2026.12.3. Split by browser, Safari 16 fails every time. The error group gives the message and the line. The fault is reproduced by removing the missing function. After the repair the rate returns.</desc><g class="step-frame" data-caption="Step 1: the alert. Booking success over the last 3 hours is under 95%. Nobody has complained yet."><text class="d-bold d-mid" x="360" y="26">Is it real?</text>
+    <rect class="f-green" x="110" y="44" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="67">before Tuesday: 99.5% booked</text><rect class="f-red" x="110" y="90" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="113">now: 91% booked</text><text class="d-warn d-mid" x="360" y="208">yes: many visits, a large drop</text></g>
+        <g class="step-frame" data-caption="Step 2: split by booking step. Evening, seats and details look as always. Only Confirm has changed."><text class="d-bold d-mid" x="360" y="26">Where does it happen?</text>
+    <rect class="f-green" x="110" y="44" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="67">choosing and details: unchanged</text><rect class="f-red" x="110" y="90" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="113">Confirm: 36 of 400 fail</text><text class="d-good d-mid" x="360" y="208">look at the Confirm step only</text></g>
+        <g class="step-frame" data-caption="Step 3: split by release. The old release books normally. The drop begins with 2026.12.3, which went out on Tuesday."><text class="d-bold d-mid" x="360" y="26">Since which version?</text>
+    <rect class="f-green" x="110" y="44" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="67">2026.12.2: normal</text><rect class="f-red" x="110" y="90" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="113">2026.12.3: failing</text><text class="d-good d-mid" x="360" y="208">something in that release</text></g>
+        <g class="step-frame" data-caption="Step 4: split by browser and version. Current browsers book. Safari 16 fails every single time. Tove uses an old tablet."><text class="d-bold d-mid" x="360" y="26">For whom?</text>
+    <rect class="f-green" x="110" y="44" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="67">current browsers: booked</text><rect class="f-red" x="110" y="90" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="113">Safari 16: 0 booked</text><text class="d-good d-mid" x="360" y="208">a missing feature is now likely</text></g>
+        <g class="step-frame" data-caption="Step 5: the error group for those visits says TypeError, Object.groupBy is not a function. The private source map points to line 8 of booking.js."><text class="d-bold d-mid" x="360" y="26">What exactly?</text>
+    <rect class="f-red" x="110" y="44" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="67">message: Object.groupBy is not a function</text><rect class="f-yellow" x="110" y="90" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="113">where: booking.js line 8</text><rect class="f-grey" x="110" y="136" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="159">before it: pressed Confirm</text><text class="d-good d-mid" x="360" y="208">Safari has Object.groupBy from 17.4</text></g>
+        <g class="step-frame" data-caption="Step 6: reproduce it. In a test browser the function is deleted before the page loads. Confirm does nothing and the same error arrives."><text class="d-bold d-mid" x="360" y="26">Can we see it ourselves?</text>
+    <rect class="f-grey" x="110" y="44" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="67">delete Object.groupBy</text><rect class="f-red" x="110" y="90" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="113">press Confirm: nothing happens</text><text class="d-good d-mid" x="360" y="208">cause confirmed, now repair it</text></g>
+        <g class="step-frame is-last" data-caption="Step 7: release 2026.12.4 writes the summary without that function. In the test all visits book, and in the numbers the rate goes back."><text class="d-bold d-mid" x="360" y="26">Is it repaired?</text>
+    <rect class="f-green" x="110" y="44" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="67">release 2026.12.4: booked on old and new</text><rect class="f-green" x="110" y="90" width="500" height="36" rx="8"/><text class="d-text d-mid" x="360" y="113">error group: no new events</text><text class="d-good d-mid" x="360" y="208">proof, then close, then add a test</text></g></svg></div>
+  <p class="stepper-caption" aria-live="polite"></p>
+  <ol class="stepper-captions"><li>Step 1: the alert. Booking success over the last 3 hours is under 95%. Nobody has complained yet.</li><li>Step 2: split by booking step. Evening, seats and details look as always. Only Confirm has changed.</li><li>Step 3: split by release. The old release books normally. The drop begins with 2026.12.3, which went out on Tuesday.</li><li>Step 4: split by browser and version. Current browsers book. Safari 16 fails every single time. Tove uses an old tablet.</li><li>Step 5: the error group for those visits says TypeError, Object.groupBy is not a function. The private source map points to line 8 of booking.js.</li><li>Step 6: reproduce it. In a test browser the function is deleted before the page loads. Confirm does nothing and the same error arrives.</li><li>Step 7: release 2026.12.4 writes the summary without that function. In the test all visits book, and in the numbers the rate goes back.</li></ol>
+  <div class="stepper-controls"></div></div><p>The order matters: first <b>how big</b> and <b>since when</b>, then <b>who</b>, and only then the line of code. Splitting by release, browser and step costs minutes and removes most guesses.</p><p>In the lab the reporter ran in 100 visits, 8 of them imitating Safari 16.6 by changing the user agent and deleting <code>Object.groupBy</code>. The collector showed 92 of 100 booked, all 8 failures in Safari, and one error group with 8 events. With the repaired release, 100 of 100 booked.</p><p>Then close the loop: write to Tove, add a test for the old browser, and add the rule to the build that would have caught it. If users are losing bookings right now, <b>roll back first</b> and study afterwards.</p><h3>Session replay and consent</h3><p>A <b>session replay</b> tool records what happens on the screen so that you can watch it later. It can show what no error does, such as a button hidden behind a banner. It can also record names, addresses and health facts. If you use one, mask all text and inputs by default, sample it, limit who may watch, delete it soon and name it in your privacy notice.</p><p>In the EU and many other places, rules on personal data and on storing things on a device apply to monitoring too. An IP address can be personal data. Whether you need consent depends on what you collect and why, so decide it with the person responsible for data protection, before release.</p><h3>What to set up first in a new app</h3><ol class="steps"><li>Errors with release and source maps.</li><li>The success rate of the most important task.</li><li>Core Web Vitals from real visits.</li><li>One alert on that success rate, with an owner.</li><li>Traces, when you have a server part to follow.</li></ol></section><section id="s5"><h2><span class="num">5</span>Going deeper: the staff-level answer, explained</h2><p>A staff-level answer adds four points: connect data to decisions, control cost and privacy as design limits, make releases safe, and give every signal an owner. Here is each point in plain language.</p>
+    <h3>Let the budget decide</h3><p>An SLO is useful when something follows from it. While budget is left, the team ships. When it is spent, repairs come before features. Agree on this <b>before</b> the bad week, with the people who sell the evenings.</p><p>Choose the target from what users need. 100% is the wrong goal: it cannot be reached on devices and networks you do not control, and it forbids all change.</p><h3>Cost and privacy are design limits</h3><p>Each new field is money to store and a risk to hold. A field with endless different values, such as a full address, also makes metric systems expensive. Set a list of allowed fields, a retention time and a sampling rule, and test the cleaning code like any other.</p><div class="callout callout-staff"><h4>Staff lens</h4><p>I would ask of each field: which question does it answer, and what happens if this database leaks?</p></div><h3>Watch releases, not only the site</h3><p>Most new faults arrive with a change. Release to a small share first, compare that share with the rest on the same hours, and stop automatically if success falls. A feature flag that switches off the new part is faster than a new build.</p><h3>Monitor the monitoring</h3><p>A reporter can break, be blocked by an extension or be removed in a refactor. A sudden <b>silence</b> looks like perfect health. Watch the number of events per visit, keep a test that triggers an error on purpose, and make sure that the reporter itself never throws.</p></section><section id="s6"><h2><span class="num">6</span>Code walkthrough and live demo</h2><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">app/reporter.js: the whole browser side</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="app/reporter.js: the whole browser side"><code><span class="c">// reporter.js: collects a few events and sends them when the page is hidden</span>
+<span class="k">const</span> LIMIT = <span class="n">60_000</span>; <span class="c">// bytes per request, below the 64 KiB of sendBeacon</span>
 
-<span class="k">function</span> <span class="f">record</span>(<span class="k">type</span>, data = {}) {
-  queue.<span class="f">push</span>({ <span class="k">type</span>, at: Date.<span class="f">now</span>(), page: location.pathname, ...context, ...data });
-  <span class="k">if</span> (queue.length &gt;= <span class="n">20</span>) <span class="f">flush</span>();
+<span class="k">export</span> <span class="k">function</span> <span class="f">clean</span>(text) {
+  <span class="k">return</span> <span class="f">String</span>(text ?? <span class="s">''</span>)
+    .<span class="f">replace</span>(<span class="s">/[^\s@/]+@[^\s@/]+\.[a-z]{2,}/gi</span>, <span class="s">'[email]'</span>)
+    .<span class="f">replace</span>(<span class="s">/\d{6,}/g</span>, <span class="s">'[number]'</span>)
+    .<span class="f">replace</span>(<span class="s">/[?#][^\s:)]*/g</span>, <span class="s">''</span>) <span class="c">// query strings and fragments</span>
+    .<span class="f">slice</span>(<span class="n">0</span>, <span class="n">2000</span>);
 }
-<span class="k">function</span> <span class="f">flush</span>() {
-  <span class="k">if</span> (!queue.length) <span class="k">return</span>;
-  navigator.<span class="f">sendBeacon</span>(<span class="s">'/telemetry'</span>, JSON.<span class="f">stringify</span>(queue));   <span class="c">// also works while leaving</span>
-  queue = [];
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">createReporter</span>({ url, release }) {
+  <span class="k">const</span> queue = [], crumbs = [];
+  <span class="k">let</span> route = <span class="s">''</span>, step = <span class="s">''</span>, trace = <span class="s">''</span>;
+  <span class="k">const</span> visit = crypto.<span class="f">randomUUID</span>(); <span class="c">// one page view, not stored anywhere</span>
+
+  <span class="k">function</span> <span class="f">send</span>(<span class="k">type</span>, data = {}) {
+    queue.<span class="f">push</span>({ <span class="k">type</span>, time: Date.<span class="f">now</span>(), release, visit, route, step, trace, ...data });
+    <span class="k">if</span> (queue.length &gt;= <span class="n">20</span>) <span class="f">flush</span>();
+  }
+
+  <span class="k">function</span> <span class="f">fail</span>(kind, error) {
+    <span class="f">send</span>(<span class="s">'error'</span>, {
+      kind,
+      message: <span class="f">clean</span>(error?.message ?? error),
+      name: error?.name ?? <span class="s">'Error'</span>,
+      stack: <span class="f">clean</span>(error?.stack),
+      crumbs: [...crumbs]
+    });
+    <span class="f">flush</span>(); <span class="c">// an error may be the last thing this page does</span>
+  }
+
+  <span class="k">function</span> <span class="f">flush</span>() {
+    <span class="k">while</span> (queue.length) {
+      <span class="k">let</span> n = queue.length, body = JSON.<span class="f">stringify</span>(queue);
+      <span class="k">while</span> (n &gt; <span class="n">1</span> &amp;&amp; <span class="k">new</span> <span class="f">Blob</span>([body]).size &gt; LIMIT) body = JSON.<span class="f">stringify</span>(queue.<span class="f">slice</span>(<span class="n">0</span>, n = Math.<span class="f">ceil</span>(n / <span class="n">2</span>)));
+      <span class="k">if</span> (!navigator.<span class="f">sendBeacon</span>(url, body)) <span class="k">return</span>; <span class="c">// keep the events for the next try</span>
+      queue.<span class="f">splice</span>(<span class="n">0</span>, n);
+    }
+  }
+
+  <span class="f">addEventListener</span>(<span class="s">'error'</span>, event =&gt; {
+    <span class="k">const</span> target = event.target;
+    <span class="k">if</span> (target &amp;&amp; target !== window) <span class="c">// a file that did not load</span>
+      <span class="f">send</span>(<span class="s">'error'</span>, { kind: <span class="s">'resource'</span>, message: <span class="f">clean</span>(target.src || target.href), name: target.tagName });
+    <span class="k">else</span> <span class="f">fail</span>(<span class="s">'error'</span>, event.error ?? { message: event.message });
+  }, <span class="n">true</span>); <span class="c">// capture: resource errors do not bubble</span>
+  <span class="f">addEventListener</span>(<span class="s">'unhandledrejection'</span>, event =&gt; <span class="f">fail</span>(<span class="s">'rejection'</span>, event.reason));
+  <span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, () =&gt; {
+    <span class="k">if</span> (document.visibilityState === <span class="s">'hidden'</span>) <span class="f">flush</span>();
+  });
+
+  <span class="k">return</span> {
+    send, fail, flush,
+    <span class="f">crumb</span>(text) { crumbs.<span class="f">push</span>(<span class="f">clean</span>(text)); <span class="k">if</span> (crumbs.length &gt; <span class="n">20</span>) crumbs.<span class="f">shift</span>(); },
+    <span class="f">at</span>(newRoute, newStep) { route = newRoute; step = newStep; <span class="f">send</span>(<span class="s">'step'</span>); },
+    <span class="f">startTrace</span>() {
+      <span class="k">const</span> hex = n =&gt; [...crypto.<span class="f">getRandomValues</span>(<span class="k">new</span> <span class="f">Uint8Array</span>(n))].<span class="f">map</span>(b =&gt; b.<span class="f">toString</span>(<span class="n">16</span>).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>)).<span class="f">join</span>(<span class="s">''</span>);
+      trace = <span class="f">hex</span>(<span class="n">16</span>);
+      <span class="k">return</span> <span class="s">`00-${trace}-${hex(8)}-01`</span>; <span class="c">// the W3C traceparent header</span>
+    }
+  };
+}</code></pre>
+  <div class="walk-note"><p><code>clean</code> removes e-mail addresses, long numbers and query strings. It is a safety net and not a promise.</p><p><code>flush</code> splits a large batch until it fits, and keeps the events if <code>sendBeacon</code> says no.</p><p>The <code>visit</code> id lives only in memory. It connects the events of one page view and is gone after it.</p><p>A real product also needs a limit on repeated errors, or one loop can send thousands.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">app/booking.js: the release with the fault</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="app/booking.js: the release with the fault"><code><span class="c">// booking.js: the last step of the booking</span>
+<span class="k">import</span> { createReporter } <span class="k">from</span> <span class="s">'./reporter.js'</span>;
+
+<span class="k">const</span> report = <span class="f">createReporter</span>({ url: <span class="s">'/events'</span>, release: RELEASE });
+report.<span class="f">at</span>(<span class="s">'/book'</span>, <span class="s">'details'</span>);
+
+<span class="k">const</span> seats = [{ <span class="k">type</span>: <span class="s">'adult'</span> }, { <span class="k">type</span>: <span class="s">'adult'</span> }, { <span class="k">type</span>: <span class="s">'child'</span> }];
+<span class="k">const</span> summary = () =&gt; Object.<span class="f">entries</span>(Object.<span class="f">groupBy</span>(seats, s =&gt; s.<span class="k">type</span>))
+  .<span class="f">map</span>(([<span class="k">type</span>, list]) =&gt; <span class="s">`${list.length} x ${type}`</span>).<span class="f">join</span>(<span class="s">', '</span>);
+
+document.<span class="f">querySelector</span>(<span class="s">'#confirm'</span>).<span class="f">addEventListener</span>(<span class="s">'click'</span>, <span class="k">async</span> () =&gt; {
+  report.<span class="f">crumb</span>(<span class="s">'pressed Confirm'</span>);
+  <span class="k">const</span> traceparent = report.<span class="f">startTrace</span>();
+  report.<span class="f">at</span>(<span class="s">'/book'</span>, <span class="s">'confirm'</span>);
+  <span class="k">const</span> text = <span class="f">summary</span>();
+  <span class="k">const</span> response = <span class="k">await</span> <span class="f">fetch</span>(<span class="s">'/api/bookings'</span>, {
+    method: <span class="s">'POST'</span>,
+    headers: { <span class="s">'content-type'</span>: <span class="s">'application/json'</span>, traceparent },
+    body: JSON.<span class="f">stringify</span>({ evening: <span class="s">'2027-01-09'</span>, seats })
+  });
+  report.<span class="f">crumb</span>(<span class="s">`POST /api/bookings ${response.status}`</span>);
+  <span class="k">if</span> (!response.ok) <span class="k">return</span> report.<span class="f">fail</span>(<span class="s">'http'</span>, <span class="k">new</span> <span class="f">Error</span>(<span class="s">`booking answered ${response.status}`</span>));
+  report.<span class="f">send</span>(<span class="s">'booked'</span>);
+  document.<span class="f">querySelector</span>(<span class="s">'#result'</span>).textContent = <span class="s">`Booked: ${text}`</span>;
+});</code></pre>
+  <div class="walk-note"><p><code>Object.groupBy</code> does not exist in Safari before 17.4. The call throws inside an <code>async</code> handler, so the visitor sees <b>nothing</b> and the reporter hears an unhandled rejection.</p><p><code>RELEASE</code> is filled in by the build, here with <code>--define:RELEASE='&quot;2026.12.3&quot;'</code>.</p><p>The repaired release builds the same summary with <code>['adult', 'child'].map(…)</code> and <code>filter</code>.</p><p>The page should also say something when booking fails: an error that is only reported helps you and not the visitor.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">collector.mjs: receive, translate, group, count</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="collector.mjs: receive, translate, group, count"><code><span class="c">// collector.mjs: takes events, groups errors, counts bookings</span>
+<span class="k">import</span> { createServer } <span class="k">from</span> <span class="s">'node:http'</span>;
+<span class="k">import</span> { readFileSync } <span class="k">from</span> <span class="s">'node:fs'</span>;
+<span class="k">import</span> { SourceMap } <span class="k">from</span> <span class="s">'node:module'</span>;
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">browserOf</span>(ua = <span class="s">''</span>) {
+  <span class="k">const</span> m = ua.<span class="f">match</span>(<span class="s">/(Firefox|Edg|Chrome)\/(\d+)/</span>) ?? ua.<span class="f">match</span>(<span class="s">/(Version)\/(\d+\.\d+).*Safari/</span>);
+  <span class="k">return</span> m ? <span class="s">`${m[1] === 'Version' ? 'Safari' : m[1]} ${m[2]}`</span> : <span class="s">'other'</span>;
 }
-document.<span class="f">addEventListener</span>(<span class="s">'visibilitychange'</span>, () =&gt; {
-  <span class="k">if</span> (document.visibilityState === <span class="s">'hidden'</span>) <span class="f">flush</span>();
+
+<span class="c">// turn &quot;booking.js:1:2345&quot; back into the line in your own source</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">original</span>(stack, maps) {
+  <span class="k">return</span> <span class="f">String</span>(stack).<span class="f">replace</span>(<span class="s">/https?:\/\/[^\s)]*\/([\w.-]+\.js):(\d+):(\d+)/g</span>, (all, file, line, column) =&gt; {
+    <span class="k">const</span> entry = maps[file]?.<span class="f">findEntry</span>(<span class="f">Number</span>(line) - <span class="n">1</span>, <span class="f">Number</span>(column) - <span class="n">1</span>);
+    <span class="k">return</span> entry?.originalSource
+      ? <span class="s">`${entry.originalSource.split('/').pop()}:${entry.originalLine + 1}:${entry.originalColumn + 1}`</span>
+      : all;
+  });
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">fingerprint</span>(event) {
+  <span class="k">const</span> message = event.message.<span class="f">replace</span>(<span class="s">/\d+/g</span>, <span class="s">'N'</span>);
+  <span class="k">const</span> frame = event.stack?.<span class="f">match</span>(<span class="s">/([\w.-]+\.js):\d+/</span>)?.[<span class="n">1</span>] ?? <span class="s">''</span>;
+  <span class="k">return</span> <span class="s">`${event.name}|${message}|${frame}`</span>;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">successRates</span>(events, by) {
+  <span class="k">const</span> visits = <span class="k">new</span> <span class="f">Map</span>();
+  <span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> events) {
+    <span class="k">const</span> v = visits.<span class="k">get</span>(e.visit) ?? {};
+    v.key = e[by];
+    <span class="k">if</span> (e.<span class="k">type</span> === <span class="s">'step'</span> &amp;&amp; e.step === <span class="s">'confirm'</span>) v.tried = <span class="n">true</span>;
+    <span class="k">if</span> (e.<span class="k">type</span> === <span class="s">'booked'</span>) v.booked = <span class="n">true</span>;
+    visits.<span class="k">set</span>(e.visit, v);
+  }
+  <span class="k">const</span> rates = {};
+  <span class="k">for</span> (<span class="k">const</span> v <span class="k">of</span> visits.<span class="f">values</span>()) {
+    <span class="k">if</span> (!v.tried) <span class="k">continue</span>;
+    <span class="k">const</span> r = (rates[v.key] ??= { tried: <span class="n">0</span>, booked: <span class="n">0</span> });
+    r.tried++;
+    <span class="k">if</span> (v.booked) r.booked++;
+  }
+  <span class="k">return</span> rates;
+}
+
+<span class="k">export</span> <span class="k">function</span> <span class="f">createCollector</span>({ maps = {}, events = [] } = {}) {
+  <span class="k">const</span> server = <span class="f">createServer</span>((req, res) =&gt; {
+    <span class="k">if</span> (req.method !== <span class="s">'POST'</span> || req.url !== <span class="s">'/events'</span>) <span class="k">return</span> res.<span class="f">writeHead</span>(<span class="n">404</span>).<span class="f">end</span>();
+    <span class="k">let</span> body = <span class="s">''</span>;
+    req.<span class="f">on</span>(<span class="s">'data'</span>, chunk =&gt; {
+      body += chunk;
+      <span class="k">if</span> (body.length &gt; <span class="n">65_536</span>) req.<span class="f">destroy</span>(); <span class="c">// refuse floods</span>
+    });
+    req.<span class="f">on</span>(<span class="s">'end'</span>, () =&gt; {
+      <span class="k">try</span> {
+        <span class="k">for</span> (<span class="k">const</span> e <span class="k">of</span> JSON.<span class="f">parse</span>(body)) {
+          <span class="k">if</span> (<span class="k">typeof</span> e.<span class="k">type</span> !== <span class="s">'string'</span> || <span class="k">typeof</span> e.visit !== <span class="s">'string'</span>) <span class="k">continue</span>;
+          e.browser = <span class="f">browserOf</span>(req.headers[<span class="s">'user-agent'</span>]);
+          <span class="k">if</span> (e.stack) e.stack = <span class="f">original</span>(e.stack, maps);
+          events.<span class="f">push</span>(e); <span class="c">// no IP address is stored</span>
+        }
+        res.<span class="f">writeHead</span>(<span class="n">204</span>).<span class="f">end</span>();
+      } <span class="k">catch</span> {
+        res.<span class="f">writeHead</span>(<span class="n">400</span>).<span class="f">end</span>();
+      }
+    });
+  });
+  <span class="k">return</span> { server, events };
+}
+
+<span class="k">export</span> <span class="k">const</span> loadMap = path =&gt; <span class="k">new</span> <span class="f">SourceMap</span>(JSON.<span class="f">parse</span>(<span class="f">readFileSync</span>(path, <span class="s">'utf8'</span>)));</code></pre>
+  <div class="walk-note"><p><code>SourceMap</code> is built into Node. Function names stay minified, but file, line and column are yours again.</p><p><code>successRates</code> counts <b>visits</b> that reached Confirm, so a double click cannot improve the number.</p><p>This collector stores events in memory and takes them from anybody. A real one needs storage, a rate limit and checks on every field, because these events are untrusted input.</p><p>The browser name comes from the user agent. It is a rough guide, and some tablets call themselves computers.</p></div></div><div class="walk"><div class="codebar"><span>JavaScript</span><span class="what">collector.test.mjs: the tests</span><button data-copy>Copy</button></div><pre tabindex="0" data-label="collector.test.mjs: the tests"><code><span class="c">// collector.test.mjs: node --test</span>
+<span class="k">import</span> { test } <span class="k">from</span> <span class="s">'node:test'</span>;
+<span class="k">import</span> assert <span class="k">from</span> <span class="s">'node:assert/strict'</span>;
+<span class="k">import</span> { browserOf, fingerprint, successRates, createCollector } <span class="k">from</span> <span class="s">'./collector.mjs'</span>;
+<span class="k">import</span> { clean } <span class="k">from</span> <span class="s">'./app/reporter.js'</span>;
+
+<span class="f">test</span>(<span class="s">'personal data does not leave the page'</span>, () =&gt; {
+  assert.<span class="f">equal</span>(<span class="f">clean</span>(<span class="s">'no seat for ana@example.org, card 4111111111111111'</span>), <span class="s">'no seat for [email], card [number]'</span>);
+  assert.<span class="f">equal</span>(<span class="f">clean</span>(<span class="s">'GET /book?email=a%40b.example failed'</span>), <span class="s">'GET /book failed'</span>);
 });
 
-<span class="c">// 1. Logs: short notes, kept in the browser until something fails</span>
-<span class="k">export</span> <span class="k">const</span> step = (message) =&gt; { trail.<span class="f">push</span>(message); <span class="k">if</span> (trail.length &gt; <span class="n">20</span>) trail.<span class="f">shift</span>(); };
+<span class="f">test</span>(<span class="s">'the same fault gets the same group'</span>, () =&gt; {
+  <span class="k">const</span> e = n =&gt; ({ name: <span class="s">'Error'</span>, message: <span class="s">`no seat ${n}`</span>, stack: <span class="s">`at x (booking.js:${n}:1)`</span> });
+  assert.<span class="f">equal</span>(<span class="f">fingerprint</span>(<span class="f">e</span>(<span class="n">3</span>)), <span class="f">fingerprint</span>(<span class="f">e</span>(<span class="n">8</span>)));
+});
 
-<span class="c">// 2. Errors: with the steps before them</span>
-<span class="k">export</span> <span class="k">const</span> reportError = (error) =&gt;
-  <span class="f">record</span>(<span class="s">'error'</span>, { name: error.name, message: error.message, stack: error.stack, trail: [...trail] });
-<span class="f">addEventListener</span>(<span class="s">'error'</span>, (e) =&gt; e.error &amp;&amp; <span class="f">reportError</span>(e.error));
-<span class="f">addEventListener</span>(<span class="s">'unhandledrejection'</span>, (e) =&gt; <span class="f">reportError</span>(e.reason <span class="k">instanceof</span> Error ? e.reason : <span class="k">new</span> <span class="f">Error</span>(<span class="f">String</span>(e.reason))));
+<span class="f">test</span>(<span class="s">'success rate counts visits, not events'</span>, () =&gt; {
+  <span class="k">const</span> e = (visit, <span class="k">type</span>, step) =&gt; ({ visit, <span class="k">type</span>, step, release: <span class="s">'r1'</span> });
+  <span class="k">const</span> events = [<span class="f">e</span>(<span class="s">'a'</span>, <span class="s">'step'</span>, <span class="s">'confirm'</span>), <span class="f">e</span>(<span class="s">'a'</span>, <span class="s">'booked'</span>), <span class="f">e</span>(<span class="s">'a'</span>, <span class="s">'booked'</span>), <span class="f">e</span>(<span class="s">'b'</span>, <span class="s">'step'</span>, <span class="s">'confirm'</span>), <span class="f">e</span>(<span class="s">'c'</span>, <span class="s">'step'</span>, <span class="s">'details'</span>)];
+  assert.<span class="f">deepEqual</span>(<span class="f">successRates</span>(events, <span class="s">'release'</span>), { r1: { tried: <span class="n">2</span>, booked: <span class="n">1</span> } });
+});
 
-<span class="c">// 3. Metrics: did people reach their goal?</span>
-<span class="k">export</span> <span class="k">const</span> count = (name) =&gt; <span class="f">record</span>(<span class="s">'metric'</span>, { name });
-
-<span class="c">// 4. Traces: the same id in the browser and on the server</span>
-<span class="k">export</span> <span class="k">async</span> <span class="k">function</span> <span class="f">tracedFetch</span>(url, options = {}) {
-  <span class="k">const</span> hex = (n) =&gt; [...crypto.<span class="f">getRandomValues</span>(<span class="k">new</span> <span class="f">Uint8Array</span>(n))].<span class="f">map</span>((b) =&gt; b.<span class="f">toString</span>(<span class="n">16</span>).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>)).<span class="f">join</span>(<span class="s">''</span>);
-  <span class="k">const</span> trace = <span class="f">hex</span>(<span class="n">16</span>), start = performance.<span class="f">now</span>();
-  <span class="k">const</span> headers = <span class="k">new</span> <span class="f">Headers</span>(options.headers);
-  headers.<span class="k">set</span>(<span class="s">'traceparent'</span>, <span class="s">'00-'</span> + trace + <span class="s">'-'</span> + <span class="f">hex</span>(<span class="n">8</span>) + <span class="s">'-01'</span>);   <span class="c">// W3C format</span>
-  <span class="k">try</span> {
-    <span class="k">const</span> res = <span class="k">await</span> <span class="f">fetch</span>(url, { ...options, headers });
-    <span class="k">if</span> (!res.ok) <span class="f">step</span>(url + <span class="s">' -&gt; '</span> + res.status);
-    <span class="k">return</span> res;
-  } <span class="k">finally</span> {
-    <span class="f">record</span>(<span class="s">'span'</span>, { trace, url, ms: Math.<span class="f">round</span>(performance.<span class="f">now</span>() - start) });
-  }
-}
-
-<span class="c">// In the checkout</span>
-<span class="k">async</span> <span class="k">function</span> <span class="f">pay</span>(cart) {
-  <span class="f">count</span>(<span class="s">'payment_started'</span>);
-  <span class="f">step</span>(<span class="s">'clicked Pay'</span>);
-  <span class="k">const</span> res = <span class="k">await</span> <span class="f">tracedFetch</span>(<span class="s">'/api/pay'</span>, { method: <span class="s">'POST'</span>, body: JSON.<span class="f">stringify</span>(cart) });
-  <span class="k">if</span> (res.ok) <span class="f">count</span>(<span class="s">'payment_completed'</span>);
-}</code></pre></div>
-    
-    <div class="notes"><p>All signals share the same context: release, session and page. That makes it possible to connect them.</p><p>Events are collected and sent in groups. <code>visibilitychange</code> sends the rest when the user leaves.</p><p>Steps stay in the browser and are sent only together with an error. This saves data and protects privacy.</p><p><code>payment_started</code> and <code>payment_completed</code> show whether people reach their goal, even if no error appears.</p><p>The trace id goes to the server in a header, so both sides can be shown together. Use it only for your own API.</p></div><div class="block code"><div class="codebar"><span>JavaScript</span><span class="what">2 of 2: Remove private data before sending</span><button data-copy>Copy</button></div><pre tabindex="0"><code><span class="k">const</span> clean = (text) =&gt; text
-  .<span class="f">replace</span>(<span class="s">/[\w.+-]+@[\w-]+\.[\w.]+/g</span>, <span class="s">'[email]'</span>)
-  .<span class="f">replace</span>(<span class="s">/\b(?:\d[ -]?){13,19}\b/g</span>, <span class="s">'[card]'</span>)
-  .<span class="f">replace</span>(<span class="s">/([?&amp;](?:token|key|code)=)[^&amp;\s]+/gi</span>, <span class="s">'$1[hidden]'</span>);
-console.<span class="f">log</span>(<span class="f">clean</span>(<span class="s">'Login failed for ana@example.com'</span>));
-console.<span class="f">log</span>(<span class="f">clean</span>(<span class="s">'GET /reset?token=abc123&amp;lang=en'</span>));</code></pre></div>
-    <p><b>Output:</b></p><pre class="result"><samp>Login failed for [email]
-GET /reset?token=[hidden]&amp;lang=en</samp></pre>
-    <div class="notes"><p>Filters like this miss things. The safest data is data you never collect.</p></div><div class="card"><h3>Live demo</h3><p class="muted demo-predict">Guess the result before you change a control.</p><div id="demo"><p class="static-note">Live demos need JavaScript. <a href="../../index.html#/guide/frontend-observability">Open the interactive view</a> to adjust controls and save notes.</p></div></div>
-    
-    <h3>Try it yourself</h3><p>Do these without looking back. Write your answer down before you open ours.</p>
-    <div class="exercise"><h4>Exercise 1: Silent failure</h4><p><b>Task:</b> After a release, the 'Subscribe' button does nothing, and there are no errors. How could monitoring find it?</p>
-      <details><summary>Show a hint</summary><p>What number would change?</p></details><details><summary>Show the answer</summary><p>Count clicks or form starts and completed subscriptions. The success rate falls although there are no errors.</p></details></div><div class="exercise"><h4>Exercise 2: Choose one alert</h4><p><b>Task:</b> You may create only one alert for a shop. Which one?</p>
-      <details><summary>Show a hint</summary><p>What hurts users and the business most?</p></details><details><summary>Show the answer</summary><p>The share of started payments that are completed, compared with its normal value. It includes errors, slowness and broken buttons.</p></details></div><div class="exercise"><h4>Exercise 3: Ask better questions</h4><p><b>Task:</b> Support says: 'A customer can't log in.' Which facts do you need?</p>
-      <details><summary>Show a hint</summary><p>What would you filter by?</p></details><details><summary>Show the answer</summary><p>The time, the page, the browser and, if available, the session id. Then look at errors and steps of this session and compare with other users of the same release.</p></details></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="myth callout callout-bad"><p><b>Myth:</b> Users will tell us if something is broken.</p><p><b>Reality:</b> Very few do. Most leave.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> No errors means everything works.</p><p><b>Reality:</b> A dead button or a very slow page creates no error.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Observability is only for servers.</p><p><b>Reality:</b> Server logs can look perfect while the page is blank in the browser.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> More data is always better.</p><p><b>Reality:</b> It costs money and time, and raises privacy questions. Collect what answers a question.</p></div><div class="myth callout callout-bad"><p><b>Myth:</b> Monitoring and observability are the same.</p><p><b>Reality:</b> Monitoring watches known problems. Observability also lets you ask new questions.</p></div><h3>Mistakes to avoid</h3><ul><li>Collecting errors without the release.</li><li>Looking only at averages.</li><li>Sending personal data in logs.</li><li>Creating alerts that nobody reacts to.</li></ul></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="block good callout callout-interview"><h4>Spoken answer</h4><p class="muted">About 70 seconds at a calm pace. Use your own words, not these.</p><p>Observability means I can understand what happens in users' browsers from the data the app sends. That's important in the frontend, because the code runs on devices I don't own, and most people don't report problems. They leave. I use four signals. Metrics tell me that something is wrong and how much, like the share of completed payments. Errors tell me what failed and where in the code. Logs or breadcrumbs show the steps before it. Traces follow one request through browser, API and database, and show where the time went. The important part is shared context: page, release, browser and session on every signal, so I can go from a number to a cause. I'd start with errors and the success rate of the most important action, because a dead button creates no error. Then I'd add Web Vitals. I alert only on things that need a person, and I keep the cost, the size of the script and privacy in mind.</p><p>Tell it as a short story: alert, filter by release, error, steps, fix.</p></div>
-  <h3>Likely follow-up questions</h3><details><summary>Build it yourself or buy it?</summary><p>Buy or use open source for errors and replay. Your own work is choosing what to measure.</p></details><details><summary>How do you avoid slowing down the page?</summary><p>Load the tool late, send groups of events with <code>sendBeacon</code>, and collect only a sample of the frequent ones.</p></details><details><summary>What about ad blockers?</summary><p>Some data will be missing. Sending it through your own domain helps, but respect a user's choice not to be tracked.</p></details><details><summary>How long do you keep the data?</summary><p>Only as long as you need it, often 30 to 90 days for details and longer for anonymous totals.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
-    <details class="quiz"><summary><b class="q-num">Q1</b> Which signal tells you that something is wrong?</summary><h4>Answer</h4><p>A metric, such as a falling success rate.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> Why is context important?</summary><h4>Answer</h4><p>It connects the signals, so you can filter by release, page and browser.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> What is a trace?</summary><h4>Answer</h4><p>The path of one request through several systems, with the time for each step.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Why measure completed payments and not only errors?</summary><h4>Answer</h4><p>Some failures create no error, such as a button that does nothing.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> What are breadcrumbs?</summary><h4>Answer</h4><p>Short notes about the steps before an error.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> What should happen to personal data?</summary><h4>Answer</h4><p>Do not collect it, or remove it in the browser before sending.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="block good keys callout callout-tip"><ul><li>Metrics show that, the other signals show why.</li><li>Same context on everything: page, release, browser, session.</li><li>Measure whether people reach their goal.</li><li>Alert only if someone must act.</li><li>Most users never report a problem.</li><li>Protect privacy before sending.</li></ul><p><b>The one rule to remember:</b> If the browser doesn't tell you, nobody will.</p></div>
-    <div class="block good callout callout-tip"><h4>Keep learning</h4><p><b>Related guides</b></p><ul><li><a href="../obs/vitals.html">What are Core Web Vitals?</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/real-user-monitoring.html">Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/frontend-error-monitoring.html">Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control</a> <span class="tag Medium">Medium</span></li></ul><p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/observability-and-monitoring">Observability and monitoring</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
+<span class="f">test</span>(<span class="s">'the collector stores events and names the browser'</span>, <span class="k">async</span> t =&gt; {
+  <span class="k">const</span> { server, events } = <span class="f">createCollector</span>();
+  <span class="k">await</span> <span class="k">new</span> <span class="f">Promise</span>(r =&gt; server.<span class="f">listen</span>(<span class="n">0</span>, r));
+  t.<span class="f">after</span>(() =&gt; server.<span class="f">close</span>());
+  <span class="k">const</span> url = <span class="s">`http://localhost:${server.address().port}/events`</span>;
+  <span class="k">const</span> ok = <span class="k">await</span> <span class="f">fetch</span>(url, { method: <span class="s">'POST'</span>, headers: { <span class="s">'user-agent'</span>: <span class="s">'Version/16.6 Safari/605'</span> }, body: <span class="s">'[{&quot;type&quot;:&quot;booked&quot;,&quot;visit&quot;:&quot;a&quot;}]'</span> });
+  assert.<span class="f">equal</span>(ok.status, <span class="n">204</span>);
+  assert.<span class="f">equal</span>(events[<span class="n">0</span>].browser, <span class="s">'Safari 16.6'</span>);
+  assert.<span class="f">equal</span>((<span class="k">await</span> <span class="f">fetch</span>(url, { method: <span class="s">'POST'</span>, body: <span class="s">'nonsense'</span> })).status, <span class="n">400</span>);
+  assert.<span class="f">equal</span>(<span class="f">browserOf</span>(<span class="s">'x'</span>), <span class="s">'other'</span>);
+});</code></pre>
+  <div class="walk-note"><p>The four tests pass with <code>node --test</code> on Node 26.</p><p>The first one matters most: it fails if personal data starts to leave the page.</p><p>The last one starts the collector on a free port and sends it a good and a bad request.</p></div></div>
+    <div class="demo" id="demo-frontend-observability-1">
+  <div class="demo-head"><h3>What would you hear?</h3><p>Break the booking page in different ways and see what a global error handler receives. The behaviour follows the tests in Chrome.</p></div>
+  <style>.oh-out{margin:0;white-space:pre-wrap;min-height:3em;font-family:ui-monospace,Menlo,monospace}</style><div class="demo-controls"><label>Fault <select class="oh-kind"><option value="async">the async click handler throws</option><option value="caught">an error is caught and ignored</option><option value="http">the server answers 500</option><option value="image">a photo of a telescope does not load</option><option value="third">a script from another origin throws</option></select></label><label><input type="checkbox" class="oh-own"> add our own checks</label><button type="button" class="oh-run">Break it</button></div>
+          <div class="demo-stage"><p class="oh-out"></p></div><p class="demo-readout oh-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Choose the caught error or the answer 500 without your own checks: nothing arrives, although the visitor has no booking. The missing photo is heard only because the listener is in the capture phase.</p></div><div class="demo" id="demo-frontend-observability-2">
+  <div class="demo-head"><h3>Cut the number until it speaks</h3><p>One day of Confirm presses, with story numbers. Split the success rate in three ways, then switch to the repaired release.</p></div>
+  <style>.cu-rows .is-bad{color:#f87171;font-weight:700}:root[data-theme="light"] .cu-rows .is-bad{color:#b91c1c}</style><div class="demo-controls"><label>Split by <select class="cu-by"><option value="none">nothing</option><option value="step">booking step</option><option value="browser">browser</option><option value="device">device type</option></select></label><label><input type="checkbox" class="cu-fix"> after release 2026.12.4</label></div>
+          <div class="demo-stage"><table><thead><tr><th scope="col">Group</th><th scope="col">Tried</th><th scope="col">Passed</th><th scope="col">Success</th></tr></thead><tbody class="cu-rows"></tbody></table></div><p class="demo-readout cu-read" aria-live="polite"></p>
+  <p class="demo-nojs static-note">This demo needs JavaScript. Everything else on the page works without it.</p>
+  <p class="demo-read muted">Split by device type first and then by browser. The device split points near the cause, and only the browser version explains all the new failures. Tick the box to see the proof: the same splits after the repair.</p></div></section><section id="s7"><h2><span class="num">7</span>Common mistakes and misconceptions</h2><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> No errors in the console on my computer, so it works.</p><p><span class="right">Right</span> Your computer is one device. Collect errors from real visits, with release and browser.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Log everything, we can search later.</p><p><span class="right">Right</span> It costs money, hides the important lines and collects personal data. Choose the events and the fields.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> An alert for every error keeps us safe.</p><p><span class="right">Right</span> People learn to ignore it. Alert on what users feel, such as failing bookings, with a minimum number of attempts.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The average load time is fine.</p><p><span class="right">Right</span> An average hides the slow group. Look at the 75th percentile, split by device.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> Publish the source maps so that errors are readable.</p><p><span class="right">Right</span> Give them to the collector only, one set for each release.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The global handler catches everything.</p><p><span class="right">Right</span> Not caught errors, not server error answers, not a button that does nothing. Report those yourself.</p></div><div class="pair callout callout-bad"><p><span class="wrong">Wrong</span> The fix is deployed, so it is solved.</p><p><span class="right">Right</span> Old tabs still run the old release. Show the success rate and the error group after the release before you close it.</p></div></section><section id="s8"><h2><span class="num">8</span>Saying it in the interview</h2><div class="script callout callout-interview"><h4>Say this out loud</h4><p class="muted">About 60 seconds at a calm pace. Use your own words, not these.</p><p>“Observability means that I can find out what happens in browsers I do not own, including questions I did not think of in advance. Monitoring is watching known numbers inside that.”</p><p>“I use four signals. Events say what happened, errors say what broke and where in the code, metrics say how many are affected, and traces follow one action from the click to the database. Each carries the release, the route, the step and a trace id, and no personal data.”</p><p>“In the browser I listen for errors and unhandled rejections, add my own events for quiet failures, send with sendBeacon when the page is hidden, and keep source maps private.”</p><p>“When a number drops, I check how big and since when, split by release, browser and step, find the error group, reproduce, repair or roll back, and prove it with the same number.”</p></div>
+    <h3>Likely follow-up questions</h3><details class="qa"><summary>What would you monitor first?</summary><p>Errors with their release, and the success rate of the one task that matters, here booking. Then Core Web Vitals from real visits. I add traces when there is a server path to follow. The trade-off is that a small start misses some things, but a team reads it.</p></details><details class="qa"><summary>Errors went up tenfold, but bookings are normal. What do you do?</summary><p>I do not wake anybody, and I look the same day. I split by message and browser. It is often one extension or one noisy script. I filter it with a written rule, not by switching reporting off.</p></details><details class="qa"><summary>Logs, metrics and traces: could one replace the others?</summary><p>You can count log lines to get a metric, but it becomes costly, and sampling changes the counts. A metric is cheap and cannot tell you which line broke. A trace shows the path of one action but is usually sampled. They are linked by shared fields.</p></details><details class="qa"><summary>How do you handle errors from old tabs?</summary><p>Every event names its release, so I can separate them. I keep source maps for older releases, and can ask the page to reload when its version is too old, without throwing away what was typed.</p></details><details class="qa"><summary>A user sends only a screenshot. What helps?</summary><p>The time and the step narrow the search. A short code shown with the error message, the same one as in the event, finds the exact record. That is better than asking for their browser and history.</p></details></section><section id="s9"><h2><span class="num">9</span>Check your understanding</h2><p>Answer in your head first, then open it. If you were wrong, read that step again.</p><p><button data-answers>Show all answers</button></p>
+    <details class="quiz"><summary><b class="q-num">Q1</b> A click handler is <code>async</code> and throws. Which window event sees it?</summary><h4>Answer</h4><p><code>unhandledrejection</code>, because the throw becomes a rejected promise that nobody handles.</p></details><details class="quiz"><summary><b class="q-num">Q2</b> An image fails to load and your listener, without the third argument, sees nothing. Why?</summary><h4>Answer</h4><p>Resource errors do not bubble. Listen in the capture phase with <code>true</code>.</p></details><details class="quiz"><summary><b class="q-num">Q3</b> Your error list shows only <code>Script error.</code> What is missing?</summary><h4>Answer</h4><p>The script comes from another origin. Add <code>crossorigin</code> to the tag and the CORS header on that server.</p></details><details class="quiz"><summary><b class="q-num">Q4</b> Success falls from 99.5% to 91% with 400 attempts a day. How many fail each day now?</summary><h4>Answer</h4><p>36, against about 2 before. With a budget of 112 failures, it lasts about 3 days.</p></details><details class="quiz"><summary><b class="q-num">Q5</b> You keep 10% of visits. A fault hits 3 visits a day. Are you sure to see it?</summary><h4>Answer</h4><p>No. The chance that none of the 3 is kept is 0.9 × 0.9 × 0.9, about 73%.</p></details><details class="quiz"><summary><b class="q-num">Q6</b> The server has no record of the failed booking. What does that tell you?</summary><h4>Answer</h4><p>The fault is probably before the request reaches it: in the browser or on the way. The trace stops early.</p></details><details class="quiz"><summary><b class="q-num">Q7</b> Why not send events in <code>unload</code>?</summary><h4>Answer</h4><p>It often does not fire, above all on phones. Send when the page becomes hidden, with <code>sendBeacon</code>.</p></details></section><section id="s10"><h2><span class="num">10</span>Key takeaways</h2><div class="callout callout-tip keys"><ul><li>Users rarely report faults, and rarely know the cause.</li><li>Events, errors, metrics and traces answer different questions.</li><li>Put release, step, browser and trace id on events, and no personal data.</li><li>Capture errors and rejections, and report quiet failures yourself.</li><li>Send when the page is hidden, in small batches.</li><li>Measure the task the user came for, with a target and an error budget.</li><li>Alert on symptoms, not on every error.</li><li>Keep source maps private and by release.</li><li>Prove a repair with the same number that showed the fault.</li></ul></div>
+    <div class="callout callout-version"><h4>Check the source</h4><p>The facts in this guide were checked against these pages on <b>25 December 2026</b>. If they have changed since, trust the pages:</p><ul><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/error_event" target="_blank" rel="noopener noreferrer">MDN: Window error event</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/unhandledrejection_event" target="_blank" rel="noopener noreferrer">MDN: unhandledrejection event</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon" target="_blank" rel="noopener noreferrer">MDN: sendBeacon()</a></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/RequestInit" target="_blank" rel="noopener noreferrer">MDN: RequestInit, keepalive</a></li><li><a href="https://react.dev/reference/react/Component" target="_blank" rel="noopener noreferrer">React: Component, error boundaries</a></li><li><a href="https://web.dev/articles/vitals" target="_blank" rel="noopener noreferrer">web.dev: Web Vitals</a></li><li><a href="https://web.dev/articles/source-maps" target="_blank" rel="noopener noreferrer">web.dev: source maps</a></li><li><a href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noopener noreferrer">W3C: Trace Context</a></li><li><a href="https://opentelemetry.io/docs/languages/js/getting-started/browser/" target="_blank" rel="noopener noreferrer">OpenTelemetry: JavaScript in the browser</a></li><li><a href="https://sre.google/sre-book/service-level-objectives/" target="_blank" rel="noopener noreferrer">Google SRE book: service level objectives</a></li><li><a href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noopener noreferrer">Google SRE workbook: alerting on SLOs</a></li></ul></div>
+    <div class="callout callout-tip keep-learning"><h4>Keep learning</h4>
+    <p><b>Read first if any term here is new</b></p><ul><li><a href="../web/dom-events.html">The DOM and events</a> <span class="tag Easy">Easy</span></li><li><a href="../web/performance-basics.html">Web performance basics: what slow means and how to measure it</a> <span class="tag Easy">Easy</span></li><li><a href="../web/async-js.html">Asynchronous JavaScript: callbacks, promises, async/await and fetch</a> <span class="tag Easy">Easy</span></li></ul>
+    <p><b>Related guides</b></p><ul><li><a href="../react/error-boundaries-suspense.html">Compose Error Boundaries and Suspense so one broken widget does not blank the page</a> <span class="tag Medium">Medium</span></li><li><a href="../react/core-web-vitals-lcp-inp-cls.html">Core Web Vitals: what LCP, INP and CLS measure, and how to collect them</a> <span class="tag Easy">Easy</span></li><li><a href="../web/performance-basics.html">Web performance basics: what slow means and how to measure it</a> <span class="tag Easy">Easy</span></li><li><a href="../obs/frontend-error-monitoring.html">Frontend error monitoring: global handlers, error boundaries, source maps, release tagging and noise control</a> <span class="tag Medium">Medium</span></li><li><a href="../obs/real-user-monitoring.html">Real-user monitoring and performance telemetry: collecting Web Vitals, percentiles and sampling</a> <span class="tag Medium">Medium</span></li></ul>
+    <p><b>Browse by concept:</b> <a class="tag" href="../../index.html#/concepts/observability-and-monitoring">Observability and monitoring</a></p><p><a href="../../index.html#/concepts">Browse all guides by concept</a></p></div></section>
   <div class="notes-section"><p class="static-note">Track progress and write personal notes in the <a href="../../index.html#/guide/frontend-observability">interactive view</a>.</p></div>
-  <nav class="pager" aria-label="More guides"><a href="../i18n/i18n-at-scale.html"><small>Previous</small>Internationalisation at scale: routing, SEO, caching, rollouts and translation operations</a><a class="next" href="../obs/vitals.html"><small>Next</small>What are Core Web Vitals?</a></nav></article></div></main>
+  <nav class="pager" aria-label="More guides"><a href="../i18n/i18n-at-scale.html"><small>Previous</small>Internationalisation at scale: routing, SEO, caching, rollouts and translation operations</a><a class="next" href="../obs/vitals.html"><small>Next</small>What are Core Web Vitals?</a></nav>
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>frontend-observability</code>. Works offline.</p></footer></article></div></main>
 <script>
 (function(){
   try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light';}catch{}
@@ -234,6 +346,160 @@ GET /reset?token=[hidden]&amp;lang=en</samp></pre>
     closed=[];
   });
 })();
+</script>
+<script>
+// Browser runtime for schema-2 guides: the element helper demos use, the SVG
+// steppers, and demo mounting. The app loads it with a <script> tag; the
+// prerender step inlines it into each static schema-2 page, so those pages
+// work from file:// with no network and without the app.
+// Rules for demo code: build elements with Guide.el and text nodes, never innerHTML.
+var Guide = (function () {
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  // el('button', { class: 'x', 'aria-pressed': 'false', onclick: fn }, 'Label', childNode)
+  // el('svg:rect', { x: 1, y: 2 }) makes an SVG element.
+  function el(tag, attrs) {
+    var svg = tag.indexOf('svg:') === 0;
+    var node = svg ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
+    var key, value;
+    attrs = attrs || {};
+    for (key in attrs) {
+      if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+      value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'text') node.textContent = String(value);
+      else if (key.indexOf('on') === 0 && typeof value === 'function') node.addEventListener(key.slice(2), value);
+      else if (!svg && (key === 'value' || key === 'checked' || key === 'selected' || key === 'disabled')) node[key] = value;
+      else node.setAttribute(key, value === true ? '' : String(value));
+    }
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { add(node, k); }); return; }
+    node.appendChild(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+    return node;
+  }
+  // Replace a node's children in one go.
+  function put(node) {
+    clear(node);
+    for (var i = 1; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+
+  // "3-9", "3", "3,5,7", "4-" (to the end). Steps count from 1.
+  function inRange(spec, step) {
+    return String(spec).split(',').some(function (part) {
+      var m = part.trim().match(/^(\d+)(?:\s*-\s*(\d*))?$/);
+      if (!m) return false;
+      var a = Number(m[1]);
+      var b = m[2] === undefined ? a : m[2] === '' ? Infinity : Number(m[2]);
+      return step >= a && step <= b;
+    });
+  }
+  var plainText = function (s) { return String(s || '').replace(/`|\*\*/g, ''); };
+
+  function stepper(root) {
+    if (root.classList.contains('is-ready')) return;
+    var frames = [].slice.call(root.querySelectorAll('.step-frame'));
+    var ranged = [].slice.call(root.querySelectorAll('[data-steps]'));
+    var caption = root.querySelector('.stepper-caption');
+    var count = root.querySelector('.stepper-count');
+    var bar = root.querySelector('.stepper-controls');
+    if (!frames.length || !caption || !bar) return;
+    var at = 0;
+    var back = el('button', { type: 'button' }, 'Previous');
+    var next = el('button', { type: 'button' }, 'Next');
+    var again = el('button', { type: 'button' }, 'Restart');
+    function show(i) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach(function (f, k) { f.style.display = k === at ? '' : 'none'; });
+      ranged.forEach(function (n) { n.style.display = inRange(n.getAttribute('data-steps'), at + 1) ? '' : 'none'; });
+      caption.textContent = plainText(frames[at].getAttribute('data-caption'));
+      if (count) count.textContent = (at + 1) + ' of ' + frames.length;
+      back.disabled = again.disabled = at === 0;
+      next.disabled = at === frames.length - 1;
+    }
+    function go(by, button) {
+      show(by === 0 ? 0 : at + by);
+      // A button that has just switched off would drop the keyboard focus.
+      if (button && button.disabled) (by > 0 ? back : next).focus();
+    }
+    back.addEventListener('click', function () { go(-1, back); });
+    next.addEventListener('click', function () { go(1, next); });
+    again.addEventListener('click', function () { go(0, again); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea') && e.target.closest('.stepper-controls') === null) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    });
+    put(bar, back, next, again);
+    root.classList.add('is-ready');
+    show(0);
+  }
+  function initSteppers(scope) {
+    [].slice.call((scope || document).querySelectorAll('[data-stepper]')).forEach(stepper);
+  }
+
+  // Runs a demo's code once, with its own root element.
+  function mount(id, fn) {
+    var root = document.getElementById(id);
+    if (!root || root.getAttribute('data-mounted')) return;
+    root.setAttribute('data-mounted', '1');
+    var note = root.querySelector('.demo-nojs');
+    if (note) note.parentNode.removeChild(note);
+    try { fn(root, Guide); } catch (e) {
+      add(root, el('p', { class: 'static-note', role: 'alert' }, 'This demo could not start: ' + e.message));
+    }
+  }
+
+  return { el: el, clear: clear, put: put, inRange: inRange, initSteppers: initSteppers, mount: mount };
+})();
+Guide.initSteppers(document);
+Guide.mount("demo-frontend-observability-1", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          const kinds = {
+            async: ['unhandledrejection: TypeError: Object.groupBy is not a function', null],
+            caught: ['', 'own event: caught TypeError at step confirm'],
+            http: ['', 'own event: booking answered 500'],
+            image: ['error (capture phase): resource IMG', null],
+            third: ['error: Script error.  (line 0, no file)', 'error: the full message, after crossorigin and the CORS header']
+          };
+          function run() {
+            const k = $('.oh-kind').value, own = $('.oh-own').checked, [global, better] = kinds[k];
+            const got = own && better ? better : global;
+            G.put($('.oh-out'), got || '(nothing)');
+            G.put($('.oh-read'), !got ? 'Silence. The global handlers never hear of this one.' : own && better ? 'Heard, because the code or the script tag was changed.' : k === 'third' ? 'Heard, but with no detail.' : 'Heard by a global handler.');
+          }
+          $('.oh-run').addEventListener('click', run);
+          $('.oh-kind').addEventListener('change', () => { G.put($('.oh-out')); G.put($('.oh-read'), 'Press Break it.'); });
+          G.put($('.oh-read'), 'Press Break it.');
+        });
+Guide.mount("demo-frontend-observability-2", function js(root, G) {
+          const $ = s => root.querySelector(s);
+          const data = {
+            none: [['all Confirm presses', 400, 364, 398]],
+            step: [['seats to details', 700, 500, 500], ['details to Confirm', 500, 400, 400], ['Confirm to booked', 400, 364, 398]],
+            browser: [['current browsers', 366, 364, 364], ['Safari 16', 34, 0, 34]],
+            device: [['phones', 240, 226, 239], ['tablets', 60, 39, 60], ['computers', 100, 99, 99]]
+          };
+          function draw() {
+            const by = $('.cu-by').value, fixed = $('.cu-fix').checked;
+            G.put($('.cu-rows'), data[by].map(([name, tried, before, after]) => {
+              const passed = fixed ? after : before, pct = 100 * passed / tried;
+              const bad = !fixed && (by === 'step' ? name.startsWith('Confirm') : pct < 95);
+              return G.el('tr', {}, G.el('th', { scope: 'row' }, name), G.el('td', {}, String(tried)), G.el('td', {}, String(passed)), G.el('td', { class: bad ? 'is-bad' : null }, pct.toFixed(1) + '%'));
+            }));
+            const text = { none: 'One number: something is wrong, but not what.', step: 'Only the last step has changed. The others lose people as always.', browser: 'Every Safari 16 attempt fails. This is the lead.', device: 'Tablets look bad, but not all fail: the device type is only a hint of the real cause.' };
+            G.put($('.cu-read'), fixed ? 'After the repair the groups are back to normal.' : text[by]);
+          }
+          $('.cu-by').addEventListener('change', draw); $('.cu-fix').addEventListener('change', draw);
+          draw();
+        });
 </script>
 </body>
 </html>
