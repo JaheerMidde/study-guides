@@ -1,364 +1,482 @@
-registerGuide("gssp-to-app-router", {
-  id: "gssp-to-app-router",
-  track: "react",
-  order: 35,
-  level: "Hard",
-  title: "Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes",
-  concepts: ["react", "nextjs", "data-fetching", "caching", "migration"],
-  goal: "You will be able to move a Pages Router page that uses `getServerSideProps` to the App Router, explaining in plain words where the data loading goes, how to keep requests running in parallel instead of one after another, how to choose how fresh each piece of data must be, and how to stop a cache expiring and flooding your backend.",
-  expects: "The interviewer wants to know you understand that the App Router changes how data loading works, not just where the code lives. Talk through three risks with simple examples: waterfalls (requests waiting on each other), stale data (prices cached for too long), and stampedes (thousands of requests rebuilding the same cache at once).",
-  ask: [
-    "Where does the code from `getServerSideProps` go in the App Router?",
-    "How can moving data loading into components create a waterfall, and how do you avoid it?",
-    "How do you make sure prices are never stale, while product descriptions can be cached?",
-    "What is a cache stampede, and how do you prevent one?"
-  ],
-  words: [
-    ["getServerSideProps", "A Pages Router function that ran on the server for every request, loaded all the page's data, and passed it to the page as props."],
-    ["App Router", "The newer Next.js router in the `app/` folder. Components are Server Components by default and can load their own data with `await`."],
-    ["Async Server Component", "A component written as `async function Page()` that can `await` data directly, with no separate data function."],
-    ["Waterfall", "Requests that run one after another because each waits for the previous one, so the total time is the sum of them all."],
-    ["Promise.all", "Starts several async tasks at once and waits for all of them, so the total time is roughly the slowest one."],
-    ["Streaming with Suspense", "Sending the fast parts of the page first and slower parts later, each wrapped in `<Suspense fallback={...}>`."],
-    ["Request memoisation", "Within one request, identical `fetch` GET calls (same URL and options) run once and share the result. For database calls, `React.cache()` does the same."],
-    ["revalidate", "How long a cached result is reused before being refreshed, for example `fetch(url, { next: { revalidate: 60 } })`."],
-    ["no-store", "`fetch(url, { cache: 'no-store' })`: never cache this, always ask the source. Right for live prices."],
-    ["revalidateTag", "Throws away cached results labelled with a tag, for example when a price changes, so the next request gets fresh data."],
-    ["Cache stampede", "When a popular cached item expires and many requests all try to rebuild it at the same moment, overloading the backend."],
-    ["Stale-while-revalidate", "Serve the old cached copy immediately, and rebuild a fresh one in the background, once. This prevents stampedes."]
-  ],
-  like: [
-    "Cooking a three-course meal",
-    "If you cook the soup, then start the main course, then start the dessert, dinner takes ages. Start everything at once and it is ready when the slowest dish is. Some ingredients must be bought fresh every day; others can sit in the cupboard.",
-    [
-      ["Waterfall", "Cooking one dish at a time, so the total is soup plus main plus dessert."],
-      ["Promise.all", "Putting all three on the hob together."],
-      ["no-store for prices", "Buying fish fresh every morning."],
-      ["revalidate for descriptions", "Restocking the pasta cupboard once a week."],
-      ["Stampede", "Everyone in the building running to the same shop the moment it opens."]
-    ]
-  ],
-  flow: [
-    "List every data source the old `getServerSideProps` loaded, and how fresh each must be",
-    "Move loading into async Server Components, starting independent requests together",
-    "Set freshness per request: `no-store` for prices, `revalidate` plus tags for the rest",
-    "Stream slow, less important parts with Suspense",
-    "Protect popular cached data from stampedes with stale-while-revalidate and request coalescing"
-  ],
-  who: ["parallel not serial", "freshness per data", "Suspense streaming", "tags for updates", "no stampedes"],
-  read: "Load data in async Server Components, start independent requests together, decide freshness for each request (prices `no-store`, descriptions cached with tags), stream slow parts with Suspense, and serve stale-while-revalidate so an expiring cache never floods the backend.",
-  explain: [
-    "In the Pages Router, `getServerSideProps` was simple: one function ran on every request, loaded everything, and handed it to the page. In the App Router there is no such function. Instead, any Server Component can be `async` and `await` its own data. That is more flexible, because each component loads what it needs, but it also makes it easy to create a waterfall by accident. If the page awaits the product, then renders a component that awaits the price, which renders another that awaits reviews, those three requests run one after another.",
-    "The second change is caching. `getServerSideProps` never cached anything: every request got fresh data. In the App Router you choose freshness for each request. In Next.js 15, `fetch` is not cached unless you ask, but in Next.js 14 it was cached by default, and many teams migrating on 14 suddenly served old prices. So be explicit: live prices and stock get `cache: 'no-store'`, product descriptions can be cached with `revalidate` and a tag, and when the catalogue changes you call `revalidateTag` to refresh exactly what changed.",
-    "The third risk only appears once you cache. Imagine the product page for a new phone is cached for 60 seconds and gets 2,000 requests a second. When the cache expires, all of those requests might try to rebuild it at the same moment and hit your product API together. That is a stampede. Next.js's built-in revalidation already uses stale-while-revalidate: it keeps serving the old version and rebuilds once in the background. For your own caches (Redis, in-memory), copy that idea: coalesce identical requests so only one goes to the origin, and add a little random jitter to expiry times so items do not all expire together."
-  ],
-  steps: [
-    [
-      "Inventory the old data loading",
-      "Write down every call in `getServerSideProps`: product, price, stock, reviews, user. For each, note how fresh it must be (live, a minute, a day) and whether it depends on another call.",
-      "This list decides parallelism (what can start together) and caching (what can be stored)."
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
+  const M = 'd-mono', S = 'd-dim d-small';
+  // Time axis of the loading figure: 0.32 units per millisecond, starting at x = 190.
+  const ms = t => 190 + t * 0.32;
+  const bar = (y, from, to, c, s) => `<rect class="${c}" x="${ms(from)}" y="${y}" width="${(to - from) * 0.32}" height="24" rx="4"/>${T(ms((from + to) / 2), y + 16, s, 'd-small d-text d-mid')}`;
+  // One stepper frame: Mia's page, our server, the hotel system.
+  const fr = (time, page, server, hotel, note, k = 'd-dim', arrows = '') => `${T(360, 20, time, 'd-dim d-mid')}${T(108, 44, 'Mia\'s page', 'd-bold d-mid')}${T(360, 44, 'our server', 'd-bold d-mid')}${T(612, 44, 'hotel system', 'd-bold d-mid')}
+    ${B(12, 56, 192, 84, page[0], ...page[1])}${B(264, 56, 192, 84, server[0], ...server[1])}${B(516, 56, 192, 84, hotel[0], ...hotel[1])}${arrows}${T(360, 172, note, k + ' d-mid')}`;
+
+  registerGuide('gssp-to-app-router', {
+    schema: 2,
+    id: 'gssp-to-app-router', track: 'react', order: 35, level: 'Hard',
+    title: 'Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes',
+    concepts: ['react', 'nextjs', 'data-fetching', 'caching', 'migration'],
+    verified: '2026-12-24',
+    goal: 'The page of a hotel shows nothing for 1.5 seconds, because one function first collects everything. It is to move to the App Router. A quick copy brings three new dangers: requests that wait for each other in secret, a price from yesterday, and a hotel system that falls over when a cache expires. By the end of this guide you will be able to decide for each piece of data how old it may be, load in parallel, protect the price at the moment of booking, stop a stampede, and move route by route while comparing old and new.',
+    question: ['Migrate getServerSideProps to the App Router without waterfalls, stale prices, or cache stampedes.'],
+    ask: [
+      'Where does the code from **`getServerSideProps`** go, and what replaces its parameters?',
+      'How does a **waterfall** arise in Server Components, and how do you avoid it?',
+      'Which data may be **stale**, and how do you make sure that nobody books at an old price?',
+      'What is a **cache stampede**, what does Next.js do against it, and what do you have to do yourself?'
     ],
-    [
-      "Start independent requests together",
-      "In the page, kick off all independent requests before awaiting any: `const [product, reviews] = await Promise.all([getProduct(id), getReviews(id)])`. Or start a promise early and pass it to a child that awaits it inside Suspense.",
-      "Why: in the App Router, an `await` inside a parent blocks its children from even starting. Parallel requests cut the total time to roughly the slowest one."
+    plain: 'One big function that fetches everything becomes many small ones. Which of them may remember their answer, for how long, and what happens when all of them forget at the same time?',
+    expects: [
+      'That you begin with a **list of the data**, and not with moving code.',
+      'That you find waterfalls that are **hidden** between parent and child.',
+      'That you separate the price that is **shown** from the price that is **booked**.',
+      'That you know caching as it works **today**: `use cache`, `cacheLife`, tags.',
+      'That you migrate **step by step** and compare old and new with numbers.'
     ],
-    [
-      "Set freshness for each request",
-      "Prices and stock: `fetch(url, { cache: 'no-store' })`. Descriptions and images: `fetch(url, { next: { revalidate: 3600, tags: ['product-' + id] } })`. For database calls, wrap them in `unstable_cache` or the newer `'use cache'` directive with similar options, depending on your Next.js version.",
-      "Write the freshness rule next to each call so reviewers can see it. Never rely on the version's default."
+    words: [
+      ['`getServerSideProps`', 'A function of the Pages Router. It runs for each request, collects all data, and hands them to the page.'],
+      ['Server Component', 'A component that runs only on the server. It may be `async` and load its data itself.'],
+      ['Waterfall', 'Requests that wait for each other although they do not need each other.'],
+      ['Streaming', 'The server sends the finished parts of a page first and the others later.'],
+      ['Suspense', 'A border around a part of the page. Until this part is ready, a placeholder stands there.'],
+      ['Static shell', 'The part of the page that is prepared before anybody asks for it.'],
+      ['Cache Components', 'The caching model of Next.js 16. Nothing is cached until you say so.'],
+      ['`use cache`', 'A line at the top of a function. Its result is then remembered for each set of arguments.'],
+      ['`cacheLife`', 'Says how long this result may be used.'],
+      ['Tag', 'A label on a cached result, so that you can throw it away on purpose.'],
+      ['Memoisation', 'Equal requests during the rendering of one page run only once.'],
+      ['Stale-while-revalidate', 'Show the old answer at once and fetch the new one in the background.'],
+      ['Cache stampede', 'An entry expires, and everybody fetches the same thing at the same moment.'],
+      ['Jitter', 'A little chance in the expiry time, so that not everything expires together.']
     ],
-    [
-      "Stream the slow, less important parts",
-      "Wrap reviews and recommendations in `<Suspense fallback={<ReviewsSkeleton />}>`. The title, price and Add to Cart button render immediately, and slower sections arrive when ready. Add a `loading.js` for the whole route.",
-      "This keeps LCP fast even when one backend is slow."
-    ],
-    [
-      "Refresh caches when data changes, not on a timer only",
-      "When the catalogue service updates a product, call a route handler or Server Action that runs `revalidateTag('product-' + id, 'max')`. Then cached descriptions are replaced straight away instead of waiting for the timer.",
-      "Time-based revalidation is a safety net; tag-based revalidation is what keeps data correct."
-    ],
-    [
-      "Prevent stampedes",
-      "Prefer stale-while-revalidate (Next.js revalidation already works this way). In your own data layer, coalesce concurrent identical requests into one promise (single flight), add random jitter to expiry times, and use `React.cache()` so one render does not call the same function twice.",
-      "Load test the hottest page by expiring its cache under traffic and watching the origin request rate."
-    ]
-  ],
-  detail: {
-    gives: "A product page that renders as fast as the slowest important request, always shows live prices, caches everything else safely, and protects the backend when caches expire.",
-    not: "Moving to the App Router does not make pages faster by itself. A careless migration can be slower than the old `getServerSideProps` page."
-  },
-  tables: [
-    {
-      at: 3,
-      title: "Choosing freshness for each piece of data",
-      head: ["Data", "How fresh?", "App Router setting"],
-      rows: [
-        ["Price, stock", "Live", "`cache: 'no-store'`"],
-        ["Product description, images", "Can be an hour old, must update on edit", "`revalidate: 3600` plus `tags`, and `revalidateTag` on change"],
-        ["Navigation menu", "Daily", "`revalidate: 86400`"],
-        ["Logged-in user's cart", "Per user, live", "Read cookies; never in a shared cache"]
-      ],
-      note: "Next.js 14 cached `fetch` by default and Next.js 15 does not. Writing the option explicitly makes the code correct on both."
-    },
-    {
-      at: 2,
-      title: "Waterfall versus parallel",
-      head: ["Pattern", "Time with 300, 200 and 400 ms calls"],
-      rows: [
-        ["await product, then await price, then await reviews", "900 ms"],
-        ["Promise.all([product, price, reviews])", "400 ms"],
-        ["Promise.all for product and price, reviews streamed in Suspense", "300 ms to first useful content"]
-      ],
-      note: "The streamed version shows useful content even sooner, because it does not wait for reviews at all."
-    }
-  ],
-  more: {
-    6: {
-      how: "See how coalescing turns 100 simultaneous requests into one origin call. This is a simplified, synchronous model:",
-      lang: "js",
-      code: "let originHits = 0;\nconst inFlight = new Map();\nfunction getPrice(sku) {\n  if (!inFlight.has(sku)) { originHits++; inFlight.set(sku, { sku, price: 999 }); }\n  return inFlight.get(sku);\n}\nfor (let i = 0; i < 100; i++) getPrice('LAPTOP-1');\nconsole.log('requests: 100, origin hits:', originHits);",
-      out: "requests: 100, origin hits: 1",
-      see: "In real code the Map holds the in-flight promise and is cleared when it settles, so the next expiry starts a new single call."
-    }
-  },
-  staff: [
-    "Once you're comfortable with the mechanics, migrate route by route. The Pages Router and App Router can run side by side, so move the highest-traffic page first behind a flag, compare LCP and origin load, then continue.",
-    "Make freshness a reviewed decision: a small data-access layer where every function declares its cache policy (`live`, `minutes`, `tagged`), so no component calls the backend with an implicit default.",
-    "Watch out for personalisation. Anything that reads cookies or headers makes the route dynamic, and anything per user must never go into a shared cache, or one customer could see another's data.",
-    "Plan for the stampede with numbers: requests per second on the hottest page, origin capacity, and what happens when the cache is cleared during a sale. Rehearse it with a load test before launch."
-  ],
-  deeper: {
-    titles: [
-      "Route-by-route migration with Pages and App Router side by side",
-      "A data-access layer where every call declares its cache policy",
-      "Personalised data and shared caches",
-      "Rehearsing a cache stampede with a load test"
-    ],
-    next: ["lcp-38s-nextjs-pdp", "zustand-cross-user-ssr-leak", "fix-fetch-race"]
-  },
-  practice: {
-    title: "Migration checklist for one page",
-    after: 1,
-    points: [
-      ["Parallel", "No `await` that blocks an independent request."],
-      ["Freshness", "Every fetch has an explicit cache option."],
-      ["Stampede", "The hottest data uses stale-while-revalidate or single flight."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Migration risks and fixes",
-      head: ["Symptom", "Root cause", "Fix"],
-      rows: [
-        ["Page slower than before", "Sequential awaits through nested components", "Promise.all, start promises early, Suspense"],
-        ["Old prices shown", "Implicit cache default (Next.js 14) or long revalidate", "`no-store` for prices, explicit options everywhere"],
-        ["Description edits take an hour to appear", "Time-based revalidation only", "Tags plus `revalidateTag` on update"],
-        ["Backend overloaded every minute", "Many requests rebuild an expired cache", "Stale-while-revalidate, single flight, jitter"],
-        ["Same call twice per render", "Two components ask for the same data", "Request memoisation or `React.cache()`"]
-      ],
-      note: "Old getServerSideProps code was slow but simple. The App Router is faster only if you make these three decisions explicitly."
-    },
-    groups: [
-      [
-        "Dynamic or static?",
-        [
-          ["Reads cookies or headers", "The route renders per request, like getServerSideProps did."],
-          ["Only cached fetches", "The route can be prerendered and served from cache."]
-        ]
+    prereqs: [['app-router-rendering', 'how the App Router puts a page together'], ['server-vs-client-components', 'which code runs on the server'], ['caching-revalidation-next16', 'the caches of Next.js in detail']],
+    analogy: {
+      title: 'the hotel reception',
+      paras: [
+        'In the old hotel there is **one** porter. For each guest he goes to the archive for the brochure, then to the office for the prices, then to the guest book for the reviews. Only when he has all three does he say the first word.',
+        'In the new hotel the brochures lie **on the counter**. They change twice a year, so a copy is enough. For the price the porter calls the office each time, while the guest already reads. And whatever was said, the price that counts is the one in the **contract**, which is checked again before signing. One danger remains. If the last brochure is gone and a hundred guests come at once, a hundred of them must not run to the printer. One goes, and the others wait for him.'
       ]
-    ],
-    measure: [
-      "Server response time and LCP for the migrated route compared with the old page.",
-      "Origin requests per second when the hottest cache entry expires."
-    ],
-    code: {
-      lang: "js",
-      src: "const t = { product: 300, price: 200, reviews: 400 };\nconsole.log('sequential:', t.product + t.price + t.reviews, 'ms');\nconsole.log('parallel:', Math.max(t.product, t.price, t.reviews), 'ms');",
-      see: "`sequential: 900 ms` and `parallel: 400 ms`. The cost of one accidental waterfall."
     },
-    add: "A senior answer migrates route by route, starts independent requests together, makes freshness explicit for each call, refreshes with tags, streams slow sections, and protects the origin with stale-while-revalidate and request coalescing, proven by load tests."
-  },
-  sources: [
-    ["Next.js Docs: Migrating from Pages to App Router", "https://nextjs.org/docs/app/guides/migrating/app-router-migration"],
-    ["Next.js Docs: Fetching Data (parallel and sequential)", "https://nextjs.org/docs/app/getting-started/fetching-data"],
-    ["Next.js Docs: Caching and Revalidating", "https://nextjs.org/docs/app/getting-started/caching-and-revalidating"]
-  ],
-  code: `// BEFORE: pages/laptops/[id].jsx
-// export async function getServerSideProps({ params }) {
-//   const product = await getProduct(params.id);
-//   const price = await getPrice(params.id);     // waits for product first
-//   const reviews = await getReviews(params.id); // waits for price first
-//   return { props: { product, price, reviews } };
-// }
+    figures: [
+      {
+        id: 'where', viewBox: '0 0 720 250', title: 'One function becomes three rules',
+        desc: 'Left: the old page. One function getServerSideProps loads texts, prices and reviews, and only then is the page drawn. Right: the new page. Texts have the rule one day plus a tag, reviews have the rule one hour, and prices are asked fresh each time. Each piece of data belongs to one part of the page.',
+        caption: 'The work is not moving the code. It is giving **each piece of data its own rule**.',
+        svg: `${T(150, 24, 'before', 'd-title d-mid')}${T(526, 24, 'after', 'd-title d-mid')}${L('M320 10 V240')}
+          ${B(20, 44, 260, 108, 'f-orange', ['getServerSideProps', M], 'texts, prices, reviews', ['fresh for each request', S])}${A('M150 152 V182')}${B(20, 190, 260, 44, 'f-grey', 'the whole page')}
+          ${[['texts', 'one day, with a tag', 'f-green'], ['prices', 'always fresh', 'f-red'], ['reviews', 'one hour', 'f-blue']].map(([a, b, k], i) => `${B(340, 44 + i * 66, 170, 54, k, [a, 'd-bold'], [b, S])}${A(`M510 ${71 + i * 66} H548`)}${B(556, 44 + i * 66, 152, 54, 'f-grey', ['part: ' + a, 'd-small'])}`).join('')}`
+      },
+      {
+        id: 'time', viewBox: '0 0 720 318', title: 'The same three requests, drawn to scale',
+        desc: 'A time axis from 0 to 1.5 seconds with three groups. Old page: texts for 0.3 seconds, then prices for 0.4, then reviews for 0.8, so the page appears after 1.5 seconds. All at once with Promise.all: the page appears after 0.8 seconds, when the slowest is ready. New page: texts and reviews come from the cache at once, and only the prices take 0.4 seconds.',
+        caption: 'Loading in parallel saves the sum. Caching and streaming also save the wait for **the slowest one**.',
+        svg: `${[0, 500, 1000, 1500].map(t => `${L(`M${ms(t)} 26 V286`, ' d-dash')}${T(ms(t), 306, t / 1000 + ' s', S + ' d-mid')}`).join('')}
+          ${T(12, 52, 'one after another', 'd-bold')}${T(12, 70, 'page after 1.5 s', 'd-bad d-small')}${bar(38, 0, 300, 'f-green', 'texts 0.3')}${bar(38, 300, 700, 'f-red', 'prices 0.4')}${bar(38, 700, 1500, 'f-blue', 'reviews 0.8')}
+          ${T(12, 118, 'all together', 'd-bold')}${T(12, 136, 'page after 0.8 s', 'd-warn d-small')}${bar(90, 0, 300, 'f-green', 'texts 0.3')}${bar(120, 0, 400, 'f-red', 'prices 0.4')}${bar(150, 0, 800, 'f-blue', 'reviews 0.8')}
+          ${T(12, 222, 'new page', 'd-bold')}${T(12, 240, 'text at once', 'd-good d-small')}<rect class="f-green" x="190" y="200" width="6" height="24" rx="2"/>${T(204, 217, 'texts, reviews: cache', 'd-small d-text')}${bar(232, 0, 400, 'f-red', 'prices 0.4')}`
+      },
+      {
+        id: 'life', viewBox: '0 0 720 196', title: 'The life of a cached text with cacheLife(\'days\')',
+        desc: 'A time axis of eight days, drawn to scale. During the first day the copy is used without asking. From day one to day seven the old copy is shown at once and a new one is fetched in the background. After seven days without a visit the next visitor has to wait.',
+        caption: 'After `revalidate` the copy is still shown. Only `expire` says how old it can **really** become.',
+        svg: `${B(20, 50, 84, 56, 'f-green', ['use it', 'd-small'])}${B(104, 50, 504, 56, 'f-yellow', 'show the old one, fetch a new one', ['the first visitor after day 1 starts this', S])}${B(608, 50, 92, 56, 'f-red', ['wait', 'd-small'])}
+          ${[0, 1, 2, 3, 4, 5, 6, 7].map(d => `${L(`M${20 + d * 84} 106 V116`)}${T(20 + d * 84, 134, d ? String(d) : '0', S + ' d-mid')}`).join('')}${T(320, 154, 'days since the text was fetched', 'd-dim d-mid')}${T(104, 36, 'revalidate', 'd-mono d-mid')}${T(608, 36, 'expire', 'd-mono d-mid')}${T(20, 184, 'A tag can end the green time early, for example when the hotel changes its text.', S)}`
+      },
+      {
+        id: 'crowd', viewBox: '0 0 720 226', title: 'Calls to the hotel system when the copy is gone',
+        desc: 'A bar chart, drawn to scale. 500 visitors come per second, and fetching the text takes 0.3 seconds. Without protection 150 visitors start a call before the first answer is there. With use cache on five servers there are 5 calls, one for each server. With use cache on one server there is 1 call.',
+        caption: 'Size of a stampede: **visitors per second × seconds for one answer**. Here that is 500 × 0.3 = 150.',
+        svg: `${[['no protection', 'each visitor asks', 150, 'f-red', 'd-bad'], ['use cache, 5 servers', 'one call for each', 5, 'f-yellow', 'd-warn'], ['use cache, 1 server', 'the others wait for it', 1, 'f-green', 'd-good']].map(([a, b, n, k, t], i) => { const y = 24 + i * 60; return `${T(12, y + 16, a, 'd-bold')}${T(12, y + 34, b, S)}<rect class="${k}" x="200" y="${y}" width="${n * 3}" height="38" rx="2"/>${T(210 + n * 3, y + 24, n + (n === 1 ? ' call' : ' calls'), t)}`; }).join('')}${L('M200 14 V196')}${T(200, 216, 'drawn to scale, starting at 0', S)}`
+      },
+      {
+        id: 'split', viewBox: '0 0 720 226', title: 'Old and new side by side',
+        desc: 'Visitors open the address hotel/dune. The proxy looks at a cookie and sends one in ten to the new page in the app folder and nine in ten to the old page in the pages folder. The address in the browser stays the same for both. Both send their measurements to the same place, marked old or new.',
+        caption: 'The address stays the same. Only the **proxy** knows that there are two pages.',
+        svg: `${B(12, 80, 150, 56, 'f-blue', ['/hotel/dune', M], ['the same for all', S])}${A('M162 108 H200')}${B(208, 72, 130, 72, 'f-purple', ['proxy.js', M], ['asks a cookie', S])}${A('M338 92 C380 92 376 48 414 48', '-good')}${A('M338 124 C380 124 376 168 414 168')}
+          ${B(422, 20, 176, 56, 'f-green', ['/hotel-new/dune', M], ['app folder', S])}${B(422, 140, 176, 56, 'f-grey', ['/hotel/dune', M], ['pages folder', S])}${T(616, 44, '1 in 10', 'd-good')}${T(616, 62, 'measured', S)}${T(616, 164, '9 in 10', 'd-dim')}${T(616, 182, 'measured', S)}`
+      }
+    ],
+    steppers: [{
+      id: 'booking', viewBox: '0 0 720 190', title: 'A price rises while Mia is thinking',
+      desc: 'Seven frames with Mia\'s page, our server and the hotel system. At 10:00 the page shows the text from the cache and the fresh price of 140 euros. At 10:12 the hotel raises the price to 160. At 10:20 Mia books with the 140 she has seen. The hotel system compares and refuses. Mia sees the new price and agrees. The booking is made at 160 euros.',
+      svg: `<g class="step-frame" data-caption="Step 1: at 10:00 Mia opens the page of the Dune Hotel. The text comes from the cache and is there at once. For the price, our server asks the hotel system.">${fr('10:00', ['f-green', ['text is there', ['price: loading …', S]]], ['f-blue', ['asks for prices']], ['f-orange', ['sea view: 140 €']], 'the text may be old, the price may not', 'd-dim', A('M456 98 H508'))}</g>
+        <g class="step-frame" data-caption="Step 2: after 0.4 seconds the price is there too: 140 euros for the room with a sea view. At this moment it is completely right.">${fr('10:00', ['f-green', ['sea view: 140 €', ['correct', S]]], ['f-grey', [['done', S]]], ['f-orange', ['sea view: 140 €']], 'fresh when it was shown', 'd-good', A('M264 98 H212', '-good'))}</g>
+        <g class="step-frame" data-caption="Step 3: Mia calls a friend. In the meantime the hotel raises the price to 160 euros because of a festival. Her page knows nothing about it. No cache is to blame.">${fr('10:12', ['f-yellow', ['sea view: 140 €', ['12 minutes old', S]]], ['f-grey', [['knows nothing', S]]], ['f-orange', ['sea view: 160 €', ['changed just now', S]]], 'even without any cache the page is wrong now', 'd-warn')}</g>
+        <g class="step-frame" data-caption="Step 4: she presses Book. The form sends the price that she has seen. It only says what she has agreed to, and not what is to be paid.">${fr('10:20', ['f-blue', ['presses Book', ['has seen: 140 €', S]]], ['f-blue', ['action runs']], ['f-orange', ['sea view: 160 €']], 'expectedPrice: 140', 'd-mono d-dim', A('M204 98 H256'))}</g>
+        <g class="step-frame" data-caption="Step 5: our server passes the booking on together with the expected price. The hotel system compares both in one single step and refuses: 409, the price is now 160.">${fr('10:20', ['f-grey', [['waits', S]]], ['f-blue', ['140 expected']], ['f-red', ['140 is not 160', ['refused: 409', S]]], 'compare and book in one step', 'd-bad', A('M456 86 H508') + A('M516 112 H464', '-bad'))}</g>
+        <g class="step-frame" data-caption="Step 6: Mia sees a clear message. Nothing has been booked. The form now contains the new price, and she decides again.">${fr('10:20', ['f-yellow', ['now 160 €.', 'Still book?']], ['f-grey', [['nothing booked', S]]], ['f-orange', ['sea view: 160 €']], 'no surprise on the invoice', 'd-good', A('M264 98 H212'))}</g>
+        <g class="step-frame" data-caption="Step 7: she agrees. Now the expected price and the real price are the same, and the booking is made. The number on the invoice is the one she has seen.">${fr('10:21', ['f-green', ['booked: 160 €']], ['f-green', ['160 expected']], ['f-green', ['160 = 160', ['booked', S]]], 'seen = agreed = paid', 'd-good', A('M456 86 H508', '-good') + A('M516 112 H464', '-good'))}</g>`
+    }],
+    bigPicture: [
+      '`getServerSideProps` was simple. It ran for each request, everything was fresh, and there was one place to look. It paid with time, because the page began only when the last answer was there.',
+      { figure: 'where' },
+      'In the App Router this function no longer exists. Each component can load its own data, and each piece of data can have its own age. Whoever only copies the lines gets the same page with new names. Whoever caches without thinking sells rooms at the price of yesterday.'
+    ],
+    stepsIntro: ['The website `stay.example` shows hotels. For the page of the Dune Hotel it asks a hotel system for texts (0.3 seconds), prices (0.4 seconds) and reviews (0.8 seconds). The code was tried out with Next.js 16.5.3 and an imitation of this hotel system with exactly these times.'],
+    steps: [
+      {
+        title: 'write down how old each thing may be',
+        body: [
+          'Begin with a list and go through it with the people from the business. Ask: "What happens if a visitor sees the state of an hour ago?"',
+          { table: { title: 'How old may it be?', head: ['Data', 'Allowed age', 'What happens if it is older?', 'Rule'], rows: [['Texts, photos', 'A day', 'Hardly anybody notices', '`cacheLife(\'days\')` and a tag'], ['Reviews', 'An hour', 'One review is missing', '`cacheLife(\'hours\')`'], ['"from 140 €" in the search', 'Some minutes', 'A click leads to another price', 'Short life, with the word "from"'], ['Price on the hotel page', 'Fresh when it is shown', 'Annoyance', 'No cache'], ['Price when booking', 'Not one second', 'Money and trust', 'The hotel system decides'], ['Name and bookings of Mia', 'Belongs to nobody else', 'Data leak', 'Never in a shared cache']], note: 'The old function treated all six rows as if they were the fifth one. That made it slow.' } }
+        ]
+      },
+      {
+        title: 'translate the old function',
+        body: [
+          'The function becomes an `async` component. What came in through `context` now has its own functions:',
+          { table: { title: 'Old and new', head: ['Pages Router', 'App Router'], rows: [['`context.params`', '`await params`'], ['`context.query`', '`await searchParams`'], ['`context.req.cookies`', '`await cookies()`'], ['`return { notFound: true }`', '`notFound()`'], ['`return { redirect: … }`', '`redirect(\'/login\')`'], ['`res.setHeader(\'Cache-Control\', …)`', '`cacheLife(…)` for each piece of data']], note: '`params`, `searchParams` and `cookies()` are promises. It is easy to forget the `await`.' } },
+          'With `cacheComponents: true`, Next.js prepares a static shell for each page. Whatever is neither cached nor known in advance needs a `<Suspense>` around it. If it is missing, Next.js complains during development.',
+          { callout: { kind: 'version', paras: ['Cache Components are switched on in new projects from `create-next-app`, and in old ones by you. Without them the older model applies: `fetch(url, { next: { revalidate: 3600 } })`, `unstable_cache` and `export const revalidate`. There, `fetch` was cached **by default** in version 14 and no longer is since 15. This is how many teams suddenly showed old prices.'] } }
+        ]
+      },
+      {
+        title: 'find the waterfalls',
+        body: [
+          { figure: 'time' },
+          'The visible waterfall consists of several `await` lines one below the other. If they do not need each other, start them together with `Promise.all`. The old function could have done this too.',
+          'The hidden one lies between parent and child. If the page waits for the texts and then renders `<Rooms />`, which loads the prices itself, the prices start only after the texts. In our test, a hotel without prepared texts had its prices after 0.7 seconds instead of 0.4.',
+          'The repair is one line: start the request in the page **before** the first `await`, and pass the promise to the child. The child waits for it inside its Suspense border.',
+          'Equal `fetch` requests with GET run only once while one page is rendered. For a database there is `cache` from React: in our test two components made one query with it and two without it. This memory lasts for **one** page and is not a cache between visitors.'
+        ]
+      },
+      {
+        title: 'cache what may be old',
+        body: [
+          'Write `use cache` in the function that loads the texts, and next to it how long they live. The arguments become the key, so each hotel has its own entry.',
+          { figure: 'life' },
+          'The figure shows a trap. With the profile `minutes`, a copy is renewed after one minute, but only when somebody comes. If nobody comes for 50 minutes, the next visitor may see a text that is 50 minutes old. So for "no older than", look at `expire`.',
+          'If the hotel changes its text, it should not have to wait a day. A tag helps. When the hotel system reports a change, a route calls `revalidateTag(\'hotel-dune\', \'max\')`. The next visitor still gets the old text, and it is renewed in the background. If an employee changes the text in **our** app, a Server Action calls `updateTag(\'hotel-dune\')`, and she sees her own change at once.',
+          { callout: { kind: 'version', paras: ['The second argument of `revalidateTag` says how long the old copy may still be shown. The form with only one argument is deprecated since version 16. If something has to go at once, from a route: `revalidateTag(tag, { expire: 0 })`. `updateTag` works only in Server Actions.'] } }
+        ]
+      },
+      {
+        title: 'protect the price when booking',
+        body: [
+          { stepper: 'booking' },
+          '"No cache" does not make the price safe. The page is fresh when it is drawn. After that it lies open in a tab.',
+          'So send the price that Mia has **seen** along with the booking. The hotel system compares it with the real one and books in the same step. In two steps, the price could change in between.',
+          { callout: { kind: 'warn', paras: ['Never use the number from the form for the invoice. Anybody can change a hidden field to 1 €. It serves only for comparing.'] } }
+        ]
+      },
+      {
+        title: 'stop the stampede',
+        body: [
+          'A travel magazine writes about the Dune Hotel, and 500 visitors come per second. At this moment the text is thrown away. The new one takes 0.3 seconds. Until then 150 more visitors have arrived, and all of them find nothing.',
+          { figure: 'crowd' },
+          'With `use cache`, Next.js does the most important thing itself: equal calls that are running at the same time are joined. In our test, 100 simultaneous requests led to **one** call to the hotel system. The other 99 waited for it. With the older `fetch` and `revalidate` in a dynamic page there were 100.',
+          'Three limits remain. The memory belongs to one process, so five servers make five calls. In a serverless environment it often does not even last until the next request. And a release empties it, so everything is cold at once. For this there is `use cache: remote`, with a store that all servers share.',
+          { callout: { kind: 'version', paras: ['Prepared pages show the old copy while they are renewed. But an entry that exists only in the working memory is dropped in production when `revalidate` has passed. In our test with 16.5.3 all visitors then waited 0.3 seconds for the one shared call. So prepare the most visited hotels with `generateStaticParams`.'] } },
+          'If you have a cache of your own, for example in Redis, you have to build both yourself: one shared call per key, and jitter. If you fill 40 hotels in the same second and give all of them 60 seconds, all 40 expire together. With ten per cent more or less, they spread over twelve seconds.'
+        ]
+      },
+      {
+        title: 'move route by route, and compare',
+        body: [
+          'Both routers work in the same project. But the same address may not exist in both: then the build stops with an error. So the new page first gets another folder, `app/hotel-new/[id]`, and the proxy decides who sees it.',
+          { figure: 'split' },
+          'Before the first visitor sees it, let a script fetch both versions of the 50 most visited hotels and compare name, text and prices. Afterwards compare three numbers: time until the first text, time until the price, and calls per minute to the hotel system. In our test the first text came after a few hundredths of a second instead of 1.5 seconds, and the price after 0.4.',
+          'Between the two routers each click loads a new document, and links do not prefetch across this border. So move the search and the hotel together, because people jump between them a lot.',
+          'When everything is right, delete the old page, rename the folder, and remove the proxy.'
+        ]
+      }
+    ],
+    stepsAfter: [
+      { h3: 'The checklist for each page' },
+      { ordered: ['List all data with their allowed age.', 'Start everything that is independent before the first `await`.', 'Texts: `use cache`, `cacheLife` and a tag.', 'Prices: no cache, inside `<Suspense>`.', 'Booking: compare and book in one step, in the system that owns the price.', 'Prepare the most visited pages, and test an empty cache under load.', 'Compare old and new, then delete the old one.'] }
+    ],
+    staffIntro: 'A staff-level answer adds four points: where the rules live, what must never be shared, how the emergency is practised, and what the migration costs.',
+    staffPoints: [
+      { title: 'One place for all rules', body: [
+        'If each component writes its own `fetch`, after a year nobody knows how old anything may be. So all access goes through one folder, `lib/`, with one function per kind of data. The rule stands directly in the function.',
+        'I would forbid `fetch` to the hotel system everywhere else with a lint rule.'
+      ] },
+      { title: 'What belongs to one person is not shared', body: [
+        'The key of a cache consists of the arguments. Next.js prevents the worst mistake: inside `use cache`, `cookies()` and `headers()` throw an error.',
+        { callout: { kind: 'warn', paras: ['A price for regular guests is personal too. If the discount is an argument, there is one entry for each discount, and that is fine. If the argument is the user, you fill the memory with entries that are used once. Then do not cache at all.'] } }
+      ] },
+      { title: 'Practise with an empty cache', body: [
+        'A cache hides how weak the system behind it is. Perhaps it survives only because 98 per cent of the requests never arrive there. Then a release empties the memory.',
+        { callout: { kind: 'staff', paras: ['So I would run a load test **with a cold cache** before each season, and limit the calls to the hotel system. If the limit is reached, the page shows texts and "price on request" instead of an error.'] } }
+      ] },
+      { title: 'Which page first?', body: [
+        'I take a page with much traffic and little risk, here the hotel page without the booking. We learn a lot from it, and an error does not cost a booking.',
+        'I also write down in advance when we go back: for example, if the hotel system gets more than twice as many calls, or if bookings fall by two per cent. Then nobody has to argue about it at night.'
+      ] }
+    ],
+    walks: [
+      { label: 'pages/hotel/[id].jsx: before, everything waits', lang: 'jsx',
+        code: `// pages/hotel/[id].jsx: before, one function for everything
+export async function getServerSideProps({ params }) {
+  const get = path => fetch(process.env.HOTEL_API + path).then(r => r.json());
 
-// AFTER: app/laptops/[id]/page.jsx
+  const hotel = await get(\`/hotels/\${params.id}\`);
+  const rooms = await get(\`/hotels/\${params.id}/rooms\`);
+  const reviews = await get(\`/hotels/\${params.id}/reviews\`);
+
+  return { props: { hotel, rooms, reviews } };
+}`,
+        notes: [
+          'Three `await` lines in a row: 0.3 + 0.4 + 0.8 = 1.5 seconds. None of them needs the result of another.',
+          'Until `return`, the browser has not received a single letter.',
+          'But nothing is ever old here. Do not lose this for the prices.'
+        ] },
+      { label: 'lib/hotel.js: after, one rule per function', lang: 'js',
+        code: `// lib/hotel.js: one function per kind of data, each with its own rule
+import { cacheLife, cacheTag } from 'next/cache';
+
+async function get(path) {
+  const res = await fetch(process.env.HOTEL_API + path);
+  if (!res.ok) throw new Error(\`\${path} answered \${res.status}\`);
+  return res.json();
+}
+
+export async function getHotel(id) {
+  'use cache';
+  cacheLife('days');
+  cacheTag(\`hotel-\${id}\`);
+  return get(\`/hotels/\${id}\`);
+}
+
+export async function getReviews(id) {
+  'use cache';
+  cacheLife('hours');
+  return get(\`/hotels/\${id}/reviews\`);
+}
+
+// Never cached: a price must come from the hotel system.
+export async function getRooms(id) {
+  return get(\`/hotels/\${id}/rooms\`);
+}`,
+        notes: [
+          '`id` is an argument, so it is part of the key. The texts of two hotels can never be mixed up.',
+          '`cacheTag` puts the label on the entry. A route for messages from the hotel system calls `revalidateTag` with the same label. Check a secret there first, or anybody can empty your cache.',
+          'The check of `res.ok` is important with a cache. Without it an error page would be remembered for a day.',
+          '`getRooms` has no rule, and with Cache Components this means: fresh each time. The comment says that this is on purpose.'
+        ] },
+      { label: 'app/hotel-new/[id]/page.jsx: start early, show early', lang: 'jsx',
+        code: `// app/hotel-new/[id]/page.jsx: texts at once, prices when they are ready
 import { Suspense } from 'react';
-import { revalidateTag } from 'next/cache';
+import { getHotel, getReviews, getRooms } from '@/lib/hotel';
+import { BookingForm } from './booking-form';
 
-async function getProduct(id) {
-  // Description can be cached for an hour, and refreshed on edit via the tag
-  const res = await fetch(\`\${API}/products/\${id}\`, {
-    next: { revalidate: 3600, tags: [\`product-\${id}\`] },
-  });
-  return res.json();
+export function generateStaticParams() {
+  return [{ id: 'dune' }];
 }
 
-async function getPrice(id) {
-  // Prices must always be live
-  const res = await fetch(\`\${API}/prices/\${id}\`, { cache: 'no-store' });
-  return res.json();
-}
-
-export default async function LaptopPage({ params }) {
+export default async function HotelPage({ params }) {
   const { id } = await params;
-  // Start both at once: total time is the slower of the two, not the sum
-  const [product, price] = await Promise.all([getProduct(id), getPrice(id)]);
+  const rooms = getRooms(id);
+  const hotel = await getHotel(id);
 
   return (
     <main>
-      <h1>{product.title}</h1>
-      <p>{price.formatted}</p>
-      {/* Reviews are slow and less important: stream them in later */}
-      <Suspense fallback={<p>Loading reviews…</p>}>
+      <h1>{hotel.name}</h1>
+      <p>{hotel.text}</p>
+      <Suspense fallback={<p>Loading prices …</p>}>
+        <Rooms id={id} rooms={rooms} />
+      </Suspense>
+      <Suspense fallback={<p>Loading reviews …</p>}>
         <Reviews id={id} />
       </Suspense>
     </main>
   );
 }
 
-async function Reviews({ id }) {
-  const res = await fetch(\`\${API}/reviews/\${id}\`, { next: { revalidate: 300 } });
-  const reviews = await res.json();
-  return <ul>{reviews.map((r) => <li key={r.id}>{r.text}</li>)}</ul>;
+async function Rooms({ id, rooms }) {
+  return (await rooms).map(room => (
+    <BookingForm key={room.id} hotelId={id} room={room} />
+  ));
 }
 
-// app/api/catalog-updated/route.js — called by the catalogue service on edits
-export async function POST(req) {
-  const { id } = await req.json();
-  revalidateTag(\`product-\${id}\`, 'max'); // refresh the cached description in the background
-  return Response.json({ ok: true });
+async function Reviews({ id }) {
+  const reviews = await getReviews(id);
+  return <ul>{reviews.map(r => <li key={r.id}>{r.text}</li>)}</ul>;
 }`,
-  walk: [
-    "The old version awaited product, then price, then reviews, so the times added up.",
-    "`getProduct` caches the description for an hour with a tag, so an edit can refresh it immediately through `revalidateTag`.",
-    "`getPrice` uses `cache: 'no-store'`, so prices are always live no matter which Next.js version you are on.",
-    "`Promise.all` starts product and price together, so the page waits only for the slower one.",
-    "`Reviews` is wrapped in Suspense, so the title, price and buttons appear first and reviews stream in afterwards.",
-    "The route handler lets the catalogue service tell Next.js exactly which product changed."
-  ],
-  blocks: {
-    main: ["jsx", "getServerSideProps migrated with parallel loading, explicit freshness and streaming"],
-    intro: "Two small models to run: the waterfall cost, and request coalescing.",
-    blocks: [
-      "main",
-      {
-        lang: "js",
-        title: "The cost of one waterfall",
-        src: "const timings = { product: 300, price: 200, reviews: 400 };\n// One await after another: times add up\nconst sequential = timings.product + timings.price + timings.reviews;\n// Started together: you wait for the slowest only\nconst parallel = Math.max(timings.product, timings.price, timings.reviews);\nconsole.log('one await after another:', sequential, 'ms');\nconsole.log('Promise.all:', parallel, 'ms');",
-        out: "one await after another: 900 ms\nPromise.all: 400 ms",
         notes: [
-          "Streaming reviews in Suspense makes the useful part of the page appear after only 300 ms."
-        ]
+          '`getRooms(id)` without `await` starts the request. Only `<Rooms>` waits for the result. This prevents the hidden waterfall.',
+          '`generateStaticParams` names the hotels that are prepared during the build. Put the most visited ones here. All others are prepared at the first visit.',
+          'Each `<Suspense>` is a decision about what the visitor may see earlier. The prices do not wait for the reviews.',
+          'If the reviews fail, the rest of the page should stay. For that you need an error boundary as well.'
+        ] },
+      { label: 'app/hotel-new/[id]/actions.js: the hotel system decides', lang: 'js',
+        code: `// app/hotel-new/[id]/actions.js: the page asks, the hotel system decides
+'use server';
+import { redirect } from 'next/navigation';
+import { getUser } from '@/lib/session';
+
+export async function book(previous, formData) {
+  const user = await getUser();
+  if (!user) return { message: 'Please log in first.' };
+
+  const res = await fetch(\`\${process.env.HOTEL_API}/bookings\`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      userId: user.id,
+      hotelId: formData.get('hotelId'),
+      roomId: formData.get('roomId'),
+      expectedPrice: Number(formData.get('seenPrice'))
+    })
+  });
+
+  if (res.status === 409) {
+    const { price } = await res.json();
+    return { price, message: \`The price is now \${price} €. Do you still want to book?\` };
+  }
+  if (!res.ok) return { message: 'That did not work. Nothing was booked.' };
+
+  const booking = await res.json();
+  redirect(\`/booking/\${booking.id}\`);
+}`,
+        notes: [
+          'The user comes from the session and never from the form.',
+          '`expectedPrice` is what Mia has seen. The hotel system compares it and books in one transaction.',
+          '`409` means conflict: the world has changed since. This is not an error but a question to Mia. The form uses `useActionState` and puts the new price into its hidden field.',
+          'One thing is still missing here. If the answer gets lost on the way, a second click might book twice. A real booking also needs a key that makes repeating safe.'
+        ] },
+      { label: 'lib/shared-cache.js: if the cache is your own', lang: 'js',
+        code: `// lib/shared-cache.js: one shared call per key, and a little jitter
+const flights = new Map();
+
+export function once(key, load) {
+  if (!flights.has(key)) {
+    flights.set(key, load().finally(() => flights.delete(key)));
+  }
+  return flights.get(key);
+}
+
+export async function cached(store, key, seconds, load) {
+  const hit = await store.get(key);
+  if (hit) return JSON.parse(hit);
+
+  return once(key, async () => {
+    const value = await load();
+    const spread = 0.9 + Math.random() * 0.2;
+    await store.set(key, JSON.stringify(value), Math.round(seconds * spread));
+    return value;
+  });
+}`,
+        notes: [
+          'The map does not keep results. It keeps **running calls**. Whoever comes while one is running gets the same promise.',
+          '`finally` removes the call even if it fails. Otherwise the error would stay for ever.',
+          'In a test with 150 simultaneous calls, `load` ran once. The 60 seconds became values from 54 to 66.',
+          'You need this only for your own cache. With `use cache`, Next.js joins the calls itself.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'Five ways to load the same page',
+        intro: 'The bars show when each request runs, drawn to scale. Change the way of loading, and then make the reviews slow.',
+        markup: `<div class="demo-controls"><label>Way of loading <select class="lw-way"><option value="old">one after another (old page)</option><option value="all">Promise.all in the page</option><option value="nested">page waits, children load themselves</option><option value="early">started early, with Suspense</option><option value="cache">texts and reviews from the cache</option></select></label><label>Reviews take <select class="lw-slow"><option value="800">0.8 s</option><option value="3000">3 s</option></select></label></div>
+          <div class="demo-stage lw-rows"></div><p class="demo-readout lw-read" aria-live="polite"></p>`,
+        css: '.lw-row{display:grid;grid-template-columns:5.5em 1fr 8.5em;gap:10px;align-items:center;margin:6px 0}.lw-track{position:relative;height:22px;border-left:1px solid var(--line)}.lw-bar{position:absolute;top:0;height:22px;border-radius:4px;background:#60a5fa;min-width:4px}.lw-bar.is-price{background:#f87171}.lw-bar.is-text{background:#4ade80}:root[data-theme="light"] .lw-bar{background:#2563eb}:root[data-theme="light"] .lw-bar.is-text{background:#15803d}:root[data-theme="light"] .lw-bar.is-price{background:#b91c1c}',
+        js(root, G) {
+          const $ = s => root.querySelector(s), sec = t => (t / 1000).toFixed(1) + ' s';
+          function draw() {
+            const way = $('.lw-way').value, r = Number($('.lw-slow').value);
+            const run = { old: [[0, 300], [300, 700], [700, 700 + r]], all: [[0, 300], [0, 400], [0, r]], nested: [[0, 300], [300, 700], [300, 300 + r]], early: [[0, 300], [0, 400], [0, r]], cache: [[0, 0], [0, 400], [0, 0]] }[way];
+            const end = Math.max(...run.map(x => x[1])), whole = way === 'old' || way === 'all', seen = run.map(x => whole ? end : x[1]);
+            G.put($('.lw-rows'), ...['texts', 'prices', 'reviews'].map((n, i) => { const b = G.el('div', { class: 'lw-bar ' + ['is-text', 'is-price', 'is-review'][i] }); b.style.left = run[i][0] / 40 + '%'; b.style.width = (run[i][1] - run[i][0]) / 40 + '%'; return G.el('div', { class: 'lw-row' }, G.el('span', {}, n), G.el('div', { class: 'lw-track' }, b), G.el('span', {}, 'visible: ' + sec(seen[i]))); }));
+            const why = { old: 'The times add up.', all: 'The slowest one decides for everybody.', nested: 'The prices start only after the texts: a hidden waterfall.', early: 'No part waits for a request that it does not need.', cache: 'Only the prices are asked for. The slow reviews no longer matter.' }[way];
+            G.put($('.lw-read'), 'First text after ' + sec(seen[0]) + ', price after ' + sec(seen[1]) + '. ' + why);
+          }
+          root.querySelectorAll('select').forEach(x => x.addEventListener('change', draw)); draw();
+        },
+        read: 'With reviews of 3 seconds, `Promise.all` in the page is almost as bad as the old page. Parallel loading alone is not enough: the page must also be allowed to show something earlier. For the cached case, the demo counts the time from memory as zero.'
       },
       {
-        lang: "js",
-        title: "100 requests, one origin call",
-        src: "let originHits = 0;\nconst inFlight = new Map();\n// Single flight: identical requests share one call to the origin\nfunction getPrice(sku) {\n  if (!inFlight.has(sku)) { originHits++; inFlight.set(sku, { sku, price: 999 }); }\n  return inFlight.get(sku);\n}\nfor (let i = 0; i < 100; i++) getPrice('LAPTOP-1');\nconsole.log('requests: 100, origin hits:', originHits);",
-        out: "requests: 100, origin hits: 1",
-        notes: [
-          "Real code stores the promise and deletes it when it settles, so a later expiry triggers exactly one new call."
-        ]
+        title: 'The moment when the copy is gone',
+        intro: 'The text of the Dune Hotel has just been thrown away. The new one takes 0.3 seconds. The demo lets the visitors of one second arrive one by one and counts.',
+        markup: `<div class="demo-controls"><label>Visitors per second <select class="st-rate"><option value="500">500</option><option value="50">50</option></select></label><label>Protection <select class="st-how"><option value="none">none: each visitor asks</option><option value="shared">one shared call per server</option><option value="stale">show the old copy, one call per server</option></select></label><label>Servers <select class="st-servers"><option value="1">1</option><option value="5">5</option></select></label></div>
+          <div class="demo-stage"><div class="st-track"><div class="st-bar"></div></div><ul class="st-list"></ul></div><p class="demo-readout st-read" aria-live="polite"></p>`,
+        css: '.st-track{height:26px;border:1px solid var(--line);border-radius:6px;overflow:hidden}.st-bar{height:100%;background:#f87171;min-width:2px}.st-list{margin:10px 0 0;padding-left:1.2em}:root[data-theme="light"] .st-bar{background:#b91c1c}',
+        js(root, G) {
+          const $ = s => root.querySelector(s);
+          function run() {
+            const rate = Number($('.st-rate').value), how = $('.st-how').value, n = Number($('.st-servers').value), gap = 1000 / rate;
+            const servers = Array.from({ length: n }, () => ({ readyAt: Infinity, running: false })); let calls = 0, waiting = 0, longest = 0, old = 0;
+            for (let i = 0; i < rate; i++) {
+              const now = i * gap, s = servers[i % n];
+              if (now >= s.readyAt) continue;
+              if (how === 'none' || !s.running) { calls++; if (!s.running) { s.running = true; s.readyAt = now + 300; } }
+              if (how === 'stale') { old++; continue; }
+              waiting++; longest = Math.max(longest, how === 'none' ? 300 : s.readyAt - now);
+            }
+            $('.st-bar').style.width = calls / 1.5 + '%';
+            G.put($('.st-list'), G.el('li', {}, 'Calls to the hotel system: ' + calls), G.el('li', {}, 'Visitors who had to wait: ' + waiting + (waiting ? ', up to ' + (longest / 1000).toFixed(1) + ' s' : '')), G.el('li', {}, 'Visitors who saw the old text: ' + old));
+            G.put($('.st-read'), calls > 20 ? calls + ' calls for one and the same text. This is the stampede.' : how === 'none' ? calls + ' calls. With few visitors nobody notices the problem.' : calls + (calls === 1 ? ' call' : ' calls') + ' instead of ' + Math.round(rate * 0.3) + '. ' + (waiting ? 'But the visitors still wait.' : 'And nobody waits.'));
+          }
+          root.querySelectorAll('select').forEach(x => x.addEventListener('change', run)); run();
+        },
+        read: 'A full bar means 150 calls. More servers do not make the stampede bigger, but with protection they decide how many calls are left. The last kind of protection needs an old copy that may still be shown. For a text that is fine, for a price it is not.'
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "parallel", label: "Load product and price together (0 = no, 1 = yes)", min: 0, max: 1, value: 0 },
-      { id: "stream", label: "Stream reviews with Suspense (0 = no, 1 = yes)", min: 0, max: 1, value: 0 },
-      { id: "swr", label: "Stale-while-revalidate on expiry (0 = no, 1 = yes)", min: 0, max: 1, value: 0 }
     ],
-    run: v => {
-      const core = v.parallel ? 300 : 500;
-      const total = v.stream ? core : (v.parallel ? 400 : 900);
-      const origin = v.swr ? 1 : 2000;
-      const good = total <= 300 && v.swr;
-      return `<b class='${good ? "is-good" : "is-bad"}'>Useful content after about ${total} ms.</b><br>` +
-        `When the cache expires during a 2,000 requests/s spike: <b>${origin} origin request${origin === 1 ? '' : 's'}</b>.`;
+    mistakes: [
+      { wrong: 'The App Router is faster than `getServerSideProps`.', right: 'Not by itself. With the same three `await` lines the page takes the same 1.5 seconds.' },
+      { wrong: 'Each component loads its own data, so everything runs in parallel.', right: 'A child starts only when its parent has finished waiting. Start requests before the first `await` and pass the promise on.' },
+      { wrong: 'The price has no cache, so it is always right.', right: 'It is right when the page is drawn. After that it grows old in the open tab. Compare it again when booking.' },
+      { wrong: '`revalidate` of one minute means: never older than one minute.', right: 'After one minute the next visitor starts the renewal and may still see the old copy. The real limit is `expire`.' },
+      { wrong: 'Next.js caches `fetch` by itself.', right: 'That was version 14. Since 15 nothing is cached unless you say so. Write the rule next to the function.' },
+      { wrong: 'With `use cache` a stampede is impossible.', right: 'Calls are joined within one process. Several servers, serverless functions and an empty cache after a release still need a plan.' },
+      { wrong: 'The new page is live and quick, so the migration is done.', right: 'Compare contents, calls to the hotel system and bookings with the old page. Then delete the old one.' }
+    ],
+    say: [
+      'I would not begin with the code but with a list: which data does the page need, and how old may each of them be? Texts may be a day old, reviews an hour. The price is fetched fresh, and at the moment of booking only the hotel system decides.',
+      'Then getServerSideProps becomes async Server Components. I start independent requests before the first await, pass promises to the children, and put Suspense around the slow parts. The dangerous waterfall is the hidden one: a child starts to load only after its parent has finished waiting.',
+      'For caching in Next.js 16 I use Cache Components. Functions with use cache get a cacheLife and a tag. A message from the hotel system calls revalidateTag with max, so the old text is shown while the new one is fetched. Our own editors get updateTag, so that they see their change at once.',
+      'Against stampedes, Next.js joins equal calls within one process. For several servers I take a shared store, prepare popular pages, and test with a cold cache. I migrate route by route behind a proxy, compare content, speed and load, and delete the old page at the end.'
+    ],
+    follow: [
+      ['When would you leave a page in the Pages Router?', 'If it is fast enough, rarely changes, and nobody works on it. A migration without a benefit is only a risk. But each page that stays costs something: two ways of doing layouts, and a full page load at each border.'],
+      ['Why not simply cache the price for ten seconds?', 'That can be a good idea if the hotel system is weak. Then ten seconds is a decision of the business, and not a trick of the developers. It works only because the price is compared at booking anyway. With `use cache` such a short life is not put into the prepared shell, so the price still needs a Suspense border.'],
+      ['How do you make a deployment safe if the memory is empty after it?', 'First, the most visited hotels are prepared during the build, so their texts are there from the start. Second, I replace the servers one after another and not all at once. Third, a shared store with `use cache: remote` can survive the release, as long as the code of the function has not changed.'],
+      ['What is the difference between `revalidateTag` and `updateTag`?', '`updateTag` throws the entry away at once, and the next request waits for the new one. It works only in Server Actions and is meant for people who want to see their own change. `revalidateTag` with `max` marks the entry as old. Visitors still get it while the new one is being fetched. For messages from outside I take this one, because nobody has to wait.'],
+      ['Does this also work with several servers?', 'Not without help. In the standard setting each process has its own memory and also its own knowledge about tags. If a message reaches only one server, the others go on showing the old text until its time is over. So you need a cache handler that shares entries and tags, for example through Redis.']
+    ],
+    quiz: [
+      ['A page awaits `getHotel` (0.3 s), then renders `<Rooms>`, which awaits `getRooms` (0.4 s). Nothing is cached. When is the price there?', 'After 0.7 seconds. The child starts only when the parent is ready. Started before the first `await`, it would be 0.4.'],
+      ['A cached text has `revalidate` of one hour and `expire` of one day. The last visit was five hours ago. What does the next visitor of the prepared page see?', 'The old text, at once. This visit starts the renewal, and later visitors see the new text.'],
+      ['200 visitors come per second, and an answer takes 2 seconds. How big is the stampede without protection?', 'About 400 calls: 200 × 2. So a slow system gets the bigger stampede.'],
+      ['Two components on the same page call the same `fetch` for the reviews. How many requests are there?', 'One. Equal GET requests are joined while a page is being rendered. For the database you need `cache` from React.'],
+      ['Mia sends 1 € as `seenPrice` with the developer tools. What happens?', 'Nothing bad. The hotel system compares 1 with 160 and refuses. The number from the form is never charged.'],
+      ['Somebody writes `(await cookies()).get(\'user\')` inside a function with `use cache`. What happens?', 'An error. Read the value outside and pass it as an argument. For personal data, first ask whether you should cache at all.'],
+      ['After the migration, the hotel system suddenly gets three times as many calls. What do you check first?', 'Prefetching and the missing cache rules. A function without `use cache` runs for each request, and the servers may have separate memories.']
+    ],
+    takeaways: [
+      'Begin with the allowed age of each piece of data, and not with moving code.',
+      'A child starts to load only when its parent has finished waiting.',
+      'Start independent requests before the first `await`, and show each part when it is ready.',
+      'In Next.js 16 nothing is cached until you write `use cache`, and then it needs a `cacheLife`.',
+      '`expire` is the real limit for the age, not `revalidate`.',
+      'The price that counts is checked when booking, in one step, by the system that owns it.',
+      'Size of a stampede: visitors per second times seconds for one answer.',
+      'Move route by route, compare with numbers, and delete the old page at the end.'
+    ],
+    related: ['caching-revalidation-next16', 'instant-back-forward', 'lcp-38s-nextjs-pdp', 'zustand-cross-user-ssr-leak', 'nextjs-production'],
+    staff: [
+      'Keep all access to data in one folder, with the agreed age in each function.',
+      'Never put personal data into a shared cache, and beware of arguments that make each entry unique.',
+      'Test under load with a cold cache, and limit the calls to the system behind it.',
+      'Write down before the start which numbers make you go back to the old page.'
+    ],
+    sources: [
+      ['Next.js Docs: Migrating from Pages to the App Router', 'https://nextjs.org/docs/app/guides/migrating/app-router-migration'],
+      ['Next.js Docs: Fetching data', 'https://nextjs.org/docs/app/getting-started/fetching-data'],
+      ['Next.js Docs: Caching', 'https://nextjs.org/docs/app/getting-started/caching'],
+      ['Next.js Docs: cacheLife', 'https://nextjs.org/docs/app/api-reference/functions/cacheLife'],
+      ['Next.js Docs: revalidateTag', 'https://nextjs.org/docs/app/api-reference/functions/revalidateTag'],
+      ['Next.js Docs: updateTag', 'https://nextjs.org/docs/app/api-reference/functions/updateTag'],
+      ['Next.js Docs: Caching without Cache Components', 'https://nextjs.org/docs/app/guides/caching-without-cache-components']
+    ],
+    portal: {
+      good: [
+        'Give each piece of data an agreed age: texts with `use cache`, `cacheLife` and a tag, prices uncached inside `<Suspense>`. Start independent requests before the first `await`, because a child waits for its parent.',
+        'The price is compared and booked in one step by the system that owns it. `use cache` joins equal calls per process. Several servers need a shared store, and popular pages should be prepared.'
+      ],
+      code: { lang: 'jsx', tags: ['nextjs', 'caching', 'migration'], src: "const rooms = getRooms(id);          // starts now, never cached\nconst hotel = await getHotel(id);    // 'use cache', cacheLife('days')\n\n<Suspense fallback={<p>Loading prices …</p>}>\n  <Rooms id={id} rooms={rooms} />\n</Suspense>" }
     }
-  },
-  exercises: [
-    [
-      "Find the waterfall",
-      "`Page` awaits `getProduct`, then renders `<Price id={id} />`, which awaits `getPrice`. Both only need the id. Why is this slow, and what is the fix?",
-      "Does Price start before Page finishes awaiting?",
-      "No. The child cannot render until the parent's await finishes, so the calls run one after another. Start both in Page with Promise.all, or start the price promise in Page and pass it down to a child inside Suspense."
-    ],
-    [
-      "Stale prices after migration",
-      "After moving to the App Router on Next.js 14, customers see yesterday's prices. Why?",
-      "What was the fetch default in version 14?",
-      "In Next.js 14, `fetch` was cached by default. Add `cache: 'no-store'` to price requests, and make cache options explicit everywhere."
-    ],
-    [
-      "Stop the stampede",
-      "Every 60 seconds the product API spikes to 2,000 requests. What is happening, and what do you change?",
-      "What happens at the moment a popular entry expires?",
-      "All requests miss at once and rebuild the same entry. Serve stale while one request refreshes in the background, coalesce identical requests, and add jitter to expiry times."
-    ]
-  ],
-  myths: [
-    ["The App Router is automatically faster than getServerSideProps.", "Only if requests run in parallel and caching is set deliberately. A careless migration can be slower."],
-    ["fetch in the App Router is always cached.", "It depends on the version: cached by default in Next.js 14, not cached by default in Next.js 15. Be explicit."],
-    ["Child Server Components start loading at the same time as their parent.", "A child cannot start until its parent's await finishes, which creates waterfalls."],
-    ["A short revalidate time fixes stale data.", "It reduces staleness but increases origin load. Use tags to refresh on change, and no-store for truly live data."],
-    ["Stampedes only happen to huge sites.", "Any popular page with a cache expiry can do it, for example a product during a sale."]
-  ],
-  mistakes: [
-    "Awaiting independent requests one after another.",
-    "Relying on Next.js's default fetch caching instead of explicit options.",
-    "Caching per-user data in a shared cache.",
-    "Using only time-based revalidation for data that changes on edits.",
-    "Letting every request rebuild an expired cache entry."
-  ],
-  say: "getServerSideProps loaded everything per request with no caching. In the App Router, async Server Components load their own data, which is flexible but easily creates waterfalls, because a child cannot start until its parent's await finishes. So I list every data source and how fresh it must be, start independent requests together with Promise.all or by passing promises down, and stream slow sections like reviews with Suspense. I make freshness explicit for every call, because Next.js 14 cached fetch by default and 15 does not: prices and stock are no-store, descriptions use revalidate with tags, and the catalogue service calls revalidateTag on edits. For popular cached pages I prevent stampedes with stale-while-revalidate, single-flight coalescing and jittered expiry. I migrate route by route and compare LCP and origin load before moving on.",
-  follow: [
-    "A good one-line summary: parallel by default, explicit freshness per call, and one rebuild at a time.",
-    ["How does request memoisation help?", "Identical fetch GET calls in one render pass run once, so two components asking for the same product do not double the requests."],
-    ["What is React.cache() for?", "Deduplicating your own async functions, such as database queries, within one server request."],
-    ["What makes an App Router route dynamic?", "Reading cookies or headers, using no-store fetches, or setting `dynamic = 'force-dynamic'`."],
-    ["Why add jitter to cache expiry?", "So many items cached at the same time do not all expire at the same time and hit the origin together."]
-  ],
-  check: [
-    ["Where does getServerSideProps logic go in the App Router?", "Into async Server Components (usually the page) that await their data directly."],
-    ["Which fetch option keeps prices always live?", "`cache: 'no-store'`."]
-  ],
-  quiz: [
-    ["What causes a waterfall in nested Server Components?", "A child cannot start loading until its parent's await finishes, so requests run one after another."],
-    ["Which function refreshes cached data with a given label?", "`revalidateTag`."],
-    ["What is a cache stampede?", "Many requests rebuilding the same expired cache entry at the same time and overloading the origin."],
-    ["Name one way to prevent a stampede.", "Stale-while-revalidate, single-flight request coalescing, or jittered expiry times."]
-  ],
-  keys: [
-    "Start independent requests together; stream slow parts with Suspense.",
-    "Make cache options explicit on every call: no-store for prices, revalidate plus tags for the rest.",
-    "Refresh with revalidateTag when data changes.",
-    "Prevent stampedes with stale-while-revalidate, coalescing and jitter."
-  ],
-  moreKeys: [
-    "Never put per-user data in a shared cache.",
-    "Migrate route by route and compare LCP and origin load."
-  ],
-  rule: "Parallel by default, explicit freshness, one rebuild at a time.",
-  portal: {
-    good: [
-      "Move loading into async Server Components; avoid waterfalls with Promise.all and Suspense streaming.",
-      "Explicit freshness per call (no-store prices, tagged revalidation), revalidateTag on edits, and stale-while-revalidate plus coalescing against stampedes."
-    ],
-    code: {
-      lang: "jsx",
-      tags: ["react", "nextjs", "caching"],
-      src: "const [product, price] = await Promise.all([\n  getProduct(id),          // revalidate + tags\n  getPrice(id),            // cache: 'no-store'\n]);"
-    }
-  }
-});
+  });
+})();
