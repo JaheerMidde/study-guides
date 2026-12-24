@@ -109,7 +109,7 @@
 
 <span class="k">export</span> <span class="k">function</span> <span class="f">getPage</span>(db, { after, before, band = <span class="n">null</span>, limit = <span class="n">5</span> }, key) {
   <span class="k">const</span> size = Math.<span class="f">min</span>(Math.<span class="f">max</span>(Math.<span class="f">trunc</span>(limit) || <span class="n">5</span>, <span class="n">1</span>), <span class="n">100</span>);
-  <span class="k">const</span> <span class="k">from</span> = after ?? before;
+  <span class="k">const</span> <span class="k">from</span> = before ?? after; <span class="c">// if both are sent, before wins</span>
   <span class="k">const</span> where = [], values = [];
   <span class="k">if</span> (band) { where.<span class="f">push</span>(<span class="s">'band = ?'</span>); values.<span class="f">push</span>(band); }
   <span class="k">if</span> (<span class="k">from</span>) {

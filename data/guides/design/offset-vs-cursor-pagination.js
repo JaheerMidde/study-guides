@@ -260,7 +260,7 @@ import { encodeCursor, decodeCursor } from './cursor.js';
 
 export function getPage(db, { after, before, band = null, limit = 5 }, key) {
   const size = Math.min(Math.max(Math.trunc(limit) || 5, 1), 100);
-  const from = after ?? before;
+  const from = before ?? after; // if both are sent, before wins
   const where = [], values = [];
   if (band) { where.push('band = ?'); values.push(band); }
   if (from) {
