@@ -102,16 +102,19 @@ const stubs = guides.map(g => ({
   ...(missingDepth(g).length ? {} : { fullDepth: true })
 }));
 
+// Schema 2 keeps the spoken answer as paragraphs and has no `explain`; flatten both for the index.
+const sayOf = g => Array.isArray(g.say) ? g.say.join(' ') : g.say;
+const explainOf = g => g.explain || g.steps.flatMap(s => (s.body || s.paras || []).filter(b => typeof b === 'string'));
 const index = Object.fromEntries(guides.map(g => {
-  const code = g.portal.code || { lang: g.blocks.main[0], src: g.code };
+  const code = g.portal.code || (g.walks ? { lang: g.walks[0].lang, src: g.walks[0].code } : { lang: g.blocks.main[0], src: g.code });
   const entry = {
-    say: g.say, ask: g.ask, good: g.portal.good, staff: g.staff,
+    say: sayOf(g), ask: g.ask, good: g.portal.good, staff: g.staff,
     ...(g.build ? { needs: g.build.needs } : {}),
     code: { lang: code.lang, src: code.src }
   };
   // Search looks for single words, so keep each word once and only if the card does not already contain it.
-  const shown = [g.title, g.say, ...g.ask, ...g.portal.good, ...g.staff, code.src].join(' ').toLowerCase();
-  const rest = [g.goal, ...g.words.flat(), ...g.explain].join(' ').toLowerCase().replace(/[`*"“”()]/g, ' ');
+  const shown = [g.title, sayOf(g), ...g.ask, ...g.portal.good, ...g.staff, code.src].join(' ').toLowerCase();
+  const rest = [g.goal, ...g.words.flat(), ...explainOf(g)].join(' ').toLowerCase().replace(/[`*"“”()]/g, ' ');
   entry.more = [...new Set(rest.split(/\s+/))].filter(w => w.length > 1 && !shown.includes(w)).join(' ');
   return [g.id, entry];
 }));

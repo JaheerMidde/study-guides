@@ -390,19 +390,23 @@ function guide(id) {
   const at = ordered.findIndex(x => x.id === id);
   const prev = ordered[at - 1], next = ordered[at + 1];
   const t = TRACKS.find(x => x.id === g.track);
-  const e = extras(g);
-  const parts = sections(g, e);
-  const words = parts.map(p => p[1]).join(' ').replace(/<[^>]+>/g, ' ').split(/\s+/).length;
+  const v2 = g.schema === 2;
+  const e = v2 ? { goal: g.goal } : extras(g);
+  const parts = v2 ? sections2(g) : sections(g, e);
+  // Schema 2 pages carry diagrams and demo code; only their prose counts towards reading time.
+  const text = parts.map(p => p[1]).join(' ');
+  const words = (v2 ? text.replace(/<(svg|pre|style)\b[\s\S]*?<\/\1>/g, ' ') : text).replace(/<[^>]+>/g, ' ').split(/\s+/).length;
   return `<div class="portal guide layout"><aside class="toc" aria-label="On this page"><button class="close-menu" data-close-menu>Close</button><small>On this page</small>
     ${parts.map(([h], i) => `<a href="#s${i + 1}" data-jump="${i + 1}">${h}</a>`).join('')}</aside><article id="main" tabindex="-1">
   <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="#/guides">Guides</a></li><li><a href="#/track/${t.id}">${esc(t.name)}</a></li><li aria-current="page">${esc(g.id)}</li></ol></nav>
   <p class="hero-chips"><span class="tag chip ${g.level}">${g.level}</span><span class="tag chip id-chip">${esc(g.id)}</span><span class="tag chip">About ${Math.ceil(words / 200)} min read</span>${g.concepts.map(c => tagLink(c, 'tag chip concept-chip')).join('')}</p>
   <h1>${rich(g.title)}</h1>
-  <p class="lede">${rich(e.goal)}</p>
+  <p class="lede">${rich(e.goal)}</p>${v2 ? DIAGRAM_SPRITE : ''}
   ${parts.map(([h, body], i) => `<section id="s${i + 1}"><h2><span class="num">${i + 1}</span>${h}</h2>${body}</section>`).join('')}
   <div class="notes-section"><h2>My notes</h2>${notesBox(g.id)}
   <p><button id="done" data-id="${g.id}">${store.get('done:' + g.id) ? '✅ Finished (undo)' : 'Mark as finished'}</button></p></div>
-  <nav class="pager" aria-label="More guides">${prev ? `<a href="#/guide/${prev.id}"><small>Previous</small>${rich(prev.title)}</a>` : ''}${next ? `<a class="next" href="#/guide/${next.id}"><small>Next</small>${rich(next.title)}</a>` : ''}</nav></article></div>`;
+  <nav class="pager" aria-label="More guides">${prev ? `<a href="#/guide/${prev.id}"><small>Previous</small>${rich(prev.title)}</a>` : ''}${next ? `<a class="next" href="#/guide/${next.id}"><small>Next</small>${rich(next.title)}</a>` : ''}</nav>${v2 ? `
+  <footer class="guide-foot"><p>Beginner study guide based on the portal answer for <code>${esc(g.id)}</code>. Works offline.</p></footer>` : ''}</article></div>`;
 }
 
 // Mark the section being read using IntersectionObserver (with bottom-of-page fallback).
@@ -740,6 +744,7 @@ function route(moved) {
 function showGuide(id, show) {
   show(guide(id));
   const g = GUIDE_CACHE[id];
+  if (g.schema === 2) return mountGuide2(g, app);
   [g.demo, ...(g.demos || [])].forEach((d, i) => mountDemo(d, i ? 'demo' + i : 'demo'));
 }
 

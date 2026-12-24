@@ -482,3 +482,78 @@ figure.diagram figcaption{border-top:1px dashed var(--line);padding-top:.75rem;m
   article section{margin-block:1.5rem}
   h2{border-bottom-color:#999!important}
 }
+
+/* ---------------------------------------------------------------- Schema 2 guides (style contract) */
+/* Diagram palette: one set of named colours, retuned for each theme. Fills are a tint of the stroke. */
+:root{--dg-blue:#7c9cff;--dg-green:#4ade80;--dg-red:#f87171;--dg-yellow:#fbbf24;--dg-orange:#fb923c;--dg-cyan:#22d3ee;--dg-purple:#c4a7ff;--dg-pink:#f472b6;--dg-grey:#8791a7;--dg-text:#e6e9f0;--dg-dim:#a3acbf;--dg-faint:#8791a7;--dg-tint:16%;--dg-base:#0b0d12}
+[data-theme="light"]{--dg-blue:#3b5bdb;--dg-green:#15803d;--dg-red:#b91c1c;--dg-yellow:#a16207;--dg-orange:#c2410c;--dg-cyan:#0e7490;--dg-purple:#6d28d9;--dg-pink:#be185d;--dg-grey:#64748b;--dg-text:#111827;--dg-dim:#374151;--dg-faint:#6b7280;--dg-tint:11%;--dg-base:#ffffff}
+.dg-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.dg{display:block;width:100%;height:auto;max-width:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.dg [class*="f-"]{stroke-width:1.6}
+.dg .f-blue{fill:color-mix(in srgb,var(--dg-blue) var(--dg-tint),var(--dg-base));stroke:var(--dg-blue)}
+.dg .f-green{fill:color-mix(in srgb,var(--dg-green) var(--dg-tint),var(--dg-base));stroke:var(--dg-green)}
+.dg .f-red{fill:color-mix(in srgb,var(--dg-red) var(--dg-tint),var(--dg-base));stroke:var(--dg-red)}
+.dg .f-yellow{fill:color-mix(in srgb,var(--dg-yellow) var(--dg-tint),var(--dg-base));stroke:var(--dg-yellow)}
+.dg .f-orange{fill:color-mix(in srgb,var(--dg-orange) var(--dg-tint),var(--dg-base));stroke:var(--dg-orange)}
+.dg .f-cyan{fill:color-mix(in srgb,var(--dg-cyan) var(--dg-tint),var(--dg-base));stroke:var(--dg-cyan)}
+.dg .f-purple{fill:color-mix(in srgb,var(--dg-purple) var(--dg-tint),var(--dg-base));stroke:var(--dg-purple)}
+.dg .f-pink{fill:color-mix(in srgb,var(--dg-pink) var(--dg-tint),var(--dg-base));stroke:var(--dg-pink)}
+.dg .f-grey{fill:color-mix(in srgb,var(--dg-grey) var(--dg-tint),var(--dg-base));stroke:var(--dg-grey)}
+.dg .f-none{fill:none;stroke:var(--dg-grey);stroke-dasharray:5 4}
+.dg text{fill:var(--dg-text);font-size:14px}
+.dg .d-text{fill:var(--dg-text)}.dg .d-dim{fill:var(--dg-dim)}.dg .d-faint{fill:var(--dg-faint)}
+.dg .d-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.dg .d-bold{font-weight:700}.dg .d-mid{text-anchor:middle}.dg .d-end{text-anchor:end}.dg .d-small{font-size:12px}
+.dg .d-title{font-size:15px;font-weight:700}
+.dg .d-good{fill:var(--dg-green)}.dg .d-bad{fill:var(--dg-red)}.dg .d-warn{fill:var(--dg-yellow)}.dg .d-accent{fill:var(--dg-blue)}
+.dg .d-arrow,.dg .d-arrow-good,.dg .d-arrow-bad,.dg .d-line{fill:none;stroke-width:1.8}
+.dg .d-arrow{stroke:var(--dg-grey);marker-end:url(#ah)}
+.dg .d-arrow-good{stroke:var(--dg-green);marker-end:url(#ah-good)}
+.dg .d-arrow-bad{stroke:var(--dg-red);marker-end:url(#ah-bad)}
+.dg .d-line{stroke:var(--dg-grey)}.dg .d-dash{stroke-dasharray:5 4}
+.ah{fill:var(--dg-grey)}.ah-good{fill:var(--dg-green)}.ah-bad{fill:var(--dg-red)}
+figure.diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:20px 0}
+figure.diagram svg{max-height:560px}
+
+/* SVG step-through: Previous / Next / Restart are added by guide-runtime.js */
+.svg-stepper{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:20px 0}
+.stepper-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:10px}
+.stepper-count{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.stepper-caption{min-height:3.4em;margin:12px 0 8px}
+.stepper-controls{display:flex;gap:8px;flex-wrap:wrap}
+.stepper-controls button{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.stepper-controls button:hover:not(:disabled){border-color:var(--accent)}
+.svg-stepper:not(.is-ready) .step-frame:not(.is-last),.svg-stepper:not(.is-ready) [data-nojs-hide]{display:none}
+.svg-stepper:not(.is-ready) .stepper-caption{display:none}
+.svg-stepper.is-ready .stepper-captions{display:none}
+.stepper-captions{font-size:.95rem;color:var(--muted)}
+
+/* Code walk units: the code, then what it does in plain words */
+.walk,.codewalk{margin:18px 0}
+.walk-note{border-left:3px solid var(--line);padding:2px 0 2px 16px;margin:10px 0 0}
+.walk-note p{max-width:70ch}
+.callout.callout-version{--callout-c:#22d3ee}
+[data-theme="light"] .callout.callout-version{--callout-c:#0369a1}
+
+/* Bespoke demos */
+.demo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:22px 0}
+.demo-head h3{margin:0 0 6px}
+.demo-controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;margin:12px 0}
+.demo-controls label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted)}
+.demo-controls button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.demo-stage{border:1px dashed var(--line);border-radius:10px;padding:12px;margin:10px 0;overflow-x:auto}
+.demo-readout{font-weight:600;margin:8px 0 0}
+.demo-read{margin:10px 0 0}
+
+/* Wrong / right pairs */
+.pair p{margin:4px 0;max-width:70ch}
+.pair .wrong,.pair .right{display:inline-block;font:700 .72rem/1.6 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;padding:0 6px;border-radius:4px;margin-right:6px}
+.pair .wrong{color:#0b0d12;background:#f87171}.pair .right{color:#0b0d12;background:#4ade80}
+[data-theme="light"] .pair .wrong{background:#b91c1c;color:#fff}[data-theme="light"] .pair .right{background:#15803d;color:#fff}
+.script p{max-width:70ch}
+.guide-foot{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem;color:var(--muted);font-size:.9rem}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* On paper: the frame on screen plus every caption. Frames share one drawing, so showing them all would overprint. */
+@media print{.svg-stepper .stepper-captions{display:block!important}.svg-stepper .stepper-caption,.stepper-controls,.demo-controls{display:none!important}}
+/* On a phone a diagram keeps a readable size and scrolls inside its own box. */
+@media (max-width:640px){.dg-scroll{overflow-x:auto}.dg-scroll .dg{width:620px;max-width:none}}

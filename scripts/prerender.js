@@ -89,6 +89,9 @@ runFile(path.join(DATA, 'manifest.js'));
 runFile(path.join(DATA, 'concepts.js'));
 runFile(path.join(ROOT, 'highlight.js'));
 runFile(path.join(ROOT, 'learn.js'));
+runFile(path.join(ROOT, 'guide-runtime.js'));
+runFile(path.join(ROOT, 'render2.js'));
+const RUNTIME = fs.readFileSync(path.join(ROOT, 'guide-runtime.js'), 'utf8').trim();
 
 // Load app.js verbatim except skip the initial route() & loadIndex() calls.
 const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')
@@ -102,6 +105,15 @@ for (const dir of fs.readdirSync(path.join(DATA, 'guides'), { withFileTypes: tru
   for (const f of fs.readdirSync(path.join(DATA, 'guides', dir.name)).filter(x => x.endsWith('.js'))) {
     runFile(path.join(DATA, 'guides', dir.name, f));
   }
+}
+
+// --fixture <file>: render only that guide (not part of the app) next to the file, for checking the renderer.
+const fixtureAt = process.argv.indexOf('--fixture');
+const fixtureFile = fixtureAt > 0 ? path.resolve(process.argv[fixtureAt + 1]) : null;
+if (fixtureFile) {
+  runFile(fixtureFile);
+  vm.runInContext(`(() => { const g = Object.values(GUIDE_CACHE).at(-1);
+    GUIDES.push({ id: g.id, track: g.track, order: 999, level: g.level, title: g.title, concepts: g.concepts, tags: g.concepts }); })()`, ctx);
 }
 
 const guides = vm.runInContext('GUIDES', ctx);
@@ -145,6 +157,19 @@ const staticScript = `<script>
       function(){if(code){var r=document.createRange();r.selectNodeContents(code);var s=getSelection();s.removeAllRanges();s.addRange(r);}b.textContent='Selected';}
     ).then(function(){setTimeout(function(){b.textContent='Copy';},1500);});
   });
+  // Schema 1 step-through diagrams (learn.js): Previous, Next and Restart.
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.stepper button[data-step]');
+    if(!b)return;
+    var fig=b.closest('.stepper'),frames=[].slice.call(fig.querySelectorAll('.frame'));
+    var by=Number(b.dataset.step),now=frames.findIndex(function(f){return !f.hidden;});
+    var next=by?Math.min(Math.max(0,now+by),frames.length-1):0;
+    frames.forEach(function(f,i){f.hidden=i!==next;});
+    var c=fig.querySelectorAll('[data-step]');
+    c[0].disabled=c[2].disabled=next===0;c[1].disabled=next===frames.length-1;
+    fig.querySelector('[aria-live]').textContent=frames[next].querySelector('p').textContent;
+    if(b.disabled)(by>0?c[0]:c[1]).focus();
+  });
   var secs=[].slice.call(document.querySelectorAll('article section[id]'));
   var links=[].slice.call(document.querySelectorAll('a[data-jump]'));
   function setActive(id){
@@ -179,12 +204,17 @@ const staticScript = `<script>
 let written = 0;
 let unchanged = 0;
 
-for (const stub of guides) {
-  const dir = path.join(OUT, stub.track);
+const fixtureOut = fixtureFile && path.join(path.dirname(fixtureFile), 'out');
+const pages = fixtureFile ? guides.slice(-1) : guides;
+for (const stub of pages) {
+  const dir = path.join(fixtureOut || OUT, stub.track);
   fs.mkdirSync(dir, { recursive: true });
-  const bodyHtml = rewriteLinks(vm.runInContext(`guide(${JSON.stringify(stub.id)})`, ctx));
+  // Path from the page back to the repo root, so styles and the app resolve from any output folder.
+  const up = path.relative(dir, ROOT).split(path.sep).join('/') + '/';
+  const g = vm.runInContext(`GUIDE_CACHE[${JSON.stringify(stub.id)}]`, ctx);
+  const bodyHtml = rewriteLinks(vm.runInContext(`guide(${JSON.stringify(stub.id)})`, ctx)).replace(/href="\.\.\/\.\.\//g, `href="${up}`);
   const plainTitle = stub.title.replace(/`|\*\*/g, '');
-  const interactiveHref = `../../index.html#/guide/${stub.id}`;
+  const interactiveHref = `${up}index.html#/guide/${stub.id}`;
 
   // Give static readers a direct link to the interactive view for demos, quiz runner, and notes.
   const enhancedBody = bodyHtml
@@ -214,17 +244,17 @@ for (const stub of guides) {
 <meta name="theme-color" content="#0a0c14">
 <title>${escAttr(plainTitle)} · Staff Prep</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238ea2ff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' fill='none' stroke='%230a0c14' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="${up}styles.css">
 </head>
 <body class="wide in-guide static-guide">
 <a class="skip" href="#main">Skip to the content</a>
 <header class="bar">
-  <a class="brand" href="../../index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
-  <nav aria-label="Main"><a href="../../index.html#/">All questions</a><a href="../../index.html#/guides">Study guides</a><a href="../../index.html#/concepts">Concepts</a></nav>
+  <a class="brand" href="${up}index.html#/"><span class="logo" aria-hidden="true">&lt;/&gt;</span><span>Staff Prep<small>Offline study guide</small></span></a>
+  <nav aria-label="Main"><a href="${up}index.html#/">All questions</a><a href="${up}index.html#/guides">Study guides</a><a href="${up}index.html#/concepts">Concepts</a></nav>
   <a class="ui-btn" href="${interactiveHref}">Interactive view</a>
 </header>
 <main>${enhancedBody}</main>
-${staticScript}
+${staticScript}${g.schema === 2 ? '\n' + vm.runInContext('staticGuide2', ctx)(g, RUNTIME) : ''}
 </body>
 </html>
 `;
@@ -235,4 +265,5 @@ ${staticScript}
   else { fs.writeFileSync(outFile, html); written++; }
 }
 
-console.log(`Prerendered ${guides.length} static guides (${written} written, ${unchanged} unchanged) into guides/<track>/<id>.html`);
+if (fixtureFile) console.log(`Fixture rendered to ${path.relative(ROOT, path.join(fixtureOut, pages[0].track, pages[0].id + '.html'))}`);
+else console.log(`Prerendered ${guides.length} static guides (${written} written, ${unchanged} unchanged) into guides/<track>/<id>.html`);
