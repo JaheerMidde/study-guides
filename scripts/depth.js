@@ -156,6 +156,7 @@ if (require.main === module) {
     : fs.readdirSync(dataDir).flatMap(t => fs.readdirSync(path.join(dataDir, t)).filter(f => f.endsWith('.js')).map(f => path.join(dataDir, t, f)));
   for (const f of files) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
 
+  const known = new Set(fs.readdirSync(dataDir).flatMap(t => fs.readdirSync(path.join(dataDir, t))).map(f => f.replace(/\.js$/, '')));
   const chosen = guides.filter(g => !picks.length || picks.some(p => p === g.track || p === `${g.track}/${g.id}` || p === g.id));
   const detail = verbose || fixture || (picks.length && chosen.length <= 40);
   let failed = 0;
@@ -163,6 +164,8 @@ if (require.main === module) {
   for (const g of chosen) {
     const file = path.join(htmlRoot, g.track, `${g.id}.html`);
     const data = missingDepth(g).map(m => `data has ${m}`);
+    // A link to a guide that does not exist renders as a dead link.
+    if (g.schema === 2) for (const id of [...(g.prereqs || []).map(p => p[0]), ...(g.related || [])]) if (!known.has(id)) data.push(`links to an unknown guide: ${id}`);
     const page = fs.existsSync(file) ? lintPage(fs.readFileSync(file, 'utf8'), g) : { errors: [`no prerendered page at ${path.relative(ROOT, file)}; run npm run build`], warnings: [], words: 0 };
     const errors = [...data, ...page.errors];
     const t = byTrack[g.track] ||= { pass: 0, fail: 0 };

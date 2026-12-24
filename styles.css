@@ -221,7 +221,7 @@ pre .c{color:#8089a6;font-style:italic}pre .s{color:#a5d99c}pre .k{color:#c4a7ff
 .lines{white-space:pre-wrap;background:none;padding:0}.quiz-run h3:focus{outline:none}.quiz-run .myth p:first-child b,.quiz-run .myth p:last-child b{color:inherit}
 @media print{.frame[hidden]{display:block!important}.controls,.quiz-run{display:none!important}.box rect{fill:none!important}.stepper text{fill:#111}}
 .is-good{color:#4ade80}.is-bad{color:#f87171}.is-warn{color:#fbbf24}.is-info{color:#60a5fa}.is-accent{color:#a78bfa}
-[data-theme="light"]{--bg:#f8fafc;--card:#ffffff;--line:#d8dee9;--text:#111827;--muted:#4b5563;--accent:#3b5bdb;--good:#15803d;--bad:#b91c1c}
+[data-theme="light"]{--bg:#f8fafc;--card:#ffffff;--line:#d8dee9;--text:#111827;--muted:#4b5563;--accent:#3b5bdb;--good:#15803d;--bad:#b91c1c;color-scheme:light}
 [data-theme="light"] .logo,[data-theme="light"] button{color:#fff}
 [data-theme="light"] .codebar button,[data-theme="light"] .filters button{background:var(--card);color:var(--text)}
 [data-theme="light"] .block{background:#f1f5f9}
