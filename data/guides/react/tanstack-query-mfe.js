@@ -80,7 +80,7 @@
       {
         id: 'clocks', viewBox: '0 0 720 224', title: 'Two clocks for one entry',
         desc: 'A time axis for the credit. The answer arrives, and for 60 seconds it is fresh: this is staleTime. After that it is stale: still shown, but asked for again on the next occasion. When the last component that uses it has gone, the second clock starts: gcTime, five minutes. Then the entry is deleted.',
-        caption: '`staleTime` decides about **requests**, `gcTime` decides about **memory**. The second clock runs only when nobody is looking.',
+        caption: '`staleTime` decides about **requests**, `gcTime` decides about **memory**. The second clock runs only when nobody is looking. (The widths are not to scale.)',
         svg: `${T(12, 34, 'answer arrives', 'd-small d-text')}${T(212, 34, 'after 60 s', 'd-small d-text')}${T(412, 34, 'last component goes', 'd-small d-text')}${T(612, 34, '5 min later', 'd-small d-text')}
           ${[12, 212, 412, 612].map(x => L(`M${x} 44 V70`)).join('')}
           ${B(12, 70, 196, 64, 'f-green', ['fresh', 'd-bold'], ['no request needed', S])}${B(212, 70, 196, 64, 'f-yellow', ['stale', 'd-bold'], ['shown, and asked again', S])}${B(412, 70, 196, 64, 'f-grey', ['not used', 'd-bold'], ['still in memory', S])}${B(612, 70, 96, 64, 'f-red', ['deleted', 'd-bold'])}
