@@ -1,333 +1,445 @@
-registerGuide("closures", {
-  id: "closures",
-  track: "js",
-  order: 4,
-  level: "Easy",
-  title: "What a closure is, with three practical uses",
-  concepts: ["javascript", "closures", "scope", "functions"],
-  goal: "You will be able to explain closures in one clear sentence, trace why inner functions remember outer variables even after the outer function has returned, build three practical uses (private state, function factory, once/memoize), and avoid the stale-closure trap. The running example is a private bank-style counter.",
-  expects: "Interviewers ask closures constantly because they unlock debounce, React hooks, event handlers, private state and memoisation. They want a crystal-clear definition ('a function plus the lexical environment where it was created'), concrete real-world examples, and awareness of stale values and accidental memory retention.",
-  ask: [
-    "What is a closure in plain English?",
-    "Give three practical uses of closures in real frontend code.",
-    "Do closures copy variable values, or hold a live reference?",
-    "What are stale closures and memory leaks caused by closures?"
-  ],
-  words: [
-    ["Closure", "A function bundled together with a live reference to the outer scope variables where it was created."],
-    ["Lexical scope", "Scope decided by where code is *written* in the file — inner functions can read outer variables."],
-    ["Outer function", "The function creating variables (like `let count = 0`) and returning or registering an inner function."],
-    ["Inner function", "The function that survives after the outer function finishes, keeping those outer variables alive."],
-    ["Private state", "Variables trapped inside a closure so outside code can only change them via the functions you return."],
-    ["Function factory", "A function that returns customised functions (like `makeTax(0.2)` or `multiplyBy(3)`)."],
-    ["Garbage collection (GC)", "The JS engine freeing memory once nothing holds a live reference to it anymore."],
-    ["Stale closure", "A callback/effect remembering an *older* render's variable snapshot instead of the newest value."],
-    ["Higher-order function", "A function that takes a function as input or returns one (like `once`, `debounce`, `memoize`)."],
-    ["Call stack", "The stack of currently executing functions — popped when a function returns, though closed-over variables survive."],
-    ["Functional updater", "Passing `c => c + 1` to React's setter so updates read the latest queued state instead of a stale closure."],
-    ["Scope chain", "The nested ladder of scopes JS searches outward when looking up a variable name."]
-  ],
-  like: [
-    "A backpack a function carries everywhere",
-    "When a function is born inside another function, it packs a tiny invisible backpack.",
-    [
-      ["The outer variables", "are notebooks inside the backpack (`count`, `timer`, `rate`)."],
-      ["Returning the inner function", "is letting it walk out of the room *still wearing its backpack* — even after the room closes."],
-      ["Live reference (not a photo!)", "means if the variable changes later, opening the backpack shows the **updated** value."],
-      ["Memory cost", "means don't shove a giant 50 MB array inside the backpack if you only need one ID."]
-    ]
-  ],
-  flow: [
-    "Outer function runs (`let count = 0`)",
-    "Inner function references `count`",
-    "Outer function finishes & returns inner",
-    "`count` stays alive in closure backpack",
-    "Future calls read & update live `count`"
-  ],
-  who: ["creates scope", "links binding", "stack pops", "GC keeps it", "shared private state"],
-  read: "Normally, local variables vanish when a function returns. A closure keeps *just the referenced outer variables* alive for as long as the inner function exists.",
-  explain: [
-    "A **closure** is formed every time a function remembers variables from the outer scope where it was created — even after that outer function has already finished running.",
-    "One critical detail: a closure does **not** freeze a copy of the variable's value. It holds a **live reference** to the variable binding itself. That is why a counter can increment `count`, why `debounce` can clear and replace `timer`, and why `for (var i = 0; ...)` sees `3 3 3`.",
-    "You already use closures daily: `debounce` (remembering `timer`), `once` / `memoize` (remembering cached results), private state without classes, React hooks/event handlers, and curried/factory helpers."
-  ],
-  steps: [
-    [
-      "See why outer variables stay alive",
-      "Because the returned inner function still references `count`, the garbage collector sees a live link and keeps `count` in memory after `createCounter()` finishes.",
-      "Without a closure, `count` would be deleted the instant `createCounter()` returned."
+(() => {
+  // Small drawing helpers for this file's diagrams. Text is already escaped.
+  const T = (x, y, s, c = 'd-text') => `<text class="${c}" x="${x}" y="${y}">${s}</text>`;
+  const B = (x, y, w, h, c, ...lines) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+    lines.map((l, i) => { const [s, k] = Array.isArray(l) ? l : [l, 'd-text']; return T(x + w / 2, y + h / 2 + 5 + (i - (lines.length - 1) / 2) * 18, s, k + ' d-mid'); }).join('');
+  const A = (d, k = '') => `<path class="d-arrow${k}" d="${d}"/>`;
+  const L = (d, k = '') => `<path class="d-line${k}" d="${d}"/>`;
+  const M = 'd-mono', S = 'd-dim d-small';
+  // One stepper frame: the running line on top, the functions on the left, their variables on the right.
+  const fr = (code, north, northVars, south, southVars, note, k = 'd-dim') => `${T(360, 24, code, 'd-mono d-mid')}${T(152, 56, 'functions you can call', 'd-dim d-mid')}${T(548, 56, 'variables of one call', 'd-dim d-mid')}
+    ${north ? B(40, 70, 224, 52, 'f-blue', [north, M]) : ''}${northVars ? B(436, 70, 224, 52, northVars[0], [northVars[1], M]) : ''}${north && northVars ? A('M264 96 H428') : ''}
+    ${south ? B(40, 140, 224, 52, 'f-purple', [south, M]) : ''}${southVars ? B(436, 140, 224, 52, southVars[0], [southVars[1], M]) : ''}${south && southVars ? A('M264 166 H428') : ''}${T(360, 224, note, k + ' d-mid')}`;
+
+  registerGuide('closures', {
+    schema: 2,
+    id: 'closures', track: 'js', order: 4, level: 'Easy',
+    title: 'What a closure is, with three practical uses',
+    concepts: ['javascript', 'closures', 'scope', 'functions'],
+    verified: '2026-12-24',
+    goal: 'An ice rink has a turnstile at the north gate and another at the south gate. Each one counts its own skaters, and nothing else in the program can change the number by accident. There is no class and no global variable. By the end of this guide you will be able to say what a closure is in one sentence, draw what a function remembers, use closures in three practical ways, and avoid the three surprises that catch beginners: the loop, the old value and the memory that is never let go.',
+    question: ['What a closure is, with three practical uses.'],
+    ask: [
+      'What is a **closure**, in words a beginner can follow?',
+      'Does a closure keep a **copy** of a value, or the **variable** itself?',
+      'Show **three practical uses**: private state, a function prepared with settings, and remembering something between calls.',
+      'What goes wrong with closures in **loops**, with **old values** and with **memory**?'
     ],
-    [
-      "Separate instances get separate backpacks",
-      "Calling `const a = createCounter()` and `const b = createCounter()` runs the outer function twice, creating two completely independent `count` bindings.",
-      "Incrementing `a()` never touches `b()`."
+    plain: 'A function is written inside another function. Later, when the outer one has finished, the inner one still uses its variables. How is that possible, what is it good for, and where does it surprise people?',
+    expects: [
+      'That you say a closure is a **function together with the variables of the place where it was written**.',
+      'That you know it keeps the **variable**, so a later change is visible.',
+      'That you can show that **each call** of the outer function makes a new set of variables.',
+      'That you name real uses, not only a definition.',
+      'That you know a closure can **keep data in memory**, and how to let go of it.'
     ],
-    [
-      "Practical use 1: Private encapsulated state",
-      "Hide `count` (or `balance` or `timer`) inside the outer function and return only controlled methods like `{ inc, dec, value }`.",
-      "External code cannot write `counter.count = -999` — invariants stay protected."
+    words: [
+      ['Function', 'A named piece of code that you can run many times. You can also store it in a variable and pass it around.'],
+      ['Variable', 'A name that stands for a value, such as `let count = 0`.'],
+      ['Scope', 'The part of the code in which a name can be used.'],
+      ['Lexical scope', 'The rule that the scope is decided by **where the code is written**, not by where it is called from.'],
+      ['Outer function', 'The function that declares the variables and creates another function inside it.'],
+      ['Inner function', 'A function written inside another function. It can use the outer variables.'],
+      ['Closure', 'A function together with the variables of the place where it was written.'],
+      ['Call', 'One run of a function, started with `()`. Each call gets fresh local variables.'],
+      ['Private state', 'Data that only certain functions can reach, so that nothing else can change it.'],
+      ['Factory', 'A function that makes and returns a new thing, often a new function.'],
+      ['Callback', 'A function that you hand to other code, so that it can call it later.'],
+      ['Cache', 'A store of answers that were already worked out, kept to save work next time.'],
+      ['Event listener', 'A function that the browser calls when something happens, such as a click.'],
+      ['Garbage collector', 'The part of the JavaScript engine that frees memory that the program can no longer reach.']
     ],
-    [
-      "Practical use 2: Function factories",
-      "Write `const makeMultiplier = factor => n => n * factor;` to stamp out specialised helpers (`double`, `addVat`).",
-      "Eliminates repetitive wrapper code and pairs naturally with `.map()` and event handlers."
-    ],
-    [
-      "Practical use 3: `once()` and `debounce()` / `memoize()`",
-      "`once(fn)` hides `let ran = false; let result;` in a closure so an initialisation function runs strictly once — the exact same trick powers `debounce` (holding `timer`) and `memoize` (holding `cache`).",
-      "Every classic JS utility interview question is secretly a closure question."
-    ],
-    [
-      "Watch stale closures and memory retention",
-      "In React, a timer or `useEffect` created during render 1 closes over render 1's `count` snapshot (e.g. `0`) forever unless dependencies or functional updaters (`setCount(c => c + 1)`) are used. And keeping a listener alive keeps everything in its closure alive too!",
-      "Always remove listeners/timers on teardown and avoid closing over huge unneeded objects."
-    ]
-  ],
-  detail: {
-    gives: "Closures give you true private state, clean function factories, stateful utilities (`debounce`, `once`, `memoize`) and callbacks that remember context.",
-    not: "Closures do **not** magically snapshot primitive values from a changing `var` loop variable — they capture the *binding* itself (use `let` per iteration or React's render snapshot).",
-    cards: {
-      5: {
-        rows: [
-          ["Private state", "counter / store", "Hides raw variables behind clean methods."],
-          ["Factory", "makeAdder(10)", "Bakes configuration into reusable functions."],
-          ["Control / cache", "once / debounce / memo", "Remembers `ran`, `timer` or `cache` across calls."]
-        ],
-        read: "In interviews, naming these three real uses immediately shows practical mastery beyond textbook definitions."
-      }
-    }
-  },
-  tables: [
-    {
-      at: 6,
-      title: "Closure traps vs fixes",
-      head: ["Trap", "Why it happens", "Fix"],
-      rows: [
-        ["Loop callbacks print `3 3 3`", "`var i` creates one shared binding", "Use `let i` (fresh binding per iteration)"],
-        ["React `setInterval` stuck at `1`", "Effect closed over initial `count = 0`", "Use `setCount(c => c + 1)` or update deps"],
-        ["Memory leak after closing modal", "Global listener holds closure referencing big array/DOM", "Remove listener (`AbortController`) + null big refs"],
-        ["Two callers share `debounce` timer", "Created one debounced function at module level", "Create one instance per input/widget"]
-      ],
-      note: "Modern JS engines only retain variables referenced by a closure — *except* when two sibling closures share one scope, where a big variable used by one stays alive as long as the other lives!"
-    }
-  ],
-  more: {
-    2: {
-      how: "Prove two counters have independent closures in Node/Console.",
-      lang: "js",
-      code: "const make = () => { let n = 0; return () => ++n; };\nconst a = make(), b = make();\nconsole.log(a(), a(), b());",
-      out: "1 2 1",
-      see: "`b()` starts fresh at `1` even though `a()` already reached `2`."
-    },
-    5: {
-      trade: "`once()` and `memoize()` keep `result`/`cache` in memory forever unless you add a reset/clear or size limit (LRU)."
-    }
-  },
-  staff: [
-    "In real React production apps, the #1 closure bug is the **stale closure**: an effect, event subscription or interval captures an older render's state/props snapshot. Recognising that *each render is its own function call with its own closure* makes stale values obvious immediately.",
-    "Watch the subtle **shared-scope leak** in V8: if function A and function B are created inside the same outer function, and A holds a huge 20 MB buffer while B is kept alive long-term as a callback, V8 shares one context object between A and B — accidentally pinning the 20 MB buffer in memory!",
-    "Closures are also a key performance detail: creating 10,000 callbacks in a tight list loop allocates 10,000 closure objects. That's fine for 50 buttons, noticeable for huge grids or hot animation loops.",
-    "Pair closures with explicit teardown (`unsubscribe` / `AbortController`): a closure's hidden variables stay alive precisely as long as *any* listener can still call the inner function."
-  ],
-  deeper: {
-    titles: [
-      "Stale closures in React renders",
-      "The V8 shared-context leak",
-      "Allocation cost on hot paths",
-      "Every closure needs a teardown path"
-    ],
-    next: ["var-let-const", "debounce", "state"]
-  },
-  practice: {
-    title: "Using closures cleanly",
-    after: 1,
-    points: [
-      ["Return clean APIs", "Expose `{ inc, value }` instead of leaking mutable internal objects."],
-      ["Keep only what you need", "Extract `const id = bigObj.id;` before closing over it so `bigObj` can be garbage-collected."],
-      ["Use functional updaters in React", "`setCount(c => c + 1)` avoids reading a stale closed-over `count`."]
-    ]
-  },
-  senior: {
-    layers: {
-      title: "Debugging closure issues",
-      head: ["Symptom", "Likely cause", "Fix"],
-      rows: [
-        ["Countdown timer stuck at `59`", "Interval closed over initial `seconds = 60`", "Use `setSeconds(s => s - 1)`"],
-        ["Memory climbs after every search", "Closure cached unbounded query results", "Bound cache size (LRU) or clear on unmount"],
-        ["Huge array never freed by GC", "Sibling closure shares outer context object", "Avoid holding giant temp data alongside long-lived callbacks"],
-        ["`var` loop alerts `3` on every click", "Single shared `var i` binding", "Use `let i`"]
-      ],
-      note: "Whenever an async callback prints an outdated value, ask: *which call of the outer function created this closure?*"
-    },
-    groups: [
-      [
-        "Live reference vs snapshot",
-        [
-          ["In plain loops", "`let` makes one binding per step; `var` shares one across all steps."],
-          ["In React renders", "Each render declares a brand-new `const count` — so old callbacks hold old renders' constants."]
-        ]
+    prereqs: [['js-basics', 'variables, functions and the first look at scope'], ['var-let-const', 'how `let`, `const` and `var` differ'], ['js-objects-arrays', 'returning several functions in one object']],
+    analogy: {
+      title: 'the clicker at the gate',
+      paras: [
+        'At an ice rink, a person at each gate holds a small clicker. Each skater who passes is one press. The number lives **inside the clicker**. You cannot reach in and change it. You can only press the button, or look at the window. When the rink buys a second clicker for the south gate, it starts at zero and counts on its own. The first clicker does not notice.',
+        'A closure works in the same way. A function makes a variable, then makes another function that uses it, and hands that inner function out. The variable stays with the function, like the number inside the clicker. Nobody else can touch it. Each new call of the outer function is like buying a new clicker. So when you wonder what a function can still see, look at **where it was written**, and ask which call made it.'
       ]
-    ],
-    measure: [
-      "**DevTools Memory → Heap snapshot:** inspect `(closure)` retainers when chasing leaked listeners or large arrays."
-    ],
-    code: {
-      lang: "js",
-      src: "function once(fn) {\n  let called = false, value;\n  return function (...args) {\n    if (!called) { called = true; value = fn.apply(this, args); }\n    return value;\n  };\n}\nconst init = once(() => 'connected');\nconsole.log(init(), init());",
-      see: "`connected connected` — `fn` ran only once; the second call returned the closed-over `value`."
     },
-    add: "Senior engineers explain closures as live lexical references (not value copies), demonstrate three practical uses (`private state`, `factory`, `once`/`debounce`), connect them directly to React stale closures, and warn about V8's shared-context memory leak when sibling closures live together."
-  },
-  sources: [
-    ["MDN: Closures", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures"],
-    ["javascript.info: Variable scope, closure", "https://javascript.info/closure"],
-    ["React Docs: State as a Snapshot", "https://react.dev/learn/state-as-a-snapshot"]
-  ],
-  code: `// Use 1: Private state
-function createCounter(start = 0) {
-  let count = start;
-  return {
-    inc: () => ++count,
-    dec: () => --count,
-    value: () => count
+    figures: [
+      {
+        id: 'carry', viewBox: '0 0 720 240', title: 'A function and what it remembers',
+        desc: 'On the left is the finished call makeTurnstile north, which has returned. In the middle is the function that it returned, stored in the variable north. An arrow goes from the function to a box of variables on the right, holding gate equal to north and count equal to 3.',
+        caption: 'The outer call is **over**, but the function still holds on to its variables. Function plus variables is the closure.',
+        svg: `${B(12, 70, 190, 96, 'f-grey d-dash', ['makeTurnstile', M], ['has returned', S])}${B(264, 70, 190, 96, 'f-blue', ['north', 'd-mono d-bold'], ['function push()', M])}${B(520, 70, 188, 96, 'f-green', ['gate = "north"', M], ['count = 3', M])}${A('M202 118 H256')}${T(229, 106, 'gives', 'd-dim d-mid d-small')}${A('M454 118 H512', '-good')}${T(483, 106, 'uses', 'd-good d-mid d-small')}<rect class="f-none d-dash" x="252" y="56" width="466" height="124" rx="10"/>${T(485, 44, 'the closure', 'd-accent d-mid d-bold')}${T(360, 220, 'the variables are kept because a function can still use them', 'd-dim d-mid')}`
+      },
+      {
+        id: 'two', viewBox: '0 0 720 230', title: 'Two gates, two sets of variables',
+        desc: 'The same function makeTurnstile was called twice. The first call made a box with gate north and count 3, used only by the function north. The second call made a box with gate south and count 1, used only by the function south.',
+        caption: 'Each **call** of the outer function makes new variables. Counting at one gate never changes the other.',
+        svg: `${B(260, 12, 200, 44, 'f-grey', ['makeTurnstile', M])}${A('M300 56 L170 86')}${A('M420 56 L550 86')}${T(178, 66, 'first call', S + ' d-end')}${T(542, 66, 'second call', S)}${B(70, 90, 200, 46, 'f-blue', ['north()', M])}${B(450, 90, 200, 46, 'f-purple', ['south()', M])}${A('M170 136 V160', '-good')}${A('M550 136 V160', '-good')}${B(70, 166, 200, 52, 'f-green', ['count = 3', M], ['gate = "north"', S])}${B(450, 166, 200, 52, 'f-green', ['count = 1', M], ['gate = "south"', S])}`
+      },
+      {
+        id: 'copy', viewBox: '0 0 720 236', title: 'The variable, or a copy of its value',
+        desc: 'The variable inside first holds 3. A constant called copy is made from it and holds 3 for ever. The function oldSign reads copy and says 3. Then inside is changed to 5. The function liveSign reads inside itself and says 5.',
+        caption: 'A closure looks at the **variable** when it runs. If you copied the value first, it sees the copy.',
+        svg: `${B(40, 36, 200, 62, 'f-grey', ['const copy = 3', M], ['taken earlier', S])}${B(40, 140, 200, 62, 'f-green', ['let inside = 5', M], ['was 3, is now 5', S])}${B(330, 36, 150, 62, 'f-blue', ['oldSign()', M])}${B(330, 140, 150, 62, 'f-blue', ['liveSign()', M])}${A('M330 67 H248')}${A('M330 171 H248', '-good')}${T(510, 72, 'says "skaters: 3"', 'd-bad d-mono')}${T(510, 176, 'says "skaters: 5"', 'd-good d-mono')}`
+      },
+      {
+        id: 'loop', viewBox: '0 0 720 262', title: 'One variable for the loop, or one for each turn',
+        desc: 'Left: with var, three functions gate 1, gate 2 and gate 3 all point to one box, i equal to 4. Right: with let, each function points to its own box, n equal to 1, 2 and 3.',
+        caption: '`var` gives the loop **one** variable, which ends at 4. `let` gives **each turn** its own.',
+        svg: `${T(176, 24, 'for (var i ...)', 'd-mono d-mid')}${T(542, 24, 'for (let n ...)', 'd-mono d-mid')}${L('M360 12 V250')}${[0, 1, 2].map(i => B(20, 44 + i * 66, 130, 46, 'f-blue', ['gate button ' + (i + 1), 'd-small'])).join('')}${[0, 1, 2].map(i => A(`M150 ${67 + i * 66} L224 ${133 + (i - 1) * 10}`, '-bad')).join('')}${B(232, 102, 108, 62, 'f-red', ['i = 4', M])}${[0, 1, 2].map(i => B(380, 44 + i * 66, 130, 46, 'f-blue', ['gate button ' + (i + 1), 'd-small']) + A(`M510 ${67 + i * 66} H570`, '-good') + B(578, 44 + i * 66, 120, 46, 'f-green', ['n = ' + (i + 1), M])).join('')}${T(186, 246, 'says 4, 4, 4', 'd-bad d-mid')}${T(542, 246, 'says 1, 2, 3', 'd-good d-mid')}`
+      },
+      {
+        id: 'letgo', viewBox: '0 0 720 236', title: 'What keeps the log alive',
+        desc: 'A chain from left to right: the door, which the program still holds, keeps its list of listeners; the list holds the listener function; the function uses the log. After the listener is removed with abort, the chain is cut between the door and the function, and the log may be freed.',
+        caption: 'Memory stays while something can **still reach** it. Cut the chain, and the engine **may** free the rest.',
+        svg: `${[['door', 'still in use', 'f-grey'], ['its listeners', 'a list', 'f-grey'], ['listener', 'a function', 'f-blue'], ['log', 'grows', 'f-orange']].map(([a, b, k], i) => B(14 + i * 184, 30, 140, 62, k, [a, 'd-bold'], [b, S]) + (i < 3 ? A(`M${154 + i * 184} 61 H${190 + i * 184}`) : '')).join('')}${[['door', 'still in use', 'f-grey'], ['its listeners', 'empty now', 'f-green'], ['listener', 'unreachable', 'f-grey d-dash'], ['log', 'may be freed', 'f-grey d-dash']].map(([a, b, k], i) => B(14 + i * 184, 148, 140, 62, k, [a, 'd-bold'], [b, S]) + (i === 0 || i === 2 ? A(`M${154 + i * 184} 179 H${190 + i * 184}`) : '')).join('')}${L('M346 162 L374 196', ' d-bad')}${L('M374 162 L346 196', ' d-bad')}${T(360, 122, 'after controller.abort()', 'd-mono d-mid')}`
+      }
+    ],
+    steppers: [{
+      id: 'life', viewBox: '0 0 720 244', title: 'The life of two turnstiles',
+      desc: 'Seven frames. The top line shows the running code. Functions that can be called are on the left, and the variables of each call on the right. makeTurnstile is called for the north gate, the inner function is returned, it is pressed three times, and then a second turnstile is made for the south gate with its own variables.',
+      svg: `<g class="step-frame" data-caption="Step 1: the file has been read. makeTurnstile exists, but it has not been called. There is no count yet.">${fr('function makeTurnstile(gate) { ... }', '', null, '', null, 'nothing has been counted, because nothing has run')}</g>
+        <g class="step-frame" data-caption="Step 2: makeTurnstile('north') is running. It creates its own variables: gate is 'north', and count is 0.">${fr('makeTurnstile("north")', '', ['f-orange', 'gate north, count 0'], '', null, 'a new set of variables for this call')}</g>
+        <g class="step-frame" data-caption="Step 3: still inside the call, the function push is created. It remembers the place where it was written, so it can use gate and count.">${fr('return function push() { ... }', 'push', ['f-orange', 'gate north, count 0'], '', null, 'the new function is linked to these variables', 'd-accent')}</g>
+        <g class="step-frame" data-caption="Step 4: makeTurnstile has returned push, and we call it north. The call is over, but count is not thrown away, because north can still use it.">${fr('const north = makeTurnstile("north")', 'north', ['f-green', 'gate north, count 0'], '', null, 'the outer call has finished, the variables stay', 'd-good')}</g>
+        <g class="step-frame" data-caption="Step 5: north() runs for the first time. It adds 1 to the kept count and answers 'north gate: 1'.">${fr('north()', 'north', ['f-green', 'gate north, count 1'], '', null, 'answer: "north gate: 1"')}</g>
+        <g class="step-frame" data-caption="Step 6: north() runs two more times. It works on the same count, which is now 3. Nothing outside can write to it.">${fr('north(); north();', 'north', ['f-green', 'gate north, count 3'], '', null, 'the same variable each time: 1, 2, 3')}</g>
+        <g class="step-frame" data-caption="Step 7: makeTurnstile is called again for the south gate. This call makes new variables, so south counts 1 while north stays at 3.">${fr('const south = makeTurnstile("south"); south()', 'north', ['f-green', 'gate north, count 3'], 'south', ['f-green', 'gate south, count 1'], 'two calls, two separate counts', 'd-good')}</g>`
+    }],
+    bigPicture: [
+      'A function in JavaScript does not only contain instructions. It also remembers **where it was written**. When it runs, and it meets a name that it did not declare itself, it looks in the variables of that place. It can do this long after that place has finished running.',
+      { figure: 'carry' },
+      { figure: 'two' },
+      'This function together with those variables is called a **closure**. You do not switch closures on. Every function has this link from the moment it is created. We usually use the word when the link matters, for example when the function is returned or kept for later.'
+    ],
+    stepsIntro: ['The story is an ice rink. There is a turnstile at each gate, season tickets for regular skaters, a few prices, and a small shelf of rented skates. Each step adds one idea and uses the same numbers.'],
+    steps: [
+      {
+        title: 'know where a function looks for a name',
+        body: [
+          'When JavaScript meets a name, such as `count`, it searches in a fixed order. First it looks inside the current function or block. If the name is not there, it looks in the place **around** it in the code, then in the place around that, and at last in the global scope. If it is nowhere, you get a `ReferenceError`.',
+          'This is **lexical scope**. "Lexical" means "decided by the text of the program". If you can see the code, you can tell which variable a name means. It does not matter from where the function is later called.',
+          'Look at `push` inside `makeTurnstile`. It uses `count` and `gate`, but declares neither. So it looks one level out, and finds them in `makeTurnstile`. That is all the lookup does. What is special comes next: the lookup still works after `makeTurnstile` has finished.',
+          'The reverse direction does not work. Code outside `makeTurnstile` cannot see `count`. In the walk code, `typeof count` at the bottom prints `undefined`, because no name `count` exists there. This one-way view is what makes private state possible.'
+        ]
+      },
+      {
+        title: 'return a function, and watch the variables stay',
+        body: [
+          { stepper: 'life' },
+          'Normally you would think that the local variables of a function disappear when it returns. For many functions that is what you observe. But here `makeTurnstile` returns a function that still uses `count`. JavaScript cannot throw the variable away while somebody can still use it.',
+          'So the line `const north = makeTurnstile(\'north\')` gives you more than a function. It gives you a function with its own `gate` and its own `count`. You call `north()` three times and get 1, 2 and 3.',
+          'The word "closure" means this pair: the function and the variables around its creation. In an interview, say it in your own words, but keep those two parts.'
+        ]
+      },
+      {
+        title: 'keep the variable, not a picture of the value',
+        body: [
+          { figure: 'copy' },
+          'This is the point that most people get wrong. A closure does not take a photo of the value when the function is created. It keeps a link to the **variable**. When the function runs, it reads what the variable holds **now**.',
+          'So when `north()` runs for the second time, it reads 1, not the 0 that was there when `north` was created. If two functions use the same variable, one of them can change it and the other will see the change. The season ticket below uses exactly this.',
+          'It goes wrong when you make a copy yourself. If you write `const copy = inside;` and then use `copy` in your function, the function looks at `copy`, which never changes. The sign at the rink then shows 3 while 5 skaters are inside. The closure did its job. The number that it kept was already a copy.',
+          'So when a value looks old, ask: which variable does this function read? Is it the one that changes, or a copy that was made earlier? In React this question has a name, the **stale closure**. Each render makes new variables, and an old function still reads the old ones. The guide on a countdown that stops at 59 follows that case in detail.'
+        ]
+      },
+      {
+        title: 'use one: keep state private',
+        body: [
+          'A regular skater at the rink buys a season ticket with 10 visits. The program must count the visits down. It must not be possible to type a new number by mistake, somewhere else in the program.',
+          '`makeSeasonTicket(\'Noor\', 10)` returns an object with two functions, `use` and `left`. Both were written inside the same call, so both see the same `visits`. `use` takes one away. `left` reads it. There is no property called `visits` on the object, so nothing outside can set it.',
+          'Try to cheat: `noor.visits = 500`. It does not fail. It only creates a new property on the object, which `use` and `left` never look at. After two visits, `noor.left()` still answers 8.',
+          'The same idea hides a private helper. If both functions needed a shared rule, you could write it inside `makeSeasonTicket` and not return it. Only the functions in the returned object could use it.',
+          { callout: { kind: 'staff', paras: ['Private fields in classes, written with `#`, give similar privacy. Use whichever reads better. A closure fits well when you want only a few functions and no `this`. A class fits when you have many objects and want their methods to be shared.'] } }
+        ]
+      },
+      {
+        title: 'use two: prepare a function with settings',
+        body: [
+          'The rink charges €8 for an adult, which the program keeps as 800 cents. Students pay 25% less, and children 50% less. You could write two nearly equal functions. Better, write one that **builds** them.',
+          '`makeDiscount(percent)` returns a function that takes a price in cents. The `percent` is fixed when you call the outer function. `student` remembers 25 and `child` remembers 50. So `student(800)` is 600 and `child(800)` is 400.',
+          'This is often called a **factory**. You see it when a button handler needs to know which button it belongs to: `button.addEventListener(\'click\', makeHandler(3))`.',
+          'Why not pass `percent` every time? The caller does not need to know the setting. You configure once, and pass the finished function to the code that uses it.'
+        ]
+      },
+      {
+        title: 'use three: remember something between calls',
+        body: [
+          'At opening time the rink switches on the lights and the music. This must happen **once**, even if two buttons both call for it. A small helper called `once` keeps two variables, `done` and `result`. The first call runs the real function and stores the answer. Every later call returns the stored answer and runs nothing.',
+          'Another helper, `remember`, keeps a `Map` of answers. The rental desk asks for the shelf of skate size 38 three times in a row. The real search runs one time, and the next two calls are answered from the cache. In the walk code, `searches` ends at 1.',
+          'Both helpers have the same shape: an outer function that declares some memory, and an inner function that checks it first. Debounce and throttle, which limit how often something runs, also keep a timer in a closure. The guide on debounce builds one.',
+          { table: { title: 'The three uses side by side', head: ['Use', 'What the closure keeps', 'At the rink'], rows: [['Private state', 'A value that only a few functions may change', 'visits on a season ticket, count at a gate'], ['Prepared function', 'A setting chosen once', 'student and child prices'], ['Memory between calls', 'A flag, a result or a cache', 'lights on once, shelf for size 38']] } },
+          'A cache grows. `remember` never throws an entry away, which is fine for a few skate sizes and bad for thousands of different keys. Give a long-running cache a limit, or a way to empty it.'
+        ]
+      },
+      {
+        title: 'meet the loop surprise and the memory surprise',
+        body: [
+          { figure: 'loop' },
+          'Suppose the program makes three gate buttons in a loop, and each button should say its number. With `var i`, the loop has **one** variable. All three functions look at it. By the time anybody clicks, the loop has finished and `i` is 4, so every button says "gate 4".',
+          'With `let n` in the loop, each turn gets its own `n`. Each function keeps the variable of its turn, and you get 1, 2 and 3. This is the reason to prefer `let` and `const`. The guide `js/var-let-const` explains the difference in full, and the guide on closures in loops goes deeper into the rules.',
+          { figure: 'letgo' },
+          'The second surprise is memory. A closure keeps its variables **as long as the function can still be reached**. Suppose a listener on a door collects a log of entries. While the door holds that listener, the listener and its log stay. If the screen is closed but the listener stays, the log goes on growing.',
+          'You let go by removing what holds the function. Call `removeEventListener`, or call `abort()` on an `AbortController` whose signal you gave when you added it. For a timer, call `clearInterval`. For your own variable that holds the function, set it to `null` or let its scope end. After that, nothing can reach the data, so the garbage collector **may** free it. JavaScript does not say when.'
+        ]
+      }
+    ],
+    stepsAfter: [
+      { h3: 'When a value or a memory looks wrong' },
+      { ordered: ['Find the function and the place where it is **written**.', 'List the names it uses but does not declare. These come from outside.', 'For each one, ask which **call** created it. A new call means new variables.', 'Ask whether it reads the variable itself or a copy made earlier.', 'For memory, ask who can still reach the function: a listener, a timer, a cache or a variable.'] }
+    ],
+    staffIntro: 'A staff-level answer adds four points: how much an engine really keeps, when closures share variables, what closures cost, and how to make cleanup a normal part of the design.',
+    staffPoints: [
+      { title: 'The engine may drop what no function needs', body: [
+        'The language describes each function as holding on to the whole environment in which it was created. An engine does not have to keep every variable of that place. If no inner function can ever use a variable, it may free it. This is an optimisation and not a promise of the language, so do not write code that depends on it.',
+        { callout: { kind: 'warn', paras: ['A large value used by **one** inner function can stay alive because **another** inner function from the same call is still alive. This happens in engines where sibling functions share one record of variables. The guide on closures in loops and sibling leaks shows it.'] } }
+      ] },
+      { title: 'Functions built from text are different', body: [
+        'One kind of function does not close over the place where it was created. A function made with `new Function(...)` sees only global names and its own parameters. It is rarely needed, and it is a security risk if the text comes from a user.',
+        'This is worth knowing because it shows the rule from the other side: the closure comes from the **position in the source code**, and code built from a string has no such position inside your function.'
+      ] },
+      { title: 'Cost is real but usually small', body: [
+        'Each call to `makeTurnstile` creates one new function and one set of variables. For two gates this is nothing. For many thousands of objects it can matter, because a class can share one method among all objects, while a factory creates new functions each time.',
+        'Do not guess about this. If a page feels slow or uses a lot of memory, take a heap snapshot in the browser developer tools and look at what keeps objects alive. The tools show which closure holds a value.'
+      ] },
+      { title: 'Design the way out together with the way in', body: [
+        'Every function that you hand to something long-lived needs an answer to "when is it removed?". This includes listeners on `window`, timers, subscriptions and global caches.',
+        'A good habit is that the function which adds them **returns a function that removes them**, as `watchDoor` does in the walk code. The caller cannot forget where the cleanup is, and in React the effect can simply return it.'
+      ] }
+    ],
+    walks: [
+      { label: 'turnstile.js: one counter for each gate', lang: 'js',
+        code: `// turnstile.js: one counter for each gate of the ice rink
+function makeTurnstile(gate) {
+  let count = 0;
+  return function push() {
+    count += 1;
+    return gate + ' gate: ' + count;
   };
 }
 
-// Use 2: Function factory
-const multiplyBy = factor => n => n * factor;
-const double = multiplyBy(2);
+const north = makeTurnstile('north');
+const south = makeTurnstile('south');
 
-// Use 3: Run once (same closure trick powers debounce & memoize!)
+console.log(north()); // north gate: 1
+console.log(north()); // north gate: 2
+console.log(north()); // north gate: 3
+console.log(south()); // south gate: 1
+console.log(typeof count); // undefined`,
+        notes: [
+          '`let count = 0` belongs to one call of `makeTurnstile`. The word `let` says it will change.',
+          'The inner function `push` uses `count` and `gate`, which it does not declare. That is where the closure comes from.',
+          'The two calls make two independent counters, so `south` starts at 1.',
+          'The last line shows that `count` is not visible outside. It only exists for `push`.'
+        ] },
+      { label: 'tickets.js: private state and prepared prices', lang: 'js',
+        code: `// tickets.js: a season ticket, and prices prepared in advance
+function makeSeasonTicket(holder, visits) {
+  return {
+    use() {
+      if (visits === 0) return holder + ': no visits left';
+      visits -= 1;
+      return holder + ': ' + visits + ' visits left';
+    },
+    left: () => visits
+  };
+}
+
+const noor = makeSeasonTicket('Noor', 10);
+console.log(noor.use());  // Noor: 9 visits left
+console.log(noor.use());  // Noor: 8 visits left
+noor.visits = 500;        // a new property, not the hidden variable
+console.log(noor.left()); // 8
+
+const makeDiscount = percent => cents => cents - cents * percent / 100;
+const student = makeDiscount(25);
+const child = makeDiscount(50);
+console.log(student(800), child(800)); // 600 400`,
+        notes: [
+          '`holder` and `visits` are parameters. Parameters are local variables too, so the inner functions can close over them.',
+          '`use` and `left` share the same `visits`, because they were made in the same call. A change by `use` is visible to `left`.',
+          'The line `noor.visits = 500` adds a property that nothing reads. The hidden variable is not the property.',
+          '`makeDiscount` is two arrow functions, one inside the other. The inner one remembers `percent`.'
+        ] },
+      { label: 'remember.js: run once, and cache answers', lang: 'js',
+        code: `// remember.js: run once, and remember answers
 function once(fn) {
-  let done = false, result;
+  let done = false;
+  let result;
   return function (...args) {
-    if (!done) { done = true; result = fn.apply(this, args); }
+    if (!done) {
+      result = fn(...args);
+      done = true;
+    }
     return result;
   };
 }
 
-const c = createCounter(10);
-console.log('counter:', c.inc(), c.inc(), c.value());
-console.log('factory:', double(7));
-let runs = 0;
-const setup = once(() => ++runs);
-console.log('once:', setup(), setup(), 'runs:', runs);`,
-  walk: [
-    "`createCounter` hides `count` completely — callers can only change it via `inc`, `dec` or read via `value`.",
-    "`multiplyBy(2)` returns a customised function carrying `factor = 2` in its closure backpack.",
-    "`once` hides `done` and `result` and forwards `this` + `...args`, guaranteeing `fn` executes at most once."
-  ],
-  blocks: {
-    main: ["javascript", "three practical uses: private state, factory, once()"],
-    intro: "Run the three real-world patterns first, then prove closures hold live references rather than frozen copies.",
-    blocks: [
-      "main",
-      {
-        lang: "javascript",
-        title: "closures hold a live reference, NOT a frozen copy",
-        src: "let greeting = 'hello';\nconst say = () => greeting;\nconsole.log('before:', say());\ngreeting = 'goodbye';\nconsole.log('after: ', say());",
-        out: "before: hello\nafter:  goodbye",
+function remember(fn) {
+  const cache = new Map();
+  return function (key) {
+    if (!cache.has(key)) cache.set(key, fn(key));
+    return cache.get(key);
+  };
+}
+
+const openRink = once(() => {
+  console.log('lights and music on');
+  return 'open';
+});
+console.log(openRink(), openRink()); // prints the line once, then: open open
+
+let searches = 0;
+const shelfFor = remember(size => {
+  searches += 1;
+  return 'shelf ' + (size - 30);
+});
+console.log(shelfFor(38), shelfFor(38), shelfFor(38)); // shelf 8 shelf 8 shelf 8
+console.log('searches:', searches); // searches: 1`,
         notes: [
-          "Changing `greeting` *after* creating `say` immediately affects what `say()` prints — proving closures link to live bindings."
-        ]
+          '`once` needs a flag `done` as well as `result`, because the real function may return `undefined`.',
+          '`...args` passes on whatever arguments the first call received. This simple version does not pass on `this`.',
+          '`done = true` comes after the call. If `fn` throws an error, the next call tries again. Decide whether you want that.',
+          '`remember` calls `fn` only when the key is new. It compares keys as a `Map` does, so two different objects are two keys.'
+        ] },
+      { label: 'gates.js: the loop, the old sign, and letting go', lang: 'js',
+        code: `// gates.js: two surprises, and how to let go
+const withVar = [];
+for (var i = 1; i <= 3; i++) withVar.push(() => 'gate ' + i);
+console.log(withVar.map(f => f()).join(', ')); // gate 4, gate 4, gate 4
+
+const withLet = [];
+for (let n = 1; n <= 3; n++) withLet.push(() => 'gate ' + n);
+console.log(withLet.map(f => f()).join(', ')); // gate 1, gate 2, gate 3
+
+let inside = 3;
+const copy = inside;
+const oldSign = () => 'skaters: ' + copy;
+const liveSign = () => 'skaters: ' + inside;
+inside = 5;
+console.log(oldSign(), '|', liveSign()); // skaters: 3 | skaters: 5
+
+const door = new EventTarget();
+function watchDoor() {
+  const log = [];
+  const controller = new AbortController();
+  door.addEventListener('enter', () => {
+    log.push(Date.now());
+    console.log('entries:', log.length);
+  }, { signal: controller.signal });
+  return () => controller.abort();
+}
+
+const stopWatching = watchDoor();
+door.dispatchEvent(new Event('enter')); // entries: 1
+stopWatching();
+door.dispatchEvent(new Event('enter')); // prints nothing`,
+        notes: [
+          'The first loop shares one `i`. The second makes a new `n` for each turn.',
+          '`copy` is a second variable that got the value 3. Changing `inside` later does not touch it.',
+          '`EventTarget` is the same base as page elements, so this also runs in Node.',
+          '`watchDoor` returns the way to clean up. After `stopWatching`, the door no longer holds the listener.'
+        ] }
+    ],
+    demos: [
+      {
+        title: 'Two turnstiles with their own counts',
+        intro: 'Press the gates, and watch that each one keeps its own number. Then install a new north turnstile, and see that it starts again.',
+        markup: `<div class="demo-controls"><button type="button" class="ct-north">North gate</button><button type="button" class="ct-south">South gate</button><button type="button" class="ct-sign">Write the north sign</button><button type="button" class="ct-new">New north turnstile</button></div>
+          <div class="demo-stage"><p>Kept by north: <strong class="ct-n"></strong></p><p>Kept by south: <strong class="ct-s"></strong></p><p>North sign: <strong class="ct-copy"></strong></p></div><p class="demo-readout ct-read" aria-live="polite"></p>`,
+        css: '.ct-n,.ct-s,.ct-copy{font-variant-numeric:tabular-nums}',
+        js(root, G) {
+          const $ = s => root.querySelector(s);
+          function makeTurnstile() { let count = 0; return { push() { count += 1; return count; }, read: () => count }; }
+          let north = makeTurnstile(); const south = makeTurnstile(); let sign = null;
+          function show(text) {
+            G.put($('.ct-n'), String(north.read())); G.put($('.ct-s'), String(south.read()));
+            G.put($('.ct-copy'), sign === null ? 'not written yet' : sign()); G.put($('.ct-read'), text);
+          }
+          $('.ct-north').addEventListener('click', () => show('North counts ' + north.push() + '. South stays at ' + south.read() + '.'));
+          $('.ct-south').addEventListener('click', () => show('South counts ' + south.push() + '. North stays at ' + north.read() + '.'));
+          $('.ct-sign').addEventListener('click', () => { const copy = north.read(); sign = () => 'skaters: ' + copy; show('The sign kept a copy of ' + copy + '. Press the north gate again and compare.'); });
+          $('.ct-new').addEventListener('click', () => { north = makeTurnstile(); show('A new call made a new count, so north is at 0. The south count is untouched.'); });
+          show('Press a gate.');
+        },
+        read: 'The page has no property holding the counts that you could edit: each one lives in a variable inside its own call. The sign keeps the number it copied when you wrote it, even after the gate has counted further or been replaced.'
       },
       {
-        lang: "javascript",
-        title: "independent instances do not share state",
-        src: "const makeId = (prefix) => {\n  let next = 1;\n  return () => `${prefix}-${next++}`;\n};\nconst userId = makeId('u'), orderId = makeId('o');\nconsole.log(userId(), userId(), orderId());",
-        out: "u-1 u-2 o-1",
-        notes: [
-          "Each call to `makeId` creates its own fresh `prefix` and `next`."
-        ]
+        title: 'Once, and a small cache',
+        intro: 'This rink uses `once` for the lights and `remember` for the skate shelves. Ask for the same size several times and look at the number of real searches.',
+        markup: `<div class="demo-controls"><button type="button" class="co-open">Open the rink</button><label>Skate size <select class="co-size"><option>36</option><option selected>38</option><option>40</option><option>42</option></select></label><button type="button" class="co-ask">Ask for the shelf</button><button type="button" class="co-drop">Make a new cache</button></div>
+          <div class="demo-stage"><p>Lights switched on: <strong class="co-lights">0</strong> times</p><p>Real shelf searches: <strong class="co-count">0</strong></p><p>Sizes in the cache: <strong class="co-keys">none</strong></p></div><p class="demo-readout co-read" aria-live="polite"></p>`,
+        css: '.co-lights,.co-count,.co-keys{font-variant-numeric:tabular-nums}',
+        js(root, G) {
+          const $ = s => root.querySelector(s); let lights = 0, searches = 0;
+          function once(fn) { let done = false, result; return () => { if (!done) { result = fn(); done = true; } return result; }; }
+          function makeShelf() {
+            const cache = new Map();
+            return { ask(size) { const hit = cache.has(size); if (!hit) { searches += 1; cache.set(size, 'shelf ' + (size - 30)); } return { hit, shelf: cache.get(size) }; }, keys: () => [...cache.keys()].join(', ') || 'none' };
+          }
+          const openRink = once(() => { lights += 1; return 'open'; });
+          let desk = makeShelf();
+          function show(text) { G.put($('.co-lights'), String(lights)); G.put($('.co-count'), String(searches)); G.put($('.co-keys'), desk.keys()); G.put($('.co-read'), text); }
+          $('.co-open').addEventListener('click', () => { const before = lights; const state = openRink(); show(lights > before ? 'The lights went on. The rink is ' + state + '.' : 'Already done. The stored answer is "' + state + '", and nothing ran.'); });
+          $('.co-ask').addEventListener('click', () => { const size = Number($('.co-size').value), r = desk.ask(size); show((r.hit ? 'Size ' + size + ' was remembered: ' : 'Size ' + size + ' was searched: ') + r.shelf + '.'); });
+          $('.co-drop').addEventListener('click', () => { desk = makeShelf(); show('The old cache can no longer be reached, so the engine may free it. The lights flag is untouched.'); });
+          show('Open the rink, or ask for a shelf.');
+        },
+        read: 'Open the rink twice: the count of lights stays at 1. Ask for size 38 three times: one search. A new cache forgets the sizes, but not the number of searches, which is a separate variable.'
       }
-    ]
-  },
-  demo: {
-    controls: [
-      { id: "action", label: "Simulate two independent counters", options: ["Call A.inc()", "Call A.inc() again", "Call B.inc()", "Try reading A.count directly"] }
     ],
-    run: v => {
-      const m = {
-        "Call A.inc()": "<b>A returns <code>1</code>.</b> Counter B is untouched (still <code>0</code>).",
-        "Call A.inc() again": "<b>A returns <code>2</code>.</b> The same closed-over <code>count</code> inside A's backpack updated in place.",
-        "Call B.inc()": "<b>B returns <code>1</code>.</b> B has its own separate closure scope created when <code>createCounter()</code> ran a second time.",
-        "Try reading A.count directly": "<b><code>undefined</code>!</b> <code>count</code> is truly private — only <code>A.inc()</code>, <code>A.dec()</code> and <code>A.value()</code> can reach it."
-      };
-      return m[v.action];
+    mistakes: [
+      { wrong: 'A closure copies the values at the moment the function is created.', right: 'It keeps a link to the variable. When the function runs, it reads the value that the variable holds then.' },
+      { wrong: 'A closure is a special kind of function that I have to declare.', right: 'Every function keeps a link to the place where it was written. We say "closure" when that link matters.' },
+      { wrong: 'The local variables are gone as soon as the outer function returns.', right: 'A variable stays while some function that can still be reached uses it.' },
+      { wrong: 'All turnstiles share the `count` of `makeTurnstile`.', right: 'Each call creates its own `count`. Two calls give two independent counters.' },
+      { wrong: 'With `var` in a loop, each function remembers the number of its turn.', right: 'There is one `var` for the whole loop, so all functions read its last value. Use `let`.' },
+      { wrong: 'A closure is a memory leak.', right: 'Keeping data is what it is for. It becomes a leak when you no longer need the data but something still reaches the function.' },
+      { wrong: 'After `abort()` the memory is freed at once.', right: 'The data becomes unreachable and may be freed. The engine decides when.' }
+    ],
+    say: [
+      'A closure is a function together with the variables of the place where it was written. So an inner function can still use them after the outer function has returned. It keeps the variables themselves, not copies of their values, and each call of the outer function makes a new set.',
+      'I use it in three ways. First, private state, like a counter or a ticket whose number only its own functions can change. Second, factories that fix a setting once, such as a discount. Third, memory between calls, such as once or a small cache.',
+      'The things I watch are loops with var, where all functions share one variable, values that were copied too early and look stale, and long-lived listeners or timers that keep data in memory, which I remove when I no longer need them.'
+    ],
+    follow: [
+      ['Does every function have a closure?', 'In the sense of the language, every function keeps a link to the scope where it was created, so yes. In conversation people say "closure" when the function uses variables from outside, especially when it is called after that outer code has finished. A function that uses only its own parameters has nothing interesting to remember.'],
+      ['Would you use a closure or a class for private data?', 'Both work. A class with `#` fields shares its methods among all instances and supports `this` and inheritance. A closure-based factory needs no `this`, so you can pass its functions around without binding them, but it creates new functions for each object. For a few objects I choose what reads best; for many, I would check memory before deciding.'],
+      ['How is a closure related to `this`?', 'They are different things. A closure finds names by where the function is written. `this` is mostly decided by how a normal function is called. An arrow function has no `this` of its own, so it takes it from the surrounding scope, much like a variable. The guide on `this` explains the call rules.'],
+      ['Why does a React effect sometimes see old state?', 'Each render creates new variables, and an effect that does not run again keeps the function from an earlier render, which reads the old ones. This is a stale closure. The fix is to list the value as a dependency, or use the functional form `setCount(c => c + 1)`, which receives the newest value.'],
+      ['How would you find out what keeps memory alive?', 'I would take a heap snapshot in the browser developer tools before and after the action, compare them, and look at the path of references that keeps the object. If a listener or a timer is on the path, I remove it when the component or page part goes away.']
+    ],
+    quiz: [
+      ['After `const north = makeTurnstile(\'north\')`, you call `north()` twice and then `makeTurnstile(\'north\')()`. What does the last call say?', '"north gate: 1". The last call makes a new set of variables, so its count starts at 0 and goes to 1. The old `north` stays at 2.'],
+      ['`let price = 800; const show = () => price; price = 900;` What does `show()` give?', '900. The function reads the variable when it runs, not when it was created.'],
+      ['`noor.visits = 500` was run. Does `noor.use()` now have 500 visits to use?', 'No. It made a new property. `use` reads the hidden variable from the outer call, which is not that property.'],
+      ['Three buttons are made with `for (var i = 1; i <= 3; i++)`. What does each say when clicked, and why?', 'All say 4. There is one `i`, and the loop ended with it at 4 before anybody clicked.'],
+      ['`const openRink = once(switchOn)` and you call `openRink()` three times. How often does `switchOn` run?', 'Once. `once` remembers that it has run and returns the stored result afterwards.'],
+      ['A panel adds a listener to `window` that uses a large list. The panel is closed and the list stays in memory. Why?', '`window` still holds the listener, and the listener uses the list. Remove the listener when the panel closes.'],
+      ['Is it right to say that a variable is deleted as soon as nothing uses it?', 'No. It may be freed once nothing can reach it. The engine decides when, and you cannot force it from normal code.']
+    ],
+    takeaways: [
+      'A closure is a function together with the variables of the place where it was written.',
+      'It keeps the variable itself, so it reads the current value.',
+      'Each call of the outer function creates a new, independent set of variables.',
+      'Closures give private state, prepared functions and memory between calls.',
+      'In a loop, `let` gives each turn its own variable; `var` shares one.',
+      'A value copied before the change stays old.',
+      'Data stays while the function can be reached; remove listeners and timers when done.'
+    ],
+    related: ['var-let-const', 'this-rules', 'closures-loops-sibling-leak', 'stale-closure-countdown', 'debounce'],
+    staff: [
+      'Treat what an engine keeps as an implementation detail, and measure with heap snapshots.',
+      'Return a cleanup function from any setup that registers something long-lived.',
+      'Give a cache a size limit or a way to empty it.',
+      'Do not rely on closures for security against someone who controls the page.'
+    ],
+    sources: [
+      ['MDN: Closures', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures'],
+      ['MDN: Memory management', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Memory_management'],
+      ['MDN: for statement', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/for'],
+      ['MDN: the Function constructor', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Function'],
+      ['ECMAScript specification: function objects', 'https://tc39.es/ecma262/#sec-ecmascript-function-objects']
+    ],
+    portal: {
+      good: [
+        'A closure is a function plus the variables of the place where it was written. It keeps the variables, not copies, and each outer call makes new ones.',
+        'Uses: private state, prepared functions, memory between calls. Watch `var` in loops, stale copies, and listeners that keep data alive.'
+      ],
+      code: { lang: 'js', tags: ['javascript', 'closures'], src: "function makeTurnstile(gate) {\n  let count = 0;\n  return () => gate + ' gate: ' + ++count;\n}\nconst north = makeTurnstile('north');\nnorth(); // north gate: 1" }
     }
-  },
-  exercises: [
-    [
-      "Build `makeGreeter(prefix)`",
-      "Write a function factory where `const hi = makeGreeter('Hello'); hi('Sam')` returns `'Hello, Sam'`.",
-      "Return an inner arrow that remembers `prefix`.",
-      "`const makeGreeter = prefix => name => `${prefix}, ${name}`;`"
-    ],
-    [
-      "Spot the live-reference surprise",
-      "Predict: `let n = 1; const get = () => n; n = 5; console.log(get());`",
-      "Does a closure freeze `n` at `1` or link to the live binding?",
-      "It prints **`5`** — closures hold a live reference to the binding."
-    ],
-    [
-      "Fix a stale React countdown",
-      "`useEffect(() => { const id = setInterval(() => setCount(count - 1), 1000); return () => clearInterval(id); }, []);` stays stuck at `59`. Why and how do you fix it?",
-      "What value of `count` did the interval callback capture?",
-      "It captured `count = 60` from render 1 forever. Change to functional updater `setCount(c => c - 1)`."
-    ]
-  ],
-  myths: [
-    ["A closure copies/freezes outer variable values at creation time.", "It captures a **live reference** to the binding itself — updates are immediately visible."],
-    ["All calls to `createCounter()` share the same closure.", "Every call to the outer function creates a brand-new, independent lexical scope."],
-    ["Closures are only an obscure interview trick.", "Every `debounce`, `once`, event handler, hook and callback relies on closures."],
-    ["Closures automatically free memory as soon as you're done using a UI screen.", "As long as a listener or timer holds the closure alive, referenced variables stay in memory."],
-    ["In React, `useEffect(..., [])` always sees the latest state.", "It captures the state snapshot from the render that created it — a stale closure."]
-  ],
-  mistakes: [
-    "Closing over a huge object when the inner function only needs one `id` string.",
-    "Sharing one debounced/once wrapper across multiple independent UI widgets.",
-    "Reading stale state inside intervals/subscriptions instead of using functional updaters.",
-    "Forgetting to clean up listeners that keep closures alive in memory."
-  ],
-  say: "A closure is a function bundled with a live reference to the variables from the outer scope where it was created, so it can still read and update them after the outer function returns. Notice it holds a live binding, not a frozen copy. Three practical uses I rely on constantly are private state like a counter or store, function factories like makeMultiplier, and stateful helpers like once, debounce and memoize — while watching out for React stale closures and keeping listeners cleaned up so closures do not leak memory.",
-  follow: [
-    "Because closures keep referenced bindings alive for garbage collection, I extract just the small values I need instead of trapping huge objects, and stay alert for V8's shared-context edge case where a sibling closure keeps a large buffer pinned in memory. In React, functional updaters solve most stale-closure bugs cleanly.",
-    ["Do closures capture values or references?", "Live references to the variable bindings — which is why `let` updates persist and `var` loops print `3 3 3`."],
-    ["What is a stale closure in React?", "An effect, timer or event listener that closed over an older render's `const` snapshot of state or props."],
-    ["How can two sibling closures cause a memory leak?", "In V8, inner functions defined in the same outer scope can share one context object; if one long-lived callback survives, a huge variable referenced only by its sibling can stay pinned."],
-    ["Give one real library/UI helper built on closures.", "`debounce` (remembers `timer`), `once` (remembers `done` + `result`), `memoize` (remembers `cache`), or React's `useState`."]
-  ],
-  check: [
-    ["Define a closure in one sentence.", "A function bundled with live access to variables from the outer scope where it was created."],
-    ["Does `createCounter()` called twice share the same `count`?", "No — each invocation creates a separate independent lexical environment."]
-  ],
-  quiz: [
-    ["Predict: `let x = 1; const f = () => x; x = 9; f()`.", "`9` — closures hold live bindings."],
-    ["Name three practical uses of closures.", "Private state, function factories, and stateful helpers (`debounce`, `once`, `memoize`)."],
-    ["How do you fix a `setInterval` stuck decrementing from `60` to `59` in React?", "Use the functional updater `setCount(c => c - 1)`."],
-    ["What keeps a closure's outer variables from being garbage-collected?", "Any live reference to the inner function (such as an unremoved event listener or active timer)."]
-  ],
-  keys: [
-    "Closure = function + live reference to its outer creation scope.",
-    "Variables stay alive until nothing references the inner function.",
-    "Three core uses: **private state**, **function factories**, **`once`/`debounce`/`memoize`**.",
-    "Watch stale closures (React intervals/effects) and uncleaned listeners leaking memory."
-  ],
-  moreKeys: [
-    "Each call to the outer function produces an independent closure.",
-    "Avoid closing over huge unneeded objects (and watch sibling-closure shared scopes)."
-  ],
-  rule: "A closure keeps the exact outer bindings it touches alive for as long as the inner function can still be called.",
-  portal: {
-    good: [
-      "A closure is a function bundled with a live reference to the outer scope where it was created.",
-      "Three practical uses: private state (`createCounter`), function factories (`multiplyBy`), and stateful helpers (`once`, `debounce`, `memoize`).",
-      "Closures hold live bindings (not frozen copies), explaining both counter updates and React stale-closure bugs."
-    ],
-    code: {
-      lang: "javascript",
-      tags: ["javascript", "closures", "scope", "functions"],
-      src: "function createCounter(start = 0) {\n  let count = start;\n  return { inc: () => ++count, value: () => count };\n}\nconst a = createCounter(0), b = createCounter(10);\nconsole.log(a.inc(), a.inc(), b.inc()); // 1 2 11"
-    }
-  }
-});
+  });
+})();
